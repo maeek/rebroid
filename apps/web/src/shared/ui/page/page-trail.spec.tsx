@@ -45,6 +45,7 @@ describe('page trail', () => {
       current: 'Leases',
       links: [
         ['Administration', '/admin'],
+        ['Virtual machines', '/admin/virtual-machines'],
         ['Networks', '/admin/virtual-machines/networks'],
         ['default', '/admin/virtual-machines/networks/lab%2F1/n-1']
       ]
@@ -78,6 +79,7 @@ describe('page trail', () => {
       current: 'Orchestrator',
       links: [
         ['Administration', '/admin'],
+        ['System', '/admin/system'],
         ['Health', '/admin/system/health']
       ]
     })

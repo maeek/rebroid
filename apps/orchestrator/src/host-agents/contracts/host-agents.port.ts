@@ -44,6 +44,8 @@ export interface HostAgentsPort extends AgentAccess {
   consumer(name: string): AgentAccess;
   /** The hosts that are reached through an agent, also disabled ones, from memory. */
   hosts(): AgentHostRecord[];
+  /** What an administrator named Rebroid's own host, from memory. Null while it has no name of its own. */
+  localHostName(): string | null;
   /** Called after `hosts` changed. */
   subscribeHosts(listener: () => void): () => void;
   /** Reads the hosts again. Call after their records changed. */

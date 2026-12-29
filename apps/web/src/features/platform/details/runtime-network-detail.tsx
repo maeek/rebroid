@@ -28,6 +28,7 @@ import {
 import { resourceMachineHref } from '@/shared/model/platform/resource-machine'
 import { pagePath } from '@/shared/navigation/path'
 import { DetailFields, type DetailField } from '@/shared/ui/detail-fields'
+import { HostName } from '@/shared/ui/host-name'
 import { OverviewFacts, OverviewFactsLoading } from '@/shared/ui/overview-facts'
 import { PageHeader } from '@/shared/ui/page/page-header'
 import { PageContent } from '@/shared/ui/page/page-layout'
@@ -444,6 +445,12 @@ export const RuntimeNetworkPageContent = ({
         }
         meta={
           <span className='inline-flex flex-wrap gap-x-2'>
+            {hostId && hostName ? (
+              <HostName
+                hostId={hostId}
+                name={hostName}
+              />
+            ) : null}
             <span className='font-mono'>{network?.shortId}</span>
             {network ? <span>{`· ${t('network.attachedCount', { count: network.containers.length })}`}</span> : null}
           </span>

@@ -71,7 +71,7 @@ A virtualization service Rebroid drives to run machines: the Docker engine for *
 _Avoid_: Provider, driver, hypervisor, engine (when the kind does not matter)
 
 **Host**:
-A computer whose **Backend** Rebroid drives. The local host is the one Rebroid runs on. An agent host runs an **Agent**, for libvirt, Docker or both. An SSH host is reached over SSH, for libvirt only, which is not recommended. Managed devices and container workspaces run on the local host only.
+A computer whose **Backend** Rebroid drives. The local host is the one Rebroid runs on. An agent host runs an **Agent**, for libvirt, Docker or both. An SSH host is reached over SSH, for libvirt only, which is not recommended. Managed devices and container workspaces run on the local host only. The console lists, picks and names hosts as agents, each in its own color, and says host only where it means the computer itself, such as its folders or CPU. Code, routes and the API say host.
 _Avoid_: Node, server, hypervisor
 
 **Storage**:

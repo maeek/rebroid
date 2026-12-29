@@ -88,8 +88,8 @@
     }
   },
   "filters": {
-    "host": "Host",
-    "anyHost": "Any host",
+    "host": "Agent",
+    "anyHost": "Any agent",
     "containers": {
       "title": "Filter containers",
       "description": "Narrow the Docker inventory by lifecycle and resource relationships.",
@@ -108,7 +108,7 @@
     },
     "images": {
       "title": "Filter images",
-      "description": "Find images by usage, status and host.",
+      "description": "Find images by usage, status and agent.",
       "usage": "Usage",
       "anyUsage": "Any usage",
       "inUse": "In use",
@@ -165,9 +165,9 @@
   },
   "hosts": {
     "local": "This machine",
-    "column": "Host",
+    "column": "Agent",
     "unavailable": {
-      "title": "Some hosts do not answer: {names}.",
+      "title": "Some agents do not answer: {names}.",
       "images": "Their images are not shown.",
       "networks": "Their networks are not shown.",
       "containers": "Their containers are not shown.",
@@ -179,10 +179,10 @@
       "networks": "Its networks are not shown.",
       "containers": "Its containers are not shown.",
       "volumes": "Its volumes are not shown.",
-      "showAll": "Show all hosts"
+      "showAll": "Show all agents"
     },
     "list": {
-      "title": "Hosts",
+      "title": "Agents",
       "columns": {
         "name": "Name",
         "state": "State",
@@ -331,7 +331,7 @@
       "automatic": {
         "open": "Automatic checks",
         "label": "Check automatically",
-        "description": "Asks the registries of every image on every host. Nothing is downloaded, and no container is stopped, restarted or updated.",
+        "description": "Asks the registries of every image on every agent. Nothing is downloaded, and no container is stopped, restarted or updated.",
         "schedule": "How often",
         "schedules": {
           "hourly": "Every hour",
@@ -350,7 +350,7 @@
   "imagePull": {
     "title": "Pull image",
     "description": "Image names without a tag or digest use latest.",
-    "host": "Host",
+    "host": "Agent",
     "registry": "Registry",
     "dockerHub": "Docker Hub (anonymous)",
     "customRegistry": "Other registry (anonymous)",

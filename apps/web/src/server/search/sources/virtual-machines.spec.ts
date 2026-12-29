@@ -62,7 +62,7 @@ it('describes a machine by its state and host, links its page and can be found b
       detail: 'Running · Lab host',
       state: 'Running',
       fields: [
-        ['Host', 'Lab host'],
+        ['Agent', 'Lab host'],
         ['Operating system', 'Ubuntu'],
         ['Icon', null],
         ['Libvirt name', 'vm-1'],

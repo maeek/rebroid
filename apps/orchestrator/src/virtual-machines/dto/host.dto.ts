@@ -1,3 +1,4 @@
+import { hostColorOrder, machineColorOf } from '@rebroid/core/machines/colors';
 import type { Host, HostEnrolment } from '@rebroid/core/virtual-machines/hosts';
 import type { HostSummary } from '@rebroid/libvirt-adapter/contracts';
 import type { HostEnrolment as IssuedEnrolment } from '../../libvirt/contracts/libvirt-hosts.port';
@@ -28,6 +29,8 @@ export const hostDto = (host: HostSummary): Host => {
   return {
     id: host.id,
     name: host.name,
+    // A key that a later release dropped still needs a colour.
+    color: machineColorOf(host.color) ?? hostColorOrder[0],
     kind: host.kind,
     enabled: host.enabled,
     agent: host.agent && {

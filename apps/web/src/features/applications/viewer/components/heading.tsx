@@ -2,15 +2,18 @@
 
 import { useContext, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
+import { useTranslations } from 'next-intl'
 import { Badge } from '@/components/ui/badge'
 import { Skeleton } from '@/components/ui/skeleton'
 import { StateTransition } from '@/components/ui/state-transition'
 import { cn } from '@/lib/utils'
 import { getAppStatusKey, getAppStatusLabel, getAppStatusTone } from '@/shared/model/applications/app-status-label'
+import { displayNameLength } from '@/shared/model/input-limits'
 import { AppIcon } from '@/shared/ui/app-icon/app-icon'
 import { ExternalDeviceArtwork } from '@/shared/ui/app-icon/external-device-artwork'
 import { AppIconSkeleton } from '@/shared/ui/device-page/app-icon-skeleton'
 import { MobileDeviceActionSlot } from '@/shared/ui/device-page/mobile-device-action-slot'
+import { EditableTitle } from '@/shared/ui/page/editable-title'
 import { PageHeadingRow } from '@/shared/ui/page/page-heading-row'
 import type { AppDefinition } from '@/features/applications/domain/app-definition'
 
@@ -19,16 +22,20 @@ export const AppViewerHeading = ({
   externalDevice,
   children,
   className,
+  onRename,
   showStatusBadge = false,
   loading = false
 }: {
   externalDevice?: { name: string; status: string; ready: boolean }
   app?: AppDefinition
+  /** Lets a click on the name change it. */
+  onRename?: (name: string) => Promise<void>
   children?: ReactNode
   className?: string
   showStatusBadge?: boolean
   loading?: boolean
 }) => {
+  const t = useTranslations('sharedUi.editableTitle')
   const mobileActions = useContext(MobileDeviceActionSlot)
   if (mobileActions) return children ? createPortal(children, mobileActions) : null
   const statusLabel = app ? getAppStatusLabel(app.status, app.lifecycleStage) : undefined
@@ -60,7 +67,12 @@ export const AppViewerHeading = ({
                 className='block h-6 w-36 max-w-full'
               />
             ) : (
-              name || '<App Name>'
+              <EditableTitle
+                title={name || '<App Name>'}
+                label={t('name')}
+                maxLength={displayNameLength.max}
+                onRename={onRename}
+              />
             )}
           </h1>
           {loading && showStatusBadge ? <Skeleton className='h-5.5 w-16 max-sm:h-4 max-sm:w-14' /> : null}

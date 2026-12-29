@@ -62,15 +62,15 @@ describe('RuntimeImagePullDialog', () => {
 
   it('asks for no host while only one answers', () => {
     const { show } = setup()
-    expect(screen.queryByRole('combobox', { name: 'Host' })).toBeNull()
+    expect(screen.queryByRole('combobox', { name: 'Agent' })).toBeNull()
     show({ hosts: [local, lab], unavailableHosts: [{ ...lab, reason: null }] })
-    expect(screen.queryByRole('combobox', { name: 'Host' })).toBeNull()
+    expect(screen.queryByRole('combobox', { name: 'Agent' })).toBeNull()
   })
 
   it('pulls on the chosen host, which stays chosen after it goes away', async () => {
     const { onPull, show } = setup({ hosts: [local, attic, lab], unavailableHosts: [{ ...lab, reason: null }] })
     onPull.mockResolvedValue(null)
-    const host = screen.getByRole('combobox', { name: 'Host' })
+    const host = screen.getByRole('combobox', { name: 'Agent' })
     expect(host).toHaveTextContent('This host')
     fireEvent.click(host)
     expect(screen.getAllByRole('option').map(option => option.textContent)).toEqual(['This host', 'Attic'])
@@ -79,7 +79,7 @@ describe('RuntimeImagePullDialog', () => {
     fireEvent.click(option)
 
     show({ hosts: [local, attic], unavailableHosts: [{ ...attic, reason: null }] })
-    expect(screen.getByRole('combobox', { name: 'Host' })).toHaveTextContent('Attic')
+    expect(screen.getByRole('combobox', { name: 'Agent' })).toHaveTextContent('Attic')
     fireEvent.change(imageField(), { target: { value: 'nginx' } })
     submit()
     await waitFor(() => expect(onPull).toHaveBeenCalledWith(expect.objectContaining({ hostId: attic.id })))

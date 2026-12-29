@@ -120,6 +120,7 @@ export const createImageColumns = (
   tUsage: ImageUsageTranslator,
   { showHost = false }: { showHost?: boolean } = {}
 ): DataGridColumnDef<OnDockerHost<PlatformInventoryImage>>[] => [
+  ...(showHost ? [createDockerHostColumn<PlatformInventoryImage>(t)] : []),
   {
     id: 'name',
     accessorFn: image => imageDisplayName(image),
@@ -132,7 +133,6 @@ export const createImageColumns = (
     },
     cell: ({ row }) => <ImageNameCell image={row.original} />
   },
-  ...(showHost ? [createDockerHostColumn<PlatformInventoryImage>(t)] : []),
   {
     id: 'status',
     accessorFn: image => image.update ?? '',

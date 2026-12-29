@@ -13,7 +13,6 @@ import {
 import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
-import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
 import { ContextMenuItem, ContextMenuSeparator } from '@/components/ui/context-menu'
 import { RowActionButton } from '@/components/ui/row-actions'
 import { Section } from '@/components/ui/section'
@@ -25,6 +24,7 @@ import { dataGridFilterChips, DataGridFilterSelect } from '@/shared/ui/data-grid
 import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
 import { useLocalGridSearch } from '@/shared/ui/data-grid/use-local-grid-search'
 import { useRowSelection } from '@/shared/ui/data-grid/use-row-selection'
+import { DisableHostsDialog } from './disable-hosts-dialog'
 import { HostPulse } from '@/shared/ui/machine-pulse/machine-pulse'
 import { ResourceLink } from '@/shared/ui/resource-link'
 import { ResourceNameCell } from '@/shared/ui/resource-tile/resource-tile'
@@ -93,7 +93,6 @@ export const HostsGrid = ({
   const t = useTranslations('virtualMachines.hosts')
   const states = useTranslations('virtualMachines.hostState')
   const tActions = useTranslations('virtualMachines.hosts.actions')
-  const tConfirm = useTranslations('virtualMachines.hosts.disableConfirm')
   const searchParams = useSearchParams()
   const urlFilters = hostFiltersFromParams(searchParams)
   const [filters, setFiltersState] = useState<HostFilters>(urlFilters)
@@ -208,7 +207,10 @@ export const HostsGrid = ({
           skeleton: { kind: 'stacked', tile: true }
         },
         cell: ({ row }) => (
-          <ResourceNameCell type='host'>
+          <ResourceNameCell
+            type='host'
+            color={row.original.color}
+          >
             <div className='grid min-w-0 content-center'>
               <ResourceLink
                 href={hostHref(row.original)}
@@ -505,40 +507,7 @@ export const HostsGrid = ({
           onOpenChange={open => setDialog({ ...dialog, open })}
         />
       ) : null}
-      <ConfirmMutationDialog
-        open={actions.confirming !== null}
-        tone='warning'
-        title={
-          actions.confirming && actions.confirming.length > 1
-            ? tConfirm('titleMany', { count: actions.confirming.length })
-            : tConfirm('title', { name: actions.confirming?.[0]?.name ?? '' })
-        }
-        description={
-          actions.confirming && actions.confirming.length > 1 ? tConfirm('descriptionMany') : tConfirm('description')
-        }
-        confirmLabel={tConfirm('confirm')}
-        pendingLabel={tConfirm('pending')}
-        onConfirm={actions.confirmDisable}
-        onOpenChange={next => {
-          if (!next) actions.cancelDisable()
-        }}
-      >
-        {actions.confirming && actions.confirming.length > 1 ? (
-          <ul
-            aria-label={tConfirm('listLabel')}
-            className='scrollbar-thin grid max-h-48 gap-1 overflow-y-auto rounded-control border border-surface-border/60 p-2 text-sm'
-          >
-            {actions.confirming.map(host => (
-              <li
-                key={host.id}
-                className='truncate px-1'
-              >
-                {host.name}
-              </li>
-            ))}
-          </ul>
-        ) : null}
-      </ConfirmMutationDialog>
+      <DisableHostsDialog actions={actions} />
     </Section>
   )
 }

@@ -66,20 +66,20 @@
   },
   "hostNotice": {
     "unknown": {
-      "not-enrolled": "Host {name} oczekuje na agenta. Jego maszyny nie są jeszcze znane.",
-      "connecting": "Łączenie z hostem {name}. Jego maszyny nie są jeszcze znane.",
-      "unreachable": "Host {name} jest nieosiągalny. Jego maszyny nie są jeszcze znane.",
-      "unsupported": "Host {name} nie jest obsługiwany. Jego maszyny nie są jeszcze znane.",
+      "not-enrolled": "Agent {name} jeszcze się nie połączył. Jego maszyny nie są znane.",
+      "connecting": "Łączenie z agentem {name}. Jego maszyny nie są jeszcze znane.",
+      "unreachable": "Agent {name} jest nieosiągalny. Jego maszyny nie są jeszcze znane.",
+      "unsupported": "Agent {name} nie jest obsługiwany. Jego maszyny nie są jeszcze znane.",
       "host-key-changed": "Klucz hosta {name} się zmienił. Jego maszyny nie są jeszcze znane.",
-      "disabled": "Host {name} jest wyłączony."
+      "disabled": "Agent {name} jest wyłączony."
     },
     "stale": {
-      "not-enrolled": "Host {name} oczekuje na agenta. Stany z {time}.",
-      "connecting": "Ponowne łączenie z hostem {name}. Stany z {time}.",
-      "unreachable": "Host {name} jest nieosiągalny. Stany z {time}.",
-      "unsupported": "Host {name} nie jest obsługiwany. Stany z {time}.",
+      "not-enrolled": "Agent {name} jeszcze się nie połączył. Stany z {time}.",
+      "connecting": "Ponowne łączenie z agentem {name}. Stany z {time}.",
+      "unreachable": "Agent {name} jest nieosiągalny. Stany z {time}.",
+      "unsupported": "Agent {name} nie jest obsługiwany. Stany z {time}.",
       "host-key-changed": "Klucz hosta {name} się zmienił. Stany z {time}.",
-      "disabled": "Host {name} jest wyłączony. Stany z {time}."
+      "disabled": "Agent {name} jest wyłączony. Stany z {time}."
     }
   },
   "icon": {
@@ -102,7 +102,7 @@
     "autostartOf": "Autostart: {name}",
     "machines": {
       "page": {
-        "description": "Każda maszyna libvirt na każdym hoście, z właścicielem lub bez.",
+        "description": "Każda maszyna libvirt na każdym agencie, z właścicielem lub bez.",
         "loadFailureTitle": "Nie udało się wczytać maszyn",
         "loadFailureDescription": "Orkiestrator nie odpowiedział. Spróbuj ponownie."
       },
@@ -111,11 +111,11 @@
         "searchPlaceholder": "Szukaj po nazwie, właścicielu lub tagu",
         "rowOpen": "Otwórz {name}",
         "emptyTitle": "Brak maszyn",
-        "emptyDescription": "Żaden host nie zgłosił maszyny libvirt.",
+        "emptyDescription": "Żaden agent nie zgłosił maszyny libvirt.",
         "columns": {
           "name": "Nazwa libvirt",
           "displayName": "Nazwa wyświetlana",
-          "host": "Host",
+          "host": "Agent",
           "state": "Stan",
           "owner": "Właściciel",
           "vcpus": "vCPU",
@@ -134,11 +134,11 @@
         "no": "Nie",
         "filterTitle": "Filtruj maszyny",
         "filters": {
-          "host": "Host",
+          "host": "Agent",
           "state": "Stan",
           "owner": "Właściciel",
           "tag": "Tag",
-          "anyHost": "Dowolny host",
+          "anyHost": "Dowolny agent",
           "anyState": "Dowolny stan",
           "anyOwner": "Dowolny właściciel",
           "anyTag": "Dowolny tag",
@@ -149,7 +149,7 @@
       }
     },
     "menu": {
-      "hostUnavailable": "Host nie jest połączony, więc akcje są niedostępne, dopóki nie odpowie.",
+      "hostUnavailable": "Agent nie jest połączony, więc akcje są niedostępne, dopóki nie odpowie.",
       "stateUnknown": "Stan tej maszyny nie jest znany, więc akcje są niedostępne.",
       "adopt": "Przypisz",
       "changeOwner": "Zmień właściciela",
@@ -210,7 +210,7 @@
         "uuid": "UUID",
         "name": "Nazwa libvirt",
         "displayName": "Nazwa wyświetlana",
-        "host": "Host",
+        "host": "Agent",
         "state": "Stan",
         "persistent": "Trwała",
         "autostart": "Autostart",
@@ -339,7 +339,7 @@
       }
     },
     "inventory": {
-      "readFailed": "Nie udało się odczytać hosta {name}. Jego lista nie jest pokazana.",
+      "readFailed": "Nie udało się odczytać agenta {name}. Jego lista nie jest pokazana.",
       "capacity": {
         "percent": "Przydzielono {percent}%",
         "summary": "{percent}% · {allocated} z {capacity} · wolne {free}",
@@ -355,24 +355,24 @@
     },
     "networks": {
       "page": {
-        "description": "Sieci libvirt na każdym hoście.",
+        "description": "Sieci libvirt na każdym agencie.",
         "loadFailureTitle": "Nie udało się wczytać sieci",
         "loadFailureDescription": "Orkiestrator nie odpowiedział. Spróbuj ponownie.",
         "add": "Dodaj sieć"
       },
       "grid": {
         "label": "Sieci libvirt",
-        "searchPlaceholder": "Szukaj po nazwie, hoście lub adresie",
+        "searchPlaceholder": "Szukaj po nazwie, agencie lub adresie",
         "emptyTitle": "Brak sieci",
-        "emptyDescription": "Żaden host nie zgłosił sieci libvirt.",
+        "emptyDescription": "Żaden agent nie zgłosił sieci libvirt.",
         "filterTitle": "Filtruj sieci",
         "filters": {
-          "host": "Host",
-          "anyHost": "Dowolny host"
+          "host": "Agent",
+          "anyHost": "Dowolny agent"
         },
         "columns": {
           "name": "Nazwa",
-          "host": "Host",
+          "host": "Agent",
           "forward": "Tryb przekazywania",
           "bridge": "Most",
           "ranges": "Zakresy IP",
@@ -451,7 +451,7 @@
       },
       "detail": {
         "section": "Sieci",
-        "description": "Sieć libvirt na hoście {host}.",
+        "description": "Sieć libvirt na agencie {host}.",
         "overview": "Sieć",
         "name": "Nazwa",
         "uuid": "UUID",
@@ -479,7 +479,6 @@
         },
         "loadFailureTitle": "Nie udało się wczytać sieci",
         "loadFailureDescription": "Orkiestrator nie odpowiedział. Spróbuj ponownie.",
-        "onHost": "Host {host}",
         "mac": "MAC mostka",
         "natPorts": "Zakres portów NAT",
         "dns": "DNS",
@@ -505,8 +504,8 @@
       "add": {
         "title": "Dodaj sieć",
         "description": "Definiuje sieć NAT lub izolowaną na hoście. Sieć można uruchomić od razu lub później.",
-        "noHost": "Żaden host nie jest połączony, więc nie można dodać sieci.",
-        "host": "Host",
+        "noHost": "Żaden agent nie jest połączony, więc nie można dodać sieci.",
+        "host": "Agent",
         "name": "Nazwa",
         "forward": "Tryb przekazywania",
         "forwardOptions": {
@@ -808,24 +807,24 @@
     },
     "pools": {
       "page": {
-        "description": "Gdzie hosty libvirt przechowują dyski i obrazy.",
+        "description": "Gdzie agenci przechowują dyski i obrazy swoich maszyn wirtualnych.",
         "loadFailureTitle": "Nie udało się wczytać magazynów",
         "loadFailureDescription": "Orkiestrator nie odpowiedział. Spróbuj ponownie."
       },
       "grid": {
         "label": "Magazyny libvirt",
-        "searchPlaceholder": "Szukaj po nazwie, hoście lub ścieżce",
+        "searchPlaceholder": "Szukaj po nazwie, agencie lub ścieżce",
         "rowOpen": "Otwórz {name}",
         "emptyTitle": "Brak magazynów",
-        "emptyDescription": "Żaden host nie zgłosił magazynu.",
+        "emptyDescription": "Żaden agent nie zgłosił magazynu.",
         "filterTitle": "Filtruj magazyny",
         "filters": {
-          "host": "Host",
-          "anyHost": "Dowolny host"
+          "host": "Agent",
+          "anyHost": "Dowolny agent"
         },
         "columns": {
           "name": "Nazwa",
-          "host": "Host",
+          "host": "Agent",
           "type": "Typ",
           "path": "Ścieżka",
           "state": "Stan",
@@ -901,8 +900,8 @@
         "action": "Dodaj magazyn",
         "title": "Dodaj magazyn",
         "description": "Dodaje katalog hosta do libvirt jako magazyn. Katalog zostanie utworzony, jeśli nie istnieje.",
-        "host": "Host",
-        "noHosts": "Żaden host nie jest połączony. Połącz host, aby dodać do niego magazyn.",
+        "host": "Agent",
+        "noHosts": "Żaden agent nie jest połączony. Połącz agenta, aby dodać do niego magazyn.",
         "name": "Nazwa",
         "nameDescription": "Litery, cyfry, kropki, podkreślenia i myślniki, do 64 znaków.",
         "type": "Typ",
@@ -939,7 +938,6 @@
           "volumes": "Woluminy"
         },
         "capacity": "Pojemność",
-        "onHost": "Host {host}",
         "volumeCount": "{count, plural, one {# wolumin} few {# woluminy} many {# woluminów} other {# woluminu}}"
       },
       "grid": {
@@ -1018,16 +1016,16 @@
     }
   },
   "hosts": {
-    "title": "Hosty",
+    "title": "Agenci",
     "description": "Komputery, na których działają maszyny wirtualne i Docker.",
-    "search": "Szukaj hostów",
-    "gridLabel": "Hosty",
-    "add": "Dodaj hosta",
-    "emptyTitle": "Brak hostów",
-    "emptyDescription": "Dodaj hosta, aby uruchamiać na nim maszyny wirtualne lub zarządzać jego Dockerem.",
+    "search": "Szukaj agentów",
+    "gridLabel": "Agenci",
+    "add": "Dodaj agenta",
+    "emptyTitle": "Brak agentów",
+    "emptyDescription": "Dodaj agenta, aby uruchamiać na jego serwerze maszyny wirtualne lub zarządzać tam Dockerem.",
     "columns": {
       "name": "Nazwa",
-      "kind": "Rodzaj",
+      "kind": "Połączenie",
       "state": "Stan",
       "libvirt": "Libvirt",
       "qemu": "QEMU",
@@ -1136,7 +1134,7 @@
     },
     "connection": {
       "title": "Połączenie",
-      "description": "Nazwa hosta i to, czy Rebroid go używa.",
+      "description": "Nazwa, kolor i to, czy Rebroid używa tego agenta.",
       "sshDescription": "Gdzie i jak Rebroid łączy się z hostem.",
       "localTitle": "Ogólne",
       "localDescription": "Ten host włącza się i wyłącza w konfiguracji wdrożenia.",
@@ -1146,12 +1144,14 @@
       "portInvalid": "Podaj port od 1 do 65535.",
       "username": "Użytkownik",
       "enabled": "Włączony",
-      "enabledDescription": "Agent wyłączonego hosta nie jest wpuszczany.",
-      "sshEnabledDescription": "Z wyłączonym hostem Rebroid się nie łączy.",
+      "enabledDescription": "Wyłączony agent nie jest wpuszczany.",
+      "sshEnabledDescription": "Z wyłączonym Rebroid się nie łączy.",
       "save": "Zapisz",
       "saving": "Zapisywanie",
       "usernameDescription": "Użytkownik SSH, jako który loguje się Rebroid.",
-      "applies": "Zadziała przy następnym połączeniu"
+      "applies": "Zadziała przy następnym połączeniu",
+      "color": "Kolor",
+      "colorDescription": "Widoczny przy nazwie na każdej liście."
     },
     "accessKeySection": {
       "title": "Klucz dostępu",
@@ -1192,7 +1192,7 @@
       "renewFailed": "Nie udało się utworzyć polecenia"
     },
     "ssh": {
-      "title": "Ten host używa SSH",
+      "title": "Połączenie przez SSH, bez agenta",
       "description": "Niezalecane. Działa wolniej, a niektóre funkcje wymagają agenta.",
       "switch": "Przełącz na agenta",
       "dialogTitle": "Przełącz hosta {name} na agenta",
@@ -1210,32 +1210,32 @@
     },
     "localSocket": "Gniazdo lokalne",
     "remove": {
-      "title": "Usuń hosta",
-      "description": "Usuwa hosta {name} i zamyka jego połączenia. Maszyny i aplikacje, które go używają, przestają działać.",
-      "action": "Usuń hosta",
-      "confirmTitle": "Usunąć hosta {name}?",
+      "title": "Usuń agenta",
+      "description": "Usuwa agenta {name} i zamyka jego połączenia. Maszyny i aplikacje, które go używają, przestają działać.",
+      "action": "Usuń agenta",
+      "confirmTitle": "Usunąć agenta {name}?",
       "confirm": "Usuń",
       "pending": "Usuwanie",
       "section": "Strefa zagrożenia",
-      "dialogDescription": "Usunięcie hosta {name} zamyka jego połączenia. Maszyny i aplikacje, które z niego korzystają, przestają działać i są widoczne tylko dla administratorów. Ich rekordy są usuwane po okresie karencji.",
+      "dialogDescription": "Usunięcie agenta {name} zamyka jego połączenia. Maszyny i aplikacje, które z niego korzystają, przestają działać i są widoczne tylko dla administratorów. Ich rekordy są usuwane po okresie karencji.",
       "impact": {
         "title": "{count, plural, one {# maszyna przestaje działać} few {# maszyny przestają działać} many {# maszyn przestaje działać} other {# maszyny przestają działać}}",
-        "none": "Nie znaleziono maszyn na tym hoście.",
-        "unknown": "Maszyn tego hosta nie można wyświetlić, gdy jest nieosiągalny. Maszyny i aplikacje, które go używają, przestają działać.",
-        "notListed": "Maszyny wirtualne są wyłączone, więc maszyny na tym hoście nie są wymienione. Maszyny i aplikacje, które z niego korzystają, przestaną być użyteczne."
+        "none": "Nie znaleziono maszyn na tym agencie.",
+        "unknown": "Maszyn tego agenta nie można wyświetlić, gdy jest nieosiągalny. Maszyny i aplikacje, które go używają, przestają działać.",
+        "notListed": "Maszyny wirtualne są wyłączone, więc maszyny na tym agencie nie są wymienione. Maszyny i aplikacje, które z niego korzystają, przestaną być użyteczne."
       }
     },
     "toasts": {
-      "saved": "Zapisano hosta",
+      "saved": "Zapisano agenta",
       "accepted": "Zaakceptowano klucz hosta",
       "rekeyed": "Wygenerowano nowy klucz",
-      "removed": "Usunięto hosta",
-      "saveFailed": "Nie udało się zapisać hosta"
+      "removed": "Usunięto agenta",
+      "saveFailed": "Nie udało się zapisać agenta"
     },
     "addDialog": {
-      "title": "Dodaj hosta",
+      "title": "Dodaj agenta",
       "description": "Połącz inny komputer, aby uruchamiać na nim maszyny wirtualne lub zarządzać jego Dockerem.",
-      "stepsLabel": "Kroki dodawania hosta",
+      "stepsLabel": "Kroki dodawania agenta",
       "stepOf": "Krok {current} z {total}: {name}",
       "steps": {
         "details": "Dane",
@@ -1247,7 +1247,7 @@
       "agentDescription": "Kontener na hoście łączy się z Rebroid.",
       "sshDescription": "Wolniej, a część funkcji wymaga agenta.",
       "notRecommended": "Niezalecane",
-      "commandPreview": "Dodanie hosta uzupełnia token.",
+      "commandPreview": "Dodanie agenta uzupełnia token.",
       "name": "Nazwa",
       "address": "Adres Rebroid",
       "port": "Port",
@@ -1260,22 +1260,22 @@
       "docker": "Docker",
       "dockerDescription": "Rebroid pokazuje też kontenery, obrazy, sieci i woluminy tego hosta oraz nimi steruje.",
       "sshAddress": "Adres",
-      "submit": "Dodaj hosta",
-      "submitAndCopy": "Dodaj hosta i skopiuj",
+      "submit": "Dodaj agenta",
+      "submitAndCopy": "Dodaj agenta i skopiuj",
       "toastCopied": "Skopiowano do schowka.",
       "pending": "Dodawanie",
       "authorizeTitle": "Autoryzuj Rebroid na hoście {name}",
       "authorizeDescription": "Dodaj klucz SSH Rebroida na hoście, aby zezwolić na połączenie.",
       "keyAdded": "Klucz został dodany",
-      "agentTitle": "Uruchom agenta na hoście {name}",
+      "agentTitle": "Uruchom agenta {name}",
       "finishLater": "Zamknij",
       "back": "Wstecz",
       "connectTitle": "Połącz z hostem {name}",
       "connectDescription": "Rebroid połączy się, gdy tylko klucz zostanie zaakceptowany. Widok odświeża się sam.",
       "connected": "Połączono",
-      "connectedDescription": "Host {name} jest połączony.",
+      "connectedDescription": "Agent {name} jest połączony.",
       "done": "Gotowe",
-      "toastCreated": "Dodano hosta {name}"
+      "toastCreated": "Dodano agenta {name}"
     },
     "connect": {
       "checklist": "Postęp łączenia",
@@ -1309,7 +1309,7 @@
         "retrying": "Rebroid próbuje dalej; wybierz Spróbuj teraz, aby połączyć od razu.",
         "hostKeyChanged": "Rebroid nie połączy się, dopóki nowy klucz hosta nie zostanie zaakceptowany.",
         "keyUnavailable": "Wygeneruj nowy klucz, a potem autoryzuj go na hoście.",
-        "disabled": "Host jest wyłączony, więc Rebroid się nie łączy. Włącz go w sekcji Połączenie."
+        "disabled": "Agent jest wyłączony, więc Rebroid się nie łączy. Włącz go w sekcji Połączenie."
       },
       "autoRetry": "Rebroid ponawia próby też sam, co kilka sekund i nie rzadziej niż co 30 sekund, a ten widok odświeża się sam.",
       "tryNow": "Spróbuj teraz",
@@ -1317,10 +1317,10 @@
       "tryNowFailed": "Nie udało się spróbować połączenia"
     },
     "filters": {
-      "title": "Filtruj hosty",
-      "kind": "Typ",
+      "title": "Filtruj agentów",
+      "kind": "Połączenie",
       "state": "Stan",
-      "anyKind": "Dowolny typ",
+      "anyKind": "Dowolne połączenie",
       "anyState": "Dowolny stan"
     },
     "actions": {
@@ -1336,37 +1336,37 @@
       "disableSelected": "Wyłącz zaznaczone ({count, number})",
       "reconnectSelected": "Połącz ponownie zaznaczone ({count, number})",
       "blocked": {
-        "local": "Hosta lokalnego określa konfiguracja wdrożenia.",
-        "alreadyEnabled": "Host jest już włączony.",
-        "alreadyDisabled": "Host jest już wyłączony.",
-        "disabled": "Najpierw włącz hosta."
+        "local": "Lokalnego agenta określa konfiguracja wdrożenia.",
+        "alreadyEnabled": "Agent jest już włączony.",
+        "alreadyDisabled": "Agent jest już wyłączony.",
+        "disabled": "Najpierw włącz agenta."
       }
     },
     "bulk": {
       "enable": {
-        "done": "Włączono hosty",
-        "failed": "Nie udało się włączyć hostów"
+        "done": "Włączono agentów",
+        "failed": "Nie udało się włączyć agentów"
       },
       "disable": {
-        "done": "Wyłączono hosty",
-        "failed": "Nie udało się wyłączyć hostów"
+        "done": "Wyłączono agentów",
+        "failed": "Nie udało się wyłączyć agentów"
       },
       "reconnect": {
         "done": "Wykonano próbę połączenia",
-        "failed": "Nie udało się połączyć z hostami"
+        "failed": "Nie udało się połączyć z agentami"
       }
     },
     "disableConfirm": {
       "title": "Wyłączyć {name}?",
-      "titleMany": "Wyłączyć hosty ({count, number})?",
-      "description": "Rebroid zamyka połączenie z hostem i przestaje wyświetlać jego maszyny, dopóki go nie włączysz. Maszyny już uruchomione na hoście nadal działają.",
-      "descriptionMany": "Rebroid zamyka połączenia z tymi hostami i przestaje wyświetlać ich maszyny, dopóki ich nie włączysz. Maszyny już uruchomione na nich nadal działają.",
+      "titleMany": "Wyłączyć agentów ({count, number})?",
+      "description": "Rebroid zamyka połączenie z agentem i przestaje wyświetlać jego maszyny, dopóki go nie włączysz. Uruchomione tam maszyny nadal działają.",
+      "descriptionMany": "Rebroid zamyka połączenia z tymi agentami i przestaje wyświetlać ich maszyny, dopóki ich nie włączysz. Uruchomione tam maszyny nadal działają.",
       "confirm": "Wyłącz",
       "pending": "Wyłączanie…",
-      "listLabel": "Hosty do wyłączenia"
+      "listLabel": "Agenci do wyłączenia"
     },
     "inventory": {
-      "title": "Na tym hoście",
+      "title": "Na tym agencie",
       "openList": "Otwórz listę",
       "unavailable": "Nie udało się odczytać.",
       "ofTotal": "{count} z {total}",
@@ -1424,7 +1424,7 @@
       "overview": "Przegląd",
       "settings": "Ustawienia"
     },
-    "sections": "Sekcje hosta",
+    "sections": "Sekcje agenta",
     "problem": {
       "unreachable": "Rebroid nie może połączyć się z {name}",
       "connecting": "Łączenie z {name}",
@@ -1434,9 +1434,9 @@
       "disabled": "Host {name} jest wyłączony"
     },
     "off": {
-      "description": "Rebroid nie łączy się z tym hostem ani nie pokazuje, co się na nim znajduje. Działające na nim maszyny i kontenery działają dalej.",
+      "description": "Rebroid nie łączy się z tym agentem ani nie pokazuje, co się na nim znajduje. Uruchomione tam maszyny i kontenery działają dalej.",
       "enabling": "Włączanie…",
-      "enableFailed": "Nie udało się włączyć hosta"
+      "enableFailed": "Nie udało się włączyć agenta"
     },
     "serves": {
       "libvirt": "Maszyny wirtualne",
@@ -1713,7 +1713,7 @@
     "actions": {
       "start": "Uruchom",
       "setUp": "Skonfiguruj konsolę",
-      "host": "Otwórz host",
+      "host": "Otwórz agenta",
       "retry": "Spróbuj ponownie",
       "reconnect": "Połącz ponownie",
       "reconnectNow": "Połącz teraz",
@@ -1726,9 +1726,6 @@
     }
   },
   "machine": {
-    "header": {
-      "host": "Host {name}"
-    },
     "layout": {
       "sections": "Sekcje maszyny",
       "console": "Konsola",
@@ -2783,7 +2780,7 @@
   "provisioning": {
     "title": "Nowa maszyna wirtualna",
     "description": "Wybierz system i rozmiar. Reszta zaczyna się od tego, czego ten system potrzebuje.",
-    "host": "Host",
+    "host": "Agent",
     "hostDescription": "Gdzie działa maszyna.",
     "loadFailed": "Nie udało się odczytać pamięci i sieci hosta.",
     "noPools": "Host nie ma uruchomionego magazynu na dysk maszyny.",
@@ -3014,7 +3011,7 @@
       "hardware": "Sprzęt",
       "limit": "Limit na osobę",
       "state": "Stan",
-      "host": "Host",
+      "host": "Agent",
       "yours": "Twoje"
     },
     "enabled": "Dostępny",

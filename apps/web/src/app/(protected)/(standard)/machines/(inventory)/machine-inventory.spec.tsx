@@ -261,7 +261,7 @@ it('leaves virtual machines out of the page when the account cannot see them', (
   fireEvent.click(screen.getByRole('button', { name: 'Filter & sort' }))
   const dialog = screen.getByRole('dialog')
   expect(within(dialog).queryByRole('radio', { name: 'Virtual machine' })).toBeNull()
-  expect(within(dialog).queryByRole('radiogroup', { name: 'Host' })).toBeNull()
+  expect(within(dialog).queryByRole('radiogroup', { name: 'Agent' })).toBeNull()
 })
 
 it('offers kind, host and tag filters once machines exist', () => {
@@ -269,7 +269,7 @@ it('offers kind, host and tag filters once machines exist', () => {
   fireEvent.click(screen.getByRole('button', { name: /^Filter & sort/ }))
   const dialog = screen.getByRole('dialog')
   expect(within(dialog).getByRole('radio', { name: 'Virtual machine' })).toBeVisible()
-  expect(within(dialog).getByRole('radiogroup', { name: 'Host' })).toBeVisible()
+  expect(within(dialog).getByRole('radiogroup', { name: 'Agent' })).toBeVisible()
   expect(within(dialog).getByRole('radio', { name: 'lab-2' })).toBeVisible()
   expect(within(dialog).getByRole('radiogroup', { name: 'Tag' })).toBeVisible()
   expect(within(dialog).getByRole('radio', { name: 'linux' })).toBeVisible()

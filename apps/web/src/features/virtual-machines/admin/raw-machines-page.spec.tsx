@@ -119,7 +119,7 @@ describe('raw machines list', () => {
 
   it('says when a host is unreachable and its states are from earlier', () => {
     renderPage()
-    expect(screen.getByRole('status')).toHaveTextContent('Host lab-2 is unreachable. States are from 13:40.')
+    expect(screen.getByRole('status')).toHaveTextContent('Agent lab-2 is unreachable. States are from 13:40.')
     expect(within(row('db-debian')).getByText(/stale/i)).toBeVisible()
   })
 
@@ -360,7 +360,7 @@ describe('lifecycle from the list', () => {
   it('opens the row menu on a stale host with the actions disabled and the reason shown', async () => {
     renderPage()
     fireEvent.contextMenu(row('db-debian'))
-    expect(await screen.findByText(/host is not connected/i)).toBeVisible()
+    expect(await screen.findByText(/agent is not connected/i)).toBeVisible()
     expect(screen.getByRole('menuitem', { name: 'Shut down' })).toHaveAttribute('aria-disabled', 'true')
     expect(screen.getByRole('menuitem', { name: 'Open machine page' })).toBeVisible()
   })

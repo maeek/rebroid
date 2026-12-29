@@ -1,6 +1,6 @@
 import { machineColorKeys } from '@rebroid/core/machines/colors'
 import { describe, expect, it } from 'vitest'
-import { machineColors, type MachineColorSource } from './machine-color'
+import { colorInks, machineColors, type MachineColorSource } from './machine-color'
 
 /** The relative luminance WCAG defines, from the text of an HSL colour. */
 const luminance = (color: string) => {
@@ -69,5 +69,17 @@ describe('machine colours', () => {
   it('gives every key a colour of its own', () => {
     const backgrounds = machineColorKeys.map(color => colorsOf({ color }).background)
     expect(new Set(backgrounds).size).toBe(machineColorKeys.length)
+  })
+
+  it.each(machineColorKeys.map(color => ({ color })))('keeps the name of an agent in $color legible', ({ color }) => {
+    const inks = colorInks(color)
+    // A hovered or selected row of each theme, the hardest surface that a name stands on.
+    expect(contrast(inks?.light ?? '', 'hsl(220,14%,90%)')).toBeGreaterThanOrEqual(4.5)
+    expect(contrast(inks?.dark ?? '', 'hsl(220,8%,18%)')).toBeGreaterThanOrEqual(4.5)
+  })
+
+  it('leaves the name of an agent without a known colour as it is', () => {
+    expect(colorInks(null)).toBeNull()
+    expect(colorInks('dropped-later')).toBeNull()
   })
 })

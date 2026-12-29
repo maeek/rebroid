@@ -12,6 +12,7 @@ export const localHost: VirtualMachineHost = {
   enabled: true,
   agent: null,
   openEnrolment: null,
+  color: 'blue',
   ssh: null,
   state: {
     state: 'connected',
@@ -38,6 +39,7 @@ export const agentHost = (
   enabled: state.state !== 'disabled',
   agent: state.state === 'connected' ? { version: '0.9.0', address: '192.0.2.10', duplicate: null } : null,
   openEnrolment: state.state === 'not-enrolled' ? { refusal: null } : null,
+  color: 'teal',
   ssh: null,
   state,
   ...overrides
@@ -90,6 +92,7 @@ export const sshHost = (
   enabled: state.state !== 'disabled',
   agent: null,
   openEnrolment: null,
+  color: 'violet',
   ssh: {
     address: `${id}.example.com`,
     port: 22,

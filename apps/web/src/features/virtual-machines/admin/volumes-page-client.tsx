@@ -13,6 +13,7 @@ import { useInventoryRefresh } from '@/hooks/use-router-refresh'
 import { pagePath } from '@/shared/navigation/path'
 import { PlatformPageRefreshButton } from '@/shared/ui/actions/platform-page-refresh-button'
 import { DetailFields, type DetailField } from '@/shared/ui/detail-fields'
+import { HostName } from '@/shared/ui/host-name'
 import { HostReadStatusNotices } from '@/shared/ui/machine-state/host-read-status-notices'
 import { MachineStateBadge } from '@/shared/ui/machine-state/machine-state-badge'
 import { CompactPageHeader } from '@/shared/ui/page/page-header'
@@ -58,7 +59,15 @@ const PoolOverview = ({ pool, hostName, volumes }: { pool: Pool; hostName: strin
   const tPool = useTranslations('virtualMachines.admin.pools.grid')
   const { change, pending } = usePoolActions()
   const fields: DetailField[] = [
-    { label: tPool('columns.host'), value: hostName },
+    {
+      label: tPool('columns.host'),
+      value: (
+        <HostName
+          hostId={pool.hostId}
+          name={hostName}
+        />
+      )
+    },
     { label: tPool('columns.type'), value: pool.type ? tPool(`type.${pool.type}`) : '—' },
     {
       label: tPool('columns.path'),
@@ -248,7 +257,10 @@ export const VolumesPageClient = ({
         meta={
           pool && data ? (
             <span className='flex flex-wrap gap-x-2'>
-              <span>{t('onHost', { host: data.hostName })}</span>
+              <HostName
+                hostId={pool.hostId}
+                name={data.hostName}
+              />
               {pool.path ? <span className='font-mono'>· {pool.path}</span> : null}
             </span>
           ) : (

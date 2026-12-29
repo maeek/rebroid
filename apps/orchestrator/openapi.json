@@ -30704,6 +30704,24 @@
           "name": {
             "type": "string"
           },
+          "color": {
+            "type": "string",
+            "enum": [
+              "red",
+              "orange",
+              "amber",
+              "lime",
+              "green",
+              "teal",
+              "cyan",
+              "blue",
+              "indigo",
+              "violet",
+              "pink",
+              "slate"
+            ],
+            "description": "The color that tells the host apart in lists."
+          },
           "kind": {
             "type": "string",
             "enum": [
@@ -30749,6 +30767,7 @@
         "required": [
           "id",
           "name",
+          "color",
           "kind",
           "enabled",
           "agent",
@@ -31180,6 +31199,23 @@
             "minLength": 1,
             "maxLength": 80,
             "pattern": "^.*$"
+          },
+          "color": {
+            "type": "string",
+            "enum": [
+              "red",
+              "orange",
+              "amber",
+              "lime",
+              "green",
+              "teal",
+              "cyan",
+              "blue",
+              "indigo",
+              "violet",
+              "pink",
+              "slate"
+            ]
           },
           "enabled": {
             "type": "boolean"

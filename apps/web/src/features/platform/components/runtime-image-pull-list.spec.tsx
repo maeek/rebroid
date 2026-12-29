@@ -42,8 +42,8 @@ it('shows one line for each pull, with its host when there are several', () => {
   show([pull('nginx'), pull('redis:8', { hostId: attic.id, stale: true })], [local, attic])
   const lines = within(screen.getByRole('list', { name: 'Image pulls' })).getAllByRole('listitem')
   expect(lines).toHaveLength(2)
-  expect(lines[0]).toHaveTextContent('nginx · This hostDownloading and extracting layers…')
-  expect(lines[1]).toHaveTextContent('redis:8 · AtticProgress could not be refreshed. Retrying…')
+  expect(lines[0]).toHaveTextContent('nginxThis hostDownloading and extracting layers…')
+  expect(lines[1]).toHaveTextContent('redis:8AtticProgress could not be refreshed. Retrying…')
   expect(screen.queryByRole('button')).toBeNull()
 })
 

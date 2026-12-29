@@ -6,7 +6,8 @@ import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { useRouteSection } from '@/hooks/use-route-section'
 import { getBff } from '@/lib/http/bff'
-import { ActionResultError } from '@/shared/actions/action-result'
+import { updateRemoteDesktopAction } from '@/server/orchestrator/remote-desktops/actions'
+import { ActionResultError, unwrapActionResult } from '@/shared/actions/action-result'
 import { useRemoteDesktopActions } from '@/shared/machine-actions/remote-desktop/use-remote-desktop-actions'
 import {
   isRemoteDesktopProtocol,
@@ -30,7 +31,7 @@ import { MachineHeaderActions } from '@/shared/ui/machine-actions/machine-action
 import { MachineIconTile } from '@/shared/ui/machine-icon/machine-icon'
 import { RemoteScreen } from '@/shared/ui/remote-screen/remote-screen'
 import { useProtocolName } from '../use-protocol-name'
-import { remoteScreenId, useScreenCalls } from '../use-screen-calls'
+import { remoteDesktopInput, remoteScreenId, useScreenCalls } from '../use-screen-calls'
 import { RemoteDesktopStage, type ScreenObstacle } from './remote-desktop-stage'
 import { remoteDesktopViewsFor } from './remote-desktop-views'
 import { useRemoteDesktopPageLabels } from './use-remote-desktop-page-labels'
@@ -136,6 +137,12 @@ export const RemoteDesktopFrame = ({
   const desktop = query.data
   const { id, name, protocol } = desktop
   const calls = useScreenCalls(desktop, { onOpening, onOutdated, onChanged: abilities.create ? onChanged : undefined })
+  const rename = async (wanted: string) => {
+    // Read again, so that nothing that was changed meanwhile goes back to what this page knows.
+    const current = await getBff<RemoteDesktop>(remoteDesktopBffPath(id))
+    const input = { ...remoteDesktopInput(current), name: wanted }
+    await onChanged(unwrapActionResult(await updateRemoteDesktopAction(id, input)))
+  }
   const [refreshing, setRefreshing] = useState(false)
   const [files, setFiles] = useState<SessionFiles | null>(null)
   const [connectRequest, setConnectRequest] = useState(0)
@@ -198,6 +205,7 @@ export const RemoteDesktopFrame = ({
           badge: <span>{kind}</span>,
           textBadge: <span className='truncate text-2xs/3 text-foreground-muted'>{kind}</span>,
           detail: remoteDesktopAddress(desktop),
+          onRename: abilities.create ? rename : undefined,
           refresh: (
             <PlatformPageRefreshButton
               label={t('page.refresh')}

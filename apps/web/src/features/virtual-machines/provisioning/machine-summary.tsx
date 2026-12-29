@@ -4,6 +4,7 @@ import type { ReactNode } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import { formatMemorySize } from '@/lib/format-bytes'
 import { gib } from '@/shared/model/virtual-machines/new-machine'
+import { HostName } from '@/shared/ui/host-name'
 import { MachineIconTile } from '@/shared/ui/machine-icon/machine-icon'
 import { useMemoryText } from './recipe-form'
 import type { RecipeDraft } from './recipe-draft'
@@ -79,7 +80,11 @@ export const MachineSummary = ({
         />
         <div className='grid min-w-0'>
           <strong className='truncate text-base font-medium'>{name || t('summary.untitled')}</strong>
-          <span className='truncate text-xs text-foreground-muted'>{options.host.name}</span>
+          <HostName
+            hostId={options.host.hostId}
+            name={options.host.name}
+            className='text-xs'
+          />
         </div>
       </div>
       <dl className='grid gap-2 text-sm'>

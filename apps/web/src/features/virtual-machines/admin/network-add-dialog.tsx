@@ -22,6 +22,7 @@ import {
   type NetworkDraft,
   type NetworkDraftField
 } from '@/shared/model/virtual-machines/network-definition'
+import { HostName } from '@/shared/ui/host-name'
 import { networkHref } from './network-model'
 import type { HostRead } from './inventory-model'
 import type { VirtualMachineNetworkList } from '@/shared/contracts/virtual-machines'
@@ -122,7 +123,10 @@ const NetworkAddForm = ({ hosts, initialHost, onOpenChange, onCreated }: Network
                   key={host.hostId}
                   value={host.hostId}
                 >
-                  {host.name}
+                  <HostName
+                    hostId={host.hostId}
+                    name={host.name}
+                  />
                 </SelectItem>
               ))}
             </SelectContent>

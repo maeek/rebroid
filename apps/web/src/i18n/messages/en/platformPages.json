@@ -141,16 +141,16 @@
   },
   "runtimeInventory": {
     "containers": {
-      "description": "Every container on your Docker hosts, with its state, project and ports."
+      "description": "Every container on your agents, with its state, project and ports."
     },
     "networks": {
-      "description": "Networks on your Docker hosts, with their address ranges and containers."
+      "description": "Docker networks on your agents, with their address ranges and containers."
     },
     "volumes": {
-      "description": "Volumes on your Docker hosts. Sizes reflect the last measurement."
+      "description": "Docker volumes on your agents. Sizes reflect the last measurement."
     },
     "images": {
-      "description": "Images stored on your Docker hosts."
+      "description": "Images stored on your agents."
     }
   },
   "runtimeDetail": {

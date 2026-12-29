@@ -15,6 +15,7 @@ import { toast } from '@/hooks/use-toast'
 import { createStoragePoolAction } from '@/server/orchestrator/virtual-machines/actions/storage-pool-actions'
 import { unwrapActionResult } from '@/shared/actions/action-result'
 import { storagePoolNameIssue, storagePoolPathIssue } from '@/shared/model/virtual-machines/storage-pool-input'
+import { HostName } from '@/shared/ui/host-name'
 
 /** A host a pool can be created on. */
 type PoolHostOption = { hostId: string; name: string }
@@ -118,7 +119,10 @@ const AddPoolForm = ({ hosts, defaultHostId, onOpenChange, onCreated }: AddPoolP
                 key={host.hostId}
                 value={host.hostId}
               >
-                {host.name}
+                <HostName
+                  hostId={host.hostId}
+                  name={host.name}
+                />
               </SelectItem>
             ))}
           </SelectContent>

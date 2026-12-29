@@ -34,7 +34,7 @@
       "title": "Is it one of your virtual machines?",
       "description": "Do not add it here. Open its connections and add RDP, VNC or SSH there, beside the console it already has.",
       "name": "Name",
-      "host": "Host",
+      "host": "Agent",
       "connections": "Connections",
       "open": "Open",
       "openNamed": "Open the connections of {name}"

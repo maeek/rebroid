@@ -55,7 +55,8 @@
   },
   "editableTitle": {
     "saveFailed": "Nie udało się zapisać nazwy",
-    "edit": "Edytuj: {label}"
+    "edit": "Edytuj: {label}",
+    "name": "Nazwa"
   },
   "platformUnavailable": {
     "title": "Nie można połączyć się z usługą środowiska uruchomieniowego",
@@ -151,8 +152,8 @@
     "failed": "Nie udało się wczytać pomiarów.",
     "waiting": "Pierwszy pomiar pojawi się w ciągu dwóch minut.",
     "noneInRange": "W tym czasie niczego nie zmierzono.",
-    "away": "Ten host sam przechowuje swoją historię. Pojawi się tutaj, gdy host znów się połączy.",
-    "unsupported": "Agent na tym hoście jest za stary, aby zgłaszać zasoby. Zaktualizuj go, aby je tu zobaczyć.",
+    "away": "Ten agent sam przechowuje swoją historię. Pojawi się tutaj, gdy agent znów się połączy.",
+    "unsupported": "Ten agent jest za stary, aby zgłaszać zasoby. Zaktualizuj go, aby je tu zobaczyć.",
     "chartLabel": "{name} w czasie",
     "empty": "Brak pomiarów",
     "now": "Teraz",
@@ -387,7 +388,7 @@
   },
   "runFailure": {
     "machineDenied": "Odmówiono dostępu przepływowi pracy",
-    "machineDeniedDescription": "Przepływ pracy nie może użyć tej maszyny wirtualnej albo jednego ze swoich poleceń. Maszyna wirtualna i przepływ pracy muszą mieć tego samego właściciela.",
+    "machineDeniedDescription": "Przepływ pracy nie może użyć tej maszyny albo jednego ze swoich poleceń. Maszyna i przepływ pracy muszą mieć tego samego właściciela.",
     "containerDeniedDescription": "Tylko administratorzy mogą uruchamiać przepływy na kontenerach Dockera.",
     "container": "{reason, select, lost {Nie ma kontenera o tej nazwie.} protected {Ten kontener należy do Rebroid, więc przepływy nie mogą go używać.} unidentified {Rebroid nie może ustalić, które kontenery są jego własne, więc przepływy nie mogą używać kontenerów.} engineAway {Silnik kontenerów nie odpowiada.} dockerOff {Docker jest wyłączony lub niedostępny, więc przepływy nie mogą działać na kontenerach.} replaced {Kontener został odtworzony lub zmienił nazwę po wybraniu.} hostAccess {Nie można uruchamiać poleceń w tym kontenerze, bo ma dostęp do hosta lub danych Rebroid.} paused {Kontener jest wstrzymany.} notRunning {Kontener nie działa.} tooMany {Działa już zbyt wiele poleceń w kontenerach.} exitCode {Polecenie zakończyło się kodem wyjścia {value, number, ::group-off}.} withheld {Polecenie zakończyło się kodem wyjścia {value, number, ::group-off}. Jego wynik nie został zapisany, bo Rebroid nie mógł potwierdzić, że konto nadal może używać kontenerów.} unanswered {Krok przekroczył limit czasu {value, number} s, zanim silnik kontenerów odpowiedział, więc zmiana mogła zostać wykonana. Rebroid jej nie powtarza.} timeout {Upłynął limit czasu polecenia: {value, number} s. Może ono nadal działać w kontenerze.} other {Odpowiedź silnika kontenerów została utracona, więc zmiana mogła zostać wykonana. Rebroid jej nie powtarza.}}"
   },
@@ -542,7 +543,7 @@
       "folder": "Ten folder",
       "gateways": "Bramy",
       "groups": "Grupy",
-      "hosts": "Hosty",
+      "hosts": "Agenci",
       "images": "Obrazy",
       "machines": "Maszyny",
       "models": "Modele",
@@ -572,8 +573,8 @@
     "unavailable": "Nie udało się odczytać użycia"
   },
   "machineType": {
-    "name": "{type, select, android {Android} docker {Docker} other {Maszyna wirtualna}}",
-    "description": "{type, select, android {Działa na wirtualnych urządzeniach z Androidem i podłączonych telefonach.} docker {Działa na kontenerach Dockera tego serwera. Dostępne tylko dla administratorów.} other {Działa na maszynach wirtualnych Twoich hostów.}}"
+    "name": "{type, select, android {Android} docker {Docker} workspace {Aplikacja lub pulpit} other {Maszyna wirtualna}}",
+    "description": "{type, select, android {Działa na wirtualnych urządzeniach z Androidem i podłączonych telefonach.} docker {Działa na kontenerach Dockera tego serwera. Dostępne tylko dla administratorów.} workspace {Działa na aplikacjach i pulpitach, które uruchamiasz w kontenerach.} other {Działa na maszynach wirtualnych Twoich hostów.}}"
   },
   "webhookNoDocker": {
     "title": "Webhooki nie uruchamiają przepływów dla kontenerów Dockera",

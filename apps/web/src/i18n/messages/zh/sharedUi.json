@@ -55,7 +55,8 @@
   },
   "editableTitle": {
     "saveFailed": "无法保存名称",
-    "edit": "编辑 {label}"
+    "edit": "编辑 {label}",
+    "name": "名称"
   },
   "platformUnavailable": {
     "title": "无法连接运行时服务",
@@ -151,8 +152,8 @@
     "failed": "无法加载测量数据。",
     "waiting": "首次测量结果将在两分钟内显示。",
     "noneInRange": "这段时间内没有测量数据。",
-    "away": "此主机自行保存历史记录。主机重新连接后将在此显示。",
-    "unsupported": "此主机上的代理版本过旧，无法报告资源。请更新代理以在此查看。",
+    "away": "此代理自行保存历史记录。代理重新连接后将在此显示。",
+    "unsupported": "此代理版本过旧，无法报告资源。请更新代理以在此查看。",
     "chartLabel": "{name}随时间变化",
     "empty": "没有测量数据",
     "now": "现在",
@@ -387,7 +388,7 @@
   },
   "runFailure": {
     "machineDenied": "工作流访问被拒绝",
-    "machineDeniedDescription": "该工作流不能使用此虚拟机或其某个命令。虚拟机和工作流必须属于同一所有者。",
+    "machineDeniedDescription": "该工作流不能使用此机器或其中的某个命令。机器和工作流必须属于同一所有者。",
     "containerDeniedDescription": "只有管理员可以在 Docker 容器上运行工作流。",
     "container": "{reason, select, lost {没有使用此名称的容器。} protected {此容器属于 Rebroid，因此工作流无法使用它。} unidentified {Rebroid 无法判断哪些容器是自己的，因此工作流无法使用容器。} engineAway {容器引擎没有响应。} dockerOff {Docker 已关闭或不可用，因此容器无法运行工作流。} replaced {容器在被选择后已重建或重命名。} hostAccess {无法在此容器中运行命令，因为它可以访问主机或 Rebroid 的数据。} paused {容器已暂停。} notRunning {容器未在运行。} tooMany {正在运行的容器命令过多。} exitCode {命令已结束，退出代码为 {value, number, ::group-off}。} withheld {命令已结束，退出代码为 {value, number, ::group-off}。其输出未保存，因为 Rebroid 无法确认该账户是否仍可使用容器。} unanswered {该步骤在 {value, number} 秒后超时，此时容器引擎尚未响应，因此更改可能已经执行。Rebroid 不会重复执行。} timeout {命令在 {value, number} 秒后超时。它可能仍在容器中运行。} other {容器引擎的响应已丢失，因此更改可能已经执行。Rebroid 不会重复执行。}}"
   },
@@ -542,7 +543,7 @@
       "folder": "此文件夹",
       "gateways": "网关",
       "groups": "组",
-      "hosts": "主机",
+      "hosts": "代理",
       "images": "镜像",
       "machines": "机器",
       "models": "模型",
@@ -572,8 +573,8 @@
     "unavailable": "无法读取使用情况"
   },
   "machineType": {
-    "name": "{type, select, android {Android} docker {Docker} other {虚拟机}}",
-    "description": "{type, select, android {在虚拟 Android 设备和已连接的手机上运行。} docker {在此服务器的 Docker 容器上运行。只有管理员可以使用。} other {在你的主机的虚拟机上运行。}}"
+    "name": "{type, select, android {Android} docker {Docker} workspace {应用或桌面} other {虚拟机}}",
+    "description": "{type, select, android {在虚拟 Android 设备和已连接的手机上运行。} docker {在此服务器的 Docker 容器上运行。只有管理员可以使用。} workspace {在你于容器中启动的应用和桌面上运行。} other {在你的主机的虚拟机上运行。}}"
   },
   "webhookNoDocker": {
     "title": "Webhook 不会启动用于 Docker 容器的工作流",

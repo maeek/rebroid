@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button'
 import { RowActionButton } from '@/components/ui/row-actions'
 import { Surface } from '@/components/ui/surface'
 import { shortImageReference } from '@/shared/model/runtime-image/image-display-name'
+import { HostName } from '@/shared/ui/host-name'
 import { buildContainersGridHref } from './runtime-containers-section-model'
 import { useImagePullFailure } from './runtime-image-pull-notice'
 import type { FollowedImagePull, RuntimeImagePulls } from './use-runtime-image-pull'
@@ -62,7 +63,13 @@ const PullLine = ({
         role={failure ? 'alert' : 'status'}
         className='flex min-w-0 flex-1 basis-40 flex-wrap gap-x-3 [overflow-wrap:anywhere]'
       >
-        <span className='font-medium text-foreground'>{host ? `${name} · ${host.name}` : name}</span>
+        <span className='font-medium text-foreground'>{name}</span>
+        {host ? (
+          <HostName
+            hostId={host.id}
+            name={host.name}
+          />
+        ) : null}
         <span className='text-foreground-muted'>{text}</span>
       </div>
       {ended ? (

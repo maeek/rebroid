@@ -27,6 +27,7 @@ import { ResourceLink } from '@/shared/ui/resource-link'
 import { AppResourceNavigation } from './app-resource-navigation'
 import { AppViewerStatusSection } from './app-viewer-status-section'
 import { useApplicationViewerApp } from './application-viewer-context'
+import { useRenameApp } from './use-rename-app'
 import type { AppDefinition } from '@/features/applications/domain/app-definition'
 import type { InspectedContainerCommand } from '@/features/applications/manage/app-manage-technical-details'
 
@@ -47,6 +48,7 @@ export const AppResourceHome = ({
     startupFirstFrameAt,
     viewerStartup
   } = useApplicationViewerApp()
+  const rename = useRenameApp()
   const t = useTranslations('applications.detail.home')
   const { canViewLogs, canViewDetails, canDiagnose } = resolveAppDiagnosticsAccess(permissions, isForeignOwnedApp)
   const { isFeatureEnabled } = useFeatureFlags()
@@ -56,6 +58,7 @@ export const AppResourceHome = ({
       heading={
         <AppViewerHeading
           app={app}
+          onRename={rename}
           showStatusBadge
         >
           <AppViewerActions />

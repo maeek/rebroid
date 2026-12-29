@@ -30,6 +30,7 @@ import { AddMetricSamples1800000037000 } from './1800000037000-add-metric-sample
 import { AddAlerts1800000038000 } from './1800000038000-add-alerts';
 import { AddContainerAutomaticUpdates1800000039000 } from './1800000039000-add-container-automatic-updates';
 import { RemoveContainerAutomaticUpdates1800000040000 } from './1800000040000-remove-container-automatic-updates';
+import { AddHostColors1800000041000 } from './1800000041000-add-host-colors';
 
 /**
  * Every orchestrator migration in the order it runs. Released migrations never change:
@@ -68,6 +69,7 @@ export const orchestratorMigrations = [
   AddAlerts1800000038000,
   AddContainerAutomaticUpdates1800000039000,
   RemoveContainerAutomaticUpdates1800000040000,
+  AddHostColors1800000041000,
 ];
 
 /** The names TypeORM records in the `migrations` table for this release. */

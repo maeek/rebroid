@@ -68,8 +68,8 @@
       "containerStorage": "Dane",
       "volumes": "Woluminy",
       "volume": "Wolumin",
-      "hosts": "Hosty",
-      "host": "Host",
+      "hosts": "Agenci",
+      "host": "Agent",
       "settings": "Ustawienia",
       "configuration": "Konfiguracja",
       "leases": "Dzierżawy",
@@ -123,9 +123,9 @@
       "security": "Bezpieczeństwo"
     },
     "descriptions": {
-      "metrics": "Jak mierzone są hosty i kontenery oraz jak długo przechowywane są pomiary.",
+      "metrics": "Jak mierzeni są agenci i kontenery oraz jak długo przechowywane są pomiary.",
       "storage": "Gdzie są dane i ile zajmują miejsca.",
-      "machines": "Wszystkie maszyny wirtualne na wszystkich połączonych hostach.",
+      "machines": "Wszystkie maszyny wirtualne na wszystkich połączonych agentach.",
       "networks": "Sieci, do których należą maszyny, ich adresy i reguły.",
       "storagePools": "Miejsca, w których są dyski i obrazy instalacyjne.",
       "templates": "Z czego można tworzyć maszyny wirtualne.",
@@ -152,7 +152,7 @@
       "securityAudit": "Ustawienia, które osłabiają bezpieczeństwo tej instalacji."
     },
     "groups": {
-      "hosts": "Hosty",
+      "hosts": "Agenci",
       "docker": "Docker",
       "virtualMachines": "Maszyny wirtualne",
       "containerWorkspaces": "Aplikacje i pulpity",
@@ -295,7 +295,7 @@
         "apk": "APK",
         "package": "Pakiet",
         "owner": "Właściciel",
-        "host": "Host",
+        "host": "Agent",
         "system": "System operacyjny",
         "icon": "Ikona",
         "libvirtName": "Nazwa libvirt",

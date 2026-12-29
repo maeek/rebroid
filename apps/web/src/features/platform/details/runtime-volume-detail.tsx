@@ -38,6 +38,7 @@ import {
 } from '@/shared/model/platform/platform-resource-view'
 import { pagePath } from '@/shared/navigation/path'
 import { DataGridTime } from '@/shared/ui/data-grid/data-grid-cells'
+import { HostName } from '@/shared/ui/host-name'
 import { OverviewFacts, OverviewFactsLoading } from '@/shared/ui/overview-facts'
 import { PageHeader } from '@/shared/ui/page/page-header'
 import { PageContent } from '@/shared/ui/page/page-layout'
@@ -428,7 +429,19 @@ export const RuntimeVolumePageContent = ({
             {volume ? <Badge variant='neutral'>{volume.driver}</Badge> : null}
           </>
         }
-        meta={volume ? <span>{t('volume.mountingCount', { count: volume.containers.length })}</span> : undefined}
+        meta={
+          volume ? (
+            <span className='inline-flex flex-wrap gap-x-2'>
+              {details && hostName ? (
+                <HostName
+                  hostId={details.hostId}
+                  name={hostName}
+                />
+              ) : null}
+              <span>{t('volume.mountingCount', { count: volume.containers.length })}</span>
+            </span>
+          ) : undefined
+        }
       />
       <PageContent>
         <PlatformResourceViewNavigation

@@ -11,15 +11,21 @@ import styles from '@/shared/ui/data-grid/data-grid-table.module.css'
 type ResourceGlyph = { type: ResourceType; icon?: undefined } | { type?: undefined; icon: NavigationIcon }
 
 /**
- * The tile that says of what type a resource is: square in a grid row, large beside a page title. It is always neutral,
- * because the color of a tile says which machine something is. Decorative: the name sits beside it.
+ * The tile that says of what type a resource is: square in a grid row, large beside a page title. It is neutral, because
+ * the color of a tile says which machine or agent something is; only the tile of an agent itself has its `color`.
+ * Decorative: the name sits beside it.
  */
-export const ResourceTile = ({ size = 'row', ...glyph }: ResourceGlyph & { size?: 'row' | 'page' }) => {
+export const ResourceTile = ({
+  size = 'row',
+  color,
+  ...glyph
+}: ResourceGlyph & { size?: 'row' | 'page'; color?: string | null }) => {
   const Glyph = glyph.type ? resourceIcons[glyph.type] : glyph.icon
   return (
     <MachineTile
       icon={glyph.type}
-      className={cn('text-foreground', size === 'page' ? 'size-14 rounded-[24%]' : styles.rowIcon)}
+      color={color}
+      className={cn(!color && 'text-foreground', size === 'page' ? 'size-14 rounded-[24%]' : styles.rowIcon)}
     >
       <Glyph className={size === 'page' ? 'size-8' : undefined} />
     </MachineTile>
@@ -61,14 +67,17 @@ export const ResourceNameCell = ({
   href,
   detail,
   children,
+  color,
   ...glyph
-}: ResourceGlyph &
-  (
+}: ResourceGlyph & { color?: string | null } & (
     | { name: string; href?: Route; detail?: ReactNode; children?: undefined }
     | { name?: undefined; href?: undefined; detail?: undefined; children: ReactNode }
   )) => (
   <div className='flex min-w-0 items-center gap-3'>
-    <ResourceTile {...glyph} />
+    <ResourceTile
+      {...glyph}
+      color={color}
+    />
     {children === undefined ? (
       <ResourceName
         name={name}

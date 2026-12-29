@@ -31,6 +31,19 @@ describe('HostAgentsRepository', () => {
       expiresAt: new Date(Date.now() + 60 * minute),
     });
 
+  it('knows the name an administrator gave the host of Rebroid itself', async () => {
+    const name = () => repository.localHostName();
+    expect(await name()).toBeNull();
+    await db.query(
+      `INSERT INTO libvirt_hosts (id, kind, name) VALUES ('local', 'local', 'This host')`,
+    );
+    expect(await name()).toBeNull();
+    await db.query(
+      `UPDATE libvirt_hosts SET name = 'Basement' WHERE id = 'local'`,
+    );
+    expect(await name()).toBe('Basement');
+  });
+
   it('knows no agent before a token was made', async () => {
     expect(await repository.find('far')).toBeNull();
   });

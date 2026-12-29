@@ -199,7 +199,7 @@ describe('VmConsole', () => {
   it('links to the host when the host refuses the channel, for the caller that has the link', () => {
     expect(
       renderConsole(detail('running'), admin, { hostHref: '/hosts/lab-1' }).blockActions?.['forwarding-refused']
-    ).toEqual([{ label: 'Open host', href: '/hosts/lab-1' }])
+    ).toEqual([{ label: 'Open agent', href: '/hosts/lab-1' }])
     expect(renderConsole(detail('running')).blockActions?.['forwarding-refused']).toEqual([])
   })
 

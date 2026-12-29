@@ -21,6 +21,8 @@ type MachineColorPickerProps = {
   value: string | null | undefined
   onChange: (color: MachineColorKey | null) => void
   disabled?: boolean
+  /** Off where every thing has a colour of its own, such as an agent. */
+  hasAutomatic?: boolean
 }
 
 /** Chooses the colour of a machine's icon: that of its first letter, or one of a fixed set. */
@@ -29,6 +31,7 @@ export const MachineColorPicker = ({
   value,
   onChange,
   disabled = false,
+  hasAutomatic = true,
   id,
   'aria-labelledby': labelledBy,
   'aria-describedby': describedBy
@@ -51,20 +54,22 @@ export const MachineColorPicker = ({
       onValueChange={next => onChange(isMachineColorKey(next) ? next : null)}
       className={colorSwatchesClassName}
     >
-      <ColorSwatch
-        value={automatic}
-        label={t('automatic')}
-        background={ofName?.background}
-        ink={ofName?.ink}
-        className={ofName ? 'border-current/60' : 'border-control-edge bg-surface-band text-foreground-muted'}
-      >
-        <span
-          aria-hidden
-          className='text-xs font-medium touch:text-base'
+      {hasAutomatic ? (
+        <ColorSwatch
+          value={automatic}
+          label={t('automatic')}
+          background={ofName?.background}
+          ink={ofName?.ink}
+          className={ofName ? 'border-current/60' : 'border-control-edge bg-surface-band text-foreground-muted'}
         >
-          {letter.toLocaleUpperCase()}
-        </span>
-      </ColorSwatch>
+          <span
+            aria-hidden
+            className='text-xs font-medium touch:text-base'
+          >
+            {letter.toLocaleUpperCase()}
+          </span>
+        </ColorSwatch>
+      ) : null}
       {machineColorKeys.map(key => {
         const colors = machineColors({ color: key })
         return (

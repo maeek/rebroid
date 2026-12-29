@@ -14,6 +14,8 @@ import { DataGrid } from '@/shared/ui/data-grid/data-grid'
 import { DataGridEmpty, DataGridTime } from '@/shared/ui/data-grid/data-grid-cells'
 import { DataGridEmptyState } from '@/shared/ui/data-grid/data-grid-empty-state'
 import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
+import { useHostCount } from '@/shared/model/hosts/host-colors-context'
+import { hostColumn } from '@/shared/ui/data-grid/host-column'
 import { useLocalGridSearch } from '@/shared/ui/data-grid/use-local-grid-search'
 import type { Alert, Alerts } from '@/shared/contracts/alerts'
 import type { DataGridColumnDef } from '@/shared/ui/data-grid/data-grid-features'
@@ -65,8 +67,19 @@ export const AlertsGrid = ({ alerts, loading = false }: { alerts: Alerts; loadin
     keywords: `${text.title} ${text.host}`
   }))
 
+  const knownHosts = useHostCount()
+  const severalHosts = knownHosts > 1 || new Set(all.map(({ alert }) => alert.hostId)).size > 1
   const columns = useMemo<DataGridColumnDef<Row>[]>(
     () => [
+      ...(severalHosts
+        ? [
+            hostColumn<Row>({
+              label: t('columns.host'),
+              hostOf: ({ alert, text }) => ({ hostId: alert.hostId, name: text.host }),
+              sortable: false
+            })
+          ]
+        : []),
       {
         id: 'alert',
         accessorFn: ({ text }) => text.title,
@@ -102,15 +115,6 @@ export const AlertsGrid = ({ alerts, loading = false }: { alerts: Alerts; loadin
             )}
           </span>
         )
-      },
-      {
-        id: 'host',
-        accessorFn: ({ text }) => text.host,
-        header: t('columns.host'),
-        size: 180,
-        enableSorting: false,
-        meta: { mobile: 'subtitle', label: t('columns.host'), skeleton: { kind: 'text', width: 'w-24' } },
-        cell: ({ row: { original } }) => <span className='block truncate'>{original.text.host}</span>
       },
       {
         id: 'state',
@@ -149,7 +153,7 @@ export const AlertsGrid = ({ alerts, loading = false }: { alerts: Alerts; loadin
         cell: ({ row: { original } }) => <Lasted alert={original.alert} />
       }
     ],
-    [t]
+    [severalHosts, t]
   )
 
   return (

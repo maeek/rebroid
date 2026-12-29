@@ -15,6 +15,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { isVirtualMachineHostCurrent } from '@/shared/model/machines/machine-list-item'
 import { isVirtualMachineOff, virtualMachinePowerActions } from '@/shared/model/machines/virtual-machine-power-actions'
 import { type DetailField } from '@/shared/ui/detail-fields'
+import { HostName } from '@/shared/ui/host-name'
 import { SettingsField, SettingsSection } from '@/shared/ui/settings/settings-layout'
 import { useVirtualMachineActionLabels } from '@/shared/ui/virtual-machine-actions/virtual-machine-actions'
 import { XmlViewer } from '@/shared/ui/xml-viewer'
@@ -76,7 +77,15 @@ export const MachineOverviewSection = ({
   const tFirmware = useTranslations('virtualMachines.admin.machine.firmware')
   const yesNo = (value: boolean) => tIdentity(value ? 'yes' : 'no')
   const fields: DetailField[] = [
-    { label: tIdentity('host'), value: host.name },
+    {
+      label: tIdentity('host'),
+      value: (
+        <HostName
+          hostId={host.hostId}
+          name={host.name}
+        />
+      )
+    },
     { label: tIdentity('firmware'), value: tFirmware(firmwareKey(machine.firmware)) },
     {
       label: tIdentity('autostart'),

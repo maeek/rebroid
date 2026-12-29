@@ -13,6 +13,7 @@ const since = new Date('2026-12-16T10:00:00.000Z');
 const host: HostSummary = {
   id: 'host-1',
   name: 'KVM 1',
+  color: 'teal',
   kind: 'agent',
   state: {
     state: 'unreachable',

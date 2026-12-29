@@ -19,6 +19,7 @@ import { saveVirtualMachineTemplateAction } from '@/server/orchestrator/virtual-
 import { unwrapActionResult } from '@/shared/actions/action-result'
 import { pagePath } from '@/shared/navigation/path'
 import { CreateSummary, createPageClassName, createPageGridClassName } from '@/shared/ui/create-summary'
+import { HostName } from '@/shared/ui/host-name'
 import { PageHeader } from '@/shared/ui/page/page-header'
 import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
 import { PageTitleSkeleton } from '@/shared/ui/page/page-title-skeleton'
@@ -190,7 +191,10 @@ const Editor = ({
                             value={host.id}
                             disabled={!host.connected}
                           >
-                            {host.name}
+                            <HostName
+                              hostId={host.id}
+                              name={host.name}
+                            />
                           </SelectItem>
                         ))}
                       </SelectContent>

@@ -109,6 +109,8 @@ export interface HostSshSummary {
 export interface HostSummary {
   id: HostId;
   name: string;
+  /** The key of the colour that tells the host apart. */
+  color?: string;
   kind: HostKind;
   enabled: boolean;
   /** Null while no agent is linked, and always for a host of another kind. */

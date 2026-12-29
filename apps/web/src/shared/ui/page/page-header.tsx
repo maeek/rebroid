@@ -3,6 +3,7 @@ import { useTranslations } from 'next-intl'
 import { Visible } from '@/components/ui/visible'
 import { cn } from '@/lib/utils'
 import { appPage, isResourcePage, type AppPath } from '@/shared/navigation/pages'
+import { EditableTitle } from '@/shared/ui/page/editable-title'
 import { PageBreadcrumbRow, PageBreadcrumbs } from '@/shared/ui/page/page-breadcrumbs'
 import { PageHeadingRow } from '@/shared/ui/page/page-heading-row'
 import { PageTrail } from '@/shared/ui/page/page-trail'
@@ -41,6 +42,10 @@ type PageHeaderProps = {
   titleBadge?: ReactNode
   badges?: ReactNode
   meta?: ReactNode
+  /** Lets a click on the title change the name of the resource. A rejection is shown, and the field stays open. */
+  onRename?: (name: string) => Promise<void>
+  /** The longest name the resource takes. */
+  nameMaxLength?: number
 }
 
 export const PageHeader = ({
@@ -59,10 +64,13 @@ export const PageHeader = ({
   titleBadge,
   badges,
   meta,
+  onRename,
+  nameMaxLength = 80,
   compact,
   inlineActions = false
 }: PageHeaderProps & (RegisteredPage | UnregisteredPage) & { compact?: boolean; inlineActions?: boolean }) => {
   const t = useTranslations('shell.navigation.pages')
+  const tShared = useTranslations('sharedUi.editableTitle')
   const pageName = page && t(appPage(page).title)
   const title = givenTitle ?? pageName
   const resourceName = resource ?? (typeof title === 'string' ? title : undefined)
@@ -88,7 +96,18 @@ export const PageHeader = ({
       className='flex min-w-0 items-center gap-2.5 text-3xl font-medium max-sm:text-2xl'
     >
       {alignBadgesWithLeading ? null : leading}
-      <span className='min-w-0 [overflow-wrap:anywhere]'>{title}</span>
+      <span className='min-w-0 [overflow-wrap:anywhere]'>
+        {onRename ? (
+          <EditableTitle
+            title={title}
+            label={tShared('name')}
+            maxLength={nameMaxLength}
+            onRename={onRename}
+          />
+        ) : (
+          title
+        )}
+      </span>
     </h1>
   )
   const headingWithBadge = titleBadge ? (

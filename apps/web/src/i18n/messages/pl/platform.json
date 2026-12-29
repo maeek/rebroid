@@ -88,8 +88,8 @@
     }
   },
   "filters": {
-    "host": "Host",
-    "anyHost": "Dowolny host",
+    "host": "Agent",
+    "anyHost": "Dowolny agent",
     "containers": {
       "title": "Filtruj kontenery",
       "description": "Zawęź zasoby Dockera według cyklu życia i powiązań z innymi zasobami.",
@@ -108,7 +108,7 @@
     },
     "images": {
       "title": "Filtruj obrazy",
-      "description": "Znajdź obrazy według użycia, statusu i hosta.",
+      "description": "Znajdź obrazy według użycia, statusu i agenta.",
       "usage": "Użycie",
       "anyUsage": "Dowolne użycie",
       "inUse": "Używane",
@@ -165,9 +165,9 @@
   },
   "hosts": {
     "local": "Ta maszyna",
-    "column": "Host",
+    "column": "Agent",
     "unavailable": {
-      "title": "Niektóre hosty nie odpowiadają: {names}.",
+      "title": "Niektórzy agenci nie odpowiadają: {names}.",
       "images": "Ich obrazy nie są pokazane.",
       "networks": "Ich sieci nie są pokazane.",
       "containers": "Ich kontenery nie są pokazane.",
@@ -179,10 +179,10 @@
       "networks": "Jego sieci nie są pokazane.",
       "containers": "Jego kontenery nie są pokazane.",
       "volumes": "Jego woluminy nie są pokazane.",
-      "showAll": "Pokaż wszystkie hosty"
+      "showAll": "Pokaż wszystkich agentów"
     },
     "list": {
-      "title": "Hosty",
+      "title": "Agenci",
       "columns": {
         "name": "Nazwa",
         "state": "Stan",
@@ -331,7 +331,7 @@
       "automatic": {
         "open": "Automatyczne sprawdzanie",
         "label": "Sprawdzaj automatycznie",
-        "description": "Pyta rejestry o każdy obraz na każdym hoście. Niczego nie pobiera i nie zatrzymuje, nie uruchamia ponownie ani nie aktualizuje żadnego kontenera.",
+        "description": "Pyta rejestry o każdy obraz na każdym agencie. Niczego nie pobiera i nie zatrzymuje, nie uruchamia ponownie ani nie aktualizuje żadnego kontenera.",
         "schedule": "Jak często",
         "schedules": {
           "hourly": "Co godzinę",
@@ -350,7 +350,7 @@
   "imagePull": {
     "title": "Pobierz obraz",
     "description": "Nazwy obrazów bez tagu ani skrótu używają tagu latest.",
-    "host": "Host",
+    "host": "Agent",
     "registry": "Rejestr",
     "dockerHub": "Docker Hub (anonimowo)",
     "customRegistry": "Inny rejestr (anonimowo)",

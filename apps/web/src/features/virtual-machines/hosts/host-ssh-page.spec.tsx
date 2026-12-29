@@ -390,13 +390,13 @@ describe('switching an SSH host to an agent', () => {
 
   it.each(['overview', 'settings'] as const)('says on %s that SSH is not recommended', view => {
     render(page(lab, view), { wrapper: QueryClientWrapper })
-    expect(screen.getByText('This host uses SSH')).toBeInTheDocument()
+    expect(screen.getByText('Connected over SSH, without an agent')).toBeInTheDocument()
     expect(screen.getByText('Not recommended. Slower, and some features need an agent.')).toBeInTheDocument()
   })
 
   it('says nothing of it for a host with an agent', () => {
     renderOverview(agentHost('lab-1', connectedState))
-    expect(screen.queryByText('This host uses SSH')).toBeNull()
+    expect(screen.queryByText('Connected over SSH, without an agent')).toBeNull()
     expect(screen.queryByRole('button', { name: 'Switch to an agent' })).toBeNull()
   })
 
@@ -448,7 +448,7 @@ describe('switching an SSH host to an agent', () => {
     expect(
       await within(dialog).findByText('kvm1 is connected from 192.0.2.10.', undefined, { timeout: 5000 })
     ).toBeInTheDocument()
-    expect(screen.queryByText('This host uses SSH')).toBeNull()
+    expect(screen.queryByText('Connected over SSH, without an agent')).toBeNull()
     fireEvent.click(within(dialog).getByRole('button', { name: 'Done' }))
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     expect(screen.getByRole('region', { name: 'Overview' })).toHaveTextContent('Agent version0.9.0')
@@ -466,7 +466,7 @@ describe('switching an SSH host to an agent', () => {
 
   it('speaks Polish', () => {
     renderWithLocale(page(lab, 'settings'), 'pl', { wrapper: QueryClientWrapper })
-    expect(screen.getByText('Ten host używa SSH')).toBeInTheDocument()
+    expect(screen.getByText('Połączenie przez SSH, bez agenta')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Przełącz na agenta' })).toBeInTheDocument()
     expect(sections()).toEqual(['Połączenie', 'Strefa zagrożenia'])
   })

@@ -8,6 +8,7 @@ import {
   type VirtualMachineView
 } from '@/shared/model/machines/virtual-machine-links'
 import { headingTileClassName, MachinePageLayout } from '@/shared/ui/device-page/machine-page-layout'
+import { HostName } from '@/shared/ui/host-name'
 import { MachineIconTile } from '@/shared/ui/machine-icon/machine-icon'
 
 export type MachineIdentity = {
@@ -20,6 +21,8 @@ export type MachineIdentity = {
   badge: ReactNode
   textBadge: ReactNode
   host: string
+  /** Present for an account that may change the name shown in Rebroid. */
+  onRename?: (name: string) => Promise<void>
   /** The refresh control in the breadcrumb row. */
   refresh?: ReactNode
 }
@@ -57,6 +60,7 @@ export const MachineLayout = ({
       identity={
         identity && {
           ...identity,
+          nameMaxLength: 64,
           key: `${identity.hostId}/${identity.uuid}`,
           tile: {
             heading: (
@@ -77,7 +81,12 @@ export const MachineLayout = ({
               />
             )
           },
-          detail: t('header.host', { name: identity.host })
+          detail: (
+            <HostName
+              hostId={identity.hostId}
+              name={identity.host}
+            />
+          )
         }
       }
       labels={{

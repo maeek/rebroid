@@ -121,8 +121,8 @@
       "list": "列表"
     },
     "host": {
-      "label": "主机",
-      "all": "所有主机"
+      "label": "代理",
+      "all": "所有代理"
     },
     "tag": {
       "label": "标签",
@@ -153,7 +153,7 @@
       "any": "添加一台机器，即可从此控制台使用它。",
       "android": "为你的工作创建一个虚拟 Android 设备。你可以选择一个 APK 进行安装。",
       "external": "连接你已有的 Android 手机或虚拟机。",
-      "virtual-machine": "在你的一台主机上创建虚拟机。",
+      "virtual-machine": "在你的一个代理上创建虚拟机。",
       "container-workspace": "在服务器上启动应用（例如 Firefox 或 LibreOffice）或 Linux 桌面。",
       "remote-desktop": "保存计算机的地址，即可在此通过 RDP、VNC 或 SSH 使用它。"
     }
@@ -186,7 +186,7 @@
     },
     "virtual-machine": {
       "title": "虚拟机",
-      "description": "在你的一台主机上运行的 Windows、Linux 或其他系统。"
+      "description": "在你的一个代理上运行的 Windows、Linux 或其他系统。"
     },
     "container-workspace": {
       "title": "应用或桌面",

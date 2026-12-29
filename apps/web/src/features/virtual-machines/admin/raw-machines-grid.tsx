@@ -49,6 +49,8 @@ import type { HostReadStatus, VirtualMachineSummary } from '@/shared/contracts/v
 import type { VirtualMachineAccount } from '@/shared/contracts/virtual-machines-admin'
 import type { DataGridColumnDef } from '@/shared/ui/data-grid/data-grid-features'
 import styles from '@/shared/ui/data-grid/data-grid-table.module.css'
+import { hostColumn } from '@/shared/ui/data-grid/host-column'
+import { HostName } from '@/shared/ui/host-name'
 
 // Only administrators open this page, and they may do everything.
 const abilities = virtualMachineAbilities({}, true)
@@ -156,6 +158,14 @@ export const RawMachinesGrid = ({
 
   const columns = useMemo<DataGridColumnDef<VirtualMachineSummary>[]>(
     () => [
+      ...(hosts.length > 1
+        ? [
+            hostColumn<VirtualMachineSummary>({
+              label: tGrid('columns.host'),
+              hostOf: ({ hostId }) => ({ hostId, name: hostName(hosts, hostId) })
+            })
+          ]
+        : []),
       {
         id: 'name',
         accessorFn: machine => machine.name,
@@ -207,14 +217,6 @@ export const RawMachinesGrid = ({
         meta: { mobile: 'subtitle', label: tGrid('columns.displayName'), skeleton: { kind: 'text', width: 'w-28' } },
         cell: ({ row }) =>
           row.original.displayName ? <span className='truncate'>{row.original.displayName}</span> : <DataGridEmpty />
-      },
-      {
-        id: 'host',
-        accessorFn: machine => hostName(hosts, machine.hostId),
-        header: tGrid('columns.host'),
-        size: 140,
-        meta: { mobile: 'subtitle', label: tGrid('columns.host'), skeleton: { kind: 'text', width: 'w-20' } },
-        cell: ({ row }) => <span className='truncate'>{hostName(hosts, row.original.hostId)}</span>
       },
       {
         id: 'state',
@@ -373,7 +375,15 @@ export const RawMachinesGrid = ({
                 value={filters.host}
                 onChange={setFilter('host')}
                 allLabel={tGrid('filters.anyHost')}
-                options={hosts.map(host => ({ value: host.hostId, label: host.name }))}
+                options={hosts.map(host => ({
+                  value: host.hostId,
+                  label: (
+                    <HostName
+                      hostId={host.hostId}
+                      name={host.name}
+                    />
+                  )
+                }))}
               />
               <DataGridFilterSelect
                 label={tGrid('filters.state')}

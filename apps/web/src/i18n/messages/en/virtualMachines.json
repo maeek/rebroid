@@ -66,20 +66,20 @@
   },
   "hostNotice": {
     "unknown": {
-      "not-enrolled": "Host {name} is waiting for its agent. Its machines are not known yet.",
-      "connecting": "Host {name} is connecting. Its machines are not known yet.",
-      "unreachable": "Host {name} is unreachable. Its machines are not known yet.",
-      "unsupported": "Host {name} is not supported. Its machines are not known yet.",
-      "host-key-changed": "The key of host {name} changed. Its machines are not known yet.",
-      "disabled": "Host {name} is disabled."
+      "not-enrolled": "Agent {name} has not connected yet. Its machines are not known.",
+      "connecting": "Agent {name} is connecting. Its machines are not known yet.",
+      "unreachable": "Agent {name} is unreachable. Its machines are not known yet.",
+      "unsupported": "Agent {name} is not supported. Its machines are not known yet.",
+      "host-key-changed": "The host key of {name} changed. Its machines are not known yet.",
+      "disabled": "Agent {name} is disabled."
     },
     "stale": {
-      "not-enrolled": "Host {name} is waiting for its agent. States are from {time}.",
-      "connecting": "Host {name} is reconnecting. States are from {time}.",
-      "unreachable": "Host {name} is unreachable. States are from {time}.",
-      "unsupported": "Host {name} is not supported. States are from {time}.",
-      "host-key-changed": "The key of host {name} changed. States are from {time}.",
-      "disabled": "Host {name} is disabled. States are from {time}."
+      "not-enrolled": "Agent {name} has not connected yet. States are from {time}.",
+      "connecting": "Agent {name} is reconnecting. States are from {time}.",
+      "unreachable": "Agent {name} is unreachable. States are from {time}.",
+      "unsupported": "Agent {name} is not supported. States are from {time}.",
+      "host-key-changed": "The host key of {name} changed. States are from {time}.",
+      "disabled": "Agent {name} is disabled. States are from {time}."
     }
   },
   "icon": {
@@ -102,7 +102,7 @@
     "autostartOf": "Autostart of {name}",
     "machines": {
       "page": {
-        "description": "Every libvirt machine on every host, owned or not.",
+        "description": "Every libvirt machine on every agent, owned or not.",
         "loadFailureTitle": "Could not load the machines",
         "loadFailureDescription": "The orchestrator did not answer. Try again."
       },
@@ -111,11 +111,11 @@
         "searchPlaceholder": "Search by name, owner or tag",
         "rowOpen": "Open {name}",
         "emptyTitle": "No machines",
-        "emptyDescription": "No host has reported a libvirt machine.",
+        "emptyDescription": "No agent has reported a libvirt machine.",
         "columns": {
           "name": "Libvirt name",
           "displayName": "Display name",
-          "host": "Host",
+          "host": "Agent",
           "state": "State",
           "owner": "Owner",
           "vcpus": "vCPUs",
@@ -134,11 +134,11 @@
         "no": "No",
         "filterTitle": "Filter machines",
         "filters": {
-          "host": "Host",
+          "host": "Agent",
           "state": "State",
           "owner": "Owner",
           "tag": "Tag",
-          "anyHost": "Any host",
+          "anyHost": "Any agent",
           "anyState": "Any state",
           "anyOwner": "Any owner",
           "anyTag": "Any tag",
@@ -149,7 +149,7 @@
       }
     },
     "menu": {
-      "hostUnavailable": "The host is not connected, so actions are unavailable until it answers.",
+      "hostUnavailable": "The agent is not connected, so actions are unavailable until it answers.",
       "stateUnknown": "The state of this machine is not known, so actions are unavailable.",
       "adopt": "Adopt",
       "changeOwner": "Change owner",
@@ -210,7 +210,7 @@
         "uuid": "UUID",
         "name": "Libvirt name",
         "displayName": "Display name",
-        "host": "Host",
+        "host": "Agent",
         "state": "State",
         "persistent": "Persistent",
         "autostart": "Autostart",
@@ -339,7 +339,7 @@
       }
     },
     "inventory": {
-      "readFailed": "Host {name} could not be read. Its list is not shown.",
+      "readFailed": "Agent {name} could not be read. Its list is not shown.",
       "capacity": {
         "percent": "{percent}% allocated",
         "summary": "{percent}% · {allocated} of {capacity} · {free} free",
@@ -355,24 +355,24 @@
     },
     "networks": {
       "page": {
-        "description": "Libvirt networks on every host.",
+        "description": "Libvirt networks on every agent.",
         "loadFailureTitle": "Could not load the networks",
         "loadFailureDescription": "The orchestrator did not answer. Try again.",
         "add": "Add network"
       },
       "grid": {
         "label": "Libvirt networks",
-        "searchPlaceholder": "Search by name, host or address",
+        "searchPlaceholder": "Search by name, agent or address",
         "emptyTitle": "No networks",
-        "emptyDescription": "No host has reported a libvirt network.",
+        "emptyDescription": "No agent has reported a libvirt network.",
         "filterTitle": "Filter networks",
         "filters": {
-          "host": "Host",
-          "anyHost": "Any host"
+          "host": "Agent",
+          "anyHost": "Any agent"
         },
         "columns": {
           "name": "Name",
-          "host": "Host",
+          "host": "Agent",
           "forward": "Forward mode",
           "bridge": "Bridge",
           "ranges": "IP ranges",
@@ -479,7 +479,6 @@
         },
         "loadFailureTitle": "Could not load the network",
         "loadFailureDescription": "The orchestrator did not answer. Try again.",
-        "onHost": "Host {host}",
         "mac": "Bridge MAC",
         "natPorts": "NAT port range",
         "dns": "DNS",
@@ -505,8 +504,8 @@
       "add": {
         "title": "Add network",
         "description": "Defines a NAT or isolated network on the host. The network can start now or later.",
-        "noHost": "No host is connected, so a network cannot be added.",
-        "host": "Host",
+        "noHost": "No agent is connected, so a network cannot be added.",
+        "host": "Agent",
         "name": "Name",
         "forward": "Forward mode",
         "forwardOptions": {
@@ -808,24 +807,24 @@
     },
     "pools": {
       "page": {
-        "description": "Where every libvirt host keeps disks and images.",
+        "description": "Where every agent keeps disks and images for its virtual machines.",
         "loadFailureTitle": "Could not load the storage",
         "loadFailureDescription": "The orchestrator did not answer. Try again."
       },
       "grid": {
         "label": "Libvirt storage",
-        "searchPlaceholder": "Search by name, host or path",
+        "searchPlaceholder": "Search by name, agent or path",
         "rowOpen": "Open {name}",
         "emptyTitle": "No storage",
-        "emptyDescription": "No host has reported storage.",
+        "emptyDescription": "No agent has reported storage.",
         "filterTitle": "Filter storage",
         "filters": {
-          "host": "Host",
-          "anyHost": "Any host"
+          "host": "Agent",
+          "anyHost": "Any agent"
         },
         "columns": {
           "name": "Name",
-          "host": "Host",
+          "host": "Agent",
           "type": "Type",
           "path": "Path",
           "state": "State",
@@ -901,8 +900,8 @@
         "action": "Add storage",
         "title": "Add storage",
         "description": "Adds a directory of the host to libvirt as storage. The directory is created if it does not exist.",
-        "host": "Host",
-        "noHosts": "No host is connected. Connect a host to add storage to it.",
+        "host": "Agent",
+        "noHosts": "No agent is connected. Connect an agent to add storage to it.",
         "name": "Name",
         "nameDescription": "Letters, digits, dots, underscores and hyphens, up to 64 characters.",
         "type": "Type",
@@ -939,7 +938,6 @@
           "volumes": "Volumes"
         },
         "capacity": "Capacity",
-        "onHost": "Host {host}",
         "volumeCount": "{count, plural, one {# volume} other {# volumes}}"
       },
       "grid": {
@@ -1018,16 +1016,16 @@
     }
   },
   "hosts": {
-    "title": "Hosts",
+    "title": "Agents",
     "description": "The computers that virtual machines and Docker run on.",
-    "search": "Search hosts",
-    "gridLabel": "Hosts",
-    "add": "Add host",
-    "emptyTitle": "No hosts",
-    "emptyDescription": "Add a host to run virtual machines on it or to manage its Docker.",
+    "search": "Search agents",
+    "gridLabel": "Agents",
+    "add": "Add agent",
+    "emptyTitle": "No agents",
+    "emptyDescription": "Add an agent to run virtual machines on its server or to manage Docker there.",
     "columns": {
       "name": "Name",
-      "kind": "Kind",
+      "kind": "Connection",
       "state": "State",
       "libvirt": "Libvirt",
       "qemu": "QEMU",
@@ -1136,7 +1134,7 @@
     },
     "connection": {
       "title": "Connection",
-      "description": "The host's name and whether Rebroid uses it.",
+      "description": "Its name, its color and whether Rebroid uses it.",
       "sshDescription": "Where and how Rebroid reaches the host.",
       "localTitle": "General",
       "localDescription": "This host is turned on and off in your deployment configuration.",
@@ -1146,12 +1144,14 @@
       "portInvalid": "Enter a port from 1 to 65535.",
       "username": "User",
       "enabled": "Enabled",
-      "enabledDescription": "The agent of a disabled host is not let in.",
-      "sshEnabledDescription": "A disabled host is not connected to.",
+      "enabledDescription": "A disabled agent is not let in.",
+      "sshEnabledDescription": "Rebroid does not connect to a disabled one.",
       "save": "Save",
       "saving": "Saving",
       "usernameDescription": "The SSH user Rebroid signs in as.",
-      "applies": "Applies on the next connection"
+      "applies": "Applies on the next connection",
+      "color": "Color",
+      "colorDescription": "Shown beside its name in every list."
     },
     "accessKeySection": {
       "title": "Access key",
@@ -1192,7 +1192,7 @@
       "renewFailed": "Could not create the command"
     },
     "ssh": {
-      "title": "This host uses SSH",
+      "title": "Connected over SSH, without an agent",
       "description": "Not recommended. Slower, and some features need an agent.",
       "switch": "Switch to an agent",
       "dialogTitle": "Switch {name} to an agent",
@@ -1210,32 +1210,32 @@
     },
     "localSocket": "Local socket",
     "remove": {
-      "title": "Remove host",
+      "title": "Remove agent",
       "description": "Removes {name} and closes its connections. Machines and apps that use it become unusable.",
-      "action": "Remove host",
+      "action": "Remove agent",
       "confirmTitle": "Remove {name}?",
       "confirm": "Remove",
       "pending": "Removing",
       "section": "Danger zone",
-      "dialogDescription": "Removing {name} closes its connections. Machines and apps that use this host become unusable and are visible to administrators only. Their records are deleted after the grace period.",
+      "dialogDescription": "Removing {name} closes its connections. Machines and apps that use this agent become unusable and are visible to administrators only. Their records are deleted after the grace period.",
       "impact": {
         "title": "{count, plural, one {# machine becomes unusable} other {# machines become unusable}}",
-        "none": "No machines were found on this host.",
-        "unknown": "The machines on this host cannot be listed while it is unreachable. Machines and apps that use it become unusable.",
-        "notListed": "Virtual machines are turned off, so the machines on this host are not listed. Machines and apps that use it become unusable."
+        "none": "No machines were found on this agent.",
+        "unknown": "The machines on this agent cannot be listed while it is unreachable. Machines and apps that use it become unusable.",
+        "notListed": "Virtual machines are turned off, so the machines on this agent are not listed. Machines and apps that use it become unusable."
       }
     },
     "toasts": {
-      "saved": "Host saved",
+      "saved": "Agent saved",
       "accepted": "Host key accepted",
       "rekeyed": "New key generated",
-      "removed": "Host removed",
-      "saveFailed": "Could not save the host"
+      "removed": "Agent removed",
+      "saveFailed": "Could not save the agent"
     },
     "addDialog": {
-      "title": "Add host",
+      "title": "Add agent",
       "description": "Connect another computer to run virtual machines on it or to manage its Docker.",
-      "stepsLabel": "Add host steps",
+      "stepsLabel": "Add agent steps",
       "stepOf": "Step {current} of {total}: {name}",
       "steps": {
         "details": "Details",
@@ -1247,7 +1247,7 @@
       "agentDescription": "A container on the host connects to Rebroid.",
       "sshDescription": "Slower, and some features need an agent.",
       "notRecommended": "Not recommended",
-      "commandPreview": "Adding the host fills in the token.",
+      "commandPreview": "Adding the agent fills in the token.",
       "name": "Name",
       "address": "Rebroid address",
       "port": "Port",
@@ -1260,22 +1260,22 @@
       "docker": "Docker",
       "dockerDescription": "Rebroid also shows and controls the containers, images, networks and volumes of this host.",
       "sshAddress": "Address",
-      "submit": "Add host",
-      "submitAndCopy": "Add host and copy",
+      "submit": "Add agent",
+      "submitAndCopy": "Add agent and copy",
       "toastCopied": "Copied to the clipboard.",
       "pending": "Adding",
       "authorizeTitle": "Authorize Rebroid on {name}",
       "authorizeDescription": "Add Rebroid's SSH key to the host to allow it to connect.",
       "keyAdded": "I added the key",
-      "agentTitle": "Start the agent on {name}",
+      "agentTitle": "Start agent {name}",
       "finishLater": "Close",
       "back": "Back",
       "connectTitle": "Connect to {name}",
       "connectDescription": "Rebroid connects as soon as the key is accepted. This updates by itself.",
       "connected": "Connected",
-      "connectedDescription": "Host {name} is connected.",
+      "connectedDescription": "{name} is connected.",
       "done": "Done",
-      "toastCreated": "Host {name} added"
+      "toastCreated": "{name} added"
     },
     "connect": {
       "checklist": "Connection progress",
@@ -1309,7 +1309,7 @@
         "retrying": "Rebroid keeps trying; select Try now to connect immediately.",
         "hostKeyChanged": "Rebroid does not connect until the new host key is accepted.",
         "keyUnavailable": "Generate a new key, then authorize it on the host.",
-        "disabled": "The host is disabled, so Rebroid does not connect. Turn on Enabled under Connection."
+        "disabled": "The agent is disabled, so Rebroid does not connect. Turn on Enabled under Connection."
       },
       "autoRetry": "Rebroid also retries by itself, every few seconds and at most 30 seconds apart, and this view updates on its own.",
       "tryNow": "Try now",
@@ -1317,10 +1317,10 @@
       "tryNowFailed": "Could not try the connection"
     },
     "filters": {
-      "title": "Filter hosts",
-      "kind": "Type",
+      "title": "Filter agents",
+      "kind": "Connection",
       "state": "State",
-      "anyKind": "Any type",
+      "anyKind": "Any connection",
       "anyState": "Any state"
     },
     "actions": {
@@ -1336,37 +1336,37 @@
       "disableSelected": "Disable {count, number} selected",
       "reconnectSelected": "Reconnect {count, number} selected",
       "blocked": {
-        "local": "Deployment configuration defines the local host.",
+        "local": "Deployment configuration defines the local one.",
         "alreadyEnabled": "Already enabled.",
         "alreadyDisabled": "Already disabled.",
-        "disabled": "Enable the host first."
+        "disabled": "Enable the agent first."
       }
     },
     "bulk": {
       "enable": {
-        "done": "Hosts enabled",
-        "failed": "Could not enable the hosts"
+        "done": "Agents enabled",
+        "failed": "Could not enable the agents"
       },
       "disable": {
-        "done": "Hosts disabled",
-        "failed": "Could not disable the hosts"
+        "done": "Agents disabled",
+        "failed": "Could not disable the agents"
       },
       "reconnect": {
         "done": "Connection attempted",
-        "failed": "Could not reach the hosts"
+        "failed": "Could not reach the agents"
       }
     },
     "disableConfirm": {
       "title": "Disable {name}?",
-      "titleMany": "Disable {count, number} hosts?",
-      "description": "Rebroid closes its connection to the host and stops listing its machines until you enable it again. Machines already running on the host keep running.",
-      "descriptionMany": "Rebroid closes its connections to these hosts and stops listing their machines until you enable them again. Machines already running on them keep running.",
+      "titleMany": "Disable {count, number} agents?",
+      "description": "Rebroid closes its connection to the agent and stops listing its machines until you enable it again. Machines already running there keep running.",
+      "descriptionMany": "Rebroid closes its connections to these agents and stops listing their machines until you enable them again. Machines already running there keep running.",
       "confirm": "Disable",
       "pending": "Disabling…",
-      "listLabel": "Hosts to disable"
+      "listLabel": "Agents to disable"
     },
     "inventory": {
-      "title": "On this host",
+      "title": "On this agent",
       "openList": "Open list",
       "unavailable": "Could not be read.",
       "ofTotal": "{count} of {total}",
@@ -1424,7 +1424,7 @@
       "overview": "Overview",
       "settings": "Settings"
     },
-    "sections": "Host sections",
+    "sections": "Agent sections",
     "problem": {
       "unreachable": "Rebroid cannot reach {name}",
       "connecting": "Connecting to {name}",
@@ -1434,9 +1434,9 @@
       "disabled": "{name} is turned off"
     },
     "off": {
-      "description": "Rebroid does not connect to this host or show what is on it. Machines and containers already running on it keep running.",
+      "description": "Rebroid does not connect to this agent or show what is on it. Machines and containers already running there keep running.",
       "enabling": "Enabling…",
-      "enableFailed": "Could not enable the host"
+      "enableFailed": "Could not enable the agent"
     },
     "serves": {
       "libvirt": "Virtual machines",
@@ -1713,7 +1713,7 @@
     "actions": {
       "start": "Start",
       "setUp": "Set up console",
-      "host": "Open host",
+      "host": "Open agent",
       "retry": "Retry",
       "reconnect": "Reconnect",
       "reconnectNow": "Reconnect now",
@@ -1726,9 +1726,6 @@
     }
   },
   "machine": {
-    "header": {
-      "host": "Host {name}"
-    },
     "layout": {
       "sections": "Machine sections",
       "console": "Console",
@@ -2783,7 +2780,7 @@
   "provisioning": {
     "title": "New virtual machine",
     "description": "Pick a system and a size. Everything else starts from what that system needs.",
-    "host": "Host",
+    "host": "Agent",
     "hostDescription": "Where the machine runs.",
     "loadFailed": "The host's storage and networks could not be read.",
     "noPools": "The host has no running storage for the machine's disk.",
@@ -3014,7 +3011,7 @@
       "hardware": "Hardware",
       "limit": "Limit per person",
       "state": "State",
-      "host": "Host",
+      "host": "Agent",
       "yours": "Yours"
     },
     "enabled": "Available",

@@ -1,6 +1,6 @@
 {
   "title": "警报",
-  "description": "主机及其容器中需要关注的问题，以及通知发送到哪里。",
+  "description": "代理及其容器中需要关注的问题，以及通知发送到哪里。",
   "sections": "警报部分",
   "views": {
     "overview": "概览",
@@ -13,7 +13,7 @@
     "memory": "内存已用 {value, number}%",
     "disk": "磁盘 {name} 已用 {value, number}%",
     "temperature": "CPU 温度 {value, number} °C",
-    "away": "主机未连接",
+    "away": "代理未连接",
     "restarting": "{name} 不断重启",
     "exited": "{name} 已停止，退出代码 {code, number}",
     "unhealthy": "{name} 运行状况不佳",
@@ -27,7 +27,7 @@
   },
   "columns": {
     "alert": "警报",
-    "host": "主机",
+    "host": "代理",
     "state": "状态",
     "started": "开始时间",
     "lasted": "持续时间"
@@ -39,7 +39,7 @@
   "search": "搜索警报",
   "empty": {
     "title": "没有警报",
-    "description": "每分钟检查一次主机和容器。警报在此列表中保留 90 天。"
+    "description": "每分钟检查一次代理和容器。警报在此列表中保留 90 天。"
   },
   "rules": {
     "label": "警报规则",
@@ -50,7 +50,7 @@
     "saveFailed": "无法保存规则",
     "groups": {
       "host": {
-        "title": "主机",
+        "title": "代理",
         "description": "此主机以及每台装有代理的主机。"
       },
       "container": {
@@ -78,7 +78,7 @@
         },
         "away": {
           "label": "连接断开",
-          "description": "主机的代理不再连接。"
+          "description": "代理不再连接。"
         }
       },
       "container": {

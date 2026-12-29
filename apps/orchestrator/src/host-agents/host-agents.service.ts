@@ -91,6 +91,7 @@ export class HostAgentsService
   private link: AgentLink | null = null;
   /** The hosts as they were read last. */
   private records: AgentHostRecord[] = [];
+  private localName: string | null = null;
   /** What the agents said they serve since the start. It wins over what is stored. */
   private readonly services = new Map<string, readonly string[]>();
   /** One read of the hosts at a time, so that an older one never comes last. */
@@ -142,6 +143,10 @@ export class HostAgentsService
     }));
   }
 
+  localHostName(): string | null {
+    return this.localName;
+  }
+
   subscribeHosts(listener: () => void): () => void {
     this.hostListeners.add(listener);
     return () => {
@@ -152,6 +157,7 @@ export class HostAgentsService
   hostsChanged(): Promise<void> {
     return this.reads.run(async () => {
       this.records = await this.repository.hosts();
+      this.localName = await this.repository.localHostName();
       const ids = new Set(this.records.map(({ id }) => id));
       for (const id of this.services.keys()) {
         if (!ids.has(id)) this.services.delete(id);

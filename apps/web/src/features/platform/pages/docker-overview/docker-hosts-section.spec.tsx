@@ -47,13 +47,13 @@ const show = (hosts: DockerHost[], vmsOn = true) =>
 describe('the hosts on the Docker overview', () => {
   it('lists none while there is only this host', () => {
     show([local])
-    expect(screen.queryByRole('heading', { name: 'Hosts' })).toBeNull()
+    expect(screen.queryByRole('heading', { name: 'Agents' })).toBeNull()
     expect(screen.getByText('Metrics loaded')).toBeVisible()
   })
 
   it('shows the state and engine of each host, and links the other hosts to their pages', () => {
     show([local, attic])
-    expect(screen.getByRole('heading', { name: 'Hosts' })).toBeVisible()
+    expect(screen.getByRole('heading', { name: 'Agents' })).toBeVisible()
     const localRow = within(screen.getByRole('row', { name: /This host/ }))
     expect(localRow.getByText('Connected')).toBeVisible()
     expect(localRow.getByText('29.1.0')).toBeVisible()

@@ -343,10 +343,10 @@ The host appears in the list by itself, as **This host**. Give it another name o
 
 The host needs Docker and must reach the address you open Rebroid at, directly or through a [reverse proxy](#reverse-proxy). It can be behind NAT.
 
-1. Open **Administration → Hosts**, choose **Add host** and keep **Agent** selected.
+1. Open **Administration → Agents**, choose **Add agent** and keep **Agent** selected.
 2. Enter a name and the **Rebroid address**, such as `https://rebroid.example.com` or `https://192.168.1.11:3443`. The address of the page is filled in. Change it if the host reaches Rebroid at another one, which does not have to be in `REBROID_TLS_HOSTS`.
 3. Select **Docker** to also manage the containers, images, networks and volumes of the host. This gives the agent the host's Docker socket. You see the choice only while Docker is on in Rebroid. While virtual machines are off there is no choice: the agent always gets Docker.
-4. Pick **docker run** or **Compose** and choose **Add host and copy**. On the host, run the command as root, or save the file as `compose.yaml` and run `docker compose up -d`. It holds a secret and works once, within an hour.
+4. Pick **docker run** or **Compose** and choose **Add agent and copy**. On the host, run the command as root, or save the file as `compose.yaml` and run `docker compose up -d`. It holds a secret and works once, within an hour.
 5. The dialog shows the name and address of the host when its agent connects. Check that it is the one you meant.
 
 The container is named `rebroid-host-agent`. It keeps its key in a volume, uses the host's network and opens no port.
@@ -362,7 +362,7 @@ The container is named `rebroid-host-agent`. It keeps its key in a volume, uses 
 
 SSH is slower, some features need an agent, and the host's Docker is not available. The host needs an SSH server, `virt-ssh-helper`, which comes with libvirt, and a user who may use libvirt's system socket, usually `root` or a member of the `libvirt` group.
 
-1. Choose **Add host**, then **SSH**, and enter the host's address, port and user. If you know the fingerprint of its host key, enter it under **Advanced**.
+1. Choose **Add agent**, then **SSH**, and enter the host's address, port and user. If you know the fingerprint of its host key, enter it under **Advanced**.
 2. On the host, run the command Rebroid shows as that user. It adds Rebroid's key to `authorized_keys`, limited to libvirt and port forwarding.
 3. Choose **I added the key**. Rebroid connects by itself.
 

@@ -34,7 +34,7 @@
       "title": "Czy to jedna z Twoich maszyn wirtualnych?",
       "description": "Nie dodawaj jej tutaj. Otwórz jej połączenia i tam dodaj RDP, VNC lub SSH, obok konsoli, którą już ma.",
       "name": "Nazwa",
-      "host": "Host",
+      "host": "Agent",
       "connections": "Połączenia",
       "open": "Otwórz",
       "openNamed": "Otwórz połączenia maszyny {name}"

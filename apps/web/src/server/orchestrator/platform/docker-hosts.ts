@@ -11,13 +11,16 @@ import type { DockerHost, DockerHostsRead, DockerHostUnavailable, OnDockerHost }
 
 const hostReadTimeoutMs = 8_000
 
+/** What Rebroid's own host is called until somebody renames it. */
+const defaultLocalName = 'This host'
+
 /** The hosts, with Rebroid's own named in the reader's language. */
 const listDockerHosts = async (signal?: AbortSignal): Promise<DockerHost[]> => {
   const [hosts, t] = await Promise.all([
     orchestratorPlatformClient.listDockerHosts(signal),
     getTranslations('platform.hosts')
   ])
-  return hosts.map(host => (host.isLocal ? { ...host, name: t('local') } : host))
+  return hosts.map(host => (host.isLocal && host.name === defaultLocalName ? { ...host, name: t('local') } : host))
 }
 
 /** The Docker hosts and their states for an administrator, Rebroid's own first. */

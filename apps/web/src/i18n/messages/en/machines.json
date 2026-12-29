@@ -121,8 +121,8 @@
       "list": "List"
     },
     "host": {
-      "label": "Host",
-      "all": "All hosts"
+      "label": "Agent",
+      "all": "All agents"
     },
     "tag": {
       "label": "Tag",
@@ -153,7 +153,7 @@
       "any": "Add a machine to use it from this console.",
       "android": "Create a virtual Android device for your work. You can choose an APK to install.",
       "external": "Connect an Android phone or VM you already have.",
-      "virtual-machine": "Create a virtual machine on one of your hosts.",
+      "virtual-machine": "Create a virtual machine on one of your agents.",
       "container-workspace": "Start an app, such as Firefox or LibreOffice, or a Linux desktop on the server.",
       "remote-desktop": "Save the address of a computer to use it here over RDP, VNC or SSH."
     }
@@ -186,7 +186,7 @@
     },
     "virtual-machine": {
       "title": "Virtual machine",
-      "description": "Windows, Linux or another system on one of your hosts."
+      "description": "Windows, Linux or another system on one of your agents."
     },
     "container-workspace": {
       "title": "App or desktop",

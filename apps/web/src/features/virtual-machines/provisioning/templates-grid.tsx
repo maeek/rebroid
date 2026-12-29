@@ -21,6 +21,7 @@ import { CreateFromTemplateDialog, useTemplateSpec } from './template-gallery'
 import type { VirtualMachineTemplate } from '@/shared/contracts/virtual-machines'
 import type { DataGridColumnDef } from '@/shared/ui/data-grid/data-grid-features'
 import styles from '@/shared/ui/data-grid/data-grid-table.module.css'
+import { hostColumn } from '@/shared/ui/data-grid/host-column'
 
 const templateEditHref = (template: Pick<VirtualMachineTemplate, 'id'>) =>
   pagePath('/admin/virtual-machines/templates/[id]', { id: template.id })
@@ -130,15 +131,13 @@ export const TemplatesGrid = ({
         cell: ({ row }) => <span className='truncate text-foreground-muted'>{spec(row.original)}</span>
       }
     ]
-    if (manage) {
-      list.push({
-        id: 'host',
-        accessorFn: template => hostNames[template.hostId] ?? '',
-        header: t('columns.host'),
-        size: 110,
-        meta: { mobile: 'hidden', label: t('columns.host'), skeleton: { kind: 'text', width: 'w-16' } },
-        cell: ({ row }) => <span className='truncate'>{hostNames[row.original.hostId] ?? row.original.hostId}</span>
-      })
+    if (manage && Object.keys(hostNames).length > 1) {
+      list.unshift(
+        hostColumn({
+          label: t('columns.host'),
+          hostOf: ({ hostId }) => ({ hostId, name: hostNames[hostId] ?? hostId })
+        })
+      )
     }
     list.push(
       {

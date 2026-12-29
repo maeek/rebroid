@@ -84,6 +84,9 @@ class FakeAgents {
     };
   };
 
+  localName: string | null = null;
+  localHostName = () => this.localName;
+
   subscribeHosts = (listener: () => void) => {
     this.#listeners.add(listener);
     return () => this.#listeners.delete(listener);

@@ -46,6 +46,7 @@ const setup = async () => {
     accept: jest.fn(() => jest.fn()),
     consumer: jest.fn(),
     hosts: () => [],
+    localHostName: () => null,
     subscribeHosts: () => () => undefined,
     hostsChanged: async () => undefined,
     connectedAgent: () => null,

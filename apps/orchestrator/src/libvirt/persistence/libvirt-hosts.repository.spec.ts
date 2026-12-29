@@ -34,6 +34,25 @@ describe('LibvirtHostsRepository', () => {
     });
   });
 
+  it('gives each new host a colour that no other has', async () => {
+    await repository.syncLocalHost(true);
+    await repository.createAgentHost('Far');
+    const removed = await repository.createAgentHost('Gone');
+    await repository.createAgentHost('Near');
+    await repository.remove(removed);
+    await repository.createAgentHost('New');
+    const colors = (await repository.list()).map(({ name, color }) => [
+      name,
+      color,
+    ]);
+    expect(Object.fromEntries(colors)).toEqual({
+      'This host': 'blue',
+      Far: 'orange',
+      Near: 'teal',
+      New: 'violet',
+    });
+  });
+
   it('creates the local host when the config enables it', async () => {
     expect(await repository.syncLocalHost(true)).toMatchObject({
       id: 'local',

@@ -55,7 +55,8 @@
   },
   "editableTitle": {
     "saveFailed": "Could not save name",
-    "edit": "Edit {label}"
+    "edit": "Edit {label}",
+    "name": "Name"
   },
   "platformUnavailable": {
     "title": "Unable to reach the runtime service",
@@ -151,8 +152,8 @@
     "failed": "Could not load the measurements.",
     "waiting": "The first measurement appears within two minutes.",
     "noneInRange": "Nothing was measured in this time.",
-    "away": "This host keeps its own history. It shows here when the host is connected again.",
-    "unsupported": "The agent on this host is too old to report its resources. Update it to see them here.",
+    "away": "This agent keeps its own history. It shows here when the agent is connected again.",
+    "unsupported": "This agent is too old to report its resources. Update it to see them here.",
     "chartLabel": "{name} over time",
     "empty": "No measurements",
     "now": "Now",
@@ -387,7 +388,7 @@
   },
   "runFailure": {
     "machineDenied": "Workflow access was denied",
-    "machineDeniedDescription": "The workflow may not use this virtual machine or one of its commands. The virtual machine and the workflow must have the same owner.",
+    "machineDeniedDescription": "The workflow may not use this machine or one of its commands. The machine and the workflow must have the same owner.",
     "containerDeniedDescription": "Only administrators can run workflows on Docker containers.",
     "container": "{reason, select, lost {There is no container with this name.} protected {This container belongs to Rebroid, so workflows cannot use it.} unidentified {Rebroid cannot tell which containers are its own, so workflows cannot use containers.} engineAway {The container engine does not answer.} dockerOff {Docker is turned off or not available, so containers cannot run workflows.} replaced {The container was recreated or renamed after it was chosen.} hostAccess {Commands cannot run in this container because it has access to the host or to Rebroid’s data.} paused {The container is paused.} notRunning {The container is not running.} tooMany {Too many container commands are running.} exitCode {The command ended with exit code {value, number, ::group-off}.} withheld {The command ended with exit code {value, number, ::group-off}. Its output was not saved, because Rebroid could not confirm that the account may still use containers.} unanswered {The step timed out after {value, number} s, before the container engine answered, so the change may have run. Rebroid does not repeat it.} timeout {The command timed out after {value, number} s. It may still be running in the container.} other {The answer of the container engine was lost, so the change may have run. Rebroid does not repeat it.}}"
   },
@@ -542,7 +543,7 @@
       "folder": "This folder",
       "gateways": "Gateways",
       "groups": "Groups",
-      "hosts": "Hosts",
+      "hosts": "Agents",
       "images": "Images",
       "machines": "Machines",
       "models": "Models",
@@ -572,8 +573,8 @@
     "unavailable": "Usage could not be read"
   },
   "machineType": {
-    "name": "{type, select, android {Android} docker {Docker} other {Virtual machine}}",
-    "description": "{type, select, android {Runs on virtual Android devices and connected phones.} docker {Runs on Docker containers of this server. Only administrators can use it.} other {Runs on virtual machines of your hosts.}}"
+    "name": "{type, select, android {Android} docker {Docker} workspace {App or desktop} other {Virtual machine}}",
+    "description": "{type, select, android {Runs on virtual Android devices and connected phones.} docker {Runs on Docker containers of this server. Only administrators can use it.} workspace {Runs on the apps and desktops that you start in containers.} other {Runs on virtual machines of your hosts.}}"
   },
   "webhookNoDocker": {
     "title": "Webhooks do not start workflows for Docker containers",

@@ -102,7 +102,7 @@ describe('HostsPageClient', () => {
 
   it('says so when there are no hosts', () => {
     renderPage(true, [])
-    expect(screen.getByText('No hosts')).toBeInTheDocument()
+    expect(screen.getByText('No agents')).toBeInTheDocument()
   })
 
   it('shows what each host has, and only Docker while virtual machines are off', async () => {
@@ -112,7 +112,7 @@ describe('HostsPageClient', () => {
     expect(screen.queryByRole('columnheader', { name: /^QEMU/ })).toBeNull()
 
     // An agent with Docker is all there is to add.
-    fireEvent.click(screen.getByRole('button', { name: 'Add host' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Add agent' }))
     expect(await screen.findByText(/docker\.sock/)).toBeVisible()
     expect(screen.queryByText('SSH')).toBeNull()
     expect(screen.queryByRole('checkbox', { name: /Docker/ })).toBeNull()
@@ -129,7 +129,7 @@ describe('HostsPageClient', () => {
       'pl',
       { wrapper: QueryClientWrapper }
     )
-    expect(screen.getByRole('button', { name: 'Dodaj hosta' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Dodaj agenta' })).toBeInTheDocument()
     expect(row('Lab 2')).toHaveTextContent('Nieosiągalny')
   })
 })
@@ -143,7 +143,7 @@ describe('hosts grid filters and actions', () => {
     expect(screen.queryByText('Lab 1')).toBeNull()
     expect(screen.getByText('Lab 2')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: /Filters/ }))
-    expect(await screen.findByText('Filter hosts')).toBeInTheDocument()
+    expect(await screen.findByText('Filter agents')).toBeInTheDocument()
   })
 
   it('enables a disabled host from its row, and offers the local host nothing', async () => {
@@ -163,7 +163,7 @@ describe('hosts grid filters and actions', () => {
     renderPage()
     fireEvent.contextMenu(row('This server'))
     const local = await screen.findByRole('menu')
-    expect(within(local).queryByRole('menuitem', { name: 'Remove host' })).toBeNull()
+    expect(within(local).queryByRole('menuitem', { name: 'Remove agent' })).toBeNull()
     expect(within(local).getByRole('menuitem', { name: 'Settings' })).toHaveAttribute(
       'href',
       '/admin/hosts/local/settings'
@@ -172,7 +172,7 @@ describe('hosts grid filters and actions', () => {
     await waitFor(() => expect(screen.queryByRole('menu')).toBeNull())
 
     fireEvent.contextMenu(row('Lab 1'))
-    const remove = await screen.findByRole('menuitem', { name: 'Remove host' })
+    const remove = await screen.findByRole('menuitem', { name: 'Remove agent' })
     expect(remove).toHaveAttribute('data-variant', 'danger')
     expect(screen.getByRole('menuitem', { name: 'Settings' })).toHaveAttribute('href', '/admin/hosts/lab-1/settings')
     fireEvent.click(remove)
@@ -236,7 +236,7 @@ describe('hosts grid filters and actions', () => {
     for (const name of ['This server', 'Lab 1', 'Lab 2']) fireEvent.click(within(row(name)).getByRole('checkbox'))
     fireEvent.click(screen.getByRole('button', { name: 'Disable' }))
     const dialog = await screen.findByRole('dialog')
-    expect(within(dialog).getByText('Disable 2 hosts?')).toBeInTheDocument()
+    expect(within(dialog).getByText('Disable 2 agents?')).toBeInTheDocument()
     expect(setHostsEnabledAction).not.toHaveBeenCalled()
     fireEvent.click(within(dialog).getByRole('button', { name: 'Disable' }))
     await waitFor(() => expect(row('Lab 1')).toHaveTextContent('Disabled'))
@@ -252,12 +252,12 @@ describe('adding a host', () => {
   const created = (expiresAt?: string) =>
     actionOk({ host: waiting, enrolment: hostEnrolment(expiresAt), publicKey: null })
   const commandField = 'Run this on the host'
-  const submitLabel = 'Add host and copy'
+  const submitLabel = 'Add agent and copy'
 
   const open = async () => {
     const shown = screen.queryByRole('dialog')
     if (shown) return shown
-    fireEvent.click(screen.getByRole('button', { name: 'Add host' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Add agent' }))
     return screen.findByRole('dialog')
   }
   const submit = async (expiresAt?: string) => {

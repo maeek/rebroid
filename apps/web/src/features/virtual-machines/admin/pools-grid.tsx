@@ -20,6 +20,7 @@ import { dataGridFilterChips, DataGridFilterSelect } from '@/shared/ui/data-grid
 import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
 import { useLocalGridSearch } from '@/shared/ui/data-grid/use-local-grid-search'
 import { useRowSelection } from '@/shared/ui/data-grid/use-row-selection'
+import { HostName } from '@/shared/ui/host-name'
 import { ResourceDetail, ResourceNameCell } from '@/shared/ui/resource-tile/resource-tile'
 import { vmGridPrimaryCell, VmOpenMenuItem, VmRowOpenAction, VmStateStatus } from '../grid/vm-grid-cells'
 import { AutostartContext, autostartColumn } from './autostart-cell'
@@ -43,6 +44,7 @@ import {
 } from './pool-actions'
 import { UploadVolumeDialog } from './upload-volume-dialog'
 import type { VirtualMachineStoragePoolList } from '@/shared/contracts/virtual-machines'
+import { hostColumn } from '@/shared/ui/data-grid/host-column'
 import type { DataGridColumnDef } from '@/shared/ui/data-grid/data-grid-features'
 
 export type PoolRow = VirtualMachineStoragePoolList['pools'][number]
@@ -107,6 +109,14 @@ export const StoragePoolsGrid = ({
 
   const columns = useMemo<DataGridColumnDef<PoolRow>[]>(
     () => [
+      ...(reads.length > 1
+        ? [
+            hostColumn<PoolRow>({
+              label: t('columns.host'),
+              hostOf: ({ hostId }) => ({ hostId, name: hostNameOf(reads, hostId) })
+            })
+          ]
+        : []),
       {
         id: 'name',
         accessorFn: pool => pool.name,
@@ -128,14 +138,6 @@ export const StoragePoolsGrid = ({
             detail={row.original.path ? <ResourceDetail code>{row.original.path}</ResourceDetail> : undefined}
           />
         )
-      },
-      {
-        id: 'host',
-        accessorFn: pool => hostNameOf(reads, pool.hostId),
-        header: t('columns.host'),
-        size: 110,
-        meta: { mobile: 'subtitle', label: t('columns.host'), skeleton: { kind: 'text', width: 'w-20' } },
-        cell: ({ row }) => <span className='truncate'>{hostNameOf(reads, row.original.hostId)}</span>
       },
       {
         id: 'type',
@@ -206,7 +208,15 @@ export const StoragePoolsGrid = ({
                 value={host}
                 onChange={setHost}
                 allLabel={t('filters.anyHost')}
-                options={reads.map(read => ({ value: read.hostId, label: read.name }))}
+                options={reads.map(read => ({
+                  value: read.hostId,
+                  label: (
+                    <HostName
+                      hostId={read.hostId}
+                      name={read.name}
+                    />
+                  )
+                }))}
               />
             ),
             active: dataGridFilterChips([

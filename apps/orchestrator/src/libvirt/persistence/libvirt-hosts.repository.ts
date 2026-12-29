@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
+import { nextHostColor } from '@rebroid/core/machines/colors';
 import { InjectRepository } from '@nestjs/typeorm';
 import { IsNull, type Repository } from 'typeorm';
 import { LibvirtHost } from './libvirt-host.entity';
@@ -40,6 +41,7 @@ export class LibvirtHostsRepository {
         id: LOCAL_HOST_ID,
         kind: 'local',
         name: LOCAL_HOST_NAME,
+        color: await this.freeColor(),
         enabled: true,
       });
     } else if (existing.enabled !== enabled) {
@@ -55,18 +57,29 @@ export class LibvirtHostsRepository {
   /** Adds an agent host and returns its id. */
   async createAgentHost(name: string): Promise<string> {
     const id = randomUUID();
-    await this.hosts.insert({ id, kind: 'agent', name, enabled: true });
+    await this.hosts.insert({
+      id,
+      kind: 'agent',
+      name,
+      color: await this.freeColor(),
+      enabled: true,
+    });
     return id;
   }
 
   /** Adds an SSH host. The id is chosen by the caller because the sealed key is bound to it. */
   async createSshHost(host: NewSshHost) {
-    await this.hosts.insert({ ...host, kind: 'ssh', enabled: true });
+    await this.hosts.insert({
+      ...host,
+      kind: 'ssh',
+      color: await this.freeColor(),
+      enabled: true,
+    });
   }
 
   async update(
     id: string,
-    changes: Partial<Pick<LibvirtHost, 'name' | 'enabled'>>,
+    changes: Partial<Pick<LibvirtHost, 'name' | 'color' | 'enabled'>>,
   ) {
     await this.hosts.update({ id }, changes);
   }
@@ -79,6 +92,7 @@ export class LibvirtHostsRepository {
       Pick<
         LibvirtHost,
         | 'name'
+        | 'color'
         | 'enabled'
         | 'address'
         | 'port'
@@ -135,5 +149,10 @@ export class LibvirtHostsRepository {
 
   async remove(id: string) {
     await this.hosts.delete({ id });
+  }
+
+  private async freeColor() {
+    const hosts = await this.hosts.find({ select: { id: true, color: true } });
+    return nextHostColor(hosts.map(({ color }) => color));
   }
 }

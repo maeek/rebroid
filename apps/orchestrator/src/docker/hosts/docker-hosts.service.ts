@@ -224,7 +224,7 @@ export class DockerHostsService
   private async localSummary(): Promise<DockerHostSummary> {
     const host = {
       id: LOCAL_ENGINE_HOST,
-      name: 'This host',
+      name: this.agents.localHostName() ?? 'This host',
       isLocal: true,
       since: null,
     };

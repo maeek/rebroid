@@ -68,8 +68,8 @@
       "containerStorage": "存储",
       "volumes": "卷",
       "volume": "卷",
-      "hosts": "主机",
-      "host": "主机",
+      "hosts": "代理",
+      "host": "代理",
       "settings": "设置",
       "configuration": "配置",
       "leases": "租约",
@@ -123,9 +123,9 @@
       "security": "安全"
     },
     "descriptions": {
-      "metrics": "主机和容器的测量方式及数据保留时间。",
+      "metrics": "代理和容器的测量方式及数据保留时间。",
       "storage": "数据的存放位置和占用空间。",
-      "machines": "所有已连接主机上的全部虚拟机。",
+      "machines": "所有已连接代理上的全部虚拟机。",
       "networks": "虚拟机加入的网络及其地址和规则。",
       "storagePools": "磁盘和安装镜像的存放位置。",
       "templates": "用于创建虚拟机的模板。",
@@ -152,7 +152,7 @@
       "securityAudit": "降低本安装安全性的设置。"
     },
     "groups": {
-      "hosts": "主机",
+      "hosts": "代理",
       "docker": "Docker",
       "virtualMachines": "虚拟机",
       "containerWorkspaces": "应用和桌面",
@@ -295,7 +295,7 @@
         "apk": "APK",
         "package": "包名",
         "owner": "所有者",
-        "host": "主机",
+        "host": "代理",
         "system": "操作系统",
         "icon": "图标",
         "libvirtName": "Libvirt 名称",

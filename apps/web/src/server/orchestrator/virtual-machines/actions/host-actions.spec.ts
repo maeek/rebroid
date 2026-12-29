@@ -34,6 +34,7 @@ const host = {
   enabled: true,
   agent: null,
   openEnrolment: { refusal: null },
+  color: 'teal',
   ssh: null,
   state: { state: 'not-enrolled' }
 }

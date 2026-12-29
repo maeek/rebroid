@@ -1,6 +1,6 @@
 {
   "page": {
-    "description": "Jak hosty mierzą siebie i swoje kontenery. Z tych pomiarów korzystają wykresy na ich stronach i alerty.",
+    "description": "Jak agenci mierzą swoje hosty i kontenery. Z tych pomiarów korzystają wykresy na ich stronach i alerty.",
     "unavailableTitle": "Ustawienia metryk są niedostępne",
     "unavailableDescription": "Rebroid nie mógł wczytać ustawień pomiarów.",
     "saveFailed": "Nie udało się zapisać ustawień metryk."
@@ -13,12 +13,12 @@
     "sampleSecondsHelp": "Krótszy czas pokazuje krótkie skoki, ale wymaga więcej pracy i miejsca.",
     "seconds": "{seconds, number} s",
     "retentionDays": "Przechowuj przez",
-    "retentionDaysHelp": "Starsze pomiary są usuwane w ciągu godziny. Każdy host przechowuje własne.",
+    "retentionDaysHelp": "Starsze pomiary są usuwane w ciągu godziny. Każdy agent przechowuje własne.",
     "days": "dni",
     "outOfBounds": "Podaj liczbę całkowitą od {min, number} do {max, number}."
   },
   "behind": {
-    "title": "Niektóre hosty nadal mierzą po staremu",
+    "title": "Niektórzy agenci nadal mierzą po staremu",
     "away": "{name}: brak połączenia. Host przejmie ustawienia, gdy wróci.",
     "outdated": "{name}: agent jest za stary. Zaktualizuj go.",
     "failed": "{name}: host nie przyjął ustawień. Zapisz je ponownie albo uruchom agenta od nowa."
@@ -27,7 +27,7 @@
     "title": "Powiązane strony",
     "alertRules": "Reguły alertów",
     "alertRulesHelp": "Kiedy wysokie użycie zasobów hosta staje się alertem.",
-    "hosts": "Hosty",
+    "hosts": "Agenci",
     "hostsHelp": "Mierzone serwery i ich wykresy."
   }
 }

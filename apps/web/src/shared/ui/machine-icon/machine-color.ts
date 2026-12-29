@@ -30,6 +30,17 @@ const tones: Record<MachineColorKey, { hue: number; saturation: number; lightnes
   slate: { hue: 215, saturation: 18, lightness: 81 }
 }
 
+/** A colour as text, which reads on every surface: dark in the light theme, light in the dark ones. */
+export const colorInks = (color: string | null | undefined): { light: string; dark: string } | null => {
+  const key = machineColorOf(color)
+  if (!key) return null
+  const { hue, saturation } = tones[key]
+  const muted = Math.min(saturation, 75)
+  // Yellow, green and cyan look lighter than the other hues of the same lightness.
+  const light = hue > 40 && hue < 200 ? 23 : 30
+  return { light: `hsl(${hue}deg,${muted}%,${light}%)`, dark: `hsl(${hue}deg,${muted}%,74%)` }
+}
+
 /** The colours of a machine's icon, or null without a name or a key to take them from. */
 export const machineColors = ({ name, color }: MachineColorSource): MachineColors | null => {
   const key = machineColorOf(color)

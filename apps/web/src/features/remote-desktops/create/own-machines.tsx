@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button'
 import { Section } from '@/components/ui/section'
 import { virtualMachineConnectionsHref } from '@/shared/model/machines/virtual-machine-links'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
+import { hostColumn } from '@/shared/ui/data-grid/host-column'
 import type { ConnectableMachine } from '@/shared/contracts/virtual-machines'
 import type { DataGridColumnDef } from '@/shared/ui/data-grid/data-grid-features'
 
@@ -19,17 +20,13 @@ export const OwnMachines = ({ machines }: { machines: ConnectableMachine[] }) =>
   // The host only helps to tell machines apart when there is more than one.
   const severalHosts = new Set(machines.map(machine => machine.hostId)).size > 1
   const columns = useMemo<DataGridColumnDef<ConnectableMachine>[]>(() => {
-    const host: DataGridColumnDef<ConnectableMachine> = {
-      id: 'host',
-      accessorFn: machine => machine.hostName,
-      header: t('host'),
-      size: 224,
-      enableSorting: false,
-      enableHiding: false,
-      meta: { label: t('host'), mobile: 'subtitle' },
-      cell: ({ row: { original } }) => <span className='block truncate'>{original.hostName}</span>
-    }
+    const host = hostColumn<ConnectableMachine>({
+      label: t('host'),
+      hostOf: ({ hostId, hostName }) => ({ hostId, name: hostName }),
+      sortable: false
+    })
     return [
+      ...(severalHosts ? [host] : []),
       {
         id: 'name',
         accessorFn: machine => machine.name,
@@ -40,7 +37,6 @@ export const OwnMachines = ({ machines }: { machines: ConnectableMachine[] }) =>
         meta: { label: t('name'), mobile: 'title' },
         cell: ({ row: { original } }) => <span className='truncate font-medium'>{original.name}</span>
       },
-      ...(severalHosts ? [host] : []),
       {
         id: 'connections',
         header: t('connections'),

@@ -25,14 +25,17 @@ export interface HostEnrolment extends AgentCommand {
   expiresAt: Date;
 }
 
-/** Everything but the name and `enabled` belongs to an SSH host. */
-export type HostUpdate = Partial<SshHostInput> & { enabled?: boolean };
+/** Everything but the name, the colour and `enabled` belongs to an SSH host. */
+export type HostUpdate = Partial<SshHostInput> & {
+  color?: string;
+  enabled?: boolean;
+};
 
 /**
  * What the domain and platform contributions know about libvirt hosts. The
  * operations on one host throw `LibvirtAdapterError`: `NotFound` for an
  * unknown host, `Unsupported` for a host of a kind that does not have the
- * operation. The local host can only be renamed: the deployment config decides
+ * operation. The local host can only get another name or colour: the deployment config decides
  * the rest of its record.
  */
 export interface LibvirtHostsPort {

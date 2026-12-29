@@ -141,16 +141,16 @@
   },
   "runtimeInventory": {
     "containers": {
-      "description": "Wszystkie kontenery na Twoich hostach Dockera, z ich stanem, projektem i portami."
+      "description": "Wszystkie kontenery na Twoich agentach, z ich stanem, projektem i portami."
     },
     "networks": {
-      "description": "Sieci na Twoich hostach Dockera, z ich zakresami adresów i kontenerami."
+      "description": "Sieci Dockera na Twoich agentach, z ich zakresami adresów i kontenerami."
     },
     "volumes": {
-      "description": "Woluminy na Twoich hostach Dockera. Rozmiary pochodzą z ostatniego pomiaru."
+      "description": "Woluminy Dockera na Twoich agentach. Rozmiary pochodzą z ostatniego pomiaru."
     },
     "images": {
-      "description": "Obrazy zapisane na Twoich hostach Dockera."
+      "description": "Obrazy zapisane na Twoich agentach."
     }
   },
   "runtimeDetail": {

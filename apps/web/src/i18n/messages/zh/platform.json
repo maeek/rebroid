@@ -88,8 +88,8 @@
     }
   },
   "filters": {
-    "host": "主机",
-    "anyHost": "任意主机",
+    "host": "代理",
+    "anyHost": "任意代理",
     "containers": {
       "title": "筛选容器",
       "description": "按生命周期和资源关系缩小 Docker 清单范围。",
@@ -108,7 +108,7 @@
     },
     "images": {
       "title": "筛选镜像",
-      "description": "按使用情况、状态和主机查找镜像。",
+      "description": "按使用情况、状态和代理查找镜像。",
       "usage": "使用情况",
       "anyUsage": "任意使用情况",
       "inUse": "使用中",
@@ -165,9 +165,9 @@
   },
   "hosts": {
     "local": "本机",
-    "column": "主机",
+    "column": "代理",
     "unavailable": {
-      "title": "部分主机没有响应：{names}。",
+      "title": "部分代理没有响应：{names}。",
       "images": "未显示它们的镜像。",
       "networks": "未显示它们的网络。",
       "containers": "未显示它们的容器。",
@@ -179,10 +179,10 @@
       "networks": "未显示其网络。",
       "containers": "未显示其容器。",
       "volumes": "未显示其卷。",
-      "showAll": "显示所有主机"
+      "showAll": "显示所有代理"
     },
     "list": {
-      "title": "主机",
+      "title": "代理",
       "columns": {
         "name": "名称",
         "state": "状态",
@@ -331,7 +331,7 @@
       "automatic": {
         "open": "自动检查",
         "label": "自动检查更新",
-        "description": "向镜像仓库查询每台主机上的每个镜像。不会下载任何内容，也不会停止、重启或更新任何容器。",
+        "description": "向镜像仓库查询每个代理上的每个镜像。不会下载任何内容，也不会停止、重启或更新任何容器。",
         "schedule": "检查频率",
         "schedules": {
           "hourly": "每小时",
@@ -350,7 +350,7 @@
   "imagePull": {
     "title": "拉取镜像",
     "description": "不带标签或摘要的镜像名使用 latest。",
-    "host": "主机",
+    "host": "代理",
     "registry": "镜像仓库",
     "dockerHub": "Docker Hub（匿名）",
     "customRegistry": "其它镜像仓库（匿名）",

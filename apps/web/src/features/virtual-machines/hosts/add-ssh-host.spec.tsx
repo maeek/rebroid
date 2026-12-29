@@ -52,7 +52,7 @@ const renderPage = () =>
 
 describe('adding an SSH host', () => {
   const chooseSsh = async () => {
-    fireEvent.click(screen.getByRole('button', { name: 'Add host' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Add agent' }))
     const dialog = await screen.findByRole('dialog')
     fireEvent.click(within(dialog).getByRole('radio', { name: /^SSH/ }))
     return dialog
@@ -69,7 +69,7 @@ describe('adding an SSH host', () => {
     enrolment: null,
     publicKey: hostKey
   }
-  const submit = (dialog: HTMLElement) => fireEvent.click(within(dialog).getByRole('button', { name: 'Add host' }))
+  const submit = (dialog: HTMLElement) => fireEvent.click(within(dialog).getByRole('button', { name: 'Add agent' }))
   const current = (dialog: HTMLElement) =>
     within(dialog)
       .getAllByRole('listitem', { hidden: true })
@@ -78,7 +78,7 @@ describe('adding an SSH host', () => {
 
   it('offers an agent first and says what SSH costs', async () => {
     renderPage()
-    fireEvent.click(screen.getByRole('button', { name: 'Add host' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Add agent' }))
     const dialog = await screen.findByRole('dialog')
     expect(within(dialog).getByRole('radio', { name: /^Agent/ })).toBeChecked()
     expect(within(dialog).getByRole('radio', { name: /^SSH/ })).not.toBeChecked()
@@ -97,7 +97,7 @@ describe('adding an SSH host', () => {
     expect(within(dialog).queryByRole('group', { name: 'Run this on the host' })).toBeNull()
     expect(within(dialog).queryByRole('checkbox', { name: 'Docker' })).toBeNull()
     expect(within(dialog).getByLabelText(/^Port/)).toHaveValue(22)
-    expect(within(dialog).getByRole('button', { name: 'Add host' })).toBeDisabled()
+    expect(within(dialog).getByRole('button', { name: 'Add agent' })).toBeDisabled()
     fireEvent.click(within(dialog).getByText('Advanced'))
     expect(within(dialog).getByLabelText('Expected host key fingerprint')).toBeInTheDocument()
   })
@@ -216,7 +216,7 @@ describe('adding an SSH host', () => {
     renderPage()
     const dialog = await fill()
     submit(dialog)
-    await within(dialog).findByText('Host Lab 3 is connected.')
+    await within(dialog).findByText('Lab 3 is connected.')
     expect(current(dialog)).toBe('connect')
     expect(within(dialog).queryByRole('button', { name: 'Try now' })).toBeNull()
     fireEvent.click(within(dialog).getByRole('button', { name: 'Done' }))

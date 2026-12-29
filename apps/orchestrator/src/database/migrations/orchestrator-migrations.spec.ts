@@ -21,6 +21,7 @@ import { AddWorkspaceRegistries1800000034000 } from './1800000034000-add-workspa
 import { AddMachineColors1800000035000 } from './1800000035000-add-machine-colors';
 import { AddWorkflowRunHistoryIndex1800000036000 } from './1800000036000-add-workflow-run-history-index';
 import { RemoveContainerAutomaticUpdates1800000040000 } from './1800000040000-remove-container-automatic-updates';
+import { AddHostColors1800000041000 } from './1800000041000-add-host-colors';
 import { AddContainerWorkspaces1800000027000 } from './1800000027000-add-container-workspaces';
 import { AutomationRunEgressRestore } from '../../automations/entities/automation-run-egress-restore.entity';
 import { EgressGateway } from '../../egress-gateways/persistence/egress-gateway.entity';
@@ -337,6 +338,7 @@ describe('orchestrator migrations', () => {
           id: 'local',
           kind: 'local',
           name: 'This host',
+          color: 'blue',
           enabled: 1,
           address: null,
           port: null,
@@ -1286,6 +1288,38 @@ describe('orchestrator migrations', () => {
           'SELECT keepHome, cleanRun, ownIdleMinutes FROM container_workspaces',
         ),
       ).toEqual([{ keepHome: 0, cleanRun: 0, ownIdleMinutes: null }]);
+      await migrated.undoLastMigration();
+      expect(await tableSql(migrated)).toEqual(tablesBefore);
+    } finally {
+      await migrated.destroy();
+    }
+  });
+
+  it('gives the hosts there are a colour each, the own one first', async () => {
+    const file = join(directory, 'host-colors.sqlite');
+    const migration = AddHostColors1800000041000;
+    const db = await open(file, true, migrationsBefore(migration));
+    await db.query(
+      `INSERT INTO libvirt_hosts (id, kind, name, createdAt)
+       VALUES ('b', 'ssh', 'B', '2026-02-01 00:00:00'),
+              ('a', 'agent', 'A', '2026-01-01 00:00:00'),
+              ('local', 'local', 'This host', '2026-03-01 00:00:00')`,
+    );
+    const tablesBefore = await tableSql(db);
+    await db.destroy();
+
+    const migrated = await open(file, true, [
+      ...migrationsBefore(migration),
+      migration,
+    ]);
+    try {
+      expect(
+        await migrated.query('SELECT id, color FROM libvirt_hosts ORDER BY id'),
+      ).toEqual([
+        { id: 'a', color: 'orange' },
+        { id: 'b', color: 'violet' },
+        { id: 'local', color: 'blue' },
+      ]);
       await migrated.undoLastMigration();
       expect(await tableSql(migrated)).toEqual(tablesBefore);
     } finally {

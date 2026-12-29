@@ -25,6 +25,18 @@ export const remoteScreenId = (desktop: RemoteDesktop) =>
 const isOutdated = (error: unknown) =>
   error instanceof ActionResultError && (error.failure.status === 404 || error.failure.status === 409)
 
+/** What a remote desktop is saved with, for a change of one part of it. */
+export const remoteDesktopInput = ({
+  protocol,
+  host,
+  port,
+  name,
+  color,
+  username,
+  options,
+  signInId
+}: RemoteDesktop) => ({ protocol, host, port, name, color, username, options, signInId })
+
 /**
  * How the screen of a saved remote desktop reaches the server. `onOpening` runs for every session it takes, and
  * `onOutdated` when the entry may no longer be what the page shows. `onChanged` gets the entry once a sign-in that was
@@ -73,8 +85,7 @@ export const useScreenCalls = (
         (async (chosen: string | null, command: string) => {
           // Read again, so that nothing that was changed meanwhile goes back to what this page knows.
           const current = sameTarget({ ...target, command }, await getBff<RemoteDesktop>(url))
-          const { name, color, username: filledIn, options: settings } = current
-          const input = { protocol, host, port, name, color, username: filledIn, options: settings, signInId: chosen }
+          const input = { ...remoteDesktopInput(current), signInId: chosen }
           await onChanged(unwrapActionResult(await updateRemoteDesktopAction(id, input)))
         })
     }

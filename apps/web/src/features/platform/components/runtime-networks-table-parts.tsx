@@ -66,6 +66,7 @@ export const createNetworkColumns = (
   t: PlatformTranslator,
   { showManaged = true, showHost = false }: { showManaged?: boolean; showHost?: boolean } = {}
 ): DataGridColumnDef<OnDockerHost<PlatformNetwork>>[] => [
+  ...(showHost ? [createDockerHostColumn<PlatformNetwork>(t)] : []),
   {
     id: 'name',
     accessorFn: network => network.name,
@@ -79,7 +80,6 @@ export const createNetworkColumns = (
       />
     )
   },
-  ...(showHost ? [createDockerHostColumn<PlatformNetwork>(t)] : []),
   {
     id: 'driver',
     accessorFn: network => network.driver,

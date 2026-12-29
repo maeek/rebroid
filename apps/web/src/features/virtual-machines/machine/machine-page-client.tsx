@@ -177,6 +177,12 @@ export const MachineFrame = ({
     icon: machine.icon ?? machine.osIcon,
     color: machine.color ?? null,
     host: host.name,
+    onRename: abilities.editDetails
+      ? async displayName => {
+          // The runner tells of a failure itself.
+          await runner.updateDetails(machine, { displayName })
+        }
+      : undefined,
     refresh: (
       <PlatformPageRefreshButton
         isRefreshing={refresh.isRefreshing}

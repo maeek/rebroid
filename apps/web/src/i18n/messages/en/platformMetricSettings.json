@@ -1,8 +1,8 @@
 {
   "page": {
-    "description": "How hosts measure themselves and their containers. The graphs on their pages and the alerts use these measurements.",
+    "description": "How agents measure their hosts and containers. The graphs on their pages and the alerts use these measurements.",
     "unavailableTitle": "Metrics settings unavailable",
-    "unavailableDescription": "Rebroid could not load how hosts are measured.",
+    "unavailableDescription": "Rebroid could not load how agents measure.",
     "saveFailed": "Could not save the metrics settings."
   },
   "form": {
@@ -13,12 +13,12 @@
     "sampleSecondsHelp": "A shorter time shows brief peaks, and takes more work and space.",
     "seconds": "{seconds, number} s",
     "retentionDays": "Keep for",
-    "retentionDaysHelp": "Older measurements are deleted within an hour. Each host stores its own.",
+    "retentionDaysHelp": "Older measurements are deleted within an hour. Each agent stores its own.",
     "days": "days",
     "outOfBounds": "Enter a whole number from {min, number} to {max, number}."
   },
   "behind": {
-    "title": "Some hosts still measure as before",
+    "title": "Some agents still measure as before",
     "away": "{name} is not connected. It takes the settings over when it is back.",
     "outdated": "{name} has an agent that is too old. Update it.",
     "failed": "{name} did not take the settings. Save them again, or restart its agent."
@@ -27,7 +27,7 @@
     "title": "Related pages",
     "alertRules": "Alert rules",
     "alertRulesHelp": "When high use of a host becomes an alert.",
-    "hosts": "Hosts",
+    "hosts": "Agents",
     "hostsHelp": "The servers that are measured, with their graphs."
   }
 }

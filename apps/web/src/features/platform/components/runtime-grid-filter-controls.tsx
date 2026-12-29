@@ -5,6 +5,7 @@ import { FormField } from '@/components/ui/form-field'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { SingleSelectCombobox } from '@/components/ui/single-select-combobox'
 import { shortImageReference } from '@/shared/model/runtime-image/image-display-name'
+import { HostName } from '@/shared/ui/host-name'
 import type {
   DockerHostsRead,
   PlatformContainersGridResult,
@@ -87,7 +88,15 @@ const HostFilter = ({
     <FilterSelect
       label={t('host')}
       value={value}
-      options={hosts.map(host => ({ value: host.id, label: host.name }))}
+      options={hosts.map(host => ({
+        value: host.id,
+        label: (
+          <HostName
+            hostId={host.id}
+            name={host.name}
+          />
+        )
+      }))}
       allLabel={t('anyHost')}
       onValueChange={host => onUpdate({ host })}
     />

@@ -83,7 +83,7 @@ describe('platform copy in Polish', () => {
       'pl'
     )
     expect(screen.getByRole('status')).toHaveTextContent(
-      'Niektóre hosty nie odpowiadają: Attic, Lab.Ich woluminy nie są pokazane.'
+      'Niektórzy agenci nie odpowiadają: Attic, Lab.Ich woluminy nie są pokazane.'
     )
   })
 

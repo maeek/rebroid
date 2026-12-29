@@ -68,8 +68,8 @@
       "containerStorage": "Storage",
       "volumes": "Volumes",
       "volume": "Volume",
-      "hosts": "Hosts",
-      "host": "Host",
+      "hosts": "Agents",
+      "host": "Agent",
       "settings": "Settings",
       "configuration": "Configuration",
       "leases": "Leases",
@@ -123,9 +123,9 @@
       "security": "Security"
     },
     "descriptions": {
-      "metrics": "How hosts and containers are measured, and for how long.",
+      "metrics": "How agents and containers are measured, and for how long.",
       "storage": "Where data is kept, and how much space it takes.",
-      "machines": "Every virtual machine on every connected host.",
+      "machines": "Every virtual machine on every connected agent.",
       "networks": "The networks that machines join, their addresses and rules.",
       "storagePools": "Where disks and installation images are kept.",
       "templates": "What people can create virtual machines from.",
@@ -152,7 +152,7 @@
       "securityAudit": "Settings that make this installation less safe."
     },
     "groups": {
-      "hosts": "Hosts",
+      "hosts": "Agents",
       "docker": "Docker",
       "virtualMachines": "Virtual machines",
       "containerWorkspaces": "Apps and desktops",
@@ -295,7 +295,7 @@
         "apk": "APK",
         "package": "Package",
         "owner": "Owner",
-        "host": "Host",
+        "host": "Agent",
         "system": "Operating system",
         "icon": "Icon",
         "libvirtName": "Libvirt name",

@@ -160,6 +160,14 @@ export class HostAgentsRepository implements AgentDirectory {
     }));
   }
 
+  /** What an administrator named Rebroid's own host. Null for the name it starts with. */
+  async localHostName(): Promise<string | null> {
+    const [host] = await this.manager.query<Array<{ name: string }>>(
+      `SELECT name FROM libvirt_hosts WHERE kind = 'local' AND name <> 'This host'`,
+    );
+    return host?.name ?? null;
+  }
+
   /** Writes only what differs: an agent says the same each time it connects. */
   async storeServices(
     hostId: string,

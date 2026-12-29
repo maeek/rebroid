@@ -263,7 +263,7 @@ describe.each(lists)(
     it('shows neither a host nor a notice with one host', () => {
       render(list({ read: oneHost }))
       expect(screen.getByRole('link', { name: 'shared' })).toHaveAttribute('href', `/admin/docker/${kind}/local/shared`)
-      expect(screen.queryByRole('columnheader', { name: 'Host' })).toBeNull()
+      expect(screen.queryByRole('columnheader', { name: 'Agent' })).toBeNull()
       expect(screen.queryByText('This host')).toBeNull()
       expect(screen.queryByText(/do not answer/)).toBeNull()
     })
@@ -271,7 +271,7 @@ describe.each(lists)(
     it('names the host of each row with two hosts, in one list', () => {
       render(list({ read: twoHosts }))
       const headers = screen.getAllByRole('columnheader').map(header => header.textContent)
-      expect(headers.filter(header => header === 'Host')).toHaveLength(1)
+      expect(headers.filter(header => header === 'Agent')).toHaveLength(1)
       expect(
         within(screen.getByRole('row', { name: /This host/ })).getByRole('link', { name: 'shared' })
       ).toHaveAttribute('href', `/admin/docker/${kind}/local/shared`)
@@ -297,7 +297,7 @@ describe.each(lists)(
 
     it('names the hosts that do not answer', () => {
       render(list({ read: atticAway }))
-      expect(screen.getByText('Some hosts do not answer: Attic.')).toBeVisible()
+      expect(screen.getByText('Some agents do not answer: Attic.')).toBeVisible()
       expect(screen.getByText(hidden)).toBeVisible()
     })
 
@@ -306,17 +306,17 @@ describe.each(lists)(
       expect(screen.getByRole('heading', { name: 'Attic does not answer' })).toBeVisible()
       expect(screen.getByText(hiddenOnFilter)).toBeVisible()
 
-      fireEvent.click(screen.getByRole('button', { name: 'Show all hosts' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Show all agents' }))
       expect(router.replace).toHaveBeenCalledWith(`/admin/docker/${kind}`, { scroll: false })
     })
 
     it('filters by host only with more than one', () => {
       const onUpdate = vi.fn()
       const { rerender } = render(filters(oneHost, onUpdate))
-      expect(screen.queryByRole('combobox', { name: 'Host' })).toBeNull()
+      expect(screen.queryByRole('combobox', { name: 'Agent' })).toBeNull()
 
       rerender(filters(twoHosts, onUpdate))
-      fireEvent.click(screen.getByRole('combobox', { name: 'Host' }))
+      fireEvent.click(screen.getByRole('combobox', { name: 'Agent' }))
       const option = screen.getByRole('option', { name: 'Attic' })
       fireEvent.pointerDown(option, { pointerType: 'mouse' })
       fireEvent.click(option)

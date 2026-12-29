@@ -31,25 +31,25 @@ describe('HostReadStatusNotices', () => {
   it('says a stale unreachable host is unreachable and when its states are from', () => {
     render(<HostReadStatusNotices hosts={[host({ state: 'unreachable', stale: true })]} />)
     const notice = screen.getByRole('status')
-    expect(notice).toHaveTextContent('Host lab-2 is unreachable. States are from 14:02.')
+    expect(notice).toHaveTextContent('Agent lab-2 is unreachable. States are from 14:02.')
     expect(notice).toHaveAttribute('data-tone', 'warning')
   })
 
   it('says a host that was never read is connecting rather than showing an empty list', () => {
     render(<HostReadStatusNotices hosts={[host({ state: 'connecting', available: false, refreshedAt: null })]} />)
     const notice = screen.getByRole('status')
-    expect(notice).toHaveTextContent('Host lab-2 is connecting. Its machines are not known yet.')
+    expect(notice).toHaveTextContent('Agent lab-2 is connecting. Its machines are not known yet.')
     expect(notice).toHaveAttribute('data-tone', 'info')
   })
 
   it('says an unavailable unreachable host has no known machines', () => {
     render(<HostReadStatusNotices hosts={[host({ state: 'unreachable', available: false, refreshedAt: null })]} />)
-    expect(screen.getByRole('status')).toHaveTextContent('Host lab-2 is unreachable. Its machines are not known yet.')
+    expect(screen.getByRole('status')).toHaveTextContent('Agent lab-2 is unreachable. Its machines are not known yet.')
   })
 
   it('marks a changed host key as an alert', () => {
     render(<HostReadStatusNotices hosts={[host({ kind: 'ssh', state: 'host-key-changed', stale: true })]} />)
-    expect(screen.getByRole('alert')).toHaveTextContent('The key of host lab-2 changed. States are from 14:02.')
+    expect(screen.getByRole('alert')).toHaveTextContent('The host key of lab-2 changed. States are from 14:02.')
   })
 
   it('says a host without an agent is waiting for it', () => {
@@ -57,11 +57,11 @@ describe('HostReadStatusNotices', () => {
       <HostReadStatusNotices hosts={[host({ state: 'not-enrolled', available: false, refreshedAt: null })]} />
     )
     expect(screen.getByRole('status')).toHaveTextContent(
-      'Host lab-2 is waiting for its agent. Its machines are not known yet.'
+      'Agent lab-2 has not connected yet. Its machines are not known.'
     )
     expect(screen.getByRole('status')).toHaveAttribute('data-tone', 'info')
     rerender(<HostReadStatusNotices hosts={[host({ state: 'not-enrolled', stale: true })]} />)
-    expect(screen.getByRole('status')).toHaveTextContent('Host lab-2 is waiting for its agent. States are from 14:02.')
+    expect(screen.getByRole('status')).toHaveTextContent('Agent lab-2 has not connected yet. States are from 14:02.')
   })
 
   it('falls back to the unknown wording when a stale host has no read time', () => {
@@ -84,6 +84,6 @@ describe('HostReadStatusNotices', () => {
 
   it('speaks Polish', () => {
     renderWithLocale(<HostReadStatusNotices hosts={[host({ state: 'unreachable', stale: true })]} />, 'pl')
-    expect(screen.getByRole('status')).toHaveTextContent('Host lab-2 jest nieosiągalny. Stany z 14:02.')
+    expect(screen.getByRole('status')).toHaveTextContent('Agent lab-2 jest nieosiągalny. Stany z 14:02.')
   })
 })

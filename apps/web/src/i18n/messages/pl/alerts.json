@@ -1,6 +1,6 @@
 {
   "title": "Alerty",
-  "description": "Co wymaga uwagi na hostach i w ich kontenerach oraz kto się o tym dowiaduje.",
+  "description": "Co wymaga uwagi na agentach i w ich kontenerach oraz kto się o tym dowiaduje.",
   "sections": "Sekcje alertów",
   "views": {
     "overview": "Przegląd",
@@ -13,7 +13,7 @@
     "memory": "Pamięć zajęta w {value, number}%",
     "disk": "Dysk {name} zajęty w {value, number}%",
     "temperature": "Temperatura procesora {value, number} °C",
-    "away": "Brak połączenia z hostem",
+    "away": "Agent niepołączony",
     "restarting": "{name} ciągle uruchamia się ponownie",
     "exited": "Kontener {name} zatrzymał się z kodem {code, number}",
     "unhealthy": "{name} nie działa prawidłowo",
@@ -27,7 +27,7 @@
   },
   "columns": {
     "alert": "Alert",
-    "host": "Host",
+    "host": "Agent",
     "state": "Stan",
     "started": "Początek",
     "lasted": "Czas trwania"
@@ -39,7 +39,7 @@
   "search": "Szukaj alertów",
   "empty": {
     "title": "Brak alertów",
-    "description": "Hosty i kontenery są sprawdzane co minutę. Alerty pozostają na tej liście przez 90 dni."
+    "description": "Agenci i kontenery są sprawdzani co minutę. Alerty pozostają na tej liście przez 90 dni."
   },
   "rules": {
     "label": "Reguły alertów",
@@ -50,7 +50,7 @@
     "saveFailed": "Nie udało się zapisać reguł",
     "groups": {
       "host": {
-        "title": "Hosty",
+        "title": "Agenci",
         "description": "Ten host i każdy host z agentem."
       },
       "container": {
@@ -78,7 +78,7 @@
         },
         "away": {
           "label": "Utrata połączenia",
-          "description": "Agent hosta nie jest już połączony."
+          "description": "Agent nie jest już połączony."
         }
       },
       "container": {

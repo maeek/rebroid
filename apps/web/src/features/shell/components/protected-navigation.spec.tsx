@@ -76,7 +76,7 @@ describe('virtual machines navigation', () => {
     render(navigation())
     expect(screen.queryByRole('button', { name: /Virtual machines menu$/ })).toBeNull()
     // The hosts of Docker are the same ones.
-    expect(screen.getByRole('link', { name: 'Hosts' })).toHaveAttribute('href', '/admin/hosts')
+    expect(screen.getByRole('link', { name: 'Agents' })).toHaveAttribute('href', '/admin/hosts')
   })
 })
 

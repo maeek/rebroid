@@ -32,6 +32,7 @@ import { imageCreatedAt } from '@/shared/model/runtime-image/image-created-at'
 import { imageDisplayName } from '@/shared/model/runtime-image/image-display-name'
 import { imageUsage, imageUsageSummary } from '@/shared/model/runtime-image/image-usage'
 import { pagePath } from '@/shared/navigation/path'
+import { HostName } from '@/shared/ui/host-name'
 import { OverviewFacts, OverviewFactsLoading } from '@/shared/ui/overview-facts'
 import { PageHeader } from '@/shared/ui/page/page-header'
 import { PageContent } from '@/shared/ui/page/page-layout'
@@ -356,6 +357,12 @@ export const RuntimeImagePageContent = ({
         badges={details && androidRuntimeOf(details) ? <RuntimeImageBadges image={details.image} /> : undefined}
         meta={
           <span className='inline-flex flex-wrap gap-x-2'>
+            {details && hostName ? (
+              <HostName
+                hostId={details.hostId}
+                name={hostName}
+              />
+            ) : null}
             <span className='font-mono'>{image?.shortId}</span>
             {image ? (
               <span>

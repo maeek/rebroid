@@ -20,6 +20,7 @@ import { virtualMachineState } from '@/shared/model/machines/virtual-machine-sta
 import { pagePath } from '@/shared/navigation/path'
 import { PlatformPageRefreshButton } from '@/shared/ui/actions/platform-page-refresh-button'
 import { DetailFields, type DetailField } from '@/shared/ui/detail-fields'
+import { HostName } from '@/shared/ui/host-name'
 import { HostReadStatusNotices } from '@/shared/ui/machine-state/host-read-status-notices'
 import { MachineStateBadge } from '@/shared/ui/machine-state/machine-state-badge'
 import { VirtualMachineStateBadge } from '@/shared/ui/machine-state/virtual-machine-state-badge'
@@ -102,7 +103,15 @@ const OverviewSection = ({
         />
       )
     },
-    { label: tGrid('columns.host'), value: hostName },
+    {
+      label: tGrid('columns.host'),
+      value: (
+        <HostName
+          hostId={network.hostId}
+          name={hostName}
+        />
+      )
+    },
     {
       label: tGrid('columns.autostart'),
       value: (
@@ -458,7 +467,10 @@ const Content = ({ data, view }: { data: NetworkPageData; view: NetworkView }) =
       meta={
         network ? (
           <span className='flex flex-wrap gap-x-2'>
-            <span>{t('detail.onHost', { host: host.name })}</span>
+            <HostName
+              hostId={host.hostId}
+              name={host.name}
+            />
             {network.bridge ? <span className='font-mono'>· {network.bridge}</span> : null}
             {firstRange ? <span className='font-mono'>· {networkRangeAddress(firstRange)}</span> : null}
           </span>

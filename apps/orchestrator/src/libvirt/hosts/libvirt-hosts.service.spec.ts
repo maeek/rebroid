@@ -13,6 +13,7 @@ const localRecord = (overrides: Partial<LibvirtHost> = {}): LibvirtHost => ({
   id: 'local',
   kind: 'local',
   name: 'This host',
+  color: 'blue',
   enabled: true,
   address: null,
   port: null,
@@ -55,6 +56,7 @@ const setup = (
     accept: jest.fn(),
     consumer: jest.fn(),
     hosts: jest.fn(),
+    localHostName: jest.fn().mockReturnValue(null),
     subscribeHosts: jest.fn(),
     hostsChanged: jest.fn().mockResolvedValue(undefined),
     connectedAgent: jest.fn().mockReturnValue(null),
@@ -154,6 +156,7 @@ describe('LibvirtHostsService', () => {
     expect(service.list()).toEqual([
       {
         id: 'local',
+        color: 'blue',
         name: 'This host',
         kind: 'local',
         enabled: true,
@@ -409,7 +412,7 @@ describe('LibvirtHostsService', () => {
     service.subscribe((hostId, { state }) => states.push(`${hostId}:${state}`));
 
     await expect(
-      service.update('local', { name: 'Basement' }),
+      service.update('local', { name: 'Basement', color: 'teal' }),
     ).resolves.toMatchObject({
       name: 'Basement',
       enabled: true,

@@ -144,9 +144,9 @@ describe('NetworksPageClient', () => {
 
   it('says a host is stale, unknown or unreadable instead of showing its rows', () => {
     render(<NetworksPageClient reads={previewNetworkReads} />, wrap)
-    expect(screen.getByText(/Host Lab 2 is unreachable\. States are from/)).toBeTruthy()
-    expect(screen.getByText('Host Lab 3 is connecting. Its machines are not known yet.')).toBeTruthy()
-    expect(screen.getByText('Host Lab 4 could not be read. Its list is not shown.')).toBeTruthy()
+    expect(screen.getByText(/Agent Lab 2 is unreachable\. States are from/)).toBeTruthy()
+    expect(screen.getByText('Agent Lab 3 is connecting. Its machines are not known yet.')).toBeTruthy()
+    expect(screen.getByText('Agent Lab 4 could not be read. Its list is not shown.')).toBeTruthy()
     expect(rowNames().some(text => text.includes('Lab 3') || text.includes('Lab 4'))).toBe(false)
   })
 
@@ -232,8 +232,8 @@ describe('StoragePoolsPageClient', () => {
 
   it('notes the stale and unknown hosts and opens a pool on a row click', () => {
     render(<StoragePoolsPageClient reads={previewPoolReads} />, wrap)
-    expect(screen.getByText(/Host Lab 2 is unreachable\. States are from/)).toBeTruthy()
-    expect(screen.getByText('Host Lab 3 is connecting. Its machines are not known yet.')).toBeTruthy()
+    expect(screen.getByText(/Agent Lab 2 is unreachable\. States are from/)).toBeTruthy()
+    expect(screen.getByText('Agent Lab 3 is connecting. Its machines are not known yet.')).toBeTruthy()
     fireEvent.click(within(row('fast')).getByText('ZFS'))
     expect(push).toHaveBeenCalledWith(
       '/admin/virtual-machines/storage-pools/local/0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d'
@@ -265,7 +265,7 @@ describe('VolumesPageClient', () => {
     expect(screen.getAllByText('Running').length).toBeGreaterThan(0)
     expect(within(row('win11-test.qcow2')).getByText('128 GB')).toBeTruthy()
     expect(within(row('win11-test.qcow2')).getByText('96 GB')).toBeTruthy()
-    expect(within(row('unreadable.img')).getAllByText('--').length).toBe(3)
+    expect(within(row('unreadable.img')).getAllByText('--').length).toBe(2)
   })
 
   it('shows the capacity on the overview and links the volumes tab', () => {
@@ -493,7 +493,7 @@ describe('VolumesPageClient', () => {
       />,
       wrap
     )
-    expect(screen.getByText(/Host Lab 2 is unreachable\. States are from/)).toBeTruthy()
+    expect(screen.getByText(/Agent Lab 2 is unreachable\. States are from/)).toBeTruthy()
     expect(rowNames()).toHaveLength(4)
   })
 

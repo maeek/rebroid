@@ -113,7 +113,7 @@ describe('overview alerts', () => {
       })
     ]
     expect(buildOverviewAlerts(inputs({ openAlerts }), now)).toEqual([
-      { id: 'alert:away', tone: 'danger', title: 'Host not connected', detail: 'nas', href: '/admin/hosts/nas-id' },
+      { id: 'alert:away', tone: 'danger', title: 'Agent not connected', detail: 'nas', href: '/admin/hosts/nas-id' },
       {
         id: 'alert:db',
         tone: 'danger',

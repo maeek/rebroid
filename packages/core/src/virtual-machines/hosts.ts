@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { named, request } from "../contracts/schema";
+import { machineColorKeys } from "../machines/colors";
 import { hostKinds, hostStates } from "./common";
 import { authorizedKeyAddressPattern, sshUserPattern } from "./limits";
 
@@ -115,9 +116,10 @@ export const agentCommandQuerySchema = z.strictObject({
 });
 export type AgentCommandQuery = z.output<typeof agentCommandQuerySchema>;
 
-/** The caller refuses a change without a field. Everything but the name and enabled belongs to an SSH host. */
+/** The caller refuses a change without a field. Everything but the name, color and enabled belongs to an SSH host. */
 export const updateHostSchema = request("UpdateHostDto", {
   name: hostName.optional(),
+  color: z.enum(machineColorKeys).optional(),
   enabled: z.boolean().optional(),
   address: sshAddress.optional().meta({ description: "SSH hosts only." }),
   port: sshPort.optional().meta({ description: "SSH hosts only." }),
@@ -237,6 +239,9 @@ const hostSshSchema = named("HostSshDto", {
 export const hostSchema = named("HostDto", {
   id: z.string(),
   name: z.string(),
+  color: z.enum(machineColorKeys).meta({
+    description: "The color that tells the host apart in lists.",
+  }),
   kind: z.enum(hostKinds),
   enabled: z.boolean(),
   agent: hostAgentSchema.nullable().meta({

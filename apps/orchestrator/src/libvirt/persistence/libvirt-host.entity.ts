@@ -9,7 +9,7 @@ import type { HostKind } from '@rebroid/libvirt-adapter/contracts';
 
 /**
  * A libvirt host Rebroid manages. The local host has the fixed id `local`
- * and, except for its name, is kept in step with deployment config. Only an SSH host has the columns
+ * and, except for its name and colour, is kept in step with deployment config. Only an SSH host has the columns
  * from `address` to `keyAuthorized`.
  */
 @Entity({ name: 'libvirt_hosts' })
@@ -22,6 +22,10 @@ export class LibvirtHost {
 
   @Column({ type: 'text' })
   name!: string;
+
+  /** The key of the colour that tells the host apart in the console. */
+  @Column({ type: 'varchar', default: 'blue' })
+  color!: string;
 
   /** A disabled host keeps its record but gets no connections. */
   @Column({ type: 'boolean', default: true })

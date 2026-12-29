@@ -207,6 +207,7 @@ export const createContainerColumns = (
     showHost?: boolean
   } = {}
 ): DataGridColumnDef<OnDockerHost<PlatformContainer>>[] => [
+  ...(showHost ? [createDockerHostColumn<PlatformContainer>(t)] : []),
   {
     id: 'name',
     accessorFn: container => containerName(container),
@@ -220,7 +221,6 @@ export const createContainerColumns = (
       />
     )
   },
-  ...(showHost ? [createDockerHostColumn<PlatformContainer>(t)] : []),
   {
     id: 'state',
     accessorFn: container => container.state,

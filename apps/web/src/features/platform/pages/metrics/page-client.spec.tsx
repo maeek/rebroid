@@ -33,7 +33,7 @@ it('saves how to measure, and says which hosts do not follow yet', async () => {
     ]
   })
   render(<MetricsPageClient initialSettings={settings} />, { wrapper })
-  expect(screen.queryByText('Some hosts still measure as before')).toBeNull()
+  expect(screen.queryByText('Some agents still measure as before')).toBeNull()
   fireEvent.click(screen.getByRole('radio', { name: '60 s' }))
   fireEvent.change(days(), { target: { value: '30' } })
   fireEvent.click(save())

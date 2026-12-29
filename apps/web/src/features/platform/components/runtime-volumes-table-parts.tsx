@@ -156,6 +156,7 @@ export const createVolumeColumns = (
   t: PlatformTranslator,
   { showManaged = true, showHost = false }: { showManaged?: boolean; showHost?: boolean } = {}
 ): DataGridColumnDef<OnDockerHost<PlatformVolume>>[] => [
+  ...(showHost ? [createDockerHostColumn<PlatformVolume>(t)] : []),
   {
     id: 'name',
     accessorFn: volume => volume.name,
@@ -169,7 +170,6 @@ export const createVolumeColumns = (
       />
     )
   },
-  ...(showHost ? [createDockerHostColumn<PlatformVolume>(t)] : []),
   {
     id: 'applicationId',
     accessorFn: volume => volume.applicationName ?? volume.applicationId ?? '',

@@ -5,12 +5,15 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { Badge } from '@/components/ui/badge'
+import { updateHostAction } from '@/server/orchestrator/virtual-machines/actions/host-actions'
+import { unwrapActionResult } from '@/shared/actions/action-result'
 import { virtualMachineListQueryKey } from '@/shared/model/virtual-machines/query-keys'
 import { pagePath } from '@/shared/navigation/path'
 import { PageHeader } from '@/shared/ui/page/page-header'
 import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
 import { ResourceNavigation } from '@/shared/ui/resource-navigation'
 import { ResourceTile } from '@/shared/ui/resource-tile/resource-tile'
+import { HostHeaderActions } from './host-header-actions'
 import { HostInventorySummary, type HostInventory } from './host-inventory-summary'
 import { isLocalHost } from './host-model'
 import { HostOffState } from './host-off-state'
@@ -31,6 +34,7 @@ import {
 import { HostStateBadge } from './host-state-badge'
 import { HostUsageSection } from './host-usage-section'
 import { SwitchToAgentDialog } from './switch-to-agent-dialog'
+import { useHostCache } from './use-host-cache'
 import { useHostConsole, useLiveHosts } from './use-live-hosts'
 import type { HostMetrics } from '@/shared/contracts/metrics'
 import type { HostConsoleStates } from '@/shared/contracts/virtual-machine-host-console'
@@ -100,9 +104,16 @@ export const HostPageClient = ({
     return list.machines.filter(machine => machine.hostId === host.id)
   }, [host, list])
   const machineCount = hostMachines?.length
+  const router = useRouter()
+  const cache = useHostCache()
   const consoleState = useHostConsole(host, featureEnabled, initialConsoles)
   useReloadOnConnect(host?.state.state)
   if (!host) return null
+  const rename = async (name: string) => {
+    cache.replace(unwrapActionResult(await updateHostAction(host.id, { name })))
+    // Every list of the console names it.
+    router.refresh()
+  }
   const local = isLocalHost(host)
   const ssh = host.kind === 'ssh'
   // Deployment configuration decides about the local host, so this page cannot enable it.
@@ -195,6 +206,7 @@ export const HostPageClient = ({
         leading={
           <ResourceTile
             type='host'
+            color={host.color}
             size='page'
           />
         }
@@ -203,6 +215,15 @@ export const HostPageClient = ({
             <HostStateBadge host={host} />
             <Badge variant='neutral'>{t(`kind.${host.kind}`)}</Badge>
           </>
+        }
+        onRename={rename}
+        actions={
+          <HostHeaderActions
+            host={host}
+            virtualMachinesEnabled={featureEnabled}
+            machines={hostMachines}
+            onSwitch={featureEnabled ? () => setSwitching(true) : undefined}
+          />
         }
       />
       <PageContent>

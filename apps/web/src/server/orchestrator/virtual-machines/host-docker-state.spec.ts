@@ -17,6 +17,7 @@ const host = (overrides: Partial<VirtualMachineHost> = {}): VirtualMachineHost =
   enabled: true,
   agent,
   openEnrolment: null,
+  color: 'teal',
   ssh: null,
   state: { state: 'disabled' },
   ...overrides

@@ -1,6 +1,6 @@
 {
   "title": "Alerts",
-  "description": "What needs attention on your hosts and in their containers, and who is told.",
+  "description": "What needs attention on your agents and in their containers, and who is told.",
   "sections": "Alert sections",
   "views": {
     "overview": "Overview",
@@ -13,7 +13,7 @@
     "memory": "Memory {value, number}% full",
     "disk": "Disk {name} {value, number}% full",
     "temperature": "CPU at {value, number} °C",
-    "away": "Host not connected",
+    "away": "Agent not connected",
     "restarting": "{name} keeps restarting",
     "exited": "{name} stopped with exit code {code, number}",
     "unhealthy": "{name} is unhealthy",
@@ -27,7 +27,7 @@
   },
   "columns": {
     "alert": "Alert",
-    "host": "Host",
+    "host": "Agent",
     "state": "State",
     "started": "Started",
     "lasted": "Lasted"
@@ -39,7 +39,7 @@
   "search": "Search alerts",
   "empty": {
     "title": "No alerts",
-    "description": "Hosts and containers are checked once a minute. Alerts stay in this list for 90 days."
+    "description": "Agents and containers are checked once a minute. Alerts stay in this list for 90 days."
   },
   "rules": {
     "label": "Alert rules",
@@ -50,7 +50,7 @@
     "saveFailed": "Could not save the rules",
     "groups": {
       "host": {
-        "title": "Hosts",
+        "title": "Agents",
         "description": "This host and every host with an agent."
       },
       "container": {
@@ -78,7 +78,7 @@
         },
         "away": {
           "label": "Lost connection",
-          "description": "The agent of a host is no longer connected."
+          "description": "An agent is no longer connected."
         }
       },
       "container": {

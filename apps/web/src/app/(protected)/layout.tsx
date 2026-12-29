@@ -14,8 +14,10 @@ import { toShellUser } from '@/server/auth/shell-user'
 import { usageSetupRedirectPath } from '@/server/auth/usage-setup-routing'
 import { findSetupAdministrator } from '@/server/backups/setup-administrator'
 import { loadFeatureFlags, loadUsageSetupPending } from '@/server/orchestrator/features'
+import { readHostColors } from '@/server/orchestrator/virtual-machines/host-colors'
 import { mfaSetupPath, usageSetupPath } from '@/shared/model/auth-return-path'
 import { FeatureFlagsProvider } from '@/shared/model/features/feature-flags-context'
+import { HostColorsProvider } from '@/shared/model/hosts/host-colors-context'
 import { LiveEventsProvider } from '@/shared/model/live/live-events-provider'
 import { ShellUserProvider } from '@/shared/model/shell-user-context'
 
@@ -53,7 +55,10 @@ export default async function ProtectedLayout({ children }: { children: ReactNod
   // Flag-gated navigation and controls belong in the first paint, or they push the layout around when the flags
   // arrive. A slow orchestrator must not hold the page, though: past the budget the manifest streams in instead.
   const pendingManifest = user.passwordChangeRequired ? undefined : loadFeatureFlags()
-  const settled = pendingManifest && (await settleWithin(pendingManifest, firstPaintBudgetMs))
+  const [settled, hostColors] = await Promise.all([
+    pendingManifest && settleWithin(pendingManifest, firstPaintBudgetMs),
+    user.passwordChangeRequired ? undefined : settleWithin(readHostColors(), firstPaintBudgetMs)
+  ])
 
   return (
     <FeatureFlagsProvider
@@ -71,7 +76,9 @@ export default async function ProtectedLayout({ children }: { children: ReactNod
             user={toShellUser(user)}
           >
             <ShellUserProvider user={toShellUser(user)}>
-              <ConnectDeviceProvider>{children}</ConnectDeviceProvider>
+              <HostColorsProvider colors={hostColors?.value ?? {}}>
+                <ConnectDeviceProvider>{children}</ConnectDeviceProvider>
+              </HostColorsProvider>
             </ShellUserProvider>
           </WorkspaceSearchProvider>
         )}

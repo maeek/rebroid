@@ -52,7 +52,7 @@ const page = (title: string, href: LocalSearchItem['href']): LocalSearchItem => 
 })
 const pages = [
   page('Machines', pagePath('/machines')),
-  page('Hosts', pagePath('/admin/hosts')),
+  page('Agents', pagePath('/admin/hosts')),
   page('Images', pagePath('/admin/docker/images'))
 ]
 const recent: RecentApp[] = [
@@ -137,7 +137,7 @@ describe('an empty search', () => {
       'Build serverVirtual machines · Paused (By user) · Lab',
       'PixelDevices · Running'
     ])
-    expect(optionsOf('Pages')).toEqual(['Machines', 'Hosts', 'Images'])
+    expect(optionsOf('Pages')).toEqual(['Machines', 'Agents', 'Images'])
     expect(selected()).toHaveTextContent('Build server')
     expect(requests()).toEqual(['/api/bff/devices/recent'])
   })
@@ -244,14 +244,14 @@ describe('ranking', () => {
   it('offers sections last, once the search has answered', async () => {
     const response = Promise.withResolvers<WorkspaceSearchResponse>()
     answer({ found: response.promise })
-    show({ sections: [{ key: 'section', title: 'Host', detail: '', navigation: 'section' }] })
-    type('host')
+    show({ sections: [{ key: 'section', title: 'Agent', detail: '', navigation: 'section' }] })
+    type('agent')
 
     expect(groupNames()).toEqual(['Elsewhere in Rebroid'])
-    response.resolve({ items: [virtualMachine('My host', 'uuid-1')], partial: false })
+    response.resolve({ items: [virtualMachine('My agent', 'uuid-1')], partial: false })
     await screen.findByRole('group', { name: 'On this page' })
     expect(groupNames()).toEqual(['Elsewhere in Rebroid', 'On this page'])
-    expect(selected()).toHaveTextContent('Hosts')
+    expect(selected()).toHaveTextContent('Agents')
   })
 })
 

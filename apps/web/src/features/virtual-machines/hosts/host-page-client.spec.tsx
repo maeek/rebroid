@@ -74,10 +74,42 @@ const renderOverview = (host: VirtualMachineHost, featureEnabled = true) => rend
 
 const sections = () => screen.getAllByRole('heading', { level: 2 }).map(heading => heading.textContent)
 
+describe('the heading of an agent', () => {
+  it('renames the agent in place, and has the lists read its name again', async () => {
+    const lab = agentHost('lab-1', connectedState)
+    vi.mocked(updateHostAction).mockResolvedValue(actionOk({ ...lab, name: 'Attic' }))
+    renderOverview(lab)
+    fireEvent.click(within(screen.getByRole('heading', { level: 1 })).getByRole('button', { name: lab.name }))
+    const field = screen.getByRole('textbox', { name: 'Name' })
+    fireEvent.change(field, { target: { value: ' Attic ' } })
+    fireEvent.keyDown(field, { key: 'Enter' })
+    await waitFor(() => expect(updateHostAction).toHaveBeenCalledWith(lab.id, { name: 'Attic' }))
+    await waitFor(() => expect(refresh).toHaveBeenCalled())
+  })
+
+  it('saves another color from the settings', async () => {
+    const lab = agentHost('lab-1', connectedState)
+    vi.mocked(updateHostAction).mockResolvedValue(actionOk({ ...lab, color: 'pink' }))
+    renderHost(lab)
+    expect(screen.queryByRole('radio', { name: /automatic/i })).toBeNull()
+    fireEvent.click(screen.getByRole('radio', { name: 'Pink' }))
+    fireEvent.click(await screen.findByRole('button', { name: /^Save/ }))
+    await waitFor(() => expect(updateHostAction).toHaveBeenCalledWith(lab.id, { color: 'pink' }))
+    await waitFor(() => expect(refresh).toHaveBeenCalled())
+  })
+
+  it('offers the actions of its row, and none for the local host', async () => {
+    renderOverview(agentHost('lab-1', connectedState))
+    fireEvent.click(screen.getByRole('button', { name: 'More actions' }))
+    const items = (await screen.findAllByRole('menuitem')).map(item => item.textContent)
+    expect(items).toEqual(['Disable', 'New enrolment command', 'Remove agent'])
+  })
+})
+
 describe('a connected host with an agent', () => {
   it('splits the host into Overview and Settings tabs', () => {
     renderOverview(agentHost('lab-1', connectedState, { name: 'Lab 1' }))
-    expect(sections()).toEqual(['Resources', 'Overview', 'On this host'])
+    expect(sections()).toEqual(['Resources', 'Overview', 'On this agent'])
     const overview = screen.getByRole('region', { name: 'Overview' })
     expect(overview).toHaveTextContent('9.0.0')
     expect(overview).toHaveTextContent('7.2.0')
@@ -132,7 +164,7 @@ describe('a connected host with an agent', () => {
       },
       pools: null
     })
-    expect(screen.getByRole('heading', { name: 'On this host' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'On this agent' })).toBeInTheDocument()
     const links = screen.getAllByRole('link', { name: 'Open list' }).map(link => link.getAttribute('href'))
     expect(links).toEqual([
       '/admin/virtual-machines/machines?host=lab-1',
@@ -146,7 +178,7 @@ describe('a connected host with an agent', () => {
 
   it('drops the summary while the feature is off', () => {
     renderOverview(agentHost('lab-1', connectedState), false)
-    expect(screen.queryByRole('heading', { name: 'On this host' })).toBeNull()
+    expect(screen.queryByRole('heading', { name: 'On this agent' })).toBeNull()
   })
 
   it('saves like a settings page: a bar appears with the first change and saves or discards it', async () => {
@@ -434,7 +466,7 @@ describe('the local host', () => {
     expect(sections()).toEqual(['General'])
     expect(screen.getByText(/turned on and off in your deployment configuration/)).toBeInTheDocument()
     expect(screen.queryByRole('switch')).toBeNull()
-    expect(screen.queryByRole('button', { name: 'Remove host' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Remove agent' })).toBeNull()
     expect(screen.queryByRole('button', { name: 'New enrolment command' })).toBeNull()
 
     fireEvent.change(screen.getByLabelText('Name'), { target: { value: ' Basement ' } })
@@ -457,7 +489,7 @@ describe('the local host', () => {
 
   it('has the same tabs as other hosts', () => {
     renderOverview(localHost)
-    expect(sections()).toEqual(['Resources', 'Overview', 'On this host'])
+    expect(sections()).toEqual(['Resources', 'Overview', 'On this agent'])
     expect(screen.getByRole('link', { name: 'Settings' })).toHaveAttribute('href', '/admin/hosts/local/settings')
   })
 })
@@ -471,9 +503,9 @@ describe('removing a host', () => {
   it('needs the host name typed, then removes and returns to the list', async () => {
     vi.mocked(removeHostAction).mockResolvedValue(actionOk(undefined))
     renderHost(lab)
-    fireEvent.click(screen.getByRole('button', { name: 'Remove host' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Remove agent' }))
     const dialog = await screen.findByRole('dialog', { name: 'Remove Lab 1?' })
-    expect(dialog).toHaveTextContent('Machines and apps that use this host become unusable')
+    expect(dialog).toHaveTextContent('Machines and apps that use this agent become unusable')
     const confirm = within(dialog).getByRole('button', { name: 'Remove' })
     expect(confirm).toBeDisabled()
     typeName(dialog, 'Lab')
@@ -499,7 +531,7 @@ describe('removing a host', () => {
     })
     renderHost(lab)
     await waitFor(() => expect(getBff).toHaveBeenCalledWith(expect.stringContaining('/machines'), expect.anything()))
-    fireEvent.click(screen.getByRole('button', { name: 'Remove host' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Remove agent' }))
     const dialog = await screen.findByRole('dialog')
     expect(await within(dialog).findByText('2 machines become unusable')).toBeInTheDocument()
     expect(within(dialog).getByText('Web front')).toBeInTheDocument()
@@ -510,7 +542,7 @@ describe('removing a host', () => {
   it('stays on the page with the failure when removal is refused', async () => {
     vi.mocked(removeHostAction).mockResolvedValue(actionError({ message: 'The host is busy.', code: 'conflict' }))
     renderHost(lab)
-    fireEvent.click(screen.getByRole('button', { name: 'Remove host' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Remove agent' }))
     const dialog = await screen.findByRole('dialog')
     typeName(dialog, 'Lab 1')
     fireEvent.click(within(dialog).getByRole('button', { name: 'Remove' }))
@@ -520,7 +552,7 @@ describe('removing a host', () => {
 
   it('does nothing when the confirmation is cancelled', async () => {
     renderHost(lab)
-    fireEvent.click(screen.getByRole('button', { name: 'Remove host' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Remove agent' }))
     fireEvent.click(await screen.findByRole('button', { name: 'Cancel' }))
     expect(removeHostAction).not.toHaveBeenCalled()
   })

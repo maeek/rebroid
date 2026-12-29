@@ -219,6 +219,7 @@ test("a host in any state is read, without what it does not know", () => {
   const host = {
     id: "a",
     name: "A",
+    color: "teal",
     kind: "ssh",
     enabled: true,
     agent: null,

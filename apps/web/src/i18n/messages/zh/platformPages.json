@@ -141,16 +141,16 @@
   },
   "runtimeInventory": {
     "containers": {
-      "description": "Docker 主机上的所有容器，以及它们的状态、项目和端口。"
+      "description": "代理上的所有容器，以及它们的状态、项目和端口。"
     },
     "networks": {
-      "description": "Docker 主机上的网络，以及它们的地址范围和容器。"
+      "description": "代理上的 Docker 网络，以及它们的地址范围和容器。"
     },
     "volumes": {
-      "description": "Docker 主机上的卷。大小为最近一次测量的结果。"
+      "description": "代理上的 Docker 卷。大小为最近一次测量的结果。"
     },
     "images": {
-      "description": "存储在 Docker 主机上的镜像。"
+      "description": "存储在代理上的镜像。"
     }
   },
   "runtimeDetail": {

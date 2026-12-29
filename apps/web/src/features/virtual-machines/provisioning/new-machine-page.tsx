@@ -23,6 +23,7 @@ import { virtualMachineViewHref } from '@/shared/model/machines/virtual-machine-
 import { machineNameFrom } from '@/shared/model/virtual-machines/new-machine'
 import { virtualMachineListQueryKey } from '@/shared/model/virtual-machines/query-keys'
 import { CreateSummary, createPageClassName, createPageGridClassName } from '@/shared/ui/create-summary'
+import { HostName } from '@/shared/ui/host-name'
 import { MachineColorField } from '@/shared/ui/machine-icon/machine-color-picker'
 import { PageHeader } from '@/shared/ui/page/page-header'
 import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
@@ -72,7 +73,10 @@ const HostSelect = ({
               value={host.id}
               disabled={!host.connected}
             >
-              {host.name}
+              <HostName
+                hostId={host.id}
+                name={host.name}
+              />
             </SelectItem>
           ))}
         </SelectContent>

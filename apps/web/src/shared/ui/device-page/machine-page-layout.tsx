@@ -2,9 +2,12 @@
 
 import { useContext, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
+import { useTranslations } from 'next-intl'
 import { Skeleton } from '@/components/ui/skeleton'
 import { cn } from '@/lib/utils'
 import { MachineDocumentIdentity } from '@/shared/ui/machine-icon/machine-document-identity'
+import { displayNameLength } from '@/shared/model/input-limits'
+import { EditableTitle } from '@/shared/ui/page/editable-title'
 import { PageHeadingRow } from '@/shared/ui/page/page-heading-row'
 import { ResourceNavigation } from '@/shared/ui/resource-navigation'
 import { ScreenMorph } from '@/shared/ui/screen-morph'
@@ -19,6 +22,10 @@ export type MachinePageIdentity = {
   /** Another one is another machine, whose page starts over. */
   key: string
   name: string
+  /** Lets a click on the name change it, for an account that may. */
+  onRename?: (name: string) => Promise<void>
+  /** The longest name this kind of machine takes. */
+  nameMaxLength?: number
   /** The machine's icon and colour, for the browser's tab. */
   icon: string | null
   color: string | null
@@ -41,6 +48,7 @@ export type MachinePageLabels = MachineLayoutIdentity['labels']
 export const headingTileClassName = 'size-12 shrink-0 rounded-[24%]'
 
 const Heading = ({ identity, actions }: { identity?: MachinePageIdentity; actions?: ReactNode }) => {
+  const t = useTranslations('sharedUi.editableTitle')
   const mobileActions = useContext(MobileDeviceActionSlot)
   // On phones the actions move into the breadcrumb row, which already names the machine.
   if (mobileActions) return actions ? createPortal(actions, mobileActions) : null
@@ -58,7 +66,12 @@ const Heading = ({ identity, actions }: { identity?: MachinePageIdentity; action
             title={identity?.name}
           >
             {identity ? (
-              identity.name
+              <EditableTitle
+                title={identity.name}
+                label={t('name')}
+                maxLength={identity.nameMaxLength ?? displayNameLength.max}
+                onRename={identity.onRename}
+              />
             ) : (
               <Skeleton
                 as='span'

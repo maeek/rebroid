@@ -1,6 +1,7 @@
 'use client'
 
 import { useRef, useState, type ReactNode } from 'react'
+import { IconPencil } from '@tabler/icons-react'
 import { useTranslations } from 'next-intl'
 import { useFailureText } from '@/hooks/use-failure-text'
 import { toast } from '@/hooks/use-toast'
@@ -8,6 +9,7 @@ import { cn } from '@/lib/utils'
 
 const focusStyle = 'rounded-xs focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring'
 
+/** A name that a click turns into a field. Enter or leaving the field saves it, and Escape keeps the old one. */
 export function EditableTitle({
   title,
   label,
@@ -84,12 +86,16 @@ export function EditableTitle({
       type='button'
       title={t('edit', { label: label.toLowerCase() })}
       className={cn(
-        'max-w-full touch:min-h-11 cursor-text truncate text-start align-bottom hover:underline hover:decoration-foreground-muted/50 hover:decoration-dotted hover:underline-offset-4',
+        'group/title inline-flex max-w-full min-w-0 cursor-text items-center gap-2 text-start align-bottom touch:min-h-11',
         focusStyle
       )}
       onClick={() => setDraft(title)}
     >
-      {title}
+      <span className='min-w-0 truncate'>{title}</span>
+      <IconPencil
+        aria-hidden
+        className='size-4 shrink-0 text-foreground-muted opacity-0 transition-opacity duration-quick group-hover/title:opacity-100 group-focus-visible/title:opacity-100 motion-reduce:transition-none touch:opacity-100'
+      />
     </button>
   )
 }

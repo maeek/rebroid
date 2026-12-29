@@ -220,7 +220,7 @@ export class LibvirtHostsService
 
   async update(
     hostId: HostId,
-    { name, enabled, hostKeyFingerprint, ...connection }: HostUpdate,
+    { name, color, enabled, hostKeyFingerprint, ...connection }: HostUpdate,
   ): Promise<HostSummary> {
     const record = await this.storedRecord(hostId);
     // The deployment config decides whether the local host is there and on.
@@ -232,6 +232,7 @@ export class LibvirtHostsService
       const pinnedFingerprint = hostKeyFingerprint;
       await this.repository.updateSshHost(hostId, {
         name,
+        color,
         enabled,
         pinnedFingerprint,
         ...connection,
@@ -242,7 +243,7 @@ export class LibvirtHostsService
         (value) => value !== undefined,
       );
       if (isForSsh) throw new LibvirtAdapterError('Unsupported');
-      await this.repository.update(hostId, { name, enabled });
+      await this.repository.update(hostId, { name, color, enabled });
     }
     await this.refresh();
     return this.summaryOf(await this.storedRecord(hostId));
@@ -394,11 +395,12 @@ export class LibvirtHostsService
   }
 
   private summaryOf(record: HostRecord): HostSummary {
-    const { id, name, kind, enabled } = record;
+    const { id, name, color, kind, enabled } = record;
     const state = this.hosts.get(id)?.state() ?? { state: 'disabled' };
     return {
       id,
       name,
+      color,
       kind,
       enabled,
       agent: kind === 'agent' ? this.agents.connectedAgent(id) : null,

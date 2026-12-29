@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, type ReactNode } from 'react'
+import { machineColorOf } from '@rebroid/core/machines/colors'
 import { useQueryClient } from '@tanstack/react-query'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
@@ -25,6 +26,7 @@ import { pagePath, withQuery } from '@/shared/navigation/path'
 import { DataGridTime } from '@/shared/ui/data-grid/data-grid-cells'
 import { DateTimeValue } from '@/shared/ui/date-time-value'
 import { DetailFields, type DetailField } from '@/shared/ui/detail-fields'
+import { MachineColorPicker } from '@/shared/ui/machine-icon/machine-color-picker'
 import { ResourceLink } from '@/shared/ui/resource-link'
 import {
   SettingsBlock,
@@ -155,10 +157,11 @@ export const HostOverviewSection = ({
   )
 }
 
-type Draft = { name: string; enabled: boolean; address: string; port: string; username: string }
+type Draft = { name: string; color: string; enabled: boolean; address: string; port: string; username: string }
 
 const draftOf = (host: VirtualMachineHost): Draft => ({
   name: host.name,
+  color: host.color,
   enabled: host.enabled,
   address: host.ssh?.address ?? '',
   port: String(host.ssh?.port ?? ''),
@@ -166,7 +169,7 @@ const draftOf = (host: VirtualMachineHost): Draft => ({
 })
 
 /** Deployment configuration decides everything else about the local host. */
-const localFields = ['name'] as const satisfies (keyof Draft)[]
+const localFields = ['name', 'color'] as const satisfies (keyof Draft)[]
 const agentFields = [...localFields, 'enabled'] as const satisfies (keyof Draft)[]
 const sshFields = [...agentFields, 'address', 'port', 'username'] as const satisfies (keyof Draft)[]
 
@@ -179,6 +182,7 @@ const fieldsOf: Record<VirtualMachineHost['kind'], readonly (keyof Draft)[]> = {
 /** The fields that differ, as the request takes them. */
 const changesOf = (draft: Draft, fields: readonly (keyof Draft)[]): UpdateVirtualMachineHostInput => ({
   ...(fields.includes('name') && { name: draft.name.trim() }),
+  ...(fields.includes('color') && { color: machineColorOf(draft.color) ?? undefined }),
   ...(fields.includes('enabled') && { enabled: draft.enabled }),
   ...(fields.includes('address') && { address: draft.address.trim() }),
   ...(fields.includes('port') && { port: Number(draft.port) }),
@@ -208,6 +212,7 @@ export const HostConnectionSection = ({
   const toasts = useTranslations('virtualMachines.hosts.toasts')
   const failureText = useFailureText()
   const cache = useHostCache()
+  const router = useRouter()
   const ssh = host.kind === 'ssh'
   const local = isLocalHost(host)
   const serverDraft = draftOf(host)
@@ -257,6 +262,8 @@ export const HostConnectionSection = ({
       }
       const saved = draftOf(result.data)
       cache.replace(result.data)
+      // Its name and color show in every list of the console.
+      if (changed.includes('name') || changed.includes('color')) router.refresh()
       setSeen(JSON.stringify(saved))
       setCommitted(saved)
       setDraft(saved)
@@ -305,6 +312,19 @@ export const HostConnectionSection = ({
                   autoComplete='off'
                   value={draft.name}
                   onChange={event => set({ name: event.target.value })}
+                />
+              </SettingsField>
+              <SettingsField
+                label={t('color')}
+                description={t('colorDescription')}
+                field='color'
+                error={fieldError('color')}
+              >
+                <MachineColorPicker
+                  name={draft.name}
+                  value={draft.color}
+                  hasAutomatic={false}
+                  onChange={color => color && set({ color })}
                 />
               </SettingsField>
               {ssh ? (

@@ -66,20 +66,20 @@
   },
   "hostNotice": {
     "unknown": {
-      "not-enrolled": "主机 {name} 正在等待其代理。尚不清楚它有哪些机器。",
-      "connecting": "主机 {name} 正在连接。尚不清楚它有哪些机器。",
-      "unreachable": "主机 {name} 无法访问。尚不清楚它有哪些机器。",
-      "unsupported": "主机 {name} 不受支持。尚不清楚它有哪些机器。",
-      "host-key-changed": "主机 {name} 的密钥已更改。尚不清楚它有哪些机器。",
-      "disabled": "主机 {name} 已禁用。"
+      "not-enrolled": "代理 {name} 尚未连接。不清楚它有哪些机器。",
+      "connecting": "代理 {name} 正在连接。尚不清楚它有哪些机器。",
+      "unreachable": "代理 {name} 无法访问。尚不清楚它有哪些机器。",
+      "unsupported": "代理 {name} 不受支持。尚不清楚它有哪些机器。",
+      "host-key-changed": "{name} 的主机密钥已更改。尚不清楚它有哪些机器。",
+      "disabled": "代理 {name} 已禁用。"
     },
     "stale": {
-      "not-enrolled": "主机 {name} 正在等待其代理。显示的是 {time} 的状态。",
-      "connecting": "主机 {name} 正在重新连接。显示的是 {time} 的状态。",
-      "unreachable": "主机 {name} 无法访问。显示的是 {time} 的状态。",
-      "unsupported": "主机 {name} 不受支持。显示的是 {time} 的状态。",
-      "host-key-changed": "主机 {name} 的密钥已更改。显示的是 {time} 的状态。",
-      "disabled": "主机 {name} 已禁用。显示的是 {time} 的状态。"
+      "not-enrolled": "代理 {name} 尚未连接。显示的是 {time} 的状态。",
+      "connecting": "代理 {name} 正在重新连接。显示的是 {time} 的状态。",
+      "unreachable": "代理 {name} 无法访问。显示的是 {time} 的状态。",
+      "unsupported": "代理 {name} 不受支持。显示的是 {time} 的状态。",
+      "host-key-changed": "{name} 的主机密钥已更改。显示的是 {time} 的状态。",
+      "disabled": "代理 {name} 已禁用。显示的是 {time} 的状态。"
     }
   },
   "icon": {
@@ -102,7 +102,7 @@
     "autostartOf": "{name} 的自动启动",
     "machines": {
       "page": {
-        "description": "所有主机上的全部 libvirt 机器，无论是否有所有者。",
+        "description": "所有代理上的全部 libvirt 机器，无论是否有所有者。",
         "loadFailureTitle": "无法加载机器",
         "loadFailureDescription": "编排器没有响应。请重试。"
       },
@@ -111,11 +111,11 @@
         "searchPlaceholder": "按名称、所有者或标签搜索",
         "rowOpen": "打开 {name}",
         "emptyTitle": "没有机器",
-        "emptyDescription": "没有主机报告 libvirt 机器。",
+        "emptyDescription": "没有代理报告 libvirt 机器。",
         "columns": {
           "name": "Libvirt 名称",
           "displayName": "显示名称",
-          "host": "主机",
+          "host": "代理",
           "state": "状态",
           "owner": "所有者",
           "vcpus": "vCPU",
@@ -134,11 +134,11 @@
         "no": "否",
         "filterTitle": "筛选机器",
         "filters": {
-          "host": "主机",
+          "host": "代理",
           "state": "状态",
           "owner": "所有者",
           "tag": "标签",
-          "anyHost": "任意主机",
+          "anyHost": "任意代理",
           "anyState": "任意状态",
           "anyOwner": "任意所有者",
           "anyTag": "任意标签",
@@ -149,7 +149,7 @@
       }
     },
     "menu": {
-      "hostUnavailable": "主机未连接，在它响应之前无法执行操作。",
+      "hostUnavailable": "代理未连接，在它响应之前无法执行操作。",
       "stateUnknown": "此机器的状态未知，因此无法执行操作。",
       "adopt": "接管",
       "changeOwner": "更改所有者",
@@ -210,7 +210,7 @@
         "uuid": "UUID",
         "name": "Libvirt 名称",
         "displayName": "显示名称",
-        "host": "主机",
+        "host": "代理",
         "state": "状态",
         "persistent": "持久",
         "autostart": "自动启动",
@@ -339,7 +339,7 @@
       }
     },
     "inventory": {
-      "readFailed": "无法读取主机 {name}。未显示它的列表。",
+      "readFailed": "无法读取代理 {name}。未显示它的列表。",
       "capacity": {
         "percent": "已分配 {percent}%",
         "summary": "{percent}% · {allocated} / {capacity} · 剩余 {free}",
@@ -355,24 +355,24 @@
     },
     "networks": {
       "page": {
-        "description": "所有主机上的 libvirt 网络。",
+        "description": "所有代理上的 libvirt 网络。",
         "loadFailureTitle": "无法加载网络",
         "loadFailureDescription": "编排器没有响应。请重试。",
         "add": "添加网络"
       },
       "grid": {
         "label": "Libvirt 网络",
-        "searchPlaceholder": "按名称、主机或地址搜索",
+        "searchPlaceholder": "按名称、代理或地址搜索",
         "emptyTitle": "没有网络",
-        "emptyDescription": "没有主机报告 libvirt 网络。",
+        "emptyDescription": "没有代理报告 libvirt 网络。",
         "filterTitle": "筛选网络",
         "filters": {
-          "host": "主机",
-          "anyHost": "任意主机"
+          "host": "代理",
+          "anyHost": "任意代理"
         },
         "columns": {
           "name": "名称",
-          "host": "主机",
+          "host": "代理",
           "forward": "转发模式",
           "bridge": "网桥",
           "ranges": "IP 范围",
@@ -479,7 +479,6 @@
         },
         "loadFailureTitle": "无法加载网络",
         "loadFailureDescription": "编排器没有响应。请重试。",
-        "onHost": "主机 {host}",
         "mac": "网桥 MAC",
         "natPorts": "NAT 端口范围",
         "dns": "DNS",
@@ -505,8 +504,8 @@
       "add": {
         "title": "添加网络",
         "description": "在主机上定义一个 NAT 或隔离网络。网络可以现在启动，也可以稍后启动。",
-        "noHost": "没有已连接的主机，因此无法添加网络。",
-        "host": "主机",
+        "noHost": "没有已连接的代理，因此无法添加网络。",
+        "host": "代理",
         "name": "名称",
         "forward": "转发模式",
         "forwardOptions": {
@@ -808,24 +807,24 @@
     },
     "pools": {
       "page": {
-        "description": "每台 libvirt 主机存放磁盘和镜像的位置。",
+        "description": "每个代理为其虚拟机存放磁盘和镜像的位置。",
         "loadFailureTitle": "无法加载存储",
         "loadFailureDescription": "编排器没有响应。请重试。"
       },
       "grid": {
         "label": "Libvirt 存储",
-        "searchPlaceholder": "按名称、主机或路径搜索",
+        "searchPlaceholder": "按名称、代理或路径搜索",
         "rowOpen": "打开 {name}",
         "emptyTitle": "没有存储",
-        "emptyDescription": "没有主机报告存储。",
+        "emptyDescription": "没有代理报告存储。",
         "filterTitle": "筛选存储",
         "filters": {
-          "host": "主机",
-          "anyHost": "任意主机"
+          "host": "代理",
+          "anyHost": "任意代理"
         },
         "columns": {
           "name": "名称",
-          "host": "主机",
+          "host": "代理",
           "type": "类型",
           "path": "路径",
           "state": "状态",
@@ -901,8 +900,8 @@
         "action": "添加存储",
         "title": "添加存储",
         "description": "将主机的一个目录作为存储添加到 libvirt。如果目录不存在，则会创建。",
-        "host": "主机",
-        "noHosts": "没有已连接的主机。请连接主机以便为其添加存储。",
+        "host": "代理",
+        "noHosts": "没有已连接的代理。请连接代理以便为其添加存储。",
         "name": "名称",
         "nameDescription": "字母、数字、点、下划线和连字符，最多 64 个字符。",
         "type": "类型",
@@ -939,7 +938,6 @@
           "volumes": "卷"
         },
         "capacity": "容量",
-        "onHost": "主机 {host}",
         "volumeCount": "{count, plural, other {# 个卷}}"
       },
       "grid": {
@@ -1018,16 +1016,16 @@
     }
   },
   "hosts": {
-    "title": "主机",
+    "title": "代理",
     "description": "运行虚拟机和 Docker 的计算机。",
-    "search": "搜索主机",
-    "gridLabel": "主机",
-    "add": "添加主机",
-    "emptyTitle": "没有主机",
-    "emptyDescription": "添加主机以在其上运行虚拟机或管理其 Docker。",
+    "search": "搜索代理",
+    "gridLabel": "代理",
+    "add": "添加代理",
+    "emptyTitle": "没有代理",
+    "emptyDescription": "添加代理以在其服务器上运行虚拟机或管理那里的 Docker。",
     "columns": {
       "name": "名称",
-      "kind": "类型",
+      "kind": "连接方式",
       "state": "状态",
       "libvirt": "Libvirt",
       "qemu": "QEMU",
@@ -1136,7 +1134,7 @@
     },
     "connection": {
       "title": "连接",
-      "description": "主机的名称，以及 Rebroid 是否使用它。",
+      "description": "代理的名称、颜色，以及 Rebroid 是否使用它。",
       "sshDescription": "Rebroid 连接主机的地址和方式。",
       "localTitle": "通用",
       "localDescription": "此主机在部署配置中启用和禁用。",
@@ -1146,12 +1144,14 @@
       "portInvalid": "请输入 1 到 65535 之间的端口。",
       "username": "用户",
       "enabled": "已启用",
-      "enabledDescription": "主机被禁用后，其代理的连接会被拒绝。",
-      "sshEnabledDescription": "Rebroid 不会连接已禁用的主机。",
+      "enabledDescription": "已禁用的代理会被拒绝连接。",
+      "sshEnabledDescription": "禁用后 Rebroid 不会连接它。",
       "save": "保存",
       "saving": "正在保存",
       "usernameDescription": "Rebroid 登录时使用的 SSH 用户。",
-      "applies": "下次连接时生效"
+      "applies": "下次连接时生效",
+      "color": "颜色",
+      "colorDescription": "在每个列表中显示在名称旁。"
     },
     "accessKeySection": {
       "title": "访问密钥",
@@ -1192,7 +1192,7 @@
       "renewFailed": "无法创建命令"
     },
     "ssh": {
-      "title": "此主机使用 SSH",
+      "title": "通过 SSH 连接，没有代理",
       "description": "不推荐。速度较慢，且部分功能需要代理。",
       "switch": "切换到代理",
       "dialogTitle": "将 {name} 切换到代理",
@@ -1210,32 +1210,32 @@
     },
     "localSocket": "本地套接字",
     "remove": {
-      "title": "移除主机",
+      "title": "移除代理",
       "description": "移除 {name} 并关闭其连接。使用它的机器和应用将无法使用。",
-      "action": "移除主机",
+      "action": "移除代理",
       "confirmTitle": "移除 {name}？",
       "confirm": "移除",
       "pending": "正在移除",
       "section": "危险区域",
-      "dialogDescription": "移除 {name} 会关闭其连接。使用此主机的机器和应用将无法使用，且仅对管理员可见。宽限期过后，它们的记录会被删除。",
+      "dialogDescription": "移除 {name} 会关闭其连接。使用此代理的机器和应用将无法使用，且仅对管理员可见。宽限期过后，它们的记录会被删除。",
       "impact": {
         "title": "{count, plural, other {# 台机器将无法使用}}",
-        "none": "在此主机上未找到机器。",
-        "unknown": "主机无法访问时，无法列出其上的机器。使用它的机器和应用将无法使用。",
-        "notListed": "虚拟机功能已关闭，因此无法列出此主机上的机器。使用此主机的机器和应用将无法使用。"
+        "none": "在此代理上未找到机器。",
+        "unknown": "代理无法访问时，无法列出其上的机器。使用它的机器和应用将无法使用。",
+        "notListed": "虚拟机功能已关闭，因此无法列出此代理上的机器。使用此代理的机器和应用将无法使用。"
       }
     },
     "toasts": {
-      "saved": "主机已保存",
+      "saved": "代理已保存",
       "accepted": "已接受主机密钥",
       "rekeyed": "已生成新密钥",
-      "removed": "主机已移除",
-      "saveFailed": "无法保存主机"
+      "removed": "代理已移除",
+      "saveFailed": "无法保存代理"
     },
     "addDialog": {
-      "title": "添加主机",
+      "title": "添加代理",
       "description": "连接另一台计算机，以在其上运行虚拟机或管理其 Docker。",
-      "stepsLabel": "添加主机的步骤",
+      "stepsLabel": "添加代理的步骤",
       "stepOf": "第 {current} 步，共 {total} 步：{name}",
       "steps": {
         "details": "详情",
@@ -1247,7 +1247,7 @@
       "agentDescription": "主机上的一个容器会连接到 Rebroid。",
       "sshDescription": "速度较慢，且部分功能需要代理。",
       "notRecommended": "不推荐",
-      "commandPreview": "添加主机后会填入令牌。",
+      "commandPreview": "添加代理后会填入令牌。",
       "name": "名称",
       "address": "Rebroid 地址",
       "port": "端口",
@@ -1260,22 +1260,22 @@
       "docker": "Docker",
       "dockerDescription": "Rebroid 还会显示和控制此主机的容器、镜像、网络和卷。",
       "sshAddress": "地址",
-      "submit": "添加主机",
-      "submitAndCopy": "添加主机并复制",
+      "submit": "添加代理",
+      "submitAndCopy": "添加代理并复制",
       "toastCopied": "已复制到剪贴板。",
       "pending": "正在添加",
       "authorizeTitle": "在 {name} 上授权 Rebroid",
       "authorizeDescription": "将 Rebroid 的 SSH 密钥添加到主机，以允许其连接。",
       "keyAdded": "我已添加密钥",
-      "agentTitle": "在 {name} 上启动代理",
+      "agentTitle": "启动代理 {name}",
       "finishLater": "关闭",
       "back": "上一步",
       "connectTitle": "连接到 {name}",
       "connectDescription": "密钥被接受后，Rebroid 会立即连接。此处会自动更新。",
       "connected": "已连接",
-      "connectedDescription": "主机 {name} 已连接。",
+      "connectedDescription": "{name} 已连接。",
       "done": "完成",
-      "toastCreated": "已添加主机 {name}"
+      "toastCreated": "已添加 {name}"
     },
     "connect": {
       "checklist": "连接进度",
@@ -1309,7 +1309,7 @@
         "retrying": "Rebroid 会持续尝试；选择「立即尝试」可立即连接。",
         "hostKeyChanged": "在新的主机密钥被接受之前，Rebroid 不会连接。",
         "keyUnavailable": "请生成新密钥，然后在主机上授权。",
-        "disabled": "主机已禁用，因此 Rebroid 不会连接。请在「连接」下打开「已启用」。"
+        "disabled": "代理已禁用，因此 Rebroid 不会连接。请在「连接」下打开「已启用」。"
       },
       "autoRetry": "Rebroid 也会自动重试，每隔几秒一次，间隔最长 30 秒，此视图会自动更新。",
       "tryNow": "立即尝试",
@@ -1317,10 +1317,10 @@
       "tryNowFailed": "无法尝试连接"
     },
     "filters": {
-      "title": "筛选主机",
-      "kind": "类型",
+      "title": "筛选代理",
+      "kind": "连接方式",
       "state": "状态",
-      "anyKind": "任意类型",
+      "anyKind": "任意连接方式",
       "anyState": "任意状态"
     },
     "actions": {
@@ -1336,37 +1336,37 @@
       "disableSelected": "禁用所选的 {count, number} 台",
       "reconnectSelected": "重新连接所选的 {count, number} 台",
       "blocked": {
-        "local": "本地主机由部署配置定义。",
+        "local": "本地代理由部署配置定义。",
         "alreadyEnabled": "已经启用。",
         "alreadyDisabled": "已经禁用。",
-        "disabled": "请先启用主机。"
+        "disabled": "请先启用代理。"
       }
     },
     "bulk": {
       "enable": {
-        "done": "主机已启用",
-        "failed": "无法启用主机"
+        "done": "代理已启用",
+        "failed": "无法启用代理"
       },
       "disable": {
-        "done": "主机已禁用",
-        "failed": "无法禁用主机"
+        "done": "代理已禁用",
+        "failed": "无法禁用代理"
       },
       "reconnect": {
         "done": "已尝试连接",
-        "failed": "无法访问主机"
+        "failed": "无法访问代理"
       }
     },
     "disableConfirm": {
       "title": "禁用 {name}？",
-      "titleMany": "禁用 {count, number} 台主机？",
-      "description": "Rebroid 会关闭与主机的连接，并停止列出其机器，直到你再次启用它。主机上已在运行的机器会继续运行。",
-      "descriptionMany": "Rebroid 会关闭与这些主机的连接，并停止列出其机器，直到你再次启用它们。这些主机上已在运行的机器会继续运行。",
+      "titleMany": "禁用 {count, number} 个代理？",
+      "description": "Rebroid 会关闭与代理的连接，并停止列出其机器，直到你再次启用它。已在运行的机器会继续运行。",
+      "descriptionMany": "Rebroid 会关闭与这些代理的连接，并停止列出其机器，直到你再次启用它们。已在运行的机器会继续运行。",
       "confirm": "禁用",
       "pending": "正在禁用…",
-      "listLabel": "要禁用的主机"
+      "listLabel": "要禁用的代理"
     },
     "inventory": {
-      "title": "此主机上",
+      "title": "此代理上",
       "openList": "打开列表",
       "unavailable": "无法读取。",
       "ofTotal": "{count} / {total}",
@@ -1424,7 +1424,7 @@
       "overview": "概览",
       "settings": "设置"
     },
-    "sections": "主机分区",
+    "sections": "代理分区",
     "problem": {
       "unreachable": "Rebroid 无法访问 {name}",
       "connecting": "正在连接到 {name}",
@@ -1434,9 +1434,9 @@
       "disabled": "{name} 已禁用"
     },
     "off": {
-      "description": "Rebroid 不会连接此主机，也不会显示其中的内容。已在其上运行的机器和容器会继续运行。",
+      "description": "Rebroid 不会连接此代理，也不会显示其中的内容。已在运行的机器和容器会继续运行。",
       "enabling": "启用中…",
-      "enableFailed": "无法启用主机"
+      "enableFailed": "无法启用代理"
     },
     "serves": {
       "libvirt": "虚拟机",
@@ -1713,7 +1713,7 @@
     "actions": {
       "start": "启动",
       "setUp": "设置控制台",
-      "host": "打开主机",
+      "host": "打开代理",
       "retry": "重试",
       "reconnect": "重新连接",
       "reconnectNow": "立即重新连接",
@@ -1726,9 +1726,6 @@
     }
   },
   "machine": {
-    "header": {
-      "host": "主机 {name}"
-    },
     "layout": {
       "sections": "机器分区",
       "console": "控制台",
@@ -2783,7 +2780,7 @@
   "provisioning": {
     "title": "新建虚拟机",
     "description": "选择系统和大小。其他设置均以该系统的需求为起点。",
-    "host": "主机",
+    "host": "代理",
     "hostDescription": "机器运行的位置。",
     "loadFailed": "无法读取主机的存储和网络。",
     "noPools": "主机没有正在运行的存储可存放机器的磁盘。",
@@ -3014,7 +3011,7 @@
       "hardware": "硬件",
       "limit": "每人上限",
       "state": "状态",
-      "host": "主机",
+      "host": "代理",
       "yours": "你的机器"
     },
     "enabled": "可用",

@@ -6,6 +6,8 @@ import { useTranslations } from 'next-intl'
 import { useAction } from '@/hooks/use-action'
 import { useRouteSection } from '@/hooks/use-route-section'
 import { toast } from '@/hooks/use-toast'
+import { renamePlatformContainerAction } from '@/server/orchestrator/platform/container-actions'
+import { unwrapActionResult } from '@/shared/actions/action-result'
 import { containerResourceHref, containerResourceSections } from '@/shared/model/container-resource-href'
 import { dockerRowId } from '@/shared/model/platform/docker-host'
 import { pagePath } from '@/shared/navigation/path'
@@ -87,6 +89,10 @@ export const useContainerDetailController = (hostId: string, container: Platform
     updatePhase: updates.phases.get(dockerRowId(target)),
     renaming,
     rename: () => setRenaming({ ...target, name }),
+    renameTo: async (wanted: string) => {
+      unwrapActionResult(await renamePlatformContainerAction(target, wanted))
+      router.refresh()
+    },
     closeRename: () => setRenaming(null),
     refresh: router.refresh
   }

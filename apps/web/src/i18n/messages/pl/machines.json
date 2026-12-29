@@ -121,8 +121,8 @@
       "list": "Lista"
     },
     "host": {
-      "label": "Host",
-      "all": "Wszystkie hosty"
+      "label": "Agent",
+      "all": "Wszyscy agenci"
     },
     "tag": {
       "label": "Tag",
@@ -153,7 +153,7 @@
       "any": "Dodaj maszynę, aby korzystać z niej w tej konsoli.",
       "android": "Utwórz wirtualne urządzenie z Androidem do swojej pracy. Możesz wybrać APK do zainstalowania.",
       "external": "Połącz telefon z Androidem lub maszynę wirtualną, które już masz.",
-      "virtual-machine": "Utwórz maszynę wirtualną na jednym ze swoich hostów.",
+      "virtual-machine": "Utwórz maszynę wirtualną na jednym ze swoich agentów.",
       "container-workspace": "Uruchom na serwerze aplikację, na przykład Firefox lub LibreOffice, albo pulpit Linuksa.",
       "remote-desktop": "Zapisz adres komputera, aby korzystać z niego tutaj przez RDP, VNC lub SSH."
     }
@@ -186,7 +186,7 @@
     },
     "virtual-machine": {
       "title": "Maszyna wirtualna",
-      "description": "Windows, Linux lub inny system na jednym z Twoich hostów."
+      "description": "Windows, Linux lub inny system na jednym z Twoich agentów."
     },
     "container-workspace": {
       "title": "Aplikacja lub pulpit",

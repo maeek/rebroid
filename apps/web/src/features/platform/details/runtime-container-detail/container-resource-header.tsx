@@ -30,6 +30,7 @@ import { ContainerStateBadge } from '@/features/platform/components/runtime-cont
 import { containerResourcePage, type ContainerResourceView } from '@/shared/model/container-resource-href'
 import { isContainerRunning } from '@/shared/model/platform/container-state'
 import { resourceMachineHref } from '@/shared/model/platform/resource-machine'
+import { HostName } from '@/shared/ui/host-name'
 import { PageHeader } from '@/shared/ui/page/page-header'
 import { PageTitleSkeleton } from '@/shared/ui/page/page-title-skeleton'
 import { useContainerDetailContext, useContainerDetailControllerContext } from './container-detail-context'
@@ -210,14 +211,17 @@ const ContainerActions = ({
 }
 
 export const ContainerResourceHeader = ({ view }: { view: ContainerResourceView }) => {
-  const { container, access, hostName, startedAt } = useContainerDetailContext()
-  const { setPendingAction, runInstantAction, rename, isActing, updatePhase } = useContainerDetailControllerContext()
+  const { container, access, hostId, hostName, startedAt } = useContainerDetailContext()
+  const { setPendingAction, runInstantAction, rename, renameTo, isActing, updatePhase } =
+    useContainerDetailControllerContext()
   return (
     <ContainerResourceHeading
       view={view}
       container={container}
+      hostId={hostId}
       hostName={hostName}
       startedAt={startedAt}
+      onRename={access?.ownService ? undefined : renameTo}
       actions={
         <ContainerActions
           container={container}
@@ -235,14 +239,18 @@ export const ContainerResourceHeader = ({ view }: { view: ContainerResourceView 
 export const ContainerResourceHeading = ({
   view,
   container,
+  hostId,
   hostName = null,
   startedAt = null,
+  onRename,
   actions
 }: {
   view: ContainerResourceView
   container?: Container
+  hostId?: string
   hostName?: string | null
   startedAt?: string | null
+  onRename?: (name: string) => Promise<void>
   actions?: ReactNode
 }) => {
   const t = useTranslations('platformDetails')
@@ -252,6 +260,8 @@ export const ContainerResourceHeading = ({
     <PageHeader
       page={containerResourcePage(view)}
       title={name ?? <PageTitleSkeleton />}
+      onRename={onRename}
+      nameMaxLength={128}
       resource={name && hostName ? `${name} · ${hostName}` : undefined}
       badges={
         <>
@@ -262,6 +272,12 @@ export const ContainerResourceHeading = ({
       }
       meta={
         <span className='inline-flex flex-wrap gap-x-2'>
+          {hostId && hostName ? (
+            <HostName
+              hostId={hostId}
+              name={hostName}
+            />
+          ) : null}
           <span className='font-mono'>{container?.shortId ?? <Skeleton className='h-4 w-24' />}</span>
           {uptime ? <span>{`· ${t('container.header.uptime', { uptime })}`}</span> : null}
         </span>
