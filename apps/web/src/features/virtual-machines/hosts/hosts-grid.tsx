@@ -24,11 +24,11 @@ import { dataGridFilterChips, DataGridFilterSelect } from '@/shared/ui/data-grid
 import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
 import { useLocalGridSearch } from '@/shared/ui/data-grid/use-local-grid-search'
 import { useRowSelection } from '@/shared/ui/data-grid/use-row-selection'
-import { DisableHostsDialog } from './disable-hosts-dialog'
 import { HostPulse } from '@/shared/ui/machine-pulse/machine-pulse'
 import { ResourceLink } from '@/shared/ui/resource-link'
 import { ResourceNameCell } from '@/shared/ui/resource-tile/resource-tile'
 import { vmGridPrimaryCell, VmOpenMenuItem, VmStateStatus } from '../grid/vm-grid-cells'
+import { DisableHostsDialog } from './disable-hosts-dialog'
 import {
   allHostsFilter,
   filterHosts,

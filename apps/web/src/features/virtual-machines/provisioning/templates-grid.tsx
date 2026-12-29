@@ -13,6 +13,7 @@ import { pagePath } from '@/shared/navigation/path'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
 import { DataGridEmptyState } from '@/shared/ui/data-grid/data-grid-empty-state'
 import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
+import { hostColumn } from '@/shared/ui/data-grid/host-column'
 import { useLocalGridSearch } from '@/shared/ui/data-grid/use-local-grid-search'
 import { MachineIconTile } from '@/shared/ui/machine-icon/machine-icon'
 import { ResourceLink } from '@/shared/ui/resource-link'
@@ -21,7 +22,6 @@ import { CreateFromTemplateDialog, useTemplateSpec } from './template-gallery'
 import type { VirtualMachineTemplate } from '@/shared/contracts/virtual-machines'
 import type { DataGridColumnDef } from '@/shared/ui/data-grid/data-grid-features'
 import styles from '@/shared/ui/data-grid/data-grid-table.module.css'
-import { hostColumn } from '@/shared/ui/data-grid/host-column'
 
 const templateEditHref = (template: Pick<VirtualMachineTemplate, 'id'>) =>
   pagePath('/admin/virtual-machines/templates/[id]', { id: template.id })

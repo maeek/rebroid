@@ -1,6 +1,6 @@
 import { HostName } from '@/shared/ui/host-name'
-import type { RowData } from '@tanstack/react-table'
 import type { DataGridColumnDef } from './data-grid-features'
+import type { RowData } from '@tanstack/react-table'
 
 /**
  * The agent of each row, in its colour. It is the first column of a list that covers more than one agent, and left out

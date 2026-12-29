@@ -20,6 +20,7 @@ import { DataGridEmpty, DataGridTags } from '@/shared/ui/data-grid/data-grid-cel
 import { DataGridEmptyState } from '@/shared/ui/data-grid/data-grid-empty-state'
 import { dataGridFilterChips, DataGridFilterSelect } from '@/shared/ui/data-grid/data-grid-filter-select'
 import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
+import { hostColumn } from '@/shared/ui/data-grid/host-column'
 import { useLocalGridSearch } from '@/shared/ui/data-grid/use-local-grid-search'
 import { useRowSelection } from '@/shared/ui/data-grid/use-row-selection'
 import { HostName } from '@/shared/ui/host-name'
@@ -41,7 +42,6 @@ import {
 import { StopNetworksDialog } from './network-stop-dialog'
 import { useNetworkActions } from './use-network-actions'
 import type { VirtualMachineNetworkList } from '@/shared/contracts/virtual-machines'
-import { hostColumn } from '@/shared/ui/data-grid/host-column'
 import type { DataGridColumnDef } from '@/shared/ui/data-grid/data-grid-features'
 
 export type NetworkRow = VirtualMachineNetworkList['networks'][number]

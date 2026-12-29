@@ -18,6 +18,7 @@ import { DataGridEmpty } from '@/shared/ui/data-grid/data-grid-cells'
 import { DataGridEmptyState } from '@/shared/ui/data-grid/data-grid-empty-state'
 import { dataGridFilterChips, DataGridFilterSelect } from '@/shared/ui/data-grid/data-grid-filter-select'
 import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
+import { hostColumn } from '@/shared/ui/data-grid/host-column'
 import { useLocalGridSearch } from '@/shared/ui/data-grid/use-local-grid-search'
 import { useRowSelection } from '@/shared/ui/data-grid/use-row-selection'
 import { HostName } from '@/shared/ui/host-name'
@@ -44,7 +45,6 @@ import {
 } from './pool-actions'
 import { UploadVolumeDialog } from './upload-volume-dialog'
 import type { VirtualMachineStoragePoolList } from '@/shared/contracts/virtual-machines'
-import { hostColumn } from '@/shared/ui/data-grid/host-column'
 import type { DataGridColumnDef } from '@/shared/ui/data-grid/data-grid-features'
 
 export type PoolRow = VirtualMachineStoragePoolList['pools'][number]
