@@ -18,6 +18,7 @@
       "administration": "管理"
     },
     "pages": {
+      "metrics": "指标",
       "machines": "机器",
       "newMachine": "新建机器",
       "androidDevice": "Android 设备",
@@ -121,6 +122,7 @@
       "security": "安全"
     },
     "descriptions": {
+      "metrics": "主机和容器的测量方式及数据保留时间。",
       "machines": "所有已连接主机上的全部虚拟机。",
       "networks": "虚拟机加入的网络及其地址和规则。",
       "storagePools": "磁盘和安装镜像的存放位置。",

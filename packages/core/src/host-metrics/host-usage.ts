@@ -1,5 +1,5 @@
 import type { HostUsage } from "../contracts/metrics";
-import { maxGapSeconds, rateOf } from "../metric-history/history-window";
+import { rateOf } from "../metric-history/history-window";
 import type { HostReading } from "./host-reading";
 import { temperatureOfPart } from "./read-host";
 
@@ -28,6 +28,7 @@ const cpuPercentBetween = (
   previous: HostReading | undefined,
   { cpu }: HostReading,
   seconds: number,
+  maxGapSeconds: number,
 ) => {
   if (!previous || !(seconds > 0 && seconds <= maxGapSeconds)) return null;
   const total = cpu.totalTicks - previous.cpu.totalTicks;
@@ -43,6 +44,7 @@ export const hostUsageBetween = (
   previous: HostReading | undefined,
   reading: HostReading,
   measuredAt: Date,
+  maxGapSeconds: number,
 ): HostUsage => {
   // By the host's own clock. It starts again with the counters.
   const seconds = previous
@@ -53,7 +55,7 @@ export const hostUsageBetween = (
     measuredAt: measuredAt.toISOString(),
     cpuCount: reading.cpu.count,
     uptimeSeconds: reading.uptimeSeconds,
-    cpuPercent: cpuPercentBetween(previous, reading, seconds),
+    cpuPercent: cpuPercentBetween(previous, reading, seconds, maxGapSeconds),
     memoryUsedBytes: memory.totalBytes - memory.availableBytes,
     memoryTotalBytes: memory.totalBytes,
     load1: load[0],
@@ -62,10 +64,20 @@ export const hostUsageBetween = (
     diskUsedBytes: sumOf(disks, ({ usedBytes }) => usedBytes),
     diskTotalBytes: sumOf(disks, ({ totalBytes }) => totalBytes),
     receivedBytesPerSecond: network
-      ? rateOf(previous?.network?.receivedBytes, network.receivedBytes, seconds)
+      ? rateOf(
+          previous?.network?.receivedBytes,
+          network.receivedBytes,
+          seconds,
+          maxGapSeconds,
+        )
       : null,
     sentBytesPerSecond: network
-      ? rateOf(previous?.network?.sentBytes, network.sentBytes, seconds)
+      ? rateOf(
+          previous?.network?.sentBytes,
+          network.sentBytes,
+          seconds,
+          maxGapSeconds,
+        )
       : null,
     cpuCelsius: temperatureOfPart(temperatures, "cpu"),
     memoryCelsius: temperatureOfPart(temperatures, "memory"),

@@ -1,4 +1,3 @@
-import type { ConfigService } from '@nestjs/config';
 import type { HostReading } from '@rebroid/core/host-metrics/host-reading';
 import type { SerializedSqliteDataSource } from '../database/serialized-sqlite-data-source';
 import type { AgentMetricsService } from './agent-metrics.service';
@@ -26,7 +25,13 @@ describe('HostMetricsService', () => {
     db = await openMetricDatabase();
     service = new HostMetricsService(
       db,
-      { getOrThrow: () => 7 } as unknown as ConfigService,
+      {
+        current: () => ({
+          keepHistory: true,
+          sampleSeconds: 30,
+          retentionDays: 7,
+        }),
+      },
       { hostMetrics } as unknown as AgentMetricsService,
       () => Promise.resolve(reading),
     );

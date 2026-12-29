@@ -146,9 +146,10 @@
       "24h": "24 h",
       "7d": "7 d"
     },
-    "kept": "Measured every 30 s · kept for {days, plural, one {# day} other {# days}}",
+    "kept": "Measured every {seconds, number} s · kept for {days, plural, one {# day} other {# days}}",
+    "notKept": "Measured every {seconds, number} s · history is off",
     "failed": "Could not load the measurements.",
-    "waiting": "The first measurement appears within a minute.",
+    "waiting": "The first measurement appears within two minutes.",
     "noneInRange": "Nothing was measured in this time.",
     "away": "This host keeps its own history. It shows here when the host is connected again.",
     "unsupported": "The agent on this host is too old to report its resources. Update it to see them here.",

@@ -17927,6 +17927,58 @@
         ]
       }
     },
+    "/api/v1/platform/metric-settings": {
+      "get": {
+        "operationId": "MetricSettingsController_read",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MetricSettingsDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Read how hosts and containers are measured, and for how long.",
+        "tags": [
+          "platform-hosts"
+        ]
+      },
+      "put": {
+        "operationId": "MetricSettingsController_update",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateMetricSettingsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MetricSettingsDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Change how hosts and containers are measured. What is older than the new time to keep is deleted.",
+        "tags": [
+          "platform-hosts"
+        ]
+      }
+    },
     "/api/v1/platform/docker/hosts": {
       "get": {
         "operationId": "DockerHostsController_listHosts",
@@ -43302,6 +43354,14 @@
             "description": "How long the host keeps its history. Null while it is away.",
             "type": "integer"
           },
+          "sampleSeconds": {
+            "description": "How many seconds lie between two measurements.",
+            "type": "integer"
+          },
+          "keepsHistory": {
+            "description": "False while the host stores nothing that it measures.",
+            "type": "boolean"
+          },
           "at": {
             "maxItems": 1000,
             "type": "array",
@@ -43412,6 +43472,14 @@
             "nullable": true,
             "description": "How long the host keeps its history. Null while it is away.",
             "type": "integer"
+          },
+          "sampleSeconds": {
+            "description": "How many seconds lie between two measurements.",
+            "type": "integer"
+          },
+          "keepsHistory": {
+            "description": "False while the host stores nothing that it measures.",
+            "type": "boolean"
           },
           "at": {
             "maxItems": 1000,
@@ -43740,6 +43808,97 @@
           "diskCelsius",
           "gpuCelsius"
         ]
+      },
+      "MetricSettingsDto": {
+        "type": "object",
+        "properties": {
+          "keepHistory": {
+            "type": "boolean",
+            "description": "Whether measurements are stored. Without it the values of now are still there, but no graphs and no alerts about lasting use."
+          },
+          "sampleSeconds": {
+            "type": "number",
+            "enum": [
+              15,
+              30,
+              60
+            ],
+            "description": "How many seconds lie between two measurements."
+          },
+          "retentionDays": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 90,
+            "description": "How many days measurements are stored for."
+          },
+          "hostsBehind": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MetricSettingsHostDto"
+            },
+            "description": "The hosts whose agent does not measure this way: it is away and is told when it is back, it is too old, or it did not take the settings."
+          }
+        },
+        "required": [
+          "keepHistory",
+          "sampleSeconds",
+          "retentionDays",
+          "hostsBehind"
+        ]
+      },
+      "MetricSettingsHostDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "away",
+              "outdated",
+              "failed"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "reason"
+        ]
+      },
+      "UpdateMetricSettingsDto": {
+        "type": "object",
+        "properties": {
+          "keepHistory": {
+            "type": "boolean",
+            "description": "Whether measurements are stored. Without it the values of now are still there, but no graphs and no alerts about lasting use."
+          },
+          "sampleSeconds": {
+            "type": "number",
+            "enum": [
+              15,
+              30,
+              60
+            ],
+            "description": "How many seconds lie between two measurements."
+          },
+          "retentionDays": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 90,
+            "description": "How many days measurements are stored for."
+          }
+        },
+        "required": [
+          "keepHistory",
+          "sampleSeconds",
+          "retentionDays"
+        ],
+        "additionalProperties": false
       },
       "DockerHostDto": {
         "type": "object",

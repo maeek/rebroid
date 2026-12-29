@@ -34,13 +34,14 @@ type Counter =
 export const containerUsageBetween = (
   previous: ContainerReading | undefined,
   reading: ContainerReading,
+  maxGapSeconds: number,
 ): Sample<ContainerMetricColumn> => {
   const seconds = previous
     ? (Date.parse(reading.collectedAt) - Date.parse(previous.collectedAt)) /
       1_000
     : Number.NaN;
   const rate = (counter: Counter) =>
-    rateOf(previous?.[counter], reading[counter], seconds);
+    rateOf(previous?.[counter], reading[counter], seconds, maxGapSeconds);
   return {
     cpuPercent: reading.cpuUsagePercent,
     memoryBytes: reading.memoryUsageBytes,

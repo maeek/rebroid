@@ -19,10 +19,14 @@ test("runs on the multiples of the interval, and not while a run lasts", async (
   };
   const times: number[] = [];
   let finish = () => undefined as void;
-  const stop = startSampling(30_000, 10_000, () => {
-    times.push(Date.now() % 30_000);
-    return new Promise((resolve) => (finish = resolve));
-  });
+  const stop = startSampling(
+    () => 30_000,
+    10_000,
+    () => {
+      times.push(Date.now() % 30_000);
+      return new Promise((resolve) => (finish = resolve));
+    },
+  );
   await pass(120);
   assert.deepEqual(times, [10_000]);
   finish();

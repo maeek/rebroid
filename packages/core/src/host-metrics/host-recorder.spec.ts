@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, test } from "node:test";
-import { hostMetricsSchema } from "../contracts/metrics";
+import { hostMetricsSchema, type MetricSettings } from "../contracts/metrics";
 import { openMetricFile } from "../metric-history/metric-file";
 import type { HostReading } from "./host-reading";
 import { HostRecorder } from "./host-recorder";
@@ -26,11 +26,17 @@ const readingAt = (step: number): HostReading => ({
 const now = Date.now();
 let database: ReturnType<typeof openMetricFile>;
 let recorder: HostRecorder;
+let settings: MetricSettings;
 let reading: HostReading;
 beforeEach(() => {
   database = openMetricFile(":memory:");
   reading = readingAt(0);
-  recorder = new HostRecorder(database, 7, () => Promise.resolve(reading));
+  settings = { keepHistory: true, sampleSeconds: 30, retentionDays: 7 };
+  recorder = new HostRecorder(
+    database,
+    () => settings,
+    () => Promise.resolve(reading),
+  );
 });
 afterEach(() => database.close());
 
@@ -70,7 +76,20 @@ test("does not invent a rate after the host started again", async () => {
 
 test("shows the history that an earlier start left", async () => {
   await sample(0, 1);
-  const again = new HostRecorder(database, 7, () => Promise.resolve(reading));
+  const again = new HostRecorder(
+    database,
+    () => settings,
+    () => Promise.resolve(reading),
+  );
   const { state, now: usage, at } = await again.metrics("1h");
   assert.deepEqual([state, usage, at.length], ["waiting", null, 1]);
+});
+
+test("measures more often or less often as the settings say", async () => {
+  settings = { ...settings, sampleSeconds: 60 };
+  await sample(0, 2);
+  await sample(2, 0);
+  const metrics = await recorder.metrics("1h");
+  assert.equal(metrics.bucketSeconds, 60);
+  assert.deepEqual(metrics.history.cpuPercent, [null, 50]);
 });

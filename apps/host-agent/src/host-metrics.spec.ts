@@ -7,9 +7,14 @@ import type { AgentLog } from "@rebroid/agent-protocol";
 import {
   containerMetricsSchema,
   hostMetricsSchema,
+  type MetricSettings,
 } from "@rebroid/core/contracts/metrics";
 import type { HostReading } from "@rebroid/core/host-metrics/host-reading";
-import { hostMetrics, type HostMetricsOptions } from "./host-metrics";
+import {
+  hostMetrics,
+  readMetricSettings,
+  type HostMetricsOptions,
+} from "./host-metrics";
 
 const reading: HostReading = {
   uptimeSeconds: 5,
@@ -38,6 +43,12 @@ const containers = {
     ]),
 };
 
+const settings: MetricSettings = {
+  keepHistory: true,
+  sampleSeconds: 30,
+  retentionDays: 7,
+};
+
 const setup = async (t: TestContext, stateDir?: string) => {
   const directory =
     stateDir ?? (await mkdtemp(join(tmpdir(), "rebroid-agent-")));
@@ -53,7 +64,7 @@ const setup = async (t: TestContext, stateDir?: string) => {
     hostMetrics({
       hostId: "own",
       stateDir: directory,
-      retentionDays: 7,
+      settings,
       containers,
       log,
       read: () => Promise.resolve(reading),
@@ -67,7 +78,7 @@ const operationOf = (
   name: string,
 ) => {
   const operation = service.operations[name];
-  assert.equal(operation.kind, "read");
+  assert.ok(operation.kind === "read" || operation.kind === "change");
   return operation as Extract<typeof operation, { kind: "read" | "change" }>;
 };
 const ask = (
@@ -134,4 +145,29 @@ test("a failure does not name a file of the host", async (t) => {
   );
   assert.doesNotMatch(JSON.stringify(wire), /proc/);
   metrics.stop();
+});
+
+test("measures as it is told, and still does after a restart", async (t) => {
+  const { directory, open } = await setup(t);
+  const log = { warn: assert.fail } as unknown as AgentLog;
+  const read = () => readMetricSettings(directory, 14, log);
+  assert.equal((await read()).retentionDays, 14);
+
+  const metrics = open();
+  const told = { keepHistory: false, sampleSeconds: 60, retentionDays: 30 };
+  assert.equal(await ask(metrics, "host.configureMetrics", told), null);
+  await metrics.host.sample();
+  const { at, retentionDays, bucketSeconds } = hostMetricsSchema.parse(
+    await ask(metrics, "host.metrics", "1h"),
+  );
+  assert.deepEqual([at, retentionDays, bucketSeconds], [[], 30, 60]);
+  metrics.stop();
+  assert.deepEqual(await read(), told);
+
+  const { input } = operationOf(metrics, "host.configureMetrics");
+  for (const wrong of [{ sampleSeconds: 1 }, { retentionDays: 400 }])
+    assert.equal(
+      input.safeParse(["own", { ...told, ...wrong }]).success,
+      false,
+    );
 });

@@ -140,9 +140,9 @@ Rebroid measures the disk of its `orchestrator-data` volume, which is normally t
 
 ### Resource history
 
-| Variable                 | Default | Values      | Description                                                                       |
-| ------------------------ | ------- | ----------- | --------------------------------------------------------------------------------- |
-| `METRICS_RETENTION_DAYS` | `7`     | `1` to `90` | Days that the measurements of Rebroid's own host and its containers are kept for. |
+| Variable                 | Default | Values      | Description                                                                                                                          |
+| ------------------------ | ------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `METRICS_RETENTION_DAYS` | `7`     | `1` to `90` | Days that the measurements of Rebroid's own host and its containers are kept for, until an administrator saves **System → Metrics**. |
 
 The host and every running container are measured every 30 seconds, and every measurement is kept until it is too old. The history is in Rebroid's database, so [backups](operations.md#backups) include it: about 4 MB for the host and 2 MB for each container at the default.
 
@@ -204,15 +204,15 @@ Reads `REBROID_LOG_LEVEL` and `CONTAINER_WORKSPACE_SUBNETS`.
 
 The agent runs on [another host](deployment.md#add-a-host-with-an-agent) and does not read `deploy/.env`. Set its variables where you start it: as `-e` options of `docker run`, or under `environment` in its Compose file.
 
-| Variable                      | Default                  | Values                                           | Description                                                                                 |
-| ----------------------------- | ------------------------ | ------------------------------------------------ | ------------------------------------------------------------------------------------------- |
-| `REBROID_AGENT_TOKEN`         | none                     | Token from the command Rebroid shows             | Connects the agent the first time. After that it uses its own key from the state directory. |
-| `REBROID_AGENT_STATE_DIR`     | `/var/lib/rebroid-agent` | Absolute path in the container                   | Where the agent keeps its key, its certificate and the history of resources.                |
-| `LIBVIRT_SOCKET_DIR`          | `/var/run/libvirt`       | Absolute path in the container                   | Directory of the host's libvirt socket.                                                     |
-| `LIBVIRT_CONSOLE_SOCKET_DIRS` | `/var/lib/libvirt/qemu`  | Absolute paths in the container, comma-separated | Directories of the VNC sockets of the host's machines.                                      |
-| `DOCKER_SOCKET_PATH`          | `/var/run/docker.sock`   | Absolute path in the container                   | The host's Docker socket. Without it, the agent manages only virtual machines.              |
-| `METRICS_RETENTION_DAYS`      | `7`                      | `1` to `90`                                      | Days that the measurements of the host and its containers are kept for, on the host.        |
-| `REBROID_LOG_LEVEL`           | `info`                   | `error`, `warn`, `info`, `debug`                 | Log level of the agent.                                                                     |
+| Variable                      | Default                  | Values                                           | Description                                                                                                                             |
+| ----------------------------- | ------------------------ | ------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `REBROID_AGENT_TOKEN`         | none                     | Token from the command Rebroid shows             | Connects the agent the first time. After that it uses its own key from the state directory.                                             |
+| `REBROID_AGENT_STATE_DIR`     | `/var/lib/rebroid-agent` | Absolute path in the container                   | Where the agent keeps its key, its certificate and the history of resources.                                                            |
+| `LIBVIRT_SOCKET_DIR`          | `/var/run/libvirt`       | Absolute path in the container                   | Directory of the host's libvirt socket.                                                                                                 |
+| `LIBVIRT_CONSOLE_SOCKET_DIRS` | `/var/lib/libvirt/qemu`  | Absolute paths in the container, comma-separated | Directories of the VNC sockets of the host's machines.                                                                                  |
+| `DOCKER_SOCKET_PATH`          | `/var/run/docker.sock`   | Absolute path in the container                   | The host's Docker socket. Without it, the agent manages only virtual machines.                                                          |
+| `METRICS_RETENTION_DAYS`      | `7`                      | `1` to `90`                                      | Days that the measurements of the host and its containers are kept for, on the host, until an administrator saves **System → Metrics**. |
+| `REBROID_LOG_LEVEL`           | `info`                   | `error`, `warn`, `info`, `debug`                 | Log level of the agent.                                                                                                                 |
 
 ## `display-sidecar` and `external-adb`
 

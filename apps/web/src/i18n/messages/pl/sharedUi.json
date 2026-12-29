@@ -146,9 +146,10 @@
       "24h": "24 godz.",
       "7d": "7 dni"
     },
-    "kept": "Pomiar co 30 s · przechowywane przez {days, plural, one {# dzień} few {# dni} many {# dni} other {# dnia}}",
+    "kept": "Pomiar co {seconds, number} s · przechowywane przez {days, plural, one {# dzień} few {# dni} many {# dni} other {# dnia}}",
+    "notKept": "Pomiar co {seconds, number} s · historia jest wyłączona",
     "failed": "Nie udało się wczytać pomiarów.",
-    "waiting": "Pierwszy pomiar pojawi się w ciągu minuty.",
+    "waiting": "Pierwszy pomiar pojawi się w ciągu dwóch minut.",
     "noneInRange": "W tym czasie niczego nie zmierzono.",
     "away": "Ten host sam przechowuje swoją historię. Pojawi się tutaj, gdy host znów się połączy.",
     "unsupported": "Agent na tym hoście jest za stary, aby zgłaszać zasoby. Zaktualizuj go, aby je tu zobaczyć.",

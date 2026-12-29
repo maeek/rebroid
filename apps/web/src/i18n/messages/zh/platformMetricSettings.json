@@ -1,0 +1,33 @@
+{
+  "page": {
+    "description": "主机如何测量自身及其容器。各页面的图表和告警都使用这些测量数据。",
+    "unavailableTitle": "指标设置不可用",
+    "unavailableDescription": "Rebroid 无法加载测量设置。",
+    "saveFailed": "无法保存指标设置。"
+  },
+  "form": {
+    "title": "测量",
+    "keepHistory": "保留历史记录",
+    "keepHistoryHelp": "图表以及有关持续 CPU、内存使用和温度的告警需要它。当前值始终显示。",
+    "sampleSeconds": "测量间隔",
+    "sampleSecondsHelp": "间隔越短，越能显示短暂的峰值，但占用更多资源和空间。",
+    "seconds": "{seconds, number} 秒",
+    "retentionDays": "保留时间",
+    "retentionDaysHelp": "更早的测量数据会在一小时内删除。每台主机各自保存数据。",
+    "days": "天",
+    "outOfBounds": "请输入 {min, number} 到 {max, number} 之间的整数。"
+  },
+  "behind": {
+    "title": "部分主机仍按原设置测量",
+    "away": "{name} 未连接。重新连接后会采用新设置。",
+    "outdated": "{name} 的代理版本过旧，请更新。",
+    "failed": "{name} 未接受设置。请重新保存，或重启其代理。"
+  },
+  "related": {
+    "title": "相关页面",
+    "alertRules": "告警规则",
+    "alertRulesHelp": "主机资源使用过高时何时触发告警。",
+    "hosts": "主机",
+    "hostsHelp": "被测量的服务器及其图表。"
+  }
+}

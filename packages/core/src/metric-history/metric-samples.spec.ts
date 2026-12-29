@@ -12,6 +12,12 @@ const nothing = Object.fromEntries(
   hostMetricColumns.map((name) => [name, null]),
 ) as Sample<HostMetricColumn>;
 
+const settings = {
+  keepHistory: true,
+  sampleSeconds: 30,
+  retentionDays: 7,
+} as const;
+
 let database: ReturnType<typeof openMetricFile>;
 let samples: MetricSamples<HostMetricColumn>;
 beforeEach(() => {
@@ -21,7 +27,11 @@ beforeEach(() => {
 afterEach(() => database.close());
 
 const add = (at: number, cpuPercent: number | null, subject = "a") =>
-  samples.add(at, new Map([[subject, { ...nothing, cpuPercent, load1: 1 }]]));
+  samples.add(
+    at,
+    new Map([[subject, { ...nothing, cpuPercent, load1: 1 }]]),
+    settings,
+  );
 const kept = async () =>
   (
     await database.query<{ at: number }>(
@@ -64,7 +74,7 @@ test("looks for old samples once an hour", async () => {
 });
 
 test("does nothing without samples", async () => {
-  await samples.add(start, new Map());
+  await samples.add(start, new Map(), settings);
   await samples.prune(start, 7);
   const window = { from: start, to: start + 600, bucketSeconds: 30 };
   assert.deepEqual((await samples.read("a", window)).at, []);

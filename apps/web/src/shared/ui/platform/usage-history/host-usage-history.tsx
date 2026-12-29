@@ -61,7 +61,7 @@ export const HostUsageHistory = ({
   return (
     <UsageHistoryFrame
       title={t('title')}
-      retentionDays={data?.retentionDays}
+      history={data}
       switcher={data?.state === 'away' ? null : switcher}
       notice={notice}
       error={error}

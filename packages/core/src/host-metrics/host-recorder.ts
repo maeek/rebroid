@@ -1,9 +1,12 @@
 import type { MetricRange } from "../contracts/metric-values";
-import type { HostMetrics, HostUsage } from "../contracts/metrics";
+import type {
+  HostMetrics,
+  HostUsage,
+  MetricSettings,
+} from "../contracts/metrics";
 import {
-  currentForMs,
   historyWindow,
-  sampleSeconds,
+  maxGapSecondsOf,
 } from "../metric-history/history-window";
 import {
   MetricSamples,
@@ -30,7 +33,8 @@ export class HostRecorder {
 
   constructor(
     database: MetricDatabase,
-    private readonly retentionDays: number,
+    /** Read for each measurement, as an administrator can change them. */
+    private readonly settings: () => MetricSettings,
     private readonly read: () => Promise<HostReading> = () => readHost(),
   ) {
     this.samples = new MetricSamples(
@@ -40,31 +44,41 @@ export class HostRecorder {
     );
   }
 
-  /** Measures every 30 s until the returned function is called. */
+  /** Measures as often as the settings say until the returned function is called. */
   start(onError: (error: unknown) => void): () => void {
     // The first of the two readings that a share of CPU needs.
     void this.read().then(
       (reading) => (this.reading ??= reading),
       () => undefined,
     );
-    return startSampling(sampleSeconds * 1_000, 0, () =>
-      this.sample().catch(onError),
+    return startSampling(
+      () => this.settings().sampleSeconds * 1_000,
+      0,
+      () => this.sample().catch(onError),
     );
   }
 
   async sample(now = new Date()): Promise<void> {
     const at = Math.floor(now.getTime() / 1_000);
     const reading = await this.read();
-    const usage = hostUsageBetween(this.reading, reading, new Date());
+    const settings = this.settings();
+    const usage = hostUsageBetween(
+      this.reading,
+      reading,
+      new Date(),
+      maxGapSecondsOf(settings.sampleSeconds),
+    );
     this.reading = reading;
     this.usage = usage;
-    await this.samples.add(at, new Map([[subject, usage]]));
-    await this.samples.prune(at, this.retentionDays);
+    await this.samples.add(at, new Map([[subject, usage]]), settings);
+    await this.samples.prune(at, settings.retentionDays);
   }
 
   async metrics(range: MetricRange): Promise<HostMetrics> {
     const now = new Date();
-    const window = historyWindow(range, now);
+    const { sampleSeconds, retentionDays, keepHistory } = this.settings();
+    const window = historyWindow(range, now, sampleSeconds);
+    const currentForMs = maxGapSecondsOf(sampleSeconds) * 1_000;
     const { usage } = this;
     const isCurrent =
       usage && now.getTime() - Date.parse(usage.measuredAt) <= currentForMs;
@@ -72,7 +86,9 @@ export class HostRecorder {
       from: new Date(window.from * 1_000).toISOString(),
       to: now.toISOString(),
       bucketSeconds: window.bucketSeconds,
-      retentionDays: this.retentionDays,
+      retentionDays,
+      sampleSeconds,
+      keepsHistory: keepHistory,
       state: isCurrent ? "measured" : "waiting",
       now: isCurrent ? usage : null,
       ...(await this.samples.read(subject, window)),

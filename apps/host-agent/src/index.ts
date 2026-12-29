@@ -7,7 +7,7 @@ import {
 } from "@rebroid/libvirt-adapter";
 import { hostAgentConfig } from "./config";
 import { localEngineOf } from "./engine";
-import { hostMetrics } from "./host-metrics";
+import { hostMetrics, readMetricSettings } from "./host-metrics";
 import { obtainIdentity } from "./identity";
 import { createLog } from "./log";
 
@@ -52,7 +52,11 @@ const main = async (): Promise<void> => {
   const metrics = hostMetrics({
     hostId,
     stateDir: config.stateDir,
-    retentionDays: config.metricsRetentionDays,
+    settings: await readMetricSettings(
+      config.stateDir,
+      config.metricsRetentionDays,
+      log,
+    ),
     containers: engine?.containers ?? null,
     log,
   });

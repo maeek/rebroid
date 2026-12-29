@@ -10,11 +10,16 @@ import {
   type AgentSession,
   type AgentStatus,
 } from '@rebroid/agent-protocol';
-import type { MetricRange } from '@rebroid/core/contracts/metric-values';
+import {
+  defaultMetricSampleSeconds,
+  type MetricRange,
+} from '@rebroid/core/contracts/metric-values';
 import type {
   ContainerMetrics,
   ContainerUsageNow,
   HostMetrics,
+  MetricSettings,
+  MetricSettingsState,
 } from '@rebroid/core/contracts/metrics';
 import {
   HOST_SERVICE,
@@ -40,6 +45,8 @@ interface FollowedHost {
   status: AgentStatus;
   /** Since when no agent has been linked, as far as this process knows. */
   awaySince: Date | null;
+  /** What its agent answered to the settings it was told last. */
+  configured?: { settings: MetricSettings; failure?: 'outdated' | 'failed' };
   stop(): void;
 }
 
@@ -58,6 +65,8 @@ export class AgentMetricsService
 {
   private readonly followed = new Map<string, FollowedHost>();
   private stops: (() => void)[] = [];
+  /** Undefined until an administrator chose something. */
+  private settings: MetricSettings | undefined;
 
   constructor(
     private readonly features: FeatureFlagsService,
@@ -102,6 +111,52 @@ export class AgentMetricsService
     range: MetricRange,
   ): Promise<ContainerMetrics> {
     return this.ask('host.containerMetrics', hostId, name, range);
+  }
+
+  /** Tells every agent how to measure: now, and those that are away when they are back. */
+  async configure(settings: MetricSettings): Promise<void> {
+    this.settings = settings;
+    await Promise.all([...this.followed.keys()].map((id) => this.tell(id)));
+  }
+
+  /** The hosts that do not measure as an administrator chose. */
+  hostsBehind(): MetricSettingsState['hostsBehind'] {
+    if (!this.settings) return [];
+    return this.agents.hosts().flatMap(({ id, name }) => {
+      const host = this.followed.get(id);
+      if (!host) return [];
+      const reason = this.reasonBehind(id, host);
+      return reason ? [{ id, name, reason }] : [];
+    });
+  }
+
+  private reasonBehind(hostId: string, { configured }: FollowedHost) {
+    const state = this.stateOf(hostId);
+    if (state === 'away') return 'away';
+    if (state === 'unsupported') return 'outdated';
+    // Undefined also while the agent is being told.
+    return configured?.settings === this.settings
+      ? configured?.failure
+      : undefined;
+  }
+
+  /** The settings are the whole choice, so an agent can be told the same twice. */
+  private async tell(hostId: string): Promise<void> {
+    const { settings } = this;
+    const host = this.followed.get(hostId);
+    if (!settings || !host || this.stateOf(hostId) !== 'serving') return;
+    try {
+      await this.ask('host.configureMetrics', hostId, settings);
+      host.configured = { settings };
+    } catch (error) {
+      const cause = error instanceof Error ? error.cause : undefined;
+      const isOutdated =
+        cause instanceof AgentLinkError && cause.kind === 'unsupported';
+      host.configured = {
+        settings,
+        failure: isOutdated ? 'outdated' : 'failed',
+      };
+    }
   }
 
   isFollowed(hostId: string): boolean {
@@ -190,6 +245,7 @@ export class AgentMetricsService
       host.stop = access.accept(id, (status) => {
         host.status = status;
         host.awaySince = isAway(status) ? (host.awaySince ?? new Date()) : null;
+        if (status.status === 'connected') void this.tell(id);
       });
     }
   }
@@ -204,7 +260,11 @@ const withoutHistory = (
   range: MetricRange,
 ): HostMetrics => {
   const now = new Date();
-  const { from, bucketSeconds } = historyWindow(range, now);
+  const { from, bucketSeconds } = historyWindow(
+    range,
+    now,
+    defaultMetricSampleSeconds,
+  );
   return {
     from: new Date(from * 1_000).toISOString(),
     to: now.toISOString(),

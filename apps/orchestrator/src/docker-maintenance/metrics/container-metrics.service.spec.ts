@@ -1,4 +1,3 @@
-import type { ConfigService } from '@nestjs/config';
 import type { RunningContainerUsage } from '@rebroid/engine-adapter/contracts';
 import type { SerializedSqliteDataSource } from '../../database/serialized-sqlite-data-source';
 import type { DockerHostsPort } from '../../docker/contracts/docker-hosts.port';
@@ -37,7 +36,13 @@ describe('ContainerMetricsService', () => {
     db = await openMetricDatabase();
     service = new ContainerMetricsService(
       db,
-      { getOrThrow: () => 7 } as unknown as ConfigService,
+      {
+        current: () => ({
+          keepHistory: true,
+          sampleSeconds: 30,
+          retentionDays: 7,
+        }),
+      },
       { isEnabled } as unknown as FeatureFlagsService,
       {
         listPlatformContainers: () =>

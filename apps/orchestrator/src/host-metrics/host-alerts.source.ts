@@ -167,6 +167,8 @@ const lasting = (
       metrics.at,
       valuesOf(metrics, kind),
       { limit, minutes },
+      // The last hour has a point for each measurement.
+      metrics.bucketSeconds,
       now,
     )
       ? [{ kind, hostId: id, hostName: name, target: null, value }]

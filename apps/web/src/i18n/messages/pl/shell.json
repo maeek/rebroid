@@ -18,6 +18,7 @@
       "administration": "Administracja"
     },
     "pages": {
+      "metrics": "Metryki",
       "machines": "Maszyny",
       "newMachine": "Nowa maszyna",
       "androidDevice": "Urządzenie z Androidem",
@@ -121,6 +122,7 @@
       "security": "Bezpieczeństwo"
     },
     "descriptions": {
+      "metrics": "Jak mierzone są hosty i kontenery oraz jak długo przechowywane są pomiary.",
       "machines": "Wszystkie maszyny wirtualne na wszystkich połączonych hostach.",
       "networks": "Sieci, do których należą maszyny, ich adresy i reguły.",
       "storagePools": "Miejsca, w których są dyski i obrazy instalacyjne.",

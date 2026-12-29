@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, test } from "node:test";
+import type { MetricSettings } from "../contracts/metrics";
 import { ContainerRecorder } from "./container-recorder";
 import type { ContainerReading } from "./container-usage";
 import { openMetricFile } from "./metric-file";
@@ -24,13 +25,15 @@ const readingOf = (
 const now = Date.now();
 let database: ReturnType<typeof openMetricFile>;
 let recorder: ContainerRecorder;
+let settings: MetricSettings;
 let containers: { id: string; names: string[] }[];
 let measure: () => Promise<ContainerReading[]>;
 beforeEach(() => {
   database = openMetricFile(":memory:");
   containers = [{ id: "one", names: ["web"] }];
   measure = () => Promise.resolve([readingOf("one", 0)]);
-  recorder = new ContainerRecorder(database, 7, {
+  settings = { keepHistory: true, sampleSeconds: 30, retentionDays: 7 };
+  recorder = new ContainerRecorder(database, () => settings, {
     list: () => Promise.resolve(containers),
     measure: () => measure(),
   });
@@ -85,4 +88,21 @@ test("drops old samples while the engine is away", async () => {
     await database.query("SELECT * FROM container_metric_samples"),
     [],
   );
+});
+
+test("stores nothing while the history is off, and still tells what is used now", async () => {
+  await sampleAt(1);
+  settings = { ...settings, keepHistory: false };
+  await sampleAt(0);
+  const { at, keepsHistory } = await recorder.metrics("web", "1h");
+  assert.deepEqual([at.length, keepsHistory], [1, false]);
+  assert.equal(recorder.usage().length, 1);
+});
+
+test("drops what a shorter time to keep makes too old", async () => {
+  await sampleAt(3 * 2_880);
+  settings = { ...settings, retentionDays: 2 };
+  await sampleAt(0);
+  const rows = await database.query("SELECT * FROM container_metric_samples");
+  assert.equal(rows.length, 1);
 });

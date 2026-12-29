@@ -1,4 +1,5 @@
-import { floorTo, sampleSeconds, type HistoryWindow } from "./history-window";
+import type { MetricSettings } from "../contracts/metrics";
+import { floorTo, type HistoryWindow } from "./history-window";
 
 /** The SQLite database that holds the samples. */
 export interface MetricDatabase {
@@ -34,8 +35,12 @@ export class MetricSamples<Column extends string> {
   }
 
   /** Stores what was measured at `at`, in seconds. */
-  async add(at: number, samples: ReadonlyMap<string, Sample<Column>>) {
-    if (!samples.size) return;
+  async add(
+    at: number,
+    samples: ReadonlyMap<string, Sample<Column>>,
+    { keepHistory, sampleSeconds }: MetricSettings,
+  ) {
+    if (!keepHistory || !samples.size) return;
     const time = floorTo(at, sampleSeconds);
     const row = `(${Array(this.columns.length + 2)
       .fill("?")

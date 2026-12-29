@@ -5,7 +5,14 @@ import {
   servedOperation,
   type ServedOperation,
 } from "@rebroid/agent-protocol";
-import type { MetricRange } from "@rebroid/core/contracts/metric-values";
+import {
+  defaultMetricSampleSeconds,
+  type MetricRange,
+} from "@rebroid/core/contracts/metric-values";
+import {
+  updateMetricSettingsSchema,
+  type MetricSettings,
+} from "@rebroid/core/contracts/metrics";
 import {
   HOST_SERVICE,
   type HostServiceOperation,
@@ -18,8 +25,32 @@ import {
   type ContainerSource,
 } from "@rebroid/core/metric-history/container-recorder";
 import { openMetricFile } from "@rebroid/core/metric-history/metric-file";
+import { readStateFile, writeStateFile } from "./identity-file";
 
 const FILE = "metrics.sqlite";
+const SETTINGS_FILE = "metric-settings.json";
+
+/** What an administrator chose in the console, or what this host was started with until then. */
+export const readMetricSettings = async (
+  stateDir: string,
+  retentionDays: number,
+  log: AgentLog,
+): Promise<MetricSettings> => {
+  const saved = await readStateFile(
+    join(stateDir, SETTINGS_FILE),
+    updateMetricSettingsSchema,
+  ).catch((error: unknown) => {
+    log.warn("The settings of the history could not be read", { err: error });
+    return null;
+  });
+  return (
+    saved ?? {
+      keepHistory: true,
+      sampleSeconds: defaultMetricSampleSeconds,
+      retentionDays,
+    }
+  );
+};
 
 /** A history that cannot be kept does not stop the agent: it then lasts until the agent stops. */
 const openHistory = (stateDir: string, log: AgentLog) => {
@@ -34,7 +65,7 @@ const openHistory = (stateDir: string, log: AgentLog) => {
   }
 };
 
-/** Warns when measuring begins to fail, and not every 30 s while it does. */
+/** Warns when measuring begins to fail, and not each time while it does. */
 const warnOnce = (log: AgentLog, message: string) => {
   let isKnown = false;
   // What went wrong may quote the engine, so only the kind of error is told.
@@ -48,7 +79,7 @@ const warnOnce = (log: AgentLog, message: string) => {
 export interface HostMetricsOptions {
   hostId: string;
   stateDir: string;
-  retentionDays: number;
+  settings: MetricSettings;
   /** The container engine. Null on a host without one. */
   containers: ContainerSource | null;
   log: AgentLog;
@@ -64,15 +95,17 @@ export interface HostMetricsOptions {
 export const hostMetrics = ({
   hostId,
   stateDir,
-  retentionDays,
+  settings: initial,
   containers,
   log,
   read,
 }: HostMetricsOptions) => {
   const history = openHistory(stateDir, log);
-  const host = new HostRecorder(history, retentionDays, read && (() => read()));
+  let settings = initial;
+  const current = () => settings;
+  const host = new HostRecorder(history, current, read && (() => read()));
   const engine =
-    containers && new ContainerRecorder(history, retentionDays, containers);
+    containers && new ContainerRecorder(history, current, containers);
   const stops: (() => void)[] = [];
 
   const answers: Record<
@@ -89,6 +122,12 @@ export const hostMetrics = ({
       return engine.metrics(name, range);
     },
     "host.containerUsage": async () => engine?.usage() ?? [],
+    "host.configureMetrics": async (_host: string, next: MetricSettings) => {
+      // Saved first, or a restart would drop what the choice keeps.
+      await writeStateFile(stateDir, SETTINGS_FILE, next);
+      settings = next;
+      return null;
+    },
   };
   const service: AgentService = {
     name: HOST_SERVICE,

@@ -41,7 +41,7 @@ const ContainerUsageHistory = ({
   return (
     <UsageHistoryFrame
       title={t('title')}
-      retentionDays={data?.retentionDays}
+      history={data}
       switcher={switcher}
       notice={data && !data.at.length ? t('noneInRange') : null}
       error={error}

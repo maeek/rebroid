@@ -18,22 +18,22 @@ describe('isSustained', () => {
   const all = (value: number) => at.map(() => value);
 
   it('needs every value of the whole time', () => {
-    expect(isSustained(at, all(90), rule, now)).toBe(true);
-    expect(isSustained(at, all(89), rule, now)).toBe(false);
+    expect(isSustained(at, all(90), rule, 30, now)).toBe(true);
+    expect(isSustained(at, all(89), rule, 30, now)).toBe(false);
     const dip = all(95);
     dip[15] = 40;
-    expect(isSustained(at, dip, rule, now)).toBe(false);
+    expect(isSustained(at, dip, rule, 30, now)).toBe(false);
     // Before the last five minutes it does not matter.
     const earlier = all(95);
     earlier[2] = 40;
-    expect(isSustained(at, earlier, rule, now)).toBe(true);
+    expect(isSustained(at, earlier, rule, 30, now)).toBe(true);
   });
 
   it('does not take time that nobody measured for use', () => {
-    expect(isSustained(times(6), all(95), rule, now)).toBe(false);
+    expect(isSustained(times(6), all(95), rule, 30, now)).toBe(false);
     const gap = at.filter((_, i) => i < 12 || i > 15);
-    expect(isSustained(gap, all(95), rule, now)).toBe(false);
-    expect(isSustained([], [], rule, now)).toBe(false);
+    expect(isSustained(gap, all(95), rule, 30, now)).toBe(false);
+    expect(isSustained([], [], rule, 30, now)).toBe(false);
   });
 });
 

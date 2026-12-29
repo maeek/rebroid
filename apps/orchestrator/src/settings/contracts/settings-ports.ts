@@ -7,6 +7,7 @@ import type {
   ExternalAdbTcpPolicy,
   ExternalDeviceTrustPolicy,
 } from '@rebroid/core/android/android-device';
+import type { MetricSettings } from '@rebroid/core/contracts/metrics';
 import type { DockerOperationLimits } from '../../docker/contracts/docker-operation-limits';
 import type {
   AdjustableLogService,
@@ -129,5 +130,15 @@ export interface LogLevelSettings {
   /** Saves the given services' levels and keeps the others. */
   updateLogLevels(levels: SavedLogLevels): Promise<void>;
 }
+
+/** How the hosts measure themselves. `undefined` leaves each host as it was started. */
+export interface MetricSettingsStorage {
+  subscribeMetricSettings(
+    listener: (settings: MetricSettings | undefined) => void,
+  ): Promise<() => void>;
+  updateMetricSettings(settings: MetricSettings): Promise<void>;
+}
+
+export const METRIC_SETTINGS_STORAGE = Symbol('METRIC_SETTINGS_STORAGE');
 
 export const LOG_LEVEL_SETTINGS = Symbol('LOG_LEVEL_SETTINGS');

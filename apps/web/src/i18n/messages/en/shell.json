@@ -18,6 +18,7 @@
       "administration": "Administration"
     },
     "pages": {
+      "metrics": "Metrics",
       "machines": "Machines",
       "newMachine": "New machine",
       "androidDevice": "Android device",
@@ -121,6 +122,7 @@
       "security": "Security"
     },
     "descriptions": {
+      "metrics": "How hosts and containers are measured, and for how long.",
       "machines": "Every virtual machine on every connected host.",
       "networks": "The networks that machines join, their addresses and rules.",
       "storagePools": "Where disks and installation images are kept.",

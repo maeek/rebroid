@@ -1,7 +1,11 @@
 import { z } from "zod";
-import { metricRangeNames } from "./metric-values";
+import {
+  metricRangeNames,
+  metricRetentionDays,
+  metricSampleSeconds,
+} from "./metric-values";
 import { isoDateTimeField } from "./fields";
-import { named } from "./schema";
+import { named, request } from "./schema";
 
 /**
  * What hosts and containers used, now and before. A history is one array of
@@ -12,6 +16,42 @@ export const metricRangeQuerySchema = z.strictObject({
   range: z.enum(metricRangeNames).default("1h"),
 });
 export type MetricRangeQuery = z.output<typeof metricRangeQuerySchema>;
+
+const metricSettingsShape = {
+  keepHistory: z.boolean().meta({
+    description:
+      "Whether measurements are stored. Without it the values of now are still there, but no graphs and no alerts about lasting use.",
+  }),
+  sampleSeconds: z.literal(metricSampleSeconds).meta({
+    description: "How many seconds lie between two measurements.",
+  }),
+  retentionDays: z.number().int().min(1).max(metricRetentionDays.max).meta({
+    description: "How many days measurements are stored for.",
+  }),
+};
+/** How every host measures itself and its containers. */
+export const updateMetricSettingsSchema = request(
+  "UpdateMetricSettingsDto",
+  metricSettingsShape,
+);
+export type MetricSettings = z.output<typeof updateMetricSettingsSchema>;
+
+export const metricSettingsStateSchema = named("MetricSettingsDto", {
+  ...metricSettingsShape,
+  hostsBehind: z
+    .array(
+      named("MetricSettingsHostDto", {
+        id: z.string(),
+        name: z.string(),
+        reason: z.enum(["away", "outdated", "failed"]),
+      }),
+    )
+    .meta({
+      description:
+        "The hosts whose agent does not measure this way: it is away and is told when it is back, it is too old, or it did not take the settings.",
+    }),
+});
+export type MetricSettingsState = z.output<typeof metricSettingsStateSchema>;
 
 const maybe = z.number().nullable();
 // An agent sends these too, so everything it repeats has an end.
@@ -26,6 +66,12 @@ const historyShape = {
   }),
   retentionDays: z.number().int().nullable().meta({
     description: "How long the host keeps its history. Null while it is away.",
+  }),
+  sampleSeconds: z.number().int().optional().meta({
+    description: "How many seconds lie between two measurements.",
+  }),
+  keepsHistory: z.boolean().optional().meta({
+    description: "False while the host stores nothing that it measures.",
   }),
   at: z.array(z.number().int()).max(1_000).meta({
     description: "The start of each point, in seconds since 1970.",

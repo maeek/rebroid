@@ -16,6 +16,10 @@ import {
   type ExternalAdbTcpPolicy,
   type ExternalDeviceTrustPolicy,
 } from '@rebroid/core/android/android-device';
+import {
+  updateMetricSettingsSchema,
+  type MetricSettings,
+} from '@rebroid/core/contracts/metrics';
 import type { OrchestratorSettings } from '@rebroid/core/contracts/orchestrator-settings';
 import { isMissingFileError } from '../common/errno';
 import { writePrivateFile } from '../common/write-private-file';
@@ -59,6 +63,8 @@ export type StoredOrchestratorSettings = OrchestratorSettings & {
   /** Owned and normalised by the feature flags module through its codec. */
   featureFlags?: unknown;
   dockerOperationLimits?: DockerOperationLimits;
+  /** Until an administrator saves it, each host measures as it was started. */
+  metrics?: MetricSettings;
   /** Each service's saved level; a service without one runs at its startup level. */
   logLevels?: Partial<Record<AdjustableLogService, LogLevel>>;
   externalAdbTcpPolicy?: ExternalAdbTcpPolicy;
@@ -353,6 +359,7 @@ export class OrchestratorSettingsStore
       dockerOperationLimits: normalizeDockerOperationLimits(
         value.dockerOperationLimits,
       ),
+      metrics: updateMetricSettingsSchema.strip().safeParse(value.metrics).data,
       logLevels: normalizeLogLevels(value),
       aiProviders: normalizeAiProviders(value.aiProviders),
       externalAdbTcpPolicy: this.normalizeExternalAdbTcpPolicy(

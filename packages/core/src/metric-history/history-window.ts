@@ -1,11 +1,7 @@
 import { metricRanges, type MetricRange } from "../contracts/metric-values";
 
-/** How often everything is measured. */
-export const sampleSeconds = 30;
-/** Counters further apart than this say nothing about the time in between. */
-export const maxGapSeconds = 3 * sampleSeconds;
-/** A measurement older than this is not what is used now. */
-export const currentForMs = maxGapSeconds * 1_000;
+/** Counters further apart than this say nothing about the time in between, and an older measurement is not what is used now. */
+export const maxGapSecondsOf = (sampleSeconds: number) => 3 * sampleSeconds;
 /** More points than this are not told apart in a graph. */
 const maxPoints = 300;
 
@@ -13,7 +9,11 @@ export const floorTo = (value: number, step: number) =>
   Math.floor(value / step) * step;
 
 /** Which samples a graph reads, and how long a time each of its points averages. */
-export const historyWindow = (range: MetricRange, now: Date) => {
+export const historyWindow = (
+  range: MetricRange,
+  now: Date,
+  sampleSeconds: number,
+) => {
   const length = metricRanges[range];
   const to = Math.floor(now.getTime() / 1_000);
   const bucketSeconds =
@@ -28,6 +28,7 @@ export const rateOf = (
   previous: number | undefined,
   current: number,
   seconds: number,
+  maxGapSeconds: number,
 ) =>
   previous === undefined ||
   current < previous ||

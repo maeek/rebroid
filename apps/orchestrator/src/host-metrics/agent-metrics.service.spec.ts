@@ -1,4 +1,4 @@
-import type { AgentStatus } from '@rebroid/agent-protocol';
+import { AgentLinkError, type AgentStatus } from '@rebroid/agent-protocol';
 import type { FeatureFlagsService } from '../feature-flags/feature-flags.service';
 import type { HostAgentsPort } from '../host-agents/contracts/host-agents.port';
 import { AgentMetricsService } from './agent-metrics.service';
@@ -35,7 +35,7 @@ describe('AgentMetricsService', () => {
     service = new AgentMetricsService(
       { isEnabled, subscribe: () => stop } as unknown as FeatureFlagsService,
       {
-        hosts: () => [{ id: remote, enabled: true }],
+        hosts: () => [{ id: remote, name: 'Attic', enabled: true }],
         subscribeHosts: (listener: () => void) => {
           changed = listener;
           return stop;
@@ -127,6 +127,42 @@ describe('AgentMetricsService', () => {
     await expect(service.hostMetrics(remote, '1h')).resolves.toMatchObject({
       state: 'away',
     });
+  });
+
+  it('tells an agent how to measure, also one that comes back later', async () => {
+    const settings = {
+      keepHistory: true,
+      sampleSeconds: 60 as const,
+      retentionDays: 30,
+    };
+    const behind = (reason: string) => [{ id: remote, name: 'Attic', reason }];
+    call.mockResolvedValue({ result: null });
+    connect(['host']);
+    // Nobody chose anything, so it stays as it was started.
+    expect(call).not.toHaveBeenCalled();
+    expect(service.hostsBehind()).toEqual([]);
+
+    say({ status: 'disconnected' });
+    await service.configure(settings);
+    expect(call).not.toHaveBeenCalled();
+    expect(service.hostsBehind()).toEqual(behind('away'));
+
+    connect(['host']);
+    await new Promise(setImmediate);
+    expect(call).toHaveBeenCalledWith(
+      'host.configureMetrics',
+      [remote, settings],
+      expect.anything(),
+    );
+    expect(service.hostsBehind()).toEqual([]);
+
+    call.mockRejectedValue(new AgentLinkError('unsupported'));
+    await service.configure({ ...settings, retentionDays: 14 });
+    expect(service.hostsBehind()).toEqual(behind('outdated'));
+
+    call.mockRejectedValue(new AgentLinkError('timeout'));
+    await service.configure({ ...settings, retentionDays: 14 });
+    expect(service.hostsBehind()).toEqual(behind('failed'));
   });
 
   it('leaves an agent alone when nothing uses its host', () => {

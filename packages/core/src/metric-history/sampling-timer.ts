@@ -1,9 +1,9 @@
 /**
- * Runs `task` at every multiple of `everyMs` on the clock, plus `offsetMs`, until
+ * Runs `task` at every multiple of `everyMs()` on the clock, plus `offsetMs`, until
  * the returned function is called. A run that takes longer skips the next one.
  */
 export const startSampling = (
-  everyMs: number,
+  everyMs: () => number,
   offsetMs: number,
   task: () => Promise<void>,
 ): (() => void) => {
@@ -11,8 +11,9 @@ export const startSampling = (
   let stopped = false;
   const schedule = () => {
     if (stopped) return;
-    const passed = (Date.now() - offsetMs) % everyMs;
-    timer = setTimeout(() => void task().finally(schedule), everyMs - passed);
+    const every = everyMs();
+    const passed = (Date.now() - offsetMs) % every;
+    timer = setTimeout(() => void task().finally(schedule), every - passed);
     timer.unref();
   };
   schedule();

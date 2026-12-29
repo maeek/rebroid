@@ -1,5 +1,9 @@
 import type { MetricRange } from "../contracts/metric-values";
-import type { ContainerMetrics, ContainerUsageNow } from "../contracts/metrics";
+import type {
+  ContainerMetrics,
+  ContainerUsageNow,
+  MetricSettings,
+} from "../contracts/metrics";
 import {
   containerMetricColumns,
   containerMetricTable,
@@ -7,7 +11,7 @@ import {
   type ContainerMetricColumn,
   type ContainerReading,
 } from "./container-usage";
-import { currentForMs, historyWindow, sampleSeconds } from "./history-window";
+import { historyWindow, maxGapSecondsOf } from "./history-window";
 import { MetricSamples, type MetricDatabase } from "./metric-samples";
 import { startSampling } from "./sampling-timer";
 
@@ -43,7 +47,8 @@ export class ContainerRecorder {
 
   constructor(
     database: MetricDatabase,
-    private readonly retentionDays: number,
+    /** Read for each measurement, as an administrator can change them. */
+    private readonly settings: () => MetricSettings,
     private readonly source: ContainerSource,
   ) {
     this.samples = new MetricSamples(
@@ -53,15 +58,18 @@ export class ContainerRecorder {
     );
   }
 
-  /** Measures every 30 s until the returned function is called. */
+  /** Measures as often as the settings say until the returned function is called. */
   start(onError: (error: unknown) => void): () => void {
-    return startSampling(sampleSeconds * 1_000, offsetMs, () =>
-      this.sample().catch(onError),
+    return startSampling(
+      () => this.settings().sampleSeconds * 1_000,
+      offsetMs,
+      () => this.sample().catch(onError),
     );
   }
 
   async sample(now = new Date()): Promise<void> {
     const at = Math.floor(now.getTime() / 1_000);
+    const settings = this.settings();
     try {
       const [readings, containers] = await Promise.all([
         this.source.measure(),
@@ -85,20 +93,26 @@ export class ContainerRecorder {
               : [
                   [
                     name,
-                    containerUsageBetween(previous.get(reading.id), reading),
+                    containerUsageBetween(
+                      previous.get(reading.id),
+                      reading,
+                      maxGapSecondsOf(settings.sampleSeconds),
+                    ),
                   ] as const,
                 ];
           }),
         ),
+        settings,
       );
     } finally {
       // Also while the engine is away.
-      await this.samples.prune(at, this.retentionDays);
+      await this.samples.prune(at, settings.retentionDays);
     }
   }
 
   /** What each running container used lately. */
   usage(): ContainerUsageNow[] {
+    const currentForMs = maxGapSecondsOf(this.settings().sampleSeconds) * 1_000;
     if (Date.now() - this.latest.at > currentForMs) return [];
     return [...this.latest.readings.values()].map(
       ({ id, cpuUsagePercent, memoryUsageBytes }) => ({
@@ -111,12 +125,15 @@ export class ContainerRecorder {
 
   async metrics(name: string, range: MetricRange): Promise<ContainerMetrics> {
     const now = new Date();
-    const window = historyWindow(range, now);
+    const { sampleSeconds, retentionDays, keepHistory } = this.settings();
+    const window = historyWindow(range, now, sampleSeconds);
     return {
       from: new Date(window.from * 1_000).toISOString(),
       to: now.toISOString(),
       bucketSeconds: window.bucketSeconds,
-      retentionDays: this.retentionDays,
+      retentionDays,
+      sampleSeconds,
+      keepsHistory: keepHistory,
       ...(await this.samples.read(name, window)),
     };
   }

@@ -5,7 +5,6 @@ import {
   type OnApplicationBootstrap,
   type OnModuleDestroy,
 } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
 import { InjectDataSource } from '@nestjs/typeorm';
 import type { MetricRange } from '@rebroid/core/contracts/metric-values';
 import type { HostMetrics } from '@rebroid/core/contracts/metrics';
@@ -14,6 +13,10 @@ import type { readHost } from '@rebroid/core/host-metrics/read-host';
 import { DataSource } from 'typeorm';
 import { getErrorMessage } from '../common/error-message';
 import { AgentMetricsService } from './agent-metrics.service';
+import {
+  METRIC_SETTINGS,
+  type MetricSettingsPort,
+} from './contracts/metric-settings.port';
 
 /** What the host Rebroid runs on is called here, as the Docker pages call it. */
 export const OWN_HOST = 'local';
@@ -31,13 +34,13 @@ export class HostMetricsService
 
   constructor(
     @InjectDataSource() dataSource: DataSource,
-    config: ConfigService,
+    @Inject(METRIC_SETTINGS) settings: MetricSettingsPort,
     private readonly agents: AgentMetricsService,
     @Inject(OWN_HOST_READER) readOwnHost: typeof readHost,
   ) {
     this.ownHost = new HostRecorder(
       dataSource,
-      config.getOrThrow<number>('app.metrics.retentionDays'),
+      () => settings.current(),
       () => readOwnHost(),
     );
   }

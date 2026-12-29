@@ -5,7 +5,6 @@ import {
   type OnApplicationBootstrap,
   type OnModuleDestroy,
 } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
 import { InjectDataSource } from '@nestjs/typeorm';
 import type { DockerContainerRow } from '@rebroid/core/contracts/docker';
 import type { MetricRange } from '@rebroid/core/contracts/metric-values';
@@ -17,10 +16,7 @@ import {
   ContainerRecorder,
   containerSubject,
 } from '@rebroid/core/metric-history/container-recorder';
-import {
-  currentForMs,
-  sampleSeconds,
-} from '@rebroid/core/metric-history/history-window';
+import { maxGapSecondsOf } from '@rebroid/core/metric-history/history-window';
 import type { PlatformContainer } from '@rebroid/engine-adapter/contracts';
 import { DataSource } from 'typeorm';
 import { getErrorMessage } from '../../common/error-message';
@@ -38,6 +34,10 @@ import {
   AGENT_METRICS,
   type AgentMetricsPort,
 } from '../../host-metrics/contracts/agent-metrics.port';
+import {
+  METRIC_SETTINGS,
+  type MetricSettingsPort,
+} from '../../host-metrics/contracts/metric-settings.port';
 import { isLocalHost } from '../hosts/docker-host-id';
 
 interface AskedHost {
@@ -59,7 +59,7 @@ export class ContainerMetricsService
 
   constructor(
     @InjectDataSource() dataSource: DataSource,
-    config: ConfigService,
+    @Inject(METRIC_SETTINGS) private readonly settings: MetricSettingsPort,
     features: FeatureFlagsService,
     @Inject(DOCKER_PLATFORM_CONTAINERS)
     private readonly containers: DockerPlatformContainersPort,
@@ -69,19 +69,15 @@ export class ContainerMetricsService
     // Old samples are still dropped while Docker is off.
     const whileOn = async <T>(read: () => Promise<T[]>) =>
       features.isEnabled(DOCKER_FEATURE) ? read() : [];
-    this.ownHost = new ContainerRecorder(
-      dataSource,
-      config.getOrThrow<number>('app.metrics.retentionDays'),
-      {
-        list: () => whileOn(() => containers.listPlatformContainers()),
-        measure: () => whileOn(() => containers.measurePlatformContainers()),
-      },
-    );
+    this.ownHost = new ContainerRecorder(dataSource, () => settings.current(), {
+      list: () => whileOn(() => containers.listPlatformContainers()),
+      measure: () => whileOn(() => containers.measurePlatformContainers()),
+    });
   }
 
   onApplicationBootstrap() {
     this.stop = this.ownHost.start((error) =>
-      // An engine that is away is told elsewhere, and this comes every 30 s.
+      // An engine that is away is told elsewhere, and this comes with every measurement.
       this.logger.debug(
         `The containers were not measured: ${getErrorMessage(error, 'unknown error')}`,
       ),
@@ -132,15 +128,17 @@ export class ContainerMetricsService
   }
 
   /**
-   * What the agent said last, while that is still current. An agent measures
-   * every 30 s, so an older answer is renewed, and nobody waits for it.
+   * What the agent said last, while that is still current. An answer older than
+   * half the time between measurements is renewed, and nobody waits for it.
    */
   private async usageOf(hostId: string): Promise<ContainerUsageNow[]> {
     const last = this.asked.get(hostId);
     const age = last ? Date.now() - last.askedAt : Number.POSITIVE_INFINITY;
+    const { sampleSeconds } = this.settings.current();
     if (last && age < (sampleSeconds * 1_000) / 2) return last.usage;
     const pending = last?.pending ?? this.askAgent(hostId, last);
-    if (last && age <= currentForMs) return last.usage;
+    if (last && age <= maxGapSecondsOf(sampleSeconds) * 1_000)
+      return last.usage;
     await pending;
     return this.asked.get(hostId)?.usage ?? [];
   }

@@ -4,6 +4,7 @@ import {
   containerMetricsSchema,
   containerUsageNowSchema,
   hostMetricsSchema,
+  updateMetricSettingsSchema,
 } from "../contracts/metrics";
 
 /** The service of a host agent that tells what its host and the containers on it use and used. */
@@ -34,5 +35,12 @@ export const hostServiceOperations = {
     z.array(containerUsageNowSchema).max(1_000),
     2_000,
   ),
+  /** How it measures from now on, also after it starts again. */
+  "host.configureMetrics": {
+    kind: "change",
+    args: [hostId, updateMetricSettingsSchema],
+    result: z.null(),
+    deadlineMs: 5_000,
+  },
 } as const;
 export type HostServiceOperation = keyof typeof hostServiceOperations;

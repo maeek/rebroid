@@ -60,12 +60,15 @@ export class AlertsService implements OnApplicationBootstrap, OnModuleDestroy {
   ) {}
 
   onApplicationBootstrap() {
-    this.stop = startSampling(everyMs, offsetMs, () =>
-      this.look().catch((error: unknown) =>
-        this.logger.warn(
-          `Could not look for alerts: ${getErrorMessage(error, 'unknown error')}`,
+    this.stop = startSampling(
+      () => everyMs,
+      offsetMs,
+      () =>
+        this.look().catch((error: unknown) =>
+          this.logger.warn(
+            `Could not look for alerts: ${getErrorMessage(error, 'unknown error')}`,
+          ),
         ),
-      ),
     );
   }
 

@@ -15,3 +15,7 @@ export const metricRangeNames = Object.keys(metricRanges) as [
 
 /** How many days samples are kept, unless the host is told otherwise. */
 export const metricRetentionDays = { default: 7, max: 90 } as const;
+
+/** How many seconds may lie between two measurements. */
+export const metricSampleSeconds = [15, 30, 60] as const;
+export const defaultMetricSampleSeconds = 30;

@@ -1,4 +1,4 @@
-import { maxGapSeconds } from '@rebroid/core/metric-history/history-window';
+import { maxGapSecondsOf } from '@rebroid/core/metric-history/history-window';
 
 /**
  * Whether every value of the last `minutes` was at least `limit`. Time that
@@ -8,8 +8,10 @@ export const isSustained = (
   at: readonly number[],
   values: readonly (number | null)[],
   { limit, minutes }: { limit: number; minutes: number },
+  sampleSeconds: number,
   now: Date,
 ): boolean => {
+  const maxGapSeconds = maxGapSecondsOf(sampleSeconds);
   const end = now.getTime() / 1_000;
   const from = end - minutes * 60;
   let later = end;

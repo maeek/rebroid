@@ -146,9 +146,10 @@
       "24h": "24 小时",
       "7d": "7 天"
     },
-    "kept": "每 30 秒测量一次 · 保留 {days, plural, other {# 天}}",
+    "kept": "每 {seconds, number} 秒测量一次 · 保留 {days, number} 天",
+    "notKept": "每 {seconds, number} 秒测量一次 · 历史记录已关闭",
     "failed": "无法加载测量数据。",
-    "waiting": "首次测量结果将在一分钟内显示。",
+    "waiting": "首次测量结果将在两分钟内显示。",
     "noneInRange": "这段时间内没有测量数据。",
     "away": "此主机自行保存历史记录。主机重新连接后将在此显示。",
     "unsupported": "此主机上的代理版本过旧，无法报告资源。请更新代理以在此查看。",

@@ -99,7 +99,10 @@ describe('what is offered', () => {
     expect(screen.queryByRole('link', { name: 'Add workspace' })).toBeNull()
     user.unmount()
     show({ templates: [], administrator: true })
-    expect(screen.getByRole('link', { name: 'Add workspace' })).toHaveAttribute('href', '/admin/workspaces/templates/new')
+    expect(screen.getByRole('link', { name: 'Add workspace' })).toHaveAttribute(
+      'href',
+      '/admin/workspaces/templates/new'
+    )
   })
 
   it('marks what only administrators see', () => {
