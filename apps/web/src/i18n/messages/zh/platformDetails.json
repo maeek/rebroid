@@ -467,6 +467,7 @@
   },
   "image": {
     "pullAgain": "再次拉取",
+    "pulling": "正在拉取…",
     "removed": "镜像已移除",
     "removeError": "无法移除镜像",
     "noReferenceDescription": "此镜像没有镜像仓库标签或摘要。",

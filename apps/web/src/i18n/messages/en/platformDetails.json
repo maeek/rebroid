@@ -467,6 +467,7 @@
   },
   "image": {
     "pullAgain": "Pull again",
+    "pulling": "Pulling…",
     "removed": "Image removed",
     "removeError": "Could not remove image",
     "noReferenceDescription": "This image has no registry tag or digest.",

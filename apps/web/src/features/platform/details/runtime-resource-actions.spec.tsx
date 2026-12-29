@@ -125,7 +125,8 @@ describe('runtime resource header actions', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Pull again' }))
     expect(pullPlatformImageAction).toHaveBeenCalledWith('from-reference', reference, 'local')
-    const pending = screen.getByRole('button', { name: 'Requesting download…' })
+    const pending = screen.getByRole('button', { name: 'Pulling…' })
+    expect(screen.getByText('Requesting download…')).toHaveAttribute('role', 'status')
     expect(pending).toHaveAttribute('aria-busy', 'true')
     expect(pending).toBeDisabled()
     expect(screen.getByRole('button', { name: 'Remove' })).toBeDisabled()

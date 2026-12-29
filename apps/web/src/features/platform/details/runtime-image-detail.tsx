@@ -65,14 +65,12 @@ const RuntimeImageActions = ({
   onPull,
   onRemove,
   isPulling = false,
-  isRemoving = false,
-  pullStatus
+  isRemoving = false
 }: {
   onPull?: () => void
   onRemove?: () => void
   isPulling?: boolean
   isRemoving?: boolean
-  pullStatus?: string
 }) => {
   const t = useTranslations('platformDetails')
 
@@ -83,7 +81,7 @@ const RuntimeImageActions = ({
         variant='secondary'
         disabled={!onPull || isRemoving}
         pending={isPulling}
-        pendingLabel={pullStatus}
+        pendingLabel={t('image.pulling')}
         animate
         onClick={onPull}
       >
@@ -159,7 +157,6 @@ export const RuntimeImageDetail = ({
             onPull={pullReference ? pullImage : undefined}
             onRemove={() => setRemoveDialogOpen(true)}
             isPulling={pull.pending}
-            pullStatus={pull.status}
             isRemoving={isRemoving}
           />
         }

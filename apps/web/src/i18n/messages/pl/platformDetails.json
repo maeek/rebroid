@@ -467,6 +467,7 @@
   },
   "image": {
     "pullAgain": "Pobierz ponownie",
+    "pulling": "Pobieranie…",
     "removed": "Obraz usunięty",
     "removeError": "Nie udało się usunąć obrazu",
     "noReferenceDescription": "Ten obraz nie ma tagu ani skrótu (digest) z rejestru.",
