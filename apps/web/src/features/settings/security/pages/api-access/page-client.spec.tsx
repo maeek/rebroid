@@ -23,10 +23,10 @@ const show = (assistantsOn = true) =>
 describe('the API access page', () => {
   it('says where assistants connect, or that the server is off', () => {
     const { unmount } = show()
-    expect(screen.getByText(`${window.location.origin}/api/mcp`)).toBeVisible()
+    expect(screen.getByRole('link', { name: 'MCP' })).toHaveAttribute('href', '/automations/mcp')
     unmount()
     show(false)
-    expect(screen.queryByText(/\/api\/mcp/)).toBeNull()
+    expect(screen.queryByRole('link', { name: 'MCP' })).toBeNull()
     expect(screen.getByRole('link', { name: 'Features' })).toHaveAttribute('href', '/admin/system/features')
   })
 

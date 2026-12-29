@@ -15,6 +15,9 @@ import type { ApiTokenScope } from '@/shared/contracts/api-token'
 
 export type TokenPresetChoice = TokenPreset | 'custom'
 
+export const accessOfPreset = (preset: TokenPresetChoice): TokenAccess =>
+  preset === 'custom' ? {} : tokenPresets[preset]
+
 /** What a new token may do: a starting point, then a level for each area that the account may give away. */
 export const ApiTokenAccessFields = ({
   preset,
@@ -46,7 +49,7 @@ export const ApiTokenAccessFields = ({
           aria-label={t('preset')}
           value={preset}
           options={presets.map(value => ({ value, label: t(`presets.${value}.name`) }))}
-          onValueChange={next => onChange(next, next === 'custom' ? {} : tokenPresets[next])}
+          onValueChange={next => onChange(next, accessOfPreset(next))}
         />
         <p className='text-sm text-foreground-muted'>{t(`presets.${preset}.description`)}</p>
       </div>

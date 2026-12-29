@@ -203,9 +203,8 @@
       "title": "AI assistants",
       "description": "An assistant such as Claude Code connects over MCP, with an API token of the person it works for.",
       "server": "MCP server",
-      "on": "Give the assistant this address and a token. Make the token under <link>Security</link>, with the AI assistant preset.",
-      "off": "Off. Turn on “AI assistants (MCP)” under <link>Features</link>.",
-      "copy": "Copy address"
+      "on": "On. People connect their assistants on the <link>MCP</link> page.",
+      "off": "Off. Turn on “AI assistants (MCP)” under <link>Features</link>."
     },
     "machines": {
       "title": "Machines",
@@ -232,6 +231,34 @@
       "containerCommands": "In containers",
       "containerCommandsHint": "One program in each line, with its first arguments when only some are fine.",
       "invalid": "Use at most 100 lines of up to 200 characters, without shell syntax."
+    }
+  },
+  "mcp": {
+    "description": "Let an AI assistant such as Claude Code see and use your machines and workflows.",
+    "connection": {
+      "title": "Connection",
+      "address": "Address",
+      "copyAddress": "Copy address",
+      "token": "API token",
+      "tokenHint": "The assistant signs in with it. Your tokens are listed under <link>Security</link>.",
+      "tokenReady": "Included in the setup below until you leave this page. It cannot be shown again later.",
+      "copyToken": "Copy token"
+    },
+    "setup": {
+      "title": "Set up the assistant",
+      "placeholder": "Generate a token first, or replace {placeholder} with one you have.",
+      "tool": "AI tool",
+      "tools": {
+        "claudeCode": "Claude Code",
+        "codex": "Codex",
+        "other": "Other"
+      },
+      "hints": {
+        "claudeCode": "Run this command in a terminal.",
+        "codex": "Add this to ~/.codex/config.toml.",
+        "other": "Add this to the MCP settings of the tool. Some tools name the keys differently."
+      },
+      "copy": "Copy setup"
     }
   }
 }

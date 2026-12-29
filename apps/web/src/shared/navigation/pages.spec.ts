@@ -45,6 +45,7 @@ describe('the page registry', () => {
       '/automations/webhooks',
       '/automations/runs',
       '/automations/runs/active',
+      '/automations/mcp',
       '/admin',
       '/account/preferences',
       '/account/security',

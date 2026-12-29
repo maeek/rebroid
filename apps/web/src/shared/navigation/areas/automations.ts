@@ -1,3 +1,4 @@
+import { IconMcp } from '@tabler/icons-react'
 import { defineArea } from '../area'
 import { resourceIcons } from '../resource-icons'
 import type { ShellUser } from '@/shared/contracts/shell-user'
@@ -42,6 +43,14 @@ export const automationsArea = defineArea({
       bottomBar: true,
       Icon: resourceIcons.workflow,
       access: user => Boolean(user.canInspectRuns)
+    },
+    '/automations/mcp': {
+      title: 'mcp',
+      nav: true,
+      Icon: IconMcp,
+      // While it is off, the page tells an administrator where to turn it on.
+      feature: 'feature.workflows',
+      access: (user, enabled) => Boolean(user.canConnectAssistants) && (enabled('feature.mcp') || user.isPlatformAdmin)
     }
   }
 })

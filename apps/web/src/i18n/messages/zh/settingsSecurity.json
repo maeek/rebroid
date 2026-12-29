@@ -203,9 +203,8 @@
       "title": "AI 助手",
       "description": "Claude Code 等助手通过 MCP 连接，并使用其服务对象的 API 令牌。",
       "server": "MCP 服务器",
-      "on": "将此地址和令牌提供给助手。在<link>安全</link>页面中使用“AI 助手”预设创建令牌。",
-      "off": "已关闭。请在<link>功能</link>页面中开启“AI 助手 (MCP)”。",
-      "copy": "复制地址"
+      "on": "已开启。用户可在 <link>MCP</link> 页面连接助手。",
+      "off": "已关闭。请在<link>功能</link>页面中开启“AI 助手 (MCP)”。"
     },
     "machines": {
       "title": "机器",
@@ -232,6 +231,34 @@
       "containerCommands": "在容器中",
       "containerCommandsHint": "每行一个程序；如果只允许部分用法，请加上其开头的参数。",
       "invalid": "最多 100 行，每行不超过 200 个字符，且不含 Shell 语法。"
+    }
+  },
+  "mcp": {
+    "description": "让 Claude Code 等 AI 助手查看并使用你的机器和工作流。",
+    "connection": {
+      "title": "连接",
+      "address": "地址",
+      "copyAddress": "复制地址",
+      "token": "API 令牌",
+      "tokenHint": "助手使用它登录。你的令牌列在<link>安全</link>页面中。",
+      "tokenReady": "在你离开此页面之前，下方的配置会包含此令牌。之后将无法再次显示。",
+      "copyToken": "复制令牌"
+    },
+    "setup": {
+      "title": "配置助手",
+      "placeholder": "请先生成令牌，或将 {placeholder} 替换为你已有的令牌。",
+      "tool": "AI 工具",
+      "tools": {
+        "claudeCode": "Claude Code",
+        "codex": "Codex",
+        "other": "其他"
+      },
+      "hints": {
+        "claudeCode": "在终端中运行此命令。",
+        "codex": "将以下内容添加到 ~/.codex/config.toml。",
+        "other": "将以下内容添加到工具的 MCP 设置中。部分工具使用不同的键名。"
+      },
+      "copy": "复制配置"
     }
   }
 }

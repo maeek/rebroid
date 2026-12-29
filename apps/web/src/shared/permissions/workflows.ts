@@ -45,3 +45,7 @@ export const resolveRunLaunchAccess = (permissions: PermissionMap) => ({
   canSwitchProfile: hasPermission(permissions, 'applications:switch-profile'),
   canDeleteProfiles: hasPermission(permissions, 'applications:delete')
 })
+
+/** An AI assistant needs an API token of the account, and its steps are runs. */
+export const mayConnectAssistants = (permissions: PermissionMap) =>
+  hasPermission(permissions, 'api-tokens:manage') && hasPermission(permissions, 'automations:run')

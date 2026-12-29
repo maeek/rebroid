@@ -203,9 +203,8 @@
       "title": "Asystenci AI",
       "description": "Asystent, na przykład Claude Code, łączy się przez MCP z tokenem API osoby, dla której pracuje.",
       "server": "Serwer MCP",
-      "on": "Podaj asystentowi ten adres i token. Token utworzysz na stronie <link>Bezpieczeństwo</link>, zaczynając od opcji Asystent AI.",
-      "off": "Wyłączony. Włącz „Asystenci AI (MCP)” na stronie <link>Funkcje</link>.",
-      "copy": "Kopiuj adres"
+      "on": "Włączony. Asystentów łączy się na stronie <link>MCP</link>.",
+      "off": "Wyłączony. Włącz „Asystenci AI (MCP)” na stronie <link>Funkcje</link>."
     },
     "machines": {
       "title": "Maszyny",
@@ -232,6 +231,34 @@
       "containerCommands": "W kontenerach",
       "containerCommandsHint": "Jeden program w wierszu, z pierwszymi argumentami, jeśli dozwolone są tylko niektóre.",
       "invalid": "Podaj najwyżej 100 wierszy po maksymalnie 200 znaków, bez składni powłoki."
+    }
+  },
+  "mcp": {
+    "description": "Pozwól asystentowi AI, na przykład Claude Code, widzieć Twoje maszyny i przepływy pracy oraz ich używać.",
+    "connection": {
+      "title": "Połączenie",
+      "address": "Adres",
+      "copyAddress": "Kopiuj adres",
+      "token": "Token API",
+      "tokenHint": "Asystent loguje się tym tokenem. Listę swoich tokenów znajdziesz na stronie <link>Bezpieczeństwo</link>.",
+      "tokenReady": "Poniższa konfiguracja zawiera go, dopóki nie opuścisz tej strony. Później nie da się go już wyświetlić.",
+      "copyToken": "Kopiuj token"
+    },
+    "setup": {
+      "title": "Konfiguracja asystenta",
+      "placeholder": "Najpierw wygeneruj token albo zastąp {placeholder} tokenem, który już masz.",
+      "tool": "Narzędzie AI",
+      "tools": {
+        "claudeCode": "Claude Code",
+        "codex": "Codex",
+        "other": "Inne"
+      },
+      "hints": {
+        "claudeCode": "Uruchom to polecenie w terminalu.",
+        "codex": "Dodaj to do pliku ~/.codex/config.toml.",
+        "other": "Dodaj to do ustawień MCP w swoim narzędziu. Niektóre narzędzia inaczej nazywają klucze."
+      },
+      "copy": "Kopiuj konfigurację"
     }
   }
 }

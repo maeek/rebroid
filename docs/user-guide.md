@@ -406,12 +406,8 @@ Tokens do not reach other Docker containers at first. An administrator can allow
 An assistant such as Claude Code can see and use your machines, and make and run workflows. It connects over MCP, with an API token of yours.
 
 1. An administrator turns on **AI assistants (MCP)** under **Administration → Features**.
-2. Under **Account → Security**, generate a token with the **AI assistant** preset. Leave out what the assistant does not need.
-3. Give the assistant the address `https://<your Rebroid>/api/mcp` and the token. For Claude Code:
-
-```bash
-claude mcp add --transport http rebroid https://<your Rebroid>/api/mcp --header "Authorization: Bearer <token>"
-```
+2. Open **MCP** in the **Automations** group of the sidebar and choose **Generate token**. Leave out what the assistant does not need. The page is there for accounts that may use personal API tokens and run workflows.
+3. Choose your AI tool and copy its setup. It holds the address and, until you leave the page, the new token.
 
 - While the assistant uses a machine, nobody else can click or type there. Each use is a run, which you can stop like that of a workflow.
 - Steps that can lose data, such as forcing a machine off or uninstalling an app, have a tool of their own, `act_irreversibly`. Let your assistant ask you before it uses that one and `run_workflow`.

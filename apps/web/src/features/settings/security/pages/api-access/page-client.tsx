@@ -1,8 +1,7 @@
 'use client'
 
-import { useState, useSyncExternalStore } from 'react'
+import { useState } from 'react'
 import { useTranslations } from 'next-intl'
-import { CopyButton } from '@/components/ui/copy-button'
 import { FieldChangesProvider } from '@/components/ui/field-changes'
 import { SegmentedControl, SegmentedControlPlaceholder } from '@/components/ui/segmented-control'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -12,7 +11,6 @@ import { useAction } from '@/hooks/use-action'
 import { useSaveFeedback } from '@/hooks/use-save-feedback'
 import { saveAccessRulesAction } from '@/server/users/actions/access-rules-actions'
 import { unwrapActionResult } from '@/shared/actions/action-result'
-import { mcpPath } from '@/shared/contracts/api-token'
 import {
   accessRulesSchema,
   commandLines,
@@ -28,13 +26,6 @@ import { SettingsField, SettingsItem, SettingsSection, SettingsSections } from '
 import { UnsavedChanges } from '@/shared/ui/settings/unsaved-changes'
 
 type CommandList = 'androidCommands' | 'containerCommands'
-
-const useOrigin = () =>
-  useSyncExternalStore(
-    () => () => undefined,
-    () => window.location.origin,
-    () => ''
-  )
 
 const changesBetween = (rules: AccessRules, committed: AccessRules) =>
   (Object.keys(rules) as (keyof AccessRules)[]).filter(
@@ -52,7 +43,6 @@ export const ApiAccessPageClient = ({
   loading?: boolean
 }) => {
   const t = useTranslations('settingsSecurity.apiAccess')
-  const origin = useOrigin()
   const [rules, setRules] = useState(initialRules)
   const [committed, setCommitted] = useState(initialRules)
   // The text as typed: a list drops empty lines, which would take the line break from under the cursor.
@@ -133,7 +123,7 @@ export const ApiAccessPageClient = ({
                   description={
                     assistantsOn
                       ? t.rich('assistants.on', {
-                          link: chunks => <ResourceLink href={pagePath('/account/security')}>{chunks}</ResourceLink>
+                          link: chunks => <ResourceLink href={pagePath('/automations/mcp')}>{chunks}</ResourceLink>
                         })
                       : t.rich('assistants.off', {
                           link: chunks => (
@@ -141,17 +131,7 @@ export const ApiAccessPageClient = ({
                           )
                         })
                   }
-                >
-                  {assistantsOn && origin ? (
-                    <span className='flex min-w-0 items-center gap-2'>
-                      <code className='min-w-0 text-sm [overflow-wrap:anywhere]'>{origin + mcpPath}</code>
-                      <CopyButton
-                        value={origin + mcpPath}
-                        label={t('assistants.copy')}
-                      />
-                    </span>
-                  ) : null}
-                </SettingsItem>
+                />
               </SettingsSection>
 
               <SettingsSection

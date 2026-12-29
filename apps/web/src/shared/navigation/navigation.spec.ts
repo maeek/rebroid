@@ -59,6 +59,24 @@ describe('workspace pages', () => {
     ],
     ['workflow manager', { ...operator, canManageWorkflows: true }, all, ['/machines', ...workflowPages]],
     [
+      'account that may connect assistants',
+      { ...operator, canConnectAssistants: true },
+      all,
+      ['/machines', '/automations/mcp']
+    ],
+    [
+      'account that may connect assistants while MCP is off',
+      { ...operator, canConnectAssistants: true },
+      without('feature.mcp'),
+      ['/machines']
+    ],
+    [
+      'administrator while MCP is off',
+      { ...operator, isPlatformAdmin: true, canConnectAssistants: true },
+      without('feature.mcp'),
+      ['/machines', '/automations/mcp', '/registry/apks', '/admin']
+    ],
+    [
       'workflow manager while workflows are off',
       { ...operator, canManageWorkflows: true, canInspectRuns: true },
       without('feature.workflows'),
