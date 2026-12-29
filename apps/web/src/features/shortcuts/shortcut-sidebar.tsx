@@ -128,6 +128,7 @@ export function ShortcutSidebar({ children, initialCollapsed }: { children: Reac
     <>
       {shortcutHost && createPortal(toggle, shortcutHost)}
       <aside
+        data-slot='shortcut-rail'
         className={styles.rail}
         data-collapsed={collapsed}
         data-header-toggle={shortcutHost ? '' : undefined}

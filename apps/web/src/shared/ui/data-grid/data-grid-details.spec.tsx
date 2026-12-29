@@ -95,7 +95,7 @@ beforeEach(() => {
 describe('the details of a row beside its list', () => {
   it('shows what the columns say, more about the row, its page and its menu', async () => {
     render(<List />)
-    fireEvent.click(within(row('Beta')).getByRole('link'))
+    fireEvent.click(within(row('Beta')).getByText('2 GB'))
 
     expect(panel()).toHaveAccessibleName('Details of Beta')
     expect(within(panel()!).getByText('2 GB')).toBeVisible()
@@ -132,18 +132,19 @@ describe('the details of a row beside its list', () => {
     expect(row('Beta')).toHaveFocus()
     expect(window.location.search).toBe('?q=x')
 
-    fireEvent.click(within(row('Alpha')).getByRole('link'))
+    fireEvent.click(within(row('Alpha')).getByText('1 GB'))
     act(() => window.history.back())
     await waitFor(() => expect(panel()).toBeNull())
   })
 
-  it('leaves a click with a key, and every click on a small screen, to the link', async () => {
+  it('leaves a click on the name to its link, which opens the page', async () => {
     render(<List />)
     // The page would go to the link, which this document cannot.
     const followed = vi.fn((event: Event) => event.preventDefault())
     window.addEventListener('click', followed)
+    fireEvent.click(within(row('Beta')).getByRole('link'))
     fireEvent.click(within(row('Beta')).getByRole('link'), { ctrlKey: true })
-    expect(followed).toHaveBeenCalledOnce()
+    expect(followed).toHaveBeenCalledTimes(2)
     expect(panel()).toBeNull()
 
     window.removeEventListener('click', followed)
@@ -166,6 +167,27 @@ describe('the details of a row beside its list', () => {
     expect(panel()).toHaveAccessibleName('Details of Gamma')
     rerender(<List data={things.slice(0, 2)} />)
     expect(panel()).toBeNull()
+  })
+
+  it('takes the width a person gives it, within limits, and remembers it', () => {
+    vi.stubGlobal('innerWidth', 1400)
+    window.history.replaceState(null, '', '/things?details=a')
+    const { unmount } = render(<List />)
+    const width = () => document.documentElement.style.getPropertyValue('--grid-details-chosen-width')
+    const edge = screen.getByRole('separator', { name: 'Resize details' })
+    expect(width()).toBe('')
+
+    fireEvent.keyDown(edge, { key: 'End' })
+    expect(width()).toBe('700px')
+    fireEvent.keyDown(edge, { key: 'Home' })
+    expect(width()).toBe('288px')
+
+    unmount()
+    expect(width()).toBe('')
+    render(<List />)
+    expect(width()).toBe('288px')
+    fireEvent.doubleClick(screen.getByRole('separator', { name: 'Resize details' }))
+    expect(width()).toBe('')
   })
 
   it('stays open when the list is searched or ordered', () => {

@@ -24,6 +24,7 @@ import { DataGridEmptyState } from '@/shared/ui/data-grid/data-grid-empty-state'
 import { dataGridFilterChips, DataGridFilterSelect } from '@/shared/ui/data-grid/data-grid-filter-select'
 import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
 import { hostColumn } from '@/shared/ui/data-grid/host-column'
+import { useGridDetails } from '@/shared/ui/data-grid/use-grid-details'
 import { useLocalGridSearch } from '@/shared/ui/data-grid/use-local-grid-search'
 import { useRowSelection } from '@/shared/ui/data-grid/use-row-selection'
 import { HostName } from '@/shared/ui/host-name'
@@ -88,6 +89,7 @@ export const RawMachinesGrid = ({
   loading?: boolean
 }) => {
   const t = useTranslations('virtualMachines.admin')
+  const details = useGridDetails()
   const tGrid = useTranslations('virtualMachines.admin.machines.grid')
   const tState = useTranslations('machines.machineState')
   const locale = useLocale()
@@ -447,6 +449,11 @@ export const RawMachinesGrid = ({
           fillPage
           focusRow={focusRow}
           getRowId={machine => `${machine.hostId}/${machine.uuid}`}
+          rowDetails={{
+            state: details,
+            getLabel: machine => machine.name,
+            getHref: machine => virtualMachineHref(machine.hostId, machine.uuid)
+          }}
           sorting={[{ id: 'name', desc: false }]}
           minWidth='64rem'
           rowActivation={{

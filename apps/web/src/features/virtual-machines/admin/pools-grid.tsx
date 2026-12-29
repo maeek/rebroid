@@ -19,6 +19,7 @@ import { DataGridEmptyState } from '@/shared/ui/data-grid/data-grid-empty-state'
 import { dataGridFilterChips, DataGridFilterSelect } from '@/shared/ui/data-grid/data-grid-filter-select'
 import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
 import { hostColumn } from '@/shared/ui/data-grid/host-column'
+import { useGridDetails } from '@/shared/ui/data-grid/use-grid-details'
 import { useLocalGridSearch } from '@/shared/ui/data-grid/use-local-grid-search'
 import { useRowSelection } from '@/shared/ui/data-grid/use-row-selection'
 import { HostName } from '@/shared/ui/host-name'
@@ -71,6 +72,7 @@ export const StoragePoolsGrid = ({
   loading?: boolean
 }) => {
   const t = useTranslations('virtualMachines.admin.pools.grid')
+  const details = useGridDetails()
   const tActions = useTranslations('virtualMachines.admin.pools.actions')
   const tRemove = useTranslations('virtualMachines.admin.pools.remove')
   const tVolumes = useTranslations('virtualMachines.admin.volumes.actions')
@@ -253,6 +255,7 @@ export const StoragePoolsGrid = ({
             fillPage
             focusRow={focusRow}
             getRowId={poolKey}
+            rowDetails={{ state: details, getLabel: pool => pool.name, getHref: poolHref }}
             sorting={[{ id: 'name', desc: false }]}
             minWidth='64rem'
             rowActivation={{

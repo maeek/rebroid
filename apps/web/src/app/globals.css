@@ -866,6 +866,23 @@
   }
 }
 
+/* The details beside a list (data-grid-details.tsx) take the place of the shortcuts panel, and the page makes room for
+   them. The width is the one a person dragged them to, between a readable minimum and half of the window. */
+html[data-grid-details] {
+  --grid-details-width: clamp(18rem, var(--grid-details-chosen-width, clamp(20rem, 26vw, 27rem)), 50vw);
+
+  #main-content {
+    --shortcuts-inset: calc(var(--grid-details-width) + var(--shell-sidebar-inset));
+    padding-inline-end: var(--shortcuts-inset);
+    transition-property: padding-left;
+  }
+
+  [data-slot='shortcut-rail'],
+  [data-shortcut-host] {
+    display: none;
+  }
+}
+
 /* The desktop machine editor supplies its own independently scrolling panes. */
 @media (width >= 64rem) {
   [data-slot='page-content']:has(> [data-machine-device-workspace]) {

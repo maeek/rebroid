@@ -9,6 +9,10 @@ import { UsersSettings } from './users-settings'
 import type { ActionResult } from '@/shared/actions/action-result'
 import type { PublicUser } from '@/shared/contracts/auth-user'
 
+vi.mock('next/navigation', async importOriginal => ({
+  ...(await importOriginal<typeof import('next/navigation')>()),
+  useSearchParams: () => new URLSearchParams()
+}))
 vi.mock('@/hooks/use-toast', () => ({ toast: vi.fn() }))
 vi.mock('@/server/users/actions/bulk-account-actions', () => ({
   setUsersDisabledAction: vi.fn(),

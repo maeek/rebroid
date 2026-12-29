@@ -22,6 +22,7 @@ import { DataGridEmpty, DataGridTime } from '@/shared/ui/data-grid/data-grid-cel
 import { DataGridEmptyState } from '@/shared/ui/data-grid/data-grid-empty-state'
 import { dataGridFilterChips, DataGridFilterSelect } from '@/shared/ui/data-grid/data-grid-filter-select'
 import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
+import { useGridDetails } from '@/shared/ui/data-grid/use-grid-details'
 import { useLocalGridSearch } from '@/shared/ui/data-grid/use-local-grid-search'
 import { useRowSelection } from '@/shared/ui/data-grid/use-row-selection'
 import { HostPulse } from '@/shared/ui/machine-pulse/machine-pulse'
@@ -91,6 +92,7 @@ export const HostsGrid = ({
   onAdd: () => void
 }) => {
   const t = useTranslations('virtualMachines.hosts')
+  const details = useGridDetails()
   const states = useTranslations('virtualMachines.hostState')
   const tActions = useTranslations('virtualMachines.hosts.actions')
   const searchParams = useSearchParams()
@@ -413,6 +415,7 @@ export const HostsGrid = ({
             resetKey: `${search.applied}|${filters.kind}|${filters.state}`
           }}
           getRowId={host => host.id}
+          rowDetails={{ state: details, getLabel: host => host.name, getHref: hostHref }}
           selection={{
             disabled: loading,
             selectedIds: selection.selectedIds,

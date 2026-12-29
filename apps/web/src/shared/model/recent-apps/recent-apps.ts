@@ -1,4 +1,6 @@
 export const navigationAppsLimit = 5
+/** The polling query that holds the machines of the sidebar (`RecentApp[]`). */
+export const recentAppsQueryName = 'navigation:recent-apps'
 
 const channelName = 'rebroid-recent-apps'
 const listeners = new Set<() => void>()

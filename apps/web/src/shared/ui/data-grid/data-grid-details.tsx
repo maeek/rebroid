@@ -11,6 +11,7 @@ import { ContextMenu, ContextMenuContent, ContextMenuTrigger } from '@/component
 import { RowActionButton } from '@/components/ui/row-actions'
 import { cn } from '@/lib/utils'
 import { openContextMenuFromButton } from './data-grid-columns'
+import { DataGridDetailsResize } from './data-grid-details-resize'
 import styles from './data-grid-details.module.css'
 import { getCompactSlot } from './data-grid-slots'
 import type { DataGridRow } from './data-grid-features'
@@ -71,7 +72,7 @@ const DetailsMenu = ({ children }: { children: ReactNode }) => {
 }
 
 /**
- * The details of one row at the right edge of the screen, while the list stays in use. What the columns say comes
+ * The details of one row at the right edge of the screen, in the place of the shortcuts, while the list stays in use. What the columns say comes
  * first, those that a person hid included, so the panel is there at once.
  */
 export const DataGridDetails = <TData extends RowData>({
@@ -99,7 +100,7 @@ export const DataGridDetails = <TData extends RowData>({
   const facts = cells.filter(cell => cell !== title && cell.column.columnDef.meta?.label)
 
   useLayoutEffect(() => {
-    // The page makes room for the panel where the list keeps its columns beside it.
+    // The page makes room for the panel and leaves the shortcuts out, see `data-grid-details` in globals.css.
     document.documentElement.dataset.gridDetails = ''
     return () => {
       delete document.documentElement.dataset.gridDetails
@@ -131,8 +132,9 @@ export const DataGridDetails = <TData extends RowData>({
       data-slot='data-grid-details'
       aria-label={t('details.label', { name: label })}
       tabIndex={-1}
-      className='fixed top-[calc(var(--console-top-inset)+0.5rem)] right-2 bottom-2 z-30 flex w-[27rem] flex-col rounded-panel border border-surface-border/60 bg-surface-dialog text-foreground shadow-floating transition-transform duration-200 ease-out outline-none focus-visible:ring-2 focus-visible:ring-ring starting:translate-x-[calc(100%+0.5rem)] motion-reduce:transition-none'
+      className='fixed inset-y-2 right-2 z-30 flex w-(--grid-details-width) flex-col rounded-panel bg-surface-navigation text-foreground transition-opacity duration-150 ease-out outline-none focus-visible:ring-2 focus-visible:ring-ring starting:opacity-0 motion-reduce:transition-none'
     >
+      <DataGridDetailsResize panelRef={panelRef} />
       <div className='flex items-start gap-3 p-4 pb-3'>
         <div className={cn('min-w-0 flex-1 text-base', styles.full)}>
           {title ? flexRender(title.column.columnDef.cell, title.getContext()) : label}

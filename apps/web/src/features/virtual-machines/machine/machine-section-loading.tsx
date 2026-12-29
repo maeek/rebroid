@@ -12,7 +12,7 @@ import { MachineRecoveryLoading } from './recovery/machine-recovery-section'
 import { MachineSnapshotsLoading } from './recovery/machine-snapshots-section'
 import type { VirtualMachineView } from '@/shared/model/machines/virtual-machine-links'
 
-const OverviewSkeleton = ({ technical }: { technical: boolean }) => (
+const OverviewSkeleton = ({ usage, technical }: { usage: boolean; technical: boolean }) => (
   <>
     <Section
       surface='panel'
@@ -21,27 +21,29 @@ const OverviewSkeleton = ({ technical }: { technical: boolean }) => (
     >
       <OverviewFactsLoading metrics={4} />
     </Section>
-    <Section
-      surface='panel'
-      title={<TitleSkeleton width='w-28' />}
-      contentClassName='gap-3'
-    >
-      <Skeleton className='h-3.5 w-28' />
-      <div className='grid min-w-0 gap-3 md:grid-cols-2'>
-        {Array.from({ length: 4 }, (_, index) => (
-          <div
-            key={index}
-            className='grid h-44 content-between rounded-panel border border-surface-border/60 p-4'
-          >
-            <div className='flex items-start justify-between gap-3'>
-              <Skeleton className='h-3.5 w-14' />
-              <Skeleton className='h-6 w-20' />
+    {usage ? (
+      <Section
+        surface='panel'
+        title={<TitleSkeleton width='w-28' />}
+        contentClassName='gap-3'
+      >
+        <Skeleton className='h-3.5 w-28' />
+        <div className='grid min-w-0 gap-3 md:grid-cols-2'>
+          {Array.from({ length: 4 }, (_, index) => (
+            <div
+              key={index}
+              className='grid h-44 content-between rounded-panel border border-surface-border/60 p-4'
+            >
+              <div className='flex items-start justify-between gap-3'>
+                <Skeleton className='h-3.5 w-14' />
+                <Skeleton className='h-6 w-20' />
+              </div>
+              <Skeleton className='h-3 w-40 max-w-full' />
             </div>
-            <Skeleton className='h-3 w-40 max-w-full' />
-          </div>
-        ))}
-      </div>
-    </Section>
+          ))}
+        </div>
+      </Section>
+    ) : null}
     {technical ? (
       <Section
         surface='panel'
@@ -101,9 +103,12 @@ const ConsoleSkeleton = () => (
  */
 export const MachineViewSkeleton = ({
   view,
+  running = false,
   administration = false
 }: {
   view: VirtualMachineView
+  /** A machine that is off has no usage to show. */
+  running?: boolean
   administration?: boolean
 }) => {
   if (view === 'hardware' || (view === 'xml' && administration)) return <MachineHardwareSkeleton />
@@ -115,5 +120,10 @@ export const MachineViewSkeleton = ({
   if (view === 'recovery') return <MachineRecoveryLoading backups={administration} />
   if (view === 'console') return <ConsoleSkeleton />
   if (view === 'activity') return <TableSkeleton />
-  return <OverviewSkeleton technical={administration} />
+  return (
+    <OverviewSkeleton
+      usage={running}
+      technical={administration}
+    />
+  )
 }

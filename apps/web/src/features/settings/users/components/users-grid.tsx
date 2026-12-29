@@ -15,6 +15,7 @@ import { DataGridStatus, DataGridTags } from '@/shared/ui/data-grid/data-grid-ce
 import { DataGridEmptyState } from '@/shared/ui/data-grid/data-grid-empty-state'
 import { DataGridFilterSelect, dataGridFilterChips } from '@/shared/ui/data-grid/data-grid-filter-select'
 import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
+import { useGridDetails } from '@/shared/ui/data-grid/use-grid-details'
 import { useLocalGridSearch } from '@/shared/ui/data-grid/use-local-grid-search'
 import { ResourceLink } from '@/shared/ui/resource-link'
 import type { UserListEntry, UserGroupOption } from '@/shared/contracts/auth-user'
@@ -125,6 +126,7 @@ export const UsersGrid = ({
   onDeleteSelected: (users: UserListEntry[]) => void
 }) => {
   const t = useTranslations('settingsUsers.userList')
+  const details = useGridDetails()
   const sessionsText = useTranslations('settingsSecurity.sessions')
   const [statusFilter, setStatusFilter] = useState('all')
   const [mfaFilter, setMfaFilter] = useState('all')
@@ -282,6 +284,11 @@ export const UsersGrid = ({
             resetKey: JSON.stringify([search.applied, statusFilter, mfaFilter])
           }}
           getRowId={user => user.id}
+          rowDetails={{
+            state: details,
+            getLabel: user => user.name,
+            getHref: user => pagePath('/admin/security/users/[id]', { id: user.id })
+          }}
           sorting={defaultSorting}
           selection={{
             disabled: loading,

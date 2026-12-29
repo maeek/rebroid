@@ -16,6 +16,7 @@ import { DataGrid } from '@/shared/ui/data-grid/data-grid'
 import { DataGridEmptyState } from '@/shared/ui/data-grid/data-grid-empty-state'
 import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
 import { runBulkAction } from '@/shared/ui/data-grid/run-bulk-action'
+import { useGridDetails } from '@/shared/ui/data-grid/use-grid-details'
 import { useLocalGridSearch } from '@/shared/ui/data-grid/use-local-grid-search'
 import { useRowSelection } from '@/shared/ui/data-grid/use-row-selection'
 import { ResourceLink } from '@/shared/ui/resource-link'
@@ -33,6 +34,7 @@ export const GroupsSection = ({
   onGroupsDeleted: (groupIds: Set<string>) => void
 }) => {
   const t = useTranslations('settingsUsers.groupList')
+  const details = useGridDetails()
   const failureText = useFailureText()
   const { run, pending: isSaving } = useAction()
   const { selectedIds, setSelectedIds, deselect } = useRowSelection(groups)
@@ -123,6 +125,11 @@ export const GroupsSection = ({
             data={visibleGroups}
             virtualized={{ fillPage: true, label: t('gridLabel'), resetKey: search.applied }}
             getRowId={group => group.id}
+            rowDetails={{
+              state: details,
+              getLabel: group => group.name,
+              getHref: group => pagePath('/admin/security/groups/[id]', { id: group.id })
+            }}
             sorting={[{ id: 'name', desc: false }]}
             selection={{
               disabled: loading,

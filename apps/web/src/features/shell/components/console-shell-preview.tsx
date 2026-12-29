@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { Button } from '@/components/ui/button'
 import { pollingQueryKey } from '@/hooks/use-polling-query'
 import { FeatureFlagsProvider } from '@/shared/model/features/feature-flags-context'
+import { recentAppsQueryName } from '@/shared/model/recent-apps/recent-apps'
 import { usagePreviewFeatures } from '@/shared/testing/preview-features'
 import { PageHeader } from '@/shared/ui/page/page-header'
 import { ProtectedShell } from './protected-shell'
@@ -44,7 +45,7 @@ export const ConsoleShellPreview = ({
 }) => {
   const [client] = useState(() => {
     const queryClient = new QueryClient({ defaultOptions: { queries: { enabled: enableQueries } } })
-    if (recentApps) queryClient.setQueryData(pollingQueryKey('navigation:recent-apps'), recentApps)
+    if (recentApps) queryClient.setQueryData(pollingQueryKey(recentAppsQueryName), recentApps)
     return queryClient
   })
   return (

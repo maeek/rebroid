@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { previewList } from './raw-machines-preview'
 import { filterRawMachines, machineTitle, noRawMachineFilters, restartNeededFilter } from './raw-machine-model'
+import { previewList } from './raw-machines-preview'
 
 describe('raw machine model', () => {
   it('titles a machine by its display name, else its libvirt name', () => {

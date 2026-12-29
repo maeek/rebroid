@@ -6,7 +6,7 @@ import { useDesktopViewport } from '@/hooks/use-desktop-viewport'
 import { usePollingQuery } from '@/hooks/use-polling-query'
 import { getBff } from '@/lib/http/bff'
 import { useLiveQueryOptions } from '@/shared/model/live/use-live-query-options'
-import { onRecentAppsUpdated } from '@/shared/model/recent-apps/recent-apps'
+import { onRecentAppsUpdated, recentAppsQueryName } from '@/shared/model/recent-apps/recent-apps'
 import { sidebarCollapsedCookie } from '@/shared/model/settings/sidebar-preference'
 import { WorkspaceSearchDock } from '@/shared/ui/workspace-search/header-slot'
 import { MobileNavigation } from './mobile-navigation'
@@ -43,7 +43,7 @@ export const ProtectedShell = ({
   const isDesktop = useDesktopViewport()
   const { meta, refetchInterval } = useLiveQueryOptions(['devices', 'virtual-machines', 'container-workspaces'], 5_000)
   const recentAppsQuery = usePollingQuery<RecentApp[]>(
-    'navigation:recent-apps',
+    recentAppsQueryName,
     () => getBff<RecentApp[]>('/api/bff/shell/recent-devices'),
     {
       enabled: pollNavigation,
@@ -103,7 +103,7 @@ export const ProtectedShell = ({
       <main
         id='main-content'
         tabIndex={-1}
-        className='w-full min-w-0 flex-1 scroll-mt-(--console-top-inset) lg:pl-[var(--shell-sidebar-offset)] lg:transition-[padding-left] lg:duration-[var(--shell-sidebar-duration)] lg:ease-out lg:motion-reduce:transition-none 2xl:in-data-grid-details:pr-[27.5rem]'
+        className='w-full min-w-0 flex-1 scroll-mt-(--console-top-inset) lg:pl-[var(--shell-sidebar-offset)] lg:transition-[padding-left] lg:duration-[var(--shell-sidebar-duration)] lg:ease-out lg:motion-reduce:transition-none'
       >
         <div className='relative mx-auto flex w-full max-w-[120rem] flex-col'>
           <RestoreInProgressNotice polling={pollNavigation} />

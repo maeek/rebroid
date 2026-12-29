@@ -344,17 +344,8 @@ export const DataGridTable = <TData extends RowData>({
         onPointerUp={touchSelection ? cancelLongPress : undefined}
         onPointerCancel={touchSelection ? cancelLongPress : undefined}
         onClickCapture={
-          (touchSelection && selecting) || details
+          touchSelection && selecting
             ? event => {
-                if (!touchSelection || !selecting) {
-                  const link = event.target instanceof Element && event.target.closest('[data-grid-title] a[href]')
-                  if (!link || !details || !event.currentTarget.contains(link) || !isPlainClick(event)) return
-                  event.preventDefault()
-                  event.stopPropagation()
-                  // Enter on a link is a click without a pointer.
-                  details.open(row.id, { focusPanel: event.detail === 0 })
-                  return
-                }
                 // While selecting, the whole row is the target, so a tap on its link does not leave the list.
                 const { target } = event
                 // A dialog of a cell is outside the row, but its events pass through it.
@@ -374,12 +365,12 @@ export const DataGridTable = <TData extends RowData>({
             event.preventDefault()
             return
           }
-          if (rowActivation) {
-            rowActivation.onActivate(row.original)
-            return
-          }
           if (details) {
             if (isPlainClick(event) && !window.getSelection()?.toString()) details.open(row.id)
+            return
+          }
+          if (rowActivation) {
+            rowActivation.onActivate(row.original)
             return
           }
           openTitleLink(event)
@@ -441,7 +432,8 @@ export const DataGridTable = <TData extends RowData>({
             window.dispatchEvent(new CustomEvent('rebroid-open-workspace-search'))
           } else if (onRow && (event.key === 'Enter' || (event.key === ' ' && rowActivation))) {
             event.preventDefault()
-            if (rowActivation) rowActivation.onActivate(row.original)
+            if (details) details.open(row.id, { focusPanel: true })
+            else if (rowActivation) rowActivation.onActivate(row.original)
             else event.currentTarget.querySelector<HTMLElement>('[data-grid-title] a[href]')?.click()
           }
         }}

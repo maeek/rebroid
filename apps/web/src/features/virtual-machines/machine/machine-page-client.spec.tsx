@@ -273,6 +273,25 @@ describe('machine page frame', () => {
     expect(screen.getAllByRole('button', { name: 'Start' }).some(button => !consolePane().contains(button))).toBe(true)
   })
 
+  it('starts the page of a stopped machine with its heading, and opens the console once it runs', () => {
+    const { rerender } = renderPage({ detail: withState('shutoff') })
+    expect(consolePane()).toHaveClass('lg:hidden')
+    expect(screen.queryByTestId('console')).toBeNull()
+    rerender(
+      <MachinePageClient
+        detail={withState('running')}
+        abilities={admin}
+        views={machineViewsFor(admin, true, false)}
+        view='overview'
+        isAdmin
+        viewerUserId='ada'
+        accounts={previewAccounts}
+      />
+    )
+    expect(screen.getByTestId('console')).toBeInTheDocument()
+    expect(consolePane()).not.toHaveClass('lg:hidden')
+  })
+
   it('shows the host notice when the host stopped answering', () => {
     renderPage({ detail: { ...previewDetail, host: { ...previewList.hosts[1], hostId } } })
     expect(screen.getByText(/States are from/)).toBeVisible()
@@ -298,7 +317,10 @@ describe('actions of the machine', () => {
 
   it('offers Start directly for a stopped machine', () => {
     renderPage({ detail: withState('shutoff') })
-    expect(screen.getByRole('button', { name: 'Start' })).toBeVisible()
+    const [action, inPane] = screen.getAllByRole('button', { name: 'Start' })
+    expect(action).toBeVisible()
+    // The console's pane, which only phones show for a stopped machine, has one of its own.
+    expect(screen.getByRole('complementary', { name: 'Console' })).toContainElement(inPane)
     expect(screen.queryByRole('button', { name: 'Shut down' })).toBeNull()
   })
 

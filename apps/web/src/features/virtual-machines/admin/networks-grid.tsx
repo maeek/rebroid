@@ -21,6 +21,7 @@ import { DataGridEmptyState } from '@/shared/ui/data-grid/data-grid-empty-state'
 import { dataGridFilterChips, DataGridFilterSelect } from '@/shared/ui/data-grid/data-grid-filter-select'
 import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
 import { hostColumn } from '@/shared/ui/data-grid/host-column'
+import { useGridDetails } from '@/shared/ui/data-grid/use-grid-details'
 import { useLocalGridSearch } from '@/shared/ui/data-grid/use-local-grid-search'
 import { useRowSelection } from '@/shared/ui/data-grid/use-row-selection'
 import { HostName } from '@/shared/ui/host-name'
@@ -69,6 +70,7 @@ export const NetworksGrid = ({
   loading?: boolean
 }) => {
   const t = useTranslations('virtualMachines.admin.networks.grid')
+  const details = useGridDetails()
   const tDelete = useTranslations('virtualMachines.admin.networks.delete')
   const [host, setHost] = useState(initialHost)
   const router = useRouter()
@@ -288,6 +290,7 @@ export const NetworksGrid = ({
               fillPage
               focusRow={focusRow}
               getRowId={network => `${network.hostId}/${network.uuid}`}
+              rowDetails={{ state: details, getLabel: network => network.name, getHref: networkHref }}
               sorting={[{ id: 'name', desc: false }]}
               minWidth='62rem'
               selection={{

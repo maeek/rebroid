@@ -27,7 +27,7 @@ export const HostName = ({
       title={name}
       className={cn(
         'inline-flex max-w-full min-w-0 items-center gap-1.5 align-bottom',
-        inks ? 'text-(--host-ink) dark:text-(--host-ink-dark)' : 'text-foreground-muted',
+        inks ? 'text-(--host-ink) dark:text-(--host-ink-dark) oled:text-(--host-ink-dark)' : 'text-foreground-muted',
         className
       )}
       style={inks ? ({ '--host-ink': inks.light, '--host-ink-dark': inks.dark } as CSSProperties) : undefined}

@@ -25,6 +25,7 @@ import { ownerName } from '@/shared/model/machines/virtual-machine-owners'
 import {
   isVirtualMachineInactive,
   isVirtualMachineOn,
+  isVirtualMachineRunning,
   virtualMachinePowerActions
 } from '@/shared/model/machines/virtual-machine-power-actions'
 import { virtualMachineState } from '@/shared/model/machines/virtual-machine-state'
@@ -164,8 +165,10 @@ export const MachineFrame = ({
   const viewerAccount = { isAdmin, userId: viewerUserId }
   const mine = isOwnMachine(machine, viewerAccount)
   const [consoleOpen, setConsoleOpen] = useState(false)
+  const pinned = pinnedId === `vm:${machine.hostId}/${machine.uuid}`
+  // A machine that is off has nothing to show: its page starts with the heading, and the console opens when it starts.
   // Once open it stays, whatever happens to the machine's owner or to a console restored from the mini-player.
-  if (!consoleOpen && (mine || pinnedId === `vm:${machine.hostId}/${machine.uuid}`)) setConsoleOpen(true)
+  if (!consoleOpen && ((mine && !isVirtualMachineInactive(machine.state)) || pinned)) setConsoleOpen(true)
   const name = virtualMachineName(machine)
   const inFlight = runner.shutdownInFlight(machine)
   const stuck = runner.shutdownExpired(machine) && isVirtualMachineOn(machine.state) && abilities.stop
@@ -299,7 +302,7 @@ export const MachineFrame = ({
 
   return (
     <MachineFrameContext value={frame}>
-      {consoleOpen ? (
+      {consoleOpen || mine ? (
         <RememberMachine
           hostId={machine.hostId}
           uuid={machine.uuid}
@@ -514,6 +517,7 @@ export const MachineSections = ({
 export const MachineSectionLoading = () => (
   <MachineViewSkeleton
     view={useRouteSection(virtualMachineViews)}
+    running={isVirtualMachineRunning(useMachineFrame().machine.state)}
     administration={useShellUser()?.isPlatformAdmin}
   />
 )

@@ -458,7 +458,8 @@
     "details": {
       "label": "Details of {name}",
       "close": "Close details",
-      "openPage": "Open full page"
+      "openPage": "Open full page",
+      "resize": "Resize details"
     },
     "matching": "{count, plural, other {# matching}}",
     "matchingOf": "{count, number} of {total, number}",
