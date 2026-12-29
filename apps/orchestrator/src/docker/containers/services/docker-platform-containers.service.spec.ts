@@ -6,6 +6,7 @@ import {
   fakeId,
 } from '@rebroid/engine-adapter/testing';
 import type { ManagedRuntimeOwner } from '../../contracts/managed-runtimes.port';
+import type { DockerContainerAccess } from '@rebroid/core/contracts/docker';
 import { DockerPlatformContainersService } from './docker-platform-containers.service';
 
 const entries = [{ stream: 'stdout', timestamp: null, text: 'output' }];
@@ -20,6 +21,7 @@ it('caps log reads by line count and bytes', async () => {
     {} as never,
     {} as never,
     [],
+    {} as never,
   );
 
   await expect(
@@ -42,6 +44,7 @@ it('limits a log read to a recent window on the host clock', async () => {
     {} as never,
     {} as never,
     [],
+    {} as never,
   );
   await docker.getPlatformContainerLogs('container', 100, 3600);
   jest.useRealTimers();
@@ -69,6 +72,7 @@ it('reads a shorter tail when the requested tail exceeds the byte limit', async 
     {} as never,
     {} as never,
     [],
+    {} as never,
   );
 
   await expect(
@@ -112,6 +116,7 @@ it.each(['stop', 'remove'] as const)(
       {} as never,
       {} as never,
       [],
+      {} as never,
     );
     const entered = deferred();
     const release = deferred();
@@ -149,6 +154,10 @@ it.each(['stop', 'remove'] as const)(
 const createService = (
   labels: Record<string, string> = {},
   runtimes: ManagedRuntimeOwner[] = [],
+  access: DockerContainerAccess | null = {
+    ownService: false,
+    hostAccess: null,
+  },
 ) => {
   const fake = fakeEnginePorts();
   const target = fakeContainer({ name: 'alias', running: false, labels });
@@ -160,11 +169,14 @@ const createService = (
     {} as never,
     {} as never,
     runtimes,
+    { read: async () => access, of: async () => access } as never,
   );
   /** The changes that were sent, with the ids they were sent for. */
   const changes = () =>
     fake.calls
-      .filter(({ method }) => /\.(start|stop|remove)$/.test(method))
+      .filter(({ method }) =>
+        /\.(start|stop|restart|kill|pause|unpause|rename|remove)$/.test(method),
+      )
       .map(({ method, args: [ref] }) => [method, (ref as EngineRef).id]);
   return { docker, fake, target, changes };
 };
@@ -218,6 +230,59 @@ describe('startPlatformContainer', () => {
       rejection: 'conflict',
       message: expect.stringMatching(text),
     });
+    expect(changes()).toEqual([]);
+  });
+});
+
+describe('a change of an ordinary container', () => {
+  const actions = ['restart', 'kill', 'pause', 'unpause'] as const;
+
+  it.each(actions)('sends %s for its inspected ID', async (action) => {
+    const { docker, target, changes } = createService();
+    Object.assign(target.State, {
+      Running: action !== 'restart',
+      Paused: action === 'unpause',
+    });
+
+    await expect(
+      docker.changePlatformContainer('alias', action),
+    ).resolves.toEqual({ id: 'alias', changed: true });
+    expect(changes()).toEqual([[`containers.${action}`, fakeId('alias')]]);
+  });
+
+  it('renames it', async () => {
+    const { docker, target } = createService();
+    await docker.renamePlatformContainer('alias', 'shop');
+    expect(target.Name).toBe('/shop');
+  });
+
+  it.each([
+    ['a device', ownedBy('android'), undefined, /belongs to a device/],
+    ['a machine', ownedBy('lab-machine'), undefined, /belongs to a machine/],
+    [
+      'Rebroid itself',
+      {},
+      { ownService: true, hostAccess: null },
+      /part of Rebroid/,
+    ],
+    ['nobody knows whom', {}, null, /cannot tell/],
+  ])('is refused for one of %s', async (_, labels, access, message) => {
+    const { docker, changes } = createService(
+      labels,
+      [ownerOf('lab-machine', 'm1')],
+      access,
+    );
+    for (const change of [
+      ...actions.map(
+        (action) => () => docker.changePlatformContainer('alias', action),
+      ),
+      () => docker.renamePlatformContainer('alias', 'shop'),
+      () => docker.startPlatformContainerUpdate('alias'),
+    ])
+      await expect(change()).rejects.toMatchObject({
+        rejection: 'conflict',
+        message: expect.stringMatching(message),
+      });
     expect(changes()).toEqual([]);
   });
 });

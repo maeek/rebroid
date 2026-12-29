@@ -13,7 +13,6 @@ import { ResourceNavigation } from '@/shared/ui/resource-navigation'
 import { HostInventorySummary, type HostInventory } from './host-inventory-summary'
 import { isLocalHost } from './host-model'
 import { HostOffState } from './host-off-state'
-import { HostResourcesSection } from './host-resources-section'
 import {
   AgentConnectionProblem,
   HostAgentSection,
@@ -29,8 +28,10 @@ import {
   type RekeyedKey
 } from './host-ssh-sections'
 import { HostStateBadge } from './host-state-badge'
+import { HostUsageSection } from './host-usage-section'
 import { SwitchToAgentDialog } from './switch-to-agent-dialog'
 import { useHostConsole, useLiveHosts } from './use-live-hosts'
+import type { HostMetrics } from '@/shared/contracts/metrics'
 import type { HostConsoleStates } from '@/shared/contracts/virtual-machine-host-console'
 import type { VirtualMachineHost, VirtualMachineHostEnrolment } from '@/shared/contracts/virtual-machines'
 
@@ -38,7 +39,7 @@ export type HostView = 'overview' | 'settings'
 
 const hostViews: readonly HostView[] = ['overview', 'settings']
 
-const hostPage = '/admin/virtual-machines/hosts/[hostId]'
+const hostPage = '/admin/hosts/[hostId]'
 
 const hostViewHref = (hostId: string, view: HostView) =>
   pagePath(view === 'overview' ? hostPage : `${hostPage}/${view}`, { hostId })
@@ -70,6 +71,8 @@ type HostPageProps = {
   initialSwitch?: VirtualMachineHostEnrolment
   view?: HostView
   inventory?: Omit<HostInventory, 'machines'>
+  /** What the host used in the last hour. Missing when it could not be read. */
+  initialMetrics?: HostMetrics
 }
 
 export const HostPageClient = ({
@@ -81,7 +84,8 @@ export const HostPageClient = ({
   initialRekeyed,
   initialSwitch,
   view = 'overview',
-  inventory
+  inventory,
+  initialMetrics
 }: HostPageProps) => {
   const t = useTranslations('virtualMachines.hosts')
   // A new key lives only in this page: leaving it drops the key for good.
@@ -102,24 +106,33 @@ export const HostPageClient = ({
   const ssh = host.kind === 'ssh'
   // Deployment configuration decides about the local host, so this page cannot enable it.
   const off = !local && !host.enabled
-  const stateNotice = ssh ? (
-    <SshStateNotice
-      host={host}
-      onRekeyed={setRekeyed}
-    />
-  ) : null
-  const switchNotice = ssh ? <SshNotRecommendedNotice onSwitch={() => setSwitching(true)} /> : null
+  // SSH reaches libvirt only, so there is nothing to connect to while virtual machines are off.
+  const stateNotice =
+    ssh && featureEnabled ? (
+      <SshStateNotice
+        host={host}
+        onRekeyed={setRekeyed}
+      />
+    ) : null
+  const switchNotice = ssh && featureEnabled ? <SshNotRecommendedNotice onSwitch={() => setSwitching(true)} /> : null
   const overview = off ? (
     <HostOffState host={host} />
   ) : (
     <>
       {stateNotice}
-      {ssh && host.state.state !== 'connected' ? <SshConnectionProblem host={host} /> : null}
+      {ssh && featureEnabled && host.state.state !== 'connected' ? <SshConnectionProblem host={host} /> : null}
       {host.kind === 'agent' ? <AgentConnectionProblem host={host} /> : null}
       {switchNotice}
-      {featureEnabled && host.state.state === 'connected' ? <HostResourcesSection host={host} /> : null}
+      <HostUsageSection
+        key={host.id}
+        host={host}
+        virtualMachinesEnabled={featureEnabled}
+        initialMetrics={initialMetrics}
+      />
       <HostOverviewSection
         host={host}
+        virtualMachinesEnabled={featureEnabled}
+        dockerEnabled={dockerEnabled}
         machineCount={machineCount}
         console={consoleState}
       />
@@ -149,7 +162,7 @@ export const HostPageClient = ({
         ) : undefined
       }
       access={
-        ssh ? (
+        ssh && featureEnabled ? (
           <SshAccessKey
             host={host}
             rekeyed={rekeyed}
@@ -161,11 +174,13 @@ export const HostPageClient = ({
       {ssh ? null : (
         <HostAgentSection
           host={host}
+          virtualMachinesEnabled={featureEnabled}
           dockerEnabled={dockerEnabled}
         />
       )}
       <HostRemoveSection
         host={host}
+        virtualMachinesEnabled={featureEnabled}
         machines={hostMachines}
       />
     </HostConnectionSection>

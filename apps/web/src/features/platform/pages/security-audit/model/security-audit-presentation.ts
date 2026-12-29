@@ -86,9 +86,9 @@ export const securityAuditSettingsLinks: Partial<
 > = {
   container_profile: { href: pagePath('/admin/android/defaults'), label: 'android' },
   cgroup_namespace: { href: pagePath('/admin/android/defaults'), label: 'android' },
-  vm_host_key_pinning: { href: pagePath('/admin/virtual-machines/hosts'), label: 'hosts' },
-  vm_host_key_storage: { href: pagePath('/admin/virtual-machines/hosts'), label: 'hosts' },
-  vm_ssh_access: { href: pagePath('/admin/virtual-machines/hosts'), label: 'hosts' }
+  vm_host_key_pinning: { href: pagePath('/admin/hosts'), label: 'hosts' },
+  vm_host_key_storage: { href: pagePath('/admin/hosts'), label: 'hosts' },
+  vm_ssh_access: { href: pagePath('/admin/hosts'), label: 'hosts' }
 }
 
 /** What to run on the host to change or inspect a check, shown when it is not in place. Not translated: these are commands. */

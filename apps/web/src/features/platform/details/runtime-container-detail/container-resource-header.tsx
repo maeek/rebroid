@@ -2,8 +2,12 @@
 
 import { useEffect, useState, type ReactNode } from 'react'
 import {
+  IconBolt,
+  IconCircleArrowUp,
+  IconCursorText,
   IconDeviceMobile,
   IconDots,
+  IconPlayerPauseFilled,
   IconPlayerPlayFilled,
   IconPlayerStopFilled,
   IconRefresh,
@@ -13,7 +17,13 @@ import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger
+} from '@/components/ui/dropdown-menu'
 import { Skeleton } from '@/components/ui/skeleton'
 import { canStartPlatformContainer } from '@/features/platform/components/runtime-containers-section-model'
 import { ContainerStateBadge } from '@/features/platform/components/runtime-containers-table-parts'
@@ -24,10 +34,10 @@ import { resourceMachineHref } from '@/shared/model/platform/resource-machine'
 import { PageHeader } from '@/shared/ui/page/page-header'
 import { PageTitleSkeleton } from '@/shared/ui/page/page-title-skeleton'
 import { useContainerDetailContext, useContainerDetailControllerContext } from './container-detail-context'
-import { canRestartThroughDevice, type ContainerPendingAction } from './container-detail-utils'
-import type { PlatformContainerSummary } from '@/shared/contracts/platform'
+import { containerChanges, type ContainerInstantAction, type ContainerPendingAction } from './container-detail-utils'
+import type { PlatformContainerDetails } from '@/shared/contracts/platform'
 
-type Container = PlatformContainerSummary['container']
+type Container = PlatformContainerDetails['container']
 
 /**
  * Rendered after mount so the server and the first client paint agree; then ticks once a minute, so it shows whole
@@ -49,28 +59,31 @@ const useUptime = (startedAt: string | null, running: boolean) => {
 
 const ContainerPowerAction = ({
   container,
+  resumable,
   busy,
   onAction,
-  onStart
+  onInstantAction
 }: {
   container?: Container
+  resumable: boolean
   busy: boolean
   onAction?: (action: ContainerPendingAction) => void
-  onStart?: () => void
+  onInstantAction?: (action: ContainerInstantAction) => void
 }) => {
   const t = useTranslations('platformDetails.container.header')
   const tCommon = useTranslations('common.actions')
   const running = isContainerRunning(container)
-  if (container && canStartPlatformContainer(container)) {
+  const instantAction = resumable ? 'unpause' : 'start'
+  if (resumable || (container && canStartPlatformContainer(container))) {
     return (
       <Button
         type='button'
         variant='secondary'
-        disabled={!onStart || busy}
-        onClick={onStart}
+        disabled={!onInstantAction || busy}
+        onClick={() => onInstantAction?.(instantAction)}
       >
         <IconPlayerPlayFilled className='size-4' />
-        {tCommon('start')}
+        {resumable ? t('resume') : tCommon('start')}
       </Button>
     )
   }
@@ -102,26 +115,32 @@ const ContainerPowerAction = ({
 
 const ContainerActions = ({
   container,
+  ownService = false,
   busy = false,
   onAction,
-  onStart
+  onInstantAction,
+  onRename
 }: {
   container?: Container
+  ownService?: boolean
   busy?: boolean
   onAction?: (action: ContainerPendingAction) => void
-  onStart?: () => void
+  onInstantAction?: (action: ContainerInstantAction) => void
+  onRename?: () => void
 }) => {
   const t = useTranslations('platformDetails.container.header')
   const tCommon = useTranslations('common.actions')
+  const changes = container ? containerChanges({ ...container, ownService }) : null
+  const restart = changes?.restart
 
   return (
     <div className='flex flex-wrap items-center gap-2'>
-      {container && canRestartThroughDevice(container) ? (
+      {restart ? (
         <Button
           type='button'
           variant='secondary'
-          disabled={!onAction}
-          onClick={() => onAction?.('restart')}
+          disabled={!onAction || busy}
+          onClick={() => onAction?.(restart)}
         >
           <IconRefresh className='size-4' />
           {tCommon('restart')}
@@ -129,9 +148,10 @@ const ContainerActions = ({
       ) : null}
       <ContainerPowerAction
         container={container}
+        resumable={changes?.unpause ?? false}
         busy={busy}
         onAction={onAction}
-        onStart={onStart}
+        onInstantAction={onInstantAction}
       />
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
@@ -153,6 +173,47 @@ const ContainerActions = ({
           align='end'
           className='min-w-44'
         >
+          {changes?.pause ? (
+            <DropdownMenuItem
+              className='gap-2'
+              disabled={busy}
+              onSelect={() => onInstantAction?.('pause')}
+            >
+              <IconPlayerPauseFilled className='size-4' />
+              {t('pause')}
+            </DropdownMenuItem>
+          ) : null}
+          {changes?.update ? (
+            <DropdownMenuItem
+              className='gap-2'
+              disabled={busy}
+              onSelect={() => onAction?.('update')}
+            >
+              <IconCircleArrowUp className='size-4' />
+              {t('update')}
+            </DropdownMenuItem>
+          ) : null}
+          {changes?.rename ? (
+            <DropdownMenuItem
+              className='gap-2'
+              disabled={busy}
+              onSelect={onRename}
+            >
+              <IconCursorText className='size-4' />
+              {t('rename')}
+            </DropdownMenuItem>
+          ) : null}
+          {changes?.pause || changes?.update || changes?.rename ? <DropdownMenuSeparator /> : null}
+          {changes?.kill ? (
+            <DropdownMenuItem
+              className='gap-2 text-danger'
+              disabled={busy}
+              onSelect={() => onAction?.('kill')}
+            >
+              <IconBolt className='size-4' />
+              {t('kill')}
+            </DropdownMenuItem>
+          ) : null}
           <DropdownMenuItem
             className='gap-2 text-danger'
             onSelect={() => onAction?.('remove')}
@@ -167,8 +228,8 @@ const ContainerActions = ({
 }
 
 export const ContainerResourceHeader = ({ view }: { view: ContainerResourceView }) => {
-  const { container, hostName, startedAt } = useContainerDetailContext()
-  const { setPendingAction, startContainer, isActing } = useContainerDetailControllerContext()
+  const { container, access, hostName, startedAt } = useContainerDetailContext()
+  const { setPendingAction, runInstantAction, rename, isActing, updatePhase } = useContainerDetailControllerContext()
   return (
     <ContainerResourceHeading
       view={view}
@@ -178,9 +239,11 @@ export const ContainerResourceHeader = ({ view }: { view: ContainerResourceView 
       actions={
         <ContainerActions
           container={container}
-          busy={isActing}
+          ownService={access?.ownService}
+          busy={isActing || updatePhase !== undefined}
           onAction={setPendingAction}
-          onStart={() => void startContainer()}
+          onInstantAction={action => void runInstantAction(action)}
+          onRename={rename}
         />
       }
     />

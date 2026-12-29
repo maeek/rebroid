@@ -100,7 +100,11 @@
       "image": "镜像",
       "anyImage": "任意镜像",
       "network": "网络",
-      "anyNetwork": "任意网络"
+      "anyNetwork": "任意网络",
+      "project": "项目",
+      "anyProject": "任意项目",
+      "update": "更新",
+      "anyUpdate": "任意"
     },
     "images": {
       "title": "筛选镜像",
@@ -198,15 +202,19 @@
       "state": "状态",
       "image": "镜像",
       "application": "机器",
-      "networks": "网络"
+      "networks": "网络",
+      "project": "项目",
+      "ports": "端口",
+      "update": "更新",
+      "cpu": "CPU",
+      "memory": "内存"
     },
     "copyId": "复制容器 ID",
-    "unmanaged": "未管理",
     "orphanedNotice": "{count, plural, other {# 个 Rebroid 管理的容器已不再有对应的应用记录。}}",
     "selectOrphaned": "选择可见的孤立项",
-    "startSelected": "启动所选",
+    "startSelected": "启动",
     "startSelectedCount": "启动所选（{count, number}）",
-    "stopSelected": "停止所选",
+    "stopSelected": "停止",
     "stopSelectedCount": "停止所选（{count, number}）",
     "startContainer": "启动容器",
     "stopContainer": "停止容器",
@@ -218,7 +226,14 @@
       "bulkStopDescription": "停止所选范围内所有运行中的容器。",
       "bulkRemoveDescription": "永久删除所选范围内符合条件的容器及其可写数据。持久卷会保留。",
       "bulkStopConfirm": "停止容器",
-      "bulkRemoveConfirm": "移除容器"
+      "bulkRemoveConfirm": "移除容器",
+      "restarting": "正在重启…",
+      "bulkRestartTitle": "重启 {count, plural, other {# 个容器}}？",
+      "bulkRestartDescription": "重启所选范围内运行中的容器，不包括设备和 Rebroid 自身的容器。",
+      "bulkRestartConfirm": "重启容器",
+      "bulkUpdateTitle": "更新 {count, plural, other {# 个容器}}？",
+      "bulkUpdateDescription": "替换所选范围内有可用更新的容器。每个容器会短暂不可用，保存在容器内但不在卷中的文件会丢失。使用新镜像无法正常工作的容器会被还原。",
+      "bulkUpdateConfirm": "更新容器"
     },
     "toast": {
       "bulkStarted": "已启动所选容器",
@@ -226,7 +241,45 @@
       "bulkStopped": "已停止所选容器",
       "bulkStopFailed": "部分容器无法停止",
       "bulkRemoved": "已移除所选容器",
-      "bulkRemoveFailed": "部分容器无法移除"
+      "bulkRemoveFailed": "部分容器无法移除",
+      "bulkRestarted": "已重启所选容器",
+      "bulkRestartFailed": "部分容器无法重启"
+    },
+    "noProject": "无项目",
+    "openPort": "在新标签页中打开端口 {port}",
+    "exitedAgo": "退出码 {code, number, ::group-off} · {time}前",
+    "health": {
+      "healthy": "健康",
+      "unhealthy": "不健康",
+      "starting": "正在检查健康状态"
+    },
+    "restartSelected": "重启",
+    "removeSelected": "移除",
+    "restartSelectedCount": "重启所选（{count, number}）",
+    "updates": {
+      "check": "检查更新",
+      "checking": "正在检查…",
+      "checked": "{count, plural, =0 {所有容器均为最新} other {# 个容器有可用更新}}",
+      "nothingToCheck": "没有可检查的容器",
+      "checkFailed": "无法检查更新",
+      "checkFailedImages": "{count, plural, other {# 个镜像的仓库}}未响应或要求登录。",
+      "checkFailedHosts": "未检查：{hosts}。",
+      "available": "有可用更新",
+      "current": "已是最新",
+      "starting": "正在开始…",
+      "phase": "{phase, select, queued {正在等待…} pulling {正在下载…} replacing {正在替换…} checking {正在检查…} other {正在更新…}}",
+      "phaseTitle": "{phase, select, queued {更新正在等待…} pulling {正在下载镜像…} replacing {正在替换容器…} checking {正在检查新容器…} other {正在更新…}}",
+      "runningDescription": "离开此页面后，更新仍会继续。",
+      "updated": "“{name}”已更新",
+      "updatedMany": "{count, plural, other {已更新 # 个容器}}",
+      "unchanged": "“{name}”已使用最新镜像",
+      "restored": "“{name}”未更新，已还原旧容器",
+      "failed": "无法更新“{name}”",
+      "leftover": "“{name}”已更新，但仍有事项需要处理",
+      "lost": "无法跟踪“{name}”的更新",
+      "lostDescription": "请刷新列表查看结果。",
+      "updateSelected": "更新",
+      "updateSelectedCount": "更新所选（{count, number}）"
     }
   },
   "images": {

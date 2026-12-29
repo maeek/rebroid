@@ -1,6 +1,7 @@
 'use client'
 
 import { useSyncExternalStore } from 'react'
+import type { Route } from 'next'
 
 export type NotificationTone = 'neutral' | 'info' | 'success' | 'warning' | 'danger'
 
@@ -11,6 +12,8 @@ export type InboxNotification = {
   tone: NotificationTone
   createdAt: number
   read: boolean
+  /** The page that shows more about it. */
+  href?: Route
 }
 
 const notificationInboxLimit = 50
@@ -33,7 +36,8 @@ const isInboxNotification = (value: unknown): value is InboxNotification => {
     (item.description === undefined || typeof item.description === 'string') &&
     typeof item.tone === 'string' &&
     typeof item.createdAt === 'number' &&
-    typeof item.read === 'boolean'
+    typeof item.read === 'boolean' &&
+    (item.href === undefined || typeof item.href === 'string')
   )
 }
 
@@ -76,16 +80,27 @@ const getServerSnapshot = () => emptyState
 export const recordNotification = ({
   title,
   description,
-  tone
+  tone,
+  href,
+  createdAt
 }: {
   title: string
   description?: string
   tone: NotificationTone
+  href?: Route
+  /** When it happened, for something that is told later. Now when left out. */
+  createdAt?: number
 }) => {
   hydrate()
   const [latest] = state.items
   // Repeated notices, such as a polling failure, refresh the newest entry instead of filling the inbox.
-  if (latest && latest.title === title && latest.description === description && latest.tone === tone) {
+  if (
+    createdAt === undefined &&
+    latest &&
+    latest.title === title &&
+    latest.description === description &&
+    latest.tone === tone
+  ) {
     commit([{ ...latest, createdAt: Date.now(), read: false }, ...state.items.slice(1)])
     return
   }
@@ -94,10 +109,12 @@ export const recordNotification = ({
     title,
     description,
     tone,
-    createdAt: Date.now(),
-    read: false
+    createdAt: createdAt ?? Date.now(),
+    read: false,
+    ...(href && { href })
   }
-  commit([item, ...state.items].slice(0, notificationInboxLimit))
+  const items = [item, ...state.items].sort((left, right) => right.createdAt - left.createdAt)
+  commit(items.slice(0, notificationInboxLimit))
 }
 
 export const markNotificationsRead = () => {

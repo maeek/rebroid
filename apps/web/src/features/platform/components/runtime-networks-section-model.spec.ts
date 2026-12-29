@@ -22,10 +22,10 @@ const network = (overrides: Partial<PlatformNetwork> = {}): PlatformNetwork =>
   }) as PlatformNetwork
 
 describe('orchestrator networks section model', () => {
-  it('omits default managed ownership and empty query values', () => {
+  it('omits the default ownership and empty query values', () => {
     expect(
       buildNetworksGridHref({
-        gridQuery: { ownership: 'managed' },
+        gridQuery: { ownership: 'all' },
         patch: { q: undefined }
       })
     ).toBe('/admin/docker/networks')

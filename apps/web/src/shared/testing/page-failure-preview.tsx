@@ -14,7 +14,7 @@ export const PageFailurePreview = ({ kind }: { kind: 'unavailable' | 'not-found'
         <ShellUserProvider user={{ name: 'Admin', avatarDataUrl: null, isPlatformAdmin: true }}>
           <PlatformRouteUnavailable
             page='/admin/docker/images'
-            description='Local images available to application containers, custom runtimes, and platform sidecars.'
+            description='Images stored on your Docker hosts.'
           />
         </ShellUserProvider>
       </FeatureFlagsProvider>

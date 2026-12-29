@@ -62,6 +62,18 @@
       "types": "./dist/contracts/*.d.ts",
       "default": "./dist/contracts/*.js"
     },
+    "./host-metrics/*.spec": null,
+    "./host-metrics/*": {
+      "@rebroid/source": "./src/host-metrics/*.ts",
+      "types": "./dist/host-metrics/*.d.ts",
+      "default": "./dist/host-metrics/*.js"
+    },
+    "./metric-history/*.spec": null,
+    "./metric-history/*": {
+      "@rebroid/source": "./src/metric-history/*.ts",
+      "types": "./dist/metric-history/*.d.ts",
+      "default": "./dist/metric-history/*.js"
+    },
     "./firewall/policy": {
       "@rebroid/source": "./src/firewall/policy.ts",
       "types": "./dist/firewall/policy.d.ts",

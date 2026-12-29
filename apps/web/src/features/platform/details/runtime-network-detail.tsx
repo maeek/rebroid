@@ -12,6 +12,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { PlatformLabelsSection } from '@/features/platform/details/platform-labels-section'
 import { RelatedContainersGrid } from '@/features/platform/details/related-containers-grid'
 import { useAction } from '@/hooks/use-action'
+import { useRouteSection } from '@/hooks/use-route-section'
 import { toast } from '@/hooks/use-toast'
 import { useFormatters } from '@/lib/use-formatters'
 import { removePlatformNetworkAction } from '@/server/orchestrator/platform/network-actions'
@@ -43,12 +44,12 @@ import type { NetworkDetachTarget } from './network-detach/network-detach-plan'
 import type { FirewallPolicyApplication } from '@/shared/contracts/application'
 import type { PlatformNetworkDetails } from '@/shared/contracts/platform'
 
+/** The network's page. It shows the section the address names and stays mounted while that changes. */
 export const RuntimeNetworkDetail = ({
   hostId,
   hostName = null,
   details,
-  egress = null,
-  view = 'overview'
+  egress = null
 }: {
   hostId: string
   /** Named only when there is more than one Docker host. */
@@ -56,10 +57,10 @@ export const RuntimeNetworkDetail = ({
   details: PlatformNetworkDetails
   /** The outbound policy of the device the network belongs to, when the firewall enforces it. */
   egress?: FirewallPolicyApplication | null
-  view?: PlatformResourceView
 }) => {
   const t = useTranslations('platformDetails')
   const router = useRouter()
+  const view = useRouteSection(['inspect'])
   const [removeDialogOpen, setRemoveDialogOpen] = useState(false)
   const { run, pending: isRemoving } = useAction()
   const network = details.network

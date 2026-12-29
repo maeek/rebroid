@@ -34,7 +34,8 @@
       "overview": "概览",
       "logs": "日志",
       "terminal": "终端",
-      "inspect": "检查"
+      "inspect": "检查",
+      "processes": "进程"
     },
     "networkSections": "网络分区",
     "imageSections": "镜像分区",
@@ -54,14 +55,6 @@
         "done": "容器已停止",
         "errorTitle": "无法停止容器"
       },
-      "restart": {
-        "title": "重启“{name}”？",
-        "description": "设备会按其自身的生命周期、使用当前配置重新启动。观看者会短暂断开连接。",
-        "confirm": "重启设备",
-        "pending": "正在重启…",
-        "done": "设备已重启",
-        "errorTitle": "无法重启设备"
-      },
       "remove": {
         "title": "移除“{name}”？",
         "description": "永久删除该 Docker 容器及其可写数据。持久卷会保留。",
@@ -75,6 +68,45 @@
         "description": "当普通移除失败或 Docker 卡在移除容器时使用。",
         "confirm": "强制移除容器",
         "done": "容器已强制移除"
+      },
+      "restartDevice": {
+        "title": "重启“{name}”？",
+        "description": "设备会按其自身的生命周期、使用当前配置重新启动。观看者会短暂断开连接。",
+        "confirm": "重启设备",
+        "pending": "正在重启…",
+        "done": "设备已重启",
+        "errorTitle": "无法重启设备"
+      },
+      "restart": {
+        "title": "重启“{name}”？",
+        "description": "容器会先停止再启动，期间其提供的服务不可用。",
+        "confirm": "重启容器",
+        "pending": "正在重启…",
+        "done": "容器已重启",
+        "errorTitle": "无法重启容器"
+      },
+      "kill": {
+        "title": "强制停止“{name}”？",
+        "description": "容器会立即结束，来不及保存工作。除非容器已无响应，否则请使用“停止”。",
+        "confirm": "强制停止",
+        "pending": "正在结束…",
+        "done": "容器已强制停止",
+        "errorTitle": "无法强制停止容器"
+      },
+      "pause": {
+        "done": "容器已暂停",
+        "errorTitle": "无法暂停容器"
+      },
+      "unpause": {
+        "done": "容器已恢复",
+        "errorTitle": "无法恢复容器"
+      },
+      "update": {
+        "title": "更新“{name}”？",
+        "description": "下载同名的最新镜像，并以相同的设置、网络和卷替换容器。容器会短暂不可用。保存在容器内但不在卷中的文件会丢失。如果新容器无法正常工作，将还原旧容器。",
+        "confirm": "更新容器",
+        "pending": "正在开始…",
+        "errorTitle": "无法更新容器"
       }
     },
     "notRunning": {
@@ -89,7 +121,12 @@
       "startFromDevice": "从机器页面启动",
       "moreActions": "更多容器操作",
       "managed": "已管理",
-      "uptime": "已运行 {uptime}"
+      "uptime": "已运行 {uptime}",
+      "pause": "暂停",
+      "resume": "恢复",
+      "rename": "重命名",
+      "kill": "强制停止",
+      "update": "更新"
     },
     "overview": {
       "state": {
@@ -195,6 +232,17 @@
       "collected": "收集于 {time}",
       "unavailable": "日志输出不可用。",
       "empty": "此容器没有返回任何日志。"
+    },
+    "rename": {
+      "title": "重命名容器",
+      "description": "使用旧名称的其他容器和脚本将找不到该容器。",
+      "name": "名称",
+      "nameHint": "可使用字母、数字、点、短横线和下划线。",
+      "invalid": "请至少使用两个字母、数字、点、短横线或下划线，并以字母或数字开头。",
+      "confirm": "重命名",
+      "pending": "正在重命名…",
+      "done": "容器已重命名",
+      "errorTitle": "无法重命名容器"
     }
   },
   "labels": {
@@ -481,8 +529,11 @@
     },
     "unavailable": {
       "title": "终端不可用",
-      "notRuntime": "终端访问仅适用于托管的 Android 运行时。",
-      "notRunning": "容器必须正在运行才能打开终端。"
+      "notRuntime": "此容器属于 Rebroid，没有终端。",
+      "notRunning": "容器必须正在运行才能打开终端。",
+      "ownService": "这是 Rebroid 自身的服务，没有终端。",
+      "workspace": "请从容器工作区自己的页面打开。其设置可能包含终端会显示的机密。",
+      "unknownIdentity": "Rebroid 无法确定哪些容器属于自身，因此不会在此容器中打开终端。"
     },
     "status": {
       "idle": "未连接",
@@ -494,7 +545,8 @@
     "users": {
       "root": "完整访问权限",
       "shell": "与 adb shell 相同",
-      "system": "Android 系统服务"
+      "system": "Android 系统服务",
+      "default": "容器运行时使用的用户"
     },
     "label": "终端",
     "copied": "已复制所选内容",
@@ -521,6 +573,42 @@
     "connect": "连接",
     "quickCommands": "快捷命令",
     "shortcutsApple": "⌘C 复制 · ⌘V 粘贴",
-    "shortcuts": "Ctrl+Shift+C 复制 · Ctrl+Shift+V 粘贴"
+    "shortcuts": "Ctrl+Shift+C 复制 · Ctrl+Shift+V 粘贴",
+    "defaultUser": "默认用户",
+    "phoneHintPlain": "终端使用硬件键盘体验最佳。",
+    "hostAccess": {
+      "title": "此处的 Shell 可以访问主机",
+      "privileged": "该容器为特权容器，其 root 用户几乎拥有与主机 root 相同的权限。",
+      "process-namespace": "该容器共享主机的进程。",
+      "ipc-namespace": "该容器与主机共享进程间内存。",
+      "capability": "该容器拥有可能通向主机的额外内核权限。",
+      "device": "该容器可以使用主机的设备。",
+      "engine-socket": "该容器可以控制 Docker 本身，进而控制主机。",
+      "host-path": "主机的系统文件夹已挂载到该容器中。",
+      "rebroid-data": "Rebroid 的数据已挂载到该容器中。"
+    }
+  },
+  "processes": {
+    "label": "进程",
+    "searchPlaceholder": "搜索进程",
+    "count": "{count, plural, other {# 个进程}}",
+    "loadError": "无法读取进程",
+    "columns": {
+      "command": "命令",
+      "pid": "PID",
+      "parent": "父进程",
+      "user": "用户",
+      "cpu": "CPU",
+      "memory": "内存",
+      "elapsed": "已运行"
+    },
+    "notRunning": {
+      "title": "没有进程",
+      "description": "容器必须正在运行才能显示其进程。"
+    },
+    "empty": {
+      "title": "未找到进程",
+      "description": "此容器中没有匹配项。"
+    }
   }
 }

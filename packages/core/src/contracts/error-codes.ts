@@ -102,6 +102,12 @@ const externalDeviceErrorCodes = [
   "external_device_trust_disabled",
 ] as const;
 
+/** Where alerts are sent to. */
+const alertErrorCodes = [
+  "alert_destination_limit_reached",
+  "alert_key_unavailable",
+] as const;
+
 /** Feature flags. */
 const featureErrorCodes = [
   "feature_disabled",
@@ -204,6 +210,7 @@ export const orchestratorErrorCodes = [
   ...externalDeviceErrorCodes,
   ...featureErrorCodes,
   ...aiProviderErrorCodes,
+  ...alertErrorCodes,
   ...workflowErrorCodes,
   ...backupErrorCodes,
   ...egressGatewayErrorCodes,

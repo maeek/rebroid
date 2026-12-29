@@ -2,7 +2,8 @@ import { vmCallerHeaders } from '@rebroid/core/access/headers'
 import 'server-only'
 import { forbiddenError, assertPlatformAdmin } from '@/server/auth/permission-errors'
 import { getCurrentUserContext } from '@/server/orchestrator/current-user'
-import { requireFeature } from '@/server/orchestrator/features'
+import { requireAnyFeature, requireFeature } from '@/server/orchestrator/features'
+import { hostFeatures } from '@/shared/model/features/host-features'
 import { virtualMachineAbilities, type VirtualMachineAbilities } from '@/shared/permissions/virtual-machines'
 
 /** Who an orchestrator request is for: the account, and whether it sees every machine or only its own. */
@@ -44,4 +45,11 @@ export const authorizeVirtualMachines = async (
     abilities,
     maxOpenMachines: user.quotas.maxOpenApps
   }
+}
+
+/** Authorizes an administrator for the hosts themselves, which are there for virtual machines, Docker or both. */
+export const authorizeHosts = async () => {
+  const user = await getCurrentUserContext('api')
+  await requireAnyFeature(hostFeatures, 'api')
+  assertPlatformAdmin(user)
 }

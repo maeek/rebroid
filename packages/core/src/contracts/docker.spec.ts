@@ -12,6 +12,7 @@ import {
   dockerNetworkSchema,
   dockerVolumeSchema,
   measureVolumeSizesSchema,
+  renameDockerContainerSchema,
 } from "./docker";
 
 const at = "2026-12-01T10:00:00.000Z";
@@ -196,11 +197,25 @@ test("unknown fields are dropped, but not from what Docker answered", () => {
       inspect: { Id: container.id, State: { Running: true, Pid: 1 } },
       relatedImage: image,
       relatedNetworks: [network],
+      access: { ownService: false, hostAccess: "privileged" },
     },
-    { container, inspect: {}, relatedImage: null, relatedNetworks: [] },
+    {
+      container,
+      inspect: {},
+      relatedImage: null,
+      relatedNetworks: [],
+      access: null,
+    },
   ]);
   refuses(dockerContainerDetailsSchema, [
-    { container, inspect: [], relatedImage: null, relatedNetworks: [] },
+    {
+      container,
+      inspect: [],
+      relatedImage: null,
+      relatedNetworks: [],
+      access: null,
+    },
+    { container, inspect: {}, relatedImage: null, relatedNetworks: [] },
   ]);
 });
 
@@ -218,7 +233,11 @@ test("an image of the inventory names the devices that run it", () => {
     },
   ]);
   accepts(dockerImageDetailsSchema, [
-    { image: inventoryImage, inspect: {}, relatedContainers: [container] },
+    {
+      image: inventoryImage,
+      inspect: {},
+      relatedContainers: [{ ...container, ownService: false }],
+    },
   ]);
   refuses(dockerInventoryImageSchema, [image]);
 });
@@ -240,5 +259,21 @@ test("a measurement takes up to 1,000 names or every volume", () => {
     { volumeNames: "data" },
     { volumeNames: null },
     { volumes: ["data"] },
+  ]);
+});
+
+test("a container takes only a name that Docker accepts", () => {
+  accepts(renameDockerContainerSchema, [
+    { name: "web" },
+    { name: "web_1.old-2" },
+    { name: "a".repeat(128) },
+  ]);
+  refuses(renameDockerContainerSchema, [
+    {},
+    { name: "" },
+    { name: "a" },
+    { name: "-web" },
+    { name: "web/old" },
+    { name: "a".repeat(129) },
   ]);
 });

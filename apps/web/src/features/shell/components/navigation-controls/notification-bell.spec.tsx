@@ -10,6 +10,7 @@ import {
 import { renderWithLocale } from '@/test/i18n'
 import { groupNotificationsByDay, NotificationBell } from './notification-bell'
 import { navigationPopupPositions } from './popup-position'
+import type { Route } from 'next'
 
 const at = (date: string) => new Date(date).getTime()
 
@@ -84,6 +85,20 @@ describe('NotificationBell', () => {
     expect(screen.queryByText('(unread)', { exact: false })).toBeNull()
     expect(screen.queryByRole('button', { name: 'Mark all as read' })).toBeNull()
     expect(screen.getByRole('button', { name: 'Clear all' })).toBeTruthy()
+  })
+
+  it('follows the link of a notice and closes', async () => {
+    recordNotification({ title: 'db keeps restarting', tone: 'danger', href: '/admin/system/alerts' as Route })
+    recordNotification({ title: 'Older', tone: 'info', createdAt: Date.now() - 60_000 })
+    renderBell()
+    fireEvent.click(screen.getByRole('button', { name: /Notifications/ }))
+
+    const link = await screen.findByRole('link', { name: 'db keeps restarting' })
+    expect(link).toHaveAttribute('href', '/admin/system/alerts')
+    expect(screen.getAllByRole('listitem').map(item => item.textContent)[1]).toContain('Older')
+    link.addEventListener('click', event => event.preventDefault())
+    fireEvent.click(link)
+    await waitFor(() => expect(screen.queryByRole('link')).toBeNull())
   })
 
   it('clears the inbox into the empty state', async () => {

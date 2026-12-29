@@ -30,12 +30,13 @@ import { toast } from '@/hooks/use-toast'
 import { useFormatters } from '@/lib/use-formatters'
 import { cn } from '@/lib/utils'
 import { isContainerRunning } from '@/shared/model/platform/container-state'
-import { resourceMachineHref } from '@/shared/model/platform/resource-machine'
+import { isWorkspaceResource, resourceMachineHref } from '@/shared/model/platform/resource-machine'
 import { PlatformResourceSection } from '@/shared/ui/platform/platform-resource-section'
 import { StateView } from '@/shared/ui/state-view'
 import { terminalFontSizes } from '@/shared/ui/terminal/terminal-font-size'
+import { isOrdinaryContainer } from '../container-detail-utils'
 import { useContainerTerminal } from './use-container-terminal'
-import type { PlatformContainerSummary } from '@/shared/contracts/platform'
+import type { PlatformContainerDetails } from '@/shared/contracts/platform'
 import type { TerminalStatus } from '@/shared/ui/terminal/use-terminal'
 import type { Route } from 'next'
 
@@ -46,7 +47,8 @@ const terminalUsers = [
   { value: '1000', label: 'system' }
 ] as const
 
-type TerminalUser = (typeof terminalUsers)[number]['value']
+/** The user that the image or its container names, which the engine knows. */
+const imageUser = 'default'
 
 /** ReDroid runs mksh, the only shell Android ships. */
 const terminalShell = '/system/bin/sh'
@@ -68,27 +70,76 @@ const statusDot: Record<TerminalStatus, string> = {
   error: 'bg-danger'
 }
 
-export const ContainerTerminalSection = ({ container, startedAt }: PlatformContainerSummary) => {
+/** What a container's shell offers: Android runs mksh and has no names for its users. */
+type TerminalProfile = {
+  users: readonly { value: string; label: string; description: string }[]
+  shell: string
+  quickCommands: readonly string[]
+}
+
+const useTerminalProfile = (android: boolean): TerminalProfile => {
   const t = useTranslations('platformDetails.terminal')
-  let unavailable: string | undefined
-  if (!container.managed || container.component !== 'runtime' || container.orphaned) {
-    unavailable = t('unavailable.notRuntime')
-  } else if (!isContainerRunning(container) || !startedAt) {
-    unavailable = t('unavailable.notRunning')
+  if (android)
+    return {
+      users: terminalUsers.map(user => ({ ...user, description: t(`users.${user.label}`) })),
+      shell: terminalShell,
+      quickCommands
+    }
+  return {
+    users: [
+      { value: imageUser, label: t('defaultUser'), description: t('users.default') },
+      { value: '0', label: 'root', description: t('users.root') }
+    ],
+    shell: 'bash / sh',
+    quickCommands: []
   }
+}
+
+/** Why a container has no terminal, or null when it has one. The orchestrator decides again when it opens. */
+const terminalRefusal = ({ container, access, startedAt }: TerminalSubject) => {
+  if (isWorkspaceResource(container.labels)) return 'workspace' as const
+  const android = container.managed && container.component === 'runtime' && !container.orphaned
+  if (!android && !isOrdinaryContainer(container)) return 'notRuntime' as const
+  if (!android && !access) return 'unknownIdentity' as const
+  if (access?.ownService) return 'ownService' as const
+  if (!isContainerRunning(container) || !startedAt) return 'notRunning' as const
+  return null
+}
+
+type TerminalSubject = {
+  container: PlatformContainerDetails['container']
+  access: PlatformContainerDetails['access']
+  startedAt: string | null
+}
+
+export const ContainerTerminalSection = (subject: TerminalSubject) => {
+  const { container, access, startedAt } = subject
+  const t = useTranslations('platformDetails.terminal')
+  const refusal = terminalRefusal(subject)
+  const android = !isOrdinaryContainer(container)
   return (
-    <ContainerTerminalContent
-      key={`${container.id}:${startedAt ?? ''}`}
-      containerId={container.id}
-      containerName={container.names[0]}
-      startedAt={startedAt ?? undefined}
-      unavailable={unavailable}
-      deviceHref={
-        container.applicationId && !isContainerRunning(container)
-          ? resourceMachineHref(container.labels, container.applicationId)
-          : undefined
-      }
-    />
+    <>
+      {!refusal && !android && access?.hostAccess ? (
+        <Notice
+          tone='warning'
+          title={t('hostAccess.title')}
+          description={t(`hostAccess.${access.hostAccess}`)}
+        />
+      ) : null}
+      <ContainerTerminalContent
+        key={`${container.id}:${startedAt ?? ''}`}
+        android={android}
+        containerId={container.id}
+        containerName={container.names[0]}
+        startedAt={startedAt ?? undefined}
+        unavailable={refusal ? t(`unavailable.${refusal}`) : undefined}
+        deviceHref={
+          container.applicationId && !isContainerRunning(container)
+            ? resourceMachineHref(container.labels, container.applicationId)
+            : undefined
+        }
+      />
+    </>
   )
 }
 
@@ -164,6 +215,7 @@ const useApplePlatform = () =>
   )
 
 export const ContainerTerminalContent = ({
+  android = false,
   containerId,
   containerName,
   startedAt,
@@ -171,6 +223,8 @@ export const ContainerTerminalContent = ({
   deviceHref,
   loading = false
 }: {
+  /** Whether the container runs Android, which has its own shell and users. */
+  android?: boolean
   containerId?: string
   containerName?: string
   startedAt?: string
@@ -180,7 +234,8 @@ export const ContainerTerminalContent = ({
 }) => {
   const t = useTranslations('platformDetails.terminal')
   const tCommon = useTranslations('common.actions')
-  const [user, setUser] = useState<TerminalUser>('0')
+  const profile = useTerminalProfile(android)
+  const [user, setUser] = useState(profile.users[0].value)
   const phone = usePhoneViewport()
   const apple = useApplePlatform()
   const {
@@ -199,10 +254,11 @@ export const ContainerTerminalContent = ({
   } = useContainerTerminal(containerId, startedAt)
   const { target: fullscreenTarget, fullscreen, toggle: toggleFullscreen } = useFullscreen()
   const copy = useCopyAction({ success: t('copied'), failure: t('copyFailed') })
+  const sentUser = user === imageUser ? '' : user
   const pending = status === 'connecting'
   const connected = status === 'connected'
   const ended = status === 'disconnected' || status === 'error'
-  const userLabel = terminalUsers.find(option => option.value === user)?.label ?? user
+  const userLabel = profile.users.find(option => option.value === user)?.label ?? user
 
   if (unavailable && !loading) {
     return (
@@ -232,7 +288,7 @@ export const ContainerTerminalContent = ({
 
   const open = () => {
     if (loading || pending || connected) return
-    void connect(user)
+    void connect(sentUser)
   }
 
   return (
@@ -245,7 +301,7 @@ export const ContainerTerminalContent = ({
       {phone ? (
         <Notice
           tone='info'
-          description={t('phoneHint')}
+          description={android ? t('phoneHint') : t('phoneHintPlain')}
         />
       ) : null}
       <div
@@ -292,12 +348,12 @@ export const ContainerTerminalContent = ({
                   aria-label={t('runAs')}
                   value={user}
                   onValueChange={value => {
-                    const picked = terminalUsers.find(option => option.value === value)
+                    const picked = profile.users.find(option => option.value === value)
                     if (picked) setUser(picked.value)
                   }}
                 >
                   <DropdownMenuLabel>{t('runAs')}</DropdownMenuLabel>
-                  {terminalUsers.map(option => (
+                  {profile.users.map(option => (
                     <DropdownMenuRadioItem
                       key={option.value}
                       value={option.value}
@@ -305,7 +361,7 @@ export const ContainerTerminalContent = ({
                     >
                       <span className='flex flex-col'>
                         <span className='font-mono'>{option.label}</span>
-                        <span className='text-xs text-foreground-muted'>{t(`users.${option.label}`)}</span>
+                        <span className='text-xs text-foreground-muted'>{option.description}</span>
                       </span>
                     </DropdownMenuRadioItem>
                   ))}
@@ -313,7 +369,7 @@ export const ContainerTerminalContent = ({
               </DropdownMenuContent>
             </DropdownMenu>
             <span className='font-mono text-xs text-terminal-muted'>
-              {terminalShell}
+              {profile.shell}
               {connectedAt ? (
                 <>
                   {' · '}
@@ -383,7 +439,7 @@ export const ContainerTerminalContent = ({
               size='sm'
               variant='bare'
               disabled={loading}
-              onClick={() => void connect(user)}
+              onClick={() => void connect(sentUser)}
               className='h-8 rounded-control border border-terminal-border bg-terminal-control px-3 text-sm font-medium text-terminal-foreground hover:border-terminal-subtle hover:text-terminal-foreground'
             >
               <IconRefresh
@@ -447,8 +503,10 @@ export const ContainerTerminalContent = ({
           ) : null}
         </div>
         <div className='flex flex-wrap items-center gap-1.5 border-t border-terminal-border bg-terminal-bar px-3.5 py-2'>
-          <span className='mr-1 text-xs text-terminal-muted'>{t('quickCommands')}</span>
-          {quickCommands.map(command => (
+          {profile.quickCommands.length ? (
+            <span className='mr-1 text-xs text-terminal-muted'>{t('quickCommands')}</span>
+          ) : null}
+          {profile.quickCommands.map(command => (
             <button
               key={command}
               type='button'

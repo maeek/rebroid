@@ -515,7 +515,14 @@ export default async function SkeletonContractPage({
             hosts: [{ id: 'local', name: 'This host' }],
             unavailableHosts: [],
             orphanedCount: 0,
-            facets: { states: ['running'], applications: [], images: ['local/worker:latest'], networks: ['bridge'] }
+            facets: {
+              states: ['running'],
+              projects: [],
+              applications: [],
+              images: ['local/worker:latest'],
+              networks: ['bridge'],
+              updates: []
+            }
           }}
         />
       </Shell>

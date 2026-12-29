@@ -7,8 +7,9 @@ import { parseRouteInput, routeResourceId } from '@/server/http/route-input'
 import { orchestratorDiagnosticsClient } from '@/server/orchestrator/diagnostics/client'
 import { listVirtualMachineAccounts } from '@/server/users/virtual-machine-owners'
 import { vmHostHealth } from '@/shared/model/virtual-machines/vm-host-health'
-import { authorizeVirtualMachines } from './caller'
+import { authorizeHosts, authorizeVirtualMachines } from './caller'
 import { orchestratorVirtualMachinesClient as client } from './client'
+import { withShownState } from './host-docker-state'
 import { machineTuningStorageClient } from './machine-tuning-storage-client'
 import type { HostConsoleStates } from '@/shared/contracts/virtual-machine-host-console'
 import type { VirtualMachineDetailRead } from '@/shared/contracts/virtual-machines'
@@ -95,13 +96,13 @@ export const previewMachineDefinition = async (hostIdParam: string, uuidParam: s
 }
 
 export const readHosts = async () => {
-  await authorizeVirtualMachines('admin')
-  return client.listHosts()
+  await authorizeHosts()
+  return withShownState(await client.listHosts())
 }
 
 /** How to start a host's agent, without a token. With `docker` it serves the Docker engine of its host too. */
 export const readAgentCommand = async (docker: boolean) => {
-  await authorizeVirtualMachines('admin')
+  await authorizeHosts()
   return client.getAgentCommand(docker)
 }
 
@@ -120,9 +121,8 @@ export const readHostConsoleStates = async (): Promise<HostConsoleStates> => {
 }
 
 export const readHost = async (hostIdParam: string) => {
-  await authorizeVirtualMachines('admin')
   const id = hostId(hostIdParam)
-  const host = (await client.listHosts()).find(candidate => candidate.id === id)
+  const host = (await readHosts()).find(candidate => candidate.id === id)
   if (!host)
     throw new PublicActionError('Host not found.', {
       code: 'not_found',

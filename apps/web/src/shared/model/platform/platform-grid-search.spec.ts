@@ -5,7 +5,7 @@ describe('platformGridQueryFromSearchParams', () => {
   it('normalizes platform grid search params with safe defaults', () => {
     expect(platformGridQueryFromSearchParams({})).toMatchObject({
       q: undefined,
-      ownership: 'managed',
+      ownership: 'all',
       sort: undefined
     })
   })
@@ -15,12 +15,12 @@ describe('platformGridQueryFromSearchParams', () => {
       page: '-2',
       pageSize: '200',
       q: '  redis  ',
-      ownership: 'all',
+      ownership: 'managed',
       sort: 'name:asc'
     })
     expect(query).toMatchObject({
       q: 'redis',
-      ownership: 'all',
+      ownership: 'managed',
       sort: 'name:asc'
     })
     expect(query).not.toHaveProperty('page')
@@ -31,11 +31,11 @@ describe('platformGridQueryFromSearchParams', () => {
     expect(
       platformGridQueryFromSearchParams({
         q: ['first', 'second'],
-        ownership: ['unknown', 'all']
+        ownership: ['unknown', 'managed']
       })
     ).toMatchObject({
       q: 'first',
-      ownership: 'managed'
+      ownership: 'all'
     })
   })
 

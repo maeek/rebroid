@@ -10,7 +10,7 @@ export const HostsPageLoading = () => {
   const t = useTranslations('virtualMachines.hosts')
   return (
     <VmInventoryPage
-      page='/admin/virtual-machines/hosts'
+      page='/admin/hosts'
       description={t('description')}
     >
       <HostsGrid

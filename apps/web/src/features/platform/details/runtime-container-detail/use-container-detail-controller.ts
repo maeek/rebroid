@@ -4,24 +4,48 @@ import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { useAction } from '@/hooks/use-action'
+import { useRouteSection } from '@/hooks/use-route-section'
 import { toast } from '@/hooks/use-toast'
-import { startPlatformContainerAction } from '@/server/orchestrator/platform/container-actions'
-import { unwrapActionResult } from '@/shared/actions/action-result'
+import { containerResourceHref, containerResourceSections } from '@/shared/model/container-resource-href'
+import { dockerRowId } from '@/shared/model/platform/docker-host'
 import { pagePath } from '@/shared/navigation/path'
-import { performContainerAction } from './perform-container-action'
-import type { ContainerPendingAction } from './container-detail-utils'
-import type { PlatformContainerSummary } from '@/shared/contracts/platform'
+import { useContainerUpdates } from '../../hooks/use-container-updates'
+import { performContainerAction, performInstantContainerAction } from './perform-container-action'
+import type { ContainerInstantAction, ContainerPendingAction } from './container-detail-utils'
+import type { RenameTarget } from './rename-container-dialog'
+import type { PlatformContainer } from '@/shared/contracts/platform'
 
-export const useContainerDetailController = (hostId: string, container: PlatformContainerSummary['container']) => {
+export const useContainerDetailController = (hostId: string, container: PlatformContainer) => {
   const t = useTranslations('platformDetails.container.actions')
   const router = useRouter()
+  const view = useRouteSection(containerResourceSections)
   const target = { hostId, id: container.id }
   const [pendingAction, setPendingAction] = useState<ContainerPendingAction | null>(null)
+  const [renaming, setRenaming] = useState<RenameTarget | null>(null)
   const { run, pending: isActing } = useAction()
   const [forceRemove, setForceRemove] = useState(container.state === 'removing')
 
+  const name = container.names[0] ?? container.shortId
+  const updates = useContainerUpdates((_target, update) => {
+    // Another container has taken its place, on a page of its own.
+    if (update?.phase === 'updated')
+      router.replace(containerResourceHref({ hostId, id: update.containerId }, view ?? undefined))
+    else router.refresh()
+  })
+
   const runAction = async () => {
     if (!pendingAction) {
+      return
+    }
+
+    if (pendingAction === 'update') {
+      await run(
+        async () => {
+          await updates.start([{ ...target, name }])
+          setPendingAction(null)
+        },
+        { failed: t('update.errorTitle') }
+      )
       return
     }
 
@@ -41,15 +65,15 @@ export const useContainerDetailController = (hostId: string, container: Platform
     )
   }
 
-  /** Starting is reversible and needs no confirmation, so it runs straight from the header. */
-  const startContainer = () =>
+  /** What can be undone needs no confirmation, so it runs straight from the header. */
+  const runInstantAction = (action: ContainerInstantAction) =>
     run(
       async () => {
-        unwrapActionResult(await startPlatformContainerAction(target))
-        toast({ title: t('start.done') })
+        await performInstantContainerAction(action, target)
+        toast({ title: t(`${action}.done`) })
         router.refresh()
       },
-      { failed: t('start.errorTitle') }
+      { failed: t(`${action}.errorTitle`) }
     )
 
   return {
@@ -59,6 +83,11 @@ export const useContainerDetailController = (hostId: string, container: Platform
     setForceRemove,
     setPendingAction,
     runAction,
-    startContainer
+    runInstantAction,
+    updatePhase: updates.phases.get(dockerRowId(target)),
+    renaming,
+    rename: () => setRenaming({ ...target, name }),
+    closeRename: () => setRenaming(null),
+    refresh: router.refresh
   }
 }

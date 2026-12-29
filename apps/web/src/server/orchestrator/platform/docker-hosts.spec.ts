@@ -4,7 +4,7 @@ import { PublicActionError } from '@/server/errors/public-action-error'
 import { requireFeature } from '../features'
 import { OrchestratorRequestError } from '../request'
 import { orchestratorPlatformClient } from './client'
-import { askDockerHost, readDockerHostList, readDockerHosts } from './docker-hosts'
+import { askDockerHost, checkEveryDockerHost, readDockerHostList, readDockerHosts } from './docker-hosts'
 import type { DockerHost } from '@/shared/contracts/platform'
 
 vi.mock('next-intl/server', async () => {
@@ -162,5 +162,28 @@ describe('reading the Docker hosts themselves', () => {
     )
     await expect(readDockerHostList()).rejects.toMatchObject({ code: 'not_found' })
     expect(listHosts).not.toHaveBeenCalled()
+  })
+})
+
+describe('asking every Docker host the same', () => {
+  it('names the hosts that are away or fail, and keeps the other answers', async () => {
+    listHosts.mockResolvedValue([local, attic, host('gone', 'Garage', { state: 'unavailable' as never })])
+    const ask = vi.fn(async (hostId: string) => {
+      if (hostId !== 'local') throw new OrchestratorRequestError('Too old.', 503, 'request', { code: 'unavailable' })
+      return 3
+    })
+    await expect(checkEveryDockerHost(ask)).resolves.toEqual({
+      answers: [3],
+      unavailableHosts: [
+        { id: 'gone', name: 'Garage', reason: null },
+        { id: remoteHostId, name: 'Attic', reason: 'Too old.' }
+      ]
+    })
+    expect(ask).toHaveBeenCalledTimes(2)
+  })
+
+  it('fails when no host answers', async () => {
+    listHosts.mockResolvedValue([local])
+    await expect(checkEveryDockerHost(async () => Promise.reject(new Error('silent')))).rejects.toThrow('silent')
   })
 })

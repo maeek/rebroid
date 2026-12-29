@@ -21,7 +21,8 @@ describe('automation owner boundary', () => {
       '/platform/docker/hosts/local/containers/test%2Fcontainer/stop',
       expect.anything(),
       {
-        method: 'POST'
+        method: 'POST',
+        timeoutMs: 90_000
       }
     )
   })

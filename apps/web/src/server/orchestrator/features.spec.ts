@@ -1,7 +1,7 @@
 import { notFound } from 'next/navigation'
 import { connection } from 'next/server'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { requireFeature } from './features'
+import { requireAnyFeature, requireFeature } from './features'
 import { OrchestratorRequestError } from './request'
 import { orchestratorSettingsClient } from './settings/client'
 import { clearFeatureManifest } from './settings/feature-manifest-cache'
@@ -59,5 +59,22 @@ describe('feature availability failures', () => {
       ]
     })
     await expect(requireFeature('feature.display-virtual', 'api')).rejects.toMatchObject({ status: 404 })
+  })
+
+  it('opens what several features use while one of them is effective', async () => {
+    const feature = (key: string, effective: boolean) => ({ key, enabled: effective, supported: true, effective })
+    const keys = ['feature.virtual-machines', 'feature.docker'] as const
+    vi.mocked(orchestratorSettingsClient.getFeatures).mockResolvedValueOnce({
+      revision: 1,
+      features: [feature('feature.virtual-machines', false), feature('feature.docker', true)] as FeatureFlagState[]
+    })
+    await expect(requireAnyFeature(keys)).resolves.toBeUndefined()
+
+    clearFeatureManifest()
+    vi.mocked(orchestratorSettingsClient.getFeatures).mockResolvedValueOnce({
+      revision: 1,
+      features: [feature('feature.virtual-machines', false), feature('feature.docker', false)] as FeatureFlagState[]
+    })
+    await expect(requireAnyFeature(keys, 'api')).rejects.toMatchObject({ status: 404 })
   })
 })

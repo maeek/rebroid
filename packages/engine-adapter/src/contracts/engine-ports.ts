@@ -1,6 +1,8 @@
 import type { Duplex } from 'node:stream';
 import type {
+  ContainerProcesses,
   ContainerResourceUsage,
+  RunningContainerUsage,
   InventoryVolume,
   PlatformContainer,
   PlatformImage,
@@ -77,6 +79,31 @@ export interface EngineImagePull {
   message: string | null;
 }
 
+export const containerUpdatePhases = [
+  'queued',
+  'pulling',
+  'replacing',
+  /** The new container runs and is watched for a while. */
+  'checking',
+  'updated',
+  /** The registry had nothing newer, so nothing was changed. */
+  'unchanged',
+  /** The new container did not work, and the old one is back. */
+  'restored',
+  'failed',
+] as const;
+
+export interface EngineContainerUpdate {
+  id: string;
+  /** The container that is updated, then the one that took its place. */
+  containerId: string;
+  name: string;
+  image: string;
+  phase: (typeof containerUpdatePhases)[number];
+  /** Why it was restored or failed, or what is left to do after it. */
+  message: string | null;
+}
+
 /**
  * Administration of the engines of several hosts. Every method takes its host
  * first, itself or in a reference, and fails with an `EngineError`. A change
@@ -103,6 +130,15 @@ export interface EnginePorts {
       ref: EngineRef,
       signal?: AbortSignal,
     ): Promise<ContainerResourceUsage>;
+    /** Measures every running container. One that ends meanwhile is left out. */
+    usage(
+      hostId: string,
+      signal?: AbortSignal,
+    ): Promise<RunningContainerUsage[]>;
+    processes(
+      ref: EngineRef,
+      signal?: AbortSignal,
+    ): Promise<ContainerProcesses>;
     /** The signal also ends the stream. */
     openLogs(
       ref: EngineRef,
@@ -110,12 +146,32 @@ export interface EnginePorts {
       signal?: AbortSignal,
     ): Promise<OpenedContainerLogs>;
     start(ref: EngineRef, signal?: AbortSignal): Promise<void>;
+    /**
+     * Gives an ordinary container its own time to stop, up to a minute. One
+     * that a Rebroid manages is stopped at once.
+     */
     stop(ref: EngineRef, signal?: AbortSignal): Promise<void>;
+    /** Stops as `stop` does, then starts. Starts a container that is off. */
+    restart(ref: EngineRef, signal?: AbortSignal): Promise<void>;
+    /** Ends it at once, without a chance to save anything. */
+    kill(ref: EngineRef, signal?: AbortSignal): Promise<void>;
+    pause(ref: EngineRef, signal?: AbortSignal): Promise<void>;
+    unpause(ref: EngineRef, signal?: AbortSignal): Promise<void>;
+    rename(ref: EngineRef, name: string, signal?: AbortSignal): Promise<void>;
     remove(
       ref: EngineRef,
       options: { force: boolean },
       signal?: AbortSignal,
     ): Promise<void>;
+    /**
+     * Pulls the image of an ordinary container again and puts a container with
+     * the same settings in its place. Joins a running update of the same one.
+     */
+    startUpdate(ref: EngineRef, signal?: AbortSignal): Promise<{ id: string }>;
+    updateProgress(
+      ref: EngineRef,
+      signal?: AbortSignal,
+    ): Promise<EngineContainerUpdate>;
   };
   images: {
     list(hostId: string, signal?: AbortSignal): Promise<PlatformImage[]>;
@@ -123,6 +179,12 @@ export interface EnginePorts {
       ref: EngineRef,
       signal?: AbortSignal,
     ): Promise<{ image: PlatformImage; inspect: EngineInspect }>;
+    /** The digest a registry has for an image name now. Pulls nothing. */
+    registryDigest(
+      hostId: string,
+      reference: string,
+      signal?: AbortSignal,
+    ): Promise<string>;
     /** Removes the image itself, with all its names. */
     remove(
       ref: EngineRef,

@@ -2,6 +2,7 @@ import { Suspense } from 'react'
 import { cookies } from 'next/headers'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { PinnedViewerProvider } from '@/features/applications/viewer/mini-player/pinned-viewer-provider'
+import { AlertWatch } from '@/features/shell/alert-watch'
 import { ProtectedShell } from '@/features/shell/components/protected-shell'
 import { LocaleSuggestion } from '@/features/shell/locale-suggestion/locale-suggestion'
 import { ConsoleWorkflowShortcuts } from '@/features/shortcuts/workflow-shortcuts'
@@ -9,6 +10,8 @@ import { firstPaintBudgetMs, settleWithin } from '@/lib/async/settle-within'
 import { getCurrentUser } from '@/server/auth/authorization'
 import { toShellUser } from '@/server/auth/shell-user'
 import { listVisibleRecentApps } from '@/server/recent-apps/service'
+import { cardLists, gridCardsCookie, isShownAsCards } from '@/shared/model/settings/grid-view-preference'
+import { GridViewsProvider } from '@/shared/model/settings/grid-views-context'
 import {
   parseSidebarCollapsed,
   shortcutsCollapsedCookie,
@@ -40,8 +43,13 @@ export default async function FilesLayout({ children }: { children: React.ReactN
           initialSidebarCollapsed={initialSidebarCollapsed}
           initialRecentApps={initialRecentApps?.value}
         >
-          {children}
+          <GridViewsProvider
+            initial={cardLists.filter(list => isShownAsCards(requestCookies.get(gridCardsCookie(list))?.value))}
+          >
+            {children}
+          </GridViewsProvider>
         </ProtectedShell>
+        {user.isPlatformAdmin ? <AlertWatch /> : null}
         {/* The viewer and the forced password change live outside this layout, so the suggestion never covers them. */}
         <LocaleSuggestion
           userId={user.id}

@@ -343,9 +343,9 @@ The host appears in the list by itself, as **This host**. Give it another name o
 
 The host needs Docker and must reach the address you open Rebroid at, directly or through a [reverse proxy](#reverse-proxy). It can be behind NAT.
 
-1. Open **Administration → Virtual machines → Hosts**, choose **Add host** and keep **Agent** selected.
+1. Open **Administration → Hosts**, choose **Add host** and keep **Agent** selected.
 2. Enter a name and the **Rebroid address**, such as `https://rebroid.example.com` or `https://192.168.1.11:3443`. The address of the page is filled in. Change it if the host reaches Rebroid at another one, which does not have to be in `REBROID_TLS_HOSTS`.
-3. Select **Docker** to also manage the containers, images, networks and volumes of the host. This gives the agent the host's Docker socket. You see the choice only while Docker is on in Rebroid.
+3. Select **Docker** to also manage the containers, images, networks and volumes of the host. This gives the agent the host's Docker socket. You see the choice only while Docker is on in Rebroid. While virtual machines are off there is no choice: the agent always gets Docker.
 4. Pick **docker run** or **Compose** and choose **Add host and copy**. On the host, run the command as root, or save the file as `compose.yaml` and run `docker compose up -d`. It holds a secret and works once, within an hour.
 5. The dialog shows the name and address of the host when its agent connects. Check that it is the one you meant.
 

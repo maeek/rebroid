@@ -4,6 +4,7 @@ import {
   DOCKER_PLATFORM_CONTAINERS,
   type AdmitPlatformContainerChange,
   type DockerPlatformContainersPort,
+  type PlatformContainerAction,
 } from '../../../docker/contracts/docker-platform-containers.port';
 
 @Injectable()
@@ -20,6 +21,14 @@ export class DockerMaintenanceContainerCommandService {
 
   stop(id: string) {
     return this.containers.stopPlatformContainer(id, this.admit);
+  }
+
+  change(id: string, action: PlatformContainerAction) {
+    return this.containers.changePlatformContainer(id, action);
+  }
+
+  rename(id: string, name: string) {
+    return this.containers.renamePlatformContainer(id, name);
   }
 
   remove(id: string, force: boolean) {

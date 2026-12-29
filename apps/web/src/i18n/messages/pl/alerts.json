@@ -1,0 +1,187 @@
+{
+  "title": "Alerty",
+  "description": "Co wymaga uwagi na hostach i w ich kontenerach oraz kto się o tym dowiaduje.",
+  "sections": "Sekcje alertów",
+  "views": {
+    "overview": "Przegląd",
+    "rules": "Reguły",
+    "destinations": "Miejsca docelowe"
+  },
+  "text": {
+    "ownHost": "Ten host",
+    "cpu": "Procesor zajęty w {value, number}%",
+    "memory": "Pamięć zajęta w {value, number}%",
+    "disk": "Dysk {name} zajęty w {value, number}%",
+    "temperature": "Temperatura procesora {value, number} °C",
+    "away": "Brak połączenia z hostem",
+    "restarting": "{name} ciągle uruchamia się ponownie",
+    "exited": "Kontener {name} zatrzymał się z kodem {code, number}",
+    "unhealthy": "{name} nie działa prawidłowo",
+    "overPercent": "{host}, powyżej {limit, number}% przez {minutes, plural, one {# minutę} few {# minuty} many {# minut} other {# minuty}}",
+    "overDegrees": "{host}, powyżej {limit, number} °C przez {minutes, plural, one {# minutę} few {# minuty} many {# minut} other {# minuty}}"
+  },
+  "nothingSent": {
+    "title": "Alerty są widoczne tylko tutaj",
+    "description": "Dodaj miejsce docelowe, aby dostawać je też na telefon lub na czacie.",
+    "open": "Miejsca docelowe"
+  },
+  "columns": {
+    "alert": "Alert",
+    "host": "Host",
+    "state": "Stan",
+    "started": "Początek",
+    "lasted": "Czas trwania"
+  },
+  "state": {
+    "open": "Trwa",
+    "ended": "Zakończony"
+  },
+  "search": "Szukaj alertów",
+  "empty": {
+    "title": "Brak alertów",
+    "description": "Hosty i kontenery są sprawdzane co minutę. Alerty pozostają na tej liście przez 90 dni."
+  },
+  "rules": {
+    "label": "Reguły alertów",
+    "limit": "Powyżej",
+    "minutes": "Co najmniej przez",
+    "minutesUnit": "min",
+    "outOfBounds": "Wpisz liczbę od {min, number} do {max, number}.",
+    "saveFailed": "Nie udało się zapisać reguł",
+    "groups": {
+      "host": {
+        "title": "Hosty",
+        "description": "Ten host i każdy host z agentem."
+      },
+      "container": {
+        "title": "Kontenery",
+        "description": "Wszystkie kontenery na tych hostach oprócz tych, które Rebroid uruchamia dla urządzeń i środowisk."
+      }
+    },
+    "kinds": {
+      "host": {
+        "cpu": {
+          "label": "Procesor",
+          "description": "Procesor hosta jest długo zajęty."
+        },
+        "memory": {
+          "label": "Pamięć",
+          "description": "Pamięć hosta jest długo prawie pełna."
+        },
+        "disk": {
+          "label": "Dysk",
+          "description": "Dysk jest prawie pełny. Każdy dysk jest sprawdzany osobno."
+        },
+        "temperature": {
+          "label": "Temperatura",
+          "description": "Procesor hosta jest długo gorący. Hosty bez czujnika są pomijane."
+        },
+        "away": {
+          "label": "Utrata połączenia",
+          "description": "Agent hosta nie jest już połączony."
+        }
+      },
+      "container": {
+        "failed": {
+          "label": "Zatrzymanie lub ponowne uruchamianie",
+          "description": "Kontener zatrzymał się z błędem lub ciągle uruchamia się ponownie. Celowe zatrzymanie nie jest alertem."
+        },
+        "unhealthy": {
+          "label": "Nieprawidłowe działanie",
+          "description": "Kontrola stanu kontenera ciągle się nie udaje."
+        }
+      }
+    }
+  },
+  "destinations": {
+    "label": "Miejsca docelowe alertów",
+    "add": "Dodaj miejsce docelowe",
+    "search": "Szukaj miejsc docelowych",
+    "webhook": "Webhook",
+    "columns": {
+      "name": "Nazwa",
+      "type": "Rodzaj",
+      "server": "Serwer",
+      "state": "Stan",
+      "lastSent": "Ostatnia wiadomość"
+    },
+    "neverSent": "Brak wiadomości",
+    "state": {
+      "off": "Wyłączone",
+      "failing": "Nie działa",
+      "working": "Działa",
+      "unused": "Jeszcze nieużywane"
+    },
+    "problem": {
+      "unreachable": "Nie udało się połączyć z {server}.",
+      "refused": "{server} odrzucił wiadomość.",
+      "refusedWith": "{server} odrzucił wiadomość ze statusem {status}. Sprawdź adres i token.",
+      "locked": "Zapisanego adresu nie można otworzyć obecnym pękiem kluczy szyfrowania. Wpisz go ponownie."
+    },
+    "empty": {
+      "title": "Brak miejsc docelowych",
+      "description": "Alerty można wysyłać do ntfy, Discorda, Slacka, Telegrama lub na własny webhook."
+    },
+    "edit": "Edytuj",
+    "turnOn": "Włącz",
+    "turnOff": "Wyłącz",
+    "saved": "Zapisano: {name}",
+    "saveFailed": "Nie udało się zmienić: {name}",
+    "test": {
+      "action": "Wyślij wiadomość testową",
+      "label": "Wyślij wiadomość testową do: {name}",
+      "sent": "Wysłano wiadomość testową do: {name}",
+      "failed": "Wiadomość testowa nie dotarła do: {name}"
+    },
+    "remove": {
+      "title": "Usunąć {name}?",
+      "description": "Alerty nie będą już tam wysyłane, a oczekujące wiadomości przepadną.",
+      "confirm": "Usuń",
+      "pending": "Usuwanie…",
+      "done": "Usunięto: {name}"
+    },
+    "dialog": {
+      "addTitle": "Dodaj miejsce docelowe",
+      "editTitle": "Edytuj: {name}",
+      "add": "Dodaj",
+      "save": "Zapisz",
+      "saving": "Zapisywanie…",
+      "name": "Nazwa",
+      "namePlaceholder": "Mój telefon",
+      "nameMissing": "Wpisz co najmniej {count, plural, one {# znak} few {# znaki} many {# znaków} other {# znaku}}.",
+      "type": "Wysyłaj do",
+      "saved": "Wiadomości trafiają do: {type}, {server}.",
+      "replace": "Zmień adres",
+      "optional": "{field} (opcjonalnie)",
+      "help": {
+        "ntfy": "Powiadomienia na telefonie. Wybierz trudny do odgadnięcia temat: każdy, kto go zna, może go czytać.",
+        "discord": "W ustawieniach kanału otwórz Integracje i utwórz webhook.",
+        "slack": "Utwórz aplikację z webhookami przychodzącymi i skopiuj webhook kanału.",
+        "telegram": "Utwórz bota w @BotFather i napisz do niego raz albo dodaj go do grupy.",
+        "webhook": "Rebroid wysyła alerty jako JSON w żądaniu POST."
+      },
+      "fields": {
+        "server": "Serwer",
+        "topic": "Temat",
+        "token": "Token dostępu",
+        "url": "Adres webhooka",
+        "botToken": "Token bota",
+        "chatId": "ID czatu",
+        "authorization": "Nagłówek Authorization"
+      },
+      "invalid": {
+        "server": "Wpisz adres http lub https.",
+        "topic": "Użyj liter, cyfr oraz znaków - i _, najwyżej 64.",
+        "token": "Wpisz token.",
+        "url": "Wpisz cały adres, zaczynający się od https://.",
+        "botToken": "Wpisz token otrzymany od BotFather.",
+        "chatId": "Wpisz numer czatu albo @ i nazwę publicznego kanału.",
+        "authorization": "Użyj zwykłych liter, cyfr i znaków."
+      }
+    }
+  },
+  "toast": {
+    "view": "Pokaż",
+    "several": "{count, plural, one {# nowy alert} few {# nowe alerty} many {# nowych alertów} other {# nowego alertu}}"
+  }
+}

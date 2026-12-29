@@ -3,14 +3,15 @@
 import { createContext, useContext } from 'react'
 import type { ReactNode } from 'react'
 import { useContainerDetailController } from '@/features/platform/details/runtime-container-detail/use-container-detail-controller'
-import type { PlatformContainerSummary } from '@/shared/contracts/platform'
+import type { PlatformContainerDetails } from '@/shared/contracts/platform'
 
 type ContainerDetailContextValue = {
   hostId: string
   /** Named only when there is more than one Docker host. */
   hostName: string | null
   controller: ReturnType<typeof useContainerDetailController>
-  container: PlatformContainerSummary['container']
+  container: PlatformContainerDetails['container']
+  access: PlatformContainerDetails['access']
   startedAt: string | null
 }
 
@@ -21,18 +22,20 @@ export const ContainerDetailProvider = ({
   hostId,
   hostName,
   container,
+  access,
   startedAt
 }: {
   children: ReactNode
   hostId: string
   hostName: string | null
-  container: PlatformContainerSummary['container']
+  container: PlatformContainerDetails['container']
+  access: PlatformContainerDetails['access']
   startedAt: string | null
 }) => {
   const controller = useContainerDetailController(hostId, container)
 
   return (
-    <ContainerDetailContext.Provider value={{ controller, hostId, hostName, container, startedAt }}>
+    <ContainerDetailContext.Provider value={{ controller, hostId, hostName, container, access, startedAt }}>
       {children}
     </ContainerDetailContext.Provider>
   )

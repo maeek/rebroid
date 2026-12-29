@@ -9,6 +9,7 @@ import { Section } from '@/components/ui/section'
 import { isSupportedLocale, sourceLocale } from '@/i18n/locales'
 import { getBff } from '@/lib/http/bff'
 import { cn } from '@/lib/utils'
+import { useAlertText } from '@/shared/model/alerts/alert-text'
 import { activeBackupJob } from '@/shared/model/backups/backup-presentation'
 import { useBackupPresentation } from '@/shared/ui/backups/use-backup-presentation'
 import { buildOverviewAlerts, type OverviewAlert, type OverviewAlertTone } from '../model/overview-alerts'
@@ -114,6 +115,7 @@ export const OverviewAlerts = ({ initialInputs }: { initialInputs: OverviewAlert
   const egress = useTranslations('platformEgressGateways')
   const activeLocale = useLocale()
   const locale = isSupportedLocale(activeLocale) ? activeLocale : sourceLocale
+  const alertText = useAlertText()
   const backupPresentation = useBackupPresentation()
   const { data } = useQuery({
     queryKey: overviewAlertsQueryKey,
@@ -132,10 +134,11 @@ export const OverviewAlerts = ({ initialInputs }: { initialInputs: OverviewAlert
             t,
             egress,
             locale,
+            alertText,
             backupProgress: backupPresentation.jobProgressText
           })
         : [],
-    [data, t, egress, locale, backupPresentation]
+    [data, t, egress, locale, alertText, backupPresentation]
   )
   const summary = summarize(alerts)
 

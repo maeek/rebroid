@@ -178,7 +178,7 @@ To connect real phones or read text on screens in workflows, use the complete st
 
 Rebroid can manage the virtual machines and Docker of other servers. A small agent runs there and connects to Rebroid, so the server opens no port and can be behind NAT.
 
-1. Open **Administration → Virtual machines → Hosts** and choose **Add host**.
+1. Open **Administration → Hosts** and choose **Add host**.
 2. Enter the address where that server reaches Rebroid, and select **Docker** if you want to manage its containers too.
 3. Copy the command or the Compose file that Rebroid shows, and run it on the server within an hour.
 

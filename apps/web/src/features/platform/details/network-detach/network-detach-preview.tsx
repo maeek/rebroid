@@ -83,8 +83,8 @@ export const NetworkDetachPreview = ({ state }: { state: NetworkDetachPreviewSta
     <StandardPage className='gap-2'>
       <RuntimeContainerDetail
         hostId='local'
-        view='overview'
         details={{
+          access: null,
           container: jellyfin,
           inspect: {
             Name: '/media-jellyfin-1',

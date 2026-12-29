@@ -8,6 +8,7 @@ vi.mock('@/server/orchestrator/platform/container-actions', () => ({ getPlatform
 const id = 'a'.repeat(64)
 
 const details = (inspect: Record<string, unknown>): PlatformContainerDetails => ({
+  access: null,
   inspect,
   container: { command: '/init ...' } as PlatformContainerDetails['container'],
   relatedImage: null,

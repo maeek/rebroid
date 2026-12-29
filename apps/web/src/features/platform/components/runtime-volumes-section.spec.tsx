@@ -143,9 +143,7 @@ describe('RuntimeVolumesSection', () => {
     fireEvent.click(within(statusWith('Measuring volume sizes')).getByRole('button', { name: 'Stop' }))
 
     await waitFor(() => expect(cancelPlatformVolumeSizeMeasurementAction).toHaveBeenCalledTimes(1))
-    await waitFor(() =>
-      expect(fetch).toHaveBeenCalledWith('/api/bff/platform/volumes?ownership=all', expect.anything())
-    )
+    await waitFor(() => expect(fetch).toHaveBeenCalledWith('/api/bff/platform/volumes', expect.anything()))
   })
 
   it('says a volume has not been measured and how to measure it, without measuring it', () => {
@@ -229,7 +227,7 @@ describe('RuntimeVolumesSection', () => {
     expect(screen.queryByText('3f1c9a52-7d0e-4c55-9a7e-0f6b2d1e8c44')).toBeNull()
 
     fireEvent.click(screen.getByRole('button', { name: 'Show only these' }))
-    expect(router.replace).toHaveBeenCalledWith('/admin/docker/volumes?ownership=all&deviceStatus=removed', {
+    expect(router.replace).toHaveBeenCalledWith('/admin/docker/volumes?deviceStatus=removed', {
       scroll: false
     })
   })
@@ -277,7 +275,7 @@ describe('RuntimeVolumesSection', () => {
 
     await act(() => vi.advanceTimersByTimeAsync(5_000))
 
-    expect(fetch).toHaveBeenCalledWith('/api/bff/platform/volumes?q=data', expect.anything())
+    expect(fetch).toHaveBeenCalledWith('/api/bff/platform/volumes?ownership=managed&q=data', expect.anything())
     expect(screen.getByText('1.00 KB')).toBeVisible()
     await act(() => vi.advanceTimersByTimeAsync(15_000))
     expect(fetch).toHaveBeenCalledTimes(1)
@@ -299,9 +297,7 @@ describe('RuntimeVolumesSection', () => {
     expect(measurePlatformVolumeSizesAction).toHaveBeenCalledWith(['scratch'])
     await waitFor(() => expect(statusWith('Measuring volume sizes')).toHaveTextContent('Starting the measurement'))
     expect(screen.getByRole('button', { name: 'Measure sizes' })).toBeDisabled()
-    await waitFor(() =>
-      expect(fetch).toHaveBeenCalledWith('/api/bff/platform/volumes?ownership=all', expect.anything())
-    )
+    await waitFor(() => expect(fetch).toHaveBeenCalledWith('/api/bff/platform/volumes', expect.anything()))
   })
 
   it('keeps progress for an accepted batch when a later batch fails, and says the rest were not queued', async () => {
@@ -346,7 +342,7 @@ describe('RuntimeVolumesSection', () => {
     )
     expect(statusWith('Measuring volume sizes')).toHaveTextContent('Starting the measurement')
     expect(within(statusWith('Measuring volume sizes')).getByRole('button', { name: 'Stop' })).toBeVisible()
-    expect(fetch).toHaveBeenCalledWith('/api/bff/platform/volumes?ownership=all', expect.anything())
+    expect(fetch).toHaveBeenCalledWith('/api/bff/platform/volumes', expect.anything())
   })
 
   it('measures only the selected volumes', async () => {

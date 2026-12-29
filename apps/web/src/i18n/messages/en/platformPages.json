@@ -93,14 +93,6 @@
         "detail": "Docker is turned on, but this deployment has no container engine."
       },
       "host": {
-        "cpu": {
-          "title": "Host CPU at {percent, number}%",
-          "detail": "Averaged over the last 10 seconds. Devices may respond slowly."
-        },
-        "memory": {
-          "title": "Host memory at {percent, number}%",
-          "detail": "{used} of {total} in use. Devices may not start."
-        },
         "disk": {
           "low": {
             "title": "Server disk space is low",
@@ -137,7 +129,8 @@
       },
       "gateway": {
         "title": "{name}: {state}"
-      }
+      },
+      "more": "{count, plural, one {# more alert} other {# more alerts}}"
     }
   },
   "features": {
@@ -148,16 +141,16 @@
   },
   "runtimeInventory": {
     "containers": {
-      "description": "View Rebroid-managed containers or switch to all Docker resources on this host."
+      "description": "Every container on your Docker hosts, with its state, project and ports."
     },
     "networks": {
-      "description": "Docker networks visible to the platform, including application isolation networks."
+      "description": "Docker networks, including those that isolate devices from each other."
     },
     "volumes": {
       "description": "Docker volumes, including persistent device profiles. Sizes reflect the last measurement."
     },
     "images": {
-      "description": "Local images available to application containers, custom runtimes, and platform sidecars."
+      "description": "Images stored on your Docker hosts."
     }
   },
   "runtimeDetail": {

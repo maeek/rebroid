@@ -11,15 +11,19 @@ import type {
   StartImageBuild
 } from '@rebroid/core/contracts/container-images'
 import type {
+  ContainerUpdate,
+  ContainerUpdateCheck,
   DockerContainer,
   DockerContainerDetails,
   DockerContainerLog,
+  DockerContainerProcesses,
+  DockerContainerRow,
   DockerContainerStats,
-  DockerContainerSummary,
   DockerHost,
   DockerImage,
   DockerImageDetails,
   DockerInventoryImage,
+  DockerListedContainer,
   DockerNetwork,
   DockerNetworkDetails,
   DockerVolume,
@@ -53,14 +57,27 @@ export interface DockerHostsRead {
 
 export type PlatformContainer = DockerContainer & {
   applicationName?: string | null
+  /** Told for the rows of a list. A container's own page has it in `access`. */
+  ownService?: DockerListedContainer['ownService']
+  /** What the last check of the registries found, for the rows of a list. */
+  update?: DockerContainerRow['update']
+  /** What it used lately, in a list. */
+  usage?: DockerContainerRow['usage']
 }
 export type PlatformContainerDetails = Omit<DockerContainerDetails, 'container'> & {
   container: PlatformContainer
 }
 export type PlatformContainerLog = DockerContainerLog
-export type PlatformContainerSummary = DockerContainerSummary
+export type PlatformContainerProcesses = DockerContainerProcesses
 export type PlatformContainerStats = DockerContainerStats
 export type PlatformImagePull = ImagePull
+export type PlatformContainerUpdate = ContainerUpdate
+
+/** What the registries of every connected host said together. */
+export interface PlatformUpdateCheck extends ContainerUpdateCheck {
+  /** The hosts that could not be asked. */
+  unavailableHosts: DockerHostUnavailable[]
+}
 export type PlatformImage = DockerImage
 /** An image in the Docker inventory, with the devices configured to run it. */
 export type PlatformInventoryImage = DockerInventoryImage
@@ -110,9 +127,12 @@ export interface PlatformImagesGridResult extends DockerHostsRead {
 
 export interface PlatformContainersGridQuery extends PlatformGridQuery {
   state?: string
+  /** Name of a Compose project. */
+  project?: string
   application?: string
   image?: string
   network?: string
+  update?: NonNullable<PlatformContainer['update']>
 }
 
 export interface PlatformContainersGridResult extends DockerHostsRead {
@@ -120,10 +140,13 @@ export interface PlatformContainersGridResult extends DockerHostsRead {
   orphanedCount: number
   facets: {
     states: string[]
+    projects: string[]
     applications: string[]
     applicationNames?: Record<string, string>
     images: string[]
     networks: string[]
+    /** Empty until somebody has asked the registries. */
+    updates: string[]
   }
 }
 

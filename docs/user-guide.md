@@ -402,20 +402,30 @@ For devices, the firewall does not filter traffic to the Docker host itself, so 
 
 ## Docker hosts
 
-For administrators, **Administration → Docker** shows the containers, images, networks and volumes of the machine Rebroid runs on, and of every [host whose agent serves Docker](operations.md#add-docker-or-rdp-to-a-host). With more than one host, each list has a **Host** column and a filter. When a host does not answer, the lists show the others and name it.
+For administrators, **Administration → Hosts** shows what each host uses and used: CPU, memory, load, disks, network and temperatures. **Administration → System → Health** has the same for the server Rebroid runs on. A graph is missing when the host does not report its value: most virtual servers have no temperature sensors, and Rebroid does not see the network traffic of its own host. Graphs go back up to 7 days. Each host keeps its own history: its agent goes on measuring while Rebroid is away, and the history can be read while the host is connected. A gap means that the host or its agent was off. A host over SSH shows only its live use.
+
+For administrators, **Administration → Docker** shows the containers, images, networks and volumes of the machine Rebroid runs on, and of every [host whose agent serves Docker](operations.md#add-docker-or-rdp-to-a-host). Hosts are added under **Administration → Hosts**, also when virtual machines are off. With more than one host, each list has a **Host** column and a filter. When a host does not answer, the lists show the others and name it.
+
+The lists show everything on the host. The choice beside the filters limits them to what Rebroid manages, and the switch next to it shows the list as cards. Containers of one Compose project stand together when the list is sorted by project.
 
 On another host you can:
 
 - read details, logs and usage;
-- start, stop and remove containers, and detach them from networks;
+- start, stop, restart, pause, rename, update, force off and remove containers, see their processes, and detach them from networks;
 - remove images, networks and volumes;
 - pull an image: choose the host when you pull. That host downloads the image itself, only from registries that need no sign-in.
 
 Everything else works only on the machine Rebroid runs on: the container terminal, the image builders, volume sizes, clean-up tasks, Docker diagnostics and limits, workflows on Docker containers, Android devices and [containers with a screen](#containers).
 
+**CPU** and **Memory** on the containers list are the last measurement of each running container. A container's page shows its live use, and what it used over the last hour up to the last 7 days. The history belongs to the name of the container, so it goes on after an update.
+
+**Check for updates** on the containers list asks the registries whether there is a newer image under the name each container uses. Rebroid asks only when you choose it. **Update** then downloads the image and replaces the container, with the same settings, networks and volumes. Files saved inside the container but outside its volumes are lost. When the new container stops or fails its health check, Rebroid puts the old one back. Registries that need a sign-in, images built on the host and images named by digest cannot be checked.
+
+Update, restart, pause, rename and force off are for containers that do not belong to a machine of Rebroid: restart a device or a workspace on its own page. Rebroid's own services cannot be changed here.
+
 ## Container terminal
 
-Administrators can open a shell in a running Android container under **Administration → Docker → Containers → Terminal**, on the machine Rebroid runs on. Shells close after five minutes without input or 30 minutes in total. The audit log shows who opened a shell and when it closed, not what was typed. A shell there can reach the host.
+Administrators can open a shell in a running container on its **Terminal** tab under **Administration → Docker → Containers**, on the machine Rebroid runs on. Choose whether it runs as the container's own user or as root. Rebroid's own services and [containers with a screen](#containers) have no terminal. Shells close after five minutes without input or 30 minutes in total. The audit log shows who opened a shell and when it closed, not what was typed. A shell in an Android container, or in one that is privileged or has the Docker socket, can reach the host; the page says so.
 
 ## Accounts and security
 

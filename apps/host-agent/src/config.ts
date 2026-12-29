@@ -1,3 +1,4 @@
+import { metricRetentionDays } from "@rebroid/core/contracts/metric-values";
 import { parseLogLevel } from "@rebroid/core/logging/log-level";
 import {
   consoleSocketDirsOf,
@@ -21,6 +22,12 @@ const environmentSchema = z.object({
     .default(defaultConsoleSocketDir)
     .refine(isConsoleSocketDirList, "must be absolute directories, not /"),
   DOCKER_SOCKET_PATH: z.string().min(1).default("/var/run/docker.sock"),
+  METRICS_RETENTION_DAYS: z.coerce
+    .number()
+    .int()
+    .min(1)
+    .max(metricRetentionDays.max)
+    .default(metricRetentionDays.default),
   REBROID_LOG_LEVEL: z.string().optional(),
 });
 
@@ -33,6 +40,7 @@ export const hostAgentConfig = (env: NodeJS.ProcessEnv = process.env) => {
     socketDir: values.LIBVIRT_SOCKET_DIR,
     consoleSocketDirs: consoleSocketDirsOf(values.LIBVIRT_CONSOLE_SOCKET_DIRS),
     dockerSocketPath: values.DOCKER_SOCKET_PATH,
+    metricsRetentionDays: values.METRICS_RETENTION_DAYS,
     logLevel: parseLogLevel(values.REBROID_LOG_LEVEL),
   };
 };

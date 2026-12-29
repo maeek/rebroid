@@ -17,6 +17,7 @@ import { Table, TableBody, TableHead, TableRow } from '@/components/ui/table'
 import { useCoarsePointer } from '@/hooks/use-coarse-pointer'
 import { cn } from '@/lib/utils'
 import { useListVirtualizer } from '@/shared/ui/use-list-virtualizer'
+import { adjacentCard } from './adjacent-card'
 import { DataGridCellContext } from './data-grid-cell-hint'
 import { focusHiddenCellText } from './data-grid-cell-text'
 import { DataGridCellTooltip } from './data-grid-cell-tooltip'
@@ -37,6 +38,7 @@ import styles from './data-grid-table.module.css'
 import { DataGridTouchSelection } from './data-grid-touch-selection'
 import { useGridDensity } from './use-grid-density'
 import { useGridLoadMore } from './use-grid-load-more'
+import { useCardsShown } from './use-grid-view'
 import type {
   DataGridLoadingState,
   DataGridProps,
@@ -112,7 +114,10 @@ export const DataGridTable = <TData extends RowData>({
   const density = useGridDensity()
   // Group headers and rows share one flat list, so grouped grids can be windowed like flat ones.
   const entries = useMemo(() => flattenRowGroups(rows, getRowGroupLabel), [rows, getRowGroupLabel])
-  const windowed = Boolean(virtualized && !loading && entries.list.length > 32)
+  const settingsLayout = table.getAllLeafColumns().some(column => getCompactSlot(column.columnDef.meta) === 'title')
+  const cards = useCardsShown() && settingsLayout
+  // Cards stand side by side, which the window of rows cannot measure. The browser skips drawing those out of view.
+  const windowed = Boolean(virtualized && !loading && !cards && entries.list.length > 32)
   const headerRef = useRef<HTMLTableSectionElement>(null)
   const [headerHeight, setHeaderHeight] = useState(0)
   const [focusedId, setFocusedId] = useState<string>()
@@ -176,7 +181,6 @@ export const DataGridTable = <TData extends RowData>({
     setPendingFocusId(undefined)
   }, [pendingFocusId, entries, tableContainerRef, virtualItems])
 
-  const settingsLayout = table.getAllLeafColumns().some(column => getCompactSlot(column.columnDef.meta) === 'title')
   const widthsKey = table
     .getVisibleLeafColumns()
     .map(column => getColumnPixelWidth(column))
@@ -228,6 +232,12 @@ export const DataGridTable = <TData extends RowData>({
       setPendingFocusId(entry.row.id)
       virtualRows.scrollToIndex(index)
     }
+  }
+  const focusCard = (from: HTMLElement, step: 1 | -1) => {
+    const all = tableContainerRef.current?.querySelectorAll<HTMLElement>('[data-grid-row-index]') ?? []
+    const card = adjacentCard([...all], from, step)
+    card?.focus({ preventScroll: true })
+    card?.scrollIntoView?.({ block: 'nearest' })
   }
   const sheetRow = sheet ? table.getRowModel().rowsById[sheet.id] : undefined
   const rowTitle = (row: DataGridRow<TData>) => {
@@ -367,13 +377,18 @@ export const DataGridTable = <TData extends RowData>({
           const index = entries.indexById.get(row.id) ?? -1
           if (event.key === 'ArrowDown' || event.key === 'j') {
             event.preventDefault()
-            focusEntry(index, 1)
+            if (cards) focusCard(event.currentTarget, 1)
+            else focusEntry(index, 1)
           } else if (event.key === 'ArrowUp' || event.key === 'k') {
             event.preventDefault()
-            focusEntry(index, -1)
+            if (cards) focusCard(event.currentTarget, -1)
+            else focusEntry(index, -1)
           } else if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
-            // Sideways goes through what the row cuts off, and scrolls the table where nothing is.
-            if (focusHiddenCellText(event.currentTarget, event.key === 'ArrowRight' ? 1 : -1)) event.preventDefault()
+            // Sideways goes through what the row cuts off. Past that it goes to the next card, or scrolls the table.
+            const step = event.key === 'ArrowRight' ? 1 : -1
+            const shown = focusHiddenCellText(event.currentTarget, step)
+            if (shown || cards) event.preventDefault()
+            if (!shown && cards) focusEntry(index, step)
           } else if (event.key === 'x' && selection) {
             event.preventDefault()
             toggleSelected(row.id)
@@ -517,10 +532,10 @@ export const DataGridTable = <TData extends RowData>({
         <Table
           role={settingsLayout ? 'table' : undefined}
           aria-rowcount={windowed ? entries.list.length + headerGroups.length : undefined}
-          className={cn('table-fixed', settingsLayout && styles.settings)}
+          className={cn('table-fixed', settingsLayout && styles.settings, cards && styles.cards)}
           containerClassName={cn(
             windowed && styles.virtualViewport,
-            !windowed && !contained && 'overflow-x-auto overflow-y-hidden',
+            !windowed && !contained && !cards && 'overflow-x-auto overflow-y-hidden',
             (scrollStart || scrollEnd) && 'pb-4'
           )}
           containerRef={tableContainerRef}

@@ -134,6 +134,7 @@ const PulseSpark = ({
 }) => (
   <span
     ref={ref}
+    data-slot='machine-pulse'
     title={label}
     className='flex min-w-0 items-center gap-2'
   >

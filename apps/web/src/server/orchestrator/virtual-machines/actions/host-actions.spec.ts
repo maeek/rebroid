@@ -2,9 +2,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { recordAuditEvent } from '@/server/audit/events'
 import { requireAdmin } from '@/server/auth/authorization'
 import { fullPermissions, type PermissionMap } from '@/shared/permissions/permissions'
+import { previewFeature } from '@/shared/testing/preview-features'
 import { accountContext } from '@/test/orchestrator-fixtures'
 import { getCurrentUserContext } from '../../current-user'
-import { requireFeature } from '../../features'
+import { loadFeatureFlags, requireAnyFeature, requireFeature } from '../../features'
 import {
   acceptHostKeyAction,
   createHostAction,
@@ -22,7 +23,7 @@ vi.mock('@/server/observability/logger', () => ({ logger: { error: vi.fn(), warn
 vi.mock('@/server/audit/events', () => ({ recordAuditEvent: vi.fn() }))
 vi.mock('@/server/auth/authorization', () => ({ requireAdmin: vi.fn() }))
 vi.mock('../../current-user', () => ({ getCurrentUserContext: vi.fn() }))
-vi.mock('../../features', () => ({ requireFeature: vi.fn() }))
+vi.mock('../../features', () => ({ loadFeatureFlags: vi.fn(), requireAnyFeature: vi.fn(), requireFeature: vi.fn() }))
 
 const oldKey = `SHA256:${'A'.repeat(43)}`
 const newKey = `SHA256:${'B'.repeat(43)}`
@@ -72,6 +73,11 @@ beforeEach(() => {
   vi.resetAllMocks()
   vi.stubGlobal('fetch', fetchMock)
   vi.mocked(requireFeature).mockResolvedValue(undefined)
+  vi.mocked(requireAnyFeature).mockResolvedValue(undefined)
+  vi.mocked(loadFeatureFlags).mockResolvedValue({
+    revision: 1,
+    features: [previewFeature('feature.virtual-machines', 'virtual-machines')]
+  })
   vi.mocked(requireAdmin).mockResolvedValue({ id: 'user-1', username: 'admin' } as never)
   signIn(true)
 })
@@ -274,11 +280,22 @@ describe('host actions', () => {
     expect(recordAuditEvent).not.toHaveBeenCalled()
   })
 
-  it('is refused while the feature is off', async () => {
-    vi.mocked(requireFeature).mockRejectedValue(new Error('feature off'))
-    answer(host)
+  it('changes a host while virtual machines or Docker is on', async () => {
+    vi.mocked(requireAnyFeature).mockRejectedValue(new Error('features off'))
     expect(await updateHostAction('lab-1', { name: 'Lab 2' })).toMatchObject({ ok: false })
+    expect(requireAnyFeature).toHaveBeenCalledWith(['feature.virtual-machines', 'feature.docker'], 'api')
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it('needs virtual machines for SSH, but not for an agent', async () => {
+    vi.mocked(requireFeature).mockRejectedValue(new Error('feature off'))
+    expect(await createHostAction(newSshHost)).toMatchObject({ ok: false })
+    expect(await rekeyHostAction('lab-1')).toMatchObject({ ok: false })
     expect(requireFeature).toHaveBeenCalledWith('feature.virtual-machines', 'api')
+    expect(fetchMock).not.toHaveBeenCalled()
+
+    answer({ host, enrolment, publicKey: null }, 201)
+    expect(await createHostAction(newHost)).toMatchObject({ ok: true })
   })
 })
 

@@ -47,3 +47,18 @@ export const calculateContainerNetworkUsageBytes = (
     }),
     { rxBytes: 0, txBytes: 0 },
   );
+
+export const calculateContainerBlockUsageBytes = (
+  stats: Dockerode.ContainerStats,
+) => {
+  const usage = { readBytes: 0, writtenBytes: 0 };
+  // Null on an engine that does not count it.
+  const entries = (stats.blkio_stats?.io_service_bytes_recursive ??
+    []) as readonly { op?: string; value?: number }[];
+  for (const { op, value = 0 } of entries) {
+    // cgroup v1 writes them with a capital.
+    if (op?.toLowerCase() === 'read') usage.readBytes += value;
+    else if (op?.toLowerCase() === 'write') usage.writtenBytes += value;
+  }
+  return usage;
+};

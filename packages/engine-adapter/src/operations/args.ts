@@ -8,6 +8,10 @@ import type { ContainerLogRequest, EngineRef } from '../contracts/engine-ports';
 
 /** Of a container, network, volume or pull: its id or its name. */
 export const id = z.string().regex(/^[A-Za-z0-9][A-Za-z0-9_.-]{0,254}$/);
+/** A new name of a container, as Docker allows one. */
+export const containerName = z
+  .string()
+  .regex(/^[A-Za-z0-9][A-Za-z0-9_.-]{1,127}$/);
 /** Of an image: its id, or a name with a registry, tag or digest. */
 export const imageReference = z
   .string()

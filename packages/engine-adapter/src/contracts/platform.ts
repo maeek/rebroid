@@ -16,6 +16,14 @@ export interface ContainerResourceUsage {
   collectedAt: string;
 }
 
+/** One of all the running containers of a host, measured together. */
+export interface RunningContainerUsage extends ContainerResourceUsage {
+  id: string;
+  /** Counters since the container started, as those of the network are. */
+  blockReadBytes: number;
+  blockWrittenBytes: number;
+}
+
 export interface PlatformContainer {
   id: string;
   shortId: string;
@@ -40,6 +48,14 @@ export interface PlatformContainer {
     ip: string | null;
   }[];
   networks: string[];
+}
+
+/** The processes of a container, as `ps` on its host reports them. */
+export interface ContainerProcesses {
+  /** The headings of the columns, which differ between hosts. */
+  titles: string[];
+  /** One row for each process, with a value for each title. */
+  processes: string[][];
 }
 
 export interface ContainerLogEntry {

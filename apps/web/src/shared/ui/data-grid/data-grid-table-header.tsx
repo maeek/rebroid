@@ -1,6 +1,7 @@
 import { type ReactNode, type Ref } from 'react'
 import { IconChevronDown, IconChevronUp } from '@tabler/icons-react'
 import { flexRender, type RowData } from '@tanstack/react-table'
+import { useTranslations } from 'next-intl'
 import { TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { cn } from '@/lib/utils'
 import { DataGridColumnResize } from './data-grid-column-resize'
@@ -33,6 +34,7 @@ export const DataGridTableHeader = <TData extends RowData>({
 }) => {
   // The table instance is stable while its sorting and columns change in place.
   'use no memo'
+  const t = useTranslations('sharedUi.dataGrid')
 
   return (
     <TableHeader
@@ -50,6 +52,7 @@ export const DataGridTableHeader = <TData extends RowData>({
           key={headerGroup.id}
           role={settingsLayout ? 'row' : undefined}
           aria-rowindex={windowed ? index + 1 : undefined}
+          data-sort-label={settingsLayout ? t('view.sortBy') : undefined}
           className='hover:bg-transparent'
         >
           {headerGroup.headers.map(header => {

@@ -52,7 +52,7 @@ export const useRuntimeInventory = <TItem extends { hostId: string }, TQuery ext
     gridQuery,
     rowId,
     selected: grid.items.filter(item => selectedIds.has(rowId(item))),
-    ownership: controller.query.ownership ?? 'managed',
+    ownership: controller.query.ownership ?? 'all',
     showHost: grid.hosts.length > 1,
     showOwnership: (ownership: 'managed' | 'all') => change({ ownership }),
     showEveryHost: () => change({ host: undefined }),

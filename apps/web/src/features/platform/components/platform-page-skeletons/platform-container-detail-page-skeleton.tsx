@@ -6,6 +6,7 @@ import { DockerInspectView } from '../../details/inspect/docker-inspect-view'
 import { ContainerDetailLayout } from '../../details/runtime-container-detail/container-detail-layout'
 import { ContainerLogsContent } from '../../details/runtime-container-detail/container-logs-section'
 import { ContainerOverviewLoading } from '../../details/runtime-container-detail/container-overview-section'
+import { ContainerProcessesContent } from '../../details/runtime-container-detail/container-processes-section'
 import { ContainerResourceHeading } from '../../details/runtime-container-detail/container-resource-header'
 import { ContainerTerminalContent } from '../../details/runtime-container-detail/terminal/container-terminal-section'
 
@@ -21,6 +22,7 @@ export const RuntimeContainerDetailPageLoading = ({ view: givenView }: { view?: 
       view={view}
     >
       {view === 'logs' ? <ContainerLogsContent loading /> : null}
+      {view === 'processes' ? <ContainerProcessesContent /> : null}
       {view === 'terminal' ? <ContainerTerminalContent loading /> : null}
       {view === 'inspect' ? (
         <DockerInspectView

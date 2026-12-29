@@ -28,6 +28,7 @@ export const RuntimeInventoryLoadingSection = <TData extends RowData>({
       contentClassName='gap-4'
     >
       <DataGridWorkspace
+        cards={resource}
         search={{
           value: search,
           scope: resource,
@@ -41,7 +42,7 @@ export const RuntimeInventoryLoadingSection = <TData extends RowData>({
         actions={
           <PlatformResourceScopeFilter
             disabled
-            value={params?.get('ownership') === 'all' ? 'all' : 'managed'}
+            value={params?.get('ownership') === 'managed' ? 'managed' : 'all'}
             onValueChange={() => undefined}
           />
         }

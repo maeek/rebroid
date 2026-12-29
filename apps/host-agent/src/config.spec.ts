@@ -11,8 +11,17 @@ describe("hostAgentConfig", () => {
       socketDir: "/var/run/libvirt",
       consoleSocketDirs: ["/var/lib/libvirt/qemu"],
       dockerSocketPath: "/var/run/docker.sock",
+      metricsRetentionDays: 7,
       logLevel: "info",
     });
+  });
+
+  it("keeps metrics for 90 days at most", () => {
+    const daysOf = (days: string) =>
+      hostAgentConfig({ METRICS_RETENTION_DAYS: days }).metricsRetentionDays;
+    assert.equal(daysOf("90"), 90);
+    for (const days of ["0", "91", "1.5", "week"])
+      assert.throws(() => daysOf(days));
   });
 
   it("takes an empty token for none", () => {

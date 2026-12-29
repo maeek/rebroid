@@ -1,4 +1,4 @@
-import { IconBraces, IconFileText, IconLayoutDashboard, IconTerminal2 } from '@tabler/icons-react'
+import { IconActivity, IconBraces, IconFileText, IconLayoutDashboard, IconTerminal2 } from '@tabler/icons-react'
 import { useTranslations } from 'next-intl'
 import { containerResourceHref, type ContainerResourceView } from '@/shared/model/container-resource-href'
 import { isLocalDockerHost } from '@/shared/model/platform/docker-host'
@@ -7,6 +7,7 @@ import { ResourceNavigation } from '@/shared/ui/resource-navigation'
 const sections = [
   { id: 'overview', Icon: IconLayoutDashboard },
   { id: 'logs', Icon: IconFileText },
+  { id: 'processes', Icon: IconActivity },
   { id: 'terminal', Icon: IconTerminal2 },
   { id: 'inspect', Icon: IconBraces }
 ] as const
@@ -14,15 +15,20 @@ const sections = [
 export const ContainerResourceNavigation = ({
   hostId,
   id,
-  view
+  view,
+  terminal = true
 }: {
   hostId?: string
   id?: string
   view?: ContainerResourceView
+  /** Whether the container's host and the account allow a terminal. */
+  terminal?: boolean
 }) => {
   const t = useTranslations('platformDetails.navigation')
   // Only containers of Rebroid's own host have a terminal.
-  const shown = sections.filter(section => section.id !== 'terminal' || !hostId || isLocalDockerHost(hostId))
+  const shown = sections.filter(
+    section => section.id !== 'terminal' || (terminal && (!hostId || isLocalDockerHost(hostId)))
+  )
 
   return (
     <ResourceNavigation

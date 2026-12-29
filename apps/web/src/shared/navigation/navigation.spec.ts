@@ -80,9 +80,9 @@ describe('workspace pages', () => {
 describe('administration groups', () => {
   it('lists every page under its group, in order', () => {
     expect(groups(admin, all)).toEqual({
+      hosts: [],
       docker: ['/admin/docker/containers', '/admin/docker/images', '/admin/docker/networks', '/admin/docker/volumes'],
       virtualMachines: [
-        '/admin/virtual-machines/hosts',
         '/admin/virtual-machines/machines',
         '/admin/virtual-machines/networks',
         '/admin/virtual-machines/storage-pools',
@@ -98,6 +98,7 @@ describe('administration groups', () => {
       networking: ['/admin/networking/firewall', '/admin/networking/egress-gateways'],
       system: [
         '/admin/system/health',
+        '/admin/system/alerts',
         '/admin/system/features',
         '/admin/system/maintenance-tasks',
         '/admin/system/backups',
@@ -113,6 +114,13 @@ describe('administration groups', () => {
       ]
     })
     expect(navigationGroups(admin, all).find(group => group.id === 'docker')?.href).toBe('/admin/docker')
+    expect(navigationGroups(admin, all).find(group => group.id === 'hosts')?.href).toBe('/admin/hosts')
+  })
+
+  it('keeps the hosts while Docker or virtual machines are on', () => {
+    expect(groups(admin, without('feature.virtual-machines'))).toHaveProperty('hosts')
+    expect(groups(admin, without('feature.docker'))).toHaveProperty('hosts')
+    expect(groups(admin, without('feature.docker', 'feature.virtual-machines'))).not.toHaveProperty('hosts')
   })
 
   it('has none for other accounts', () => {

@@ -1,14 +1,14 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { useFormatter, useTranslations } from 'next-intl'
 import { useFailureText } from '@/hooks/use-failure-text'
 import { usePollingQuery } from '@/hooks/use-polling-query'
 import { getBff } from '@/lib/http/bff'
 import { useFormatters } from '@/lib/use-formatters'
+import { LiveResourceCard } from '@/shared/ui/platform/live-resources/live-resource-card'
 import { LiveResourceChart } from '@/shared/ui/platform/live-resources/live-resource-chart'
 import { LiveResourceFrame } from '@/shared/ui/platform/live-resources/live-resource-frame'
-import { LiveResourceCard } from '@/shared/ui/platform/live-resources/live-resources-section'
 import {
   liveStatsHistoryLimit,
   liveStatsSampleIntervalMs
@@ -17,7 +17,14 @@ import { appendHostResourceSample, emptyHostResourceHistory, type HostResourceHi
 import type { VirtualMachineHost, VirtualMachineHostResources } from '@/shared/contracts/virtual-machines'
 
 /** Live CPU and memory of a connected host, from libvirt's node statistics, in the style of a container's graphs. */
-export const HostResourcesSection = ({ host }: { host: VirtualMachineHost }) => {
+export const HostResourcesSection = ({
+  host,
+  switcher
+}: {
+  host: VirtualMachineHost
+  /** The choice between this and the stored history, where there is one. */
+  switcher?: ReactNode
+}) => {
   const t = useTranslations('virtualMachines.hosts.resources')
   const intl = useFormatter()
   const format = useFormatters()
@@ -51,6 +58,7 @@ export const HostResourcesSection = ({ host }: { host: VirtualMachineHost }) => 
   return (
     <LiveResourceFrame
       title={t('title')}
+      switcher={switcher}
       paused={paused}
       onPausedChange={setPaused}
       canClear={points.length > 0}
@@ -87,7 +95,7 @@ export const HostResourcesSection = ({ host }: { host: VirtualMachineHost }) => 
           }
         />
       </div>
-      <p className='text-xs text-foreground-muted'>{t('sampling')}</p>
+      {switcher ? null : <p className='text-xs text-foreground-muted'>{t('sampling')}</p>}
     </LiveResourceFrame>
   )
 }

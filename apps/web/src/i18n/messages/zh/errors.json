@@ -98,6 +98,8 @@
     "feature_revision_conflict": "自你加载后功能设置已变更。请重新加载后重试。",
     "usage_selection_empty": "请至少选择一个选项。",
     "usage_setup_completed": "用途设置已完成。请在「管理」的「功能」页面更改功能。",
+    "alert_destination_limit_reached": "已达到通知目标数量上限。请先移除一个。",
+    "alert_key_unavailable": "加密密钥环不可用或已被替换，因此无法读取或存储警报的发送地址。请检查编排器密钥环，然后重新输入地址。",
     "ai_key_unavailable": "加密密钥环不可用或已被替换，因此无法读取或存储 AI 提供商密钥。请检查编排器密钥环，或重新输入 API 密钥。",
     "workflow_inputs_changed": "请检查当前的工作流输入，并在开始新的运行前提供其 inputRevision。",
     "workflow_machine_busy": "另一个工作流运行正在使用此机器。",

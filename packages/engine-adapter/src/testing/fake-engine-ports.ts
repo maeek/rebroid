@@ -2,6 +2,7 @@ import { Duplex, Readable } from 'node:stream';
 import { EngineError } from '../contracts/engine-error';
 import {
   LOCAL_ENGINE_HOST,
+  type EngineContainerUpdate,
   type EngineImagePull,
   type EngineInspect,
   type EnginePorts,
@@ -44,6 +45,15 @@ export interface FakeEnginePortsOptions {
 }
 
 /** The ports of one host in memory, for tests of what is built on them. */
+const usage = () => ({
+  cpuUsagePercent: 20,
+  memoryUsageBytes: 4_000,
+  memoryLimitBytes: 10_000,
+  networkRxBytes: 7,
+  networkTxBytes: 9,
+  collectedAt: new Date().toISOString(),
+});
+
 export const fakeEnginePorts = ({
   hostId: ownHostId = LOCAL_ENGINE_HOST,
   state = seededEngineState(),
@@ -53,6 +63,7 @@ export const fakeEnginePorts = ({
   const calls: { method: string; args: unknown[] }[] = [];
   const failures = new Map<string, unknown>();
   const pulls = new Map<string, EngineImagePull>();
+  const updates = new Map<string, EngineContainerUpdate>();
 
   /** Runs `answer` as a method of the ports: recorded, for this host only. */
   const method =
@@ -122,14 +133,21 @@ export const fakeEnginePorts = ({
       }),
       stats: method('containers.stats', ({ id }) => {
         state.container(id);
-        return {
-          cpuUsagePercent: 20,
-          memoryUsageBytes: 4_000,
-          memoryLimitBytes: 10_000,
-          networkRxBytes: 7,
-          networkTxBytes: 9,
-          collectedAt: new Date().toISOString(),
-        };
+        return usage();
+      }),
+      usage: method('containers.usage', () =>
+        state.containers
+          .filter(({ State }) => State.Running)
+          .map(({ Id }) => ({
+            id: Id,
+            ...usage(),
+            blockReadBytes: 13,
+            blockWrittenBytes: 17,
+          })),
+      ),
+      processes: method('containers.processes', ({ id }) => {
+        const { Titles, Processes } = state.processes(id);
+        return { titles: Titles, processes: Processes };
       }),
       openLogs: method('containers.openLogs', ({ id }, { tail }) => {
         state.container(id);
@@ -149,9 +167,47 @@ export const fakeEnginePorts = ({
       stop: method('containers.stop', ({ id }) =>
         state.stop(changeableContainer(id)),
       ),
+      restart: method('containers.restart', ({ id }) =>
+        state.restart(changeableContainer(id)),
+      ),
+      kill: method('containers.kill', ({ id }) =>
+        state.kill(changeableContainer(id)),
+      ),
+      pause: method('containers.pause', ({ id }) =>
+        state.pause(changeableContainer(id), true),
+      ),
+      unpause: method('containers.unpause', ({ id }) =>
+        state.pause(changeableContainer(id), false),
+      ),
+      rename: method('containers.rename', ({ id }, name) =>
+        state.rename(changeableContainer(id), name),
+      ),
       remove: method('containers.remove', ({ id }, { force }) =>
         state.removeContainer(changeableContainer(id), force),
       ),
+      /** Done at once. The image is newer when the container runs another one. */
+      startUpdate: method('containers.startUpdate', ({ id: reference }) => {
+        const containerId = changeableContainer(reference);
+        const container = state.container(containerId);
+        const image = container.Config.Image;
+        const newest = fakeImage(image).Id;
+        const id = fakeId(`update ${updates.size}`);
+        updates.set(id, {
+          id,
+          containerId,
+          name: container.Name.slice(1),
+          image,
+          phase: container.Image === newest ? 'unchanged' : 'updated',
+          message: null,
+        });
+        container.Image = newest;
+        return { id };
+      }),
+      updateProgress: method('containers.updateProgress', ({ id }) => {
+        const update = updates.get(id);
+        if (!update) throw new EngineError('not-found');
+        return { ...update };
+      }),
     },
 
     images: {
@@ -170,6 +226,11 @@ export const fakeEnginePorts = ({
         refuse(image.Config.Labels);
         state.removeImage(image.Id, force);
       }),
+      registryDigest: method(
+        'images.registryDigest',
+        (_hostId: string, reference: string) =>
+          state.distribution(reference).Descriptor.digest,
+      ),
       startPull: method(
         'images.startPull',
         (_hostId: string, image: string) => {

@@ -5,13 +5,13 @@ import CastingPage from '@/app/(protected)/(standard)/admin/(area)/android/displ
 import ExternalAdbPage from '@/app/(protected)/(standard)/admin/(area)/android/external-devices/page'
 import ViewerDefaultsPage from '@/app/(protected)/(standard)/admin/(area)/android/viewer/page'
 import DockerLayout from '@/app/(protected)/(standard)/admin/(area)/docker/layout'
+import HostLayout from '@/app/(protected)/(standard)/admin/(area)/hosts/[hostId]/(host)/layout'
+import HostsPage from '@/app/(protected)/(standard)/admin/(area)/hosts/page'
 import OcrPage from '@/app/(protected)/(standard)/admin/(area)/integrations/ocr/page'
 import FirewallPage from '@/app/(protected)/(standard)/admin/(area)/networking/firewall/page'
-import HostPage from '@/app/(protected)/(standard)/admin/(area)/virtual-machines/hosts/[hostId]/page'
-import HostsPage from '@/app/(protected)/(standard)/admin/(area)/virtual-machines/hosts/page'
 import RawMachinesPage from '@/app/(protected)/(standard)/admin/(area)/virtual-machines/machines/page'
 import NetworksPage from '@/app/(protected)/(standard)/admin/(area)/virtual-machines/networks/page'
-import StoragePoolVolumesPage from '@/app/(protected)/(standard)/admin/(area)/virtual-machines/storage-pools/[hostId]/[poolUuid]/page'
+import StoragePoolLayout from '@/app/(protected)/(standard)/admin/(area)/virtual-machines/storage-pools/[hostId]/[poolUuid]/(pool)/layout'
 import StoragePoolsPage from '@/app/(protected)/(standard)/admin/(area)/virtual-machines/storage-pools/page'
 import WorkspaceTemplatePage from '@/app/(protected)/(standard)/admin/(area)/workspaces/[id]/page'
 import NewWorkspaceTemplatePage from '@/app/(protected)/(standard)/admin/(area)/workspaces/new/page'
@@ -153,7 +153,7 @@ describe('feature-gated routes', () => {
     ['Virtual machine hosts', HostsPage, HostsPageEntry, 'feature.virtual-machines', 'virtual-machines', 'block_new'],
     [
       'Virtual machine host',
-      () => HostPage({ params: Promise.resolve({ hostId: 'lab-1' }) }),
+      () => HostLayout({ children: null, params: Promise.resolve({ hostId: 'lab-1' }) }),
       HostPageEntry,
       'feature.virtual-machines',
       'virtual-machines',
@@ -185,7 +185,7 @@ describe('feature-gated routes', () => {
     ],
     [
       'Storage pool volumes',
-      () => StoragePoolVolumesPage({ params: Promise.resolve({ hostId: 'local', poolUuid: 'pool' }) }),
+      () => StoragePoolLayout({ children: null, params: Promise.resolve({ hostId: 'local', poolUuid: 'pool' }) }),
       VolumesPageEntry,
       'feature.virtual-machines',
       'virtual-machines',
@@ -234,6 +234,11 @@ describe('feature-gated routes', () => {
       await expect(page()).resolves.toMatchObject({ type: entry })
     }
   )
+
+  it('serves the hosts while only Docker is on', async () => {
+    serveManifest({ revision: 1, features: [gatedFeature('feature.docker', 'docker')] })
+    await expect(HostsPage()).resolves.toMatchObject({ type: HostsPageEntry })
+  })
 
   it('blocks a virtual machine page when the feature is absent', async () => {
     serveManifest({ revision: 1, features: [] })

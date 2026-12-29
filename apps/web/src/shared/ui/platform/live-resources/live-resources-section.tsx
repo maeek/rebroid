@@ -2,10 +2,11 @@
 
 import { useState, type ReactNode } from 'react'
 import { useFormatter, useTranslations } from 'next-intl'
-import { Skeleton } from '@/components/ui/skeleton'
 import { useFailureText } from '@/hooks/use-failure-text'
 import { usePollingQuery } from '@/hooks/use-polling-query'
 import { useFormatters } from '@/lib/use-formatters'
+import { LineKey } from '@/shared/ui/platform/usage-history/history-chart'
+import { LiveResourceCard } from './live-resource-card'
 import { LiveResourceChart } from './live-resource-chart'
 import { LiveResourceFrame } from './live-resource-frame'
 import {
@@ -18,33 +19,6 @@ import {
 } from './live-stats-history'
 import type { PlatformContainerStats } from '@/shared/contracts/platform'
 
-export const LiveResourceCard = ({
-  label,
-  value,
-  detail,
-  chart,
-  loading
-}: {
-  label: string
-  value: ReactNode
-  detail: ReactNode
-  chart: ReactNode
-  loading: boolean
-}) => (
-  <div className='grid min-w-0 content-start gap-2 rounded-control border border-surface-border/60 p-4'>
-    <div className='flex min-w-0 flex-wrap items-baseline justify-between gap-x-3 gap-y-1'>
-      <span className='shrink-0 text-sm font-medium text-foreground-muted'>{label}</span>
-      <span className='ml-auto min-w-0 max-w-full text-right font-mono text-lg/6 font-medium tabular-nums'>
-        {loading ? <Skeleton className='h-5 w-16' /> : value}
-      </span>
-    </div>
-    {chart}
-    <span className='min-h-4 text-xs text-foreground-muted tabular-nums [overflow-wrap:anywhere]'>
-      {loading ? null : detail}
-    </span>
-  </div>
-)
-
 /**
  * CPU, memory and network graphs for one running container, sampled while the page is open. `readStats` must use a
  * route read, not a Server Action: actions run one at a time and would queue ahead of the user's clicks.
@@ -53,11 +27,14 @@ export const LiveResourcesSection = ({
   queryKey,
   readStats,
   title,
+  switcher,
   children
 }: {
   queryKey: readonly unknown[]
   readStats: (signal: AbortSignal) => Promise<PlatformContainerStats>
   title?: ReactNode
+  /** The choice between this and the stored history, where there is one. */
+  switcher?: ReactNode
   /** Shown below the graphs, such as the configured limits. */
   children?: ReactNode
 }) => {
@@ -91,6 +68,7 @@ export const LiveResourcesSection = ({
   return (
     <LiveResourceFrame
       title={title ?? t('title')}
+      switcher={switcher}
       paused={paused}
       onPausedChange={setPaused}
       canClear={points.length > 0}
@@ -135,8 +113,14 @@ export const LiveResourcesSection = ({
             latest ? (
               // Wraps the upload rate below the download rate in a narrow column instead of cutting it off.
               <span className='inline-flex flex-wrap justify-end gap-x-3'>
-                <span className='text-primary'>{`↓ ${format.byteRate(latest.rxBytesPerSecond)}`}</span>
-                <span className='text-chart-4'>{`↑ ${format.byteRate(latest.txBytesPerSecond)}`}</span>
+                <span className='inline-flex items-center gap-1.5'>
+                  <LineKey className='text-chart-2' />
+                  {`↓ ${format.byteRate(latest.rxBytesPerSecond)}`}
+                </span>
+                <span className='inline-flex items-center gap-1.5'>
+                  <LineKey className='text-chart-4' />
+                  {`↑ ${format.byteRate(latest.txBytesPerSecond)}`}
+                </span>
               </span>
             ) : (
               '—'
@@ -147,16 +131,18 @@ export const LiveResourcesSection = ({
             <LiveResourceChart
               slots={liveStatsHistoryLimit}
               series={[
-                { values: points.map(point => point.rxBytesPerSecond), className: 'text-primary' },
+                { values: points.map(point => point.rxBytesPerSecond), className: 'text-chart-2' },
                 { values: points.map(point => point.txBytesPerSecond), className: 'text-chart-4' }
               ]}
             />
           }
         />
       </div>
-      <p className='text-xs text-foreground-muted'>
-        {summary.spanMs > 0 ? t('samplingWithSpan', { span: format.uptime(summary.spanMs) }) : t('sampling')}
-      </p>
+      {switcher ? null : (
+        <p className='text-xs text-foreground-muted'>
+          {summary.spanMs > 0 ? t('samplingWithSpan', { span: format.uptime(summary.spanMs) }) : t('sampling')}
+        </p>
+      )}
       {children}
     </LiveResourceFrame>
   )

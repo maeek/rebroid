@@ -1,8 +1,10 @@
 import { createTranslator } from 'next-intl'
 import { describe, expect, it } from 'vitest'
 import { loadMessages } from '@/i18n/load-messages'
+import { alertText } from '@/shared/model/alerts/alert-text'
 import { buildOverviewAlerts as buildAlerts } from './overview-alerts'
 import type { Locale } from '@/i18n/locales'
+import type { Alert } from '@/shared/contracts/alerts'
 import type { BackupJob } from '@/shared/contracts/backups'
 import type { OverviewAlertInputs } from '@/shared/contracts/overview-alerts'
 
@@ -10,6 +12,8 @@ const text = (locale: Locale) => ({
   locale,
   t: createTranslator({ locale, messages: loadMessages(locale), namespace: 'platformPages.overview.alerts' }),
   egress: createTranslator({ locale, messages: loadMessages(locale), namespace: 'platformEgressGateways' }),
+  alertText: (alert: Alert) =>
+    alertText(alert, createTranslator({ locale, messages: loadMessages(locale), namespace: 'alerts' })),
   backupProgress: () => 'Copying device data'
 })
 const buildOverviewAlerts = (value: OverviewAlertInputs, at: number) => buildAlerts(value, at, text('en'))
@@ -20,7 +24,7 @@ const healthy = { ok: true, status: 'healthy', message: 'Service is responding.'
 
 const inputs = (overrides: Partial<OverviewAlertInputs> = {}): OverviewAlertInputs => ({
   collectedAt: new Date(now).toISOString(),
-  host: { cpuPercent: 20, memoryUsedBytes: 4 * gib, memoryTotalBytes: 16 * gib },
+  openAlerts: [],
   dockerFreeBytes: 200 * gib,
   health: {
     orchestrator: healthy,
@@ -56,6 +60,22 @@ const job = (overrides: Partial<BackupJob>): BackupJob =>
     ...overrides
   }) as BackupJob
 
+const hostAlert = (overrides: Partial<Alert> = {}): Alert => ({
+  id: 'cpu',
+  kind: 'host.cpu',
+  hostId: 'local',
+  hostName: null,
+  target: null,
+  targetId: null,
+  reason: null,
+  value: 93.4,
+  limit: 90,
+  minutes: 10,
+  startedAt: '2026-12-15T11:00:00Z',
+  endedAt: null,
+  ...overrides
+})
+
 const titles = (value: OverviewAlertInputs) => buildOverviewAlerts(value, now).map(alert => alert.title)
 
 describe('overview alerts', () => {
@@ -77,22 +97,59 @@ describe('overview alerts', () => {
     expect(titles(inputs({ health }))).toEqual([])
   })
 
-  it('warns at 90% host CPU or memory and when Docker storage runs low', () => {
-    const alerts = buildOverviewAlerts(
-      inputs({
-        host: { cpuPercent: 93.4, memoryUsedBytes: 15 * gib, memoryTotalBytes: 16 * gib },
-        dockerFreeBytes: 1 * gib
-      }),
-      now
-    )
-    expect(alerts.map(({ title, tone }) => [title, tone])).toEqual([
-      ['Docker storage is low', 'danger'],
-      ['Host CPU at 93%', 'warning'],
-      ['Host memory at 94%', 'warning']
+  it('shows what the alert rules found, each with the page to look at', () => {
+    const openAlerts = [
+      hostAlert(),
+      hostAlert({ id: 'away', kind: 'host.away', hostId: 'nas-id', hostName: 'nas', value: null, limit: null }),
+      hostAlert({
+        id: 'db',
+        kind: 'container.failed',
+        reason: 'exited',
+        target: 'db',
+        targetId: 'c1',
+        value: 1,
+        limit: null,
+        minutes: null
+      })
+    ]
+    expect(buildOverviewAlerts(inputs({ openAlerts }), now)).toEqual([
+      { id: 'alert:away', tone: 'danger', title: 'Host not connected', detail: 'nas', href: '/admin/hosts/nas-id' },
+      {
+        id: 'alert:db',
+        tone: 'danger',
+        title: 'db stopped with exit code 1',
+        detail: 'This host',
+        href: '/admin/docker/containers/local/c1'
+      },
+      {
+        id: 'alert:cpu',
+        tone: 'warning',
+        title: 'CPU at 93%',
+        detail: 'This host, over 90% for 10 minutes',
+        href: '/admin/system/health'
+      }
     ])
-    expect(titles(inputs({ host: { cpuPercent: 89, memoryUsedBytes: 14 * gib, memoryTotalBytes: 16 * gib } }))).toEqual(
-      []
-    )
+    expect(buildOverviewAlerts(inputs({ openAlerts: null }), now)).toEqual([])
+  })
+
+  it('shows a full disk of the server once, and those of other hosts beside it', () => {
+    const disk = { kind: 'host.disk', target: '/dev/sda1', value: 97, minutes: null } as const
+    const openAlerts = [
+      hostAlert({ ...disk, id: 'own' }),
+      hostAlert({ ...disk, id: 'nas', hostId: 'nas-id', hostName: 'nas' })
+    ]
+    expect(titles(inputs({ openAlerts, dockerFreeBytes: gib }))).toEqual([
+      'Docker storage is low',
+      'Disk /dev/sda1 97% full'
+    ])
+    expect(titles(inputs({ openAlerts }))).toHaveLength(2)
+  })
+
+  it('leaves the rest of many to the alerts page', () => {
+    const openAlerts = Array.from({ length: 8 }, (_, index) => hostAlert({ id: String(index) }))
+    const alerts = buildOverviewAlerts(inputs({ openAlerts }), now)
+    expect(alerts).toHaveLength(6)
+    expect(alerts.at(-1)).toMatchObject({ title: '3 more alerts', href: '/admin/system/alerts' })
   })
 
   it('measures the server disk against its minimum, and leaves Docker storage to where that is not known', () => {

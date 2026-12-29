@@ -1,13 +1,16 @@
 import { formatBytes } from '@/lib/format-bytes'
 import { activeBackupJob, backupJobProgress, recentBackupOutcome } from '@/shared/model/backups/backup-presentation'
 import { dockerRuntimeHealth, type DisplayServiceHealth } from '@/shared/model/diagnostics/service-health'
+import { isLocalDockerHost } from '@/shared/model/platform/docker-host'
 import { pagePath } from '@/shared/navigation/path'
 import { hostDiskHealth } from '../../../services/host-disk-health'
 import { egressStatePresentation } from '../../egress-gateways/egress-gateway-text'
 import type { EgressGatewayTranslator } from '../../egress-gateways/egress-gateway-translator'
 import type { Locale } from '@/i18n/locales'
+import type { Alert } from '@/shared/contracts/alerts'
 import type { BackupJob } from '@/shared/contracts/backups'
 import type { OverviewAlertInputs } from '@/shared/contracts/overview-alerts'
+import type { AlertText } from '@/shared/model/alerts/alert-text'
 import type { Route } from 'next'
 import type { useTranslations } from 'next-intl'
 
@@ -17,6 +20,8 @@ export type OverviewAlertText = {
   /** The egress gateway page's messages, for gateway states. */
   egress: EgressGatewayTranslator
   locale: Locale
+  /** Words what the alert rules found. */
+  alertText: (alert: Alert) => AlertText
   /** The running backup's progress line, from the backup presentation hook. */
   backupProgress: (job: BackupJob, now: number) => string
 }
@@ -33,12 +38,13 @@ export type OverviewAlert = {
   progress?: number | null
 }
 
-// The same limits the Health page marks.
-const cpuWarningPercent = 90
-const memoryWarningPercent = 90
 const storageWarningBytes = 10 * 1024 ** 3
 const storageDangerBytes = 2 * 1024 ** 3
 
+/** The rest is on the alerts page. */
+const maxMachineAlerts = 5
+
+const alertsHref = pagePath('/admin/system/alerts')
 const systemHealthHref = pagePath('/admin/system/health')
 
 const services = [
@@ -117,33 +123,27 @@ const storageAlert = (
   }
 }
 
-const hostAlerts = (inputs: OverviewAlertInputs, text: OverviewAlertText): (OverviewAlert | null)[] => {
-  const { host } = inputs
-  const { t, locale } = text
-  const percent = (value: number) => Math.round(value)
-  const bytes = (value: number) => formatBytes(value, { precision: 'compact', locale })
-  const memoryPercent = host?.memoryTotalBytes ? (host.memoryUsedBytes / host.memoryTotalBytes) * 100 : null
-  return [
-    host?.cpuPercent != null && host.cpuPercent >= cpuWarningPercent
-      ? {
-          id: 'host:cpu',
-          tone: 'warning',
-          title: t('host.cpu.title', { percent: percent(host.cpuPercent) }),
-          detail: t('host.cpu.detail'),
-          href: systemHealthHref
-        }
-      : null,
-    host && memoryPercent !== null && memoryPercent >= memoryWarningPercent
-      ? {
-          id: 'host:memory',
-          tone: 'warning',
-          title: t('host.memory.title', { percent: percent(memoryPercent) }),
-          detail: t('host.memory.detail', { used: bytes(host.memoryUsedBytes), total: bytes(host.memoryTotalBytes) }),
-          href: systemHealthHref
-        }
-      : null,
-    storageAlert(inputs, text)
-  ]
+/** What the alert rules found. The server's own disks are left to the storage alert while that one shows. */
+const machineAlerts = (
+  { openAlerts }: OverviewAlertInputs,
+  storageShown: boolean,
+  { t, alertText }: OverviewAlertText
+): OverviewAlert[] => {
+  const shown = (openAlerts ?? []).filter(
+    ({ kind, hostId }) => !(storageShown && kind === 'host.disk' && isLocalDockerHost(hostId))
+  )
+  const alerts = shown.slice(0, maxMachineAlerts).map((alert): OverviewAlert => {
+    const { title, detail, tone, href } = alertText(alert)
+    return { id: `alert:${alert.id}`, tone, title, detail, href: href ?? alertsHref }
+  })
+  const more = shown.length - alerts.length
+  if (more === 0) return alerts
+  return [...alerts, { id: 'alert:more', tone: 'warning', title: t('more', { count: more }), href: alertsHref }]
+}
+
+const hostAlerts = (inputs: OverviewAlertInputs, text: OverviewAlertText) => {
+  const storage = storageAlert(inputs, text)
+  return [storage, ...machineAlerts(inputs, storage !== null, text)]
 }
 
 const backupAlerts = (

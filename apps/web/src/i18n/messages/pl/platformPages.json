@@ -93,14 +93,6 @@
         "detail": "Docker jest włączony, ale to wdrożenie nie ma silnika kontenerów."
       },
       "host": {
-        "cpu": {
-          "title": "Procesor hosta wykorzystany w {percent, number}%",
-          "detail": "Średnia z ostatnich 10 sekund. Urządzenia mogą reagować wolniej."
-        },
-        "memory": {
-          "title": "Pamięć hosta wykorzystana w {percent, number}%",
-          "detail": "W użyciu: {used} z {total}. Urządzenia mogą się nie uruchomić."
-        },
         "disk": {
           "low": {
             "title": "Mało miejsca na dysku serwera",
@@ -137,7 +129,8 @@
       },
       "gateway": {
         "title": "{name}: {state}"
-      }
+      },
+      "more": "{count, plural, one {Jeszcze # alert} few {Jeszcze # alerty} many {Jeszcze # alertów} other {Jeszcze # alertu}}"
     }
   },
   "features": {
@@ -148,16 +141,16 @@
   },
   "runtimeInventory": {
     "containers": {
-      "description": "Przeglądaj kontenery zarządzane przez Rebroid lub przełącz się na wszystkie zasoby Dockera na tym hoście."
+      "description": "Wszystkie kontenery na Twoich hostach Dockera, z ich stanem, projektem i portami."
     },
     "networks": {
-      "description": "Sieci Dockera widoczne dla platformy, w tym sieci izolujące aplikacje."
+      "description": "Sieci Dockera, w tym te, które izolują urządzenia od siebie."
     },
     "volumes": {
       "description": "Woluminy Dockera, w tym trwałe profile urządzeń. Rozmiary pochodzą z ostatniego pomiaru."
     },
     "images": {
-      "description": "Lokalne obrazy dostępne dla kontenerów aplikacji, własnych środowisk uruchomieniowych i usług pomocniczych platformy."
+      "description": "Obrazy zapisane na Twoich hostach Dockera."
     }
   },
   "runtimeDetail": {

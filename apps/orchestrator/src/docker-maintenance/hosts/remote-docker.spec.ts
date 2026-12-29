@@ -1,8 +1,8 @@
 import {
   dockerContainerDetailsSchema,
-  dockerContainerSchema,
   dockerContainerSummarySchema,
   dockerImageDetailsSchema,
+  dockerListedContainerSchema,
   dockerInventoryImageSchema,
   dockerNetworkDetailsSchema,
   dockerNetworkSchema,
@@ -40,7 +40,7 @@ describe(RemoteDockerQueryService.name, () => {
   it('lists containers as labelled, without the machine a label names', async () => {
     const { queries } = setup();
     const containers = await queries.listContainers(farHostId);
-    expectShape(z.array(dockerContainerSchema), containers);
+    expectShape(z.array(dockerListedContainerSchema), containers);
     expect(containers.map(({ names }) => names[0])).toEqual([
       'db',
       'web',

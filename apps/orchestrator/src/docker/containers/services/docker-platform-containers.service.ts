@@ -21,12 +21,14 @@ import {
 } from '../../docker.types';
 import { fromLocalEngine, localEngineFailure } from '../../hosts/engine-errors';
 import { LOCAL_ENGINE_PORTS, localRef } from '../../hosts/local-engine-ports';
+import { DockerContainerAccessService } from './docker-container-access.service';
 import { DockerContainerLifecycleService } from './docker-container-lifecycle.service';
 import { DockerResourceRuntimeService } from '../../resources/services/docker-resource-runtime.service';
 import { DockerImageRuntimeMetadataService } from '../../images/services/docker-image-runtime-metadata.service';
 import type {
   AdmitPlatformContainerChange,
   DockerPlatformContainersPort,
+  PlatformContainerAction,
 } from '../../contracts/docker-platform-containers.port';
 import {
   MANAGED_RUNTIMES,
@@ -68,6 +70,7 @@ export class DockerPlatformContainersService implements DockerPlatformContainers
     private readonly imageMetadata: DockerImageRuntimeMetadataService,
     @Inject(MANAGED_RUNTIMES)
     private readonly runtimes: readonly ManagedRuntimeOwner[],
+    private readonly access: DockerContainerAccessService,
   ) {}
 
   listPlatformContainers(): Promise<PlatformContainer[]> {
@@ -82,13 +85,16 @@ export class DockerPlatformContainersService implements DockerPlatformContainers
     const { container: live, inspect } = await fromLocalEngine(
       this.ports.containers.inspect(localRef(containerId)),
     );
-    const [containers, images, networks] = await fromLocalEngine(
-      Promise.all([
-        this.ports.containers.list(LOCAL_ENGINE_HOST),
-        this.ports.images.list(LOCAL_ENGINE_HOST),
-        this.ports.networks.list(LOCAL_ENGINE_HOST),
-      ]),
-    );
+    const [[containers, images, networks], access] = await Promise.all([
+      fromLocalEngine(
+        Promise.all([
+          this.ports.containers.list(LOCAL_ENGINE_HOST),
+          this.ports.images.list(LOCAL_ENGINE_HOST),
+          this.ports.networks.list(LOCAL_ENGINE_HOST),
+        ]),
+      ),
+      this.access.of(inspect as unknown as Dockerode.ContainerInspectInfo),
+    ]);
     const listItem = containers.find((item) => item.id === live.id);
     const inventoryImage =
       images.find((image) => image.id === live.imageId) ??
@@ -116,6 +122,7 @@ export class DockerPlatformContainersService implements DockerPlatformContainers
           (!connected.NetworkID || connected.NetworkID === network.id)
         );
       }),
+      access,
     };
   }
 
@@ -208,6 +215,16 @@ export class DockerPlatformContainersService implements DockerPlatformContainers
     return this.resources.getContainerResourceUsage(containerId);
   }
 
+  measurePlatformContainers() {
+    return fromLocalEngine(this.ports.containers.usage(LOCAL_ENGINE_HOST));
+  }
+
+  getPlatformContainerProcesses(containerId: string) {
+    return fromLocalEngine(
+      this.ports.containers.processes(localRef(containerId)),
+    );
+  }
+
   async startPlatformContainer(containerId: string) {
     const target = await this.resolvePlatformChangeTarget(containerId);
     if (target.kind === androidKind) {
@@ -224,6 +241,54 @@ export class DockerPlatformContainersService implements DockerPlatformContainers
     }
     await fromLocalEngine(this.ports.containers.start(localRef(target.id)));
     return { id: containerId, started: true };
+  }
+
+  async changePlatformContainer(
+    containerId: string,
+    action: PlatformContainerAction,
+  ) {
+    const id = await this.ordinaryContainer(containerId);
+    await fromLocalEngine(this.ports.containers[action](localRef(id)));
+    return { id: containerId, changed: true };
+  }
+
+  async renamePlatformContainer(containerId: string, name: string) {
+    const id = await this.ordinaryContainer(containerId);
+    await fromLocalEngine(this.ports.containers.rename(localRef(id), name));
+    return { id: containerId, changed: true };
+  }
+
+  async startPlatformContainerUpdate(containerId: string) {
+    const id = await this.ordinaryContainer(containerId);
+    return fromLocalEngine(this.ports.containers.startUpdate(localRef(id)));
+  }
+
+  getPlatformContainerUpdate(updateId: string) {
+    return fromLocalEngine(
+      this.ports.containers.updateProgress(localRef(updateId)),
+    );
+  }
+
+  /** The full id of a container that is neither a machine's nor Rebroid's own. */
+  private async ordinaryContainer(containerId: string) {
+    const target = await this.resolvePlatformChangeTarget(containerId);
+    if (target.kind === androidKind)
+      throw new RequestRejectedError(
+        'conflict',
+        'This container belongs to a device. Change the device instead.',
+      );
+    const access = await this.access.read(target.id);
+    if (!access)
+      throw new RequestRejectedError(
+        'conflict',
+        'Rebroid cannot tell which containers are its own, so it changes none.',
+      );
+    if (access.ownService || target.kind !== null)
+      throw new RequestRejectedError(
+        'conflict',
+        'This container is part of Rebroid, so it cannot be changed here.',
+      );
+    return target.id;
   }
 
   async stopPlatformContainer(

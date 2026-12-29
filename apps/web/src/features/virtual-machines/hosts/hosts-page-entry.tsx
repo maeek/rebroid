@@ -25,7 +25,7 @@ export const HostsPageEntry = async () => {
     const t = await getTranslations('virtualMachines.hosts')
     return (
       <PlatformRouteUnavailable
-        page='/admin/virtual-machines/hosts'
+        page='/admin/hosts'
         description={t('description')}
         requestId={result.failure.requestId}
         backAction={null}

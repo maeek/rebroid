@@ -145,7 +145,7 @@ describe('page-scoped search', () => {
       { area: 'Images', title: 'scanner:latest', detail: 'abc', href: '/admin/docker/images/local/sha256%3Aabc' }
     ])
     expect(sources.images).toHaveBeenCalledWith(
-      expect.objectContaining({ q: 'scanner', architecture: 'arm64', ownership: 'managed' })
+      expect.objectContaining({ q: 'scanner', architecture: 'arm64', ownership: 'all' })
     )
   })
 })

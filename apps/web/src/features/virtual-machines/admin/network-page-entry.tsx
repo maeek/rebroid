@@ -1,23 +1,22 @@
-import { NetworkPageClient } from './network-page-client'
+import type { ReactNode } from 'react'
 import { loadNetworkPageData } from './network-page-data.server'
-import type { NetworkView } from './network-model'
+import { NetworkPageFrame } from './network-page-frame'
 
+/** The network's page around its sections, read once and kept while they change. */
 export const NetworkPageEntry = async ({
   hostId,
   uuid,
-  view = 'overview'
+  children
 }: {
   hostId: string
   uuid: string
-  view?: NetworkView
+  children: ReactNode
 }) => {
-  const result = await loadNetworkPageData(hostId, uuid, view)
-  return 'host' in result ? (
-    <NetworkPageClient
-      data={result}
-      view={view}
-    />
-  ) : (
-    <NetworkPageClient requestId={result.requestId} />
+  const result = await loadNetworkPageData(hostId, uuid)
+  return (
+    <>
+      {'host' in result ? <NetworkPageFrame data={result} /> : <NetworkPageFrame requestId={result.requestId} />}
+      {children}
+    </>
   )
 }

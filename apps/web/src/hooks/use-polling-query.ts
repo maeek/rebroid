@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useEffectEvent } from 'react'
-import { useQuery, useQueryClient, type QueryMeta } from '@tanstack/react-query'
+import { keepPreviousData, useQuery, useQueryClient, type QueryMeta } from '@tanstack/react-query'
 
 type PollingQueryKey = string | readonly unknown[] | null
 
@@ -12,6 +12,8 @@ interface UsePollingQueryOptions<Data, Error = unknown> {
   revalidateOnMount?: boolean
   /** Server-rendered data, so the first paint already has it. Still revalidated on mount. */
   initialData?: Data
+  /** Shows the data of the key before until that of a new key is there. */
+  keepPrevious?: boolean
   meta?: QueryMeta
 }
 
@@ -26,6 +28,7 @@ export const usePollingQuery = <Data, Error = unknown>(
     onError,
     revalidateOnMount = true,
     initialData,
+    keepPrevious = false,
     meta
   }: UsePollingQueryOptions<Data, Error> = {}
 ) => {
@@ -42,6 +45,7 @@ export const usePollingQuery = <Data, Error = unknown>(
     refetchIntervalInBackground: false,
     refetchOnMount: revalidateOnMount ? 'always' : false,
     initialData,
+    placeholderData: keepPrevious ? keepPreviousData : undefined,
     meta
   })
   const { refetch } = query

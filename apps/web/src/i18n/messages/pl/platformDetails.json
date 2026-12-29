@@ -34,7 +34,8 @@
       "overview": "Przegląd",
       "logs": "Logi",
       "terminal": "Terminal",
-      "inspect": "Inspekcja"
+      "inspect": "Inspekcja",
+      "processes": "Procesy"
     },
     "networkSections": "Sekcje sieci",
     "imageSections": "Sekcje obrazu",
@@ -54,14 +55,6 @@
         "done": "Kontener zatrzymany",
         "errorTitle": "Nie udało się zatrzymać kontenera"
       },
-      "restart": {
-        "title": "Uruchomić ponownie „{name}”?",
-        "description": "Urządzenie zatrzyma się i uruchomi ponownie w ramach własnego cyklu życia, z aktywnym profilem. Widzowie zostaną na chwilę rozłączeni.",
-        "confirm": "Uruchom ponownie urządzenie",
-        "pending": "Ponowne uruchamianie…",
-        "done": "Urządzenie uruchomione ponownie",
-        "errorTitle": "Nie udało się ponownie uruchomić urządzenia"
-      },
       "remove": {
         "title": "Usunąć „{name}”?",
         "description": "Kontener Dockera i jego zapisywalne dane zostaną trwale usunięte. Trwałe woluminy zostaną zachowane.",
@@ -75,6 +68,45 @@
         "description": "Użyj, jeśli zwykłe usuwanie się nie powiedzie lub Docker utknął przy usuwaniu kontenera.",
         "confirm": "Wymuś usunięcie kontenera",
         "done": "Kontener usunięty siłowo"
+      },
+      "restartDevice": {
+        "title": "Uruchomić ponownie „{name}”?",
+        "description": "Urządzenie zatrzyma się i uruchomi ponownie w ramach własnego cyklu życia, z aktywnym profilem. Widzowie zostaną na chwilę rozłączeni.",
+        "confirm": "Uruchom ponownie urządzenie",
+        "pending": "Ponowne uruchamianie…",
+        "done": "Urządzenie uruchomione ponownie",
+        "errorTitle": "Nie udało się ponownie uruchomić urządzenia"
+      },
+      "restart": {
+        "title": "Uruchomić ponownie „{name}”?",
+        "description": "Kontener zatrzyma się i uruchomi ponownie. W tym czasie to, co udostępnia, będzie niedostępne.",
+        "confirm": "Uruchom ponownie kontener",
+        "pending": "Ponowne uruchamianie…",
+        "done": "Kontener uruchomiony ponownie",
+        "errorTitle": "Nie udało się ponownie uruchomić kontenera"
+      },
+      "kill": {
+        "title": "Wymusić wyłączenie „{name}”?",
+        "description": "Kontener zakończy działanie natychmiast, bez czasu na zapisanie pracy. Użyj „Zatrzymaj”, chyba że kontener nie odpowiada.",
+        "confirm": "Wymuś wyłączenie",
+        "pending": "Kończenie…",
+        "done": "Wymuszono wyłączenie kontenera",
+        "errorTitle": "Nie udało się wymusić wyłączenia kontenera"
+      },
+      "pause": {
+        "done": "Kontener wstrzymany",
+        "errorTitle": "Nie udało się wstrzymać kontenera"
+      },
+      "unpause": {
+        "done": "Kontener wznowiony",
+        "errorTitle": "Nie udało się wznowić kontenera"
+      },
+      "update": {
+        "title": "Zaktualizować „{name}”?",
+        "description": "Pobiera najnowszy obraz o tej samej nazwie i zastępuje kontener, z tymi samymi ustawieniami, sieciami i woluminami. Kontener będzie przez chwilę niedostępny. Pliki zapisane w nim poza woluminami zostaną utracone. Jeśli nowy kontener nie zadziała, stary zostanie przywrócony.",
+        "confirm": "Aktualizuj kontener",
+        "pending": "Rozpoczynanie…",
+        "errorTitle": "Nie udało się zaktualizować kontenera"
       }
     },
     "notRunning": {
@@ -89,7 +121,12 @@
       "startFromDevice": "Uruchom ze strony maszyny",
       "moreActions": "Więcej akcji kontenera",
       "managed": "zarządzany",
-      "uptime": "działa od {uptime}"
+      "uptime": "działa od {uptime}",
+      "pause": "Wstrzymaj",
+      "resume": "Wznów",
+      "rename": "Zmień nazwę",
+      "kill": "Wymuś wyłączenie",
+      "update": "Aktualizuj"
     },
     "overview": {
       "state": {
@@ -195,6 +232,17 @@
       "collected": "Pobrano {time}",
       "unavailable": "Wyjście logów jest niedostępne.",
       "empty": "Ten kontener nie zwrócił logów."
+    },
+    "rename": {
+      "title": "Zmień nazwę kontenera",
+      "description": "Inne kontenery i skrypty, które używają starej nazwy, nie znajdą kontenera.",
+      "name": "Nazwa",
+      "nameHint": "Litery, cyfry, kropki, myślniki i podkreślenia.",
+      "invalid": "Użyj co najmniej dwóch liter, cyfr, kropek, myślników lub podkreśleń i zacznij od litery lub cyfry.",
+      "confirm": "Zmień nazwę",
+      "pending": "Zmienianie nazwy…",
+      "done": "Zmieniono nazwę kontenera",
+      "errorTitle": "Nie udało się zmienić nazwy kontenera"
     }
   },
   "labels": {
@@ -481,8 +529,11 @@
     },
     "unavailable": {
       "title": "Terminal niedostępny",
-      "notRuntime": "Dostęp do terminala jest dostępny dla zarządzanych środowisk Androida.",
-      "notRunning": "Aby otworzyć terminal, kontener musi działać."
+      "notRuntime": "Ten kontener należy do Rebroid i nie ma terminala.",
+      "notRunning": "Aby otworzyć terminal, kontener musi działać.",
+      "ownService": "To jedna z własnych usług Rebroid, które nie mają terminala.",
+      "workspace": "Otwórz kontenerowy obszar roboczy na jego stronie. Jego ustawienia mogą zawierać sekrety, które terminal by pokazał.",
+      "unknownIdentity": "Rebroid nie może ustalić, które kontenery są jego własne, więc nie otwiera terminala w tym kontenerze."
     },
     "status": {
       "idle": "Niepołączony",
@@ -494,7 +545,8 @@
     "users": {
       "root": "Pełny dostęp",
       "shell": "Jak adb shell",
-      "system": "Usługi systemowe Androida"
+      "system": "Usługi systemowe Androida",
+      "default": "Użytkownik, jako który działa kontener"
     },
     "label": "Terminal",
     "copied": "Skopiowano zaznaczenie",
@@ -521,6 +573,42 @@
     "connect": "Połącz",
     "quickCommands": "Szybkie polecenia",
     "shortcutsApple": "⌘C kopiuj · ⌘V wklej",
-    "shortcuts": "Ctrl+Shift+C kopiuj · Ctrl+Shift+V wklej"
+    "shortcuts": "Ctrl+Shift+C kopiuj · Ctrl+Shift+V wklej",
+    "defaultUser": "użytkownik domyślny",
+    "phoneHintPlain": "Terminal działa najlepiej z fizyczną klawiaturą.",
+    "hostAccess": {
+      "title": "Powłoka w tym kontenerze może sięgnąć do hosta",
+      "privileged": "Kontener jest uprzywilejowany, więc jego root ma niemal takie same prawa jak root na hoście.",
+      "process-namespace": "Kontener współdzieli procesy hosta.",
+      "ipc-namespace": "Kontener współdzieli z hostem pamięć między procesami.",
+      "capability": "Kontener ma dodatkowe uprawnienia jądra, które mogą prowadzić do hosta.",
+      "device": "Kontener może używać urządzeń hosta.",
+      "engine-socket": "Kontener może sterować samym Dockerem, a przez niego hostem.",
+      "host-path": "W kontenerze są zamontowane foldery systemowe hosta.",
+      "rebroid-data": "W kontenerze są zamontowane dane Rebroid."
+    }
+  },
+  "processes": {
+    "label": "Procesy",
+    "searchPlaceholder": "Szukaj procesów",
+    "count": "{count, plural, one {# proces} few {# procesy} many {# procesów} other {# procesu}}",
+    "loadError": "Nie udało się odczytać procesów",
+    "columns": {
+      "command": "Polecenie",
+      "pid": "PID",
+      "parent": "Nadrzędny",
+      "user": "Użytkownik",
+      "cpu": "CPU",
+      "memory": "Pamięć",
+      "elapsed": "Działa od"
+    },
+    "notRunning": {
+      "title": "Brak procesów",
+      "description": "Kontener musi działać, aby pokazać jego procesy."
+    },
+    "empty": {
+      "title": "Nie znaleziono procesów",
+      "description": "Nic w tym kontenerze nie pasuje."
+    }
   }
 }

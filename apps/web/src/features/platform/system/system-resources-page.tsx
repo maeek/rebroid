@@ -2,6 +2,7 @@
 import type { ReactNode } from 'react'
 import { useSystemResources } from '@/features/platform/system/use-system-resources'
 import { usePollingQuery } from '@/hooks/use-polling-query'
+import { ServerUsageHistory } from './server-usage-history'
 import { SystemResourcesContent } from './system-resources-content'
 import type { SystemStats } from '@/shared/contracts/system-stats'
 
@@ -52,6 +53,7 @@ export function SystemResources({ children }: { children?: ReactNode }) {
       refreshResources={refreshResources}
       engineLeftOut={engineLeftOut}
     >
+      <ServerUsageHistory />
       {children}
     </SystemResourcesContent>
   )

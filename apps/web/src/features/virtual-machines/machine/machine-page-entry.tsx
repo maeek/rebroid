@@ -60,7 +60,7 @@ const FrameContent = async ({ params, children }: { params: MachineRouteParams; 
       isAdmin={user.isPlatformAdmin}
       viewerUserId={user.id}
       accounts={accounts}
-      hostHref={user.isPlatformAdmin ? pagePath('/admin/virtual-machines/hosts/[hostId]', { hostId }) : undefined}
+      hostHref={user.isPlatformAdmin ? pagePath('/admin/hosts/[hostId]', { hostId }) : undefined}
     >
       {children}
     </MachineFrame>

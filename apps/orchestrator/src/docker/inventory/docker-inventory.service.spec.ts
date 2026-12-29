@@ -116,6 +116,7 @@ function fixture() {
     {} as never,
     metadata as never,
     [],
+    { of: async () => null } as never,
   );
   const images = new DockerPlatformImagesService(
     engine,

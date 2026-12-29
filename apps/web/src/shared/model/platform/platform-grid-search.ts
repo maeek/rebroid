@@ -19,8 +19,9 @@ export const platformGridQueryFromSearchParams = (searchParams: PlatformGridSear
   return {
     q: firstSearchParamValue(searchParams.q)?.trim() || undefined,
     host: firstSearchParamValue(searchParams.host)?.trim() || undefined,
-    ownership: ownership === 'all' ? 'all' : 'managed',
+    ownership: ownership === 'managed' ? 'managed' : 'all',
     state: firstSearchParamValue(searchParams.state)?.trim() || undefined,
+    project: firstSearchParamValue(searchParams.project)?.trim() || undefined,
     application: firstSearchParamValue(searchParams.application)?.trim() || undefined,
     image: firstSearchParamValue(searchParams.image)?.trim() || undefined,
     network: firstSearchParamValue(searchParams.network)?.trim() || undefined,

@@ -1,11 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { PublicActionError } from '@/server/errors/public-action-error'
 import { getCurrentUserContext } from '@/server/orchestrator/current-user'
-import { requireFeature } from '@/server/orchestrator/features'
+import { loadFeatureFlags, requireAnyFeature, requireFeature } from '@/server/orchestrator/features'
 import { OrchestratorRequestError } from '@/server/orchestrator/request'
 import { orchestratorVirtualMachinesClient as client } from '@/server/orchestrator/virtual-machines/client'
 import { machineTuningStorageClient as tuningStorage } from '@/server/orchestrator/virtual-machines/machine-tuning-storage-client'
 import { listVirtualMachineAccounts } from '@/server/users/virtual-machine-owners'
+import { previewFeature } from '@/shared/testing/preview-features'
 import { GET as getAccounts } from './accounts/route'
 import { GET as getNetworks } from './hosts/[hostId]/networks/route'
 import { GET as getPublicKey } from './hosts/[hostId]/public-key/route'
@@ -31,7 +32,11 @@ import { GET as getMachines } from './machines/route'
 import type { PermissionMap } from '@/shared/permissions/permissions'
 
 vi.mock('@/server/orchestrator/current-user', () => ({ getCurrentUserContext: vi.fn() }))
-vi.mock('@/server/orchestrator/features', () => ({ requireFeature: vi.fn() }))
+vi.mock('@/server/orchestrator/features', () => ({
+  loadFeatureFlags: vi.fn(),
+  requireAnyFeature: vi.fn(),
+  requireFeature: vi.fn()
+}))
 vi.mock('@/server/orchestrator/virtual-machines/client', () => ({
   orchestratorVirtualMachinesClient: {
     listMachines: vi.fn(),
@@ -132,6 +137,11 @@ const routes: Route[] = [
 beforeEach(() => {
   vi.resetAllMocks()
   vi.mocked(requireFeature).mockResolvedValue(undefined)
+  vi.mocked(requireAnyFeature).mockResolvedValue(undefined)
+  vi.mocked(loadFeatureFlags).mockResolvedValue({
+    revision: 1,
+    features: [previewFeature('feature.virtual-machines', 'virtual-machines')]
+  })
   signInAs('admin-1', {}, true)
   vi.mocked(client.listMachines).mockResolvedValue({ hosts: [hostStatus], machines: [] } as never)
   vi.mocked(client.getMachine).mockResolvedValue({
@@ -208,13 +218,15 @@ describe('GET machine screenshot', () => {
 
 describe('feature flag', () => {
   it('answers 404 for every route, hosts included, while the feature is off', async () => {
-    vi.mocked(requireFeature).mockRejectedValue(
-      new PublicActionError('Feature unavailable.', { code: 'not_found', status: 404 })
-    )
+    const off = new PublicActionError('Feature unavailable.', { code: 'not_found', status: 404 })
+    vi.mocked(requireFeature).mockRejectedValue(off)
+    vi.mocked(requireAnyFeature).mockRejectedValue(off)
     for (const { name, call } of routes) {
       expect((await call()).status, name).toBe(404)
     }
     expect(requireFeature).toHaveBeenCalledWith('feature.virtual-machines', 'api')
+    // The hosts are there for Docker too.
+    expect(requireAnyFeature).toHaveBeenCalledWith(['feature.virtual-machines', 'feature.docker'], 'api')
     for (const read of [...Object.values(client), ...Object.values(tuningStorage)]) expect(read).not.toHaveBeenCalled()
   })
 })

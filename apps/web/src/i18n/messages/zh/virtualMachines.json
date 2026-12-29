@@ -1022,12 +1022,12 @@
   },
   "hosts": {
     "title": "主机",
-    "description": "Rebroid 用来运行虚拟机的 libvirt 主机。",
+    "description": "运行虚拟机和 Docker 的计算机。",
     "search": "搜索主机",
     "gridLabel": "主机",
     "add": "添加主机",
     "emptyTitle": "没有主机",
-    "emptyDescription": "添加主机以在其上运行虚拟机。",
+    "emptyDescription": "添加主机以在其上运行虚拟机或管理其 Docker。",
     "columns": {
       "name": "名称",
       "kind": "类型",
@@ -1037,7 +1037,8 @@
       "kvm": "KVM",
       "machines": "机器",
       "cpuUse": "CPU 占用",
-      "memoryUse": "内存占用"
+      "memoryUse": "内存占用",
+      "serves": "可用功能"
     },
     "kind": {
       "local": "本地",
@@ -1116,7 +1117,8 @@
       "machines": "机器",
       "console": "控制台通道",
       "consoleFailure": "上次控制台故障",
-      "reason": "原因"
+      "reason": "原因",
+      "serves": "可用功能"
     },
     "keyChanged": {
       "title": "主机密钥已更改",
@@ -1222,7 +1224,8 @@
       "impact": {
         "title": "{count, plural, other {# 台机器将无法使用}}",
         "none": "在此主机上未找到机器。",
-        "unknown": "主机无法访问时，无法列出其上的机器。使用它的机器和应用将无法使用。"
+        "unknown": "主机无法访问时，无法列出其上的机器。使用它的机器和应用将无法使用。",
+        "notListed": "虚拟机功能已关闭，因此无法列出此主机上的机器。使用此主机的机器和应用将无法使用。"
       }
     },
     "toasts": {
@@ -1234,7 +1237,7 @@
     },
     "addDialog": {
       "title": "添加主机",
-      "description": "添加用于运行虚拟机的 libvirt 主机。",
+      "description": "连接另一台计算机，以在其上运行虚拟机或管理其 Docker。",
       "stepsLabel": "添加主机的步骤",
       "stepOf": "第 {current} 步，共 {total} 步：{name}",
       "steps": {
@@ -1434,9 +1437,13 @@
       "disabled": "{name} 已禁用"
     },
     "off": {
-      "description": "Rebroid 不会连接此主机，也不会列出其机器。主机上已在运行的机器会继续运行。",
+      "description": "Rebroid 不会连接此主机，也不会显示其中的内容。已在其上运行的机器和容器会继续运行。",
       "enabling": "启用中…",
       "enableFailed": "无法启用主机"
+    },
+    "serves": {
+      "libvirt": "虚拟机",
+      "docker": "Docker"
     }
   },
   "console": {

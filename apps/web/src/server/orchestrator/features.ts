@@ -23,13 +23,22 @@ export const loadFeatureFlags = async (): Promise<FeatureFlagManifest | null> =>
 export const readWhileOn = async <T>(key: FeatureFlagKey, read: () => Promise<T>, off: T): Promise<T> =>
   isFeatureEffective(await loadFeatureFlags(), key) ? read() : off
 
+const refuseFeature = (response?: 'api'): never => {
+  if (response === 'api') throw new PublicActionError('Feature unavailable.', { code: 'not_found', status: 404 })
+  notFound()
+}
+
 export const requireFeature = async (key: FeatureFlagKey, response?: 'api') => {
   await connection()
   const manifest = await getFeatureManifest()
-  if (!isFeatureEffective(manifest, key)) {
-    if (response === 'api') throw new PublicActionError('Feature unavailable.', { code: 'not_found', status: 404 })
-    notFound()
-  }
+  if (!isFeatureEffective(manifest, key)) refuseFeature(response)
+}
+
+/** For what several features use: there while at least one of them is effective. */
+export const requireAnyFeature = async (keys: readonly FeatureFlagKey[], response?: 'api') => {
+  await connection()
+  const manifest = await getFeatureManifest()
+  if (!keys.some(key => isFeatureEffective(manifest, key))) refuseFeature(response)
 }
 
 // Usage setup never returns to pending once it is done, so a finished setup stops asking the orchestrator.

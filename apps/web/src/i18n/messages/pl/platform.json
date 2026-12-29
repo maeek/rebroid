@@ -100,7 +100,11 @@
       "image": "Obraz",
       "anyImage": "Dowolny obraz",
       "network": "Sieć",
-      "anyNetwork": "Dowolna sieć"
+      "anyNetwork": "Dowolna sieć",
+      "project": "Projekt",
+      "anyProject": "Dowolny projekt",
+      "update": "Aktualizacje",
+      "anyUpdate": "Dowolne"
     },
     "images": {
       "title": "Filtruj obrazy",
@@ -198,15 +202,19 @@
       "state": "Stan",
       "image": "Obraz",
       "application": "Maszyna",
-      "networks": "Sieci"
+      "networks": "Sieci",
+      "project": "Projekt",
+      "ports": "Porty",
+      "update": "Aktualizacje",
+      "cpu": "CPU",
+      "memory": "Pamięć"
     },
     "copyId": "Kopiuj identyfikator kontenera",
-    "unmanaged": "Niezarządzany",
     "orphanedNotice": "{count, plural, one {# zarządzany kontener Rebroid nie ma już rekordu aplikacji.} few {# zarządzane kontenery Rebroid nie mają już rekordu aplikacji.} many {# zarządzanych kontenerów Rebroid nie ma już rekordu aplikacji.} other {# zarządzanego kontenera Rebroid nie ma już rekordu aplikacji.}}",
     "selectOrphaned": "Zaznacz widoczne osierocone",
-    "startSelected": "Uruchom zaznaczone",
+    "startSelected": "Uruchom",
     "startSelectedCount": "Uruchom zaznaczone ({count, number})",
-    "stopSelected": "Zatrzymaj zaznaczone",
+    "stopSelected": "Zatrzymaj",
     "stopSelectedCount": "Zatrzymaj zaznaczone ({count, number})",
     "startContainer": "Uruchom kontener",
     "stopContainer": "Zatrzymaj kontener",
@@ -218,7 +226,14 @@
       "bulkStopDescription": "Zatrzymuje każdy działający kontener z zaznaczenia.",
       "bulkRemoveDescription": "Trwale usuwa kwalifikujące się kontenery z zaznaczenia i ich zapisywalne dane. Trwałe woluminy zostają zachowane.",
       "bulkStopConfirm": "Zatrzymaj kontenery",
-      "bulkRemoveConfirm": "Usuń kontenery"
+      "bulkRemoveConfirm": "Usuń kontenery",
+      "restarting": "Ponowne uruchamianie…",
+      "bulkRestartTitle": "Uruchomić ponownie {count, plural, one {# kontener} few {# kontenery} many {# kontenerów} other {# kontenera}}?",
+      "bulkRestartDescription": "Uruchamia ponownie działające kontenery z zaznaczenia. Pomija urządzenia i własne kontenery Rebroid.",
+      "bulkRestartConfirm": "Uruchom ponownie kontenery",
+      "bulkUpdateTitle": "Zaktualizować {count, plural, one {# kontener} few {# kontenery} many {# kontenerów} other {# kontenera}}?",
+      "bulkUpdateDescription": "Zastępuje kontenery z zaznaczenia, które mają aktualizację. Każdy będzie przez chwilę niedostępny, a pliki zapisane w nim poza woluminami zostaną utracone. Kontener, który nie działa z nowym obrazem, zostanie przywrócony.",
+      "bulkUpdateConfirm": "Aktualizuj kontenery"
     },
     "toast": {
       "bulkStarted": "Zaznaczone kontenery zostały uruchomione",
@@ -226,7 +241,45 @@
       "bulkStopped": "Zaznaczone kontenery zostały zatrzymane",
       "bulkStopFailed": "Nie udało się zatrzymać niektórych kontenerów",
       "bulkRemoved": "Zaznaczone kontenery zostały usunięte",
-      "bulkRemoveFailed": "Nie udało się usunąć niektórych kontenerów"
+      "bulkRemoveFailed": "Nie udało się usunąć niektórych kontenerów",
+      "bulkRestarted": "Zaznaczone kontenery zostały uruchomione ponownie",
+      "bulkRestartFailed": "Nie udało się ponownie uruchomić niektórych kontenerów"
+    },
+    "noProject": "Bez projektu",
+    "openPort": "Otwórz port {port} w nowej karcie",
+    "exitedAgo": "Kod {code, number, ::group-off} · {time} temu",
+    "health": {
+      "healthy": "Zdrowy",
+      "unhealthy": "Niezdrowy",
+      "starting": "Sprawdzanie stanu"
+    },
+    "restartSelected": "Uruchom ponownie",
+    "removeSelected": "Usuń",
+    "restartSelectedCount": "Uruchom ponownie zaznaczone ({count, number})",
+    "updates": {
+      "check": "Sprawdź aktualizacje",
+      "checking": "Sprawdzanie…",
+      "checked": "{count, plural, =0 {Wszystkie kontenery są aktualne} one {# kontener ma aktualizację} few {# kontenery mają aktualizację} many {# kontenerów ma aktualizację} other {# kontenera ma aktualizację}}",
+      "nothingToCheck": "Brak kontenerów do sprawdzenia",
+      "checkFailed": "Nie udało się sprawdzić aktualizacji",
+      "checkFailedImages": "{count, plural, one {Rejestr # obrazu nie odpowiedział lub wymaga} other {Rejestry # obrazów nie odpowiedziały lub wymagają}} zalogowania.",
+      "checkFailedHosts": "Nie sprawdzono: {hosts}.",
+      "available": "Dostępna aktualizacja",
+      "current": "Aktualny",
+      "starting": "Rozpoczynanie…",
+      "phase": "{phase, select, queued {Oczekiwanie…} pulling {Pobieranie…} replacing {Zastępowanie…} checking {Sprawdzanie…} other {Aktualizowanie…}}",
+      "phaseTitle": "{phase, select, queued {Aktualizacja oczekuje…} pulling {Pobieranie obrazu…} replacing {Zastępowanie kontenera…} checking {Sprawdzanie nowego kontenera…} other {Aktualizowanie…}}",
+      "runningDescription": "Aktualizacja trwa dalej, gdy opuścisz tę stronę.",
+      "updated": "Zaktualizowano „{name}”",
+      "updatedMany": "{count, plural, one {Zaktualizowano # kontener} few {Zaktualizowano # kontenery} many {Zaktualizowano # kontenerów} other {Zaktualizowano # kontenera}}",
+      "unchanged": "„{name}” ma już najnowszy obraz",
+      "restored": "Nie zaktualizowano „{name}”, przywrócono stary kontener",
+      "failed": "Nie udało się zaktualizować „{name}”",
+      "leftover": "Zaktualizowano „{name}”, ale coś zostało do zrobienia",
+      "lost": "Nie udało się śledzić aktualizacji „{name}”",
+      "lostDescription": "Odśwież listę, aby zobaczyć jej wynik.",
+      "updateSelected": "Aktualizuj",
+      "updateSelectedCount": "Aktualizuj zaznaczone ({count, number})"
     }
   },
   "images": {

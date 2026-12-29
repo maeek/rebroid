@@ -1,14 +1,19 @@
-import type { ContainerResourceUsage } from '../contracts/platform';
+import type { RunningContainerUsage } from '../contracts/platform';
 import type { LocalEngine } from '../engine/local-engine';
 import {
+  calculateContainerBlockUsageBytes,
   calculateContainerCpuUsagePercent,
   calculateContainerMemoryUsageBytes,
   calculateContainerNetworkUsageBytes,
   type ContainerCpuSample,
 } from '../mapping/container-usage';
 
+/** Everything the engine measures. Its id is what was asked for. */
+export type ContainerUsageSample = Omit<RunningContainerUsage, 'id'>;
+
 const freshnessMs = 5_000;
-const maxContainers = 256;
+/** How many containers are remembered, and so how many are worth reading in turn. */
+export const maxContainers = 256;
 /** An older baseline would report an average over a long window, so it is primed again. */
 const baselineMaxAgeMs = 60_000;
 const fullId = /^[a-f0-9]{64}$/;
@@ -28,10 +33,10 @@ const remember = <T>(entries: Map<string, T>, id: string, value: T) => {
  * only the first sample of a container waits for the engine to measure the CPU.
  */
 export class ContainerUsageSampler {
-  private readonly pending = new Map<string, Promise<ContainerResourceUsage>>();
+  private readonly pending = new Map<string, Promise<ContainerUsageSample>>();
   private readonly samples = new Map<
     string,
-    { expiresAt: number; value: ContainerResourceUsage }
+    { expiresAt: number; value: ContainerUsageSample }
   >();
   /** The last raw CPU counters per full container id, the baseline for one-shot samples. */
   private readonly baselines = new Map<
@@ -44,14 +49,14 @@ export class ContainerUsageSampler {
   ) {}
 
   /** The last sample while it is fresh. */
-  fresh(containerId: string): ContainerResourceUsage | undefined {
+  fresh(containerId: string): ContainerUsageSample | undefined {
     const sample = this.samples.get(containerId);
     return sample && sample.expiresAt > performance.now()
       ? sample.value
       : undefined;
   }
 
-  read(containerId: string): Promise<ContainerResourceUsage> {
+  read(containerId: string): Promise<ContainerUsageSample> {
     // A name or short id may resolve to a different container on the next read.
     if (!fullId.test(containerId)) return this.collect(containerId);
     const fresh = this.fresh(containerId);
@@ -73,7 +78,7 @@ export class ContainerUsageSampler {
     return request;
   }
 
-  private async collect(containerId: string): Promise<ContainerResourceUsage> {
+  private async collect(containerId: string): Promise<ContainerUsageSample> {
     const recorded = this.baselines.get(containerId);
     const baseline =
       recorded && performance.now() - recorded.takenAt < baselineMaxAgeMs
@@ -97,12 +102,15 @@ export class ContainerUsageSampler {
       });
 
     const network = calculateContainerNetworkUsageBytes(stats);
+    const block = calculateContainerBlockUsageBytes(stats);
     return {
       cpuUsagePercent: calculateContainerCpuUsagePercent(stats, baseline),
       memoryUsageBytes: calculateContainerMemoryUsageBytes(stats),
       memoryLimitBytes: stats.memory_stats?.limit ?? null,
       networkRxBytes: network.rxBytes,
       networkTxBytes: network.txBytes,
+      blockReadBytes: block.readBytes,
+      blockWrittenBytes: block.writtenBytes,
       collectedAt: new Date().toISOString(),
     };
   }

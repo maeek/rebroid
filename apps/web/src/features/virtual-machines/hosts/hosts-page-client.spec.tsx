@@ -105,6 +105,19 @@ describe('HostsPageClient', () => {
     expect(screen.getByText('No hosts')).toBeInTheDocument()
   })
 
+  it('shows what each host has, and only Docker while virtual machines are off', async () => {
+    const docker = { version: '0.9.0', address: '192.0.2.10', duplicate: null, services: ['engine'] }
+    renderPage(false, [agentHost('lab-1', { state: 'connected' }, { name: 'Lab 1', agent: docker })])
+    expect(row('Lab 1')).toHaveTextContent('Docker')
+    expect(screen.queryByRole('columnheader', { name: /^QEMU/ })).toBeNull()
+
+    // An agent with Docker is all there is to add.
+    fireEvent.click(screen.getByRole('button', { name: 'Add host' }))
+    expect(await screen.findByText(/docker\.sock/)).toBeVisible()
+    expect(screen.queryByText('SSH')).toBeNull()
+    expect(screen.queryByRole('checkbox', { name: /Docker/ })).toBeNull()
+  })
+
   it('speaks Polish', () => {
     renderWithLocale(
       <HostsPageClient
@@ -153,7 +166,7 @@ describe('hosts grid filters and actions', () => {
     expect(within(local).queryByRole('menuitem', { name: 'Remove host' })).toBeNull()
     expect(within(local).getByRole('menuitem', { name: 'Settings' })).toHaveAttribute(
       'href',
-      '/admin/virtual-machines/hosts/local/settings'
+      '/admin/hosts/local/settings'
     )
     fireEvent.keyDown(local, { key: 'Escape' })
     await waitFor(() => expect(screen.queryByRole('menu')).toBeNull())
@@ -161,10 +174,7 @@ describe('hosts grid filters and actions', () => {
     fireEvent.contextMenu(row('Lab 1'))
     const remove = await screen.findByRole('menuitem', { name: 'Remove host' })
     expect(remove).toHaveAttribute('data-variant', 'danger')
-    expect(screen.getByRole('menuitem', { name: 'Settings' })).toHaveAttribute(
-      'href',
-      '/admin/virtual-machines/hosts/lab-1/settings'
-    )
+    expect(screen.getByRole('menuitem', { name: 'Settings' })).toHaveAttribute('href', '/admin/hosts/lab-1/settings')
     fireEvent.click(remove)
     const dialog = within(await screen.findByRole('dialog', { name: 'Remove Lab 1?' }))
     fireEvent.change(dialog.getByRole('textbox'), { target: { value: 'Lab 1' } })
@@ -318,7 +328,7 @@ describe('adding a host', () => {
   })
 
   it('asks for the name and starts with the address of this page', async () => {
-    vi.stubGlobal('location', Object.assign(new URL('https://rebroid.example.com/admin/virtual-machines/hosts'), {}))
+    vi.stubGlobal('location', Object.assign(new URL('https://rebroid.example.com/admin/hosts'), {}))
     renderPage()
     const dialog = await open()
     expect(current(dialog)).toBe('details')
@@ -357,7 +367,7 @@ describe('adding a host', () => {
     expect(await within(dialog).findByText('kvm1 is connected from 192.0.2.10.')).toBeInTheDocument()
     expect(within(dialog).queryByRole('group', { name: commandField })).toBeNull()
     fireEvent.click(within(dialog).getByRole('button', { name: 'Done' }))
-    expect(push).toHaveBeenCalledWith('/admin/virtual-machines/hosts/lab-3')
+    expect(push).toHaveBeenCalledWith('/admin/hosts/lab-3')
   })
 
   it('replaces an expired command with a new one', async () => {

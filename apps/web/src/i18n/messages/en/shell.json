@@ -54,6 +54,7 @@
       "container": "Container",
       "newContainer": "App or desktop",
       "remoteDesktop": "Remote desktop",
+      "processes": "Processes",
       "terminal": "Terminal",
       "inspect": "Inspect",
       "images": "Images",
@@ -87,6 +88,9 @@
       "health": "Health",
       "orchestrator": "Orchestrator",
       "features": "Features",
+      "alerts": "Alerts",
+      "alertRules": "Rules",
+      "alertDestinations": "Destinations",
       "maintenanceTasks": "Maintenance tasks",
       "backups": "Backups",
       "logs": "Logs",
@@ -109,6 +113,7 @@
       "usageSetup": "Choose what Rebroid runs"
     },
     "groups": {
+      "hosts": "Hosts",
       "docker": "Docker",
       "virtualMachines": "Virtual machines",
       "containerWorkspaces": "Apps and desktops",

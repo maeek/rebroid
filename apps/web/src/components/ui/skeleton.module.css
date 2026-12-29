@@ -1,9 +1,22 @@
+/* A read that answers at once shows no placeholder at all: it appears only once waiting is noticeable. */
+.skeleton {
+  animation: appear 120ms ease-out 150ms backwards;
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .skeleton {
     background-image: linear-gradient(100deg, transparent 38%, hsl(var(--foreground) / 0.06) 50%, transparent 62%);
     background-size: 250% 100%;
     background-repeat: no-repeat;
-    animation: shimmer 2.4s ease-in-out infinite;
+    animation:
+      appear 120ms ease-out 150ms backwards,
+      shimmer 2.4s ease-in-out infinite;
+  }
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
   }
 }
 

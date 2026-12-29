@@ -52,7 +52,7 @@ export const VmConsolePage = async ({ params }: { params: Promise<{ hostId: stri
           uuid={uuid}
           initial={read.data}
           abilities={abilities}
-          hostHref={user.isPlatformAdmin ? pagePath('/admin/virtual-machines/hosts/[hostId]', { hostId }) : undefined}
+          hostHref={user.isPlatformAdmin ? pagePath('/admin/hosts/[hostId]', { hostId }) : undefined}
           workflowsHref={machineWorkflowsHref(machine, machineViewsFor(abilities, user.isPlatformAdmin, workflows), {
             isAdmin: user.isPlatformAdmin,
             userId: user.id

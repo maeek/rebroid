@@ -1,3 +1,4 @@
+import type { DockerContainerAccessPort } from '../../../docker/contracts/docker-container-access.port';
 import type { AndroidAppsImageReferencesPort } from '../../../android-apps/contracts/android-apps-image-references.port';
 import type { DockerPlatformImagesPort } from '../../../docker/contracts/docker-platform-images.port';
 import type { PlatformImage } from '../../../docker/docker.types';
@@ -31,6 +32,13 @@ const references: AndroidAppsImageReferencesPort = {
   ]),
 };
 
+/** Takes the containers with these ids for Rebroid's own services. */
+const accessWith = (...own: string[]) =>
+  ({
+    markOwnServices: async (rows: { id: string }[]) =>
+      rows.map((row) => ({ ...row, ownService: own.includes(row.id) })),
+  }) as unknown as DockerContainerAccessPort;
+
 describe('DockerMaintenanceImageQueryService', () => {
   it('lists the devices configured to run each image, even without a container', async () => {
     const images = {
@@ -41,7 +49,11 @@ describe('DockerMaintenanceImageQueryService', () => {
           image({ id: 'sha256:scratch', repoTags: ['scratch:1'] }),
         ]),
     } as unknown as DockerPlatformImagesPort;
-    const service = new DockerMaintenanceImageQueryService(images, references);
+    const service = new DockerMaintenanceImageQueryService(
+      images,
+      references,
+      accessWith(),
+    );
 
     const [runtime, scratch] = await service.listImages();
 
@@ -59,16 +71,23 @@ describe('DockerMaintenanceImageQueryService', () => {
       getPlatformImageDetails: jest.fn().mockResolvedValue({
         image: image(),
         inspect: {},
-        relatedContainers: [],
+        relatedContainers: [{ id: 'web' }, { id: 'firewall' }],
       }),
     } as unknown as DockerPlatformImagesPort;
-    const service = new DockerMaintenanceImageQueryService(images, references);
+    const service = new DockerMaintenanceImageQueryService(
+      images,
+      references,
+      accessWith('firewall'),
+    );
 
     const details = await service.getImage('sha256:runtime');
 
     expect(details.image.applications).toEqual([
       { id: 'app-1', name: 'Signal' },
     ]);
-    expect(details.relatedContainers).toEqual([]);
+    expect(details.relatedContainers).toEqual([
+      { id: 'web', ownService: false },
+      { id: 'firewall', ownService: true },
+    ]);
   });
 });

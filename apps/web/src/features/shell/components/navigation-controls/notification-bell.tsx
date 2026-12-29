@@ -11,6 +11,7 @@ import {
   IconTrash,
   type Icon
 } from '@tabler/icons-react'
+import Link from 'next/link'
 import { useFormatter, useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
@@ -145,11 +146,14 @@ const NotificationTime = ({ createdAt, now }: { createdAt: number; now: number |
 const NotificationRow = ({
   item,
   now,
-  entering
+  entering,
+  onFollow
 }: {
   item: InboxNotification
   now: number | null
   entering: boolean
+  /** The link of the notice was followed. */
+  onFollow: () => void
 }) => {
   const t = useTranslations('shell.notifications')
   const Glyph = toneIcons[item.tone]
@@ -159,6 +163,7 @@ const NotificationRow = ({
         motion.control,
         'mx-1.5 grid grid-cols-[1.75rem_minmax(0,1fr)] gap-3 rounded-control p-2.5',
         !item.read && 'bg-foreground/4',
+        item.href && 'relative hover:bg-control-hover',
         entering && motion.enter
       )}
     >
@@ -176,7 +181,18 @@ const NotificationRow = ({
       <div className='grid min-w-0 gap-0.5 [overflow-wrap:anywhere]'>
         <div className='flex items-center gap-2'>
           <p className={cn('min-w-0 flex-1 text-sm leading-5', item.read ? 'text-foreground/80' : 'font-medium')}>
-            {item.title}
+            {item.href ? (
+              // The link covers the whole row.
+              <Link
+                href={item.href}
+                className={cn('rounded-control after:absolute after:inset-0 after:content-[""]', focusRingClassName)}
+                onClick={onFollow}
+              >
+                {item.title}
+              </Link>
+            ) : (
+              item.title
+            )}
             {item.read ? null : <span className='sr-only'> {t('unread')}</span>}
           </p>
           <span
@@ -194,7 +210,7 @@ const NotificationRow = ({
   )
 }
 
-const NotificationList = ({ items }: { items: readonly InboxNotification[] }) => {
+const NotificationList = ({ items, onFollow }: { items: readonly InboxNotification[]; onFollow: () => void }) => {
   const t = useTranslations('shell.notifications.day')
   const now = useMinuteClock()
   // Rows already in the inbox when it opened appear with the popup; only arrivals while it is open fade in.
@@ -213,6 +229,7 @@ const NotificationList = ({ items }: { items: readonly InboxNotification[] }) =>
                 item={item}
                 now={now}
                 entering={!initialIds.has(item.id)}
+                onFollow={onFollow}
               />
             ))}
           </ul>
@@ -260,12 +277,16 @@ export const NotificationBell = ({
   const { items, unread } = useNotificationInbox()
   const popupRef = useRef<HTMLDivElement>(null)
   const clearRef = useRef<HTMLButtonElement>(null)
+  const [open, setOpen] = useState(false)
+  const change = (next: boolean) => {
+    setOpen(next)
+    if (!next) markNotificationsRead()
+  }
 
   return (
     <Popover
-      onOpenChange={open => {
-        if (!open) markNotificationsRead()
-      }}
+      open={open}
+      onOpenChange={change}
     >
       <PopoverTrigger
         aria-label={t('trigger', { unread })}
@@ -329,7 +350,14 @@ export const NotificationBell = ({
           state={items.length === 0 ? 'empty' : 'list'}
           className='flex min-h-0 flex-col items-stretch gap-0'
         >
-          {items.length === 0 ? <EmptyInbox /> : <NotificationList items={items} />}
+          {items.length === 0 ? (
+            <EmptyInbox />
+          ) : (
+            <NotificationList
+              items={items}
+              onFollow={() => change(false)}
+            />
+          )}
         </StateTransition>
       </PopoverContent>
     </Popover>

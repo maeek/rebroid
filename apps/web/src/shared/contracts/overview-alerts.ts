@@ -1,14 +1,8 @@
 import type { AiProviderBillingIssueEntry } from './ai-provider'
+import type { Alert } from './alerts'
 import type { BackupJob } from './backups'
 import type { OrchestratorHealth } from './diagnostics'
 import type { EgressGateway } from './egress-gateways'
-
-/** Host load the Overview warns about. CPU is the recent average, so a single busy second does not alert. */
-export interface OverviewHostLoad {
-  cpuPercent: number | null
-  memoryUsedBytes: number
-  memoryTotalBytes: number
-}
 
 /**
  * What an administrator's Overview checks for alerts. Each source is null when it could not be read in time,
@@ -16,7 +10,8 @@ export interface OverviewHostLoad {
  */
 export interface OverviewAlertInputs {
   collectedAt: string
-  host: OverviewHostLoad | null
+  /** What Rebroid found on its hosts and in their containers. */
+  openAlerts: Alert[] | null
   dockerFreeBytes: number | null
   health: OrchestratorHealth['services'] | null
   /** Docker is turned on, but the deployment has no container engine, which health then does not check. */

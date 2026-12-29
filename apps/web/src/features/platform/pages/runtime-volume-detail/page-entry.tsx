@@ -1,29 +1,19 @@
+import type { ReactNode } from 'react'
 import { readOrchestratorPage } from '@/server/orchestrator/orchestrator-page-read'
-import { platformResourceViewPage, type PlatformResourceView } from '@/shared/model/platform/platform-resource-view'
 import { StandardPage } from '@/shared/ui/page/page-layout'
-import { RuntimeVolumePageContent } from '../../details/runtime-volume-detail'
+import { RuntimeVolumeDetail } from '../../details/runtime-volume-detail'
 import { RuntimeDetailUnavailable } from '../runtime-detail-unavailable'
 import { loadRuntimeVolumeDetailPageData } from './page-data.server'
+import type { DockerResourceRef } from '@/shared/contracts/platform'
 
-export async function RuntimeVolumeDetailPageEntry({
-  params,
-  view = 'overview'
-}: {
-  params: Promise<{ hostId: string; name: string }>
-  view?: PlatformResourceView
-}) {
-  const { hostId, name } = await params
-
-  const result = await readOrchestratorPage(() => loadRuntimeVolumeDetailPageData({ hostId, id: name }), {
-    allowMissing: true
-  })
+/** The volume's page around its sections, read once and kept while they change. */
+export async function RuntimeVolumeFrameEntry({ children, ...volume }: DockerResourceRef & { children: ReactNode }) {
+  const result = await readOrchestratorPage(() => loadRuntimeVolumeDetailPageData(volume), { allowMissing: true })
   if (result.ok) {
     return (
       <StandardPage className='gap-2'>
-        <RuntimeVolumePageContent
-          {...result.data}
-          view={view}
-        />
+        <RuntimeVolumeDetail {...result.data} />
+        {children}
       </StandardPage>
     )
   }
@@ -31,7 +21,7 @@ export async function RuntimeVolumeDetailPageEntry({
   return (
     <RuntimeDetailUnavailable
       failure={result.failure}
-      page={platformResourceViewPage('/admin/docker/volumes/[hostId]/[name]', view)}
+      page='/admin/docker/volumes/[hostId]/[name]'
       resource='volume'
     />
   )

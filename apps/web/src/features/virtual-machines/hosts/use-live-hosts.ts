@@ -70,7 +70,7 @@ export const useHostConsole = (
   const consoles = useQuery({
     queryKey: hostConsolesQueryKey,
     queryFn: ({ signal }) => getBff<HostConsoleStates>('/api/bff/virtual-machines/host-consoles', signal),
-    enabled: host?.kind === 'ssh',
+    enabled: featureEnabled && host?.kind === 'ssh',
     initialData: initialConsoles,
     refetchInterval: streamed ? streamedConsolesPollMs : pollMs
   })

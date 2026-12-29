@@ -33,7 +33,7 @@ export const ContainerActionDialog = ({
       open={action !== null}
       title={t(`${shown}.title`, { name })}
       description={t(`${shown}.description`)}
-      tone={shown === 'remove' ? 'danger' : 'warning'}
+      tone={shown === 'remove' || shown === 'kill' ? 'danger' : 'warning'}
       confirmLabel={t(getActionButtonLabel(shown, forceRemove))}
       pending={pending}
       pendingLabel={t(`${shown}.pending`)}

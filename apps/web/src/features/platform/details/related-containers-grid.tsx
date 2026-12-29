@@ -4,9 +4,11 @@ import { useMemo, type ReactNode } from 'react'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { ApplicationReference } from '@/features/platform/components/application-reference'
+import { ContainerUpdateStatus } from '@/features/platform/components/container-update-status'
 import { ContainerMenu } from '@/features/platform/components/runtime-container-menu'
 import { ContainerStateStatus } from '@/features/platform/components/runtime-containers-table-parts'
 import { imageHref } from '@/features/platform/components/runtime-images-section-model'
+import { useContainerUpdates } from '@/features/platform/hooks/use-container-updates'
 import { useRuntimeContainerActions } from '@/features/platform/hooks/use-runtime-container-actions'
 import { containerResourceHref } from '@/shared/model/container-resource-href'
 import { dockerRowId, isLocalDockerHost } from '@/shared/model/platform/docker-host'
@@ -19,6 +21,7 @@ import { useLocalGridSearch } from '@/shared/ui/data-grid/use-local-grid-search'
 import { ResourceLink } from '@/shared/ui/resource-link'
 import { ImageReference } from '@/shared/ui/runtime-image/image-reference'
 import { ContainerActionDialog } from './runtime-container-detail/container-action-dialog'
+import { RenameContainerDialog } from './runtime-container-detail/rename-container-dialog'
 import type { PlatformContainer } from '@/shared/contracts/platform'
 import type { DataGridColumnDef } from '@/shared/ui/data-grid/data-grid-features'
 import styles from '@/shared/ui/data-grid/data-grid-table.module.css'
@@ -47,10 +50,12 @@ export const RelatedContainersGrid = ({
 }) => {
   const t = useTranslations('platformDetails.relatedContainers')
   const router = useRouter()
+  const { start: startUpdates, phases } = useContainerUpdates(router.refresh)
   const actions = useRuntimeContainerActions<PlatformContainer & { hostId: string }>({
     selectedContainers: [],
     deselectItems: noop,
-    refresh: router.refresh
+    refresh: router.refresh,
+    startUpdates
   })
   const { rows: visibleContainers, search } = useLocalGridSearch(containers, container => ({
     key: container.id,
@@ -88,7 +93,17 @@ export const RelatedContainersGrid = ({
         header: t('columns.state'),
         size: 128,
         meta: { compactSlot: 'status', label: t('columns.state'), skeleton: { kind: 'badge' } },
-        cell: ({ row }) => <ContainerStateStatus state={row.original.state} />
+        cell: ({ row }) => {
+          const phase = phases.get(dockerRowId({ hostId, id: row.original.id }))
+          return phase ? (
+            <ContainerUpdateStatus
+              update={null}
+              phase={phase}
+            />
+          ) : (
+            <ContainerStateStatus state={row.original.state} />
+          )
+        }
       },
       ...(showsRelation
         ? [
@@ -156,7 +171,7 @@ export const RelatedContainersGrid = ({
           ]
         : [])
     ],
-    [addresses, hostId, relation, showsRelation, t]
+    [addresses, hostId, phases, relation, showsRelation, t]
   )
 
   return (
@@ -187,8 +202,9 @@ export const RelatedContainersGrid = ({
           return (
             <ContainerMenu
               container={container}
-              busy={actions.busyId !== null}
-              onStart={() => void actions.startContainer(container)}
+              busy={actions.busyId !== null || phases.has(dockerRowId(container))}
+              onInstantAction={action => void actions.runInstantAction(action, container)}
+              onRename={() => actions.renameContainer(container)}
               onAction={action => actions.askContainerAction(action, container)}
             >
               {rowMenuItems?.(row.original)}
@@ -204,6 +220,11 @@ export const RelatedContainersGrid = ({
         onForceRemoveChange={actions.setForceRemove}
         onConfirm={() => void actions.runContainerAction()}
         onClose={actions.dismissContainerAction}
+      />
+      <RenameContainerDialog
+        target={actions.renaming}
+        onClose={actions.closeRename}
+        onRenamed={actions.refresh}
       />
     </DataGridWorkspace>
   )

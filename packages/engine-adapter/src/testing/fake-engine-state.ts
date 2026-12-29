@@ -104,6 +104,11 @@ export class FakeEngineAnswer extends Error {
   }
 }
 
+type FakeCreateRequest = Pick<
+  Dockerode.ContainerCreateOptions,
+  'HostConfig' | 'NetworkingConfig' | 'Labels'
+> & { Image: string };
+
 const noSuch = (what: string) => new FakeEngineAnswer(404, `No such ${what}`);
 
 /** What the engine of a test has, and what its changes do to it. */
@@ -179,6 +184,40 @@ export class FakeEngineState {
     );
   }
 
+  /** A container as asked for, with the image that has its name now. */
+  create(
+    name: string,
+    { HostConfig, NetworkingConfig, ...config }: FakeCreateRequest,
+  ) {
+    const image = this.image(config.Image);
+    const id = fakeId(`${name} of ${image.Id}`);
+    const container = fakeContainer({ name, id, running: false });
+    Object.assign(container, { Image: image.Id, HostConfig });
+    Object.assign(container.Config, { Hostname: id.slice(0, 12) }, config);
+    if (this.containers.some(({ Name }) => Name === `/${name}`))
+      throw new FakeEngineAnswer(409, 'name is already in use');
+    this.containers.push(container);
+    for (const network of Object.keys(NetworkingConfig?.EndpointsConfig ?? {}))
+      this.attach(this.network(network), container);
+    return { Id: id, Warnings: [] };
+  }
+
+  /** What the registry says about a name. */
+  distribution(reference: string) {
+    return {
+      Descriptor: { digest: `sha256:${fakeId(`digest of ${reference}`)}` },
+    };
+  }
+
+  processes(reference: string) {
+    if (!this.container(reference).State.Running)
+      throw new FakeEngineAnswer(409, 'is not running');
+    return {
+      Titles: ['PID', 'USER', 'COMMAND'],
+      Processes: [['42', 'postgres', 'serve --all']],
+    };
+  }
+
   start(reference: string) {
     const { State } = this.container(reference);
     if (State.Running) throw new FakeEngineAnswer(304, 'already started');
@@ -189,6 +228,36 @@ export class FakeEngineState {
     const { State } = this.container(reference);
     if (!State.Running) throw new FakeEngineAnswer(304, 'already stopped');
     Object.assign(State, { Running: false, Status: 'exited' });
+  }
+
+  restart(reference: string) {
+    const { State } = this.container(reference);
+    if (State.Paused) throw new FakeEngineAnswer(409, 'container is paused');
+    Object.assign(State, { Running: true, Status: 'running' });
+  }
+
+  kill(reference: string) {
+    const { State } = this.container(reference);
+    if (!State.Running) throw new FakeEngineAnswer(409, 'is not running');
+    Object.assign(State, { Running: false, Paused: false, Status: 'exited' });
+  }
+
+  /** Paused, a container still counts as running. */
+  pause(reference: string, paused: boolean) {
+    const { State } = this.container(reference);
+    if (Boolean(State.Paused) === paused)
+      throw new FakeEngineAnswer(304, 'nothing to do');
+    if (!State.Running) throw new FakeEngineAnswer(409, 'is not running');
+    const Status = paused ? 'paused' : 'running';
+    Object.assign(State, { Paused: paused, Status });
+  }
+
+  rename(reference: string, name: string) {
+    const container = this.container(reference);
+    const taken = this.containers.find(({ Name }) => Name === `/${name}`);
+    if (taken && taken !== container)
+      throw new FakeEngineAnswer(409, 'name is already in use');
+    container.Name = `/${name}`;
   }
 
   removeContainer(reference: string, force: boolean) {

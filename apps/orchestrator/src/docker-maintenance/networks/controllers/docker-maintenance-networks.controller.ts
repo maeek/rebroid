@@ -11,6 +11,10 @@ import {
 } from '@rebroid/core/contracts/docker';
 import { z } from 'zod';
 import {
+  DOCKER_CONTAINER_ACCESS,
+  type DockerContainerAccessPort,
+} from '../../../docker/contracts/docker-container-access.port';
+import {
   DOCKER_PLATFORM_NETWORKS,
   type DockerPlatformNetworksPort,
 } from '../../../docker/contracts/docker-platform-networks.port';
@@ -26,6 +30,8 @@ export class DockerMaintenanceNetworksController {
   constructor(
     @Inject(DOCKER_PLATFORM_NETWORKS)
     private readonly networks: DockerPlatformNetworksPort,
+    @Inject(DOCKER_CONTAINER_ACCESS)
+    private readonly access: DockerContainerAccessPort,
     private readonly remoteQueries: RemoteDockerQueryService,
     private readonly remoteCommands: RemoteDockerCommandService,
   ) {}
@@ -48,7 +54,13 @@ export class DockerMaintenanceNetworksController {
     @Param('id') id: string,
   ) {
     if (!isLocalHost(hostId)) return this.remoteQueries.getNetwork(hostId, id);
-    return this.networks.getPlatformNetworkDetails(id);
+    const details = await this.networks.getPlatformNetworkDetails(id);
+    return {
+      ...details,
+      relatedContainers: await this.access.markOwnServices(
+        details.relatedContainers,
+      ),
+    };
   }
 
   @Delete(':id/containers/:containerId')

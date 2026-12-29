@@ -1,10 +1,12 @@
 import { beforeEach, expect, it, vi } from 'vitest'
+import { orchestratorAlertsClient } from '@/server/orchestrator/alerts/client'
 import { orchestratorEgressGatewaysClient } from '@/server/orchestrator/egress-gateways/client'
 import { orchestratorSettingsClient } from '@/server/orchestrator/settings/client'
 import { readFeatureManifest } from '@/server/orchestrator/settings/feature-manifest-cache'
 import { loadOverviewAlertInputs } from './overview-alerts'
 
 vi.mock('@/server/auth/authorization', () => ({ requireAdmin: vi.fn() }))
+vi.mock('@/server/orchestrator/alerts/client', () => ({ orchestratorAlertsClient: { open: vi.fn() } }))
 vi.mock('@/server/orchestrator/backups/client', () => ({ orchestratorBackupsClient: { listJobs: vi.fn() } }))
 vi.mock('@/server/orchestrator/diagnostics/client', () => ({
   orchestratorDiagnosticsClient: { getSystemResources: vi.fn(), healthSummary: vi.fn() }
@@ -61,4 +63,13 @@ it.each([
     manifest.mockRejectedValue(new Error('unreachable'))
   }
   expect(await loadOverviewAlertInputs()).toMatchObject({ engineMissing })
+})
+
+it('leaves out alerts that could not be read, and keeps the rest', async () => {
+  features(true)
+  const open = vi.mocked(orchestratorAlertsClient.open)
+  open.mockResolvedValueOnce({ open: [{ id: 'cpu' }] } as never)
+  expect(await loadOverviewAlertInputs()).toMatchObject({ openAlerts: [{ id: 'cpu' }] })
+  open.mockRejectedValueOnce(new Error('unreachable'))
+  expect(await loadOverviewAlertInputs()).toMatchObject({ openAlerts: null, egressGateways: [{ id: 'vpn' }] })
 })

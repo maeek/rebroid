@@ -3,74 +3,86 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { getBff } from '@/lib/http/bff'
 import { startPlatformContainerAction } from '@/server/orchestrator/platform/container-actions'
-import { ActionResultError, actionError, actionOk, type ActionResult } from '@/shared/actions/action-result'
+import { ActionResultError, actionOk } from '@/shared/actions/action-result'
+import { containerResourceHref, type ContainerResourceView } from '@/shared/model/container-resource-href'
 import { RuntimeContainerDetail } from './runtime-container-detail'
 import type { PlatformContainerDetails, PlatformContainerLog } from '@/shared/contracts/platform'
-import type { ContainerResourceView } from '@/shared/model/container-resource-href'
 
-const { details } = vi.hoisted(() => ({
-  details: {
-    container: {
-      id: 'container-id',
-      shortId: 'container',
-      managed: true,
-      orphaned: false,
-      image: 'runtime:latest',
-      imageId: 'image-id',
-      command: 'boot',
-      createdAt: '2026-01-01',
-      state: 'exited',
-      status: 'Exited',
-      names: ['runtime'],
-      applicationId: null as string | null,
-      component: 'runtime',
-      networks: ['private-network'],
-      ports: [],
-      labels: { component: 'runtime' }
-    },
-    inspect: { Name: 'runtime' },
-    relatedImage: {
-      id: 'image-id',
-      shortId: 'image',
-      repoTags: ['runtime:latest'],
-      repoDigests: [],
-      sizeBytes: 1024,
-      sharedSizeBytes: 0,
-      virtualSizeBytes: 1024,
-      createdAt: '2026-01-01',
-      labels: {},
-      managed: true,
-      containers: 1,
-      runtimeMetadata: null,
-      runtimeMetadataSource: null
-    },
-    relatedNetworks: [
-      {
-        id: 'network-id',
-        shortId: 'network',
-        name: 'private-network',
-        driver: 'bridge',
-        subnets: ['10.0.0.0/24'],
-        scope: 'local',
-        createdAt: null,
-        internal: false,
-        attachable: false,
-        ingress: false,
+const { details, route } = vi.hoisted(() => {
+  const refresh = vi.fn()
+  return {
+    route: { pathname: '', refresh, router: { refresh, push: vi.fn() } },
+    details: {
+      container: {
+        id: 'container-id',
+        shortId: 'container',
+        managed: true,
+        orphaned: false,
+        image: 'runtime:latest',
+        imageId: 'image-id',
+        command: 'boot',
+        createdAt: '2026-01-01',
+        state: 'exited',
+        status: 'Exited',
+        names: ['runtime'],
+        applicationId: null as string | null,
+        component: 'runtime',
+        networks: ['private-network'],
+        ports: [],
+        labels: { component: 'runtime' }
+      },
+      access: null,
+      inspect: { Name: 'runtime' },
+      relatedImage: {
+        id: 'image-id',
+        shortId: 'image',
+        repoTags: ['runtime:latest'],
+        repoDigests: [],
+        sizeBytes: 1024,
+        sharedSizeBytes: 0,
+        virtualSizeBytes: 1024,
+        createdAt: '2026-01-01',
         labels: {},
         managed: true,
-        containers: ['container-id'],
-        gateways: []
-      }
-    ]
-  } satisfies PlatformContainerDetails
-}))
+        containers: 1,
+        runtimeMetadata: null,
+        runtimeMetadataSource: null
+      },
+      relatedNetworks: [
+        {
+          id: 'network-id',
+          shortId: 'network',
+          name: 'private-network',
+          driver: 'bridge',
+          subnets: ['10.0.0.0/24'],
+          scope: 'local',
+          createdAt: null,
+          internal: false,
+          attachable: false,
+          ingress: false,
+          labels: {},
+          managed: true,
+          containers: ['container-id'],
+          gateways: []
+        }
+      ]
+    } satisfies PlatformContainerDetails
+  }
+})
 
 vi.mock('next/navigation', async importOriginal => ({
   ...(await importOriginal<typeof import('next/navigation')>()),
-  usePathname: () => '/admin/docker/containers/local/container-1',
-  useRouter: () => ({ refresh: vi.fn(), push: vi.fn() })
+  usePathname: () => route.pathname,
+  useRouter: () => route.router
 }))
 vi.mock('@/server/orchestrator/platform/container-actions', () => ({
+  killPlatformContainerAction: vi.fn(),
+  pausePlatformContainerAction: vi.fn(),
+  renamePlatformContainerAction: vi.fn(),
+  unpausePlatformContainerAction: vi.fn(),
+  removePlatformContainerAction: vi.fn(),
+  restartPlatformContainerAction: vi.fn(),
+  stopPlatformContainerAction: vi.fn(),
   startPlatformContainerAction: vi.fn()
 }))
 vi.mock('@/server/orchestrator/platform/network-actions', () => ({
@@ -87,30 +99,23 @@ vi.mock('@/hooks/use-toast', () => ({ toast: vi.fn() }))
 describe('container resource details', () => {
   beforeEach(() => {
     details.container.state = 'exited'
+    route.refresh.mockClear()
     vi.mocked(getBff).mockReset()
     vi.mocked(getBff).mockReturnValue(new Promise(() => {}))
   })
-  const summary = () => ({ container: details.container, startedAt: '2026-01-01' })
-  const page = (view: ContainerResourceView = 'overview', hostId = 'local', hostName: string | null = null) =>
-    render(
+  const page = (view: ContainerResourceView = 'overview', hostId = 'local', hostName: string | null = null) => {
+    route.pathname = containerResourceHref({ hostId, id: 'container-id' }, view)
+    return render(
       <QueryClientProvider client={new QueryClient()}>
-        {view === 'overview' || view === 'inspect' ? (
-          <RuntimeContainerDetail
-            hostId={hostId}
-            hostName={hostName}
-            view={view}
-            details={details}
-          />
-        ) : (
-          <RuntimeContainerDetail
-            hostId={hostId}
-            hostName={hostName}
-            view={view}
-            summary={summary()}
-          />
-        )}
+        <RuntimeContainerDetail
+          hostId={hostId}
+          hostName={hostName}
+          details={details}
+          canOpenTerminal={hostId === 'local'}
+        />
       </QueryClientProvider>
     )
+  }
 
   it('explains why a Rebroid-managed container cannot be detached from its network', () => {
     page()
@@ -250,32 +255,22 @@ describe('container resource details', () => {
   })
 
   it('keeps the container header and last available log tail through a failed read and retry', async () => {
-    const initial = Promise.withResolvers<ActionResult<PlatformContainerLog>>()
     const log: PlatformContainerLog = {
       source: 'container',
       collectedAt: '2026-01-01',
       entries: [{ stream: 'stdout', timestamp: null, text: 'Ready to serve' }]
     }
     vi.mocked(getBff)
+      .mockRejectedValueOnce(
+        new ActionResultError({ message: 'Too large', status: 413, code: 'internal', requestId: 'log-ref' })
+      )
       .mockResolvedValueOnce(log)
       .mockRejectedValueOnce(
         new ActionResultError({ message: 'Docker unavailable', code: 'internal', requestId: 'docker-ref' })
       )
-    render(
-      <QueryClientProvider client={new QueryClient()}>
-        <RuntimeContainerDetail
-          hostId='local'
-          summary={summary()}
-          view='logs'
-          pendingLogs={initial.promise}
-        />
-      </QueryClientProvider>
-    )
+    page('logs')
 
     expect(screen.getByRole('heading', { name: 'runtime' })).toBeVisible()
-    expect(screen.getByRole('link', { name: 'Logs' })).toHaveAttribute('aria-current', 'page')
-    expect(screen.getByRole('button', { name: 'Refresh' })).toBeDisabled()
-    initial.resolve(actionError({ message: 'Log tail too large', status: 413 }))
     expect(await screen.findByText('Container log tail exceeds the read limit')).toBeVisible()
 
     fireEvent.click(screen.getByRole('button', { name: 'Refresh' }))
@@ -284,6 +279,65 @@ describe('container resource details', () => {
     expect(await screen.findByText(/Showing the last collected log tail/)).toBeVisible()
     expect(screen.getByText('Ready to serve')).toBeVisible()
     expect(screen.getByRole('heading', { name: 'runtime' })).toBeVisible()
+  })
+
+  it('changes the section at once and reads the page again behind it', () => {
+    const { rerender } = page()
+    route.pathname = '/admin/docker/containers/local/container-id/inspect'
+    rerender(
+      <QueryClientProvider client={new QueryClient()}>
+        <RuntimeContainerDetail
+          hostId='local'
+          details={details}
+        />
+      </QueryClientProvider>
+    )
+    expect(screen.getByRole('link', { name: 'Inspect' })).toHaveAttribute('aria-current', 'page')
+    expect(route.refresh).toHaveBeenCalledOnce()
+  })
+
+  it('lists the processes, the busiest first, and names the columns it knows', async () => {
+    details.container.state = 'running'
+    vi.mocked(getBff).mockResolvedValue({
+      titles: ['PID', 'USER', '%CPU', 'ELAPSED', 'TTY', 'COMMAND'],
+      processes: [
+        ['10', 'root', '0.1', '01:02:03', '?', 'nginx: master'],
+        ['22', 'www', '12.5', '05:00', '?', 'nginx: worker']
+      ]
+    })
+    page('processes')
+    expect(await screen.findByText('nginx: worker')).toBeVisible()
+    expect(getBff).toHaveBeenCalledWith(
+      '/api/bff/platform/containers/container-id/processes?host=local',
+      expect.any(AbortSignal)
+    )
+    const rows = screen.getAllByRole('row').filter(row => row.hasAttribute('data-grid-row-index'))
+    expect(rows.map(row => within(row).getAllByRole('cell')[0]?.textContent)).toEqual([
+      'nginx: worker',
+      'nginx: master'
+    ])
+    expect(screen.getByRole('columnheader', { name: /^Running for/ })).toBeVisible()
+    expect(screen.getByRole('columnheader', { name: /^TTY/ })).toBeVisible()
+    expect(screen.getByText('1h 2m')).toBeVisible()
+  })
+
+  it('holds the processes still while they are paused', async () => {
+    details.container.state = 'running'
+    vi.mocked(getBff).mockResolvedValue({ titles: ['PID', 'COMMAND'], processes: [['10', 'nginx: master']] })
+    page('processes')
+    fireEvent.click(await screen.findByRole('button', { name: 'Pause' }))
+    const reads = vi.mocked(getBff).mock.calls.length
+    window.dispatchEvent(new Event('visibilitychange'))
+    expect(screen.getByText('nginx: master')).toBeVisible()
+    fireEvent.click(screen.getByRole('button', { name: 'Resume' }))
+    await waitFor(() => expect(vi.mocked(getBff).mock.calls.length).toBeGreaterThan(reads))
+    expect(screen.getByRole('button', { name: 'Pause' })).toBeVisible()
+  })
+
+  it('asks for no processes of a stopped container', () => {
+    page('processes')
+    expect(screen.getByText('The container must be running to show its processes.')).toBeVisible()
+    expect(getBff).not.toHaveBeenCalled()
   })
 
   it('keeps every link and action of a container on its own host', async () => {

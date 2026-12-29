@@ -20,12 +20,12 @@ export type NetworkPageData = {
   host: HostReadStatus
   /** Null when the host has not been read yet, so the network is not known. */
   network: VirtualMachineNetwork | null
-  /** The running XML; read for the overview and XML views. */
+  /** The running XML. */
   xml: NetworkXml
   /** The machines with an interface on the network; null when they could not be read. */
   machines: NetworkAttachedMachine[] | null
-  /** The stored definition; read for the configuration and XML views. */
+  /** The stored definition. */
   config?: NetworkRead<VirtualMachineNetworkConfig>
-  /** The DHCP leases; read for the machines and leases views. */
+  /** The DHCP leases. */
   leases?: NetworkRead<VirtualMachineNetworkDhcpLease[]>
 }

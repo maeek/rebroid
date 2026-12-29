@@ -8,6 +8,7 @@ import { AndroidAppsRuntimeSnapshotController } from '../android-apps/runtime/co
 import { AndroidAppsRuntimeController } from '../android-apps/runtime/controllers/android-apps-runtime.controller';
 import { AndroidAppsViewerController } from '../android-apps/viewer/controllers/android-apps-viewer.controller';
 import { ContainerImagesController } from '../container-images/container-images.controller';
+import { DockerContainerUpdatesController } from '../docker-maintenance/containers/controllers/docker-container-updates.controller';
 import { DockerMaintenanceContainersController } from '../docker-maintenance/containers/controllers/docker-maintenance-containers.controller';
 import { DockerMaintenanceImagesController } from '../docker-maintenance/images/controllers/docker-maintenance-images.controller';
 import { DockerMaintenanceNetworksController } from '../docker-maintenance/networks/controllers/docker-maintenance-networks.controller';
@@ -22,6 +23,12 @@ const sweep: FeatureGuardSweepEntry[] = [
   [
     'Docker containers',
     DockerMaintenanceContainersController,
+    'feature.docker',
+    null,
+  ],
+  [
+    'Docker container updates',
+    DockerContainerUpdatesController,
     'feature.docker',
     null,
   ],

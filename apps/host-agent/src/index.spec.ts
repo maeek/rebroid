@@ -5,6 +5,7 @@ import { mkdtemp } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { describe, it } from "node:test";
+import { hostMetricsSchema } from "@rebroid/core/contracts/metrics";
 import { setTimeout as delay } from "node:timers/promises";
 import { startFakeDocker } from "./testing/fake-docker";
 import { startOrchestrator } from "./testing/orchestrator";
@@ -131,8 +132,12 @@ describe("the agent process", () => {
       const { session } = status;
       assert.deepEqual(
         session.services,
-        hasDocker ? ["libvirt", "engine"] : ["libvirt"],
+        hasDocker ? ["host", "libvirt", "engine"] : ["host", "libvirt"],
       );
+      const { result } = await session.call("host.metrics", ["host-1", "1h"], {
+        deadlineMs: 5_000,
+      });
+      assert.equal(hostMetricsSchema.parse(result).retentionDays, 7);
       if (hasDocker) {
         const frame = await new Promise((frame) =>
           session.watch("engine.feed", { frame, closed: () => undefined }),

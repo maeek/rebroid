@@ -10,6 +10,11 @@ vi.mock('next/navigation', () => ({
   useSearchParams: () => new URLSearchParams()
 }))
 vi.mock('@/server/orchestrator/platform/container-actions', () => ({
+  killPlatformContainerAction: vi.fn(),
+  pausePlatformContainerAction: vi.fn(),
+  renamePlatformContainerAction: vi.fn(),
+  unpausePlatformContainerAction: vi.fn(),
+  restartPlatformContainersAction: vi.fn(),
   removePlatformContainerAction: vi.fn(),
   removePlatformContainersAction: vi.fn(),
   restartPlatformContainerAction: vi.fn(),
@@ -99,6 +104,22 @@ describe('related container references', () => {
     )
     expect(screen.getByRole('link', { name: 'Worker' })).toBeVisible()
     expect(screen.queryByText('Inventory worker')).toBeNull()
+  })
+
+  it('offers no change and no terminal on one of Rebroid’s own services', async () => {
+    const service = { ...container, managed: false, applicationId: null, component: null, ownService: true }
+    render(
+      <RelatedContainersGrid
+        hostId='local'
+        containers={[service]}
+        relation='image'
+      />
+    )
+    fireEvent.contextMenu(screen.getAllByRole('row')[1])
+    const menu = await screen.findByRole('menu')
+    expect(within(menu).getByRole('menuitem', { name: 'Logs' })).toBeVisible()
+    for (const name of ['Terminal', 'Restart', 'Pause', 'Force off', 'Rename'])
+      expect(within(menu).queryByRole('menuitem', { name: new RegExp(name) })).toBeNull()
   })
 
   it('offers every action of the container and what the list adds, with Remove last', async () => {

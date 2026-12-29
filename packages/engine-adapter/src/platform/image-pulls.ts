@@ -21,6 +21,7 @@ export class ImagePulls {
   private readonly logger = engineLogger(ImagePulls.name);
   private readonly active = new Map<string, EngineImagePull>();
   private readonly finished = new Map<string, EngineImagePull>();
+  private readonly runs = new Map<string, Promise<void>>();
 
   constructor(private readonly engine: LocalEngine) {}
 
@@ -37,8 +38,18 @@ export class ImagePulls {
       message: null,
     };
     this.active.set(pull.id, pull);
-    void this.run(pull);
+    this.runs.set(
+      pull.id,
+      this.run(pull).finally(() => this.runs.delete(pull.id)),
+    );
     return { id: pull.id };
+  }
+
+  /** Pulls an image as `start` does, and answers when that has ended either way. */
+  async finishedPull(image: string) {
+    const { id } = this.start(image);
+    await this.runs.get(id);
+    return this.progress(id);
   }
 
   progress(id: string): EngineImagePull {

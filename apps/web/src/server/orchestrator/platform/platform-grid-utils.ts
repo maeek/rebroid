@@ -1,3 +1,4 @@
+import { containerProject } from '@/shared/model/platform/container-status'
 import { dockerRowId } from '@/shared/model/platform/docker-host'
 import { parsePlatformInventorySort, type PlatformInventoryResource } from '@/shared/model/platform-inventory-sort'
 import { imageDisplayName } from '@/shared/model/runtime-image/image-display-name'
@@ -54,7 +55,15 @@ const containerName = (container: PlatformContainer) => container.names[0] ?? co
 const compareContainers = (field: string, left: PlatformContainer, right: PlatformContainer) => {
   if (field === 'name') return containerName(left).localeCompare(containerName(right))
   if (field === 'state') return left.state.localeCompare(right.state)
+  if (field === 'project') {
+    // Containers of no project come after those of any.
+    const [leftProject, rightProject] = [containerProject(left), containerProject(right)]
+    if (leftProject === null || rightProject === null)
+      return Number(leftProject === null) - Number(rightProject === null)
+    return numericCollator.compare(leftProject, rightProject)
+  }
   if (field === 'image') return left.image.localeCompare(right.image)
+  if (field === 'update') return (left.update ?? 'unknown').localeCompare(right.update ?? 'unknown')
   if (field === 'applicationId') {
     return (left.applicationName ?? left.applicationId ?? '').localeCompare(
       right.applicationName ?? right.applicationId ?? ''
@@ -64,7 +73,7 @@ const compareContainers = (field: string, left: PlatformContainer, right: Platfo
 }
 
 const containerPriority = (left: PlatformContainer, right: PlatformContainer) =>
-  Number(right.orphaned) - Number(left.orphaned) || Number(right.managed) - Number(left.managed)
+  Number(right.orphaned) - Number(left.orphaned)
 
 export const platformContainersGridResult = (
   containers: OnDockerHost<PlatformContainer>[],
@@ -74,11 +83,13 @@ export const platformContainersGridResult = (
   const orphanedCount = containers.filter(container => container.orphaned).length
   const filtered = containers.filter(container => {
     if (query.host && container.hostId !== query.host) return false
-    if (query.ownership !== 'all' && !container.managed) return false
+    if (query.ownership === 'managed' && !container.managed) return false
     if (query.state && container.state !== query.state) return false
+    if (query.project && containerProject(container) !== query.project) return false
     if (query.application && container.applicationId !== query.application) return false
     if (query.image && container.image !== query.image) return false
     if (query.network && !container.networks.includes(query.network)) return false
+    if (query.update && container.update !== query.update) return false
     if (!search) return true
     return [
       container.id,
@@ -93,6 +104,7 @@ export const platformContainersGridResult = (
       container.applicationId ?? '',
       container.applicationName ?? '',
       container.component ?? '',
+      containerProject(container) ?? '',
       ...container.networks
     ]
       .join(' ')
@@ -104,6 +116,7 @@ export const platformContainersGridResult = (
     orphanedCount,
     facets: {
       states: uniqueValues(containers.map(container => container.state)),
+      projects: uniqueValues(containers.map(containerProject)),
       applications: uniqueValues(containers.map(container => container.applicationId)),
       applicationNames: Object.fromEntries(
         containers.flatMap(container =>
@@ -113,7 +126,8 @@ export const platformContainersGridResult = (
         )
       ),
       images: uniqueValues(containers.map(container => container.image)),
-      networks: uniqueValues(containers.flatMap(container => container.networks))
+      networks: uniqueValues(containers.flatMap(container => container.networks)),
+      updates: uniqueValues(containers.map(container => container.update ?? null))
     }
   }
 }
@@ -132,7 +146,7 @@ export const platformImagesGridResult = (
 ): FromRows<PlatformImagesGridResult> => {
   const search = query.q?.trim().toLowerCase()
   const imageDetails = images.map(image => ({ image, metadata: resolvePlatformImageRuntimeMetadata(image).metadata }))
-  const scoped = query.ownership === 'all' ? imageDetails : imageDetails.filter(({ image }) => image.managed)
+  const scoped = query.ownership === 'managed' ? imageDetails.filter(({ image }) => image.managed) : imageDetails
   const structured = scoped
     .filter(({ image, metadata }) => {
       if (query.host && image.hostId !== query.host) return false
@@ -180,7 +194,7 @@ export const platformNetworksGridResult = (
   query: PlatformNetworksGridQuery = {}
 ): FromRows<PlatformNetworksGridResult> => {
   const search = query.q?.trim().toLowerCase()
-  const scoped = query.ownership === 'all' ? networks : networks.filter(network => network.managed)
+  const scoped = query.ownership === 'managed' ? networks.filter(network => network.managed) : networks
   const structured = scoped.filter(network => {
     if (query.host && network.hostId !== query.host) return false
     if (query.driver && network.driver !== query.driver) return false
@@ -240,7 +254,7 @@ export const platformVolumesGridResult = (
   query: PlatformVolumesGridQuery = {}
 ): FromRows<PlatformVolumesGridResult> => {
   const search = query.q?.trim().toLowerCase()
-  const scoped = query.ownership === 'all' ? volumes : volumes.filter(volume => volume.managed)
+  const scoped = query.ownership === 'managed' ? volumes.filter(volume => volume.managed) : volumes
   const orphaned = scoped.filter(volume => volume.orphaned)
   const filtered = scoped.filter(volume => {
     if (query.host && volume.hostId !== query.host) return false

@@ -42,6 +42,8 @@ export type DataGridCellSkeleton =
   | { kind: 'text'; width?: string }
   | {
       kind: 'stacked'
+      /** For a cell with an icon tile in front of its lines. */
+      tile?: boolean
       gap?: string
       primaryHeight?: string
       primaryWidth?: string

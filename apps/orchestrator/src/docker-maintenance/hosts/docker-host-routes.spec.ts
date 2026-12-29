@@ -2,6 +2,7 @@ import { EngineError } from '@rebroid/engine-adapter/contracts';
 import { serveControllers } from '../../feature-flags/testing/serve-controllers';
 import { AndroidAppsFacadeService } from '../../android-apps/services/android-apps-facade.service';
 import { DOCKER_HOSTS } from '../../docker/contracts/docker-hosts.port';
+import { DOCKER_CONTAINER_ACCESS } from '../../docker/contracts/docker-container-access.port';
 import {
   DOCKER_PLATFORM_CONTAINERS,
   type AdmitPlatformContainerChange,
@@ -11,9 +12,14 @@ import { DOCKER_PLATFORM_NETWORKS } from '../../docker/contracts/docker-platform
 import { DOCKER_VOLUME_SIZES } from '../../docker/contracts/docker-volume-sizes.port';
 import { describeFeatureGuardSweep } from '../../feature-flags/testing/feature-guard-sweep';
 import { HttpErrorEnvelopeFilter } from '../../platform/http-error-envelope.filter';
+import { HOST_DISK } from '../../host-disk/contracts/host-disk.port';
+import { INSTANCE_ADMISSION } from '../../instance-admission/contracts/instance-admission.port';
+import { DockerContainerUpdatesController } from '../containers/controllers/docker-container-updates.controller';
+import { DockerContainerUpdateService } from '../containers/services/docker-container-update.service';
 import { DockerMaintenanceContainersController } from '../containers/controllers/docker-maintenance-containers.controller';
 import { DockerMaintenanceContainerCommandService } from '../containers/services/docker-maintenance-container-command.service';
 import { DockerMaintenanceContainerQueryService } from '../containers/services/docker-maintenance-container-query.service';
+import { ContainerMetricsService } from '../metrics/container-metrics.service';
 import { DockerMaintenanceImagesController } from '../images/controllers/docker-maintenance-images.controller';
 import { DockerMaintenanceImageQueryService } from '../images/services/docker-maintenance-image-query.service';
 import { DockerMaintenanceNetworksController } from '../networks/controllers/docker-maintenance-networks.controller';
@@ -51,17 +57,25 @@ const openRoutes = async () => {
     ...localPort(
       'getPlatformContainerLogs',
       'getPlatformContainerStats',
+      'getPlatformContainerProcesses',
       'startPlatformContainer',
+      'changePlatformContainer',
+      'renamePlatformContainer',
+      'startPlatformContainerUpdate',
+      'getPlatformContainerUpdate',
     ),
+    listPlatformContainers: jest.fn(async () => []),
     stopPlatformContainer: jest.fn(admitted('stop')),
     removePlatformContainer: jest.fn(admitted('remove')),
   };
-  const containerQueries = localPort(
-    'listContainers',
-    'getContainer',
-    'getContainerSummary',
-  );
-  const images = localPort('removePlatformImage');
+  const containerQueries = {
+    ...localPort('getContainer', 'getContainerSummary'),
+    listContainers: jest.fn(async () => []),
+  };
+  const images = {
+    ...localPort('removePlatformImage'),
+    listPlatformImages: jest.fn(async () => []),
+  };
   const imageQueries = localPort('listImages', 'getImage');
   const networks = localPort(
     'listPlatformNetworks',
@@ -84,6 +98,7 @@ const openRoutes = async () => {
     controllers: [
       DockerHostsController,
       DockerMaintenanceContainersController,
+      DockerContainerUpdatesController,
       DockerMaintenanceImagesController,
       DockerMaintenanceNetworksController,
       DockerMaintenanceVolumesController,
@@ -92,8 +107,28 @@ const openRoutes = async () => {
       RemoteDockerQueryService,
       RemoteDockerCommandService,
       DockerMaintenanceContainerCommandService,
+      DockerContainerUpdateService,
+      {
+        provide: ContainerMetricsService,
+        useValue: {
+          withUsage: async (_host: string, rows: Promise<object[]>) =>
+            (await rows).map((row) => ({ ...row, usage: null })),
+        },
+      },
+      { provide: HOST_DISK, useValue: { assertRoom: async () => {} } },
+      {
+        provide: INSTANCE_ADMISSION,
+        useValue: {
+          admit: (_work: string, operation: () => unknown) => operation(),
+          track: () => {},
+        },
+      },
       { provide: DOCKER_HOSTS, useValue: far.hosts },
       { provide: AndroidAppsFacadeService, useValue: android },
+      {
+        provide: DOCKER_CONTAINER_ACCESS,
+        useValue: { markOwnServices: async (rows: unknown) => rows },
+      },
       { provide: DOCKER_PLATFORM_CONTAINERS, useValue: containers },
       { provide: DOCKER_PLATFORM_IMAGES, useValue: images },
       { provide: DOCKER_PLATFORM_NETWORKS, useValue: networks },
@@ -114,6 +149,10 @@ const openRoutes = async () => {
     const { statusCode, body } = await app.inject({
       method,
       url: `/platform/docker/${path}`,
+      ...(path.endsWith('/rename') && { payload: { name: 'shop' } }),
+      ...(path.endsWith('/container-updates') && {
+        payload: { containerId: 'db' },
+      }),
     });
     return { statusCode, body: JSON.parse(body) as unknown };
   };
@@ -141,9 +180,17 @@ const shared = [
   ['GET', 'containers/db/summary'],
   ['GET', 'containers/db/logs?tail=30&sinceSeconds=60'],
   ['GET', 'containers/db/stats'],
+  ['GET', 'containers/db/processes'],
   ['POST', 'containers/web/start'],
   ['POST', 'containers/device/stop'],
+  ['POST', 'containers/web/restart'],
+  ['POST', 'containers/db/kill'],
+  ['POST', 'containers/db/pause'],
+  ['POST', 'containers/db/unpause'],
+  ['POST', 'containers/db/rename'],
   ['DELETE', 'containers/device?force=true'],
+  ['POST', 'container-updates/check'],
+  ['POST', 'container-updates'],
   ['GET', 'images'],
   ['GET', `images/${image}`],
   ['DELETE', `images/${image}?force=true`],
@@ -274,6 +321,21 @@ describe('the routes of Docker resources by host', () => {
       },
     });
     expect(far.callsOf('containers.stop')).toBe(1);
+  });
+
+  it('refuses a name that Docker would not allow', async () => {
+    const { app, localCalls, far } = routes;
+    for (const host of ['local', farHostId])
+      for (const name of ['', 'a', '../x', 'a b', '-web'])
+        await expect(
+          app.inject({
+            method: 'POST',
+            url: `/platform/docker/hosts/${host}/containers/db/rename`,
+            payload: { name },
+          }),
+        ).resolves.toMatchObject({ statusCode: 400 });
+    expect(localCalls()).toBe(0);
+    expect(far.engine.calls).toEqual([]);
   });
 
   it('refuses a bad log query for every host', async () => {

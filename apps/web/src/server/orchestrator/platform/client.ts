@@ -9,13 +9,16 @@ import {
   latestImageBuildSchema
 } from '@rebroid/core/contracts/container-images'
 import {
+  containerUpdateCheckSchema,
+  containerUpdateSchema,
+  dockerContainerChangeSchema,
   dockerContainerDetailsSchema,
   dockerContainerLogSchema,
-  dockerContainerSchema,
+  dockerContainerProcessesSchema,
+  dockerContainerRowSchema,
   dockerContainerStartSchema,
   dockerContainerStatsSchema,
   dockerContainerStopSchema,
-  dockerContainerSummarySchema,
   dockerHostSchema,
   dockerImageDetailsSchema,
   dockerInventoryImageSchema,
@@ -27,8 +30,10 @@ import {
   dockerVolumeSchema,
   dockerVolumeSizeCancelSchema,
   dockerVolumeSizeRefreshSchema,
+  startedContainerUpdateSchema,
   workflowContainerSchema
 } from '@rebroid/core/contracts/docker'
+import { containerMetricsSchema, hostMetricsSchema } from '@rebroid/core/contracts/metrics'
 import { z } from 'zod'
 import { isLocalDockerHost, localDockerHostId } from '@/shared/model/platform/docker-host'
 import { encodePathSegment } from '../path-segment'
@@ -41,7 +46,8 @@ import type {
   StartGappsBuildInput
 } from '@/shared/contracts/platform'
 import type { PullImage } from '@rebroid/core/contracts/container-images'
-import type { MeasureVolumeSizes } from '@rebroid/core/contracts/docker'
+import type { MeasureVolumeSizes, RenameDockerContainer, StartContainerUpdate } from '@rebroid/core/contracts/docker'
+import type { MetricRange } from '@rebroid/core/contracts/metric-values'
 
 /**
  * The code of an unavailable engine is about Rebroid's own, and so are the texts for it. Another host that does not
@@ -72,6 +78,15 @@ const dockerHostRequest = <T>(
   init?: Parameters<typeof emptyRequest>[2]
 ) => fromDockerHost(hostId, emptyRequest(`/platform/docker/hosts/${encodePathSegment(hostId)}/${path}`, parser, init))
 
+/** The orchestrator stops asking the registries after 90 s. */
+const containerUpdateCheckTimeoutMs = 100_000
+
+/** A container gets its own time to stop, which the engine adapter ends after a minute. */
+const containerStopTimeoutMs = 90_000
+
+/** What changes a container that is not a machine, besides its start and stop. */
+export type ContainerChange = 'restart' | 'kill' | 'pause' | 'unpause'
+
 export const orchestratorPlatformClient = {
   /** The hosts with a container engine, Rebroid's own first, also while one is away. */
   listDockerHosts(signal?: AbortSignal) {
@@ -79,7 +94,7 @@ export const orchestratorPlatformClient = {
   },
 
   listPlatformContainers(hostId: string, signal?: AbortSignal) {
-    return dockerHostRequest(hostId, 'containers', z.array(dockerContainerSchema), { signal })
+    return dockerHostRequest(hostId, 'containers', z.array(dockerContainerRowSchema), { signal })
   },
 
   /** The containers that workflows can run on, without those of Rebroid. */
@@ -91,10 +106,6 @@ export const orchestratorPlatformClient = {
 
   getPlatformContainer(hostId: string, id: string) {
     return dockerHostRequest(hostId, `containers/${encodePathSegment(id)}`, dockerContainerDetailsSchema)
-  },
-
-  getPlatformContainerSummary(hostId: string, id: string) {
-    return dockerHostRequest(hostId, `containers/${encodePathSegment(id)}/summary`, dockerContainerSummarySchema)
   },
 
   getPlatformContainerLogs(
@@ -116,6 +127,27 @@ export const orchestratorPlatformClient = {
 
   getPlatformContainerStats(hostId: string, id: string, signal?: AbortSignal) {
     return dockerHostRequest(hostId, `containers/${encodePathSegment(id)}/stats`, dockerContainerStatsSchema, {
+      signal
+    })
+  },
+
+  getPlatformContainerProcesses(hostId: string, id: string, signal?: AbortSignal) {
+    return dockerHostRequest(hostId, `containers/${encodePathSegment(id)}/processes`, dockerContainerProcessesSchema, {
+      signal
+    })
+  },
+
+  getContainerMetrics(hostId: string, id: string, range: MetricRange, signal?: AbortSignal) {
+    return dockerHostRequest(
+      hostId,
+      `containers/${encodePathSegment(id)}/metrics?range=${range}`,
+      containerMetricsSchema,
+      { signal }
+    )
+  },
+
+  getHostMetrics(hostId: string, range: MetricRange, signal?: AbortSignal) {
+    return emptyRequest(`/platform/hosts/${encodePathSegment(hostId)}/metrics?range=${range}`, hostMetricsSchema, {
       signal
     })
   },
@@ -281,8 +313,52 @@ export const orchestratorPlatformClient = {
 
   stopPlatformContainer(hostId: string, id: string) {
     return dockerHostRequest(hostId, `containers/${encodePathSegment(id)}/stop`, dockerContainerStopSchema, {
-      method: 'POST'
+      method: 'POST',
+      timeoutMs: containerStopTimeoutMs
     })
+  },
+
+  changePlatformContainer(hostId: string, id: string, change: ContainerChange) {
+    return dockerHostRequest(hostId, `containers/${encodePathSegment(id)}/${change}`, dockerContainerChangeSchema, {
+      method: 'POST',
+      ...(change === 'restart' && { timeoutMs: containerStopTimeoutMs })
+    })
+  },
+
+  renamePlatformContainer(hostId: string, id: string, name: string) {
+    return fromDockerHost(
+      hostId,
+      jsonRequest(
+        `/platform/docker/hosts/${encodePathSegment(hostId)}/containers/${encodePathSegment(id)}/rename`,
+        'POST',
+        { name } satisfies RenameDockerContainer,
+        dockerContainerChangeSchema
+      )
+    )
+  },
+
+  checkContainerUpdates(hostId: string, signal?: AbortSignal) {
+    return dockerHostRequest(hostId, 'container-updates/check', containerUpdateCheckSchema, {
+      method: 'POST',
+      signal,
+      timeoutMs: containerUpdateCheckTimeoutMs
+    })
+  },
+
+  startContainerUpdate(hostId: string, containerId: string) {
+    return fromDockerHost(
+      hostId,
+      jsonRequest(
+        `/platform/docker/hosts/${encodePathSegment(hostId)}/container-updates`,
+        'POST',
+        { containerId } satisfies StartContainerUpdate,
+        startedContainerUpdateSchema
+      )
+    )
+  },
+
+  getContainerUpdate(hostId: string, jobId: string, signal?: AbortSignal) {
+    return dockerHostRequest(hostId, `container-updates/${encodePathSegment(jobId)}`, containerUpdateSchema, { signal })
   },
 
   removePlatformContainer(hostId: string, id: string, force = false) {

@@ -63,6 +63,31 @@ export const readDockerHosts = async <Row>(
   }
 }
 
+/** Asks every connected Docker host the same. Fails only when none of them answers. */
+export const checkEveryDockerHost = async <Answer>(ask: (hostId: string) => Promise<Answer>) => {
+  await requireFeature('feature.docker', 'api')
+  const hosts = await listDockerHosts()
+  const failures: unknown[] = []
+  const unavailableHosts: DockerHostUnavailable[] = []
+  const answers = await Promise.all(
+    hosts.map(async host => {
+      if (!host.isLocal && host.state !== 'connected') {
+        unavailableHosts.push(unavailable(host, host.reason))
+        return []
+      }
+      try {
+        return [await askDockerHost(host.id, () => ask(host.id))]
+      } catch (error) {
+        failures.push(error)
+        unavailableHosts.push(unavailable(host, error instanceof PublicActionError ? error.message : null))
+        return []
+      }
+    })
+  )
+  if (failures.length > 0 && answers.every(answer => answer.length === 0)) throw failures[0]
+  return { answers: answers.flat(), unavailableHosts }
+}
+
 /** The refusals shown in their own words, with the code an action answers. */
 const spokenRefusals = new Map<string, OperationErrorCode>([
   ['conflict', 'conflict'],

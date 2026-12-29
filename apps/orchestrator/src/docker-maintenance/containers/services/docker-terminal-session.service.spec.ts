@@ -52,6 +52,9 @@ function setup() {
       operation: () => Promise<void>,
     ) => operation(),
   );
+  const readAccess = jest
+    .fn()
+    .mockResolvedValue({ ownService: false, hostAccess: null });
   const isEnabled = jest.fn().mockReturnValue(true);
   const activity = {
     opened: jest.fn().mockResolvedValue(undefined),
@@ -64,6 +67,7 @@ function setup() {
     { withPlatformContainerTerminal } as unknown as AndroidAppsFacadeService,
     { isEnabled } as unknown as FeatureFlagsService,
     activity as unknown as DockerTerminalActivityService,
+    { read: readAccess, markOwnServices: jest.fn() },
   );
   const reauthorize = jest.fn().mockResolvedValue(identity);
   return {
@@ -73,6 +77,7 @@ function setup() {
     close,
     inspectContainer,
     withPlatformContainerTerminal,
+    readAccess,
     reauthorize,
     isEnabled,
     activity,
@@ -227,15 +232,13 @@ describe('DockerTerminalSessionService', () => {
         'com.rebroid.component': 'runtime',
       },
     ],
-    [
-      'an unmanaged container',
-      {
-        'com.rebroid.application-id': 'app-1',
-        'com.rebroid.component': 'runtime',
-      },
-    ],
-  ])('never opens %s as a device', async (_case, labels) => {
+    ['one of Rebroid’s own services', {}],
+  ])('never opens %s', async (_case, labels) => {
     const session = setup();
+    session.readAccess.mockResolvedValue({
+      ownService: true,
+      hostAccess: null,
+    });
     session.inspectContainer.mockResolvedValue({
       Id: target.containerId,
       Name: '/other',
@@ -245,7 +248,7 @@ describe('DockerTerminalSessionService', () => {
     await session.connect();
     expect(session.socket.close).toHaveBeenCalledWith(
       1008,
-      'This managed runtime is no longer available.',
+      expect.stringMatching(/have no terminal/),
     );
     expect(session.withPlatformContainerTerminal).not.toHaveBeenCalled();
     expect(session.open).not.toHaveBeenCalled();
@@ -253,6 +256,57 @@ describe('DockerTerminalSessionService', () => {
       expect.objectContaining({ containerName: 'other' }),
       'unavailable',
     );
+  });
+
+  const ordinary = {
+    Id: target.containerId,
+    Name: '/web',
+    State: { StartedAt: target.startedAt, Running: true },
+    Config: { Labels: {} },
+  };
+
+  it('opens an ordinary container without a device', async () => {
+    const session = setup();
+    session.inspectContainer.mockResolvedValue(ordinary);
+    const connected = session.connect('root');
+    await session.ready;
+    session.stream.end();
+    await connected;
+    expect(session.open).toHaveBeenCalledWith(
+      target.containerId,
+      target.startedAt,
+      'root',
+      expect.any(AbortSignal),
+      'ordinary',
+    );
+    expect(session.withPlatformContainerTerminal).not.toHaveBeenCalled();
+    expect(session.activity.opened).toHaveBeenCalledTimes(1);
+  });
+
+  it('opens nothing while Rebroid cannot tell its own containers', async () => {
+    const session = setup();
+    session.inspectContainer.mockResolvedValue(ordinary);
+    session.readAccess.mockResolvedValue(null);
+    await session.connect();
+    expect(session.open).not.toHaveBeenCalled();
+    expect(session.activity.refused).toHaveBeenCalledWith(
+      expect.anything(),
+      'unavailable',
+    );
+  });
+
+  it('opens nothing in a container that was started again', async () => {
+    const session = setup();
+    session.inspectContainer.mockResolvedValue({
+      ...ordinary,
+      State: { StartedAt: 'later', Running: true },
+    });
+    await session.connect();
+    expect(session.socket.close).toHaveBeenCalledWith(
+      1008,
+      'This container is no longer running as it was.',
+    );
+    expect(session.open).not.toHaveBeenCalled();
   });
 
   it('cancels stalled setup before opening a shell', async () => {

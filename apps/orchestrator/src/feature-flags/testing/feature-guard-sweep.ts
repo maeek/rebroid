@@ -25,14 +25,18 @@ const routes = (controller: ControllerClass) =>
       : [];
   });
 
-/** The features the global guard asserts before the handler runs. */
+/** The features the global guard asserts before the handler runs, with only the features in `on` turned on. */
 const requiredFeatures = (
   controller: ControllerClass,
   handler: () => unknown,
+  on: readonly FeatureFlagKey[] = [],
 ) => {
   const asserted: FeatureFlagKey[] = [];
   const guard = new FeatureFlagsGuard(new Reflector(), {
-    assertEnabled: (key: FeatureFlagKey) => asserted.push(key),
+    isEnabled: (key: FeatureFlagKey) => on.includes(key),
+    assertEnabled: (key: FeatureFlagKey) => {
+      if (!on.includes(key)) asserted.push(key);
+    },
   } as unknown as FeatureFlagsService);
   guard.canActivate({
     getHandler: () => handler,
@@ -40,6 +44,17 @@ const requiredFeatures = (
   } as unknown as ExecutionContext);
   return asserted;
 };
+
+/** The handlers of a controller that answer with only these features on, by method name. */
+export const handlersOpenWith = (
+  controller: ControllerClass,
+  on: readonly FeatureFlagKey[],
+) =>
+  routes(controller)
+    .filter(
+      ({ handler }) => requiredFeatures(controller, handler, on).length === 0,
+    )
+    .map(({ name }) => name);
 
 /** Asserts that each listed controller requires its feature on the routes the entry names. */
 export const describeFeatureGuardSweep = (

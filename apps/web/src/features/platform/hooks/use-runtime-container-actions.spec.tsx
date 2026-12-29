@@ -2,8 +2,10 @@ import { act, renderHook } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { toast } from '@/hooks/use-toast'
 import {
+  pausePlatformContainerAction,
   removePlatformContainerAction,
   removePlatformContainersAction,
+  restartPlatformContainersAction,
   startPlatformContainerAction,
   startPlatformContainersAction,
   stopPlatformContainersAction
@@ -15,6 +17,12 @@ import type { OnDockerHost, PlatformContainer } from '@/shared/contracts/platfor
 
 vi.mock('@/hooks/use-toast', () => ({ toast: vi.fn() }))
 vi.mock('@/server/orchestrator/platform/container-actions', () => ({
+  killPlatformContainerAction: vi.fn(),
+  pausePlatformContainerAction: vi.fn(),
+  renamePlatformContainerAction: vi.fn(),
+  unpausePlatformContainerAction: vi.fn(),
+  restartPlatformContainerAction: vi.fn(),
+  restartPlatformContainersAction: vi.fn(),
   removePlatformContainerAction: vi.fn(),
   removePlatformContainersAction: vi.fn(),
   startPlatformContainerAction: vi.fn(),
@@ -51,7 +59,8 @@ it('leaves failed containers selected and retries only those containers', async 
   const deselectItems = (ids: ReadonlySet<string>) => ids.forEach(id => selected.delete(id))
   const refresh = vi.fn()
   const { result, rerender } = renderHook(
-    ({ selectedContainers }) => useRuntimeContainerActions({ selectedContainers, deselectItems, refresh }),
+    ({ selectedContainers }) =>
+      useRuntimeContainerActions({ selectedContainers, deselectItems, refresh, startUpdates: vi.fn() }),
     { initialProps: { selectedContainers: containers } }
   )
   await act(() => result.current.runBulkContainerAction('stop'))
@@ -87,7 +96,12 @@ it('starts only stopped platform containers and reports only those', async () =>
   const deselectItems = vi.fn()
 
   const { result } = renderHook(() =>
-    useRuntimeContainerActions({ selectedContainers: containers, deselectItems, refresh: vi.fn() })
+    useRuntimeContainerActions({
+      selectedContainers: containers,
+      deselectItems,
+      refresh: vi.fn(),
+      startUpdates: vi.fn()
+    })
   )
   expect(result.current.bulkTargets.start.map(container => container.id)).toEqual(['platform'])
   expect(result.current.bulkTargets.stop.map(container => container.id)).toEqual(['running'])
@@ -102,12 +116,58 @@ it('does nothing when no selected container can start', async () => {
   const containers = [{ hostId: 'local', id: 'running', state: 'running', applicationId: null }] as ContainerRow[]
   const refresh = vi.fn()
   const { result } = renderHook(() =>
-    useRuntimeContainerActions({ selectedContainers: containers, deselectItems: vi.fn(), refresh })
+    useRuntimeContainerActions({
+      selectedContainers: containers,
+      deselectItems: vi.fn(),
+      refresh,
+      startUpdates: vi.fn()
+    })
   )
   expect(result.current.bulkTargets.start).toEqual([])
   await act(() => result.current.runBulkContainerAction('start'))
   expect(startPlatformContainersAction).not.toHaveBeenCalled()
   expect(refresh).not.toHaveBeenCalled()
+})
+
+it('restarts only the running containers that Docker alone looks after', async () => {
+  const containers = [
+    { hostId: 'local', id: 'web', state: 'running', applicationId: null, managed: false },
+    { hostId: 'local', id: 'stopped', state: 'exited', applicationId: null, managed: false },
+    { hostId: 'local', id: 'device', state: 'running', applicationId: 'app', managed: true }
+  ] as ContainerRow[]
+  vi.mocked(restartPlatformContainersAction).mockResolvedValue(actionOk([actionOk({ id: 'web', changed: true })]))
+  const { result } = renderHook(() =>
+    useRuntimeContainerActions({
+      selectedContainers: containers,
+      deselectItems: vi.fn(),
+      refresh: vi.fn(),
+      startUpdates: vi.fn()
+    })
+  )
+  await act(() => result.current.runBulkContainerAction('restart'))
+  expect(restartPlatformContainersAction).toHaveBeenCalledExactlyOnceWith([local('web')])
+})
+
+it('pauses at once, and says so when Docker refuses', async () => {
+  const row = { hostId: 'local', id: 'web', state: 'running', applicationId: null } as ContainerRow
+  vi.mocked(pausePlatformContainerAction).mockResolvedValueOnce(actionError({ message: 'Busy', code: 'conflict' }))
+  const refresh = vi.fn()
+  const { result } = renderHook(() =>
+    useRuntimeContainerActions<ContainerRow>({
+      selectedContainers: [],
+      deselectItems: vi.fn(),
+      refresh,
+      startUpdates: vi.fn()
+    })
+  )
+  await act(() => result.current.runInstantAction('pause', row))
+  expect(toast).toHaveBeenLastCalledWith(
+    expect.objectContaining({ title: 'Could not pause container', variant: 'danger' })
+  )
+  vi.mocked(pausePlatformContainerAction).mockResolvedValueOnce(actionOk({ id: 'web', changed: true }))
+  await act(() => result.current.runInstantAction('pause', row))
+  expect(pausePlatformContainerAction).toHaveBeenLastCalledWith(local('web'))
+  expect(toast).toHaveBeenLastCalledWith({ title: 'Container paused', variant: 'success' })
 })
 
 describe('containers of another host', () => {
@@ -120,16 +180,26 @@ describe('containers of another host', () => {
   it('starts the container on the host of its row', async () => {
     vi.mocked(startPlatformContainerAction).mockResolvedValue(actionOk({ id: 'same', started: true }))
     const { result } = renderHook(() =>
-      useRuntimeContainerActions({ selectedContainers: [], deselectItems: vi.fn(), refresh: vi.fn() })
+      useRuntimeContainerActions({
+        selectedContainers: [],
+        deselectItems: vi.fn(),
+        refresh: vi.fn(),
+        startUpdates: vi.fn()
+      })
     )
-    await act(() => result.current.startContainer(remote))
+    await act(() => result.current.runInstantAction('start', remote))
     expect(startPlatformContainerAction).toHaveBeenCalledExactlyOnceWith({ hostId: 'host-2', id: 'same' })
   })
 
   it('removes the container on the host of its row', async () => {
     vi.mocked(removePlatformContainerAction).mockResolvedValue(actionOk({ id: 'same', removed: true }))
     const { result } = renderHook(() =>
-      useRuntimeContainerActions<ContainerRow>({ selectedContainers: [], deselectItems: vi.fn(), refresh: vi.fn() })
+      useRuntimeContainerActions<ContainerRow>({
+        selectedContainers: [],
+        deselectItems: vi.fn(),
+        refresh: vi.fn(),
+        startUpdates: vi.fn()
+      })
     )
     act(() => result.current.askContainerAction('remove', remote))
     await act(() => result.current.runContainerAction())
@@ -140,10 +210,29 @@ describe('containers of another host', () => {
     vi.mocked(removePlatformContainersAction).mockResolvedValue(actionOk([actionOk({ id: 'same', removed: true })]))
     const deselectItems = vi.fn()
     const { result } = renderHook(() =>
-      useRuntimeContainerActions({ selectedContainers: [remote], deselectItems, refresh: vi.fn() })
+      useRuntimeContainerActions({
+        selectedContainers: [remote],
+        deselectItems,
+        refresh: vi.fn(),
+        startUpdates: vi.fn()
+      })
     )
     await act(() => result.current.runBulkContainerAction('remove'))
     expect(removePlatformContainersAction).toHaveBeenCalledExactlyOnceWith([{ hostId: 'host-2', id: 'same' }])
     expect(deselectItems).toHaveBeenCalledExactlyOnceWith(new Set(['host-2/same']))
   })
+})
+
+it('updates only what the last check found something newer for', async () => {
+  const row = (id: string, changes: Partial<ContainerRow>) =>
+    ({ hostId: 'local', id, names: [id], state: 'running', update: 'available', ...changes }) as ContainerRow
+  const containers = [row('old', {}), row('new', { update: 'current' }), row('own', { ownService: true })]
+  const startUpdates = vi.fn(async () => undefined)
+  const deselectItems = vi.fn()
+  const { result } = renderHook(() =>
+    useRuntimeContainerActions({ selectedContainers: containers, deselectItems, refresh: vi.fn(), startUpdates })
+  )
+  await act(() => result.current.runBulkContainerAction('update'))
+  expect(startUpdates).toHaveBeenCalledWith([{ hostId: 'local', id: 'old', name: 'old' }])
+  expect(deselectItems).toHaveBeenCalledWith(new Set([dockerRowId(containers[0])]))
 })

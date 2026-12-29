@@ -13,8 +13,10 @@ export {
 } from './engine-error';
 export {
   LOCAL_ENGINE_HOST,
+  containerUpdatePhases,
   type ContainerChangeTarget,
   type ContainerLogRequest,
+  type EngineContainerUpdate,
   type EngineImagePull,
   type EngineInfo,
   type EngineInspect,
@@ -33,7 +35,9 @@ export {
 } from './operation-deadline';
 export type {
   ContainerLogEntry,
+  ContainerProcesses,
   ContainerResourceUsage,
+  RunningContainerUsage,
   InventoryVolume,
   ManagedContainerSummary,
   PlatformContainer,
@@ -50,3 +54,4 @@ export {
   resourceLabels,
   type ManagedOwner,
 } from './resource-labels';
+export { isPinnedReference, taggedReference } from './image-reference';

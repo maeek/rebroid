@@ -71,6 +71,60 @@ describe(localEnginePorts.name, () => {
     ]);
   });
 
+  it('lists processes with the plain columns of a host with a small ps', async () => {
+    const asked: (string | null)[] = [];
+    fake.on(/\/top$/, ({ url }, response) => {
+      const args = new URL(url ?? '/', 'http://engine').searchParams.get(
+        'ps_args',
+      );
+      asked.push(args);
+      response.writeHead(args ? 500 : 200, {
+        'Content-Type': 'application/json',
+      });
+      response.end(
+        JSON.stringify(
+          args
+            ? { message: 'ps: unrecognized option' }
+            : { Titles: ['PID'], Processes: [['1']] },
+        ),
+      );
+    });
+    await expect(
+      portsOf(fake).containers.processes(ref('db')),
+    ).resolves.toEqual({ titles: ['PID'], processes: [['1']] });
+    expect(asked).toEqual([expect.stringContaining('pcpu'), null]);
+  });
+
+  describe('the time to stop', () => {
+    const secondsSent = async (
+      id: string,
+      stopTimeout?: number,
+      action: 'stop' | 'restart' = 'stop',
+    ) => {
+      const { Config } = fake.state.container(id);
+      Object.assign(Config, { StopTimeout: stopTimeout });
+      let seconds: string | null = null;
+      fake.on(new RegExp(`/${action}$`), ({ url }, response) => {
+        seconds = new URL(url ?? '/', 'http://engine').searchParams.get('t');
+        response.writeHead(204).end();
+      });
+      await portsOf(fake).containers[action](ref(id));
+      return seconds;
+    };
+
+    it('is the container’s own, up to a minute', async () => {
+      await expect(secondsSent('db')).resolves.toBe('10');
+      await expect(secondsSent('db', 30)).resolves.toBe('30');
+      await expect(secondsSent('db', 3_600)).resolves.toBe('60');
+      await expect(secondsSent('db', -1)).resolves.toBe('60');
+      await expect(secondsSent('db', 25, 'restart')).resolves.toBe('25');
+    });
+
+    it('is nothing for what Rebroid manages', async () => {
+      await expect(secondsSent('machine', 30)).resolves.toBe('0');
+    });
+  });
+
   describe('the guard', () => {
     it('refuses with its own text and nothing is sent', async () => {
       const ports = portsOf(fake, {

@@ -1,4 +1,5 @@
 import {
+  Body,
   Inject,
   Controller,
   Delete,
@@ -9,32 +10,41 @@ import {
 } from '@nestjs/common';
 import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 import {
+  dockerContainerChangeSchema,
   dockerContainerDetailsSchema,
   dockerContainerLogSchema,
-  dockerContainerSchema,
+  dockerContainerProcessesSchema,
+  dockerContainerRowSchema,
   dockerContainerStartSchema,
   dockerContainerStatsSchema,
   dockerContainerStopSchema,
   dockerContainerSummarySchema,
   dockerRemovalSchema,
-  type DockerContainer,
+  renameDockerContainerSchema,
+  type DockerContainerRow,
+  type DockerContainerChange,
   type DockerContainerLog,
+  type DockerContainerProcesses,
   type DockerContainerStart,
   type DockerContainerStats,
   type DockerContainerStop,
   type DockerContainerSummary,
   type DockerRemoval,
+  type RenameDockerContainer,
 } from '@rebroid/core/contracts/docker';
 import { z } from 'zod';
 import {
   DOCKER_PLATFORM_CONTAINERS,
   type DockerPlatformContainersPort,
+  type PlatformContainerAction,
 } from '../../../docker/contracts/docker-platform-containers.port';
 import {
   parsePlatformLogTail,
   parsePlatformLogWindow,
 } from '../utils/platform-log-query';
 import { DockerMaintenanceContainerQueryService } from '../services/docker-maintenance-container-query.service';
+import { ContainerMetricsService } from '../../metrics/container-metrics.service';
+import { DockerContainerUpdateService } from '../services/docker-container-update.service';
 import { DockerMaintenanceContainerCommandService } from '../services/docker-maintenance-container-command.service';
 import { DockerHostIdPipe, isLocalHost } from '../../hosts/docker-host-id';
 import { RemoteDockerCommandService } from '../../hosts/remote-docker-command.service';
@@ -52,16 +62,24 @@ export class DockerMaintenanceContainersController {
     private readonly commands: DockerMaintenanceContainerCommandService,
     private readonly remoteQueries: RemoteDockerQueryService,
     private readonly remoteCommands: RemoteDockerCommandService,
+    private readonly updates: DockerContainerUpdateService,
+    private readonly metrics: ContainerMetricsService,
   ) {}
 
   @Get()
   @ApiOperation({ summary: 'List Docker containers visible to the platform.' })
-  @ApiOkResponse({ standardSchema: z.array(dockerContainerSchema) })
-  async listContainers(
+  @ApiOkResponse({ standardSchema: z.array(dockerContainerRowSchema) })
+  listContainers(
     @Param('hostId', DockerHostIdPipe) hostId: string,
-  ): Promise<DockerContainer[]> {
-    if (!isLocalHost(hostId)) return this.remoteQueries.listContainers(hostId);
-    return this.queries.listContainers();
+  ): Promise<DockerContainerRow[]> {
+    const list = async () =>
+      this.updates.withUpdates(
+        hostId,
+        isLocalHost(hostId)
+          ? await this.queries.listContainers()
+          : await this.remoteQueries.listContainers(hostId),
+      );
+    return this.metrics.withUsage(hostId, list());
   }
 
   @Get(':id')
@@ -120,6 +138,18 @@ export class DockerMaintenanceContainersController {
     return this.containers.getPlatformContainerStats(id);
   }
 
+  @Get(':id/processes')
+  @ApiOperation({ summary: 'List the processes of a running container.' })
+  @ApiOkResponse({ standardSchema: dockerContainerProcessesSchema })
+  getContainerProcesses(
+    @Param('hostId', DockerHostIdPipe) hostId: string,
+    @Param('id') id: string,
+  ): Promise<DockerContainerProcesses> {
+    if (!isLocalHost(hostId))
+      return this.remoteQueries.getContainerProcesses(hostId, id);
+    return this.containers.getPlatformContainerProcesses(id);
+  }
+
   @Post(':id/start')
   @ApiOperation({
     summary:
@@ -147,6 +177,68 @@ export class DockerMaintenanceContainersController {
     return this.commands.stop(id);
   }
 
+  @Post(':id/restart')
+  @ApiOperation({
+    summary: 'Restart an ordinary Docker container, or start one that is off.',
+  })
+  @ApiOkResponse({ standardSchema: dockerContainerChangeSchema })
+  restartContainer(
+    @Param('hostId', DockerHostIdPipe) hostId: string,
+    @Param('id') id: string,
+  ): Promise<DockerContainerChange> {
+    return this.change(hostId, id, 'restart');
+  }
+
+  @Post(':id/kill')
+  @ApiOperation({
+    summary: 'End an ordinary Docker container at once.',
+  })
+  @ApiOkResponse({ standardSchema: dockerContainerChangeSchema })
+  killContainer(
+    @Param('hostId', DockerHostIdPipe) hostId: string,
+    @Param('id') id: string,
+  ): Promise<DockerContainerChange> {
+    return this.change(hostId, id, 'kill');
+  }
+
+  @Post(':id/pause')
+  @ApiOperation({
+    summary: 'Pause an ordinary Docker container.',
+  })
+  @ApiOkResponse({ standardSchema: dockerContainerChangeSchema })
+  pauseContainer(
+    @Param('hostId', DockerHostIdPipe) hostId: string,
+    @Param('id') id: string,
+  ): Promise<DockerContainerChange> {
+    return this.change(hostId, id, 'pause');
+  }
+
+  @Post(':id/unpause')
+  @ApiOperation({
+    summary: 'Resume a paused Docker container.',
+  })
+  @ApiOkResponse({ standardSchema: dockerContainerChangeSchema })
+  unpauseContainer(
+    @Param('hostId', DockerHostIdPipe) hostId: string,
+    @Param('id') id: string,
+  ): Promise<DockerContainerChange> {
+    return this.change(hostId, id, 'unpause');
+  }
+
+  @Post(':id/rename')
+  @ApiOperation({ summary: 'Rename an ordinary Docker container.' })
+  @ApiOkResponse({ standardSchema: dockerContainerChangeSchema })
+  renameContainer(
+    @Param('hostId', DockerHostIdPipe) hostId: string,
+    @Param('id') id: string,
+    @Body({ schema: renameDockerContainerSchema })
+    { name }: RenameDockerContainer,
+  ): Promise<DockerContainerChange> {
+    if (!isLocalHost(hostId))
+      return this.remoteCommands.renameContainer(hostId, id, name);
+    return this.commands.rename(id, name);
+  }
+
   @Delete(':id')
   @ApiOperation({ summary: 'Remove a Docker container.' })
   @ApiOkResponse({ standardSchema: dockerRemovalSchema })
@@ -158,5 +250,11 @@ export class DockerMaintenanceContainersController {
     if (!isLocalHost(hostId))
       return this.remoteCommands.removeContainer(hostId, id, force === 'true');
     return this.commands.remove(id, force === 'true');
+  }
+
+  private change(hostId: string, id: string, action: PlatformContainerAction) {
+    if (!isLocalHost(hostId))
+      return this.remoteCommands.changeContainer(hostId, id, action);
+    return this.commands.change(id, action);
   }
 }

@@ -23,14 +23,24 @@ const samples: {
     summary: [db],
     changeTarget: [db],
     stats: [db],
+    usage: [hostId],
+    processes: [db],
     openLogs: [db, { tail: 100, sinceSeconds: 60 }],
     start: [db],
     stop: [db],
+    restart: [db],
+    kill: [db],
+    pause: [db],
+    unpause: [db],
+    rename: [db, 'shop'],
     remove: [db, force],
+    startUpdate: [db],
+    updateProgress: [{ hostId, id: '6b3f0d2a-4c1e-4f7a-9a51-0c2d7e1f8a01' }],
   },
   images: {
     list: [hostId],
     inspect: [nginx],
+    registryDigest: [hostId, 'ghcr.io/acme/tool:1.2'],
     remove: [nginx, force],
     startPull: [hostId, 'ghcr.io/acme/tool:1.2'],
     pullProgress: [{ hostId, id: '6b3f0d2a-4c1e-4f7a-9a51-0c2d7e1f8a01' }],
@@ -89,6 +99,10 @@ describe.each(table)('$name', ({ port, method, spec, args }) => {
       const { id } = await ports.images.startPull(hostId, 'redis:8');
       args = [{ hostId, id }];
     }
+    if (method === 'updateProgress') {
+      const { id } = await ports.containers.startUpdate(db);
+      args = [{ hostId, id }];
+    }
     const answer = await portMethodOf(ports, port, method)(...args);
     expect(spec.result.parse(answer)).toStrictEqual(answer);
     expect(state.containers.length).toBeGreaterThan(0);
@@ -105,10 +119,17 @@ it('changes with 90 seconds, reads with 30, and streams only logs', () => {
           spec.deadlineMs === deadlineMs,
       )
       .map(({ name }) => name);
-  expect(names('change', 90_000)).toEqual([
+  const changes = names('change', 90_000);
+  expect(changes).toEqual([
     'engine.containers.start',
     'engine.containers.stop',
+    'engine.containers.restart',
+    'engine.containers.kill',
+    'engine.containers.pause',
+    'engine.containers.unpause',
+    'engine.containers.rename',
     'engine.containers.remove',
+    'engine.containers.startUpdate',
     'engine.images.remove',
     'engine.images.startPull',
     'engine.networks.remove',
@@ -116,7 +137,7 @@ it('changes with 90 seconds, reads with 30, and streams only logs', () => {
     'engine.volumes.remove',
   ]);
   expect(names('duplex', 30_000)).toEqual(['engine.containers.openLogs']);
-  expect(names('read', 30_000)).toHaveLength(table.length - 9);
+  expect(names('read', 30_000)).toHaveLength(table.length - changes.length - 1);
 });
 
 describe('what may become part of a request path', () => {
@@ -128,12 +149,14 @@ describe('what may become part of a request path', () => {
         { tail: 1, sinceSeconds: null },
       ]) &&
       accepts(containers.remove, [{ hostId, id }, force]) &&
+      accepts(containers.startUpdate, [{ hostId, id }]) &&
       accepts(networks.detach, [lab, id]) &&
       accepts(networks.remove, [{ hostId, id }]) &&
       accepts(volumes.remove, [{ hostId, id }]),
     image: (id: string) =>
       accepts(images.inspect, [{ hostId, id }]) &&
       accepts(images.remove, [{ hostId, id }, force]) &&
+      accepts(images.registryDigest, [hostId, id]) &&
       accepts(images.startPull, [hostId, id]),
   };
   /** Accepted by any of the operations above. */

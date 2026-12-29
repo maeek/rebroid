@@ -8291,7 +8291,7 @@
             }
           }
         },
-        "summary": "List libvirt hosts with their state.",
+        "summary": "List the hosts. The state is that of libvirt, which is disabled while virtual machines are off.",
         "tags": [
           "virtual-machines-hosts"
         ]
@@ -16972,7 +16972,7 @@
                 "schema": {
                   "type": "array",
                   "items": {
-                    "$ref": "#/components/schemas/DockerPlatformContainerDto"
+                    "$ref": "#/components/schemas/DockerPlatformContainerRowDto"
                   }
                 }
               }
@@ -17202,6 +17202,45 @@
         ]
       }
     },
+    "/api/v1/platform/docker/hosts/{hostId}/containers/{id}/processes": {
+      "get": {
+        "operationId": "DockerMaintenanceContainersController_getContainerProcesses",
+        "parameters": [
+          {
+            "name": "hostId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DockerPlatformContainerProcessesDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "List the processes of a running container.",
+        "tags": [
+          "platform-docker"
+        ]
+      }
+    },
     "/api/v1/platform/docker/hosts/{hostId}/containers/{id}/start": {
       "post": {
         "operationId": "DockerMaintenanceContainersController_startContainer",
@@ -17277,6 +17316,422 @@
         "summary": "Stop a Docker container.",
         "tags": [
           "platform-docker"
+        ]
+      }
+    },
+    "/api/v1/platform/docker/hosts/{hostId}/containers/{id}/restart": {
+      "post": {
+        "operationId": "DockerMaintenanceContainersController_restartContainer",
+        "parameters": [
+          {
+            "name": "hostId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DockerPlatformContainerChangeResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Restart an ordinary Docker container, or start one that is off.",
+        "tags": [
+          "platform-docker"
+        ]
+      }
+    },
+    "/api/v1/platform/docker/hosts/{hostId}/containers/{id}/kill": {
+      "post": {
+        "operationId": "DockerMaintenanceContainersController_killContainer",
+        "parameters": [
+          {
+            "name": "hostId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DockerPlatformContainerChangeResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "End an ordinary Docker container at once.",
+        "tags": [
+          "platform-docker"
+        ]
+      }
+    },
+    "/api/v1/platform/docker/hosts/{hostId}/containers/{id}/pause": {
+      "post": {
+        "operationId": "DockerMaintenanceContainersController_pauseContainer",
+        "parameters": [
+          {
+            "name": "hostId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DockerPlatformContainerChangeResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Pause an ordinary Docker container.",
+        "tags": [
+          "platform-docker"
+        ]
+      }
+    },
+    "/api/v1/platform/docker/hosts/{hostId}/containers/{id}/unpause": {
+      "post": {
+        "operationId": "DockerMaintenanceContainersController_unpauseContainer",
+        "parameters": [
+          {
+            "name": "hostId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DockerPlatformContainerChangeResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Resume a paused Docker container.",
+        "tags": [
+          "platform-docker"
+        ]
+      }
+    },
+    "/api/v1/platform/docker/hosts/{hostId}/containers/{id}/rename": {
+      "post": {
+        "operationId": "DockerMaintenanceContainersController_renameContainer",
+        "parameters": [
+          {
+            "name": "hostId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RenameDockerContainerDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DockerPlatformContainerChangeResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Rename an ordinary Docker container.",
+        "tags": [
+          "platform-docker"
+        ]
+      }
+    },
+    "/api/v1/platform/docker/hosts/{hostId}/container-updates/check": {
+      "post": {
+        "operationId": "DockerContainerUpdatesController_checkForUpdates",
+        "parameters": [
+          {
+            "name": "hostId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DockerContainerUpdateCheckDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Ask the registries for newer images of the ordinary containers.",
+        "tags": [
+          "platform-docker"
+        ]
+      }
+    },
+    "/api/v1/platform/docker/hosts/{hostId}/container-updates": {
+      "post": {
+        "operationId": "DockerContainerUpdatesController_startUpdate",
+        "parameters": [
+          {
+            "name": "hostId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StartContainerUpdateDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DockerContainerUpdateStartDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Pull the image of an ordinary container and replace the container, or bring it back when the new one fails.",
+        "tags": [
+          "platform-docker"
+        ]
+      }
+    },
+    "/api/v1/platform/docker/hosts/{hostId}/container-updates/{id}": {
+      "get": {
+        "operationId": "DockerContainerUpdatesController_getUpdate",
+        "parameters": [
+          {
+            "name": "hostId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DockerContainerUpdateDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Read how far the update of a container is.",
+        "tags": [
+          "platform-docker"
+        ]
+      }
+    },
+    "/api/v1/platform/docker/hosts/{hostId}/containers/{id}/metrics": {
+      "get": {
+        "operationId": "ContainerMetricsController_read",
+        "parameters": [
+          {
+            "name": "hostId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "range",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "1h",
+              "type": "string",
+              "enum": [
+                "1h",
+                "6h",
+                "24h",
+                "7d"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContainerMetricsDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Read what a container used before. Another container of the same name on the same host continues its history.",
+        "tags": [
+          "platform-docker"
+        ]
+      }
+    },
+    "/api/v1/platform/hosts/{hostId}/metrics": {
+      "get": {
+        "operationId": "HostMetricsController_read",
+        "parameters": [
+          {
+            "name": "hostId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "range",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "1h",
+              "type": "string",
+              "enum": [
+                "1h",
+                "6h",
+                "24h",
+                "7d"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HostMetricsDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Read what a host uses now and used before. `local` is the host Rebroid runs on.",
+        "tags": [
+          "platform-hosts"
         ]
       }
     },
@@ -18051,6 +18506,248 @@
         },
         "tags": [
           "scheduled-tasks"
+        ]
+      }
+    },
+    "/api/v1/platform/alerts": {
+      "get": {
+        "operationId": "AlertsController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AlertsDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "The open alerts and those that ended lately.",
+        "tags": [
+          "platform-alerts"
+        ]
+      }
+    },
+    "/api/v1/platform/alerts/open": {
+      "get": {
+        "operationId": "AlertsController_open",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OpenAlertsDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "The open alerts alone.",
+        "tags": [
+          "platform-alerts"
+        ]
+      }
+    },
+    "/api/v1/platform/alerts/rules": {
+      "get": {
+        "operationId": "AlertsController_listRules",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AlertRulesDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "What is watched, and from when it is an alert.",
+        "tags": [
+          "platform-alerts"
+        ]
+      },
+      "put": {
+        "operationId": "AlertsController_saveRules",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveAlertRulesDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AlertRulesDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Changes the rules in the request. Turning one off ends its open alerts at the next look.",
+        "tags": [
+          "platform-alerts"
+        ]
+      }
+    },
+    "/api/v1/platform/alerts/destinations": {
+      "get": {
+        "operationId": "AlertsController_listDestinations",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AlertDestinationsDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Where alerts are sent. Addresses and tokens are never answered.",
+        "tags": [
+          "platform-alerts"
+        ]
+      },
+      "post": {
+        "operationId": "AlertsController_createDestination",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveAlertDestinationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AlertDestinationDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Adds a destination. 409 `alert_destination_limit_reached` at 20; 503 `alert_key_unavailable` without the keyring that seals its address.",
+        "tags": [
+          "platform-alerts"
+        ]
+      }
+    },
+    "/api/v1/platform/alerts/destinations/{id}": {
+      "put": {
+        "operationId": "AlertsController_updateDestination",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveAlertDestinationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AlertDestinationDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Changes a destination. Without a target the saved one stays.",
+        "tags": [
+          "platform-alerts"
+        ]
+      },
+      "delete": {
+        "operationId": "AlertsController_removeDestination",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "summary": "Removes a destination and what was still to be sent to it.",
+        "tags": [
+          "platform-alerts"
+        ]
+      }
+    },
+    "/api/v1/platform/alerts/destinations/{id}/test": {
+      "post": {
+        "operationId": "AlertsController_testDestination",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AlertDestinationDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Sends a test message. `problem` in the answer says how it went.",
+        "tags": [
+          "platform-alerts"
         ]
       }
     },
@@ -22609,7 +23306,7 @@
             ]
           },
           "topic": {
-            "description": "`devices`, `features`, `restore`, `runs` or `run:<run id>`.",
+            "description": "`alerts`, `devices`, `features`, `restore`, `runs` or `run:<run id>`.",
             "type": "string"
           },
           "event": {
@@ -40870,6 +41567,193 @@
           "job"
         ]
       },
+      "DockerPlatformContainerRowDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "shortId": {
+            "type": "string"
+          },
+          "names": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "state": {
+            "type": "string"
+          },
+          "managed": {
+            "type": "boolean"
+          },
+          "orphaned": {
+            "type": "boolean"
+          },
+          "applicationId": {
+            "nullable": true,
+            "type": "string"
+          },
+          "component": {
+            "nullable": true,
+            "type": "string"
+          },
+          "labels": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "image": {
+            "type": "string"
+          },
+          "imageId": {
+            "type": "string"
+          },
+          "command": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "status": {
+            "type": "string"
+          },
+          "ports": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DockerPlatformContainerPortDto"
+            }
+          },
+          "networks": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "ownService": {
+            "type": "boolean",
+            "description": "One of Rebroid's own services, or a container that Rebroid cannot tell from them. It has no terminal and cannot be restarted, killed, paused or renamed."
+          },
+          "update": {
+            "nullable": true,
+            "description": "What the last check of the registry found for its image, or null when that is not known.",
+            "type": "string",
+            "enum": [
+              "available",
+              "current"
+            ]
+          },
+          "usage": {
+            "nullable": true,
+            "description": "What it used when it was last measured, within the last minute and a half. CPU is of all CPUs together.",
+            "type": "object",
+            "properties": {
+              "cpuPercent": {
+                "nullable": true,
+                "type": "number"
+              },
+              "memoryBytes": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "cpuPercent",
+              "memoryBytes"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "shortId",
+          "names",
+          "state",
+          "managed",
+          "orphaned",
+          "applicationId",
+          "component",
+          "labels",
+          "image",
+          "imageId",
+          "command",
+          "createdAt",
+          "status",
+          "ports",
+          "networks",
+          "ownService",
+          "update",
+          "usage"
+        ]
+      },
+      "DockerPlatformContainerPortDto": {
+        "type": "object",
+        "properties": {
+          "privatePort": {
+            "type": "number"
+          },
+          "publicPort": {
+            "nullable": true,
+            "type": "number"
+          },
+          "type": {
+            "type": "string"
+          },
+          "ip": {
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "privatePort",
+          "publicPort",
+          "type",
+          "ip"
+        ]
+      },
+      "DockerPlatformContainerDetailsDto": {
+        "type": "object",
+        "properties": {
+          "container": {
+            "$ref": "#/components/schemas/DockerPlatformContainerDto"
+          },
+          "inspect": {
+            "type": "object",
+            "additionalProperties": {}
+          },
+          "relatedImage": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DockerPlatformImageDto"
+              }
+            ]
+          },
+          "relatedNetworks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DockerPlatformNetworkDto"
+            }
+          },
+          "access": {
+            "nullable": true,
+            "description": "Null for a container of another host, and while Rebroid cannot tell which containers are its own.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DockerPlatformContainerAccessDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "container",
+          "inspect",
+          "relatedImage",
+          "relatedNetworks",
+          "access"
+        ]
+      },
       "DockerPlatformContainerDto": {
         "type": "object",
         "properties": {
@@ -40954,63 +41838,6 @@
           "status",
           "ports",
           "networks"
-        ]
-      },
-      "DockerPlatformContainerPortDto": {
-        "type": "object",
-        "properties": {
-          "privatePort": {
-            "type": "number"
-          },
-          "publicPort": {
-            "nullable": true,
-            "type": "number"
-          },
-          "type": {
-            "type": "string"
-          },
-          "ip": {
-            "nullable": true,
-            "type": "string"
-          }
-        },
-        "required": [
-          "privatePort",
-          "publicPort",
-          "type",
-          "ip"
-        ]
-      },
-      "DockerPlatformContainerDetailsDto": {
-        "type": "object",
-        "properties": {
-          "container": {
-            "$ref": "#/components/schemas/DockerPlatformContainerDto"
-          },
-          "inspect": {
-            "type": "object",
-            "additionalProperties": {}
-          },
-          "relatedImage": {
-            "nullable": true,
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/DockerPlatformImageDto"
-              }
-            ]
-          },
-          "relatedNetworks": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/DockerPlatformNetworkDto"
-            }
-          }
-        },
-        "required": [
-          "container",
-          "inspect",
-          "relatedImage",
-          "relatedNetworks"
         ]
       },
       "DockerPlatformImageDto": {
@@ -41214,6 +42041,34 @@
           "gateways"
         ]
       },
+      "DockerPlatformContainerAccessDto": {
+        "type": "object",
+        "properties": {
+          "ownService": {
+            "type": "boolean",
+            "description": "One of Rebroid's own services. It has no terminal and cannot be restarted, killed, paused or renamed."
+          },
+          "hostAccess": {
+            "nullable": true,
+            "description": "How a shell in this container could reach its host, or null when no known way exists.",
+            "type": "string",
+            "enum": [
+              "privileged",
+              "process-namespace",
+              "ipc-namespace",
+              "capability",
+              "device",
+              "engine-socket",
+              "host-path",
+              "rebroid-data"
+            ]
+          }
+        },
+        "required": [
+          "ownService",
+          "hostAccess"
+        ]
+      },
       "DockerPlatformContainerSummaryDto": {
         "type": "object",
         "properties": {
@@ -41366,6 +42221,32 @@
           "collectedAt"
         ]
       },
+      "DockerPlatformContainerProcessesDto": {
+        "type": "object",
+        "properties": {
+          "titles": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The headings of the columns, which differ between hosts."
+          },
+          "processes": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "description": "One row for each process, with a value for each title."
+          }
+        },
+        "required": [
+          "titles",
+          "processes"
+        ]
+      },
       "DockerPlatformStartResponseDto": {
         "type": "object",
         "properties": {
@@ -41396,6 +42277,34 @@
           "stopped"
         ]
       },
+      "DockerPlatformContainerChangeResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "changed": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "changed"
+        ]
+      },
+      "RenameDockerContainerDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{1,127}$"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "additionalProperties": false
+      },
       "DockerPlatformRemovalResponseDto": {
         "type": "object",
         "properties": {
@@ -41409,6 +42318,556 @@
         "required": [
           "id",
           "removed"
+        ]
+      },
+      "DockerContainerUpdateCheckDto": {
+        "type": "object",
+        "properties": {
+          "checked": {
+            "type": "number",
+            "description": "How many images were checked."
+          },
+          "available": {
+            "type": "number",
+            "description": "How many containers have a newer image."
+          },
+          "failed": {
+            "type": "number",
+            "description": "How many images no registry answered for."
+          }
+        },
+        "required": [
+          "checked",
+          "available",
+          "failed"
+        ]
+      },
+      "StartContainerUpdateDto": {
+        "type": "object",
+        "properties": {
+          "containerId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255
+          }
+        },
+        "required": [
+          "containerId"
+        ],
+        "additionalProperties": false
+      },
+      "DockerContainerUpdateStartDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      },
+      "DockerContainerUpdateDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "containerId": {
+            "type": "string",
+            "description": "The container that is updated, then the one that took its place."
+          },
+          "name": {
+            "type": "string"
+          },
+          "image": {
+            "type": "string"
+          },
+          "phase": {
+            "type": "string",
+            "enum": [
+              "queued",
+              "pulling",
+              "replacing",
+              "checking",
+              "updated",
+              "unchanged",
+              "restored",
+              "failed"
+            ],
+            "description": "It has ended with `updated`, `unchanged`, `restored` or `failed`. After `restored` the old container runs again."
+          },
+          "message": {
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "containerId",
+          "name",
+          "image",
+          "phase",
+          "message"
+        ]
+      },
+      "ContainerMetricsDto": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "to": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "bucketSeconds": {
+            "type": "integer",
+            "description": "How much time one point stands for. A wider gap between points means that nothing was measured."
+          },
+          "retentionDays": {
+            "nullable": true,
+            "description": "How long the host keeps its history. Null while it is away.",
+            "type": "integer"
+          },
+          "at": {
+            "maxItems": 1000,
+            "type": "array",
+            "items": {
+              "type": "integer"
+            },
+            "description": "The start of each point, in seconds since 1970."
+          },
+          "history": {
+            "$ref": "#/components/schemas/ContainerUsageHistoryDto"
+          }
+        },
+        "required": [
+          "from",
+          "to",
+          "bucketSeconds",
+          "retentionDays",
+          "at",
+          "history"
+        ]
+      },
+      "ContainerUsageHistoryDto": {
+        "type": "object",
+        "properties": {
+          "cpuPercent": {
+            "maxItems": 1000,
+            "type": "array",
+            "items": {
+              "nullable": true,
+              "type": "number"
+            }
+          },
+          "memoryBytes": {
+            "maxItems": 1000,
+            "type": "array",
+            "items": {
+              "nullable": true,
+              "type": "number"
+            }
+          },
+          "memoryLimitBytes": {
+            "maxItems": 1000,
+            "type": "array",
+            "items": {
+              "nullable": true,
+              "type": "number"
+            }
+          },
+          "receivedBytesPerSecond": {
+            "maxItems": 1000,
+            "type": "array",
+            "items": {
+              "nullable": true,
+              "type": "number"
+            }
+          },
+          "sentBytesPerSecond": {
+            "maxItems": 1000,
+            "type": "array",
+            "items": {
+              "nullable": true,
+              "type": "number"
+            }
+          },
+          "readBytesPerSecond": {
+            "maxItems": 1000,
+            "type": "array",
+            "items": {
+              "nullable": true,
+              "type": "number"
+            }
+          },
+          "writtenBytesPerSecond": {
+            "maxItems": 1000,
+            "type": "array",
+            "items": {
+              "nullable": true,
+              "type": "number"
+            }
+          }
+        },
+        "required": [
+          "cpuPercent",
+          "memoryBytes",
+          "memoryLimitBytes",
+          "receivedBytesPerSecond",
+          "sentBytesPerSecond",
+          "readBytesPerSecond",
+          "writtenBytesPerSecond"
+        ]
+      },
+      "HostMetricsDto": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "to": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "bucketSeconds": {
+            "type": "integer",
+            "description": "How much time one point stands for. A wider gap between points means that nothing was measured."
+          },
+          "retentionDays": {
+            "nullable": true,
+            "description": "How long the host keeps its history. Null while it is away.",
+            "type": "integer"
+          },
+          "at": {
+            "maxItems": 1000,
+            "type": "array",
+            "items": {
+              "type": "integer"
+            },
+            "description": "The start of each point, in seconds since 1970."
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "measured",
+              "waiting",
+              "away",
+              "unsupported"
+            ],
+            "description": "`away` while its agent, which keeps the history, is not connected. `unsupported` when the host is reached without an agent, or through one older than this."
+          },
+          "now": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/HostUsageDto"
+              }
+            ]
+          },
+          "history": {
+            "$ref": "#/components/schemas/HostUsageHistoryDto"
+          }
+        },
+        "required": [
+          "from",
+          "to",
+          "bucketSeconds",
+          "retentionDays",
+          "at",
+          "state",
+          "now",
+          "history"
+        ]
+      },
+      "HostUsageDto": {
+        "type": "object",
+        "properties": {
+          "cpuPercent": {
+            "nullable": true,
+            "description": "Of all CPUs together, 0 to 100, since the reading before.",
+            "type": "number"
+          },
+          "memoryUsedBytes": {
+            "nullable": true,
+            "type": "number"
+          },
+          "memoryTotalBytes": {
+            "nullable": true,
+            "type": "number"
+          },
+          "load1": {
+            "nullable": true,
+            "type": "number"
+          },
+          "load5": {
+            "nullable": true,
+            "type": "number"
+          },
+          "load15": {
+            "nullable": true,
+            "type": "number"
+          },
+          "diskUsedBytes": {
+            "nullable": true,
+            "type": "number"
+          },
+          "diskTotalBytes": {
+            "nullable": true,
+            "type": "number"
+          },
+          "receivedBytesPerSecond": {
+            "nullable": true,
+            "type": "number"
+          },
+          "sentBytesPerSecond": {
+            "nullable": true,
+            "type": "number"
+          },
+          "cpuCelsius": {
+            "nullable": true,
+            "type": "number"
+          },
+          "memoryCelsius": {
+            "nullable": true,
+            "type": "number"
+          },
+          "diskCelsius": {
+            "nullable": true,
+            "type": "number"
+          },
+          "gpuCelsius": {
+            "nullable": true,
+            "type": "number"
+          },
+          "measuredAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "cpuCount": {
+            "type": "integer"
+          },
+          "uptimeSeconds": {
+            "type": "number"
+          },
+          "disks": {
+            "maxItems": 64,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HostDiskUsageDto"
+            }
+          },
+          "temperatures": {
+            "maxItems": 256,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HostTemperatureDto"
+            }
+          }
+        },
+        "required": [
+          "cpuPercent",
+          "memoryUsedBytes",
+          "memoryTotalBytes",
+          "load1",
+          "load5",
+          "load15",
+          "diskUsedBytes",
+          "diskTotalBytes",
+          "receivedBytesPerSecond",
+          "sentBytesPerSecond",
+          "cpuCelsius",
+          "memoryCelsius",
+          "diskCelsius",
+          "gpuCelsius",
+          "measuredAt",
+          "cpuCount",
+          "uptimeSeconds",
+          "disks",
+          "temperatures"
+        ]
+      },
+      "HostDiskUsageDto": {
+        "type": "object",
+        "properties": {
+          "device": {
+            "type": "string",
+            "maxLength": 255
+          },
+          "usedBytes": {
+            "type": "number"
+          },
+          "totalBytes": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "device",
+          "usedBytes",
+          "totalBytes"
+        ]
+      },
+      "HostTemperatureDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "cpu",
+              "memory",
+              "disk",
+              "gpu",
+              "other"
+            ]
+          },
+          "sensor": {
+            "type": "string",
+            "maxLength": 255
+          },
+          "celsius": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "kind",
+          "sensor",
+          "celsius"
+        ]
+      },
+      "HostUsageHistoryDto": {
+        "type": "object",
+        "properties": {
+          "cpuPercent": {
+            "maxItems": 1000,
+            "type": "array",
+            "items": {
+              "nullable": true,
+              "type": "number"
+            }
+          },
+          "memoryUsedBytes": {
+            "maxItems": 1000,
+            "type": "array",
+            "items": {
+              "nullable": true,
+              "type": "number"
+            }
+          },
+          "memoryTotalBytes": {
+            "maxItems": 1000,
+            "type": "array",
+            "items": {
+              "nullable": true,
+              "type": "number"
+            }
+          },
+          "load1": {
+            "maxItems": 1000,
+            "type": "array",
+            "items": {
+              "nullable": true,
+              "type": "number"
+            }
+          },
+          "load5": {
+            "maxItems": 1000,
+            "type": "array",
+            "items": {
+              "nullable": true,
+              "type": "number"
+            }
+          },
+          "load15": {
+            "maxItems": 1000,
+            "type": "array",
+            "items": {
+              "nullable": true,
+              "type": "number"
+            }
+          },
+          "diskUsedBytes": {
+            "maxItems": 1000,
+            "type": "array",
+            "items": {
+              "nullable": true,
+              "type": "number"
+            }
+          },
+          "diskTotalBytes": {
+            "maxItems": 1000,
+            "type": "array",
+            "items": {
+              "nullable": true,
+              "type": "number"
+            }
+          },
+          "receivedBytesPerSecond": {
+            "maxItems": 1000,
+            "type": "array",
+            "items": {
+              "nullable": true,
+              "type": "number"
+            }
+          },
+          "sentBytesPerSecond": {
+            "maxItems": 1000,
+            "type": "array",
+            "items": {
+              "nullable": true,
+              "type": "number"
+            }
+          },
+          "cpuCelsius": {
+            "maxItems": 1000,
+            "type": "array",
+            "items": {
+              "nullable": true,
+              "type": "number"
+            }
+          },
+          "memoryCelsius": {
+            "maxItems": 1000,
+            "type": "array",
+            "items": {
+              "nullable": true,
+              "type": "number"
+            }
+          },
+          "diskCelsius": {
+            "maxItems": 1000,
+            "type": "array",
+            "items": {
+              "nullable": true,
+              "type": "number"
+            }
+          },
+          "gpuCelsius": {
+            "maxItems": 1000,
+            "type": "array",
+            "items": {
+              "nullable": true,
+              "type": "number"
+            }
+          }
+        },
+        "required": [
+          "cpuPercent",
+          "memoryUsedBytes",
+          "memoryTotalBytes",
+          "load1",
+          "load5",
+          "load15",
+          "diskUsedBytes",
+          "diskTotalBytes",
+          "receivedBytesPerSecond",
+          "sentBytesPerSecond",
+          "cpuCelsius",
+          "memoryCelsius",
+          "diskCelsius",
+          "gpuCelsius"
         ]
       },
       "DockerHostDto": {
@@ -41602,7 +43061,7 @@
           "relatedContainers": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/DockerPlatformContainerDto"
+              "$ref": "#/components/schemas/DockerPlatformListedContainerDto"
             }
           }
         },
@@ -41610,6 +43069,97 @@
           "image",
           "inspect",
           "relatedContainers"
+        ]
+      },
+      "DockerPlatformListedContainerDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "shortId": {
+            "type": "string"
+          },
+          "names": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "state": {
+            "type": "string"
+          },
+          "managed": {
+            "type": "boolean"
+          },
+          "orphaned": {
+            "type": "boolean"
+          },
+          "applicationId": {
+            "nullable": true,
+            "type": "string"
+          },
+          "component": {
+            "nullable": true,
+            "type": "string"
+          },
+          "labels": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "image": {
+            "type": "string"
+          },
+          "imageId": {
+            "type": "string"
+          },
+          "command": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "status": {
+            "type": "string"
+          },
+          "ports": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DockerPlatformContainerPortDto"
+            }
+          },
+          "networks": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "ownService": {
+            "type": "boolean",
+            "description": "One of Rebroid's own services, or a container that Rebroid cannot tell from them. It has no terminal and cannot be restarted, killed, paused or renamed."
+          }
+        },
+        "required": [
+          "id",
+          "shortId",
+          "names",
+          "state",
+          "managed",
+          "orphaned",
+          "applicationId",
+          "component",
+          "labels",
+          "image",
+          "imageId",
+          "command",
+          "createdAt",
+          "status",
+          "ports",
+          "networks",
+          "ownService"
         ]
       },
       "DockerPlatformNetworkDetailsDto": {
@@ -41625,7 +43175,7 @@
           "relatedContainers": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/DockerPlatformContainerDto"
+              "$ref": "#/components/schemas/DockerPlatformListedContainerDto"
             }
           }
         },
@@ -41857,7 +43407,7 @@
           "relatedContainers": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/DockerPlatformContainerDto"
+              "$ref": "#/components/schemas/DockerPlatformListedContainerDto"
             }
           }
         },
@@ -42176,6 +43726,476 @@
             ]
           }
         },
+        "additionalProperties": false
+      },
+      "AlertsDto": {
+        "type": "object",
+        "properties": {
+          "open": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AlertDto"
+            },
+            "description": "Newest first."
+          },
+          "ended": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AlertDto"
+            },
+            "description": "The 200 that ended last, the newest first."
+          }
+        },
+        "required": [
+          "open",
+          "ended"
+        ]
+      },
+      "AlertDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "host.cpu",
+              "host.memory",
+              "host.disk",
+              "host.temperature",
+              "host.away",
+              "container.failed",
+              "container.unhealthy"
+            ]
+          },
+          "hostId": {
+            "type": "string",
+            "description": "`local` is the host Rebroid runs on."
+          },
+          "hostName": {
+            "nullable": true,
+            "description": "As it was called when the alert began. Null for the host Rebroid runs on.",
+            "type": "string"
+          },
+          "target": {
+            "nullable": true,
+            "description": "The device of a disk or the name of a container. Null when it is about the host itself.",
+            "type": "string"
+          },
+          "targetId": {
+            "nullable": true,
+            "description": "The id that the container had when the alert began.",
+            "type": "string"
+          },
+          "reason": {
+            "nullable": true,
+            "description": "How a container failed.",
+            "type": "string",
+            "enum": [
+              "exited",
+              "restarting"
+            ]
+          },
+          "value": {
+            "nullable": true,
+            "description": "What was measured when the alert began, in percent or °C, or the exit code of a container that stopped.",
+            "type": "number"
+          },
+          "limit": {
+            "nullable": true,
+            "type": "number"
+          },
+          "minutes": {
+            "nullable": true,
+            "description": "How long it had lasted when the alert began.",
+            "type": "integer"
+          },
+          "startedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endedAt": {
+            "nullable": true,
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "hostId",
+          "hostName",
+          "target",
+          "targetId",
+          "reason",
+          "value",
+          "limit",
+          "minutes",
+          "startedAt",
+          "endedAt"
+        ]
+      },
+      "OpenAlertsDto": {
+        "type": "object",
+        "properties": {
+          "open": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AlertDto"
+            },
+            "description": "Newest first."
+          }
+        },
+        "required": [
+          "open"
+        ]
+      },
+      "AlertRulesDto": {
+        "type": "object",
+        "properties": {
+          "rules": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AlertRuleDto"
+            }
+          }
+        },
+        "required": [
+          "rules"
+        ]
+      },
+      "AlertRuleDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "host.cpu",
+              "host.memory",
+              "host.disk",
+              "host.temperature",
+              "host.away",
+              "container.failed",
+              "container.unhealthy"
+            ]
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "limit": {
+            "nullable": true,
+            "description": "In percent, or °C for the temperature. Null when the kind has none.",
+            "type": "number"
+          },
+          "minutes": {
+            "nullable": true,
+            "description": "How long it has to last before it is an alert. Null when the kind has none.",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "kind",
+          "enabled",
+          "limit",
+          "minutes"
+        ]
+      },
+      "SaveAlertRulesDto": {
+        "type": "object",
+        "properties": {
+          "rules": {
+            "minItems": 1,
+            "maxItems": 7,
+            "type": "array",
+            "items": {
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/SaveAlertRuleDto"
+                }
+              ]
+            },
+            "description": "The rules to change. The others stay."
+          }
+        },
+        "required": [
+          "rules"
+        ],
+        "additionalProperties": false
+      },
+      "SaveAlertRuleDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "host.cpu",
+              "host.memory",
+              "host.disk",
+              "host.temperature",
+              "host.away",
+              "container.failed",
+              "container.unhealthy"
+            ]
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "limit": {
+            "nullable": true,
+            "type": "integer"
+          },
+          "minutes": {
+            "nullable": true,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "kind",
+          "enabled",
+          "limit",
+          "minutes"
+        ],
+        "additionalProperties": false
+      },
+      "AlertDestinationsDto": {
+        "type": "object",
+        "properties": {
+          "destinations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AlertDestinationDto"
+            }
+          }
+        },
+        "required": [
+          "destinations"
+        ]
+      },
+      "AlertDestinationDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "ntfy",
+              "discord",
+              "slack",
+              "telegram",
+              "webhook"
+            ]
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "server": {
+            "type": "string",
+            "description": "The host name that messages go to. The rest of the address is a secret and stays here."
+          },
+          "lastSentAt": {
+            "nullable": true,
+            "type": "string",
+            "format": "date-time"
+          },
+          "problem": {
+            "nullable": true,
+            "description": "Why the last message did not arrive. Null when it did.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AlertDeliveryProblemDto"
+              }
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "type",
+          "enabled",
+          "server",
+          "lastSentAt",
+          "problem",
+          "createdAt"
+        ]
+      },
+      "AlertDeliveryProblemDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": [
+              "unreachable",
+              "refused",
+              "locked"
+            ],
+            "description": "`unreachable` when nothing answered, `refused` when the answer was no success, `locked` when the saved address cannot be opened."
+          },
+          "status": {
+            "nullable": true,
+            "description": "The HTTP status of a refusal.",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "code",
+          "status"
+        ]
+      },
+      "SaveAlertDestinationDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 120,
+            "example": "My phone"
+          },
+          "enabled": {
+            "default": true,
+            "type": "boolean"
+          },
+          "target": {
+            "description": "Where messages go. It is never answered. Leave it out of a change to keep the saved one.",
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "enum": [
+                      "ntfy"
+                    ]
+                  },
+                  "server": {
+                    "type": "string",
+                    "maxLength": 2048
+                  },
+                  "topic": {
+                    "type": "string",
+                    "pattern": "^[-_A-Za-z0-9]{1,64}$"
+                  },
+                  "token": {
+                    "default": "",
+                    "description": "The access token of a protected topic.",
+                    "type": "string",
+                    "maxLength": 512
+                  }
+                },
+                "required": [
+                  "type",
+                  "server",
+                  "topic"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "enum": [
+                      "discord"
+                    ]
+                  },
+                  "url": {
+                    "type": "string",
+                    "maxLength": 2048
+                  }
+                },
+                "required": [
+                  "type",
+                  "url"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "enum": [
+                      "slack"
+                    ]
+                  },
+                  "url": {
+                    "type": "string",
+                    "maxLength": 2048
+                  }
+                },
+                "required": [
+                  "type",
+                  "url"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "enum": [
+                      "telegram"
+                    ]
+                  },
+                  "botToken": {
+                    "type": "string",
+                    "pattern": "^\\d{1,20}:[-_A-Za-z0-9]{10,100}$"
+                  },
+                  "chatId": {
+                    "type": "string",
+                    "pattern": "^(?:-?\\d{1,20}|@[A-Za-z0-9_]{1,63})$"
+                  }
+                },
+                "required": [
+                  "type",
+                  "botToken",
+                  "chatId"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "enum": [
+                      "webhook"
+                    ]
+                  },
+                  "url": {
+                    "type": "string",
+                    "maxLength": 2048
+                  },
+                  "authorization": {
+                    "default": "",
+                    "description": "Sent as the `Authorization` header.",
+                    "type": "string",
+                    "maxLength": 512,
+                    "pattern": "^[\\x20-\\x7e]*$"
+                  }
+                },
+                "required": [
+                  "type",
+                  "url"
+                ],
+                "additionalProperties": false
+              }
+            ]
+          }
+        },
+        "required": [
+          "name"
+        ],
         "additionalProperties": false
       },
       "SystemResourceCapacityDto": {
@@ -42601,6 +44621,8 @@
               "usage_selection_empty",
               "usage_setup_completed",
               "ai_key_unavailable",
+              "alert_destination_limit_reached",
+              "alert_key_unavailable",
               "workflow_inputs_changed",
               "workflow_machine_busy",
               "webhook_workflow_changed",

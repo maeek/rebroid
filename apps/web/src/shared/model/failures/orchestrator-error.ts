@@ -78,6 +78,9 @@ const orchestratorErrors: Record<OrchestratorErrorCode, CatalogEntry> = {
   usage_setup_completed: 'The usage setup is already done. Change features on the Features page in Administration.',
   feature_dependency_conflict: fallback,
   unknown_feature: fallback,
+  alert_destination_limit_reached: 'There is no room for another destination. Remove one first.',
+  alert_key_unavailable:
+    'The encryption keyring is unavailable or was replaced, so the addresses that alerts are sent to cannot be read or stored. Check the orchestrator keyring, then enter the address again.',
   ai_key_unavailable:
     'The encryption keyring is unavailable or was replaced, so AI provider keys cannot be read or stored. Check the orchestrator keyring, or enter the API key again.',
   workflow_inputs_changed:

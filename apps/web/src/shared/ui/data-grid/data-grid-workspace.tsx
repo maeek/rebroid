@@ -26,6 +26,9 @@ import { DataGridFilterSheetContent, DataGridFilterTrigger } from './data-grid-f
 import { DataGridFilterSummary } from './data-grid-filter-summary'
 import { DataGridSelectionBar, DataGridSelectionContext } from './data-grid-selection-bar'
 import { DataGridToolbar } from './data-grid-toolbar'
+import { DataGridViewSwitch } from './data-grid-view-switch'
+import { DataGridViewContext, useGridView } from './use-grid-view'
+import type { CardList } from '@/shared/model/settings/grid-view-preference'
 import styles from '@/shared/ui/page/page-toolbar.module.css'
 
 export type DataGridFilterEntry = {
@@ -59,6 +62,7 @@ const searchScopes = {
   permissions: undefined,
   policies: undefined,
   previewResources: undefined,
+  processes: undefined,
   relatedContainers: undefined,
   rememberedDevices: undefined,
   resources: undefined,
@@ -123,6 +127,8 @@ type DataGridWorkspaceProps = (
   disabled?: boolean
   updating?: boolean
   toolbarLayout?: 'spread' | 'compact'
+  /** Lets the person show the grid as cards, and remembers the choice under this name. */
+  cards?: CardList
   children: ReactNode
   className?: string
 }
@@ -162,6 +168,7 @@ export const DataGridWorkspace = ({
   disabled = false,
   updating,
   toolbarLayout = 'spread',
+  cards,
   children,
   className
 }: DataGridWorkspaceProps) => {
@@ -193,6 +200,8 @@ export const DataGridWorkspace = ({
     bulkActions,
     actions: selectionControls
   } = selection
+  const bodyRef = useRef<HTMLDivElement>(null)
+  const { view, selectable: viewSelectable, choose: chooseView } = useGridView(cards, bodyRef)
   const barContent = bulkActions?.length ? <DataGridBulkButtons actions={bulkActions} /> : selectionControls
   const filterTriggerRef = useRef<HTMLButtonElement>(null)
   const [filtersOpen, setFiltersOpen] = useState(false)
@@ -271,7 +280,19 @@ export const DataGridWorkspace = ({
         <DataGridToolbar
           filterControl={filterHost ? createPortal(filterTrigger, filterHost) : !headerPending && filterTrigger}
           searchActions={searchActions}
-          actions={actions}
+          actions={
+            viewSelectable ? (
+              <>
+                <DataGridViewSwitch
+                  value={view}
+                  onChange={chooseView}
+                />
+                {actions}
+              </>
+            ) : (
+              actions
+            )
+          }
           refresh={refresh}
           disabled={disabled}
           layout={toolbarLayout}
@@ -336,6 +357,7 @@ export const DataGridWorkspace = ({
           <DataGridClearSelectionContext.Provider value={clearSelection}>
             <SearchGridContext.Provider value={anchorRef}>
               <div
+                ref={bodyRef}
                 data-slot='data-grid-body'
                 className='relative grid min-w-0 gap-3'
               >
@@ -347,7 +369,11 @@ export const DataGridWorkspace = ({
                     <span className='sr-only'>{t('updating')}</span>
                   </div>
                 ) : null}
-                <DataGridBulkActionsContext value={bulkActions ?? noBulkActions}>{children}</DataGridBulkActionsContext>
+                <DataGridViewContext value={view}>
+                  <DataGridBulkActionsContext value={bulkActions ?? noBulkActions}>
+                    {children}
+                  </DataGridBulkActionsContext>
+                </DataGridViewContext>
               </div>
             </SearchGridContext.Provider>
           </DataGridClearSelectionContext.Provider>

@@ -12,7 +12,7 @@ export const HostPageLoading = () => {
   return (
     <StandardPage className='gap-2'>
       <PageHeader
-        page={settings ? '/admin/virtual-machines/hosts/[hostId]/settings' : '/admin/virtual-machines/hosts/[hostId]'}
+        page={settings ? '/admin/hosts/[hostId]/settings' : '/admin/hosts/[hostId]'}
         resource={<BreadcrumbSkeleton />}
         title={<PageTitleSkeleton />}
         badges={<BadgesSkeleton />}

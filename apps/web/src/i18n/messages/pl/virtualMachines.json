@@ -1022,12 +1022,12 @@
   },
   "hosts": {
     "title": "Hosty",
-    "description": "Hosty libvirt, na których Rebroid uruchamia maszyny wirtualne.",
+    "description": "Komputery, na których działają maszyny wirtualne i Docker.",
     "search": "Szukaj hostów",
     "gridLabel": "Hosty",
     "add": "Dodaj hosta",
     "emptyTitle": "Brak hostów",
-    "emptyDescription": "Dodaj hosta, aby uruchamiać na nim maszyny wirtualne.",
+    "emptyDescription": "Dodaj hosta, aby uruchamiać na nim maszyny wirtualne lub zarządzać jego Dockerem.",
     "columns": {
       "name": "Nazwa",
       "kind": "Rodzaj",
@@ -1037,7 +1037,8 @@
       "kvm": "KVM",
       "machines": "Maszyny",
       "cpuUse": "Użycie CPU",
-      "memoryUse": "Użycie pamięci"
+      "memoryUse": "Użycie pamięci",
+      "serves": "Dostępne"
     },
     "kind": {
       "local": "Lokalny",
@@ -1116,7 +1117,8 @@
       "machines": "Maszyny",
       "console": "Kanał konsoli",
       "consoleFailure": "Ostatni błąd konsoli",
-      "reason": "Powód"
+      "reason": "Powód",
+      "serves": "Dostępne"
     },
     "keyChanged": {
       "title": "Klucz hosta się zmienił",
@@ -1222,7 +1224,8 @@
       "impact": {
         "title": "{count, plural, one {# maszyna przestaje działać} few {# maszyny przestają działać} many {# maszyn przestaje działać} other {# maszyny przestają działać}}",
         "none": "Nie znaleziono maszyn na tym hoście.",
-        "unknown": "Maszyn tego hosta nie można wyświetlić, gdy jest nieosiągalny. Maszyny i aplikacje, które go używają, przestają działać."
+        "unknown": "Maszyn tego hosta nie można wyświetlić, gdy jest nieosiągalny. Maszyny i aplikacje, które go używają, przestają działać.",
+        "notListed": "Maszyny wirtualne są wyłączone, więc maszyny na tym hoście nie są wymienione. Maszyny i aplikacje, które z niego korzystają, przestaną być użyteczne."
       }
     },
     "toasts": {
@@ -1234,7 +1237,7 @@
     },
     "addDialog": {
       "title": "Dodaj hosta",
-      "description": "Dodaj hosta libvirt, aby uruchamiać na nim maszyny wirtualne.",
+      "description": "Połącz inny komputer, aby uruchamiać na nim maszyny wirtualne lub zarządzać jego Dockerem.",
       "stepsLabel": "Kroki dodawania hosta",
       "stepOf": "Krok {current} z {total}: {name}",
       "steps": {
@@ -1434,9 +1437,13 @@
       "disabled": "Host {name} jest wyłączony"
     },
     "off": {
-      "description": "Rebroid nie łączy się z tym hostem i nie wyświetla jego maszyn. Maszyny już uruchomione na nim nadal działają.",
+      "description": "Rebroid nie łączy się z tym hostem ani nie pokazuje, co się na nim znajduje. Działające na nim maszyny i kontenery działają dalej.",
       "enabling": "Włączanie…",
       "enableFailed": "Nie udało się włączyć hosta"
+    },
+    "serves": {
+      "libvirt": "Maszyny wirtualne",
+      "docker": "Docker"
     }
   },
   "console": {

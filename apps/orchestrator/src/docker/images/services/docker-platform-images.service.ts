@@ -86,6 +86,12 @@ export class DockerPlatformImagesService implements DockerPlatformImagesPort {
     };
   }
 
+  readRegistryDigest(reference: string, signal?: AbortSignal) {
+    return fromLocalEngine(
+      this.ports.images.registryDigest(LOCAL_ENGINE_HOST, reference, signal),
+    );
+  }
+
   async removePlatformImage(image: string, force = false) {
     try {
       await fromLocalEngine(

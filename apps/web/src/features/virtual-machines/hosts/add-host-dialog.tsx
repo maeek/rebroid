@@ -188,6 +188,7 @@ export const AddHostDialog = ({
   hosts,
   agentCommand,
   dockerAgentCommand,
+  virtualMachinesEnabled = true,
   onOpenChange,
   initial
 }: {
@@ -197,6 +198,8 @@ export const AddHostDialog = ({
   agentCommand: VirtualMachineAgentCommand
   /** The same for one that serves Docker too. Null while Docker is off. */
   dockerAgentCommand: VirtualMachineAgentCommand | null
+  /** Off, Docker is all a host is for: its agent serves it, and SSH, which reaches libvirt only, is no choice. */
+  virtualMachinesEnabled?: boolean
   onOpenChange: (open: boolean) => void
   /** Opens with a connection chosen or with a host already added, for previews. */
   initial?: { kind: AddedHostKind; created?: VirtualMachineCreatedHost; step?: SshStep }
@@ -211,7 +214,7 @@ export const AddHostDialog = ({
   const { run, pending, failure, clearFailure } = useAction()
   const [created, setCreated] = useState<VirtualMachineCreatedHost | null>(initial?.created ?? null)
   const enrol = useHostEnrolment(initial?.created?.enrolment ?? undefined)
-  const docker = draft.docker && dockerAgentCommand !== null
+  const docker = dockerAgentCommand !== null && (draft.docker || !virtualMachinesEnabled)
   const input = toInput(draft, docker)
   const ready = input.name !== '' && input.address !== '' && (input.kind === 'agent' || input.username !== '')
 
@@ -239,7 +242,7 @@ export const AddHostDialog = ({
   const close = () => onOpenChange(false)
   const openHost = () => {
     onOpenChange(false)
-    if (host) router.push(pagePath('/admin/virtual-machines/hosts/[hostId]', { hostId: host.id }))
+    if (host) router.push(pagePath('/admin/hosts/[hostId]', { hostId: host.id }))
   }
 
   let content = (
@@ -263,33 +266,35 @@ export const AddHostDialog = ({
           disabled={pending}
           className='grid min-w-0 gap-4'
         >
-          <div className='grid min-w-0 gap-1.5'>
-            <p
-              aria-hidden='true'
-              className='text-sm font-medium'
-            >
-              {t('connection')}
-            </p>
-            <ChoiceTiles<AddedHostKind>
-              label={t('connection')}
-              disabled={pending}
-              value={draft.kind}
-              onValueChange={kind => {
-                clearFailure()
-                change({ kind })
-              }}
-              className='sm:grid-cols-2'
-              options={[
-                { value: 'agent', title: kinds('agent'), detail: t('agentDescription') },
-                {
-                  value: 'ssh',
-                  title: kinds('ssh'),
-                  detail: t('sshDescription'),
-                  badge: <Badge variant='warning'>{t('notRecommended')}</Badge>
-                }
-              ]}
-            />
-          </div>
+          {virtualMachinesEnabled ? (
+            <div className='grid min-w-0 gap-1.5'>
+              <p
+                aria-hidden='true'
+                className='text-sm font-medium'
+              >
+                {t('connection')}
+              </p>
+              <ChoiceTiles<AddedHostKind>
+                label={t('connection')}
+                disabled={pending}
+                value={draft.kind}
+                onValueChange={kind => {
+                  clearFailure()
+                  change({ kind })
+                }}
+                className='sm:grid-cols-2'
+                options={[
+                  { value: 'agent', title: kinds('agent'), detail: t('agentDescription') },
+                  {
+                    value: 'ssh',
+                    title: kinds('ssh'),
+                    detail: t('sshDescription'),
+                    badge: <Badge variant='warning'>{t('notRecommended')}</Badge>
+                  }
+                ]}
+              />
+            </div>
+          ) : null}
           <FormField
             layout='vertical'
             label={t('name')}
@@ -312,7 +317,7 @@ export const AddHostDialog = ({
                 error={fieldError('address')}
                 onChange={agentAddress => change({ agentAddress })}
               />
-              {dockerAgentCommand ? (
+              {dockerAgentCommand && virtualMachinesEnabled ? (
                 <AgentDockerField
                   checked={docker}
                   onChange={next => change({ docker: next })}

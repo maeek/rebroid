@@ -13,7 +13,7 @@ import type { VirtualMachineAgentCommand, VirtualMachineHost } from '@/shared/co
 
 const refreshedQueries = [virtualMachineHostsQueryKey]
 
-/** The hosts list. It is reachable while the feature is off, which only drops the stream and the machine counts. */
+/** The hosts list. While virtual machines are off, it shows the hosts for their Docker alone. */
 export const HostsPageClient = ({
   initialHosts,
   agentCommand,
@@ -25,6 +25,7 @@ export const HostsPageClient = ({
   agentCommand: VirtualMachineAgentCommand
   /** The same for one that serves Docker too. Null while Docker is off. */
   dockerAgentCommand: VirtualMachineAgentCommand | null
+  /** Whether virtual machines are on. */
   featureEnabled: boolean
 }) => {
   const t = useTranslations('virtualMachines.hosts')
@@ -45,7 +46,7 @@ export const HostsPageClient = ({
 
   return (
     <VmInventoryPage
-      page='/admin/virtual-machines/hosts'
+      page='/admin/hosts'
       description={t('description')}
       refresh={refresh}
       actions={
@@ -61,6 +62,7 @@ export const HostsPageClient = ({
         hosts={hosts}
         machineCounts={machineCounts}
         machines={list?.machines}
+        virtualMachinesEnabled={featureEnabled}
         dockerEnabled={dockerAgentCommand !== null}
         onAdd={() => setAdding(true)}
       />
@@ -69,6 +71,7 @@ export const HostsPageClient = ({
         hosts={hosts}
         agentCommand={agentCommand}
         dockerAgentCommand={dockerAgentCommand}
+        virtualMachinesEnabled={featureEnabled}
         onOpenChange={setAdding}
       />
     </VmInventoryPage>

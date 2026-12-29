@@ -21,10 +21,11 @@ import { removeHostAction, updateHostAction } from '@/server/orchestrator/virtua
 import { ActionResultError, unwrapActionResult, type ActionError } from '@/shared/actions/action-result'
 import { virtualMachineName } from '@/shared/model/machines/machine-list-item'
 import { defaultAgentAddress } from '@/shared/model/virtual-machines/agent-address'
-import { pagePath } from '@/shared/navigation/path'
+import { pagePath, withQuery } from '@/shared/navigation/path'
 import { DataGridTime } from '@/shared/ui/data-grid/data-grid-cells'
 import { DateTimeValue } from '@/shared/ui/date-time-value'
 import { DetailFields, type DetailField } from '@/shared/ui/detail-fields'
+import { ResourceLink } from '@/shared/ui/resource-link'
 import {
   SettingsBlock,
   SettingsField,
@@ -34,7 +35,7 @@ import {
 } from '@/shared/ui/settings/settings-layout'
 import { UnsavedChanges } from '@/shared/ui/settings/unsaved-changes'
 import { HostEnrolment, useHostEnrolment } from './host-enrolment'
-import { agentServesDocker, hostStateTone, isLocalHost, virtualMachineHostsQueryKey } from './host-model'
+import { agentServesDocker, hostServes, hostStateTone, isLocalHost, virtualMachineHostsQueryKey } from './host-model'
 import { useHostCache } from './use-host-cache'
 import { useHostReason } from './use-host-reason'
 import type { HostConsoleState } from '@/shared/contracts/virtual-machine-host-console'
@@ -43,6 +44,7 @@ import type {
   VirtualMachineHost,
   VirtualMachineSummary
 } from '@/shared/contracts/virtual-machines'
+import type { Route } from 'next'
 
 /** Leads the overview of a host whose agent is not connected: what state it is in, and why. */
 export const AgentConnectionProblem = ({ host }: { host: VirtualMachineHost }) => {
@@ -59,12 +61,20 @@ export const AgentConnectionProblem = ({ host }: { host: VirtualMachineHost }) =
   )
 }
 
+/** Leads to what Rebroid shows of the host, or names it only while that feature is off. */
+const ServiceLink = ({ href, children }: { href: Route | false; children: ReactNode }) =>
+  href ? <ResourceLink href={href}>{children}</ResourceLink> : <span>{children}</span>
+
 export const HostOverviewSection = ({
   host,
+  virtualMachinesEnabled,
+  dockerEnabled,
   machineCount,
   console: consoleState
 }: {
   host: VirtualMachineHost
+  virtualMachinesEnabled: boolean
+  dockerEnabled: boolean
   machineCount?: number
   /** The console channel of an SSH host. */
   console?: HostConsoleState
@@ -72,8 +82,37 @@ export const HostOverviewSection = ({
   const t = useTranslations('virtualMachines.hosts')
   const reason = useHostReason(host)
   const { info, since } = host.state
+  const serves = hostServes(host, dockerEnabled)
   const fields: DetailField[] = [
     ...(since ? [{ label: t('overview.since'), value: <DataGridTime value={since} /> }] : []),
+    ...(serves
+      ? [
+          {
+            label: t('overview.serves'),
+            value: (
+              <span className='flex flex-wrap gap-x-3'>
+                {serves.libvirt ? (
+                  <ServiceLink
+                    href={
+                      virtualMachinesEnabled &&
+                      withQuery(pagePath('/admin/virtual-machines/machines'), { host: host.id })
+                    }
+                  >
+                    {t('serves.libvirt')}
+                  </ServiceLink>
+                ) : null}
+                {serves.docker ? (
+                  <ServiceLink
+                    href={dockerEnabled && withQuery(pagePath('/admin/docker/containers'), { host: host.id })}
+                  >
+                    {t('serves.docker')}
+                  </ServiceLink>
+                ) : null}
+              </span>
+            )
+          }
+        ]
+      : []),
     ...(info
       ? [
           { label: t('overview.hostname'), value: info.hostname },
@@ -358,7 +397,15 @@ export const HostConnectionSection = ({
 }
 
 /** The host's agent: a refused second one, and a new command. A host that has an agent asks before making one. */
-export const HostAgentSection = ({ host, dockerEnabled }: { host: VirtualMachineHost; dockerEnabled: boolean }) => {
+export const HostAgentSection = ({
+  host,
+  virtualMachinesEnabled,
+  dockerEnabled
+}: {
+  host: VirtualMachineHost
+  virtualMachinesEnabled: boolean
+  dockerEnabled: boolean
+}) => {
   const t = useTranslations('virtualMachines.hosts.agent')
   const addDialog = useTranslations('virtualMachines.hosts.addDialog')
   const enrol = useHostEnrolment()
@@ -366,7 +413,8 @@ export const HostAgentSection = ({ host, dockerEnabled }: { host: VirtualMachine
   const [edited, setEdited] = useState<string | null>(null)
   const address = edited ?? (hydrated ? defaultAgentAddress() : '')
   const [chosenDocker, setChosenDocker] = useState<boolean | null>(null)
-  const docker = dockerEnabled && (chosenDocker ?? agentServesDocker(host))
+  // Docker is all there is to an agent while virtual machines are off.
+  const docker = dockerEnabled && (!virtualMachinesEnabled || (chosenDocker ?? agentServesDocker(host)))
   const [confirming, setConfirming] = useState(false)
   const duplicate = host.agent?.duplicate
   const renew = () => {
@@ -428,7 +476,7 @@ export const HostAgentSection = ({ host, dockerEnabled }: { host: VirtualMachine
           onChange={event => setEdited(event.target.value)}
         />
       </SettingsField>
-      {dockerEnabled ? (
+      {dockerEnabled && virtualMachinesEnabled ? (
         <SettingsField
           label={addDialog('docker')}
           description={addDialog('dockerDescription')}
@@ -465,9 +513,16 @@ export const HostAgentSection = ({ host, dockerEnabled }: { host: VirtualMachine
   )
 }
 
-const HostRemoveImpact = ({ machines }: { machines?: readonly VirtualMachineSummary[] }) => {
+const HostRemoveImpact = ({
+  machines,
+  virtualMachinesEnabled
+}: {
+  machines?: readonly VirtualMachineSummary[]
+  virtualMachinesEnabled: boolean
+}) => {
   const t = useTranslations('virtualMachines.hosts.remove.impact')
-  if (!machines) return <p className='text-sm text-foreground-muted'>{t('unknown')}</p>
+  if (!machines)
+    return <p className='text-sm text-foreground-muted'>{t(virtualMachinesEnabled ? 'unknown' : 'notListed')}</p>
   if (machines.length === 0) return <p className='text-sm text-foreground-muted'>{t('none')}</p>
   return (
     <div className='grid gap-1.5'>
@@ -495,11 +550,13 @@ const HostRemoveImpact = ({ machines }: { machines?: readonly VirtualMachineSumm
  */
 export const RemoveHostDialog = ({
   host,
+  virtualMachinesEnabled = true,
   machines,
   open,
   onOpenChange
 }: {
   host: VirtualMachineHost
+  virtualMachinesEnabled?: boolean
   machines?: readonly VirtualMachineSummary[]
   open: boolean
   onOpenChange: (open: boolean) => void
@@ -517,7 +574,7 @@ export const RemoveHostDialog = ({
       )
       onOpenChange(false)
       toast({ title: t('toasts.removed'), variant: 'success' })
-      router.replace(pagePath('/admin/virtual-machines/hosts'))
+      router.replace(pagePath('/admin/hosts'))
     })
 
   return (
@@ -536,16 +593,21 @@ export const RemoveHostDialog = ({
         if (!next) clearFailure()
       }}
     >
-      <HostRemoveImpact machines={machines} />
+      <HostRemoveImpact
+        machines={machines}
+        virtualMachinesEnabled={virtualMachinesEnabled}
+      />
     </ConfirmMutationDialog>
   )
 }
 
 export const HostRemoveSection = ({
   host,
+  virtualMachinesEnabled,
   machines
 }: {
   host: VirtualMachineHost
+  virtualMachinesEnabled: boolean
   machines?: readonly VirtualMachineSummary[]
 }) => {
   const t = useTranslations('virtualMachines.hosts.remove')
@@ -571,6 +633,7 @@ export const HostRemoveSection = ({
       </SettingsItem>
       <RemoveHostDialog
         host={host}
+        virtualMachinesEnabled={virtualMachinesEnabled}
         machines={machines}
         open={confirming}
         onOpenChange={setConfirming}

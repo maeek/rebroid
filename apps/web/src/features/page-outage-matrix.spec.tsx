@@ -162,7 +162,7 @@ describe('runtime page outage matrix', () => {
     expect(screen.getByText('Reference: inventory-ref')).toBeVisible()
     expect(screen.queryByRole('table')).toBeNull()
     expect(listPlatformContainersGridAction).toHaveBeenCalledWith(
-      expect.objectContaining({ q: 'worker', ownership: 'managed' })
+      expect.objectContaining({ q: 'worker', ownership: 'all' })
     )
   })
 

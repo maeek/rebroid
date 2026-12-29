@@ -19,6 +19,28 @@ for process in /proc/[0-9]*; do
 done
 `;
 
+const maxShellSeconds = 1_800;
+
+/** The guest timeout also bounds a shell when the orchestrator dies before cleanup. */
+const deviceShell = ['timeout', '-k', '5s', `${maxShellSeconds}s`, 'sh', '-i'];
+
+/**
+ * Images differ in their shells and in `timeout`. GNU's puts its command in
+ * the background, where an interactive shell cannot read, unless told
+ * otherwise. BusyBox's does not know that option and does not need it. An
+ * image without a usable one gets a shell that only the cleanup ends.
+ */
+export const ordinaryShellScript = `
+shell=sh
+command -v bash >/dev/null 2>&1 && shell=bash
+if timeout --foreground -k 1 1 true >/dev/null 2>&1; then
+  exec timeout --foreground -k 5 ${maxShellSeconds} "$shell" -i
+elif timeout -k 1 1 true >/dev/null 2>&1; then
+  exec timeout -k 5 ${maxShellSeconds} "$shell" -i
+fi
+exec "$shell" -i
+`;
+
 @Injectable()
 export class DockerContainerTerminalService implements DockerContainerTerminalPort {
   constructor(private readonly engine: DockerEngineService) {}
@@ -28,6 +50,7 @@ export class DockerContainerTerminalService implements DockerContainerTerminalPo
     startedAt: string,
     user: string | undefined,
     signal: AbortSignal,
+    kind: 'device' | 'ordinary',
   ): Promise<DockerContainerTerminal> {
     const container = this.engine.streamDocker.getContainer(containerId);
     const setup = AbortSignal.any([signal, AbortSignal.timeout(5_000)]);
@@ -38,14 +61,15 @@ export class DockerContainerTerminalService implements DockerContainerTerminalPo
       current.State.Paused ||
       current.State.Restarting ||
       current.State.StartedAt !== startedAt ||
-      (current.HostConfig.PidMode && current.HostConfig.PidMode !== 'private')
+      (kind === 'device' &&
+        current.HostConfig.PidMode &&
+        current.HostConfig.PidMode !== 'private')
     ) {
       throw new Error('Container runtime changed.');
     }
     const marker = randomUUID();
-    // The guest timeout also bounds a shell when the orchestrator dies before cleanup.
     const exec = await container.exec({
-      Cmd: ['timeout', '-k', '5s', '1800s', 'sh', '-i'],
+      Cmd: kind === 'device' ? deviceShell : ['sh', '-c', ordinaryShellScript],
       User: user,
       Env: ['TERM=xterm-256color', `REBROID_TERMINAL_EXEC=${marker}`],
       Tty: true,
@@ -69,6 +93,7 @@ export class DockerContainerTerminalService implements DockerContainerTerminalPo
         marker,
         startedAt,
         attached,
+        kind,
       );
       return closing;
     };
@@ -117,6 +142,7 @@ export class DockerContainerTerminalService implements DockerContainerTerminalPo
     marker: string,
     startedAt: string,
     attached: boolean,
+    kind: 'device' | 'ordinary',
   ): Promise<number | null> {
     const signal = AbortSignal.timeout(4_000);
     for (let attempt = 0; attempt < 8; attempt++) {
@@ -143,10 +169,8 @@ export class DockerContainerTerminalService implements DockerContainerTerminalPo
           return null;
         const cleanup = await container.exec({
           Cmd: [
-            'timeout',
-            '-k',
-            '1s',
-            '2s',
+            // An ordinary image may lack `timeout`, and the script ends by itself.
+            ...(kind === 'device' ? ['timeout', '-k', '1s', '2s'] : []),
             'sh',
             '-c',
             terminateShell,

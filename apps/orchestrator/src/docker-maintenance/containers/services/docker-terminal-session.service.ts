@@ -10,6 +10,10 @@ import { randomUUID } from 'node:crypto';
 import { setTimeout as delay } from 'node:timers/promises';
 import { AndroidAppsFacadeService } from '../../../android-apps/services/android-apps-facade.service';
 import {
+  DOCKER_CONTAINER_ACCESS,
+  type DockerContainerAccessPort,
+} from '../../../docker/contracts/docker-container-access.port';
+import {
   DOCKER_CONTAINER_TERMINAL,
   type DockerContainerTerminalPort,
 } from '../../../docker/contracts/docker-container-terminal.port';
@@ -21,6 +25,7 @@ import {
   androidKind,
   isRuntimeOf,
   managedOwnerOf,
+  platformKind,
 } from '../../../docker/contracts/resource-labels';
 import { DOCKER_FEATURE } from '../../../feature-flags/feature-flag.registry';
 import { FeatureFlagsService } from '../../../feature-flags/feature-flags.service';
@@ -56,12 +61,57 @@ export class DockerTerminalSessionService implements BeforeApplicationShutdown {
     private readonly applications: AndroidAppsFacadeService,
     private readonly features: FeatureFlagsService,
     private readonly activity: DockerTerminalActivityService,
+    @Inject(DOCKER_CONTAINER_ACCESS)
+    private readonly access: DockerContainerAccessPort,
   ) {}
 
   async beforeApplicationShutdown() {
     for (const controller of this.sessions.keys()) controller.abort('shutdown');
     const deadline = performance.now() + 10_000;
     while (this.sessions.size && performance.now() < deadline) await delay(50);
+  }
+
+  /** Decides whether a container has a terminal, and whether it is a device's. */
+  private async admission(
+    container: InspectedContainer,
+    target: DockerTerminalTarget,
+    signal: AbortSignal,
+  ): Promise<TerminalAdmission> {
+    const refused = (refusal: string): TerminalAdmission => ({
+      kind: 'ordinary',
+      applicationId: null,
+      refusal,
+    });
+    if (!isCurrentRun(container, target))
+      return refused('This container is no longer running as it was.');
+    const { Labels: labels } = container.Config;
+    const owner = managedOwnerOf(labels);
+    if (owner?.kind === androidKind && isRuntimeOf(labels, owner))
+      return { kind: 'device', applicationId: owner.id, refusal: null };
+    // The environment of another machine holds secrets that no answer shows.
+    if (owner && owner.kind !== platformKind)
+      return refused('Containers of this kind of machine have no terminal.');
+    const access = await this.access.read(container.Id, signal);
+    if (!access || access.ownService)
+      return refused("Rebroid's own containers have no terminal.");
+    return { kind: 'ordinary', applicationId: null, refusal: null };
+  }
+
+  /** A device's terminal ends with its runtime. Any other ends with its shell. */
+  private async inRuntime(
+    applicationId: string | null,
+    { containerId, startedAt }: DockerTerminalTarget,
+    controller: AbortController,
+    operation: () => Promise<void>,
+  ) {
+    if (applicationId === null) return operation();
+    return this.applications.withPlatformContainerTerminal(
+      applicationId,
+      containerId,
+      startedAt,
+      controller,
+      operation,
+    );
   }
 
   async connect(
@@ -117,63 +167,62 @@ export class DockerTerminalSessionService implements BeforeApplicationShutdown {
         signal,
       });
       terminal.containerName = container.Name.replace(/^\//, '');
-      const applicationId = runtimeApplicationOf(container, target);
-      if (!applicationId) {
+      const { kind, applicationId, refusal } = await this.admission(
+        container,
+        target,
+        signal,
+      );
+      if (refusal !== null) {
         ended = 'unavailable';
-        socket.close(1008, 'This managed runtime is no longer available.');
+        socket.close(1008, refusal);
         return;
       }
-      await this.applications.withPlatformContainerTerminal(
-        applicationId,
-        containerId,
-        startedAt,
-        controller,
-        async () => {
-          await monitor.verifyIdentity();
-          signal.throwIfAborted();
-          try {
-            await this.activity.opened(terminal);
-          } catch (error) {
-            ended = 'not_recorded';
-            throw error;
-          }
-          recordedAt = performance.now();
-          signal.throwIfAborted();
-          const shell = await this.terminals.open(
-            containerId,
-            startedAt,
-            user,
-            signal,
-          );
-          opened = true;
-          this.logger.log({
-            event: 'docker.container.terminal.open',
-            ...metadata,
+      await this.inRuntime(applicationId, target, controller, async () => {
+        await monitor.verifyIdentity();
+        signal.throwIfAborted();
+        try {
+          await this.activity.opened(terminal);
+        } catch (error) {
+          ended = 'not_recorded';
+          throw error;
+        }
+        recordedAt = performance.now();
+        signal.throwIfAborted();
+        const shell = await this.terminals.open(
+          containerId,
+          startedAt,
+          user,
+          signal,
+          kind,
+        );
+        opened = true;
+        this.logger.log({
+          event: 'docker.container.terminal.open',
+          ...metadata,
+        });
+        let exitCode: number | null;
+        try {
+          monitor.startStreaming();
+          await streamTerminal(socket, shell, signal, monitor.onInput);
+          ended = 'shell_exited';
+        } finally {
+          exitCode = await shell.close().catch(() => {
+            cleanupFailed = true;
+            return null;
           });
-          let exitCode: number | null;
-          try {
-            monitor.startStreaming();
-            await streamTerminal(socket, shell, signal, monitor.onInput);
-            ended = 'shell_exited';
-          } finally {
-            exitCode = await shell.close().catch(() => {
-              cleanupFailed = true;
-              return null;
-            });
+        }
+        if (socket.readyState === 1) {
+          if (cleanupFailed) {
+            socket.close(
+              1011,
+              'Terminal process cleanup could not be verified.',
+            );
+            return;
           }
-          if (socket.readyState === 1) {
-            if (cleanupFailed) {
-              socket.close(
-                1011,
-                'Terminal process cleanup could not be verified.',
-              );
-              return;
-            }
-            socket.send(JSON.stringify({ type: 'exit', code: exitCode }));
-            socket.close(1000, 'Shell exited.');
-          }
-        },
-      );
+          socket.send(JSON.stringify({ type: 'exit', code: exitCode }));
+          socket.close(1000, 'Shell exited.');
+        }
+      });
     } catch (error) {
       ended ??=
         terminalAbortReason(signal) ??
@@ -209,27 +258,27 @@ export class DockerTerminalSessionService implements BeforeApplicationShutdown {
   }
 }
 
-const runtimeApplicationOf = (
-  container: Awaited<
-    ReturnType<DockerContainerLifecyclePort['inspectContainer']>
-  >,
-  { containerId, startedAt }: DockerTerminalTarget,
-) => {
-  const labels = container.Config.Labels;
-  const owner = managedOwnerOf(labels);
-  if (
-    container.Id !== containerId ||
-    container.State.StartedAt !== startedAt ||
-    !container.State.Running ||
-    container.State.Paused ||
-    container.State.Restarting ||
-    owner?.kind !== androidKind ||
-    !isRuntimeOf(labels, owner)
-  ) {
-    return null;
-  }
-  return owner.id;
+type InspectedContainer = Awaited<
+  ReturnType<DockerContainerLifecyclePort['inspectContainer']>
+>;
+
+type TerminalAdmission = {
+  kind: 'device' | 'ordinary';
+  /** The device of an Android runtime. */
+  applicationId: string | null;
+  /** Why there is no terminal, as the browser shows it. */
+  refusal: string | null;
 };
+
+const isCurrentRun = (
+  { Id, State }: InspectedContainer,
+  { containerId, startedAt }: DockerTerminalTarget,
+) =>
+  Id === containerId &&
+  State.StartedAt === startedAt &&
+  State.Running &&
+  !State.Paused &&
+  !State.Restarting;
 
 type TerminalOpenFailure = Extract<
   TerminalEndReason,

@@ -20,6 +20,14 @@ export const hostStateTone = (state: HostStateName): BadgeTone => stateTones[sta
 export const agentServesDocker = (host: Pick<VirtualMachineHost, 'agent'>) =>
   host.agent?.services?.includes('engine') ?? false
 
+/** What Rebroid drives on a host. Null until an agent says so. */
+export const hostServes = (host: VirtualMachineHost, dockerEnabled: boolean) => {
+  if (host.kind === 'ssh') return { libvirt: true, docker: false }
+  if (host.kind === 'local') return { libvirt: true, docker: dockerEnabled }
+  if (!host.agent) return null
+  return { libvirt: host.agent.services?.includes('libvirt') ?? true, docker: agentServesDocker(host) }
+}
+
 export const isLocalHost = (host: Pick<VirtualMachineHost, 'kind'>) => host.kind === 'local'
 
 /** Whether the private key of an SSH host cannot be opened, which only a new key repairs. */
@@ -151,9 +159,12 @@ export const filterHosts = (hosts: readonly VirtualMachineHost[], filters: HostF
 export type HostAction = 'enable' | 'disable' | 'reconnect'
 export type HostActionBlock = 'local' | 'alreadyEnabled' | 'alreadyDisabled' | 'disabled'
 
-/** The actions a kind of host has. Rebroid connects to an SSH host; an agent connects by itself. */
-export const hostActions = (host: VirtualMachineHost): readonly HostAction[] =>
-  host.kind === 'ssh' ? ['reconnect', 'enable', 'disable'] : ['enable', 'disable']
+/**
+ * The actions a kind of host has. Rebroid connects to an SSH host, for libvirt and so only while virtual machines are
+ * on; an agent connects by itself.
+ */
+export const hostActions = (host: VirtualMachineHost, virtualMachines = true): readonly HostAction[] =>
+  host.kind === 'ssh' && virtualMachines ? ['reconnect', 'enable', 'disable'] : ['enable', 'disable']
 
 /** Why an action cannot run on the host, or null when it can. */
 export const hostActionBlock = (host: VirtualMachineHost, action: HostAction): HostActionBlock | null => {

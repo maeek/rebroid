@@ -44,6 +44,7 @@ beforeEach(() => {
   vi.mocked(getBff).mockImplementation((url: string) => {
     if (url.endsWith('/hosts')) return Promise.resolve(served)
     if (url.endsWith('/resources')) return Promise.resolve(resources)
+    if (url.includes('/metrics?')) return new Promise(() => undefined)
     return Promise.resolve({ hosts: [], machines: [] })
   })
 })
@@ -76,7 +77,7 @@ const sections = () => screen.getAllByRole('heading', { level: 2 }).map(heading 
 describe('a connected host with an agent', () => {
   it('splits the host into Overview and Settings tabs', () => {
     renderOverview(agentHost('lab-1', connectedState, { name: 'Lab 1' }))
-    expect(sections()).toEqual(['Live resources', 'Overview', 'On this host'])
+    expect(sections()).toEqual(['Resources', 'Overview', 'On this host'])
     const overview = screen.getByRole('region', { name: 'Overview' })
     expect(overview).toHaveTextContent('9.0.0')
     expect(overview).toHaveTextContent('7.2.0')
@@ -85,10 +86,7 @@ describe('a connected host with an agent', () => {
     expect(overview).not.toHaveTextContent('Connected')
     expect(screen.getByText('Connected')).toBeInTheDocument()
     expect(screen.getByText('Agent')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Settings' })).toHaveAttribute(
-      'href',
-      '/admin/virtual-machines/hosts/lab-1/settings'
-    )
+    expect(screen.getByRole('link', { name: 'Settings' })).toHaveAttribute('href', '/admin/hosts/lab-1/settings')
     expect(screen.queryByRole('alert')).toBeNull()
   })
 
@@ -449,20 +447,18 @@ describe('the local host', () => {
 
   it('shows live resources only while the host is connected', async () => {
     renderOverview(agentHost('lab-1', connectedState, { name: 'Lab 1' }))
+    expect(getBff).toHaveBeenCalledWith('/api/bff/platform/hosts/lab-1/metrics?range=1h', expect.anything())
+    fireEvent.click(screen.getByRole('radio', { name: 'Live' }))
     expect(await screen.findByText('CPU')).toBeInTheDocument()
     expect(screen.getByText('Memory')).toBeInTheDocument()
     expect(screen.getByText('Live · every 5 s')).toBeInTheDocument()
-    expect(screen.getByText('Chart history is not saved.')).toBeInTheDocument()
     expect(getBff).toHaveBeenCalledWith('/api/bff/virtual-machines/hosts/lab-1/resources', expect.anything())
   })
 
   it('has the same tabs as other hosts', () => {
     renderOverview(localHost)
-    expect(sections()).toEqual(['Live resources', 'Overview', 'On this host'])
-    expect(screen.getByRole('link', { name: 'Settings' })).toHaveAttribute(
-      'href',
-      '/admin/virtual-machines/hosts/local/settings'
-    )
+    expect(sections()).toEqual(['Resources', 'Overview', 'On this host'])
+    expect(screen.getByRole('link', { name: 'Settings' })).toHaveAttribute('href', '/admin/hosts/local/settings')
   })
 })
 
@@ -486,7 +482,7 @@ describe('removing a host', () => {
     expect(removeHostAction).not.toHaveBeenCalled()
     fireEvent.click(confirm)
     await waitFor(() => expect(removeHostAction).toHaveBeenCalledWith('lab-1'))
-    await waitFor(() => expect(replace).toHaveBeenCalledWith('/admin/virtual-machines/hosts'))
+    await waitFor(() => expect(replace).toHaveBeenCalledWith('/admin/hosts'))
   })
 
   it('lists the machines that become unusable', async () => {
@@ -546,5 +542,37 @@ describe('in Polish', () => {
     )
     expect(sections()).toEqual(['Połączenie', 'Agent', 'Strefa zagrożenia'])
     expect(screen.getByRole('link', { name: 'Przegląd' })).toBeInTheDocument()
+  })
+})
+
+describe('a host while only Docker is on', () => {
+  const lab = agentHost(
+    'lab-1',
+    { state: 'connected' },
+    {
+      name: 'Lab 1',
+      agent: { version: '0.9.0', address: '192.0.2.10', duplicate: null, services: ['libvirt', 'engine'] }
+    }
+  )
+
+  it('leads to its containers and leaves out what only libvirt knows', () => {
+    renderOverview(lab, false)
+    // Rebroid measures the host itself, so what it used needs no libvirt. The live graph does.
+    expect(sections()).toEqual(['Resources', 'Overview'])
+    expect(screen.queryByRole('radio', { name: 'Live' })).toBeNull()
+    expect(screen.getByRole('link', { name: 'Docker' })).toHaveAttribute('href', '/admin/docker/containers?host=lab-1')
+    expect(screen.queryByRole('link', { name: 'Virtual machines' })).toBeNull()
+  })
+
+  it('makes a new command with Docker, without asking', async () => {
+    vi.mocked(enrolHostAction).mockResolvedValue(actionOk(hostEnrolment()))
+    renderHost(lab, false)
+    expect(screen.queryByRole('checkbox', { name: /Docker/ })).toBeNull()
+    fireEvent.change(screen.getByRole('textbox', { name: 'Rebroid address' }), {
+      target: { value: 'rebroid.example.com' }
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'New enrolment command' }))
+    fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'New enrolment command' }))
+    await waitFor(() => expect(enrolHostAction).toHaveBeenCalledWith('lab-1', 'rebroid.example.com', true))
   })
 })

@@ -1,21 +1,15 @@
 'use client'
 
-import { useEffect, useState, type ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { Notice } from '@/components/ui/notice'
 import { Section } from '@/components/ui/section'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { StatusDot } from '@/components/ui/status-dot'
-import { useVisibilityAwareInterval } from '@/hooks/use-visibility-aware-interval'
 import { getBff } from '@/lib/http/bff'
 import { useFormatters } from '@/lib/use-formatters'
-import {
-  ActionResultError,
-  actionError,
-  actionOk,
-  type ActionError,
-  type ActionResult
-} from '@/shared/actions/action-result'
+import { ActionResultError, type ActionError } from '@/shared/actions/action-result'
 import {
   containerLogTailOptions,
   containerLogWindowOptions,
@@ -33,90 +27,66 @@ type LogsTranslator = ReturnType<typeof useTranslations<'platformDetails.contain
 /** How often Follow reads the log tail again while the container runs. */
 const containerLogFollowIntervalMs = 3_000
 
-type LogRequest = Promise<ActionResult<PlatformContainerLog>>
-
-/** Follow reads through a route, not a Server Action, so it never queues ahead of the user's clicks. */
+/** The log is read through a route, not a Server Action, so it never queues ahead of the user's clicks. */
 const readContainerLogs = (
   { hostId, id }: DockerResourceRef,
   tail: ContainerLogTail,
-  since: ContainerLogWindow
-): LogRequest => {
+  since: ContainerLogWindow,
+  signal: AbortSignal
+) => {
   const query = new URLSearchParams({ host: hostId, tail: String(tail) })
   if (since !== null) query.set('sinceSeconds', String(since))
   return getBff<PlatformContainerLog>(
-    `/api/bff/platform/containers/${encodeURIComponent(id)}/logs?${query.toString()}`
-  ).then(actionOk, (error: unknown) =>
-    // Keep the server's status and reference so the section explains the failure as it did before.
-    error instanceof ActionResultError
-      ? { ok: false as const, requestId: error.failure.requestId, error: error.failure }
-      : actionError({ message: 'Could not load container logs.' })
+    `/api/bff/platform/containers/${encodeURIComponent(id)}/logs?${query.toString()}`,
+    signal
   )
+}
+
+/** The server's status and reference, so that the section can explain the failure. */
+const logFailure = (error: unknown): ActionError | undefined => {
+  if (!error) return undefined
+  if (error instanceof ActionResultError) return error.failure
+  return { message: 'Could not load container logs.', code: 'internal', requestId: 'local' }
 }
 
 export const ContainerLogsSection = ({
   container,
   containerName,
-  running,
-  pendingLogs
+  running
 }: {
   container: DockerResourceRef
   containerName?: string
   running: boolean
-  pendingLogs?: LogRequest
 }) => {
   const t = useTranslations('platformDetails.container.logs')
   const formatters = useFormatters()
-  const [refreshRequest, setRefreshRequest] = useState<{ initial: typeof pendingLogs; result: LogRequest }>()
-  const [logs, setLogs] = useState<PlatformContainerLog>()
-  const [settled, setSettled] = useState<{ request: LogRequest; error?: ActionError }>()
   const [following, setFollowing] = useState(running)
   const [tail, setTail] = useState<ContainerLogTail>(defaultContainerLogTail)
   const [logWindow, setLogWindow] = useState<ContainerLogWindow>(null)
-  const request = refreshRequest?.initial === pendingLogs ? (refreshRequest?.result ?? pendingLogs) : pendingLogs
-
-  useEffect(() => {
-    if (!request) return
-    let active = true
-    const complete = (result: ActionResult<PlatformContainerLog>) => {
-      if (!active) return
-      if (result.ok) setLogs(result.data)
-      setSettled({ request, error: result.ok ? undefined : result.error })
-    }
-    void request.then(complete, () => complete(actionError({ message: 'Could not load container logs.' })))
-    return () => {
-      active = false
-    }
-  }, [request])
-
-  const pending = Boolean(request && settled?.request !== request)
-  const failure = settled?.request === request ? settled?.error : undefined
-
-  const load = (lines: ContainerLogTail = tail, since: ContainerLogWindow = logWindow) =>
-    setRefreshRequest({ initial: pendingLogs, result: readContainerLogs(container, lines, since) })
-
-  useVisibilityAwareInterval({
-    enabled: following && running,
-    intervalMs: containerLogFollowIntervalMs,
-    // Each tick is a Docker log read, so a hidden tab stops following until it is visible again.
-    task: () => {
-      if (!pending) load()
-    }
-  })
-
   const live = following && running
+  // Kept for a while after the section closes, so that opening it again starts with the last lines.
+  const {
+    data: logs,
+    error,
+    isFetching,
+    refetch
+  } = useQuery({
+    queryKey: ['orchestrator', 'containers', container.hostId, container.id, 'logs', tail, logWindow],
+    queryFn: ({ signal }) => readContainerLogs(container, tail, logWindow, signal),
+    placeholderData: keepPreviousData,
+    refetchInterval: live ? containerLogFollowIntervalMs : false,
+    refetchOnWindowFocus: live,
+    retry: false
+  })
+  const failure = logFailure(error)
+
   return (
     <ContainerLogsContent
       logs={logs}
       failure={failure}
-      loading={pending && !logs}
-      isRefreshingLogs={pending}
-      refreshLogs={
-        live
-          ? undefined
-          : () => {
-              if (!pending) load()
-            }
-      }
+      loading={isFetching && !logs}
+      isRefreshingLogs={isFetching}
+      refreshLogs={live ? undefined : () => void refetch({ cancelRefetch: false })}
       downloadName={`${containerName ?? container.id}-logs.txt`}
       following={live}
       controls={
@@ -138,14 +108,8 @@ export const ContainerLogsSection = ({
           t={t}
           tail={tail}
           logWindow={logWindow}
-          onTailChange={value => {
-            setTail(value)
-            load(value, logWindow)
-          }}
-          onWindowChange={value => {
-            setLogWindow(value)
-            load(tail, value)
-          }}
+          onTailChange={setTail}
+          onWindowChange={setLogWindow}
         />
       }
       detail={t('detail', { window: windowLabel(t, logWindow), lines: formatters.number(tail) })}

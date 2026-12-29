@@ -1,3 +1,4 @@
+import type { DockerContainerAccess } from '@rebroid/core/contracts/docker';
 import {
   GuestCommandFailedException,
   type GuestCommandResult,
@@ -10,6 +11,7 @@ import type {
 import type {
   ContainerLogEntry,
   ContainerResourceUsage,
+  RunningContainerUsage,
   InventoryVolume,
   ManagedContainerSummary,
   PlatformContainer,
@@ -23,6 +25,7 @@ export type {
   ManagedContainerSummary,
   PlatformContainer,
   PlatformNetwork,
+  RunningContainerUsage,
 };
 
 export interface ApplicationContainerSpec {
@@ -94,6 +97,7 @@ export interface PlatformContainerDetails {
   inspect: unknown;
   relatedImage: PlatformImage | null;
   relatedNetworks: PlatformNetwork[];
+  access: DockerContainerAccess | null;
 }
 
 export interface PlatformContainerSummary {

@@ -93,14 +93,6 @@
         "detail": "Docker 已开启，但此部署没有容器引擎。"
       },
       "host": {
-        "cpu": {
-          "title": "主机 CPU 使用率 {percent, number}%",
-          "detail": "为最近 10 秒的平均值。设备可能响应缓慢。"
-        },
-        "memory": {
-          "title": "主机内存使用率 {percent, number}%",
-          "detail": "已使用 {used}，共 {total}。设备可能无法启动。"
-        },
         "disk": {
           "low": {
             "title": "服务器磁盘空间偏低",
@@ -137,7 +129,8 @@
       },
       "gateway": {
         "title": "{name}：{state}"
-      }
+      },
+      "more": "还有 {count, number} 条警报"
     }
   },
   "features": {
@@ -148,16 +141,16 @@
   },
   "runtimeInventory": {
     "containers": {
-      "description": "查看 Rebroid 管理的容器，或切换为此主机上的所有 Docker 资源。"
+      "description": "Docker 主机上的所有容器，以及它们的状态、项目和端口。"
     },
     "networks": {
-      "description": "平台可见的 Docker 网络，包括应用隔离网络。"
+      "description": "Docker 网络，包括将设备彼此隔离的网络。"
     },
     "volumes": {
       "description": "Docker 卷，包括持久的设备配置。大小为最近一次测量的结果。"
     },
     "images": {
-      "description": "应用容器、自定义运行时和平台 sidecar 可用的本地镜像。"
+      "description": "存储在 Docker 主机上的镜像。"
     }
   },
   "runtimeDetail": {

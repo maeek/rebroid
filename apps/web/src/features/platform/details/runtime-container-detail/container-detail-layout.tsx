@@ -11,7 +11,8 @@ export const ContainerDetailLayout = ({
   header,
   hostId,
   id,
-  view
+  view,
+  terminal
 }: {
   children: ReactNode
   header: ReactNode
@@ -19,6 +20,8 @@ export const ContainerDetailLayout = ({
   /** The container's id; undefined while it loads. */
   id?: string
   view: ContainerResourceView
+  /** Whether there is a terminal to show; undefined while that is not known. */
+  terminal?: boolean
 }) => (
   <StandardPage className={fillsViewport(view) ? 'gap-2 lg:h-(--console-content-height) lg:min-h-min' : 'gap-2'}>
     {header}
@@ -27,6 +30,7 @@ export const ContainerDetailLayout = ({
         hostId={hostId}
         id={id}
         view={view}
+        terminal={terminal}
       />
       {children}
     </PageContent>

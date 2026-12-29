@@ -69,7 +69,10 @@ describe('orchestrator platform client', () => {
       applicationId: null,
       component: null,
       ports: [{ privatePort: 5432, publicPort: null, type: 'tcp', ip: null }],
-      networks: []
+      networks: [],
+      ownService: false,
+      update: null,
+      usage: { cpuPercent: null, memoryBytes: 1024 }
     }
     const fetchMock = global.fetch as MockedFunction<typeof fetch>
     fetchMock.mockResolvedValueOnce(okResponse([container]))

@@ -1,6 +1,6 @@
 /** What a browser can be told to read again. `run:<id>` is one workflow run, `runs` the lists of them. */
 export type ChangeTopic =
-  'devices' | 'features' | 'restore' | 'runs' | `run:${string}`;
+  'alerts' | 'devices' | 'features' | 'restore' | 'runs' | `run:${string}`;
 
 /** Who hears of a change: everyone, or administrators and the owner of what changed, if it has one. */
 export type ChangeReach = 'everyone' | { ownerUserId: string | null };

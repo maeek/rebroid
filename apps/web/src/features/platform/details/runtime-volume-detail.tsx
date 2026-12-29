@@ -20,6 +20,7 @@ import { PlatformLabelsSection } from '@/features/platform/details/platform-labe
 import { RelatedContainersGrid } from '@/features/platform/details/related-containers-grid'
 import { useAction } from '@/hooks/use-action'
 import { useFailureText } from '@/hooks/use-failure-text'
+import { useRouteSection } from '@/hooks/use-route-section'
 import { toast } from '@/hooks/use-toast'
 import { useVisibilityAwareInterval } from '@/hooks/use-visibility-aware-interval'
 import { useFormatters } from '@/lib/use-formatters'
@@ -344,6 +345,14 @@ const VolumeOverviewLoading = () => {
   const t = useTranslations('platformDetails.volume')
   return <PlatformDetailPanelsLoading titles={[t('panel'), t('size.title'), t('mountedBy')]} />
 }
+
+/** The volume's page. It shows the section the address names and stays mounted while that changes. */
+export const RuntimeVolumeDetail = (props: { details: VolumeOnHost; hostName?: string | null }) => (
+  <RuntimeVolumePageContent
+    {...props}
+    view={useRouteSection<'inspect'>(['inspect'])}
+  />
+)
 
 export const RuntimeVolumePageContent = ({
   details,

@@ -52,7 +52,7 @@ const page = (title: string, href: LocalSearchItem['href']): LocalSearchItem => 
 })
 const pages = [
   page('Machines', pagePath('/machines')),
-  page('Hosts', pagePath('/admin/virtual-machines/hosts')),
+  page('Hosts', pagePath('/admin/hosts')),
   page('Images', pagePath('/admin/docker/images'))
 ]
 const recent: RecentApp[] = [

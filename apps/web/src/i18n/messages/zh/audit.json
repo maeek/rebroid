@@ -174,7 +174,10 @@
         "terminal": {
           "open": "打开容器终端",
           "close": "关闭容器终端"
-        }
+        },
+        "pause": "暂停容器",
+        "unpause": "恢复容器",
+        "rename": "重命名容器"
       },
       "image": {
         "pull": "拉取镜像",
@@ -238,6 +241,15 @@
         "update": "更新 AI 模型",
         "delete": "删除 AI 模型",
         "download": "下载 AI 模型"
+      },
+      "alert_rules": {
+        "update": "更新警报规则"
+      },
+      "alert_destination": {
+        "create": "添加警报通知目标",
+        "update": "更新警报通知目标",
+        "delete": "移除警报通知目标",
+        "test": "测试警报通知目标"
       },
       "android_rendering": {
         "update": "更新 Android 渲染"
@@ -370,6 +382,8 @@
   "value": {
     "success": "成功",
     "failure": "失败",
+    "alert_destination": "警报通知目标",
+    "alert_rules": "警报规则",
     "api": "API",
     "apk": "APK",
     "application": "应用",

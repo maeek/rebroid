@@ -174,7 +174,10 @@
         "terminal": {
           "open": "Open container terminal",
           "close": "Close container terminal"
-        }
+        },
+        "pause": "Pause container",
+        "unpause": "Resume container",
+        "rename": "Rename container"
       },
       "image": {
         "pull": "Pull image",
@@ -238,6 +241,15 @@
         "update": "Update AI model",
         "delete": "Delete AI model",
         "download": "Download AI model"
+      },
+      "alert_rules": {
+        "update": "Update alert rules"
+      },
+      "alert_destination": {
+        "create": "Add alert destination",
+        "update": "Update alert destination",
+        "delete": "Remove alert destination",
+        "test": "Test alert destination"
       },
       "android_rendering": {
         "update": "Update Android rendering"
@@ -370,6 +382,8 @@
   "value": {
     "success": "Success",
     "failure": "Failure",
+    "alert_destination": "Alert destination",
+    "alert_rules": "Alert rules",
     "api": "API",
     "apk": "APK",
     "application": "Application",

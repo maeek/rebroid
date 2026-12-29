@@ -1,7 +1,13 @@
 'use client'
 
 import { useMemo } from 'react'
-import { IconPlayerPlayFilled, IconPlayerStopFilled, IconTrash } from '@tabler/icons-react'
+import {
+  IconCircleArrowUp,
+  IconPlayerPlayFilled,
+  IconPlayerStopFilled,
+  IconRefresh,
+  IconTrash
+} from '@tabler/icons-react'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
@@ -10,8 +16,11 @@ import { RowActionButton } from '@/components/ui/row-actions'
 import { Visible } from '@/components/ui/visible'
 import { containerResourceHref } from '@/shared/model/container-resource-href'
 import { isContainerRunning } from '@/shared/model/platform/container-state'
+import { containerProject } from '@/shared/model/platform/container-status'
 import { dockerRowId, withHostName } from '@/shared/model/platform/docker-host'
 import { ContainerActionDialog } from '../details/runtime-container-detail/container-action-dialog'
+import { RenameContainerDialog } from '../details/runtime-container-detail/rename-container-dialog'
+import { useContainerUpdates } from '../hooks/use-container-updates'
 import { useRuntimeContainerActions } from '../hooks/use-runtime-container-actions'
 import { useRuntimeInventory } from '../hooks/use-runtime-inventory'
 import { ContainerMenu } from './runtime-container-menu'
@@ -24,6 +33,38 @@ import { createContainerColumns } from './runtime-containers-table-parts'
 import { RuntimeContainerFilters } from './runtime-grid-filter-controls'
 import { RuntimeInventoryGrid } from './runtime-inventory-grid'
 import type { PlatformContainersGridResult, PlatformContainersGridQuery } from '@/shared/contracts/platform'
+
+/** The texts of the actions on a selection that a person confirms first. */
+const bulkConfirmations = {
+  stop: {
+    title: 'bulkStopTitle',
+    description: 'bulkStopDescription',
+    confirm: 'bulkStopConfirm',
+    pending: 'containers.confirm.stopping',
+    tone: 'warning'
+  },
+  restart: {
+    title: 'bulkRestartTitle',
+    description: 'bulkRestartDescription',
+    confirm: 'bulkRestartConfirm',
+    pending: 'containers.confirm.restarting',
+    tone: 'warning'
+  },
+  update: {
+    title: 'bulkUpdateTitle',
+    description: 'bulkUpdateDescription',
+    confirm: 'bulkUpdateConfirm',
+    pending: 'containers.updates.starting',
+    tone: 'warning'
+  },
+  remove: {
+    title: 'bulkRemoveTitle',
+    description: 'bulkRemoveDescription',
+    confirm: 'bulkRemoveConfirm',
+    pending: 'inventory.removing',
+    tone: 'danger'
+  }
+} as const
 
 export const RuntimeContainersSection = ({
   grid,
@@ -50,8 +91,14 @@ export const RuntimeContainersSection = ({
           ? (grid.facets.applicationNames?.[gridQuery.application] ?? gridQuery.application)
           : undefined
       },
+      { id: 'project', label: t('filters.containers.project'), value: gridQuery.project || undefined },
       { id: 'image', label: t('filters.containers.image'), value: gridQuery.image || undefined },
-      { id: 'network', label: t('filters.containers.network'), value: gridQuery.network || undefined }
+      { id: 'network', label: t('filters.containers.network'), value: gridQuery.network || undefined },
+      {
+        id: 'update',
+        label: t('filters.containers.update'),
+        value: gridQuery.update ? t(`containers.updates.${gridQuery.update}`) : undefined
+      }
     ],
     buildHref: buildContainersGridHref,
     rowId: dockerRowId
@@ -65,6 +112,8 @@ export const RuntimeContainersSection = ({
     deselectItems,
     refresh
   } = inventory
+  const updates = useContainerUpdates(refresh)
+  const { phases } = updates
   const {
     pendingAction,
     askContainerAction,
@@ -75,21 +124,28 @@ export const RuntimeContainersSection = ({
     setPendingBulkAction,
     busyId,
     runContainerAction,
-    startContainer,
+    runInstantAction,
+    renaming,
+    renameContainer,
+    closeRename,
     bulkTargets,
     runBulkContainerAction
-  } = useRuntimeContainerActions({ selectedContainers, deselectItems, refresh })
+  } = useRuntimeContainerActions({ selectedContainers, deselectItems, refresh, startUpdates: updates.start })
+  const bulkText = bulkConfirmations[pendingBulkAction === 'start' ? 'remove' : (pendingBulkAction ?? 'remove')]
   const pendingBulkCount = pendingBulkAction ? bulkTargets[pendingBulkAction].length : 0
 
   const selectVisibleOrphaned = () => {
     setSelectedIds(selectVisibleOrphanedContainerIds(grid.items, selectedIds))
   }
 
-  // A column that repeats the active filter on every row says nothing: hide it while that filter is set.
-  const stateFiltered = Boolean(gridQuery.state)
+  // Sorted by project, the list shows each project as a group.
+  const byProject = inventory.sorting[0]?.id === 'project'
+  // Nothing is known, and so nothing shown, until somebody asks the registries.
+  const showUpdates = grid.facets.updates.length > 0 || phases.size > 0
   const columns = useMemo(
-    () => createContainerColumns(t, { showManaged: ownership !== 'managed', showState: !stateFiltered, showHost }),
-    [t, ownership, stateFiltered, showHost]
+    () =>
+      createContainerColumns(t, { showManaged: ownership !== 'managed', showHost, showUpdates, updatePhases: phases }),
+    [t, ownership, showHost, showUpdates, phases]
   )
 
   return (
@@ -97,6 +153,7 @@ export const RuntimeContainersSection = ({
       <RuntimeInventoryGrid
         inventory={inventory}
         columns={columns}
+        getRowGroupLabel={byProject ? container => containerProject(container) ?? t('containers.noProject') : undefined}
         filters={
           <RuntimeContainerFilters
             page={grid}
@@ -107,7 +164,7 @@ export const RuntimeContainersSection = ({
         describe={container => ({
           title: container.names[0] ?? container.shortId,
           detail: container.image,
-          keywords: [container.id, ...container.names].join(' '),
+          keywords: [container.id, ...container.names, containerProject(container)].join(' '),
           href: containerResourceHref(container)
         })}
         bulkActions={[
@@ -128,9 +185,25 @@ export const RuntimeContainersSection = ({
             onSelect: () => setPendingBulkAction('stop')
           },
           {
+            id: 'restart',
+            icon: IconRefresh,
+            label: t('containers.restartSelected'),
+            menuLabel: t('containers.restartSelectedCount', { count: bulkTargets.restart.length }),
+            disabled: busyId === 'bulk' || bulkTargets.restart.length === 0,
+            onSelect: () => setPendingBulkAction('restart')
+          },
+          {
+            id: 'update',
+            icon: IconCircleArrowUp,
+            label: t('containers.updates.updateSelected'),
+            menuLabel: t('containers.updates.updateSelectedCount', { count: bulkTargets.update.length }),
+            disabled: busyId === 'bulk' || bulkTargets.update.length === 0,
+            onSelect: () => setPendingBulkAction('update')
+          },
+          {
             id: 'remove',
             icon: IconTrash,
-            label: t('inventory.removeSelected'),
+            label: t('containers.removeSelected'),
             menuLabel: t('inventory.removeSelectedCount', { count: bulkTargets.remove.length }),
             tone: 'danger',
             disabled: busyId === 'bulk' || bulkTargets.remove.length === 0,
@@ -138,7 +211,8 @@ export const RuntimeContainersSection = ({
           }
         ]}
         rowQuickAction={row => {
-          const rowBusy = busyId === dockerRowId(row.original) || busyId === 'bulk'
+          const rowId = dockerRowId(row.original)
+          const rowBusy = busyId === rowId || busyId === 'bulk' || phases.has(rowId)
           if (isContainerRunning(row.original)) {
             return (
               <RowActionButton
@@ -155,7 +229,7 @@ export const RuntimeContainersSection = ({
               <RowActionButton
                 label={t('containers.startContainer')}
                 disabled={rowBusy}
-                onClick={() => void startContainer(row.original)}
+                onClick={() => void runInstantAction('start', row.original)}
               >
                 <IconPlayerPlayFilled className='size-4' />
               </RowActionButton>
@@ -166,8 +240,9 @@ export const RuntimeContainersSection = ({
         rowContextMenu={row => (
           <ContainerMenu
             container={row.original}
-            busy={busyId !== null}
-            onStart={() => void startContainer(row.original)}
+            busy={busyId !== null || phases.has(dockerRowId(row.original))}
+            onInstantAction={action => void runInstantAction(action, row.original)}
+            onRename={() => renameContainer(row.original)}
             onAction={action => askContainerAction(action, row.original)}
           />
         )}
@@ -207,24 +282,18 @@ export const RuntimeContainersSection = ({
         onConfirm={() => void runContainerAction()}
         onClose={dismissContainerAction}
       />
+      <RenameContainerDialog
+        target={renaming}
+        onClose={closeRename}
+        onRenamed={refresh}
+      />
       <ConfirmMutationDialog
         open={Boolean(pendingBulkAction)}
-        title={t(
-          pendingBulkAction === 'stop' ? 'containers.confirm.bulkStopTitle' : 'containers.confirm.bulkRemoveTitle',
-          { count: pendingBulkCount }
-        )}
-        description={
-          pendingBulkAction === 'stop'
-            ? t('containers.confirm.bulkStopDescription')
-            : t('containers.confirm.bulkRemoveDescription')
-        }
-        tone={pendingBulkAction === 'stop' ? 'warning' : 'danger'}
-        confirmLabel={
-          pendingBulkAction === 'stop'
-            ? t('containers.confirm.bulkStopConfirm')
-            : t('containers.confirm.bulkRemoveConfirm')
-        }
-        pendingLabel={pendingBulkAction === 'stop' ? t('containers.confirm.stopping') : t('inventory.removing')}
+        title={t(`containers.confirm.${bulkText.title}`, { count: pendingBulkCount })}
+        description={t(`containers.confirm.${bulkText.description}`)}
+        tone={bulkText.tone}
+        confirmLabel={t(`containers.confirm.${bulkText.confirm}`)}
+        pendingLabel={t(bulkText.pending)}
         pending={busyId === 'bulk'}
         onOpenChange={open => {
           if (!open) setPendingBulkAction(null)

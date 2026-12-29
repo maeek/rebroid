@@ -56,7 +56,7 @@ const virtualMachineRows = (contribution: unknown, t: ServicesTranslator): Servi
         timeoutMs: null,
         settingsSummary: t('libvirt.listTitle'),
         state: translatedHealthState(unavailable, t),
-        href: pagePath('/admin/virtual-machines/hosts')
+        href: pagePath('/admin/hosts')
       }
     ]
   return vmHostHealth(contribution).map(host => ({
@@ -68,7 +68,7 @@ const virtualMachineRows = (contribution: unknown, t: ServicesTranslator): Servi
     timeoutMs: null,
     settingsSummary: t('libvirt.listTitle'),
     state: translatedHealthState(host.health, t),
-    href: pagePath('/admin/virtual-machines/hosts/[hostId]', { hostId: host.hostId })
+    href: pagePath('/admin/hosts/[hostId]', { hostId: host.hostId })
   }))
 }
 

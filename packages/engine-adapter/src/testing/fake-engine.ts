@@ -39,6 +39,14 @@ export const fakeStats = {
     stats: { inactive_file: 1_000 },
   },
   networks: { eth0: { rx_bytes: 7, tx_bytes: 9 } },
+  blkio_stats: {
+    io_service_bytes_recursive: [
+      { major: 8, minor: 0, op: 'read', value: 11 },
+      { major: 8, minor: 16, op: 'Read', value: 2 },
+      { major: 8, minor: 0, op: 'write', value: 17 },
+      { major: 8, minor: 0, op: 'Total', value: 30 },
+    ],
+  },
 };
 
 /** A container engine on a socket of its own, which records what it is asked. */
@@ -72,8 +80,12 @@ export const openFakeEngine = async (state = seededEngineState()) => {
       }
     }
     const [, kind, reference, action] =
-      /^\/(containers|images)\/(.+)\/(json|start|stop|stats)$/.exec(path) ??
-      /^\/(networks)\/([^/]+)\/(disconnect)$/.exec(path) ??
+      /^\/(containers|images)\/(.+)\/(json|top|start|stop|restart|kill|pause|unpause|rename|stats)$/.exec(
+        path,
+      ) ??
+      /^\/(networks)\/([^/]+)\/(connect|disconnect)$/.exec(path) ??
+      /^\/(distribution)\/(.+)\/(json)$/.exec(path) ??
+      /^\/(containers)\/(create)$/.exec(path) ??
       /^\/(containers|images|networks|volumes)\/(.+)$/.exec(path) ??
       [];
     const force = query.get('force') === 'true';
@@ -83,10 +95,33 @@ export const openFakeEngine = async (state = seededEngineState()) => {
       case 'GET containers stats':
         state.container(reference);
         return fakeStats;
+      case 'GET containers top':
+        return state.processes(reference);
+      case 'POST containers ':
+        return state.create(query.get('name') ?? '', JSON.parse(body));
+      case 'GET distribution json':
+        return state.distribution(reference);
+      case 'POST networks connect': {
+        const { Container } = JSON.parse(body) as { Container: string };
+        return state.attach(
+          state.network(reference),
+          state.container(Container),
+        );
+      }
       case 'POST containers start':
         return state.start(reference);
       case 'POST containers stop':
         return state.stop(reference);
+      case 'POST containers restart':
+        return state.restart(reference);
+      case 'POST containers kill':
+        return state.kill(reference);
+      case 'POST containers pause':
+        return state.pause(reference, true);
+      case 'POST containers unpause':
+        return state.pause(reference, false);
+      case 'POST containers rename':
+        return state.rename(reference, query.get('name') ?? '');
       case 'DELETE containers ':
         return state.removeContainer(reference, force);
       case 'GET images json':
@@ -150,7 +185,7 @@ export const openFakeEngine = async (state = seededEngineState()) => {
           return response.end(sendLogs(path, url.searchParams));
         const answer = answerTo(call, url.searchParams, body);
         // A detachment is answered with 200 and nothing in it.
-        const empty = path.endsWith('/disconnect') ? 200 : 204;
+        const empty = /\/(?:dis)?connect$/.test(path) ? 200 : 204;
         response.writeHead(answer === undefined ? empty : 200, {
           'Content-Type': 'application/json',
         });

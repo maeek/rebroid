@@ -42,6 +42,7 @@ const DataGridRowCellsBase = <TData extends RowData>({
           role={settingsLayout ? 'cell' : undefined}
           data-compact-slot={getCompactSlot(cell.column.columnDef.meta)}
           data-kind={cell.column.columnDef.meta?.kind}
+          data-label={cell.column.columnDef.meta?.label}
           data-mobile={cell.column.columnDef.meta?.mobile}
           data-column-id={settingsLayout ? cell.column.id : undefined}
           data-select-cell={cell.column.id === '__select' || undefined}

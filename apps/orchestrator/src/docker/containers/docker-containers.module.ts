@@ -4,6 +4,7 @@ import { LocalEnginePortsModule } from '../hosts/local-engine-ports';
 import { DockerImagesModule } from '../images/docker-images.module';
 import { DockerResourcesModule } from '../resources/docker-resources.module';
 import { DockerContainerArchiveService } from './services/docker-container-archive.service';
+import { DockerContainerAccessService } from './services/docker-container-access.service';
 import { DockerContainerExecService } from './services/docker-container-exec.service';
 import { DockerContainerTerminalService } from './services/docker-container-terminal.service';
 import { DockerContainerLifecycleService } from './services/docker-container-lifecycle.service';
@@ -13,6 +14,7 @@ import { DockerPlatformContainersService } from './services/docker-platform-cont
 import { DockerRebroidIdentityService } from './services/docker-rebroid-identity.service';
 import { DockerWorkloadContainersService } from './services/docker-workload-containers.service';
 import { DEVICE_GUEST_FILES } from '../../device-runtime/contracts/device-guest-files.port';
+import { DOCKER_CONTAINER_ACCESS } from '../contracts/docker-container-access.port';
 import { DOCKER_CONTAINER_TERMINAL } from '../contracts/docker-container-terminal.port';
 import { DOCKER_CONTAINER_LIFECYCLE } from '../contracts/docker-container-lifecycle.port';
 import { DOCKER_CONTAINER_PROVISIONING } from '../contracts/docker-container-provisioning.port';
@@ -40,6 +42,7 @@ import { DEVICE_RUNTIME_LIFECYCLE } from '../../device-runtime/contracts/device-
   providers: [
     DockerGappsWorkerService,
     { provide: DOCKER_GAPPS_WORKER, useExisting: DockerGappsWorkerService },
+    DockerContainerAccessService,
     DockerContainerArchiveService,
     DockerContainerExecService,
     DockerContainerTerminalService,
@@ -62,6 +65,10 @@ import { DEVICE_RUNTIME_LIFECYCLE } from '../../device-runtime/contracts/device-
     {
       provide: DEVICE_GUEST_FILES,
       useExisting: DockerContainerArchiveService,
+    },
+    {
+      provide: DOCKER_CONTAINER_ACCESS,
+      useExisting: DockerContainerAccessService,
     },
     {
       provide: DOCKER_CONTAINER_TERMINAL,
@@ -101,6 +108,7 @@ import { DEVICE_RUNTIME_LIFECYCLE } from '../../device-runtime/contracts/device-
     DockerContainerProvisioningService,
     DockerPlatformContainersService,
     DEVICE_GUEST_FILES,
+    DOCKER_CONTAINER_ACCESS,
     DOCKER_CONTAINER_TERMINAL,
     DOCKER_CONTAINER_LIFECYCLE,
     DOCKER_CONTAINER_PROVISIONING,

@@ -1,15 +1,19 @@
 import { schemaOf } from '@rebroid/agent-protocol';
 import { z } from 'zod';
 import {
+  containerUpdatePhases,
   imagePullPhases,
   type ContainerChangeTarget,
+  type EngineContainerUpdate,
   type EngineImagePull,
   type EngineInfo,
   type EngineInspect,
   type NetworkDetachment,
 } from '../contracts/engine-ports';
 import type {
+  ContainerProcesses,
   ContainerResourceUsage,
+  RunningContainerUsage,
   InventoryVolume,
   PlatformContainer,
   PlatformImage,
@@ -72,15 +76,28 @@ export const changeTarget = schemaOf<ContainerChangeTarget>()(
   }),
 );
 
+const usageShape = {
+  cpuUsagePercent: number,
+  memoryUsageBytes: number,
+  memoryLimitBytes: maybeNumber,
+  networkRxBytes: number,
+  networkTxBytes: number,
+  collectedAt: text,
+};
 export const containerStats = schemaOf<ContainerResourceUsage>()(
+  z.object(usageShape),
+);
+export const runningContainerUsage = schemaOf<RunningContainerUsage>()(
   z.object({
-    cpuUsagePercent: number,
-    memoryUsageBytes: number,
-    memoryLimitBytes: maybeNumber,
-    networkRxBytes: number,
-    networkTxBytes: number,
-    collectedAt: text,
+    ...usageShape,
+    id: text,
+    blockReadBytes: number,
+    blockWrittenBytes: number,
   }),
+);
+
+export const containerProcesses = schemaOf<ContainerProcesses>()(
+  z.object({ titles: texts, processes: z.array(texts) }),
 );
 
 export const image = schemaOf<PlatformImage>()(
@@ -101,6 +118,21 @@ export const image = schemaOf<PlatformImage>()(
 export const imageDetails = z.object({ image, inspect });
 
 export const startedPull = z.object({ id: text });
+export const digest = text.regex(/^[a-z0-9]+:[0-9a-f]{32,128}$/);
+
+export const startedUpdate = z.object({ id: text });
+
+export const containerUpdate = schemaOf<EngineContainerUpdate>()(
+  z.object({
+    id: text,
+    containerId: text,
+    name: text,
+    image: text,
+    phase: z.enum(containerUpdatePhases),
+    message: maybeText,
+  }),
+);
+
 export const imagePull = schemaOf<EngineImagePull>()(
   z.object({
     id: text,

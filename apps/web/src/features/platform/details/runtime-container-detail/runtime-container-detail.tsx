@@ -1,15 +1,16 @@
 'use client'
 
+import type { ReactNode } from 'react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { Notice } from '@/components/ui/notice'
-import { getBff } from '@/lib/http/bff'
-import { containerResourceHref } from '@/shared/model/container-resource-href'
+import { useRouteSection } from '@/hooks/use-route-section'
+import { useSectionRefresh } from '@/hooks/use-section-refresh'
+import { containerResourceHref, containerResourceSections } from '@/shared/model/container-resource-href'
 import { isContainerRunning } from '@/shared/model/platform/container-state'
 import { resourceMachineHref } from '@/shared/model/platform/resource-machine'
 import { useMarkIdentity } from '@/shared/ui/document-identity'
-import { LiveResourcesSection } from '@/shared/ui/platform/live-resources/live-resources-section'
 import { readContainerInspect } from '../inspect/docker-inspect'
 import { DockerInspectView } from '../inspect/docker-inspect-view'
 import { ContainerActionDialog } from './container-action-dialog'
@@ -21,32 +22,13 @@ import {
 import { ContainerDetailLayout } from './container-detail-layout'
 import { ContainerLogsSection } from './container-logs-section'
 import { ContainerOverviewContent } from './container-overview-section'
+import { ContainerProcessesSection } from './container-processes-section'
 import { ContainerResourceHeader } from './container-resource-header'
+import { ContainerUsageSection } from './container-usage-section'
+import { RenameContainerDialog } from './rename-container-dialog'
 import { ContainerTerminalSection } from './terminal/container-terminal-section'
-import type { ActionResult } from '@/shared/actions/action-result'
 import type { FirewallPolicyApplication } from '@/shared/contracts/application'
-import type {
-  PlatformContainerDetails,
-  PlatformContainerLog,
-  PlatformContainerStats,
-  PlatformContainerSummary,
-  PlatformNetworkDetails
-} from '@/shared/contracts/platform'
-
-type RuntimeContainerDetailProps = {
-  hostId: string
-  /** Named only when there is more than one Docker host. */
-  hostName?: string | null
-} & (
-  | {
-      view: 'overview' | 'inspect'
-      details: PlatformContainerDetails
-      networks?: PlatformNetworkDetails[]
-      egress?: FirewallPolicyApplication | null
-    }
-  | { view: 'logs'; summary: PlatformContainerSummary; pendingLogs?: Promise<ActionResult<PlatformContainerLog>> }
-  | { view: 'terminal'; summary: PlatformContainerSummary }
-)
+import type { PlatformContainerDetails, PlatformNetworkDetails } from '@/shared/contracts/platform'
 
 const NotRunningNotice = ({ hostId, details }: { hostId: string; details: PlatformContainerDetails }) => {
   const t = useTranslations('platformDetails.container.notRunning')
@@ -83,35 +65,87 @@ const NotRunningNotice = ({ hostId, details }: { hostId: string; details: Platfo
   )
 }
 
-const DetailActionDialog = () => {
-  const { container } = useContainerDetailContext()
-  const { pendingAction, isActing, forceRemove, setForceRemove, setPendingAction, runAction } =
-    useContainerDetailControllerContext()
+const UpdateNotice = () => {
+  const t = useTranslations('platform.containers.updates')
+  const { updatePhase } = useContainerDetailControllerContext()
+  if (!updatePhase) return null
   return (
-    <ContainerActionDialog
-      action={pendingAction}
-      name={container.names[0] ?? container.shortId}
-      pending={isActing}
-      forceRemove={forceRemove}
-      onForceRemoveChange={setForceRemove}
-      onConfirm={() => void runAction()}
-      onClose={() => setPendingAction(null)}
+    <Notice
+      tone='info'
+      title={t('phaseTitle', { phase: updatePhase })}
+      description={t('runningDescription')}
     />
   )
 }
 
-export const RuntimeContainerDetail = (props: RuntimeContainerDetailProps) => {
-  const { hostId, hostName = null, view } = props
-  const container = 'details' in props ? props.details.container : props.summary.container
-  const startedAt = 'details' in props ? readContainerInspect(props.details.inspect).startedAt : props.summary.startedAt
+const DetailDialogs = () => {
+  const { container } = useContainerDetailContext()
+  const {
+    pendingAction,
+    isActing,
+    forceRemove,
+    setForceRemove,
+    setPendingAction,
+    runAction,
+    renaming,
+    closeRename,
+    refresh
+  } = useContainerDetailControllerContext()
+  return (
+    <>
+      <ContainerActionDialog
+        action={pendingAction}
+        name={container.names[0] ?? container.shortId}
+        pending={isActing}
+        forceRemove={forceRemove}
+        onForceRemoveChange={setForceRemove}
+        onConfirm={() => void runAction()}
+        onClose={() => setPendingAction(null)}
+      />
+      <RenameContainerDialog
+        target={renaming}
+        onClose={closeRename}
+        onRenamed={refresh}
+      />
+    </>
+  )
+}
+
+/** The container's page. It shows the section the address names and stays mounted while that changes. */
+export const RuntimeContainerDetail = ({
+  hostId,
+  hostName = null,
+  details,
+  networks = [],
+  egress = null,
+  canOpenTerminal = false,
+  children
+}: {
+  hostId: string
+  /** Named only when there is more than one Docker host. */
+  hostName?: string | null
+  details: PlatformContainerDetails
+  networks?: PlatformNetworkDetails[]
+  egress?: FirewallPolicyApplication | null
+  /** Whether the account may open terminals and the container is on Rebroid's own host. */
+  canOpenTerminal?: boolean
+  /** What the route itself shows: nothing, or that the section does not exist. */
+  children?: ReactNode
+}) => {
+  const { container } = details
+  const { startedAt } = readContainerInspect(details.inspect)
+  const view = useRouteSection(containerResourceSections)
+  const running = isContainerRunning(container)
   const resource = { hostId, id: container.id }
   useMarkIdentity('docker')
+  useSectionRefresh(view)
 
   return (
     <ContainerDetailProvider
       hostId={hostId}
       hostName={hostName}
       container={container}
+      access={details.access}
       startedAt={startedAt}
     >
       <ContainerDetailLayout
@@ -119,52 +153,62 @@ export const RuntimeContainerDetail = (props: RuntimeContainerDetailProps) => {
         hostId={hostId}
         id={container.id}
         view={view}
+        terminal={canOpenTerminal}
       >
+        <UpdateNotice />
         {view === 'logs' ? (
           <ContainerLogsSection
             key={container.id}
             container={resource}
             containerName={container.names[0]}
-            running={isContainerRunning(container)}
-            pendingLogs={props.pendingLogs}
+            running={running}
           />
         ) : null}
-        {view === 'terminal' ? <ContainerTerminalSection {...props.summary} /> : null}
+        {view === 'processes' ? (
+          <ContainerProcessesSection
+            key={container.id}
+            container={resource}
+            running={running}
+          />
+        ) : null}
+        {view === 'terminal' && canOpenTerminal ? (
+          <ContainerTerminalSection
+            container={container}
+            access={details.access}
+            startedAt={startedAt}
+          />
+        ) : null}
         {view === 'overview' ? (
           <>
-            {isContainerRunning(container) ? (
-              <LiveResourcesSection
-                queryKey={['orchestrator', 'containers', hostId, container.id, 'stats']}
-                readStats={signal =>
-                  getBff<PlatformContainerStats>(
-                    `/api/bff/platform/containers/${encodeURIComponent(container.id)}/stats?host=${encodeURIComponent(hostId)}`,
-                    signal
-                  )
-                }
-              />
-            ) : (
+            {running ? null : (
               <NotRunningNotice
                 hostId={hostId}
-                details={props.details}
+                details={details}
               />
             )}
+            <ContainerUsageSection
+              key={container.id}
+              container={resource}
+              running={running}
+            />
             <ContainerOverviewContent
               hostId={hostId}
-              details={props.details}
-              networks={props.networks ?? []}
-              egress={props.egress ?? null}
+              details={details}
+              networks={networks}
+              egress={egress}
             />
           </>
         ) : null}
         {view === 'inspect' ? (
           <DockerInspectView
             resource='container'
-            value={props.details.inspect}
+            value={details.inspect}
           />
         ) : null}
+        {children}
       </ContainerDetailLayout>
 
-      <DetailActionDialog />
+      <DetailDialogs />
     </ContainerDetailProvider>
   )
 }

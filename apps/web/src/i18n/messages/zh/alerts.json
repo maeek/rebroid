@@ -1,0 +1,187 @@
+{
+  "title": "警报",
+  "description": "主机及其容器中需要关注的问题，以及通知发送到哪里。",
+  "sections": "警报部分",
+  "views": {
+    "overview": "概览",
+    "rules": "规则",
+    "destinations": "通知目标"
+  },
+  "text": {
+    "ownHost": "此主机",
+    "cpu": "CPU 使用率 {value, number}%",
+    "memory": "内存已用 {value, number}%",
+    "disk": "磁盘 {name} 已用 {value, number}%",
+    "temperature": "CPU 温度 {value, number} °C",
+    "away": "主机未连接",
+    "restarting": "{name} 不断重启",
+    "exited": "{name} 已停止，退出代码 {code, number}",
+    "unhealthy": "{name} 运行状况不佳",
+    "overPercent": "{host}，超过 {limit, number}% 已持续 {minutes, number} 分钟",
+    "overDegrees": "{host}，超过 {limit, number} °C 已持续 {minutes, number} 分钟"
+  },
+  "nothingSent": {
+    "title": "警报仅在此处显示",
+    "description": "添加通知目标，即可在手机或聊天中收到警报。",
+    "open": "通知目标"
+  },
+  "columns": {
+    "alert": "警报",
+    "host": "主机",
+    "state": "状态",
+    "started": "开始时间",
+    "lasted": "持续时间"
+  },
+  "state": {
+    "open": "进行中",
+    "ended": "已结束"
+  },
+  "search": "搜索警报",
+  "empty": {
+    "title": "没有警报",
+    "description": "每分钟检查一次主机和容器。警报在此列表中保留 90 天。"
+  },
+  "rules": {
+    "label": "警报规则",
+    "limit": "超过",
+    "minutes": "至少持续",
+    "minutesUnit": "分钟",
+    "outOfBounds": "请输入 {min, number} 到 {max, number} 之间的数字。",
+    "saveFailed": "无法保存规则",
+    "groups": {
+      "host": {
+        "title": "主机",
+        "description": "此主机以及每台装有代理的主机。"
+      },
+      "container": {
+        "title": "容器",
+        "description": "这些主机上的所有容器，但不包括 Rebroid 为设备和工作区运行的容器。"
+      }
+    },
+    "kinds": {
+      "host": {
+        "cpu": {
+          "label": "CPU",
+          "description": "主机的 CPU 持续繁忙。"
+        },
+        "memory": {
+          "label": "内存",
+          "description": "主机的内存持续接近用满。"
+        },
+        "disk": {
+          "label": "磁盘",
+          "description": "磁盘即将用满。每个磁盘单独检查。"
+        },
+        "temperature": {
+          "label": "温度",
+          "description": "主机的 CPU 持续过热。没有传感器的主机会被忽略。"
+        },
+        "away": {
+          "label": "连接断开",
+          "description": "主机的代理不再连接。"
+        }
+      },
+      "container": {
+        "failed": {
+          "label": "停止或反复重启",
+          "description": "容器因错误停止或不断重启。主动停止的容器不会触发警报。"
+        },
+        "unhealthy": {
+          "label": "运行状况不佳",
+          "description": "容器的健康检查持续失败。"
+        }
+      }
+    }
+  },
+  "destinations": {
+    "label": "警报通知目标",
+    "add": "添加通知目标",
+    "search": "搜索通知目标",
+    "webhook": "Webhook",
+    "columns": {
+      "name": "名称",
+      "type": "类型",
+      "server": "服务器",
+      "state": "状态",
+      "lastSent": "上次消息"
+    },
+    "neverSent": "尚无消息",
+    "state": {
+      "off": "已关闭",
+      "failing": "发送失败",
+      "working": "正常",
+      "unused": "尚未使用"
+    },
+    "problem": {
+      "unreachable": "无法连接到 {server}。",
+      "refused": "{server} 拒绝了消息。",
+      "refusedWith": "{server} 拒绝了消息，状态码 {status}。请检查地址和令牌。",
+      "locked": "当前的加密密钥环无法打开已保存的地址。请重新输入。"
+    },
+    "empty": {
+      "title": "没有通知目标",
+      "description": "警报可以发送到 ntfy、Discord、Slack、Telegram 或您自己的 Webhook。"
+    },
+    "edit": "编辑",
+    "turnOn": "开启",
+    "turnOff": "关闭",
+    "saved": "已保存 {name}",
+    "saveFailed": "无法更改 {name}",
+    "test": {
+      "action": "发送测试消息",
+      "label": "向 {name} 发送测试消息",
+      "sent": "测试消息已发送到 {name}",
+      "failed": "测试消息未能送达 {name}"
+    },
+    "remove": {
+      "title": "移除 {name}？",
+      "description": "警报将不再发送到此处，尚未发送的消息会被丢弃。",
+      "confirm": "移除",
+      "pending": "正在移除…",
+      "done": "已移除 {name}"
+    },
+    "dialog": {
+      "addTitle": "添加通知目标",
+      "editTitle": "编辑 {name}",
+      "add": "添加",
+      "save": "保存",
+      "saving": "正在保存…",
+      "name": "名称",
+      "namePlaceholder": "我的手机",
+      "nameMissing": "请至少输入 {count, number} 个字符。",
+      "type": "发送到",
+      "saved": "消息发送到 {server} 上的 {type}。",
+      "replace": "更改地址",
+      "optional": "{field}（可选）",
+      "help": {
+        "ntfy": "手机推送消息。请选择难以猜到的主题：任何知道主题的人都能读取。",
+        "discord": "在频道设置中打开“整合”，然后创建 Webhook。",
+        "slack": "创建启用传入 Webhook 的应用，并复制频道的 Webhook。",
+        "telegram": "使用 @BotFather 创建机器人，并先给它发送一条消息，或将其加入群组。",
+        "webhook": "Rebroid 以 JSON 形式通过 POST 请求发送警报。"
+      },
+      "fields": {
+        "server": "服务器",
+        "topic": "主题",
+        "token": "访问令牌",
+        "url": "Webhook 地址",
+        "botToken": "机器人令牌",
+        "chatId": "聊天 ID",
+        "authorization": "Authorization 标头"
+      },
+      "invalid": {
+        "server": "请输入 http 或 https 地址。",
+        "topic": "仅可使用字母、数字、- 和 _，最多 64 个字符。",
+        "token": "请输入令牌。",
+        "url": "请输入以 https:// 开头的完整地址。",
+        "botToken": "请输入 BotFather 提供的令牌。",
+        "chatId": "请输入聊天编号，或 @ 加公开频道名称。",
+        "authorization": "仅可使用普通字母、数字和符号。"
+      }
+    }
+  },
+  "toast": {
+    "view": "查看",
+    "several": "{count, number} 条新警报"
+  }
+}

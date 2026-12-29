@@ -34,6 +34,7 @@ const vmDomainOrder = {
   to: { path: orchestratorDomainPath(["virtual-machines"]) },
 };
 const platformModules = [
+  "alerts",
   "browser-access",
   "browser-events",
   "common",
@@ -181,19 +182,20 @@ const standsBesideTheDomains = [
       pathNot: notFromSpecs,
     },
     to: {
-      path: "^apps/orchestrator/src/(?:browser-events|health|host-disk|instance-admission|open-machine-ledger|raw-routes|scheduled-tasks|security-audit|setup-state|workflow-targets)/(?!contracts/|dto/|[^/]+\\.module\\.ts$)",
+      path: "^apps/orchestrator/src/(?:alerts|browser-events|health|host-disk|instance-admission|open-machine-ledger|raw-routes|scheduled-tasks|security-audit|setup-state|workflow-targets)/(?!contracts/|dto/|[^/]+\\.module\\.ts$)",
     },
   },
 ];
 // Who may use a module that several domains share, and what of it.
 const sharedModuleConsumers = [
   {
-    // A virtual machine reaches its host's agent through libvirt. The
-    // application's own spec checks the whole graph.
+    // A virtual machine reaches its host's agent through libvirt, and
+    // host-metrics asks each agent what its host uses. The application's own
+    // spec checks the whole graph.
     name: "orchestrator-host-agents-consumers",
     severity: "error",
     from: {
-      path: "^apps/orchestrator/src/(?!(?:docker|host-agents|libvirt)/|app\\.module\\.spec\\.ts$)",
+      path: "^apps/orchestrator/src/(?!(?:docker|host-agents|host-metrics|libvirt)/|app\\.module\\.spec\\.ts$)",
     },
     to: { path: orchestratorDomainPath(["host-agents"]) },
   },
@@ -290,6 +292,7 @@ const kindsRegisterThemselves = [
       path: orchestratorDomainPath([
         "browser-events",
         "health",
+        "host-metrics",
         "logging",
         "metrics",
         "network-policy",
@@ -471,7 +474,7 @@ module.exports = {
       name: "agent-protocol-consumers",
       severity: "error",
       from: {
-        path: "^(?:apps/(?!orchestrator/(?:src/(?:docker|host-agents|libvirt)|benchmarks)/|host-agent/src/)|packages/(?!agent-protocol/|engine-adapter/|libvirt-adapter/))",
+        path: "^(?:apps/(?!orchestrator/(?:src/(?:docker|host-agents|host-metrics|libvirt)|benchmarks)/|host-agent/src/)|packages/(?!agent-protocol/|engine-adapter/|libvirt-adapter/))",
       },
       to: {
         path: "^(?:packages/agent-protocol/|@rebroid/agent-protocol(?:/|$))",
@@ -502,7 +505,7 @@ module.exports = {
       severity: "error",
       from: { path: "^apps/web/src/(?!server/|app/api/)" },
       to: {
-        path: "^packages/core/src/(?:contracts/(?!(?:settings-forms|backup-files|container-workspace-values|machine-file-values|remote-desktop-values|error-codes)\\.ts$)|automation/targets\\.ts$)",
+        path: "^packages/core/src/(?:contracts/(?!(?:alert-values|settings-forms|backup-files|container-workspace-values|docker-values|machine-file-values|metric-values|remote-desktop-values|error-codes)\\.ts$)|automation/targets\\.ts$)",
       },
     },
     {

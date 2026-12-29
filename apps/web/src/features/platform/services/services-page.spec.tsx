@@ -292,10 +292,7 @@ describe('PlatformServicesPage', () => {
       expect(local).toHaveTextContent('Local host')
       const lab = screen.getByRole('row', { name: 'View details for Lab server' })
       expect(lab).toHaveTextContent('Offline')
-      expect(within(lab).getByRole('link', { name: 'Lab server' })).toHaveAttribute(
-        'href',
-        '/admin/virtual-machines/hosts/lab'
-      )
+      expect(within(lab).getByRole('link', { name: 'Lab server' })).toHaveAttribute('href', '/admin/hosts/lab')
       const rack = screen.getByRole('row', { name: 'View details for Rack server' })
       expect(rack).toHaveTextContent('Remote host')
       expect(rack).not.toHaveTextContent('Console')
@@ -330,10 +327,7 @@ describe('PlatformServicesPage', () => {
 
       const row = screen.getByRole('row', { name: 'View details for Virtual machine hosts' })
       expect(row).toHaveTextContent('Offline')
-      expect(within(row).getByRole('link', { name: 'Virtual machine hosts' })).toHaveAttribute(
-        'href',
-        '/admin/virtual-machines/hosts'
-      )
+      expect(within(row).getByRole('link', { name: 'Virtual machine hosts' })).toHaveAttribute('href', '/admin/hosts')
     })
 
     it('shows no host rows without the contribution', () => {

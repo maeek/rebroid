@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { ScheduleModule } from '@nestjs/schedule';
+import { AlertsModule } from './alerts/alerts.module';
 import { AndroidAppsModule } from './android-apps/android-apps.module';
 import { ApkModule } from './apk/apk.module';
 import { BackupsModule } from './backups/backups.module';
@@ -27,6 +28,7 @@ import { SecurityModule } from './security/security.module';
 import { SecurityAuditModule } from './security-audit/security-audit.module';
 import { SettingsModule } from './settings/settings.module';
 import { StreamRelayModule } from './stream-relay/stream-relay.module';
+import { HostMetricsModule } from './host-metrics/host-metrics.module';
 import { SystemResourcesModule } from './system-resources/system-resources.module';
 import { VirtualMachinesModule } from './virtual-machines/virtual-machines.module';
 import { FeatureFlagsModule } from './feature-flags/feature-flags.module';
@@ -54,6 +56,8 @@ import { FeatureFlagsModule } from './feature-flags/feature-flags.module';
     ScheduledTasksModule,
     SettingsModule,
     FeatureFlagsModule,
+    HostMetricsModule,
+    AlertsModule,
     SystemResourcesModule,
     HealthModule,
     HostDiskModule,

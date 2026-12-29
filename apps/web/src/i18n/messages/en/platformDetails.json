@@ -34,7 +34,8 @@
       "overview": "Overview",
       "logs": "Logs",
       "terminal": "Terminal",
-      "inspect": "Inspect"
+      "inspect": "Inspect",
+      "processes": "Processes"
     },
     "networkSections": "Network sections",
     "imageSections": "Image sections",
@@ -54,14 +55,6 @@
         "done": "Container stopped",
         "errorTitle": "Could not stop container"
       },
-      "restart": {
-        "title": "Restart “{name}”?",
-        "description": "The device stops and starts again through its own lifecycle, with its active profile. Viewers briefly disconnect.",
-        "confirm": "Restart device",
-        "pending": "Restarting…",
-        "done": "Device restarted",
-        "errorTitle": "Could not restart device"
-      },
       "remove": {
         "title": "Remove “{name}”?",
         "description": "Permanently delete the Docker container and its writable data. Persistent volumes are kept.",
@@ -75,6 +68,45 @@
         "description": "Use if normal removal fails or Docker is stuck removing the container.",
         "confirm": "Force remove container",
         "done": "Container force-removed"
+      },
+      "restartDevice": {
+        "title": "Restart “{name}”?",
+        "description": "The device stops and starts again through its own lifecycle, with its active profile. Viewers briefly disconnect.",
+        "confirm": "Restart device",
+        "pending": "Restarting…",
+        "done": "Device restarted",
+        "errorTitle": "Could not restart device"
+      },
+      "restart": {
+        "title": "Restart “{name}”?",
+        "description": "The container stops and starts again. What it serves is unavailable in the meantime.",
+        "confirm": "Restart container",
+        "pending": "Restarting…",
+        "done": "Container restarted",
+        "errorTitle": "Could not restart container"
+      },
+      "kill": {
+        "title": "Force off “{name}”?",
+        "description": "The container ends at once, without time to save its work. Use Stop unless it no longer responds.",
+        "confirm": "Force off",
+        "pending": "Ending…",
+        "done": "Container forced off",
+        "errorTitle": "Could not force off container"
+      },
+      "pause": {
+        "done": "Container paused",
+        "errorTitle": "Could not pause container"
+      },
+      "unpause": {
+        "done": "Container resumed",
+        "errorTitle": "Could not resume container"
+      },
+      "update": {
+        "title": "Update “{name}”?",
+        "description": "Downloads the newest image of the same name and replaces the container, with the same settings, networks and volumes. It is unavailable for a moment. Files saved inside it but outside its volumes are lost. If the new container does not work, the old one is put back.",
+        "confirm": "Update container",
+        "pending": "Starting…",
+        "errorTitle": "Could not update container"
       }
     },
     "notRunning": {
@@ -89,7 +121,12 @@
       "startFromDevice": "Start from machine page",
       "moreActions": "More container actions",
       "managed": "managed",
-      "uptime": "up {uptime}"
+      "uptime": "up {uptime}",
+      "pause": "Pause",
+      "resume": "Resume",
+      "rename": "Rename",
+      "kill": "Force off",
+      "update": "Update"
     },
     "overview": {
       "state": {
@@ -195,6 +232,17 @@
       "collected": "Collected {time}",
       "unavailable": "Log output is unavailable.",
       "empty": "No logs returned for this container."
+    },
+    "rename": {
+      "title": "Rename container",
+      "description": "Other containers and scripts that use the old name will not find it.",
+      "name": "Name",
+      "nameHint": "Letters, digits, dots, dashes and underscores.",
+      "invalid": "Use at least two letters, digits, dots, dashes or underscores, and start with a letter or digit.",
+      "confirm": "Rename",
+      "pending": "Renaming…",
+      "done": "Container renamed",
+      "errorTitle": "Could not rename container"
     }
   },
   "labels": {
@@ -481,8 +529,11 @@
     },
     "unavailable": {
       "title": "Terminal unavailable",
-      "notRuntime": "Terminal access is available for managed Android runtimes.",
-      "notRunning": "Container must be running to open a terminal."
+      "notRuntime": "This container belongs to Rebroid and has no terminal.",
+      "notRunning": "Container must be running to open a terminal.",
+      "ownService": "This is one of Rebroid’s own services, which have no terminal.",
+      "workspace": "Open a container workspace from its own page. Its settings can hold secrets that a terminal would show.",
+      "unknownIdentity": "Rebroid cannot tell which containers are its own, so it opens no terminal in this one."
     },
     "status": {
       "idle": "Not connected",
@@ -494,7 +545,8 @@
     "users": {
       "root": "Full access",
       "shell": "Same as adb shell",
-      "system": "Android system services"
+      "system": "Android system services",
+      "default": "The user the container runs as"
     },
     "label": "Terminal",
     "copied": "Copied selection",
@@ -521,6 +573,42 @@
     "connect": "Connect",
     "quickCommands": "Quick commands",
     "shortcutsApple": "⌘C copy · ⌘V paste",
-    "shortcuts": "Ctrl+Shift+C copy · Ctrl+Shift+V paste"
+    "shortcuts": "Ctrl+Shift+C copy · Ctrl+Shift+V paste",
+    "defaultUser": "default user",
+    "phoneHintPlain": "The terminal works best with a hardware keyboard.",
+    "hostAccess": {
+      "title": "A shell here can reach the host",
+      "privileged": "The container is privileged, so its root user has almost the same rights as root on the host.",
+      "process-namespace": "The container shares the processes of the host.",
+      "ipc-namespace": "The container shares memory between processes with the host.",
+      "capability": "The container has extra kernel rights that can lead to the host.",
+      "device": "The container can use devices of the host.",
+      "engine-socket": "The container can control Docker itself, and through it the host.",
+      "host-path": "System folders of the host are mounted in the container.",
+      "rebroid-data": "Data of Rebroid is mounted in the container."
+    }
+  },
+  "processes": {
+    "label": "Processes",
+    "searchPlaceholder": "Search processes",
+    "count": "{count, plural, one {# process} other {# processes}}",
+    "loadError": "Could not read the processes",
+    "columns": {
+      "command": "Command",
+      "pid": "PID",
+      "parent": "Parent",
+      "user": "User",
+      "cpu": "CPU",
+      "memory": "Memory",
+      "elapsed": "Running for"
+    },
+    "notRunning": {
+      "title": "No processes",
+      "description": "The container must be running to show its processes."
+    },
+    "empty": {
+      "title": "No processes found",
+      "description": "Nothing in this container matches."
+    }
   }
 }

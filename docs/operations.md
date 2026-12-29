@@ -21,6 +21,35 @@ Rebroid logs warnings and errors by default. To troubleshoot, open **Administrat
 
 `REBROID_LOG_LEVEL` in `.env` (`error`, `warn`, `info` or `debug`) sets the level services start with until you save one in the console. nginx, the OCR service and the stream relay follow only this variable. Apply a change with `docker compose up -d`. Below `debug`, nginx logs only server errors.
 
+## Alerts
+
+Rebroid checks its own host, every host with an [agent](deployment.md#add-a-host-with-an-agent) and their containers once a minute. **Administration → System → Alerts** lists what is wrong now and what was wrong in the last 90 days. New alerts also show in the bell and on the Overview of every administrator.
+
+Under **Rules** you choose what counts as an alert:
+
+| Alert                 | Default                              |
+| --------------------- | ------------------------------------ |
+| CPU, Memory           | Over 90% for 10 minutes              |
+| Disk                  | Over 90%, for each disk              |
+| Temperature           | CPU over 85 °C for 5 minutes         |
+| Lost connection       | An agent is away for 5 minutes       |
+| Stopped or restarting | At once                              |
+| Unhealthy             | The health check fails for 2 minutes |
+
+An alert ends when a value is 5 points below its limit, or when the host or container is fine again. Containers of devices and workspaces are left out. So is a container that ended with code 0, 130, 137 or 143, because that is how one ends that somebody stopped. Docker also uses 137 when a container ran out of memory, so that is an alert only if the container keeps restarting.
+
+### Send alerts
+
+Alerts are sent nowhere until you add a destination under **Destinations**: ntfy, Discord, Slack, Telegram or a webhook of your own. Then choose **Send test message**. Each destination also gets a message when an alert ends.
+
+- Everything that begins or ends at once is one message.
+- A message that does not arrive is tried again after 1, 5, 15, 60 and 240 minutes, and then dropped.
+- Messages name your hosts and containers. On a public ntfy server, anyone who knows the topic can read them, so choose one that is hard to guess or use a protected topic.
+- The container `rebroid` must reach the server of the destination. Redirects are not followed.
+- If Rebroid itself or its host is down, nothing is sent. For that, check the address under [Health and logs](#health-and-logs) from outside.
+
+A webhook gets a POST request with JSON: `event` is `alerts` or `test`, `text` is the message, and `alerts` holds one entry for each change, with `event` `started` or `ended` and the `alert` itself.
+
 ## Troubleshooting
 
 ### Android does not start
@@ -268,7 +297,7 @@ The row reads **Turning off…** meanwhile. If a step fails, it reads **Sync fai
 
 ## Keyring
 
-The keyring encrypts secret workflow inputs, webhook URLs, the keys for virtual machine hosts, the API keys of AI providers, the environment variables of [workspaces](user-guide.md#workspaces) and the sign-ins saved for [remote desktops](user-guide.md#remote-desktops). Rebroid creates it in the `orchestrator-keys` volume. You can also use [a file of your own](configuration.md#keyring).
+The keyring encrypts secret workflow inputs, webhook URLs, the keys for virtual machine hosts, the API keys of AI providers, the addresses that [alerts](#alerts) are sent to, the environment variables of [workspaces](user-guide.md#workspaces) and the sign-ins saved for [remote desktops](user-guide.md#remote-desktops). Rebroid creates it in the `orchestrator-keys` volume. You can also use [a file of your own](configuration.md#keyring).
 
 If you lose the keyring, encrypted values cannot be recovered. Rebroid then starts, but cannot use them, and does not make a new keyring while they exist. [Backups](#backups) include it.
 
@@ -333,7 +362,7 @@ If the agent also serves Docker, add this line before `$IMAGE`:
 
 With Compose, set the tag in `compose.yaml` and run `docker compose pull && docker compose up -d -t 30`.
 
-The agent keeps its key in the `rebroid-host-agent` volume, so it needs no new enrolment command. Virtual machines keep running, but open consoles close. A stopping agent waits up to 25 seconds for running changes and then cuts them off, so update while no disk is being copied and no image is uploading.
+The agent keeps its key and the history of the host's resources in the `rebroid-host-agent` volume, so it needs no new enrolment command and the graphs go on. Virtual machines keep running, but open consoles close. A stopping agent waits up to 25 seconds for running changes and then cuts them off, so update while no disk is being copied and no image is uploading.
 
 ### Add Docker or RDP to a host
 
@@ -361,6 +390,12 @@ The Docker pages name a host that does not answer and still show the others. **A
 - **The host is not in the list**: its agent has no Docker socket. [Add it](#add-docker-or-rdp-to-a-host). A host over SSH, or one that is turned off, is not listed either.
 
 If Rebroid says that a change may have been made, look at the host before you repeat it.
+
+### Show more disks of a host
+
+An agent sees the disk that holds its own files, which is normally the system disk. To show the space of another disk on the host's page, [recreate the agent](#update-an-agent) with an empty folder of that disk mounted read-only, for example `-v /mnt/tank/empty:/disks/tank:ro`. On the server Rebroid runs on, mount it in `rebroid`.
+
+If the page says that the agent is too old to report its resources, [update it](#update-an-agent).
 
 ### Replace an agent
 

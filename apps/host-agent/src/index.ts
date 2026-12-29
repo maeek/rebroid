@@ -7,6 +7,7 @@ import {
 } from "@rebroid/libvirt-adapter";
 import { hostAgentConfig } from "./config";
 import { localEngineOf } from "./engine";
+import { hostMetrics } from "./host-metrics";
 import { obtainIdentity } from "./identity";
 import { createLog } from "./log";
 
@@ -48,15 +49,28 @@ const main = async (): Promise<void> => {
     guestSockets: new DirectGuestSockets(),
   });
   host.start();
+  const metrics = hostMetrics({
+    hostId,
+    stateDir: config.stateDir,
+    retentionDays: config.metricsRetentionDays,
+    containers: engine?.containers ?? null,
+    log,
+  });
+  metrics.start();
   const agent = runAgent({
     identity,
     version: config.version,
-    services: [libvirtAgentService(host), ...(engine ? [engine.service] : [])],
+    services: [
+      metrics.service,
+      libvirtAgentService(host),
+      ...(engine ? [engine.service] : []),
+    ],
     log,
   });
   await new Promise((resolve) => signal.addEventListener("abort", resolve));
   log.info("Stopping");
   await agent.stop(STOP_GRACE_MS);
+  metrics.stop();
   engine?.stop();
   await host.stop();
   process.exit(0);

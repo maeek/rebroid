@@ -2,9 +2,14 @@
 
 import type { ReactNode } from 'react'
 import {
+  IconActivity,
+  IconBolt,
+  IconCircleArrowUp,
+  IconCursorText,
   IconDeviceMobile,
   IconEye,
   IconFileText,
+  IconPlayerPauseFilled,
   IconPlayerPlayFilled,
   IconPlayerStopFilled,
   IconRefresh,
@@ -19,7 +24,8 @@ import { isContainerRunning } from '@/shared/model/platform/container-state'
 import { isLocalDockerHost } from '@/shared/model/platform/docker-host'
 import { resourceMachineHref } from '@/shared/model/platform/resource-machine'
 import {
-  canRestartThroughDevice,
+  containerChanges,
+  type ContainerInstantAction,
   type ContainerPendingAction
 } from '../details/runtime-container-detail/container-detail-utils'
 import { canStartPlatformContainer } from './runtime-containers-section-model'
@@ -30,19 +36,23 @@ export const ContainerMenu = ({
   container,
   busy,
   children,
-  onStart,
-  onAction
+  onInstantAction,
+  onAction,
+  onRename
 }: {
   container: PlatformContainer & { hostId: string }
   busy: boolean
   children?: ReactNode
-  onStart: () => void
+  onInstantAction: (action: ContainerInstantAction) => void
   onAction: (action: ContainerPendingAction) => void
+  onRename: () => void
 }) => {
   const t = useTranslations('platform')
   const tViews = useTranslations('platformDetails.navigation.views')
+  const tHeader = useTranslations('platformDetails.container.header')
   const tCommon = useTranslations('common.actions')
   const running = isContainerRunning(container)
+  const { restart, pause, unpause, update, kill, rename } = containerChanges(container)
   const machineHref =
     container.applicationId && !container.orphaned
       ? resourceMachineHref(container.labels, container.applicationId)
@@ -61,7 +71,15 @@ export const ContainerMenu = ({
           {tViews('logs')}
         </Link>
       </ContextMenuItem>
-      {running && isLocalDockerHost(container.hostId) ? (
+      {running ? (
+        <ContextMenuItem asChild>
+          <Link href={containerResourceHref(container, 'processes')}>
+            <IconActivity className='size-4' />
+            {tViews('processes')}
+          </Link>
+        </ContextMenuItem>
+      ) : null}
+      {running && isLocalDockerHost(container.hostId) && !container.ownService ? (
         <ContextMenuItem asChild>
           <Link href={containerResourceHref(container, 'terminal')}>
             <IconTerminal2 className='size-4' />
@@ -80,16 +98,25 @@ export const ContainerMenu = ({
       {canStartPlatformContainer(container) ? (
         <ContextMenuItem
           disabled={busy}
-          onSelect={onStart}
+          onSelect={() => onInstantAction('start')}
         >
           <IconPlayerPlayFilled className='size-4' />
           {tCommon('start')}
         </ContextMenuItem>
       ) : null}
-      {canRestartThroughDevice(container) ? (
+      {unpause ? (
         <ContextMenuItem
           disabled={busy}
-          onSelect={() => onAction('restart')}
+          onSelect={() => onInstantAction('unpause')}
+        >
+          <IconPlayerPlayFilled className='size-4' />
+          {tHeader('resume')}
+        </ContextMenuItem>
+      ) : null}
+      {restart ? (
+        <ContextMenuItem
+          disabled={busy}
+          onSelect={() => onAction(restart)}
         >
           <IconRefresh className='size-4' />
           {tCommon('restart')}
@@ -104,8 +131,45 @@ export const ContainerMenu = ({
           {tCommon('stop')}
         </ContextMenuItem>
       ) : null}
+      {pause ? (
+        <ContextMenuItem
+          disabled={busy}
+          onSelect={() => onInstantAction('pause')}
+        >
+          <IconPlayerPauseFilled className='size-4' />
+          {tHeader('pause')}
+        </ContextMenuItem>
+      ) : null}
+      {update ? (
+        <ContextMenuItem
+          disabled={busy}
+          onSelect={() => onAction('update')}
+        >
+          <IconCircleArrowUp className='size-4' />
+          {tHeader('update')}
+        </ContextMenuItem>
+      ) : null}
+      {rename ? (
+        <ContextMenuItem
+          disabled={busy}
+          onSelect={onRename}
+        >
+          <IconCursorText className='size-4' />
+          {tHeader('rename')}
+        </ContextMenuItem>
+      ) : null}
       {children}
       <ContextMenuSeparator />
+      {kill ? (
+        <ContextMenuItem
+          variant='danger'
+          disabled={busy}
+          onSelect={() => onAction('kill')}
+        >
+          <IconBolt className='size-4' />
+          {tHeader('kill')}
+        </ContextMenuItem>
+      ) : null}
       <ContextMenuItem
         variant='danger'
         disabled={busy}

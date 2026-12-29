@@ -1,19 +1,28 @@
 'use client'
 
-import { useTranslations } from 'next-intl'
+import { useSyncExternalStore } from 'react'
+import { useFormatter, useTranslations } from 'next-intl'
 import { Badge, type BadgeTone } from '@/components/ui/badge'
 import { Visible } from '@/components/ui/visible'
 import { ApplicationReference } from '@/features/platform/components/application-reference'
+import { useFormatters } from '@/lib/use-formatters'
 import { cn } from '@/lib/utils'
 import { containerResourceHref, networkHref } from '@/shared/model/container-resource-href'
+import { publishedPortHref, publishedPorts } from '@/shared/model/platform/container-ports'
+import { containerProject, readContainerStatus } from '@/shared/model/platform/container-status'
+import { dockerRowId, isLocalDockerHost } from '@/shared/model/platform/docker-host'
 import { resourceMachineHref } from '@/shared/model/platform/resource-machine'
-import { DataGridId, DataGridStatus, DataGridTags } from '@/shared/ui/data-grid/data-grid-cells'
+import { DataGridEmpty, DataGridId, DataGridStatus, DataGridTags } from '@/shared/ui/data-grid/data-grid-cells'
 import { ResourceLink } from '@/shared/ui/resource-link'
 import { ImageReference } from '@/shared/ui/runtime-image/image-reference'
+import { ContainerIcon } from './container-icon'
+import { ContainerUpdateStatus } from './container-update-status'
 import { createDockerHostColumn } from './docker-host-column'
 import { ResourceFlagPill } from './resource-flag-pill'
+import { buildContainersGridHref } from './runtime-containers-section-model'
 import { imageHref } from './runtime-images-section-model'
 import type { PlatformTranslator } from './platform-translator'
+import type { ContainerUpdatePhase } from '../hooks/use-container-updates'
 import type { OnDockerHost, PlatformContainer } from '@/shared/contracts/platform'
 import type { DataGridColumnDef } from '@/shared/ui/data-grid/data-grid-features'
 import styles from '@/shared/ui/data-grid/data-grid-table.module.css'
@@ -24,6 +33,8 @@ const stateTone = (state: string): BadgeTone => {
   if (state === 'paused' || state === 'restarting') return 'warning'
   return 'neutral'
 }
+
+const healthText = { healthy: 'text-success', unhealthy: 'text-danger', starting: 'text-warning' } as const
 
 const ContainerNameCell = ({
   container,
@@ -40,27 +51,33 @@ const ContainerNameCell = ({
   // The narrow list leaves the ID to the page of the resource.
   const flagged = (showManaged && container.managed) || container.orphaned
   return (
-    <div className={cn('flex min-w-0 flex-col gap-1.5', className)}>
-      <ResourceLink
-        href={containerResourceHref(container)}
-        className='self-start truncate font-medium'
-      >
-        {name}
-      </ResourceLink>
-      <div className={cn('flex min-w-0 items-center gap-2', !flagged && styles.settingsWideOnly)}>
-        <span className={styles.settingsWideOnly}>
-          <DataGridId
-            value={container.id}
-            display={container.shortId}
-            label={t('containers.copyId')}
-          />
-        </span>
-        <Visible when={showManaged && container.managed}>
-          <ResourceFlagPill tone='primary'>{t('inventory.flags.managed')}</ResourceFlagPill>
-        </Visible>
-        <Visible when={container.orphaned}>
-          <ResourceFlagPill tone='danger'>{t('inventory.flags.orphaned')}</ResourceFlagPill>
-        </Visible>
+    <div className={cn('flex min-w-0 items-center gap-3', className)}>
+      <ContainerIcon
+        name={name}
+        image={container.image}
+      />
+      <div className='flex min-w-0 flex-col gap-1.5'>
+        <ResourceLink
+          href={containerResourceHref(container)}
+          className='self-start truncate font-medium'
+        >
+          {name}
+        </ResourceLink>
+        <div className={cn('flex min-w-0 items-center gap-2', !flagged && styles.settingsWideOnly)}>
+          <span className={styles.settingsWideOnly}>
+            <DataGridId
+              value={container.id}
+              display={container.shortId}
+              label={t('containers.copyId')}
+            />
+          </span>
+          <Visible when={showManaged && container.managed}>
+            <ResourceFlagPill tone='primary'>{t('inventory.flags.managed')}</ResourceFlagPill>
+          </Visible>
+          <Visible when={container.orphaned}>
+            <ResourceFlagPill tone='danger'>{t('inventory.flags.orphaned')}</ResourceFlagPill>
+          </Visible>
+        </div>
       </div>
     </div>
   )
@@ -98,27 +115,116 @@ export const ContainerStateBadge = ({ state }: { state: string }) => {
   )
 }
 
+/** The state, and under it since when and how the container's own health check sees it. */
+const ContainerStatusCell = ({ container }: { container: PlatformContainer }) => {
+  const t = useTranslations('platform.containers')
+  const stateLabel = useContainerStateLabel()
+  const formatters = useFormatters()
+  const { health, seconds, exitCode } = readContainerStatus(container.status)
+  const time = seconds === null ? null : formatters.uptime(seconds * 1000)
+  const finished = container.state === 'exited' && exitCode === 0
+  let detail = time
+  if (time && exitCode !== null) detail = t('exitedAgo', { code: exitCode, time })
+  return (
+    <div className='grid min-w-0 gap-1'>
+      <DataGridStatus
+        tone={finished ? 'neutral' : stateTone(container.state)}
+        pulse={container.state === 'restarting'}
+        className='capitalize'
+      >
+        {stateLabel(container.state)}
+      </DataGridStatus>
+      {detail || health ? (
+        <span className='flex min-w-0 gap-1.5 truncate text-xs text-foreground-muted'>
+          {detail ? <span className='truncate tabular-nums'>{detail}</span> : null}
+          {health ? <span className={healthText[health]}>{t(`health.${health}`)}</span> : null}
+        </span>
+      ) : null}
+    </div>
+  )
+}
+
+const ContainerCpuCell = ({ usage }: Pick<PlatformContainer, 'usage'>) => {
+  const intl = useFormatter()
+  if (!usage || usage.cpuPercent === null) return <DataGridEmpty />
+  return (
+    <span className='text-sm tabular-nums'>
+      {intl.number(usage.cpuPercent / 100, { style: 'percent', maximumFractionDigits: 1 })}
+    </span>
+  )
+}
+
+const ContainerMemoryCell = ({ usage }: Pick<PlatformContainer, 'usage'>) => {
+  const formatters = useFormatters()
+  if (!usage) return <DataGridEmpty />
+  return <span className='text-sm tabular-nums'>{formatters.bytes(usage.memoryBytes, { precision: 'compact' })}</span>
+}
+
+const subscribeNever = () => () => undefined
+/** The name this browser reached Rebroid at; null while the server renders. */
+const useConsoleHostname = () =>
+  useSyncExternalStore(
+    subscribeNever,
+    () => window.location.hostname,
+    () => null
+  )
+
+/** Published ports. On Rebroid's own host each opens in a new tab, unless only the host itself can reach it. */
+const ContainerPortsCell = ({ container }: { container: OnDockerHost<PlatformContainer> }) => {
+  const t = useTranslations('platform.containers')
+  const hostname = useConsoleHostname()
+  const local = isLocalDockerHost(container.hostId)
+  return (
+    <DataGridTags
+      items={publishedPorts(container.ports).map(port => ({
+        key: port.key,
+        label: port.label,
+        node:
+          local && hostname && port.tcp && !port.loopback ? (
+            <a
+              href={publishedPortHref(port, hostname)}
+              target='_blank'
+              rel='noreferrer'
+              aria-label={t('openPort', { port: port.label })}
+              className='truncate font-mono text-xs text-link hover:underline'
+            >
+              {port.label}
+            </a>
+          ) : (
+            <span className='truncate font-mono text-xs text-foreground-muted'>{port.label}</span>
+          )
+      }))}
+    />
+  )
+}
+
 const containerName = (container: PlatformContainer) => container.names[0] ?? container.shortId
 
 /**
  * Leave out what the view already says on every row: `showManaged` is off while the list is scoped to
- * Rebroid-managed containers, and `showState` while the list is filtered by state. `showHost` is on while it covers
- * more than one host.
+ * Rebroid-managed containers. `showHost` is on while it covers more than one host.
  */
 export const createContainerColumns = (
   t: PlatformTranslator,
   {
     showManaged = true,
-    showState = true,
-    showHost = false
-  }: { showManaged?: boolean; showState?: boolean; showHost?: boolean } = {}
+    showHost = false,
+    showUpdates = false,
+    updatePhases
+  }: {
+    showManaged?: boolean
+    showHost?: boolean
+    showUpdates?: boolean
+    /** The running updates, by row. */
+    updatePhases?: ReadonlyMap<string, ContainerUpdatePhase>
+  } = {}
 ): DataGridColumnDef<OnDockerHost<PlatformContainer>>[] => [
   {
     id: 'name',
     accessorFn: container => containerName(container),
     header: t('containers.columns.container'),
-    size: 360,
-    meta: { label: t('containers.columns.container'), mobile: 'title', skeleton: { kind: 'stacked' } },
+    size: 280,
+    meta: { label: t('containers.columns.container'), mobile: 'title', skeleton: { kind: 'stacked', tile: true } },
     cell: ({ row }) => (
       <ContainerNameCell
         container={row.original}
@@ -127,15 +233,28 @@ export const createContainerColumns = (
     )
   },
   ...(showHost ? [createDockerHostColumn<PlatformContainer>(t)] : []),
-  ...(showState
+  {
+    id: 'state',
+    accessorFn: container => container.state,
+    header: t('containers.columns.state'),
+    size: 160,
+    meta: { label: t('containers.columns.state'), mobile: 'trailing', skeleton: { kind: 'stacked' } },
+    cell: ({ row }) => <ContainerStatusCell container={row.original} />
+  },
+  ...(showUpdates
     ? [
         {
-          id: 'state',
-          accessorFn: container => container.state,
-          header: t('containers.columns.state'),
-          size: 128,
-          meta: { label: t('containers.columns.state'), mobile: 'trailing', skeleton: { kind: 'badge' } },
-          cell: ({ row }) => <ContainerStateStatus state={row.original.state} />
+          id: 'update',
+          accessorFn: container => container.update ?? '',
+          header: t('containers.columns.update'),
+          size: 176,
+          meta: { label: t('containers.columns.update'), mobile: 'hidden', skeleton: { kind: 'text' } },
+          cell: ({ row }) => (
+            <ContainerUpdateStatus
+              update={row.original.update}
+              phase={updatePhases?.get(dockerRowId(row.original))}
+            />
+          )
         } satisfies DataGridColumnDef<OnDockerHost<PlatformContainer>>
       ]
     : []),
@@ -143,7 +262,7 @@ export const createContainerColumns = (
     id: 'image',
     accessorFn: container => container.image,
     header: t('containers.columns.image'),
-    size: 288,
+    size: 256,
     meta: { label: t('containers.columns.image'), mobile: 'subtitle', skeleton: { kind: 'text', width: 'w-[84%]' } },
     cell: ({ row }) => (
       <ResourceLink
@@ -153,6 +272,49 @@ export const createContainerColumns = (
         <ImageReference reference={row.original.image} />
       </ResourceLink>
     )
+  },
+  {
+    id: 'cpu',
+    accessorFn: container => container.usage?.cpuPercent ?? -1,
+    header: t('containers.columns.cpu'),
+    size: 80,
+    meta: { label: t('containers.columns.cpu'), mobile: 'hidden', skeleton: { kind: 'text' } },
+    cell: ({ row }) => <ContainerCpuCell usage={row.original.usage} />
+  },
+  {
+    id: 'memory',
+    accessorFn: container => container.usage?.memoryBytes ?? -1,
+    header: t('containers.columns.memory'),
+    size: 104,
+    meta: { label: t('containers.columns.memory'), mobile: 'hidden', skeleton: { kind: 'text' } },
+    cell: ({ row }) => <ContainerMemoryCell usage={row.original.usage} />
+  },
+  {
+    id: 'project',
+    accessorFn: container => containerProject(container) ?? '',
+    header: t('containers.columns.project'),
+    size: 176,
+    meta: { label: t('containers.columns.project'), mobile: 'hidden', skeleton: { kind: 'text' } },
+    cell: ({ row }) => {
+      const project = containerProject(row.original)
+      if (!project) return <DataGridEmpty />
+      return (
+        <ResourceLink
+          href={buildContainersGridHref({ gridQuery: {}, patch: { project } })}
+          className='text-sm'
+        >
+          {project}
+        </ResourceLink>
+      )
+    }
+  },
+  {
+    id: 'ports',
+    header: t('containers.columns.ports'),
+    size: 176,
+    enableSorting: false,
+    meta: { label: t('containers.columns.ports'), mobile: 'hidden', skeleton: { kind: 'text' } },
+    cell: ({ row }) => <ContainerPortsCell container={row.original} />
   },
   {
     id: 'applicationId',
@@ -172,13 +334,13 @@ export const createContainerColumns = (
           href={resourceMachineHref(row.original.labels, row.original.applicationId)}
         />
       ) : (
-        <span className='text-sm text-foreground-muted'>{t('containers.unmanaged')}</span>
+        <DataGridEmpty />
       )
   },
   {
     id: 'networks',
     header: t('containers.columns.networks'),
-    size: 288,
+    size: 208,
     enableSorting: false,
     meta: { label: t('containers.columns.networks'), mobile: 'hidden', skeleton: { kind: 'text', width: 'w-[74%]' } },
     cell: ({ row }) => (

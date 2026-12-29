@@ -23,6 +23,7 @@ export const RuntimeInventoryGrid = <TItem extends { hostId: string; hostName: s
   actions,
   rowQuickAction,
   rowContextMenu,
+  getRowGroupLabel,
   children
 }: {
   inventory: RuntimeInventory<TItem>
@@ -35,7 +36,7 @@ export const RuntimeInventoryGrid = <TItem extends { hostId: string; hostName: s
   actions?: ReactNode
   /** Notices above the list. */
   children?: ReactNode
-} & Pick<DataGridProps<TItem>, 'columns' | 'rowQuickAction' | 'rowContextMenu'>) => {
+} & Pick<DataGridProps<TItem>, 'columns' | 'rowQuickAction' | 'rowContextMenu' | 'getRowGroupLabel'>) => {
   const t = useTranslations('platform')
   const { resource, grid, gridQuery, rowId } = inventory
   return (
@@ -49,6 +50,7 @@ export const RuntimeInventoryGrid = <TItem extends { hostId: string; hostName: s
       />
       {children}
       <DataGridWorkspace
+        cards={resource}
         search={{
           value: inventory.search,
           applied: gridQuery.q ?? '',
@@ -90,6 +92,7 @@ export const RuntimeInventoryGrid = <TItem extends { hostId: string; hostName: s
             resetKey: JSON.stringify(gridQuery)
           }}
           getRowId={rowId}
+          getRowGroupLabel={getRowGroupLabel}
           sorting={inventory.sorting}
           onSortingChange={inventory.onSortingChange}
           selection={{

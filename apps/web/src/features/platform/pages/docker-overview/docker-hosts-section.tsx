@@ -3,7 +3,6 @@
 import { useMemo } from 'react'
 import { useTranslations } from 'next-intl'
 import { Section } from '@/components/ui/section'
-import { useFeatureFlags } from '@/shared/model/features/feature-flags-context'
 import { pagePath } from '@/shared/navigation/path'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
 import { DataGridEmpty, DataGridStatus } from '@/shared/ui/data-grid/data-grid-cells'
@@ -22,8 +21,6 @@ const stateTones: Record<DockerHost['state'], BadgeTone> = {
 /** The Docker hosts and their states, Rebroid's own first. */
 export const DockerHostsSection = ({ hosts }: { hosts: DockerHost[] }) => {
   const t = useTranslations('platform.hosts.list')
-  const { isFeatureEnabled } = useFeatureFlags()
-  const hasHostPages = isFeatureEnabled('feature.virtual-machines')
   const columns = useMemo<DataGridColumnDef<DockerHost>[]>(
     () => [
       {
@@ -34,15 +31,15 @@ export const DockerHostsSection = ({ hosts }: { hosts: DockerHost[] }) => {
         enableSorting: false,
         meta: { label: t('columns.name'), mobile: 'title' },
         cell: ({ row: { original: host } }) =>
-          hasHostPages && !host.isLocal ? (
+          host.isLocal ? (
+            <span className='truncate font-medium'>{host.name}</span>
+          ) : (
             <ResourceLink
-              href={pagePath('/admin/virtual-machines/hosts/[hostId]', { hostId: host.id })}
+              href={pagePath('/admin/hosts/[hostId]', { hostId: host.id })}
               className='truncate font-medium'
             >
               {host.name}
             </ResourceLink>
-          ) : (
-            <span className='truncate font-medium'>{host.name}</span>
           )
       },
       {
@@ -91,7 +88,7 @@ export const DockerHostsSection = ({ hosts }: { hosts: DockerHost[] }) => {
           )
       }
     ],
-    [hasHostPages, t]
+    [t]
   )
 
   return (

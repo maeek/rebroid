@@ -1,7 +1,12 @@
 import { createTranslator } from 'next-intl'
 import { describe, expect, it } from 'vitest'
 import { loadMessages } from '@/i18n/load-messages'
-import { canRestartThroughDevice, formatContainerPort, getActionButtonLabel } from './container-detail-utils'
+import {
+  canRestartThroughDevice,
+  containerChanges,
+  formatContainerPort,
+  getActionButtonLabel
+} from './container-detail-utils'
 
 const t = createTranslator({
   locale: 'en',
@@ -17,7 +22,8 @@ describe('orchestrator container detail utilities', () => {
 
   it('labels remove actions with force state', () => {
     expect(t(getActionButtonLabel('stop', false))).toBe('Stop container')
-    expect(t(getActionButtonLabel('restart', false))).toBe('Restart device')
+    expect(t(getActionButtonLabel('restart', false))).toBe('Restart container')
+    expect(t(getActionButtonLabel('restartDevice', false))).toBe('Restart device')
     expect(t(getActionButtonLabel('remove', false))).toBe('Remove container')
     expect(t(getActionButtonLabel('remove', true))).toBe('Force remove container')
   })
@@ -30,5 +36,52 @@ describe('orchestrator container detail utilities', () => {
     expect(canRestartThroughDevice({ ...runtime, component: 'display-sidecar' })).toBe(false)
     const labels = { 'com.rebroid.kind': 'container-workspace' }
     expect(canRestartThroughDevice({ ...runtime, labels })).toBe(false)
+  })
+
+  it('offers every change on a container that Docker alone looks after, as its state allows', () => {
+    const web = { state: 'running', component: null, applicationId: null, managed: false, labels: {} }
+    expect(containerChanges(web)).toEqual({
+      restart: 'restart',
+      pause: true,
+      unpause: false,
+      kill: true,
+      update: true,
+      rename: true
+    })
+    expect(containerChanges({ ...web, state: 'paused' })).toMatchObject({ restart: null, pause: false, unpause: true })
+    expect(containerChanges({ ...web, state: 'exited' })).toMatchObject({ restart: null, kill: false, rename: true })
+  })
+
+  it('changes nothing about Rebroid’s own services', () => {
+    const service = {
+      state: 'running',
+      component: null,
+      applicationId: null,
+      managed: false,
+      labels: {},
+      ownService: true
+    }
+    const nothing = { restart: null, pause: false, unpause: false, kill: false, update: false, rename: false }
+    expect(containerChanges(service)).toEqual(nothing)
+    expect(containerChanges({ ...service, state: 'paused' })).toEqual(nothing)
+  })
+
+  it('updates a container that is settled and not known to be current', () => {
+    const web = { state: 'running', component: null, applicationId: null, managed: false, labels: {} }
+    const offers = (changes: object) => containerChanges({ ...web, ...changes }).update
+    expect([offers({ update: 'available' }), offers({ update: null }), offers({ state: 'exited' })]).toEqual([
+      true,
+      true,
+      true
+    ])
+    for (const changes of [{ update: 'current' }, { state: 'paused' }, { state: 'restarting' }, { ownService: true }])
+      expect(offers(changes)).toBe(false)
+  })
+
+  it('leaves the containers of machines to their own lifecycle', () => {
+    const device = { state: 'running', component: 'runtime', applicationId: 'device-id', managed: true, labels: {} }
+    const refused = { pause: false, unpause: false, kill: false, update: false, rename: false }
+    expect(containerChanges(device)).toEqual({ restart: 'restartDevice', ...refused })
+    expect(containerChanges({ ...device, component: 'display-sidecar' })).toEqual({ restart: null, ...refused })
   })
 })

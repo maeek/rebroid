@@ -30,8 +30,8 @@ export const PlatformResourceScopeFilter = ({
         <SelectValue />
       </SelectTrigger>
       <SelectContent>
-        <SelectItem value='managed'>{t('managed')}</SelectItem>
         <SelectItem value='all'>{t('all')}</SelectItem>
+        <SelectItem value='managed'>{t('managed')}</SelectItem>
       </SelectContent>
     </Select>
   )
@@ -68,7 +68,7 @@ export const RuntimeInventoryEmptyState = ({
       />
     )
   }
-  const managed = ownership !== 'all'
+  const managed = ownership === 'managed'
   const hosts = grid.hosts.length
   return (
     <DataGridEmptyState

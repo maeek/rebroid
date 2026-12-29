@@ -2,6 +2,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { stat } from "node:fs/promises";
 import { hostname } from "node:os";
 import type { AgentLog, AgentService } from "@rebroid/agent-protocol";
+import type { ContainerSource } from "@rebroid/core/metric-history/container-recorder";
 import type { EngineGuard } from "@rebroid/engine-adapter";
 import {
   EngineError,
@@ -69,7 +70,11 @@ export const localEngineOf = async (
   hostId: string,
   log: AgentLog,
   surroundings: typeof ownSurroundings = ownSurroundings,
-): Promise<{ service: AgentService; stop(): void } | null> => {
+): Promise<{
+  service: AgentService;
+  containers: ContainerSource;
+  stop(): void;
+} | null> => {
   if (!(await isSocket(dockerSocketPath))) {
     log.info("Docker is not served: there is no socket at its path", {
       path: dockerSocketPath,
@@ -113,6 +118,10 @@ export const localEngineOf = async (
   const ports = isLost ? withoutNetworkRemoval(local) : local;
   return {
     service: engineAgentService({ hostId, engine, ports, log }),
+    containers: {
+      list: () => ports.containers.list(hostId),
+      measure: () => ports.containers.usage(hostId),
+    },
     stop: () => engine.stop(),
   };
 };

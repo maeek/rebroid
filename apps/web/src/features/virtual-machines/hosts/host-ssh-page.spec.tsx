@@ -39,6 +39,7 @@ beforeEach(() => {
   vi.clearAllMocks()
   servedConsoles = {}
   vi.mocked(getBff).mockImplementation((url: string) => {
+    if (url.includes('/metrics?')) return new Promise(() => undefined)
     if (url.includes('/public-key')) return Promise.resolve(hostKey)
     if (url.endsWith('/hosts')) return Promise.resolve(served)
     if (url.endsWith('/host-consoles')) return Promise.resolve(servedConsoles)

@@ -19,6 +19,7 @@ export const LiveResourceFrame = ({
   onPausedChange,
   canClear,
   onClear,
+  switcher,
   unavailable,
   failure,
   children
@@ -28,6 +29,8 @@ export const LiveResourceFrame = ({
   onPausedChange: (paused: boolean) => void
   canClear: boolean
   onClear: () => void
+  /** Goes before the buttons. */
+  switcher?: ReactNode
   /** Why there is nothing to graph. It takes the place of the live state and the buttons. */
   unavailable?: string | null
   failure: string | null
@@ -55,6 +58,7 @@ export const LiveResourceFrame = ({
       actions={
         unavailable ? undefined : (
           <>
+            {switcher}
             <Button
               type='button'
               variant='secondary'

@@ -1,3 +1,4 @@
+import type { DockerContainerAccessPort } from '../../../docker/contracts/docker-container-access.port';
 import type { DockerPlatformContainersPort } from '../../../docker/contracts/docker-platform-containers.port';
 import type { PlatformContainer } from '../../../docker/docker.types';
 import { DockerMaintenanceContainerQueryService } from './docker-maintenance-container-query.service';
@@ -35,6 +36,13 @@ const listing = (...containers: PlatformContainer[]) =>
     listPlatformContainers: jest.fn().mockResolvedValue(containers),
   }) as unknown as DockerPlatformContainersPort;
 
+/** Takes the containers with these ids for Rebroid's own services. */
+const accessWith = (...own: string[]) =>
+  ({
+    markOwnServices: async (rows: { id: string }[]) =>
+      rows.map((row) => ({ ...row, ownService: own.includes(row.id) })),
+  }) as unknown as DockerContainerAccessPort;
+
 describe('DockerMaintenanceContainerQueryService', () => {
   it('marks managed containers without an application as orphaned', async () => {
     const devices = ownerOf('android', 'app-2');
@@ -44,6 +52,7 @@ describe('DockerMaintenanceContainerQueryService', () => {
         container({ id: 'container-2', applicationId: 'app-2' }),
       ),
       [devices],
+      accessWith(),
     );
 
     await expect(service.listContainers()).resolves.toEqual([
@@ -58,6 +67,7 @@ describe('DockerMaintenanceContainerQueryService', () => {
     const service = new DockerMaintenanceContainerQueryService(
       listing(container({ managed: false, kind: null, applicationId: null })),
       [devices],
+      accessWith(),
     );
 
     await expect(service.listContainers()).resolves.toEqual([
@@ -86,6 +96,7 @@ describe('DockerMaintenanceContainerQueryService', () => {
         }),
       ),
       [devices, workspaces],
+      accessWith(),
     );
 
     const rows = await service.listContainers();
@@ -107,6 +118,7 @@ describe('DockerMaintenanceContainerQueryService', () => {
         container({ kind: 'platform', applicationId: 'platform' }),
       ),
       [devices],
+      accessWith(),
     );
 
     await expect(service.listContainers()).resolves.toEqual([
@@ -126,6 +138,7 @@ describe('DockerMaintenanceContainerQueryService', () => {
         }),
       } as unknown as DockerPlatformContainersPort,
       [ownerOf('android')],
+      accessWith(),
     );
 
     for (const answer of [
@@ -146,8 +159,25 @@ describe('DockerMaintenanceContainerQueryService', () => {
           findExistingIds: () => Promise.reject(new Error('database is gone')),
         },
       ],
+      accessWith(),
     );
 
     await expect(service.listContainers()).rejects.toThrow('database is gone');
+  });
+
+  it('marks what belongs to Rebroid itself', async () => {
+    const service = new DockerMaintenanceContainerQueryService(
+      listing(
+        container({ id: 'web', kind: null, applicationId: null }),
+        container({ id: 'firewall', kind: null, applicationId: null }),
+      ),
+      [],
+      accessWith('firewall'),
+    );
+
+    await expect(service.listContainers()).resolves.toMatchObject([
+      { id: 'web', ownService: false },
+      { id: 'firewall', ownService: true },
+    ]);
   });
 });

@@ -138,6 +138,16 @@ With less free space, Rebroid refuses to create, start, restart or recreate Andr
 
 Rebroid measures the disk of its `orchestrator-data` volume, which is normally the engine's own. When the engine keeps its data on another disk, mount an empty folder of that disk read-only at `/var/lib/docker` in `rebroid` to have both measured.
 
+### Resource history
+
+| Variable                 | Default | Values      | Description                                                                       |
+| ------------------------ | ------- | ----------- | --------------------------------------------------------------------------------- |
+| `METRICS_RETENTION_DAYS` | `7`     | `1` to `90` | Days that the measurements of Rebroid's own host and its containers are kept for. |
+
+The host and every running container are measured every 30 seconds, and every measurement is kept until it is too old. The history is in Rebroid's database, so [backups](operations.md#backups) include it: about 4 MB for the host and 2 MB for each container at the default.
+
+Every other host keeps its own history, with [the agent's own setting](#host-agent).
+
 ### Network policy
 
 Applies to devices set to **Approved destinations only** or **Internet only**, which need `firewall-agent`. [Containers](#containers) have rules of their own.
@@ -197,10 +207,11 @@ The agent runs on [another host](deployment.md#add-a-host-with-an-agent) and doe
 | Variable                      | Default                  | Values                                           | Description                                                                                 |
 | ----------------------------- | ------------------------ | ------------------------------------------------ | ------------------------------------------------------------------------------------------- |
 | `REBROID_AGENT_TOKEN`         | none                     | Token from the command Rebroid shows             | Connects the agent the first time. After that it uses its own key from the state directory. |
-| `REBROID_AGENT_STATE_DIR`     | `/var/lib/rebroid-agent` | Absolute path in the container                   | Where the agent keeps its key and certificate.                                              |
+| `REBROID_AGENT_STATE_DIR`     | `/var/lib/rebroid-agent` | Absolute path in the container                   | Where the agent keeps its key, its certificate and the history of resources.                |
 | `LIBVIRT_SOCKET_DIR`          | `/var/run/libvirt`       | Absolute path in the container                   | Directory of the host's libvirt socket.                                                     |
 | `LIBVIRT_CONSOLE_SOCKET_DIRS` | `/var/lib/libvirt/qemu`  | Absolute paths in the container, comma-separated | Directories of the VNC sockets of the host's machines.                                      |
 | `DOCKER_SOCKET_PATH`          | `/var/run/docker.sock`   | Absolute path in the container                   | The host's Docker socket. Without it, the agent manages only virtual machines.              |
+| `METRICS_RETENTION_DAYS`      | `7`                      | `1` to `90`                                      | Days that the measurements of the host and its containers are kept for, on the host.        |
 | `REBROID_LOG_LEVEL`           | `info`                   | `error`, `warn`, `info`, `debug`                 | Log level of the agent.                                                                     |
 
 ## `display-sidecar` and `external-adb`
@@ -246,7 +257,7 @@ Do not set these yourself. On first start Rebroid writes the secrets its service
 
 ### Keyring
 
-The keyring encrypts secret workflow inputs, webhook URLs, the keys for virtual machine hosts, the API keys of AI providers, the environment variables of [workspaces](user-guide.md#workspaces) and the sign-ins saved for [remote desktops](user-guide.md#remote-desktops). Rebroid creates it at `/app/workflow-secrets/input-keys`.
+The keyring encrypts secret workflow inputs, webhook URLs, the keys for virtual machine hosts, the API keys of AI providers, the addresses that [alerts](operations.md#alerts) are sent to, the environment variables of [workspaces](user-guide.md#workspaces) and the sign-ins saved for [remote desktops](user-guide.md#remote-desktops). Rebroid creates it at `/app/workflow-secrets/input-keys`.
 
 To use a file of your own, write one or more keys of 64 hex digits to it, separated by commas. If Rebroid already has data, start with the keys from its current file. Mount yours in `deploy/compose.override.yaml`:
 

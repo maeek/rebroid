@@ -5,6 +5,7 @@ import {
   runtimeImageSignatureSpoofingStates,
   type RuntimeImageMetadataSource,
 } from "../android/redroid-runtime";
+import { containerNamePattern } from "./docker-values";
 import { isoDateTimeField } from "./fields";
 import { named, openEnum, request } from "./schema";
 
@@ -78,6 +79,115 @@ export const dockerContainerSchema = named("DockerPlatformContainerDto", {
 });
 export type DockerContainer = z.output<typeof dockerContainerSchema>;
 
+export const dockerListedContainerSchema = named(
+  "DockerPlatformListedContainerDto",
+  {
+    ...dockerContainerSchema.shape,
+    ownService: z.boolean().meta({
+      description:
+        "One of Rebroid's own services, or a container that Rebroid cannot tell from them. It has no terminal and cannot be restarted, killed, paused or renamed.",
+    }),
+  },
+);
+export type DockerListedContainer = z.output<
+  typeof dockerListedContainerSchema
+>;
+
+export const dockerContainerRowSchema = named("DockerPlatformContainerRowDto", {
+  ...dockerListedContainerSchema.shape,
+  update: z.enum(["available", "current"]).nullable().meta({
+    description:
+      "What the last check of the registry found for its image, or null when that is not known.",
+  }),
+  usage: z
+    .object({
+      cpuPercent: z.number().nullable(),
+      memoryBytes: z.number(),
+    })
+    .nullable()
+    .meta({
+      description:
+        "What it used when it was last measured, within the last minute and a half. CPU is of all CPUs together.",
+    }),
+});
+export type DockerContainerRow = z.output<typeof dockerContainerRowSchema>;
+
+export const startContainerUpdateSchema = request("StartContainerUpdateDto", {
+  containerId: z.string().min(1).max(255),
+});
+export type StartContainerUpdate = z.output<typeof startContainerUpdateSchema>;
+
+export const startedContainerUpdateSchema = named(
+  "DockerContainerUpdateStartDto",
+  { id: z.string() },
+);
+export type StartedContainerUpdate = z.output<
+  typeof startedContainerUpdateSchema
+>;
+
+export const containerUpdateSchema = named("DockerContainerUpdateDto", {
+  id: z.string(),
+  containerId: z.string().meta({
+    description:
+      "The container that is updated, then the one that took its place.",
+  }),
+  name: z.string(),
+  image: z.string(),
+  phase: openEnum([
+    "queued",
+    "pulling",
+    "replacing",
+    "checking",
+    "updated",
+    "unchanged",
+    "restored",
+    "failed",
+  ]).meta({
+    description:
+      "It has ended with `updated`, `unchanged`, `restored` or `failed`. After `restored` the old container runs again.",
+  }),
+  message: z.string().nullable(),
+});
+export type ContainerUpdate = z.output<typeof containerUpdateSchema>;
+
+export const containerUpdateCheckSchema = named(
+  "DockerContainerUpdateCheckDto",
+  {
+    checked: z.number().meta({ description: "How many images were checked." }),
+    available: z.number().meta({
+      description: "How many containers have a newer image.",
+    }),
+    failed: z.number().meta({
+      description: "How many images no registry answered for.",
+    }),
+  },
+);
+export type ContainerUpdateCheck = z.output<typeof containerUpdateCheckSchema>;
+
+/** The known ways from inside a container to its host or to Rebroid's data. */
+export const containerHostAccessKinds = [
+  "privileged",
+  "process-namespace",
+  "ipc-namespace",
+  "capability",
+  "device",
+  "engine-socket",
+  "host-path",
+  "rebroid-data",
+] as const;
+
+const containerAccessSchema = named("DockerPlatformContainerAccessDto", {
+  ownService: z.boolean().meta({
+    description:
+      "One of Rebroid's own services. It has no terminal and cannot be restarted, killed, paused or renamed.",
+  }),
+  hostAccess: z.enum(containerHostAccessKinds).nullable().meta({
+    description:
+      "How a shell in this container could reach its host, or null when no known way exists.",
+  }),
+});
+export type DockerContainerAccess = z.output<typeof containerAccessSchema>;
+
 export const dockerContainerSummarySchema = named(
   "DockerPlatformContainerSummaryDto",
   {
@@ -115,6 +225,21 @@ export const dockerContainerStatsSchema = named(
 );
 export type DockerContainerStats = z.output<typeof dockerContainerStatsSchema>;
 
+export const dockerContainerProcessesSchema = named(
+  "DockerPlatformContainerProcessesDto",
+  {
+    titles: z.array(z.string()).meta({
+      description: "The headings of the columns, which differ between hosts.",
+    }),
+    processes: z.array(z.array(z.string())).meta({
+      description: "One row for each process, with a value for each title.",
+    }),
+  },
+);
+export type DockerContainerProcesses = z.output<
+  typeof dockerContainerProcessesSchema
+>;
+
 export const dockerContainerStartSchema = named(
   "DockerPlatformStartResponseDto",
   { id: z.string(), started: z.boolean() },
@@ -126,6 +251,22 @@ export const dockerContainerStopSchema = named(
   { id: z.string(), stopped: z.boolean() },
 );
 export type DockerContainerStop = z.output<typeof dockerContainerStopSchema>;
+
+/** Restarted, killed, paused, resumed or renamed. */
+export const dockerContainerChangeSchema = named(
+  "DockerPlatformContainerChangeResponseDto",
+  { id: z.string(), changed: z.boolean() },
+);
+export type DockerContainerChange = z.output<
+  typeof dockerContainerChangeSchema
+>;
+
+export const renameDockerContainerSchema = request("RenameDockerContainerDto", {
+  name: z.string().trim().regex(containerNamePattern),
+});
+export type RenameDockerContainer = z.output<
+  typeof renameDockerContainerSchema
+>;
 
 export const workflowContainerSchema = named("WorkflowContainerDto", {
   id: z.string(),
@@ -190,7 +331,7 @@ export type DockerInventoryImage = z.output<typeof dockerInventoryImageSchema>;
 export const dockerImageDetailsSchema = named("DockerPlatformImageDetailsDto", {
   image: dockerInventoryImageSchema,
   inspect: inspectField,
-  relatedContainers: z.array(dockerContainerSchema),
+  relatedContainers: z.array(dockerListedContainerSchema),
 });
 export type DockerImageDetails = z.output<typeof dockerImageDetailsSchema>;
 
@@ -219,7 +360,7 @@ export const dockerNetworkDetailsSchema = named(
   {
     network: dockerNetworkSchema,
     inspect: inspectField,
-    relatedContainers: z.array(dockerContainerSchema),
+    relatedContainers: z.array(dockerListedContainerSchema),
   },
 );
 export type DockerNetworkDetails = z.output<typeof dockerNetworkDetailsSchema>;
@@ -237,6 +378,10 @@ export const dockerContainerDetailsSchema = named(
     inspect: inspectField,
     relatedImage: imageSchema.nullable(),
     relatedNetworks: z.array(dockerNetworkSchema),
+    access: containerAccessSchema.nullable().meta({
+      description:
+        "Null for a container of another host, and while Rebroid cannot tell which containers are its own.",
+    }),
   },
 );
 export type DockerContainerDetails = z.output<
@@ -291,7 +436,7 @@ export const dockerVolumeDetailsSchema = named(
   {
     volume: dockerVolumeSchema,
     inspect: inspectField,
-    relatedContainers: z.array(dockerContainerSchema),
+    relatedContainers: z.array(dockerListedContainerSchema),
   },
 );
 export type DockerVolumeDetails = z.output<typeof dockerVolumeDetailsSchema>;

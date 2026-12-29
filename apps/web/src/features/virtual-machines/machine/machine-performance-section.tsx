@@ -7,10 +7,11 @@ import { useFailureText } from '@/hooks/use-failure-text'
 import { usePollingQuery } from '@/hooks/use-polling-query'
 import { getBff } from '@/lib/http/bff'
 import { useFormatters } from '@/lib/use-formatters'
+import { cn } from '@/lib/utils'
 import { isVirtualMachineRunning } from '@/shared/model/machines/virtual-machine-power-actions'
+import { LiveResourceCard } from '@/shared/ui/platform/live-resources/live-resource-card'
 import { LiveResourceChart } from '@/shared/ui/platform/live-resources/live-resource-chart'
 import { LiveResourceFrame } from '@/shared/ui/platform/live-resources/live-resource-frame'
-import { LiveResourceCard } from '@/shared/ui/platform/live-resources/live-resources-section'
 import {
   liveStatsHistoryLimit,
   liveStatsSampleIntervalMs
@@ -30,7 +31,8 @@ const emptyReason = ({ hostUnavailable, noStats }: { hostUnavailable: boolean; n
   return noStats ? 'noStats' : null
 }
 
-const incomingColor = 'text-primary'
+// The pair that stays apart for colour-blind readers in every theme.
+const incomingColor = 'text-chart-2'
 const outgoingColor = 'text-chart-4'
 
 const RatePair = ({
@@ -45,14 +47,11 @@ const RatePair = ({
       { ...incoming, color: incomingColor },
       { ...outgoing, color: outgoingColor }
     ].map(({ label, value, color }) => (
-      <span
-        key={label}
-        className={color}
-      >
+      <span key={label}>
         <span className='inline-flex items-center gap-1.5 font-sans text-xs font-medium'>
           <span
             aria-hidden='true'
-            className='size-2 rounded-xs bg-current'
+            className={cn('size-2 rounded-full bg-current', color)}
           />
           {label}
         </span>{' '}

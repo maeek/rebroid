@@ -62,10 +62,7 @@ describe('the hosts on the Docker overview', () => {
 
     const atticRow = within(screen.getByRole('row', { name: /Attic/ }))
     expect(atticRow.getByText('Not reachable')).toBeVisible()
-    expect(atticRow.getByRole('link', { name: 'Attic' })).toHaveAttribute(
-      'href',
-      `/admin/virtual-machines/hosts/${atticId}`
-    )
+    expect(atticRow.getByRole('link', { name: 'Attic' })).toHaveAttribute('href', `/admin/hosts/${atticId}`)
     expect(screen.getByText('Metrics loaded')).toBeVisible()
   })
 
@@ -77,9 +74,8 @@ describe('the hosts on the Docker overview', () => {
     expect(within(screen.getByRole('row', { name: /Attic/ })).getByText(name)).toBeVisible()
   })
 
-  it('shows the names without links while virtual machines are off', () => {
+  it('links the hosts while virtual machines are off too', () => {
     show([local, attic], false)
-    expect(screen.getByText('Attic')).toBeVisible()
-    expect(screen.queryByRole('link', { name: 'Attic' })).toBeNull()
+    expect(screen.getByRole('link', { name: 'Attic' })).toHaveAttribute('href', `/admin/hosts/${atticId}`)
   })
 })

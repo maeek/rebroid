@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  canRestartInBulkAction,
   canStartPlatformContainer,
   selectVisibleOrphanedContainerIds,
   shouldStopContainerInBulkAction
@@ -30,6 +31,13 @@ describe('orchestrator containers section model', () => {
   it('stops only running containers during stop bulk actions', () => {
     expect(shouldStopContainerInBulkAction(container({ state: 'running' }))).toBe(true)
     expect(shouldStopContainerInBulkAction(container({ state: 'exited' }))).toBe(false)
+  })
+
+  it('restarts neither devices nor Rebroid’s own services in a selection', () => {
+    const web = { managed: false, applicationId: null }
+    expect(canRestartInBulkAction(container(web))).toBe(true)
+    expect(canRestartInBulkAction(container())).toBe(false)
+    expect(canRestartInBulkAction(container({ ...web, ownService: true }))).toBe(false)
   })
 
   it('starts only stopped platform containers, leaving device runtimes to their device', () => {

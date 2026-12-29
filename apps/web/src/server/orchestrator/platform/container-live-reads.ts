@@ -19,6 +19,16 @@ export const readPlatformContainerStats = async (
   return askDockerHost(hostId, () => orchestratorPlatformClient.getPlatformContainerStats(hostId, id, signal))
 }
 
+/** Reads what runs inside a container for an administrator. */
+export const readPlatformContainerProcesses = async (
+  container: DockerResourceRef,
+  { response, signal }: LiveReadOptions = {}
+) => {
+  const { hostId, id } = parseActionInput(platformResourceTarget, container)
+  await requireAdmin(response)
+  return askDockerHost(hostId, () => orchestratorPlatformClient.getPlatformContainerProcesses(hostId, id, signal))
+}
+
 /** Reads a container's newest log lines for an administrator. */
 export const readPlatformContainerLogs = async (
   input: DockerResourceRef & { tail: number; sinceSeconds: number | null },

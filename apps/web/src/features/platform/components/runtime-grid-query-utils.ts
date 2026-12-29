@@ -19,7 +19,7 @@ const compactPlatformGridParams = (values: Record<string, string | number | unde
   const params = new URLSearchParams()
   for (const [key, value] of Object.entries(values)) {
     const text = String(value ?? '').trim()
-    const isDefaultOwnership = key === 'ownership' && text === 'managed'
+    const isDefaultOwnership = key === 'ownership' && text === 'all'
     const isDefaultAllFilter =
       ['usage', 'runtimeKind', 'gmsMode', 'trait', 'attachment', 'deviceStatus'].includes(key) && text === 'all'
     if (text && !isDefaultOwnership && !isDefaultAllFilter) params.set(key, text)
@@ -35,7 +35,7 @@ export const buildPlatformGridHref = <TQuery extends PlatformGridQuery>({
   const query = { ...gridQuery, ...patch }
   const params = compactPlatformGridParams({
     ...query,
-    ownership: query.ownership ?? 'managed'
+    ownership: query.ownership ?? 'all'
   })
 
   return withQuery(basePath, params)

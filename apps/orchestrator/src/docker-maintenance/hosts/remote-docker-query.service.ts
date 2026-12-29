@@ -1,8 +1,9 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type {
-  DockerContainer,
+  DockerListedContainer,
   DockerContainerDetails,
   DockerContainerLog,
+  DockerContainerProcesses,
   DockerContainerStats,
   DockerContainerSummary,
   DockerImageDetails,
@@ -23,6 +24,7 @@ import {
 import { remoteRead } from './remote-answers';
 import {
   remoteContainer,
+  remoteListedContainer,
   remoteImage,
   remoteInventoryImage,
   remoteVolume,
@@ -52,10 +54,10 @@ const connectedNetworksOf = (inspect: EngineInspect) => {
 export class RemoteDockerQueryService {
   constructor(@Inject(DOCKER_HOSTS) private readonly hosts: DockerHostsPort) {}
 
-  async listContainers(hostId: string): Promise<DockerContainer[]> {
+  async listContainers(hostId: string): Promise<DockerListedContainer[]> {
     const { inventory } = this.hosts.remote(hostId);
     const containers = await remoteRead(inventory.listContainers());
-    return containers.map(remoteContainer);
+    return containers.map(remoteListedContainer);
   }
 
   async getContainer(
@@ -93,6 +95,7 @@ export class RemoteDockerQueryService {
           (!connected.NetworkID || connected.NetworkID === network.id)
         );
       }),
+      access: null,
     };
   }
 
@@ -159,6 +162,14 @@ export class RemoteDockerQueryService {
     return remoteRead(ports.containers.stats({ hostId, id }));
   }
 
+  async getContainerProcesses(
+    hostId: string,
+    id: string,
+  ): Promise<DockerContainerProcesses> {
+    const { ports } = this.hosts.remote(hostId);
+    return remoteRead(ports.containers.processes({ hostId, id }));
+  }
+
   async listImages(hostId: string): Promise<DockerInventoryImage[]> {
     const { inventory } = this.hosts.remote(hostId);
     const images = await remoteRead(inventory.listImages());
@@ -184,7 +195,7 @@ export class RemoteDockerQueryService {
             container.imageId === image.id ||
             image.repoTags.includes(container.image),
         )
-        .map(remoteContainer),
+        .map(remoteListedContainer),
     };
   }
 
@@ -211,7 +222,7 @@ export class RemoteDockerQueryService {
             ? memberIds.has(container.id)
             : container.networks.includes(network.name),
         )
-        .map(remoteContainer),
+        .map(remoteListedContainer),
     };
   }
 
@@ -235,7 +246,7 @@ export class RemoteDockerQueryService {
       inspect,
       relatedContainers: containers
         .filter(({ id }) => mountedBy.has(id))
-        .map(remoteContainer),
+        .map(remoteListedContainer),
     };
   }
 }

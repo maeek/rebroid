@@ -1,5 +1,6 @@
 import { isAbsolute } from 'node:path';
 import { z } from 'zod';
+import { metricRetentionDays } from '@rebroid/core/contracts/metric-values';
 import { logLevels } from '@rebroid/core/logging/log-level';
 import { isConsoleSocketDirList } from '@rebroid/libvirt-adapter/contracts';
 import { redroidContainerProfiles } from './redroid-container-profile';
@@ -75,6 +76,7 @@ export const orchestratorEnvironmentSchema = z.object({
     })
     .optional(),
   VM_ORPHAN_GRACE_DAYS: optionalInteger(1, 3_650),
+  METRICS_RETENTION_DAYS: optionalInteger(1, metricRetentionDays.max),
   VM_CONSOLE_MAX_PER_VM: optionalInteger(1, 1_000),
   VM_CONSOLE_MAX_PER_USER: optionalInteger(1, 1_000),
   VM_CONSOLE_MAX_SESSIONS: optionalInteger(1, 10_000),

@@ -80,7 +80,8 @@ export const NumberInput = ({
       disabled={
         locked || (direction === 1 ? max !== undefined && current >= max : lowest !== undefined && current <= lowest)
       }
-      className={cn(stepButtonClassName, '@min-[9rem]/number:grid')}
+      // The buttons are wider for touch, so they need a wider box to leave room for the number and its unit.
+      className={cn(stepButtonClassName, '@min-[9rem]/number:grid touch:@max-[11rem]/number:hidden')}
       // Keep the focus where it is: a tap should not open the keyboard.
       onPointerDown={event => event.preventDefault()}
       onMouseDown={event => event.preventDefault()}

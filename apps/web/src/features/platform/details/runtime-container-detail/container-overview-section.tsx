@@ -35,7 +35,9 @@ const mountTypeLabel = (t: OverviewTranslator, type: string) =>
 const stateText = (t: OverviewTranslator, container: Container, inspect: ContainerInspect) => {
   if (container.state === 'exited' && inspect.exitCode !== null) return t('state.exited', { code: inspect.exitCode })
   if (container.state === 'created') return t('state.neverStarted')
-  return inspect.health ? `${container.status} · ${inspect.health}` : container.status
+  // Docker's own text usually names the health already.
+  const named = !inspect.health || container.status.includes(inspect.health)
+  return named ? container.status : `${container.status} · ${inspect.health}`
 }
 
 /** Docker's restart policy in words; unknown policy names show as Docker reports them. */

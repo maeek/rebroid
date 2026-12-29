@@ -1,9 +1,11 @@
 import { MODULE_METADATA } from '@nestjs/common/constants';
 import {
   describeFeatureGuardSweep,
+  handlersOpenWith,
   type FeatureGuardSweepEntry,
 } from '../../feature-flags/testing/feature-guard-sweep';
 import { VirtualMachinesModule } from '../virtual-machines.module';
+import { HostsController } from './hosts.controller';
 import { MachineOwnersController } from './machine-owners.controller';
 import { VmConsoleRevocationController } from './vm-console-revocation.controller';
 
@@ -29,3 +31,18 @@ describeFeatureGuardSweep(
       null,
     ]),
 );
+
+it('opens for Docker alone only what adds, names and removes a host', () => {
+  const open = controllers
+    .filter((controller) => !ungated.includes(controller))
+    .flatMap((controller) =>
+      handlersOpenWith(controller, ['feature.docker']).map(
+        (handler) => `${controller.name}.${handler}`,
+      ),
+    );
+  expect(open.sort()).toEqual(
+    ['agentCommand', 'create', 'enrol', 'list', 'remove', 'update'].map(
+      (handler) => `${HostsController.name}.${handler}`,
+    ),
+  );
+});

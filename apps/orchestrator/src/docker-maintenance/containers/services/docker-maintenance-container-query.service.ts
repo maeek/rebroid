@@ -1,5 +1,9 @@
 import { Inject, Injectable } from '@nestjs/common';
 import {
+  DOCKER_CONTAINER_ACCESS,
+  type DockerContainerAccessPort,
+} from '../../../docker/contracts/docker-container-access.port';
+import {
   DOCKER_PLATFORM_CONTAINERS,
   type DockerPlatformContainersPort,
 } from '../../../docker/contracts/docker-platform-containers.port';
@@ -24,10 +28,13 @@ export class DockerMaintenanceContainerQueryService {
     private readonly containers: DockerPlatformContainersPort,
     @Inject(MANAGED_RUNTIMES)
     private readonly owners: ManagedRuntimeOwner[],
+    @Inject(DOCKER_CONTAINER_ACCESS)
+    private readonly access: DockerContainerAccessPort,
   ) {}
 
   async listContainers() {
-    return this.markOrphaned(await this.containers.listPlatformContainers());
+    const rows = await this.containers.listPlatformContainers();
+    return this.markOrphaned(await this.access.markOwnServices(rows));
   }
 
   async getContainer(id: string) {

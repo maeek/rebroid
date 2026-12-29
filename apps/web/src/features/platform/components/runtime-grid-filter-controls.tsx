@@ -103,6 +103,7 @@ export const RuntimeContainerFilters = ({
   onUpdate: (patch: Partial<PlatformContainersGridQuery>) => void
 }) => {
   const t = useTranslations('platform.filters.containers')
+  const tUpdates = useTranslations('platform.containers.updates')
   return (
     <>
       <HostFilter
@@ -116,6 +117,14 @@ export const RuntimeContainerFilters = ({
         options={page.facets.states.map(value => ({ value }))}
         allLabel={t('anyState')}
         onValueChange={state => onUpdate({ state })}
+      />
+      <FilterSelect
+        label={t('project')}
+        searchable
+        value={query.project}
+        options={page.facets.projects.map(value => ({ value }))}
+        allLabel={t('anyProject')}
+        onValueChange={project => onUpdate({ project })}
       />
       <FilterSelect
         label={t('application')}
@@ -144,6 +153,18 @@ export const RuntimeContainerFilters = ({
         allLabel={t('anyNetwork')}
         onValueChange={network => onUpdate({ network })}
       />
+      {page.facets.updates.length > 0 ? (
+        <FilterSelect
+          label={t('update')}
+          value={query.update}
+          options={[
+            { value: 'available', label: tUpdates('available') },
+            { value: 'current', label: tUpdates('current') }
+          ]}
+          allLabel={t('anyUpdate')}
+          onValueChange={update => onUpdate({ update: update as PlatformContainersGridQuery['update'] })}
+        />
+      ) : null}
     </>
   )
 }

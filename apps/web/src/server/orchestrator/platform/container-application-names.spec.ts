@@ -75,6 +75,7 @@ describe('container application names', () => {
       networks: [network]
     }))
     const result = platformContainersGridResult(rows, {
+      ownership: 'managed',
       network: 'net10',
       state: 'running',
       application: 'app-id',

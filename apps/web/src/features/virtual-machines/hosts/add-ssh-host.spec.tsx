@@ -220,7 +220,7 @@ describe('adding an SSH host', () => {
     expect(current(dialog)).toBe('connect')
     expect(within(dialog).queryByRole('button', { name: 'Try now' })).toBeNull()
     fireEvent.click(within(dialog).getByRole('button', { name: 'Done' }))
-    expect(push).toHaveBeenCalledWith('/admin/virtual-machines/hosts/lab-3')
+    expect(push).toHaveBeenCalledWith('/admin/hosts/lab-3')
   })
 
   it('keeps the form open with the failure when the host is refused', async () => {

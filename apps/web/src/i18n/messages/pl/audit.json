@@ -174,7 +174,10 @@
         "terminal": {
           "open": "Otwarcie terminala kontenera",
           "close": "Zamknięcie terminala kontenera"
-        }
+        },
+        "pause": "Wstrzymanie kontenera",
+        "unpause": "Wznowienie kontenera",
+        "rename": "Zmiana nazwy kontenera"
       },
       "image": {
         "pull": "Pobranie obrazu",
@@ -238,6 +241,15 @@
         "update": "Aktualizacja modelu AI",
         "delete": "Usunięcie modelu AI",
         "download": "Pobranie modelu AI"
+      },
+      "alert_rules": {
+        "update": "Zmiana reguł alertów"
+      },
+      "alert_destination": {
+        "create": "Dodanie miejsca docelowego alertów",
+        "update": "Zmiana miejsca docelowego alertów",
+        "delete": "Usunięcie miejsca docelowego alertów",
+        "test": "Test miejsca docelowego alertów"
       },
       "android_rendering": {
         "update": "Aktualizacja renderowania Androida"
@@ -370,6 +382,8 @@
   "value": {
     "success": "Sukces",
     "failure": "Niepowodzenie",
+    "alert_destination": "Miejsce docelowe alertów",
+    "alert_rules": "Reguły alertów",
     "api": "API",
     "apk": "APK",
     "application": "Aplikacja",

@@ -6,7 +6,11 @@ import type {
   EnginePorts,
   EngineRef,
 } from '../contracts/engine-ports';
+import { taggedReference } from '../contracts/image-reference';
+import type { DockerMutation } from '../contracts/docker-operation-options';
+import type { ContainerProcesses } from '../contracts/platform';
 import { managedOwnerOf } from '../contracts/resource-labels';
+import { hasDockerStatusCode } from '../engine/docker-error-classifier';
 import { dockerResource } from '../engine/docker-mutation-queue';
 import type { LocalEngine } from '../engine/local-engine';
 import type { EngineInventory } from '../inventory/engine-inventory';
@@ -17,7 +21,11 @@ import { platformImageFromInspect } from '../mapping/platform-image';
 import { platformNetworkOf } from '../mapping/platform-network';
 import { inventoryVolumesFromSummary } from '../mapping/platform-volume';
 import { logDuplex } from './container-log';
-import { ContainerUsageSampler } from './container-usage-sampler';
+import { ContainerUpdates, type UpdateChecks } from './container-updates';
+import {
+  ContainerUsageSampler,
+  maxContainers,
+} from './container-usage-sampler';
 import { engineFailure } from './engine-failure';
 import type { EngineGuard } from './engine-guard';
 import { ImagePulls } from './image-pulls';
@@ -25,7 +33,33 @@ import { ImagePulls } from './image-pulls';
 const removalAttempts = 5;
 const removalRetryMs = 1_000;
 
+/** The engine's own stop time for a container that does not name one. */
+const engineStopSeconds = 10;
+/** Longer than this, nobody waits for an answer: an operation has 90 s. */
+const maxStopSeconds = 60;
+const stopAnswerMarginMs = 15_000;
+
 const missingContainer = 'This container no longer exists.';
+/** `args` is last, because a command may hold spaces. */
+const processColumns = '-eo pid,ppid,user,pcpu,pmem,etime,args';
+const maxProcesses = 1_000;
+const maxCommandLength = 2_000;
+
+const processesOf = (answer: unknown): ContainerProcesses => {
+  const { Titles, Processes } = answer as {
+    Titles?: string[] | null;
+    Processes?: string[][] | null;
+  };
+  return {
+    titles: Titles ?? [],
+    processes: (Processes ?? [])
+      .slice(0, maxProcesses)
+      .map((values) => values.map((value) => value.slice(0, maxCommandLength))),
+  };
+};
+
+const isPaused = 'This container is paused. Resume it first.';
+const isNotRunning = 'This container is not running.';
 const missingImage = 'This image no longer exists.';
 const missingNetwork = 'This network no longer exists.';
 const missingVolume = 'This volume no longer exists.';
@@ -43,6 +77,8 @@ export interface LocalEnginePortsOptions {
   >;
   /** Sends a forced removal again while the engine still works on an earlier one. */
   retryRemoval?: boolean;
+  /** How a new container is watched after an update. */
+  updateChecks?: UpdateChecks;
 }
 
 const asInspect = (inspect: object) => inspect as EngineInspect;
@@ -66,6 +102,15 @@ const isAttached = (
       (!endpoint?.NetworkID && name === network.Name),
   );
 
+/** What Rebroid manages saves nothing when it stops. Anything else gets its own time. */
+const stopSecondsOf = ({ Config }: Dockerode.ContainerInspectInfo) => {
+  if (managedOwnerOf(Config?.Labels)) return 0;
+  // The engine sends it, and dockerode's types leave it out.
+  const { StopTimeout } = (Config ?? {}) as { StopTimeout?: number };
+  const seconds = StopTimeout ?? engineStopSeconds;
+  return seconds < 0 ? maxStopSeconds : Math.min(seconds, maxStopSeconds);
+};
+
 const refuse = (refusal: string | null) => {
   if (refusal !== null) throw new EngineError('refused', refusal);
 };
@@ -77,6 +122,7 @@ export const localEnginePorts = ({
   guard,
   inventory,
   retryRemoval = false,
+  updateChecks,
 }: LocalEnginePortsOptions): EnginePorts => {
   // The engine's changes are not followed here, so nothing may be kept.
   const source = localEngineSource(engine, { version: () => null });
@@ -87,6 +133,7 @@ export const localEnginePorts = ({
     listVolumes: () => source.volumes(),
   };
   const pulls = new ImagePulls(engine);
+  const updates = new ContainerUpdates(engine, pulls, updateChecks);
   const usage = new ContainerUsageSampler(engine);
 
   const own = (hostId: string) => {
@@ -120,18 +167,23 @@ export const localEnginePorts = ({
 
   /** Sends one change. The signal withdraws it only while it waits for its turn. */
   const change = async (
-    operation: () => Promise<unknown>,
+    operation: DockerMutation<unknown>,
     description: string,
     options: {
       resources: string[];
+      lastingResources?: string[];
       missing: string;
       refused: string;
       signal: AbortSignal | undefined;
     },
   ): Promise<void> => {
-    const { resources, missing, refused, signal } = options;
+    const { resources, lastingResources, missing, refused, signal } = options;
     try {
-      await engine.mutate(operation, description, { resources, signal });
+      await engine.mutate(operation, description, {
+        resources,
+        lastingResources,
+        signal,
+      });
     } catch (error) {
       throw engineFailure(error, { changes: true, missing, refused, signal });
     }
@@ -189,14 +241,14 @@ export const localEnginePorts = ({
   const containerRefusal = (inspect: Dockerode.ContainerInspectInfo) =>
     guard.container(inspect) ?? guard.labelled(inspect.Config?.Labels ?? {});
 
-  /** The full id of a container that may be changed. */
+  /** A container that may be changed. */
   const changeableContainer = async (
     ref: EngineRef,
     signal: AbortSignal | undefined,
   ) => {
     const inspect = await inspectContainer(ref, signal);
     refuse(containerRefusal(inspect));
-    return inspect.Id;
+    return inspect;
   };
 
   const changeContainer = (
@@ -224,6 +276,44 @@ export const localEnginePorts = ({
         signal,
       },
     );
+
+  /** Stopping can last, so it holds up other changes only of this container. */
+  const stopContainer = (
+    inspect: Dockerode.ContainerInspectInfo,
+    description: string,
+    refused: string,
+    signal: AbortSignal | undefined,
+    operation: (
+      container: Dockerode.Container,
+      options: { t: number; abortSignal: AbortSignal },
+    ) => Promise<unknown>,
+    isDone: (error: unknown) => boolean,
+  ) => {
+    const { Id: id } = inspect;
+    const t = stopSecondsOf(inspect);
+    return change(
+      async (freePlace) => {
+        const answered = operation(engine.streamDocker.getContainer(id), {
+          t,
+          abortSignal: AbortSignal.timeout(t * 1_000 + stopAnswerMarginMs),
+        });
+        if (t > 0) freePlace();
+        try {
+          await answered;
+        } catch (error) {
+          if (!isDone(error)) throw error;
+        }
+      },
+      `${description} container ${id}`,
+      {
+        resources: [dockerResource.container(id)],
+        lastingResources: [dockerResource.containerSwitch(id)],
+        missing: missingContainer,
+        refused,
+        signal,
+      },
+    );
+  };
 
   return {
     containers: {
@@ -259,10 +349,57 @@ export const localEnginePorts = ({
 
       stats: ({ hostId, id }, signal) =>
         read(hostId, missingContainer, signal, async () => {
-          const sample = await usage.read(id);
+          const {
+            blockReadBytes: _read,
+            blockWrittenBytes: _written,
+            ...sample
+          } = await usage.read(id);
           signal?.throwIfAborted();
           return sample;
         }),
+
+      async usage(hostId, signal) {
+        const containers = await list(hostId, signal, () =>
+          lists.listContainers(),
+        );
+        // The engine's reads have a queue of their own, which decides how many run at once.
+        const samples = await Promise.all(
+          containers
+            .filter(({ state }) => state === 'running')
+            .slice(0, maxContainers)
+            .map(({ id }) =>
+              usage.read(id).then(
+                (sample) => ({ id, ...sample }),
+                () => null,
+              ),
+            ),
+        );
+        signal?.throwIfAborted();
+        return samples.filter((sample) => sample !== null);
+      },
+
+      async processes(ref, signal) {
+        const { State } = await inspectContainer(ref, signal);
+        if (!State?.Running) throw new EngineError('conflict', isNotRunning);
+        const top = (options: { ps_args?: string }) =>
+          engine.read(
+            (abortSignal) =>
+              engine.docker
+                .getContainer(ref.id)
+                .top({ ...options, abortSignal }),
+            `List processes of container ${ref.id}`,
+            { signal },
+          );
+        return processesOf(
+          await read(ref.hostId, missingContainer, signal, () =>
+            top({ ps_args: processColumns }).catch((error: unknown) => {
+              // A small `ps`, such as BusyBox's, does not know these columns.
+              if (!hasDockerStatusCode(error, 500)) throw error;
+              return top({});
+            }),
+          ),
+        );
+      },
 
       openLogs: ({ hostId, id }, { tail, sinceSeconds }, signal) =>
         read(hostId, missingContainer, signal, async () => {
@@ -297,8 +434,9 @@ export const localEnginePorts = ({
         }),
 
       async start(ref, signal) {
+        const { Id } = await changeableContainer(ref, signal);
         await changeContainer(
-          await changeableContainer(ref, signal),
+          Id,
           'Start',
           'The container engine refused to start this container.',
           signal,
@@ -308,19 +446,85 @@ export const localEnginePorts = ({
       },
 
       async stop(ref, signal) {
-        await changeContainer(
+        await stopContainer(
           await changeableContainer(ref, signal),
           'Stop',
           'The container engine refused to stop this container.',
           signal,
-          (container) => container.stop({ t: 0 }),
+          (container, options) => container.stop(options),
           (error) =>
             engine.isDockerNotModified(error) || engine.isDockerNotFound(error),
         );
       },
 
+      async restart(ref, signal) {
+        const inspect = await changeableContainer(ref, signal);
+        if (inspect.State?.Paused) throw new EngineError('conflict', isPaused);
+        await stopContainer(
+          inspect,
+          'Restart',
+          'The container engine refused to restart this container.',
+          signal,
+          (container, options) => container.restart(options),
+          () => false,
+        );
+      },
+
+      async kill(ref, signal) {
+        const { Id, State } = await changeableContainer(ref, signal);
+        if (!State?.Running) throw new EngineError('conflict', isNotRunning);
+        await changeContainer(
+          Id,
+          'Kill',
+          isNotRunning,
+          signal,
+          (container) => container.kill({ signal: 'SIGKILL' }),
+          () => false,
+        );
+      },
+
+      async pause(ref, signal) {
+        const { Id, State } = await changeableContainer(ref, signal);
+        if (State?.Paused) return;
+        if (!State?.Running) throw new EngineError('conflict', isNotRunning);
+        await changeContainer(
+          Id,
+          'Pause',
+          'The container engine refused to pause this container.',
+          signal,
+          (container) => container.pause(),
+          () => false,
+        );
+      },
+
+      async unpause(ref, signal) {
+        const { Id, State } = await changeableContainer(ref, signal);
+        if (!State?.Paused) return;
+        await changeContainer(
+          Id,
+          'Resume',
+          'The container engine refused to resume this container.',
+          signal,
+          (container) => container.unpause(),
+          () => false,
+        );
+      },
+
+      async rename(ref, name, signal) {
+        const inspect = await changeableContainer(ref, signal);
+        if (containerNameOf(inspect) === name) return;
+        await changeContainer(
+          inspect.Id,
+          'Rename',
+          'Another container already has this name.',
+          signal,
+          (container) => container.rename({ name }),
+          () => false,
+        );
+      },
+
       async remove(ref, { force }, signal) {
-        const id = await changeableContainer(ref, signal);
+        const { Id: id } = await changeableContainer(ref, signal);
         const attempts = force && retryRemoval ? removalAttempts : 1;
         for (let attempt = 1; ; attempt += 1) {
           try {
@@ -344,6 +548,18 @@ export const localEnginePorts = ({
           }
         }
       },
+
+      async startUpdate(ref, signal) {
+        const inspect = await changeableContainer(ref, signal);
+        return read(ref.hostId, missingContainer, signal, () =>
+          updates.start(inspect, stopSecondsOf(inspect), signal),
+        );
+      },
+
+      async updateProgress({ hostId, id }) {
+        own(hostId);
+        return updates.progress(id);
+      },
     },
 
     images: {
@@ -356,6 +572,24 @@ export const localEnginePorts = ({
           inspect: asInspect(inspect),
         };
       },
+
+      registryDigest: (hostId, reference, signal) =>
+        read(
+          hostId,
+          'The registry does not have this image, or it did not allow access to it.',
+          signal,
+          async () => {
+            const { Descriptor } = (await engine.read(
+              () =>
+                engine.docker
+                  .getImage(taggedReference(reference))
+                  .distribution(),
+              `Read the registry digest of ${reference}`,
+              { signal },
+            )) as { Descriptor: { digest: string } };
+            return Descriptor.digest;
+          },
+        ),
 
       async remove(ref, { force }, signal) {
         const inspect = await inspectImage(ref, signal);

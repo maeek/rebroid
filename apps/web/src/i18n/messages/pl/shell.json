@@ -54,6 +54,7 @@
       "container": "Kontener",
       "newContainer": "Aplikacja lub pulpit",
       "remoteDesktop": "Pulpit zdalny",
+      "processes": "Procesy",
       "terminal": "Terminal",
       "inspect": "Inspekcja",
       "images": "Obrazy",
@@ -87,6 +88,9 @@
       "health": "Stan",
       "orchestrator": "Orkiestrator",
       "features": "Funkcje",
+      "alerts": "Alerty",
+      "alertRules": "Reguły",
+      "alertDestinations": "Miejsca docelowe",
       "maintenanceTasks": "Zadania konserwacyjne",
       "backups": "Kopie zapasowe",
       "logs": "Logi",
@@ -109,6 +113,7 @@
       "usageSetup": "Wybór tego, co uruchamia Rebroid"
     },
     "groups": {
+      "hosts": "Hosty",
       "docker": "Docker",
       "virtualMachines": "Maszyny wirtualne",
       "containerWorkspaces": "Aplikacje i pulpity",

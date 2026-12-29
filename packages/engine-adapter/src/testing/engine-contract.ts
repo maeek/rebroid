@@ -141,6 +141,26 @@ export const engineContract = (
         });
       });
 
+      it('measures the running containers together', async () => {
+        const rows = await world.ports.containers.usage(world.hostId);
+        expect(rows.find(({ id }) => id === fakeId('db'))).toMatchObject({
+          cpuUsagePercent: 20,
+          memoryUsageBytes: 4_000,
+          blockReadBytes: 13,
+          blockWrittenBytes: 17,
+        });
+        expect(rows.map(({ id }) => id)).not.toContain(fakeId('web'));
+      });
+
+      it('lists the processes of a container that runs', async () => {
+        const { processes } = world.ports.containers;
+        await expect(processes(ref('db'))).resolves.toEqual({
+          titles: ['PID', 'USER', 'COMMAND'],
+          processes: [['42', 'postgres', 'serve --all']],
+        });
+        await failsAs(processes(ref('web')), 'conflict');
+      });
+
       it('streams the newest lines of a log and ends', async () => {
         const { stream, transport } = await world.ports.containers.openLogs(
           ref('db'),
@@ -169,6 +189,42 @@ export const engineContract = (
         await stop(ref('web'));
       });
 
+      it('restarts a container, also one that is off', async () => {
+        const { restart } = world.ports.containers;
+        const { State } = world.state.container('web');
+        await restart(ref('web'));
+        expect(State.Running).toBe(true);
+        await restart(ref('web'));
+        expect(State.Running).toBe(true);
+      });
+
+      it('kills only a container that runs', async () => {
+        const { kill } = world.ports.containers;
+        await kill(ref('db'));
+        expect(world.state.container('db').State.Running).toBe(false);
+        await failsAs(kill(ref('db')), 'conflict');
+      });
+
+      it('pauses and resumes a container, and does so again without a failure', async () => {
+        const { pause, unpause, restart } = world.ports.containers;
+        const paused = () => world.state.container('db').State.Paused;
+        await pause(ref('db'));
+        await pause(ref('db'));
+        expect(paused()).toBe(true);
+        await failsAs(restart(ref('db')), 'conflict');
+        await unpause(ref('db'));
+        await unpause(ref('db'));
+        expect(paused()).toBe(false);
+        await failsAs(pause(ref('web')), 'conflict');
+      });
+
+      it('renames a container to a name that is free', async () => {
+        const { rename } = world.ports.containers;
+        await rename(ref('web'), 'shop');
+        expect(world.state.container('shop').Id).toBe(fakeId('web'));
+        await failsAs(rename(ref('shop'), 'db'), 'conflict');
+      });
+
       it('removes a running container only by force', async () => {
         const { remove } = world.ports.containers;
         await failsAs(remove(ref('db'), { force: false }), 'conflict');
@@ -177,10 +233,36 @@ export const engineContract = (
         await failsAs(world.ports.containers.inspect(ref('db')), 'not-found');
       });
 
+      it('leaves a container alone whose image has not changed', async () => {
+        const { startUpdate, updateProgress } = world.ports.containers;
+        const { id } = await startUpdate(ref('db'));
+        let update = await updateProgress(ref(id));
+        while (update.phase !== 'unchanged' && update.phase !== 'failed') {
+          await delay(5);
+          update = await updateProgress(ref(id));
+        }
+        expect(update).toEqual({
+          id,
+          containerId: fakeId('db'),
+          name: 'db',
+          image: 'postgres:17',
+          phase: 'unchanged',
+          message: null,
+        });
+        expect(world.state.container('db').State.Running).toBe(true);
+      });
+
       it('changes nothing the guard refuses', async () => {
-        const { start, stop, remove } = world.ports.containers;
+        const { containers } = world.ports;
+        const { start, stop, remove } = containers;
         await refused(start(ref('guarded')));
         await refused(stop(ref('guarded')));
+        await refused(containers.restart(ref('guarded')));
+        await refused(containers.kill(ref('guarded')));
+        await refused(containers.pause(ref('guarded')));
+        await refused(containers.unpause(ref('guarded')));
+        await refused(containers.rename(ref('guarded'), 'free'));
+        await refused(containers.startUpdate(ref('guarded')));
         await refused(remove(ref('guarded'), { force: true }));
         expect(world.state.container('guarded').State.Running).toBe(true);
       });
@@ -193,10 +275,18 @@ export const engineContract = (
           () => containers.summary(gone),
           () => containers.changeTarget(gone),
           () => containers.stats(gone),
+          () => containers.processes(gone),
           () => containers.openLogs(gone, { tail: 1, sinceSeconds: null }),
           () => containers.start(gone),
           () => containers.stop(gone),
+          () => containers.restart(gone),
+          () => containers.kill(gone),
+          () => containers.pause(gone),
+          () => containers.unpause(gone),
+          () => containers.rename(gone, 'free'),
           () => containers.remove(gone, { force: true }),
+          () => containers.startUpdate(gone),
+          () => containers.updateProgress(gone),
         ])
           await failsAs(action(), 'not-found');
       });
@@ -225,6 +315,14 @@ export const engineContract = (
         await failsAs(remove(ref(nginx), { force: false }), 'not-found');
         await failsAs(remove(ref(postgres), { force: false }), 'conflict');
         await refused(remove(ref('guarded:1'), { force: true }));
+      });
+
+      it('asks the registry for a digest and pulls nothing', async () => {
+        const images = world.state.images.length;
+        await expect(
+          world.ports.images.registryDigest(world.hostId, 'postgres:17'),
+        ).resolves.toBe(`sha256:${fakeId('digest of postgres:17')}`);
+        expect(world.state.images).toHaveLength(images);
       });
 
       it('pulls an image and says how far it is', async () => {

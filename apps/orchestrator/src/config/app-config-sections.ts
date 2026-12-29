@@ -5,6 +5,7 @@ import {
   environmentCsv,
   environmentNumber,
 } from './environment-values';
+import { metricRetentionDays } from '@rebroid/core/contracts/metric-values';
 import {
   consoleSocketDirsOf,
   defaultConsoleSocketDir,
@@ -51,6 +52,13 @@ export const buildAppConfigSections = (
   containerWorkspaces: containerWorkspacesSection(env),
   ocr: ocrSection(env),
   backups: backupsSection(env),
+  metrics: {
+    // How long the graphs of hosts and containers go back.
+    retentionDays: environmentNumber(
+      env.METRICS_RETENTION_DAYS,
+      metricRetentionDays.default,
+    ),
+  },
 });
 
 const dockerSection = (env: Environment, resourcePrefix: string) => ({

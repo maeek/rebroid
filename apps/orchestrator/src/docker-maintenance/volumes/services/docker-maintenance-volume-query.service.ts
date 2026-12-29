@@ -1,6 +1,10 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { RequestRejectedError } from '../../../common/errors/request-rejected.error';
 import {
+  DOCKER_CONTAINER_ACCESS,
+  type DockerContainerAccessPort,
+} from '../../../docker/contracts/docker-container-access.port';
+import {
   DOCKER_PLATFORM_VOLUMES,
   type DockerPlatformVolumesPort,
 } from '../../../docker/contracts/docker-platform-volumes.port';
@@ -19,6 +23,8 @@ export class DockerMaintenanceVolumeQueryService {
     private readonly volumes: DockerPlatformVolumesPort,
     @Inject(MANAGED_RUNTIMES)
     private readonly owners: ManagedRuntimeOwner[],
+    @Inject(DOCKER_CONTAINER_ACCESS)
+    private readonly access: DockerContainerAccessPort,
   ) {}
 
   async listVolumes() {
@@ -26,6 +32,16 @@ export class DockerMaintenanceVolumeQueryService {
   }
 
   async getVolume(volumeName: string) {
+    const details = await this.readVolume(volumeName);
+    return {
+      ...details,
+      relatedContainers: await this.access.markOwnServices(
+        details.relatedContainers,
+      ),
+    };
+  }
+
+  private async readVolume(volumeName: string) {
     const details = await this.volumes.getPlatformVolumeDetails(volumeName);
     const [volume] = await this.withOrphans([details.volume]);
     return { ...details, volume };
@@ -37,7 +53,7 @@ export class DockerMaintenanceVolumeQueryService {
    * or whose kind nobody here knows, or one that a container mounts.
    */
   async removeVolume(volumeName: string) {
-    const { volume } = await this.getVolume(volumeName);
+    const { volume } = await this.readVolume(volumeName);
     if (this.volumes.belongsToOtherInstallation(volume)) {
       throw new RequestRejectedError(
         'conflict',

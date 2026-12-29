@@ -27,6 +27,12 @@ const router = vi.hoisted(() => ({ replace: vi.fn(), push: vi.fn(), refresh: vi.
 vi.mock('next/navigation', () => ({ useRouter: () => router }))
 vi.mock('@/hooks/use-toast', () => ({ toast: vi.fn() }))
 vi.mock('@/server/orchestrator/platform/container-actions', () => ({
+  killPlatformContainerAction: vi.fn(),
+  pausePlatformContainerAction: vi.fn(),
+  renamePlatformContainerAction: vi.fn(),
+  unpausePlatformContainerAction: vi.fn(),
+  restartPlatformContainerAction: vi.fn(),
+  restartPlatformContainersAction: vi.fn(),
   removePlatformContainerAction: vi.fn(),
   removePlatformContainersAction: vi.fn(),
   startPlatformContainerAction: vi.fn(),
@@ -122,7 +128,7 @@ const containersGrid = (read: DockerHostsRead) => ({
   ...read,
   items: onEachHost(read, container),
   orphanedCount: 0,
-  facets: { states: [], applications: [], images: [], networks: [] }
+  facets: { states: [], projects: [], applications: [], images: [], networks: [], updates: [] }
 })
 const imagesGrid = (read: DockerHostsRead) => ({
   ...read,
@@ -275,7 +281,7 @@ describe.each(lists)(
       fireEvent.click(within(screen.getByRole('row', { name: /Attic/ })).getByRole('checkbox'))
       expect(within(screen.getByRole('row', { name: /This host/ })).getByRole('checkbox')).not.toBeChecked()
 
-      fireEvent.click(screen.getByRole('button', { name: 'Remove selected' }))
+      fireEvent.click(screen.getByRole('button', { name: /^Remove( selected)?$/ }))
       const dialog = await screen.findByRole('dialog', { name: removeTitle })
       fireEvent.click(within(dialog).getByRole('button', { name: /^Remove/ }))
       await waitFor(() => expect(remove).toHaveBeenCalledExactlyOnceWith([{ hostId: attic.id, id: 'shared' }]))
@@ -293,7 +299,7 @@ describe.each(lists)(
       expect(screen.getByText(hiddenOnFilter)).toBeVisible()
 
       fireEvent.click(screen.getByRole('button', { name: 'Show all hosts' }))
-      expect(router.replace).toHaveBeenCalledWith(`/admin/docker/${kind}?ownership=all`, { scroll: false })
+      expect(router.replace).toHaveBeenCalledWith(`/admin/docker/${kind}`, { scroll: false })
     })
 
     it('filters by host only with more than one', () => {

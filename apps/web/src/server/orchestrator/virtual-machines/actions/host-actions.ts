@@ -13,9 +13,12 @@ import { runSafeAction } from '@/server/actions/safe-action'
 import { parseActionInput } from '@/server/actions/validated-action'
 import { auditActorLabel } from '@/server/audit/actor-label'
 import { recordAuditEvent } from '@/server/audit/events'
+import { requireAdmin } from '@/server/auth/authorization'
 import { routeResourceId } from '@/server/http/route-input'
 import { authorizeAdminChange } from '../admin-change'
+import { authorizeHosts } from '../caller'
 import { orchestratorVirtualMachinesClient as client } from '../client'
+import { withShownState } from '../host-docker-state'
 import { readHost } from '../reads'
 import type {
   CreateVirtualMachineHostInput,
@@ -46,7 +49,14 @@ const hostChanges = updateHostSchema
 const acceptInput = acceptHostKeySchema.extend({ hostId })
 const hostOnly = z.strictObject({ hostId })
 
+/** For what only libvirt has, such as SSH. */
 const authorizeAdmin = async () => (await authorizeAdminChange()).admin
+/** For the host itself, which may be there for Docker alone. */
+const authorizeHostAdmin = async () => {
+  await authorizeHosts()
+  return requireAdmin('api')
+}
+const shown = async (host: VirtualMachineHost) => (await withShownState([host]))[0] ?? host
 
 const recordHostEvent = (
   admin: Awaited<ReturnType<typeof authorizeAdmin>>,
@@ -69,14 +79,14 @@ const recordHostEvent = (
 export const createHostAction = async (input: CreateVirtualMachineHostInput) =>
   runSafeAction<VirtualMachineCreatedHost>(
     async () => {
-      const admin = await authorizeAdmin()
+      const admin = await (input.kind === 'ssh' ? authorizeAdmin() : authorizeHostAdmin())
       const parsed =
         input.kind === 'ssh'
           ? parseActionInput(createSshHostSchema, input, sshMessages)
           : parseActionInput(createAgentHostSchema, input, agentAddressMessages)
       const created = await client.createHost(parsed)
       recordHostEvent(admin, 'create', created.host, { kind: created.host.kind })
-      return created
+      return { ...created, host: await shown(created.host) }
     },
     { fallbackMessage: 'Could not add the host.' }
   )
@@ -85,7 +95,7 @@ export const createHostAction = async (input: CreateVirtualMachineHostInput) =>
 export const enrolHostAction = async (id: string, address: string, docker: boolean) =>
   runSafeAction<VirtualMachineHostEnrolment>(
     async () => {
-      const admin = await authorizeAdmin()
+      const admin = await authorizeHostAdmin()
       const parsed = parseActionInput(enrolInput, { hostId: id, address, docker }, agentAddressMessages)
       const enrolment = await client.enrolHost(parsed.hostId, parsed.address, parsed.docker)
       recordHostEvent(admin, 'enrol', { id: parsed.hostId })
@@ -97,12 +107,12 @@ export const enrolHostAction = async (id: string, address: string, docker: boole
 export const updateHostAction = async (id: string, changes: UpdateVirtualMachineHostInput) =>
   runSafeAction<VirtualMachineHost>(
     async () => {
-      const admin = await authorizeAdmin()
+      const admin = await authorizeHostAdmin()
       const parsed = parseActionInput(hostOnly, { hostId: id })
       const input = parseActionInput(hostChanges, changes, sshMessages)
       const host = await client.updateHost(parsed.hostId, input)
       recordHostEvent(admin, 'update', host, { fields: Object.keys(input) })
-      return host
+      return shown(host)
     },
     { fallbackMessage: 'Could not save the host.' }
   )
@@ -154,7 +164,7 @@ export const reconnectHostsAction = async (ids: string[]) => runBulk(ids, reconn
 export const removeHostAction = async (id: string) =>
   runSafeAction<void>(
     async () => {
-      const admin = await authorizeAdmin()
+      const admin = await authorizeHostAdmin()
       const parsed = parseActionInput(hostOnly, { hostId: id })
       await client.removeHost(parsed.hostId)
       recordHostEvent(admin, 'delete', { id: parsed.hostId })

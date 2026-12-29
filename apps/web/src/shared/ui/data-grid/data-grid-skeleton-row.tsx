@@ -11,7 +11,7 @@ import type { RowData } from '@tanstack/react-table'
 const renderLoadingCell = (skeleton: DataGridCellSkeleton | undefined, rowIndex: number, isTitle: boolean) => {
   if (skeleton?.kind === 'custom') return skeleton.render(rowIndex)
   if (skeleton?.kind === 'stacked') {
-    return (
+    const lines = (
       <div className={cn('grid min-w-0', skeleton.gap ?? 'gap-1', isTitle && styles.settingsStack)}>
         <Skeleton className={cn(skeleton.primaryHeight ?? 'h-5', 'max-w-full', skeleton.primaryWidth ?? 'w-[78%]')} />
         <Skeleton
@@ -21,6 +21,13 @@ const renderLoadingCell = (skeleton: DataGridCellSkeleton | undefined, rowIndex:
             skeleton.secondaryWidth ?? 'w-[42%]'
           )}
         />
+      </div>
+    )
+    if (!skeleton.tile) return lines
+    return (
+      <div className='flex min-w-0 items-center gap-3'>
+        <Skeleton className='size-9 shrink-0 rounded-control' />
+        <div className='min-w-0 grow'>{lines}</div>
       </div>
     )
   }
@@ -67,6 +74,7 @@ export const DataGridSkeletonRow = <TData extends RowData>({
             role={settingsLayout ? 'cell' : undefined}
             data-compact-slot={getCompactSlot(column.columnDef.meta)}
             data-kind={column.columnDef.meta?.kind}
+            data-label={column.columnDef.meta?.label}
             data-mobile={column.columnDef.meta?.mobile}
             data-column-id={settingsLayout ? column.id : undefined}
             data-select-cell={isSelectColumn || undefined}

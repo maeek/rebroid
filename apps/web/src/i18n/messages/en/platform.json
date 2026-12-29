@@ -100,7 +100,11 @@
       "image": "Image",
       "anyImage": "Any image",
       "network": "Network",
-      "anyNetwork": "Any network"
+      "anyNetwork": "Any network",
+      "project": "Project",
+      "anyProject": "Any project",
+      "update": "Updates",
+      "anyUpdate": "Any"
     },
     "images": {
       "title": "Filter images",
@@ -198,15 +202,19 @@
       "state": "State",
       "image": "Image",
       "application": "Machine",
-      "networks": "Networks"
+      "networks": "Networks",
+      "project": "Project",
+      "ports": "Ports",
+      "update": "Updates",
+      "cpu": "CPU",
+      "memory": "Memory"
     },
     "copyId": "Copy container ID",
-    "unmanaged": "Unmanaged",
     "orphanedNotice": "{count, plural, one {# managed Rebroid container no longer has an app record.} other {# managed Rebroid containers no longer have an app record.}}",
     "selectOrphaned": "Select visible orphaned",
-    "startSelected": "Start selected",
+    "startSelected": "Start",
     "startSelectedCount": "Start selected ({count, number})",
-    "stopSelected": "Stop selected",
+    "stopSelected": "Stop",
     "stopSelectedCount": "Stop selected ({count, number})",
     "startContainer": "Start container",
     "stopContainer": "Stop container",
@@ -218,7 +226,14 @@
       "bulkStopDescription": "Stop every running container in the selection.",
       "bulkRemoveDescription": "Permanently delete eligible containers in the selection and their writable data. Persistent volumes are kept.",
       "bulkStopConfirm": "Stop containers",
-      "bulkRemoveConfirm": "Remove containers"
+      "bulkRemoveConfirm": "Remove containers",
+      "restarting": "Restarting…",
+      "bulkRestartTitle": "Restart {count, plural, one {# container} other {# containers}}?",
+      "bulkRestartDescription": "Restarts the running containers in the selection. Devices and Rebroid’s own containers are left out.",
+      "bulkRestartConfirm": "Restart containers",
+      "bulkUpdateTitle": "Update {count, plural, one {# container} other {# containers}}?",
+      "bulkUpdateDescription": "Replaces the containers in the selection that have an update. Each is unavailable for a moment, and files saved inside it but outside its volumes are lost. One that does not work with its new image is put back.",
+      "bulkUpdateConfirm": "Update containers"
     },
     "toast": {
       "bulkStarted": "Selected containers started",
@@ -226,7 +241,45 @@
       "bulkStopped": "Selected containers stopped",
       "bulkStopFailed": "Some containers could not be stopped",
       "bulkRemoved": "Selected containers removed",
-      "bulkRemoveFailed": "Some containers could not be removed"
+      "bulkRemoveFailed": "Some containers could not be removed",
+      "bulkRestarted": "Selected containers restarted",
+      "bulkRestartFailed": "Some containers could not be restarted"
+    },
+    "noProject": "No project",
+    "openPort": "Open port {port} in a new tab",
+    "exitedAgo": "Code {code, number, ::group-off} · {time} ago",
+    "health": {
+      "healthy": "Healthy",
+      "unhealthy": "Unhealthy",
+      "starting": "Checking health"
+    },
+    "restartSelected": "Restart",
+    "removeSelected": "Remove",
+    "restartSelectedCount": "Restart selected ({count, number})",
+    "updates": {
+      "check": "Check for updates",
+      "checking": "Checking…",
+      "checked": "{count, plural, =0 {Every container is up to date} one {# container has an update} other {# containers have an update}}",
+      "nothingToCheck": "No container to check",
+      "checkFailed": "Could not check for updates",
+      "checkFailedImages": "{count, plural, one {The registry of # image} other {The registries of # images}} did not answer or asked for a sign-in.",
+      "checkFailedHosts": "Not checked: {hosts}.",
+      "available": "Update available",
+      "current": "Up to date",
+      "starting": "Starting…",
+      "phase": "{phase, select, queued {Waiting…} pulling {Downloading…} replacing {Replacing…} checking {Checking…} other {Updating…}}",
+      "phaseTitle": "{phase, select, queued {Update is waiting…} pulling {Downloading image…} replacing {Replacing container…} checking {Checking new container…} other {Updating…}}",
+      "runningDescription": "The update goes on when you leave this page.",
+      "updated": "“{name}” updated",
+      "updatedMany": "{count, plural, one {# container updated} other {# containers updated}}",
+      "unchanged": "“{name}” already has the newest image",
+      "restored": "“{name}” was not updated, the old container is back",
+      "failed": "Could not update “{name}”",
+      "leftover": "“{name}” updated, with something left to do",
+      "lost": "The update of “{name}” could not be followed",
+      "lostDescription": "Refresh the list to see what became of it.",
+      "updateSelected": "Update",
+      "updateSelectedCount": "Update selected ({count, number})"
     }
   },
   "images": {

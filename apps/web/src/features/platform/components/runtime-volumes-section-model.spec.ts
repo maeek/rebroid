@@ -39,7 +39,7 @@ describe('runtime volumes section model', () => {
         gridQuery: { ownership: 'all', attachment: 'all', deviceStatus: 'all' },
         patch: { application: 'app-1' }
       })
-    ).toBe('/admin/docker/volumes?ownership=all&application=app-1')
+    ).toBe('/admin/docker/volumes?application=app-1')
   })
 
   it('describes a measured size with its age, a running measurement and an unmeasured volume', () => {

@@ -43,13 +43,13 @@ describe('platform volumes grid', () => {
     sized('scratch', 1, { managed: false, applicationId: null, applicationName: null, driver: 'nfs' })
   ]
 
-  it('shows Rebroid volumes by default and every volume on request', () => {
-    expect(platformVolumesGridResult(volumes).items.map(item => item.name)).toEqual([
+  it('shows every volume by default and only those of Rebroid on request', () => {
+    expect(platformVolumesGridResult(volumes, { ownership: 'managed' }).items.map(item => item.name)).toEqual([
       'rebroid-data-1',
       'rebroid-data-1-work',
       'rebroid-data-2'
     ])
-    expect(platformVolumesGridResult(volumes, { ownership: 'all' }).items).toHaveLength(4)
+    expect(platformVolumesGridResult(volumes).items).toHaveLength(4)
   })
 
   it('filters by device, driver and mounting containers, and searches names, profiles and containers', () => {
@@ -61,23 +61,19 @@ describe('platform volumes grid', () => {
     expect(platformVolumesGridResult(volumes, { attachment: 'attached' }).items.map(v => v.name)).toEqual([
       'rebroid-data-1'
     ])
-    expect(platformVolumesGridResult(volumes, { attachment: 'unattached' }).items).toHaveLength(2)
+    expect(platformVolumesGridResult(volumes, { ownership: 'managed', attachment: 'unattached' }).items).toHaveLength(2)
     expect(platformVolumesGridResult(volumes, { q: 'WORK' }).items.map(v => v.name)).toEqual(['rebroid-data-1-work'])
     expect(platformVolumesGridResult(volumes, { q: 'runtime-1' }).items.map(v => v.name)).toEqual(['rebroid-data-1'])
     expect(platformVolumesGridResult(volumes, { q: 'tablet' }).items.map(v => v.name)).toEqual(['rebroid-data-2'])
   })
 
   it('sorts by estimated size with unmeasured volumes last', () => {
-    expect(platformVolumesGridResult(volumes, { sort: 'sizeBytes:desc' }).items.map(v => v.name)).toEqual([
-      'rebroid-data-1-work',
-      'rebroid-data-1',
-      'rebroid-data-2'
-    ])
-    expect(platformVolumesGridResult(volumes, { sort: 'sizeBytes:asc' }).items.map(v => v.name)).toEqual([
-      'rebroid-data-1',
-      'rebroid-data-1-work',
-      'rebroid-data-2'
-    ])
+    expect(
+      platformVolumesGridResult(volumes, { ownership: 'managed', sort: 'sizeBytes:desc' }).items.map(v => v.name)
+    ).toEqual(['rebroid-data-1-work', 'rebroid-data-1', 'rebroid-data-2'])
+    expect(
+      platformVolumesGridResult(volumes, { ownership: 'managed', sort: 'sizeBytes:asc' }).items.map(v => v.name)
+    ).toEqual(['rebroid-data-1', 'rebroid-data-1-work', 'rebroid-data-2'])
   })
 
   it('keeps volumes of the same name on two hosts apart, in one order', () => {

@@ -56,26 +56,39 @@ import {
 } from '@rebroid/libvirt-adapter/contracts';
 import { hostDto, hostEnrolmentDto } from '../dto/host.dto';
 import { hostResourcesDto } from '../dto/host-resources.dto';
-import { RequiresFeature } from '../../feature-flags/feature-flags.guard';
-import { VIRTUAL_MACHINES_FEATURE } from '../../feature-flags/feature-flag.registry';
+import {
+  RequiresAnyFeature,
+  RequiresFeature,
+} from '../../feature-flags/feature-flags.guard';
+import {
+  DOCKER_FEATURE,
+  VIRTUAL_MACHINES_FEATURE,
+} from '../../feature-flags/feature-flag.registry';
+import { FeatureFlagsService } from '../../feature-flags/feature-flags.service';
 import { LibvirtErrorInterceptor } from './libvirt-error.interceptor';
 
 /**
- * Libvirt hosts and the admin operations on them. The orchestrator
- * does not check who calls: the BFF limits these routes to admins.
+ * Hosts and the admin operations on them. An agent serves the libvirt of its
+ * host, its Docker engine or both, so either feature opens these routes; what
+ * only libvirt has needs virtual machines. The orchestrator does not check who
+ * calls: the BFF limits these routes to admins.
  */
 @ApiTags('virtual-machines-hosts')
 @Controller('virtual-machines/hosts')
-@RequiresFeature(VIRTUAL_MACHINES_FEATURE)
+@RequiresAnyFeature(VIRTUAL_MACHINES_FEATURE, DOCKER_FEATURE)
 @UseInterceptors(LibvirtErrorInterceptor)
 export class HostsController {
   constructor(
     @Inject(LIBVIRT_HOSTS) private readonly hosts: LibvirtHostsPort,
     @Inject(LIBVIRT_INVENTORY) private readonly inventory: LibvirtInventoryPort,
+    private readonly features: FeatureFlagsService,
   ) {}
 
   @Get()
-  @ApiOperation({ summary: 'List libvirt hosts with their state.' })
+  @ApiOperation({
+    summary:
+      'List the hosts. The state is that of libvirt, which is disabled while virtual machines are off.',
+  })
   @ApiOkResponse({ standardSchema: hostListSchema })
   list(): Host[] {
     return this.hosts.list().map(hostDto);
@@ -103,6 +116,8 @@ export class HostsController {
     @Body({ schema: createHostSchema }) dto: CreateHost,
   ): Promise<CreatedHost> {
     if (dto.kind === 'ssh') {
+      // SSH reaches libvirt only.
+      this.features.assertEnabled(VIRTUAL_MACHINES_FEATURE);
       const { kind: _, ...input } = dto;
       const { host, publicKey } = await this.hosts.createSshHost(input);
       return { host: hostDto(host), enrolment: null, publicKey };
@@ -160,6 +175,7 @@ export class HostsController {
   }
 
   @Get(':hostId/resources')
+  @RequiresFeature(VIRTUAL_MACHINES_FEATURE)
   @ApiOperation({
     summary:
       'Live CPU and memory of a connected host, from libvirt node statistics. CPU times are cumulative counters.',
@@ -170,6 +186,7 @@ export class HostsController {
   }
 
   @Get(':hostId/public-key')
+  @RequiresFeature(VIRTUAL_MACHINES_FEATURE)
   @ApiOperation({
     summary:
       "An SSH host's newest public key and suggested authorized_keys line. Answers 409 once the host has connected with its key.",
@@ -183,6 +200,7 @@ export class HostsController {
   }
 
   @Post(':hostId/rekey')
+  @RequiresFeature(VIRTUAL_MACHINES_FEATURE)
   @HttpCode(200)
   @ApiOperation({
     summary:
@@ -197,6 +215,7 @@ export class HostsController {
   }
 
   @Post(':hostId/reconnect')
+  @RequiresFeature(VIRTUAL_MACHINES_FEATURE)
   @HttpCode(200)
   @ApiOperation({
     summary:
@@ -208,6 +227,7 @@ export class HostsController {
   }
 
   @Post(':hostId/accept-host-key')
+  @RequiresFeature(VIRTUAL_MACHINES_FEATURE)
   @HttpCode(204)
   @ApiOperation({
     summary: 'Pin the key of an SSH host that the admin confirmed.',

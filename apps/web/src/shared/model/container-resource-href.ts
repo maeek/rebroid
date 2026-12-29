@@ -1,10 +1,13 @@
 import { pagePath } from '@/shared/navigation/path'
 import type { DockerResourceRef } from '@/shared/contracts/platform'
 
-export type ContainerResourceView = 'overview' | 'logs' | 'terminal' | 'inspect'
+/** The sections of a container's page after the overview, as their address names them. */
+export const containerResourceSections = ['logs', 'processes', 'terminal', 'inspect'] as const
+
+export type ContainerResourceView = 'overview' | (typeof containerResourceSections)[number]
 
 export const readContainerResourceView = (view: unknown): ContainerResourceView =>
-  view === 'logs' || view === 'terminal' || view === 'inspect' ? view : 'overview'
+  containerResourceSections.find(section => section === view) ?? 'overview'
 
 /** The page of each section of a container. */
 export const containerResourcePage = (view: ContainerResourceView) =>

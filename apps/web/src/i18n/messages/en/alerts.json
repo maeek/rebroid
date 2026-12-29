@@ -1,0 +1,187 @@
+{
+  "title": "Alerts",
+  "description": "What needs attention on your hosts and in their containers, and who is told.",
+  "sections": "Alert sections",
+  "views": {
+    "overview": "Overview",
+    "rules": "Rules",
+    "destinations": "Destinations"
+  },
+  "text": {
+    "ownHost": "This host",
+    "cpu": "CPU at {value, number}%",
+    "memory": "Memory {value, number}% full",
+    "disk": "Disk {name} {value, number}% full",
+    "temperature": "CPU at {value, number} °C",
+    "away": "Host not connected",
+    "restarting": "{name} keeps restarting",
+    "exited": "{name} stopped with exit code {code, number}",
+    "unhealthy": "{name} is unhealthy",
+    "overPercent": "{host}, over {limit, number}% for {minutes, plural, one {# minute} other {# minutes}}",
+    "overDegrees": "{host}, over {limit, number} °C for {minutes, plural, one {# minute} other {# minutes}}"
+  },
+  "nothingSent": {
+    "title": "Alerts are only shown here",
+    "description": "Add a destination to get them on your phone or in a chat too.",
+    "open": "Destinations"
+  },
+  "columns": {
+    "alert": "Alert",
+    "host": "Host",
+    "state": "State",
+    "started": "Started",
+    "lasted": "Lasted"
+  },
+  "state": {
+    "open": "Open",
+    "ended": "Ended"
+  },
+  "search": "Search alerts",
+  "empty": {
+    "title": "No alerts",
+    "description": "Hosts and containers are checked once a minute. Alerts stay in this list for 90 days."
+  },
+  "rules": {
+    "label": "Alert rules",
+    "limit": "Over",
+    "minutes": "For at least",
+    "minutesUnit": "min",
+    "outOfBounds": "Enter {min, number} to {max, number}.",
+    "saveFailed": "Could not save the rules",
+    "groups": {
+      "host": {
+        "title": "Hosts",
+        "description": "This host and every host with an agent."
+      },
+      "container": {
+        "title": "Containers",
+        "description": "Every container on these hosts, except those that Rebroid runs for devices and workspaces."
+      }
+    },
+    "kinds": {
+      "host": {
+        "cpu": {
+          "label": "CPU",
+          "description": "The CPU of a host stays busy."
+        },
+        "memory": {
+          "label": "Memory",
+          "description": "The memory of a host stays nearly full."
+        },
+        "disk": {
+          "label": "Disk",
+          "description": "A disk is nearly full. Each disk is checked by itself."
+        },
+        "temperature": {
+          "label": "Temperature",
+          "description": "The CPU of a host stays hot. Hosts without a sensor are left out."
+        },
+        "away": {
+          "label": "Lost connection",
+          "description": "The agent of a host is no longer connected."
+        }
+      },
+      "container": {
+        "failed": {
+          "label": "Stopped or restarting",
+          "description": "A container stopped with an error or keeps restarting. One that was stopped on purpose is no alert."
+        },
+        "unhealthy": {
+          "label": "Unhealthy",
+          "description": "The health check of a container keeps failing."
+        }
+      }
+    }
+  },
+  "destinations": {
+    "label": "Alert destinations",
+    "add": "Add destination",
+    "search": "Search destinations",
+    "webhook": "Webhook",
+    "columns": {
+      "name": "Name",
+      "type": "Type",
+      "server": "Server",
+      "state": "State",
+      "lastSent": "Last message"
+    },
+    "neverSent": "No message yet",
+    "state": {
+      "off": "Off",
+      "failing": "Failing",
+      "working": "Working",
+      "unused": "Not used yet"
+    },
+    "problem": {
+      "unreachable": "{server} could not be reached.",
+      "refused": "{server} refused the message.",
+      "refusedWith": "{server} refused the message with status {status}. Check the address and the token.",
+      "locked": "The saved address cannot be opened with the current encryption keyring. Enter it again."
+    },
+    "empty": {
+      "title": "No destinations",
+      "description": "Alerts can go to ntfy, Discord, Slack, Telegram or a webhook of your own."
+    },
+    "edit": "Edit",
+    "turnOn": "Turn on",
+    "turnOff": "Turn off",
+    "saved": "{name} saved",
+    "saveFailed": "Could not change {name}",
+    "test": {
+      "action": "Send test message",
+      "label": "Send a test message to {name}",
+      "sent": "Test message sent to {name}",
+      "failed": "The test message did not reach {name}"
+    },
+    "remove": {
+      "title": "Remove {name}?",
+      "description": "Alerts are no longer sent there, and messages that are still waiting are dropped.",
+      "confirm": "Remove",
+      "pending": "Removing…",
+      "done": "{name} removed"
+    },
+    "dialog": {
+      "addTitle": "Add destination",
+      "editTitle": "Edit {name}",
+      "add": "Add",
+      "save": "Save",
+      "saving": "Saving…",
+      "name": "Name",
+      "namePlaceholder": "My phone",
+      "nameMissing": "Enter at least {count, number} characters.",
+      "type": "Send to",
+      "saved": "Messages go to {type} at {server}.",
+      "replace": "Change address",
+      "optional": "{field} (optional)",
+      "help": {
+        "ntfy": "Push messages on a phone. Choose a topic that is hard to guess: anyone who knows it can read it.",
+        "discord": "In the settings of a channel, open Integrations and create a webhook.",
+        "slack": "Create an app with incoming webhooks and copy the webhook of the channel.",
+        "telegram": "Create a bot with @BotFather and write to it once, or add it to a group.",
+        "webhook": "Rebroid sends the alerts as JSON in a POST request."
+      },
+      "fields": {
+        "server": "Server",
+        "topic": "Topic",
+        "token": "Access token",
+        "url": "Webhook address",
+        "botToken": "Bot token",
+        "chatId": "Chat ID",
+        "authorization": "Authorization header"
+      },
+      "invalid": {
+        "server": "Enter an http or https address.",
+        "topic": "Use letters, digits, - and _, at most 64.",
+        "token": "Enter the token.",
+        "url": "Enter the whole address, beginning with https://.",
+        "botToken": "Enter the token that BotFather gave you.",
+        "chatId": "Enter the number of the chat, or @ and the name of a public channel.",
+        "authorization": "Use plain letters, digits and signs."
+      }
+    }
+  },
+  "toast": {
+    "view": "View",
+    "several": "{count, plural, one {# new alert} other {# new alerts}}"
+  }
+}

@@ -1,3 +1,4 @@
+import type { DockerContainerAccessPort } from '../../../docker/contracts/docker-container-access.port';
 import type { DockerPlatformVolumesPort } from '../../../docker/contracts/docker-platform-volumes.port';
 import type { PlatformVolume } from '../../../docker/docker.types';
 import { DockerMaintenanceVolumeQueryService } from './docker-maintenance-volume-query.service';
@@ -35,6 +36,13 @@ const ownerOf = (kind: string, ...existing: string[]) => ({
   findExistingIds: jest.fn().mockResolvedValue(new Set(existing)),
 });
 
+/** Takes the containers with these ids for Rebroid's own services. */
+const accessWith = (...own: string[]) =>
+  ({
+    markOwnServices: async (rows: { id: string }[]) =>
+      rows.map((row) => ({ ...row, ownService: own.includes(row.id) })),
+  }) as unknown as DockerContainerAccessPort;
+
 describe('DockerMaintenanceVolumeQueryService', () => {
   it('marks Rebroid volumes whose device no longer exists as orphaned', async () => {
     const volumes = {
@@ -51,7 +59,11 @@ describe('DockerMaintenanceVolumeQueryService', () => {
       ]),
     } as unknown as DockerPlatformVolumesPort;
     const devices = ownerOf('android', 'app-2');
-    const service = new DockerMaintenanceVolumeQueryService(volumes, [devices]);
+    const service = new DockerMaintenanceVolumeQueryService(
+      volumes,
+      [devices],
+      accessWith(),
+    );
 
     await expect(service.listVolumes()).resolves.toEqual([
       expect.objectContaining({ name: 'rebroid-data-1', orphaned: true }),
@@ -75,7 +87,11 @@ describe('DockerMaintenanceVolumeQueryService', () => {
     const devices = ownerOf('android');
 
     await expect(
-      new DockerMaintenanceVolumeQueryService(volumes, [devices]).listVolumes(),
+      new DockerMaintenanceVolumeQueryService(
+        volumes,
+        [devices],
+        accessWith(),
+      ).listVolumes(),
     ).resolves.toEqual([
       expect.objectContaining({ name: 'test-data-1', orphaned: false }),
       expect.objectContaining({ name: 'unlabelled-data-1', orphaned: false }),
@@ -101,10 +117,11 @@ describe('DockerMaintenanceVolumeQueryService', () => {
     const devices = ownerOf('android', 'app-1');
     const workspaces = ownerOf('container-workspace', 'app-1');
 
-    const rows = await new DockerMaintenanceVolumeQueryService(volumes, [
-      devices,
-      workspaces,
-    ]).listVolumes();
+    const rows = await new DockerMaintenanceVolumeQueryService(
+      volumes,
+      [devices, workspaces],
+      accessWith(),
+    ).listVolumes();
 
     expect(
       rows.filter(({ orphaned }) => orphaned).map(({ name }) => name),
@@ -127,9 +144,11 @@ describe('DockerMaintenanceVolumeQueryService', () => {
     } as unknown as DockerPlatformVolumesPort;
     const devices = ownerOf('android');
 
-    await new DockerMaintenanceVolumeQueryService(volumes, [
-      devices,
-    ]).listVolumes();
+    await new DockerMaintenanceVolumeQueryService(
+      volumes,
+      [devices],
+      accessWith(),
+    ).listVolumes();
     expect(devices.findExistingIds).not.toHaveBeenCalled();
   });
 
@@ -145,9 +164,11 @@ describe('DockerMaintenanceVolumeQueryService', () => {
     const devices = ownerOf('android');
 
     await expect(
-      new DockerMaintenanceVolumeQueryService(volumes, [devices]).getVolume(
-        'rebroid-data-1',
-      ),
+      new DockerMaintenanceVolumeQueryService(
+        volumes,
+        [devices],
+        accessWith(),
+      ).getVolume('rebroid-data-1'),
     ).resolves.toEqual({
       volume: expect.objectContaining({ orphaned: true }),
       inspect: { Name: 'rebroid-data-1' },
@@ -175,6 +196,7 @@ describe('DockerMaintenanceVolumeQueryService', () => {
       const service = new DockerMaintenanceVolumeQueryService(
         volumes as unknown as DockerPlatformVolumesPort,
         [devices],
+        accessWith(),
       );
       return { volumes, run: () => service.removeVolume('rebroid-data-1') };
     };

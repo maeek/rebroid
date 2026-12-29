@@ -1,4 +1,5 @@
 import { posix } from 'node:path';
+import type { containerHostAccessKinds } from '@rebroid/core/contracts/docker';
 import type Dockerode from 'dockerode';
 import { isRebroidServiceImage } from '../egress/utils/egress-resources';
 
@@ -232,15 +233,7 @@ const opensHost = (source: string, writable: boolean) => {
   return writable || !readOnlyPaths.some((path) => reaches(path, source));
 };
 
-export type CommandRefusal =
-  | 'privileged'
-  | 'process-namespace'
-  | 'ipc-namespace'
-  | 'capability'
-  | 'device'
-  | 'engine-socket'
-  | 'host-path'
-  | 'rebroid-data';
+export type CommandRefusal = (typeof containerHostAccessKinds)[number];
 
 /**
  * Why commands from a workflow cannot run in a container, or null when they

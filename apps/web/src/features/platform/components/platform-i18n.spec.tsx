@@ -59,6 +59,7 @@ describe('platform copy in Polish', () => {
     renderWithLocale(
       <RuntimeInventoryEmptyState
         resource='networks'
+        ownership='managed'
         grid={{ hosts: [{ id: 'local', name: 'This host' }], unavailableHosts: [] }}
         onShowAll={() => undefined}
         onShowAllHosts={() => undefined}

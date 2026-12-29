@@ -1022,12 +1022,12 @@
   },
   "hosts": {
     "title": "Hosts",
-    "description": "Libvirt hosts that Rebroid runs virtual machines on.",
+    "description": "The computers that virtual machines and Docker run on.",
     "search": "Search hosts",
     "gridLabel": "Hosts",
     "add": "Add host",
     "emptyTitle": "No hosts",
-    "emptyDescription": "Add a host to run virtual machines on it.",
+    "emptyDescription": "Add a host to run virtual machines on it or to manage its Docker.",
     "columns": {
       "name": "Name",
       "kind": "Kind",
@@ -1037,7 +1037,8 @@
       "kvm": "KVM",
       "machines": "Machines",
       "cpuUse": "CPU use",
-      "memoryUse": "Memory use"
+      "memoryUse": "Memory use",
+      "serves": "Available"
     },
     "kind": {
       "local": "Local",
@@ -1116,7 +1117,8 @@
       "machines": "Machines",
       "console": "Console channel",
       "consoleFailure": "Last console failure",
-      "reason": "Reason"
+      "reason": "Reason",
+      "serves": "Available"
     },
     "keyChanged": {
       "title": "The host key changed",
@@ -1222,7 +1224,8 @@
       "impact": {
         "title": "{count, plural, one {# machine becomes unusable} other {# machines become unusable}}",
         "none": "No machines were found on this host.",
-        "unknown": "The machines on this host cannot be listed while it is unreachable. Machines and apps that use it become unusable."
+        "unknown": "The machines on this host cannot be listed while it is unreachable. Machines and apps that use it become unusable.",
+        "notListed": "Virtual machines are turned off, so the machines on this host are not listed. Machines and apps that use it become unusable."
       }
     },
     "toasts": {
@@ -1234,7 +1237,7 @@
     },
     "addDialog": {
       "title": "Add host",
-      "description": "Add a libvirt host to run virtual machines on.",
+      "description": "Connect another computer to run virtual machines on it or to manage its Docker.",
       "stepsLabel": "Add host steps",
       "stepOf": "Step {current} of {total}: {name}",
       "steps": {
@@ -1434,9 +1437,13 @@
       "disabled": "{name} is turned off"
     },
     "off": {
-      "description": "Rebroid does not connect to this host or list its machines. Machines already running on it keep running.",
+      "description": "Rebroid does not connect to this host or show what is on it. Machines and containers already running on it keep running.",
       "enabling": "Enabling…",
       "enableFailed": "Could not enable the host"
+    },
+    "serves": {
+      "libvirt": "Virtual machines",
+      "docker": "Docker"
     }
   },
   "console": {

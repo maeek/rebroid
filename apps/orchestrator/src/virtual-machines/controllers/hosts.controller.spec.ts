@@ -73,7 +73,10 @@ describe('HostsController', () => {
 
   const inventory = { readHostResources: jest.fn() };
 
+  let on: Set<string>;
+
   beforeEach(async () => {
+    on = new Set(['feature.virtual-machines', 'feature.docker']);
     for (const method of Object.values(hosts)) method.mockReset();
     inventory.readHostResources.mockReset();
     server = await serveControllers({
@@ -82,10 +85,47 @@ describe('HostsController', () => {
         { provide: LIBVIRT_HOSTS, useValue: hosts },
         { provide: LIBVIRT_INVENTORY, useValue: inventory },
       ],
+      features: {
+        isEnabled: (key) => on.has(key),
+        assertEnabled: (key) => {
+          if (!on.has(key)) throw new ServiceUnavailableException();
+        },
+      },
     });
   });
 
   afterEach(() => server.close());
+
+  describe('while virtual machines are off', () => {
+    const call = (method: 'GET' | 'POST', path: string, payload?: object) =>
+      server.inject({ method, url: `/virtual-machines/hosts${path}`, payload });
+
+    beforeEach(() => on.delete('feature.virtual-machines'));
+
+    it('keeps the hosts for Docker', async () => {
+      hosts.list.mockReturnValue([host]);
+      expect((await call('GET', '')).statusCode).toBe(200);
+
+      on.clear();
+      expect((await call('GET', '')).statusCode).toBe(503);
+    });
+
+    it.each<Parameters<typeof call>>([
+      ['GET', '/host-1/resources'],
+      ['GET', '/host-1/public-key'],
+      ['POST', '/host-1/rekey'],
+      ['POST', '/host-1/reconnect'],
+      ['POST', '/host-1/accept-host-key', { fingerprint }],
+      [
+        'POST',
+        '',
+        { kind: 'ssh', name: 'KVM', address: 'kvm1', username: 'root' },
+      ],
+    ])('refuses what only libvirt has: %s %s', async (...request) => {
+      expect((await call(...request)).statusCode).toBe(503);
+      expect(hosts.createSshHost).not.toHaveBeenCalled();
+    });
+  });
 
   it('lists hosts with ISO dates and the safe reason', async () => {
     hosts.list.mockReturnValue([host]);

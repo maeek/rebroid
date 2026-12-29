@@ -2,6 +2,7 @@ import type {
   DockerContainer,
   DockerImage,
   DockerInventoryImage,
+  DockerListedContainer,
   DockerVolume,
 } from '@rebroid/core/contracts/docker';
 import type {
@@ -17,6 +18,11 @@ export const remoteContainer = (row: PlatformContainer): DockerContainer => {
   const { kind: _, ...container } = row;
   return { ...container, orphaned: false, applicationId: null };
 };
+
+/** Only the agent knows what it keeps for itself, and it refuses to change that. */
+export const remoteListedContainer = (
+  row: PlatformContainer,
+): DockerListedContainer => ({ ...remoteContainer(row), ownService: false });
 
 /** What Android an image holds is only looked up on Rebroid's own host. */
 export const remoteImage = (image: PlatformImage): DockerImage => ({

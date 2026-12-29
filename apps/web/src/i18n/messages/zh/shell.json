@@ -54,6 +54,7 @@
       "container": "容器",
       "newContainer": "应用或桌面",
       "remoteDesktop": "远程桌面",
+      "processes": "进程",
       "terminal": "终端",
       "inspect": "检查",
       "images": "镜像",
@@ -87,6 +88,9 @@
       "health": "健康状况",
       "orchestrator": "编排器",
       "features": "功能",
+      "alerts": "警报",
+      "alertRules": "规则",
+      "alertDestinations": "通知目标",
       "maintenanceTasks": "维护任务",
       "backups": "备份",
       "logs": "日志",
@@ -109,6 +113,7 @@
       "usageSetup": "选择 Rebroid 运行的内容"
     },
     "groups": {
+      "hosts": "主机",
       "docker": "Docker",
       "virtualMachines": "虚拟机",
       "containerWorkspaces": "应用和桌面",

@@ -75,7 +75,8 @@ describe('virtual machines navigation', () => {
   it('has no Virtual machines group while the flag is off', () => {
     render(navigation())
     expect(screen.queryByRole('button', { name: /Virtual machines menu$/ })).toBeNull()
-    expect(screen.queryByText('Hosts')).toBeNull()
+    // The hosts of Docker are the same ones.
+    expect(screen.getByRole('link', { name: 'Hosts' })).toHaveAttribute('href', '/admin/hosts')
   })
 })
 

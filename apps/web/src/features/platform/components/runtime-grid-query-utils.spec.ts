@@ -25,8 +25,8 @@ describe('orchestrator grid query utils', () => {
               patch: patches[patches.length - 1]
             })
           ).toBe(
-            ownership === 'all'
-              ? '/admin/docker/containers?ownership=all&q=new+search&sort=name%3Adesc'
+            ownership === 'managed'
+              ? '/admin/docker/containers?ownership=managed&q=new+search&sort=name%3Adesc'
               : '/admin/docker/containers?q=new+search&sort=name%3Adesc'
           )
         }
@@ -55,7 +55,7 @@ describe('orchestrator grid query utils', () => {
     expect(
       buildPlatformGridHref({
         basePath: '/admin/docker/images',
-        gridQuery: { q: 'redroid', ownership: 'managed', sort: 'createdAt:desc' },
+        gridQuery: { q: 'redroid', ownership: 'all', sort: 'createdAt:desc' },
         patch: { q: 'base' }
       })
     ).toBe('/admin/docker/images?q=base&sort=createdAt%3Adesc')

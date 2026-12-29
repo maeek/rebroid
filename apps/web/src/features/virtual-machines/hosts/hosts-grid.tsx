@@ -35,6 +35,7 @@ import {
   hostFiltersFromParams,
   hostFiltersSearch,
   hostIsRetrying,
+  hostServes,
   hostKinds,
   hostStates,
   hostStateTone,
@@ -49,7 +50,7 @@ import { useHostActions } from './use-host-actions'
 import type { VirtualMachineHost, VirtualMachineSummary } from '@/shared/contracts/virtual-machines'
 import type { DataGridColumnDef } from '@/shared/ui/data-grid/data-grid-features'
 
-const hostHref = (host: VirtualMachineHost) => pagePath('/admin/virtual-machines/hosts/[hostId]', { hostId: host.id })
+const hostHref = (host: VirtualMachineHost) => pagePath('/admin/hosts/[hostId]', { hostId: host.id })
 
 /** Where another host is: the address its agent connects from, or the one Rebroid connects to over SSH. */
 const hostEndpoint = ({ agent, ssh }: VirtualMachineHost) =>
@@ -61,16 +62,17 @@ const rowLabelKey = (host: VirtualMachineHost, action: HostAction) => {
 }
 
 /** The one action a row offers without its menu; the local host has none. */
-const quickAction = (host: VirtualMachineHost): HostAction | null => {
+const quickAction = (host: VirtualMachineHost, virtualMachines: boolean): HostAction | null => {
   if (isLocalHost(host)) return null
   if (!host.enabled) return 'enable'
-  return host.kind === 'ssh' ? 'reconnect' : 'disable'
+  return hostActions(host, virtualMachines).includes('reconnect') ? 'reconnect' : 'disable'
 }
 
 export const HostsGrid = ({
   hosts,
   machineCounts,
   machines = [],
+  virtualMachinesEnabled = true,
   dockerEnabled = false,
   loading = false,
   onAdd
@@ -80,6 +82,8 @@ export const HostsGrid = ({
   machineCounts: ReadonlyMap<string, number>
   /** The machines of every host that answers, which removing a host names. */
   machines?: readonly VirtualMachineSummary[]
+  /** Whether virtual machines are on. Off, nothing is read from libvirt, so what only it knows is left out. */
+  virtualMachinesEnabled?: boolean
   /** Whether Docker is on, so that a new agent can be given the engine of its host. */
   dockerEnabled?: boolean
   loading?: boolean
@@ -108,70 +112,9 @@ export const HostsGrid = ({
     [t]
   )
 
-  const columns = useMemo<DataGridColumnDef<VirtualMachineHost>[]>(
+  /** What only libvirt knows of a host. */
+  const libvirtColumns = useMemo<DataGridColumnDef<VirtualMachineHost>[]>(
     () => [
-      {
-        id: 'name',
-        accessorFn: host => host.name,
-        header: t('columns.name'),
-        size: 220,
-        enableHiding: false,
-        meta: {
-          compactSlot: 'title',
-          mobile: 'title',
-          label: t('columns.name'),
-          cellContentClassName: vmGridPrimaryCell,
-          skeleton: { kind: 'stacked' }
-        },
-        cell: ({ row }) => (
-          <div className='grid min-w-0 content-center'>
-            <ResourceLink
-              href={hostHref(row.original)}
-              className='block truncate font-medium'
-            >
-              {row.original.name}
-            </ResourceLink>
-            {endpoint(row.original) ? (
-              <span className='truncate text-xs text-foreground-muted'>{endpoint(row.original)}</span>
-            ) : null}
-          </div>
-        )
-      },
-      {
-        id: 'kind',
-        accessorFn: host => host.kind,
-        header: t('columns.kind'),
-        size: 90,
-        meta: { mobile: 'subtitle', label: t('columns.kind'), skeleton: { kind: 'text', width: 'w-12' } },
-        cell: ({ row }) => <span className='text-sm'>{t(`kind.${row.original.kind}`)}</span>
-      },
-      {
-        id: 'state',
-        accessorFn: host => states(host.state.state),
-        header: t('columns.state'),
-        size: 180,
-        meta: {
-          kind: 'status',
-          compactSlot: 'status',
-          mobile: 'trailing',
-          label: t('columns.state'),
-          skeleton: { kind: 'badge' }
-        },
-        cell: ({ row }) => (
-          <div className='grid min-w-0 gap-0.5'>
-            <VmStateStatus
-              tone={hostStateTone(row.original.state.state)}
-              label={states(row.original.state.state)}
-            />
-            {row.original.state.since ? (
-              <DataGridTime
-                value={row.original.state.since}
-                className='text-xs'
-              />
-            ) : null}
-          </div>
-        )
-      },
       {
         id: 'libvirt',
         accessorFn: host => host.state.info?.libvirtVersion ?? '',
@@ -245,7 +188,93 @@ export const HostsGrid = ({
         }
       }
     ],
-    [endpoint, machineCounts, states, t]
+    [machineCounts, t]
+  )
+
+  const columns = useMemo<DataGridColumnDef<VirtualMachineHost>[]>(
+    () => [
+      {
+        id: 'name',
+        accessorFn: host => host.name,
+        header: t('columns.name'),
+        size: 220,
+        enableHiding: false,
+        meta: {
+          compactSlot: 'title',
+          mobile: 'title',
+          label: t('columns.name'),
+          cellContentClassName: vmGridPrimaryCell,
+          skeleton: { kind: 'stacked' }
+        },
+        cell: ({ row }) => (
+          <div className='grid min-w-0 content-center'>
+            <ResourceLink
+              href={hostHref(row.original)}
+              className='block truncate font-medium'
+            >
+              {row.original.name}
+            </ResourceLink>
+            {endpoint(row.original) ? (
+              <span className='truncate text-xs text-foreground-muted'>{endpoint(row.original)}</span>
+            ) : null}
+          </div>
+        )
+      },
+      {
+        id: 'kind',
+        accessorFn: host => host.kind,
+        header: t('columns.kind'),
+        size: 90,
+        meta: { mobile: 'subtitle', label: t('columns.kind'), skeleton: { kind: 'text', width: 'w-12' } },
+        cell: ({ row }) => <span className='text-sm'>{t(`kind.${row.original.kind}`)}</span>
+      },
+      {
+        id: 'state',
+        accessorFn: host => states(host.state.state),
+        header: t('columns.state'),
+        size: 180,
+        meta: {
+          kind: 'status',
+          compactSlot: 'status',
+          mobile: 'trailing',
+          label: t('columns.state'),
+          skeleton: { kind: 'badge' }
+        },
+        cell: ({ row }) => (
+          <div className='grid min-w-0 gap-0.5'>
+            <VmStateStatus
+              tone={hostStateTone(row.original.state.state)}
+              label={states(row.original.state.state)}
+            />
+            {row.original.state.since ? (
+              <DataGridTime
+                value={row.original.state.since}
+                className='text-xs'
+              />
+            ) : null}
+          </div>
+        )
+      },
+      {
+        id: 'serves',
+        accessorFn: host => {
+          const serves = hostServes(host, dockerEnabled)
+          return [serves?.libvirt && t('serves.libvirt'), serves?.docker && t('serves.docker')]
+            .filter(Boolean)
+            .join(', ')
+        },
+        header: t('columns.serves'),
+        size: 200,
+        meta: {
+          mobile: 'subtitle',
+          label: t('columns.serves'),
+          skeleton: { kind: 'text', width: 'w-28' }
+        },
+        cell: ({ getValue }) => <span className='truncate text-sm'>{getValue<string>() || <DataGridEmpty />}</span>
+      },
+      ...(virtualMachinesEnabled ? libvirtColumns : [])
+    ],
+    [dockerEnabled, endpoint, libvirtColumns, states, t, virtualMachinesEnabled]
   )
 
   const filtered = useMemo(() => filterHosts(hosts, filters), [filters, hosts])
@@ -278,7 +307,7 @@ export const HostsGrid = ({
     reconnect: actions.reconnectable
   } as const
   const selectedActions = (['reconnect', 'enable', 'disable'] as const).filter(action =>
-    selected.some(host => hostActions(host).includes(action))
+    selected.some(host => hostActions(host, virtualMachinesEnabled).includes(action))
   )
 
   const kindOptions = hostKinds.map(kind => ({ value: kind, label: t(`kind.${kind}`) }))
@@ -300,7 +329,7 @@ export const HostsGrid = ({
   }
   // The one of Enable and Disable that changes the host.
   const rowActions = (host: VirtualMachineHost) =>
-    hostActions(host).filter(action => action !== (host.enabled ? 'enable' : 'disable'))
+    hostActions(host, virtualMachinesEnabled).filter(action => action !== (host.enabled ? 'enable' : 'disable'))
 
   return (
     <Section
@@ -308,6 +337,7 @@ export const HostsGrid = ({
       aria-label={t('gridLabel')}
     >
       <DataGridWorkspace
+        cards='hosts'
         search={{
           ...search,
           scope: 'hosts',
@@ -396,7 +426,7 @@ export const HostsGrid = ({
             />
           }
           rowQuickAction={({ original: host }) => {
-            const action = quickAction(host)
+            const action = quickAction(host, virtualMachinesEnabled)
             if (!action) return null
             const Icon = actionIcons[action]
             return (
@@ -422,14 +452,14 @@ export const HostsGrid = ({
               />
               {rowActions(host).map(action => menuItem(host, action))}
               <ContextMenuItem asChild>
-                <Link href={pagePath('/admin/virtual-machines/hosts/[hostId]/settings', { hostId: host.id })}>
+                <Link href={pagePath('/admin/hosts/[hostId]/settings', { hostId: host.id })}>
                   <IconSettings className='size-4' />
                   {t('views.settings')}
                 </Link>
               </ContextMenuItem>
               {isLocalHost(host) ? null : (
                 <>
-                  {host.kind === 'ssh' ? (
+                  {host.kind === 'ssh' && virtualMachinesEnabled ? (
                     <ContextMenuItem onSelect={() => setDialog({ kind: 'switch', host, open: true })}>
                       <IconTransfer className='size-4' />
                       {t('ssh.switch')}
@@ -462,6 +492,7 @@ export const HostsGrid = ({
         <RemoveHostDialog
           key={dialog.host.id}
           host={dialog.host}
+          virtualMachinesEnabled={virtualMachinesEnabled}
           machines={
             machineCounts.has(dialog.host.id)
               ? machines.filter(machine => machine.hostId === dialog.host.id)

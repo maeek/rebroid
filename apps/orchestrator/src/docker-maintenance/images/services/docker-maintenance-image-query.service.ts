@@ -5,12 +5,17 @@ import {
   type AndroidAppsImageReferencesPort,
 } from '../../../android-apps/contracts/android-apps-image-references.port';
 import {
+  DOCKER_CONTAINER_ACCESS,
+  type DockerContainerAccessPort,
+} from '../../../docker/contracts/docker-container-access.port';
+import {
   DOCKER_PLATFORM_IMAGES,
   type DockerPlatformImagesPort,
 } from '../../../docker/contracts/docker-platform-images.port';
 import type {
   PlatformImage,
   PlatformImageDetails,
+  RelatedContainer,
 } from '../../../docker/docker.types';
 import { imageMatchesReference } from '../utils/image-reference-match';
 
@@ -26,9 +31,10 @@ export interface PlatformInventoryImage extends PlatformImage {
 
 export interface PlatformInventoryImageDetails extends Omit<
   PlatformImageDetails,
-  'image'
+  'image' | 'relatedContainers'
 > {
   image: PlatformInventoryImage;
+  relatedContainers: (RelatedContainer & { ownService: boolean })[];
 }
 
 /**
@@ -43,6 +49,8 @@ export class DockerMaintenanceImageQueryService {
     private readonly images: DockerPlatformImagesPort,
     @Inject(ANDROID_APPS_IMAGE_REFERENCES)
     private readonly applications: AndroidAppsImageReferencesPort,
+    @Inject(DOCKER_CONTAINER_ACCESS)
+    private readonly access: DockerContainerAccessPort,
   ) {}
 
   async listImages(): Promise<PlatformInventoryImage[]> {
@@ -58,7 +66,13 @@ export class DockerMaintenanceImageQueryService {
       this.images.getPlatformImageDetails(imageId),
       this.applications.listContainerImageReferences(),
     ]);
-    return { ...details, image: withApplications(details.image, references) };
+    return {
+      ...details,
+      image: withApplications(details.image, references),
+      relatedContainers: await this.access.markOwnServices(
+        details.relatedContainers,
+      ),
+    };
   }
 }
 

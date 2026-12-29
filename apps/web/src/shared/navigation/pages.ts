@@ -7,6 +7,7 @@ import { automationsArea } from './areas/automations'
 import { containerWorkspacesArea } from './areas/container-workspaces'
 import { dockerArea } from './areas/docker'
 import { externalDevicesArea } from './areas/external-devices'
+import { hostsArea } from './areas/hosts'
 import { integrationsArea } from './areas/integrations'
 import { machineTemplatesArea } from './areas/machine-templates'
 import { machinesArea } from './areas/machines'
@@ -31,6 +32,7 @@ const areas = [
   machineTemplatesArea,
   automationsArea,
   administrationArea,
+  hostsArea,
   dockerArea,
   virtualMachinesArea,
   workspaceTemplatesArea,
