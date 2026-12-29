@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { useTheme } from 'next-themes'
+import { useCatalogLabel } from '@/i18n/catalog'
 import { loadMonaco } from '@/lib/monaco/load-monaco'
 import { cn } from '@/lib/utils'
 import { machineTypeWord } from '@/shared/model/workflows/workflow-machine'
@@ -12,7 +13,7 @@ import {
   type CodeEditorMetrics,
   type CodeEditorStatus
 } from '@/shared/ui/code-editor-surface'
-import { useStepCatalogLabel } from '../../steps/shared/workflow-machine-type'
+import { useStepText } from '../../steps/shared/workflow-machine-type'
 import { createEditorTextSync } from './editor-text-sync'
 import { buildAutomationYamlSchema } from './schema/automation-yaml-schema'
 import type { AutomationCommand } from '@/shared/contracts/automation'
@@ -43,7 +44,8 @@ export function AutomationMonacoYamlEditor({
 }) {
   const t = useTranslations('automationEditor.yaml')
   const typeName = useTranslations('sharedUi.machineType')
-  const catalogLabel = useStepCatalogLabel()
+  const catalogLabel = useCatalogLabel()
+  const describe = useStepText()
   const ariaLabel = ariaLabelProp ?? t('editorLabel')
   const { resolvedTheme } = useTheme()
   const containerRef = useRef<HTMLDivElement | null>(null)
@@ -63,9 +65,9 @@ export function AutomationMonacoYamlEditor({
       resolvedCommands.map(command => ({
         ...command,
         label: catalogLabel('action', command.uses, command.label),
-        description: catalogLabel('actionDescription', command.uses, command.description)
+        description: describe(command)
       })),
-    [catalogLabel, resolvedCommands]
+    [catalogLabel, describe, resolvedCommands]
   )
   const resolvedSchema = useMemo(() => schema ?? buildAutomationYamlSchema(commands ?? []), [commands, schema])
   const monacoTheme = resolvedTheme === 'light' ? 'vs' : 'vs-dark'

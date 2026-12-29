@@ -9,10 +9,8 @@ import type {
   AutomationCommandOutputMetadata,
 } from '@rebroid/core/automation/command-registry';
 import type { PermissionId } from '@rebroid/core/access/permissions';
-import type {
-  TargetCapability,
-  WorkflowTargetKind,
-} from '@rebroid/core/automation/target-capabilities';
+import type { DescribedStep } from '@rebroid/core/automation/step-on';
+import type { TargetCapability } from '@rebroid/core/automation/target-capabilities';
 import type { ScreenPort } from '../../workflow-targets/contracts/screen-ports';
 import type { TargetAdapters } from '../../workflow-targets/contracts/workflow-targets.port';
 import type { PortsFor } from './target-ports';
@@ -65,16 +63,10 @@ export interface AutomationCommandResult {
 type AutomationCommandEditorMetadataOverride =
   Partial<AutomationCommandEditorMetadata>;
 
-interface CommandDescription {
+interface CommandDescription extends DescribedStep {
   uses: string;
   label: string;
-  description: string;
   requiredPermissions: PermissionId[];
-  /**
-   * What it changes can be gone for good, such as files, saved data or unsaved work: on every kind of target that can
-   * run it, or only on those listed.
-   */
-  losesData?: true | readonly WorkflowTargetKind[];
   outputs?: AutomationCommandOutputMetadata[];
   editor?: AutomationCommandEditorMetadataOverride;
 }

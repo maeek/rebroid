@@ -18,8 +18,9 @@ import {
   type Icon
 } from '@tabler/icons-react'
 import { useTranslations } from 'next-intl'
+import { useCatalogLabel } from '@/i18n/catalog'
 import { automationActionGroups, automationActionPresentation } from '@/shared/model/workflow-action-presentation'
-import { useOfferedCommands, useStepCatalogLabel, useStepDescription } from '../shared/workflow-machine-type'
+import { useOfferedCommands, useStepDescription } from '../shared/workflow-machine-type'
 import { blockOptions } from './automation-action-picker'
 import type { AutomationStepForm } from '../../editor/step-form'
 import type { CatalogLabelFn, StepsTranslator } from '../shared/automation-step-utils'
@@ -138,7 +139,7 @@ const stepPaletteGroups = (
 /** `stepPaletteGroups` in the active language. */
 export const useStepPaletteGroups = (commands: readonly AutomationCommand[]) => {
   const t = useTranslations('automationSteps')
-  const label = useStepCatalogLabel()
+  const label = useCatalogLabel()
   const describe = useStepDescription()
   const offered = useOfferedCommands(commands)
   return useMemo(() => stepPaletteGroups(offered, { t, label }, describe), [offered, label, t, describe])

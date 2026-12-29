@@ -119,6 +119,10 @@ _Avoid_: Target device (when other kinds count too)
 What kind of machine a workflow is for: Android, Docker, virtual machine or container workspace, which the console calls an app or desktop. Declared in the workflow as a required input. Docker is for administrators. Android covers managed and external devices. The machine itself is the **Workflow target**, picked for each run.
 _Avoid_: Target kind (that is the technical name in requests), platform
 
+**Step**:
+One thing a workflow does, such as starting its **Workflow target** or clicking on its screen. The same step can do something else on another kind of target: shutting down a virtual machine asks its guest, and shutting down a container workspace deletes the files it does not keep.
+_Avoid_: Command, action
+
 **Target capability**:
 Something a **Workflow target** can do for a step, such as start it, read its state or show its screen. A step names the ones it needs.
 _Avoid_: **Capability** (alone), command

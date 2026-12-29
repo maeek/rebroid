@@ -123,14 +123,15 @@
         "removeAllowedCidr": "Usuwa CIDR z listy dozwolonych adresów sieci kontenera wybranej aplikacji.",
         "clearAllowedCidrs": "Usuwa wszystkie własne CIDR z listy dozwolonych adresów sieci kontenera wybranej aplikacji.",
         "setRestrictions": "Włącza lub wyłącza ograniczenia sieci Rebroid dla kontenera wybranej aplikacji.",
-        "resetPolicy": "Ogranicza aplikację do zatwierdzonych miejsc docelowych i czyści własne CIDR z listy dozwolonych."
+        "resetPolicy": "Ogranicza aplikację do zatwierdzonych miejsc docelowych i czyści własne CIDR z listy dozwolonych.",
+        "setEgressGateway": "Kieruje ruch kontenera wybranej aplikacji przez bramę wyjściową albo bezpośrednio, do końca uruchomienia. Poprzednia trasa wraca, gdy uruchomienie się zakończy, zostanie anulowane albo odzyskane po restarcie."
       },
       "assertTextExists": "Kończy się błędem, jeśli w bieżącej hierarchii interfejsu Androida nie ma pasującej widocznej etykiety.",
       "assertTextMissing": "Kończy się błędem, gdy w bieżącej hierarchii interfejsu Androida jest pasująca widoczna etykieta.",
       "installApk": "Instaluje aplikację z biblioteki APK właściciela urządzenia albo ją aktualizuje. Aplikacja, z którą utworzono urządzenie, pozostaje.",
       "stopPackage": "Kończy aplikację i jej pracę w tle. Krok kończy się błędem, gdy aplikacja nie jest zainstalowana.",
       "clearPackageData": "Usuwa wszystko, co aplikacja zapisała na urządzeniu, na przykład logowanie i ustawienia, i kończy ją. Krok kończy się błędem, gdy aplikacja nie jest zainstalowana.",
-      "uninstallPackage": "Usuwa aplikację i jej dane z urządzenia. Krok nie kończy się błędem, gdy aplikacja nie jest zainstalowana."
+      "uninstallPackage": "Usuwa aplikację i jej dane z urządzenia. Krok nie kończy się błędem, gdy aplikacja nie jest zainstalowana: jego wynikiem jest wtedy not_found."
     },
     "flow": {
       "stop": "Kończy automatyzację pomyślnie na tym kroku.",
@@ -152,25 +153,25 @@
     },
     "machine": {
       "start": "Uruchamia maszynę. Kończy się od razu, gdy maszyna już działa. System gościa może się potem jeszcze uruchamiać.",
-      "waitForState": "Czeka, aż maszyna będzie uruchomiona, wyłączona albo odpowie jej agent gościa.",
+      "waitForState": "Czeka, aż maszyna będzie uruchomiona, wyłączona albo odpowie jej agent gościa. Uruchomiona maszyna nie oznacza, że pulpit jest gotowy. Maszyna po awarii liczy się jako wyłączona.",
       "shutdown": "Prosi system gościa o zamknięcie i nie czeka, aż maszyna się wyłączy.",
       "restart": "Prosi system gościa o ponowne uruchomienie i nie czeka na jego koniec.",
       "forceOff": "Wyłącza maszynę od razu, bez zamykania systemu gościa.",
       "createSnapshot": "Tworzy migawkę dysków oraz pamięci, jeśli maszyna działa. Kończy się błędem, gdy maszyna ma już migawkę o tej nazwie.",
-      "revertSnapshot": "Przywraca maszynę do migawki i odrzuca jej bieżący stan.",
+      "revertSnapshot": "Przywraca maszynę do migawki i odrzuca jej bieżący stan: wszystko, co od tego czasu zapisano na dyskach, przepada, podobnie jak zawartość pamięci. Od migawki zależy, czy maszyna będzie potem działać.",
       "pause": "Zamraża maszynę i zachowuje jej pamięć. Kończy się od razu, gdy maszyna jest już wstrzymana.",
       "resume": "Wznawia wstrzymaną maszynę. Kończy się od razu, gdy maszyna już działa.",
       "reset": "Uruchamia maszynę ponownie od razu, bez zamykania systemu gościa. Dane, których gość nie zapisał, przepadają.",
       "readState": "Odczytuje, czy maszyna działa, jest wstrzymana czy wyłączona, aby kolejne kroki mogły od tego zależeć.",
-      "deleteSnapshot": "Trwale usuwa migawkę. Maszyna zachowuje bieżący stan."
+      "deleteSnapshot": "Trwale usuwa migawkę. Maszyna zachowuje bieżący stan. Kończy się błędem, gdy maszyna nie ma migawki o tej nazwie."
     },
     "screen": {
       "tap": "Dotyka znormalizowanych współrzędnych ekranu od 0 do 1.",
       "swipe": "Przesuwa między punktem początkowym a końcowym w znormalizowanych współrzędnych ekranu od 0 do 1.",
       "typeText": "Wpisuje tekst w aktywne pole na ekranie.",
       "capture": "Zapisuje zrzut ekranu PNG jako artefakt.",
-      "findText": "Odczytuje tekst z obrazu ekranu, bez modelu AI, i podaje, gdzie jest szukany tekst. Krok nie kończy się błędem, gdy tekstu nie ma.",
-      "readText": "Odczytuje cały tekst z obrazu ekranu, bez modelu AI, wiersz po wierszu od góry do dołu.",
+      "findText": "Odczytuje tekst z obrazu ekranu, bez modelu AI, i podaje, gdzie jest szukany tekst. Krok nie kończy się błędem, gdy tekstu nie ma: jego wynikiem jest wtedy not_found.",
+      "readText": "Odczytuje cały tekst z obrazu ekranu, bez modelu AI, wiersz po wierszu od góry do dołu, z położeniem każdego wiersza.",
       "waitForText": "Odczytuje tekst z obrazów ekranu, bez modelu AI, aż pojawi się szukany tekst.",
       "tapText": "Odczytuje tekst z obrazów ekranu, bez modelu AI, aż pojawi się szukany tekst, a potem go dotyka lub klika."
     },
@@ -232,9 +233,9 @@
     "machine": {
       "start": "Uruchamia kontener. Kończy się od razu, gdy kontener już działa.",
       "waitForState": "Czeka, aż kontener zacznie działać, przestanie działać albo przejdzie kontrolę stanu.",
-      "shutdown": "Zatrzymuje kontener. Silnik kończy go siłą, gdy minie czas na zatrzymanie.",
+      "shutdown": "Zatrzymuje kontener. Silnik kończy go siłą, gdy minie czas na zatrzymanie. Kontener ustawiony na usuwanie po wyłączeniu zostanie usunięty.",
       "restart": "Uruchamia kontener ponownie, a wyłączony uruchamia.",
-      "forceOff": "Kończy kontener natychmiast.",
+      "forceOff": "Kończy kontener natychmiast. Kontener ustawiony na usuwanie po wyłączeniu zostanie usunięty.",
       "pause": "Zamraża wszystkie procesy kontenera i zachowuje jego pamięć. Kończy się błędem, gdy kontener jest wyłączony.",
       "resume": "Wznawia wstrzymany kontener. Kończy się błędem, gdy kontener jest wyłączony.",
       "readState": "Odczytuje, czy kontener działa, jest wstrzymany czy wyłączony, oraz wynik jego kontroli stanu."

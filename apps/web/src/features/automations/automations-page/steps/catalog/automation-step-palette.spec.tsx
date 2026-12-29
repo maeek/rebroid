@@ -7,13 +7,14 @@ import type { AutomationCommand } from '@/shared/contracts/automation'
 import type { WorkflowMachineType } from '@rebroid/core/automation/machine-types'
 import type { TargetCapability } from '@rebroid/core/automation/target-capabilities'
 
-const command = (uses: string, needs: TargetCapability[] = []): AutomationCommand => ({
+const command = (uses: string, needs: TargetCapability[] = [], on?: AutomationCommand['on']): AutomationCommand => ({
   uses,
   label: uses,
   description: '',
   requiredPermissions: [],
   administratorOnly: false,
   needs,
+  on,
   inputSchema: {},
   outputs: [],
   editor: { inputDefaults: {}, inputFieldOrder: [], yamlSnippetFields: [] }
@@ -72,7 +73,7 @@ it('offers mouse and keyboard to workflows for virtual machines, right after the
 
 it('says that a tap is a click on a virtual machine', () => {
   const tap = (type: WorkflowMachineType) =>
-    groups([command('screen.tap', ['pointer'])], type)
+    groups([command('screen.tap', ['pointer'], { 'virtual-machine': { description: 'Clicks.' } })], type)
       .flatMap(({ items }) => items)
       .find(({ choice }) => choice === 'screen.tap')?.description
   expect(tap('virtual-machine')).toBe('Clicks the left mouse button at a point of the screen, given from 0 to 1.')
@@ -80,20 +81,31 @@ it('says that a tap is a click on a virtual machine', () => {
 })
 
 it('says what a step does to a container, and falls back to the general text', () => {
-  const commands = [command('machine.shutdown'), command('debug.log')]
+  const commands = [
+    command('machine.shutdown', [], { container: { description: 'Stops it.', losesData: true } }),
+    command('debug.log')
+  ]
   const descriptions = (type: WorkflowMachineType) =>
     groups(commands, type).flatMap(({ items }) =>
       items.filter(({ choice }) => choice.includes('.')).map(({ description }) => description)
     )
   const log = 'Records a message in the run step results.'
   expect(descriptions('docker')).toEqual([
-    'Stops the container. The engine ends it by force when its stop time runs out.',
+    'Stops the container. The engine ends it by force when its stop time runs out. A container that is set to be removed when it is off is deleted.',
     log
   ])
   expect(descriptions('virtual-machine')).toEqual([
     'Asks the guest to shut down and does not wait until the machine is off.',
     log
   ])
+})
+
+it('shows the own text of a step that has no translation, never the general one', () => {
+  const commands = [command('debug.log', [], { container: { description: 'Writes to the container.' } })]
+  const [log] = groups(commands, 'docker')
+    .flatMap(({ items }) => items)
+    .filter(({ choice }) => choice === 'debug.log')
+  expect(log.description).toBe('Writes to the container.')
 })
 
 it('says which steps a connected device cannot run, in workflows for Android', () => {

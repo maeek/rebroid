@@ -2,9 +2,9 @@
 
 import { useTranslations } from 'next-intl'
 import { SingleSelectCombobox } from '@/components/ui/single-select-combobox'
-import { useActionGroupLabel } from '@/i18n/catalog'
+import { useActionGroupLabel, useCatalogLabel } from '@/i18n/catalog'
 import { automationActionGroups, automationActionPresentation } from '@/shared/model/workflow-action-presentation'
-import { useOfferedCommands, useStepCatalogLabel, useStepDescription } from '../shared/workflow-machine-type'
+import { useOfferedCommands, useStepDescription } from '../shared/workflow-machine-type'
 import type { CatalogLabelFn, StepsTranslator } from '../shared/automation-step-utils'
 import type { AutomationCommand } from '@/shared/contracts/automation'
 
@@ -27,7 +27,7 @@ export function AutomationActionPicker({
   'aria-label'?: string
 }) {
   const t = useTranslations('automationSteps')
-  const label = useStepCatalogLabel()
+  const label = useCatalogLabel()
   const describe = useStepDescription()
   const groupLabel = useActionGroupLabel()
   const offered = useOfferedCommands(commands)

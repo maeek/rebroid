@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useMemo } from 'react'
-import { worksOnType, type WorkflowMachineType } from '@rebroid/core/automation/machine-types'
-import { offersAll } from '@rebroid/core/automation/target-capabilities'
+import { machineTypeTargets, worksOnType, type WorkflowMachineType } from '@rebroid/core/automation/machine-types'
+import { offersAll, type WorkflowTargetKind } from '@rebroid/core/automation/target-capabilities'
 import { useTranslations } from 'next-intl'
 import { useCatalogLabel, type CatalogKind } from '@/i18n/catalog'
 import type { AutomationCommand } from '@/shared/contracts/automation'
@@ -14,22 +14,24 @@ export const useOfferedCommands = (commands: readonly AutomationCommand[]) => {
   return useMemo(() => commands.filter(({ needs }) => type === null || worksOnType(type, needs)), [commands, type])
 }
 
-/** Steps that do something else on these types: a container is switched another way, and a tap on a desktop is a click. */
-const descriptionsByType: Partial<Record<WorkflowMachineType, CatalogKind>> = {
-  docker: 'containerActionDescription',
+/** The translations of what steps do differently on a kind of target. The steps themselves say it in English. */
+const ownDescriptions: Partial<Record<WorkflowTargetKind, CatalogKind>> = {
+  container: 'containerActionDescription',
   'virtual-machine': 'virtualMachineActionDescription',
   'container-workspace': 'containerWorkspaceActionDescription'
 }
 
-/** Catalog labels for the workflow's type of machine. */
-export const useStepCatalogLabel = () => {
+/** What a step does on the workflow's type of machine, in the active language. */
+export const useStepText = () => {
   const type = useContext(WorkflowMachineTypeContext)
   const label = useCatalogLabel()
   return useCallback(
-    (kind: CatalogKind, id: string, fallback: string) => {
-      const general = label(kind, id, fallback)
-      const own = type && descriptionsByType[type]
-      return own && kind === 'actionDescription' ? label(own, id, general) : general
+    ({ uses, description, on }: Pick<AutomationCommand, 'uses' | 'description' | 'on'>) => {
+      const kind = type && machineTypeTargets[type]
+      const own = kind && on?.[kind]?.description
+      if (!own) return label('actionDescription', uses, description || '')
+      const translations = ownDescriptions[kind]
+      return translations ? label(translations, uses, own) : own
     },
     [label, type]
   )
@@ -38,14 +40,14 @@ export const useStepCatalogLabel = () => {
 /** What a step does, and that it needs a virtual device where a connected one cannot run it. */
 export const useStepDescription = () => {
   const type = useContext(WorkflowMachineTypeContext)
-  const label = useStepCatalogLabel()
+  const describe = useStepText()
   const t = useTranslations('automationSteps.library')
   return useCallback(
-    ({ uses, description, needs }: AutomationCommand) => {
-      const text = label('actionDescription', uses, description || '')
-      if (type !== 'android' || offersAll('external-device', needs)) return text
+    (command: AutomationCommand) => {
+      const text = describe(command)
+      if (type !== 'android' || offersAll('external-device', command.needs)) return text
       return `${text} ${t('virtualDevicesOnly')}`.trim()
     },
-    [label, t, type]
+    [describe, t, type]
   )
 }

@@ -1,4 +1,5 @@
 import { visitAutomationSteps } from '@rebroid/core/automation/definition'
+import { stepOn } from '@rebroid/core/automation/step-on'
 import 'server-only'
 import { z } from 'zod'
 import {
@@ -81,7 +82,7 @@ export const saveWorkflow = defineTool({
     const kind = targetKindOf(definition)
     const losing = new Set(
       (await listPermittedAutomationCommands(actor))
-        .filter(({ losesDataOn }) => losesDataOn?.includes(kind))
+        .filter(command => stepOn(command, kind).losesData)
         .map(({ uses }) => uses)
     )
     const stepsThatLoseData = new Set<string>()

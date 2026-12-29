@@ -1,3 +1,4 @@
+import { stepOn } from '@rebroid/core/automation/step-on'
 import 'server-only'
 import { z } from 'zod'
 import { PublicActionError } from '@/server/errors/public-action-error'
@@ -22,7 +23,7 @@ export const readSteps = async (actor: ApiTokenActor, type: WorkflowTargetOffer)
   assertMayUseKind(actor, kindOf(type))
   return (await listCommandsFor(actor, type))
     .filter(({ uses }) => mayUseShellStep(actor.scopes, uses))
-    .map(step => ({ ...step, losesData: step.losesDataOn?.includes(kindOf(type)) || undefined }))
+    .map(step => ({ ...step, ...stepOn(step, kindOf(type)) }))
 }
 
 export const listSteps = defineTool({

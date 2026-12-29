@@ -260,6 +260,11 @@ export const automationValidationSchema = named("AutomationValidationDto", {
 });
 export type AutomationValidation = z.output<typeof automationValidationSchema>;
 
+const losesDataField = z.literal(true).optional().meta({
+  description:
+    "Set when what the command changes can be gone for good, such as files, saved data or unsaved work.",
+});
+
 export const automationCommandSchema = named("AutomationCommandDto", {
   uses: z.string().meta({ example: "android.viewerCommand" }),
   label: z.string().meta({ example: "Viewer command" }),
@@ -271,10 +276,20 @@ export const automationCommandSchema = named("AutomationCommandDto", {
     description:
       "Whether only platform administrators may use this command, because it runs as root in a device that can reach the host.",
   }),
-  losesDataOn: z.array(z.enum(workflowTargetKinds)).optional().meta({
-    description:
-      "The kinds of target on which what the command changes can be gone for good, such as files, saved data or unsaved work. Left out when there are none.",
-  }),
+  losesData: losesDataField,
+  on: z
+    .partialRecord(
+      z.enum(workflowTargetKinds),
+      z.strictObject({
+        description: z.string().optional(),
+        losesData: losesDataField,
+      }),
+    )
+    .optional()
+    .meta({
+      description:
+        "What is different on some kinds of target. What is left out there is as everywhere.",
+    }),
   needs: z.array(z.enum(targetCapabilities)).meta({
     description:
       "What the command uses of its target. A target that lacks one of these cannot run it.",

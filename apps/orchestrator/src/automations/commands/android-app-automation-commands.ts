@@ -128,7 +128,7 @@ export const createAndroidAppAutomationCommands =
         label: 'Uninstall app',
         losesData: true,
         description:
-          'Removes an app and its data from the device. The step succeeds with the outcome not_found if the app is not installed.',
+          'Removes an app and its data from the device. The step does not fail if the app is not installed: its outcome is then not_found.',
       },
       (apps, ...input) => apps.uninstall(...input),
       { done: 'Uninstalled', refused: 'uninstall' },

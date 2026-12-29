@@ -25772,17 +25772,31 @@
             "type": "boolean",
             "description": "Whether only platform administrators may use this command, because it runs as root in a device that can reach the host."
           },
-          "losesDataOn": {
-            "description": "The kinds of target on which what the command changes can be gone for good, such as files, saved data or unsaved work. Left out when there are none.",
-            "type": "array",
-            "items": {
-              "type": "string",
-              "enum": [
-                "device",
-                "virtual-machine",
-                "container-workspace",
-                "container"
-              ]
+          "losesData": {
+            "description": "Set when what the command changes can be gone for good, such as files, saved data or unsaved work.",
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          },
+          "on": {
+            "description": "What is different on some kinds of target. What is left out there is as everywhere.",
+            "type": "object",
+            "additionalProperties": {
+              "type": "object",
+              "properties": {
+                "description": {
+                  "type": "string"
+                },
+                "losesData": {
+                  "description": "Set when what the command changes can be gone for good, such as files, saved data or unsaved work.",
+                  "type": "boolean",
+                  "enum": [
+                    true
+                  ]
+                }
+              },
+              "additionalProperties": false
             }
           },
           "needs": {

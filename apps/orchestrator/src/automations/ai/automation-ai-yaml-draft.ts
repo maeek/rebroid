@@ -9,9 +9,11 @@ import {
 } from '@rebroid/core/automation/definition';
 import {
   machineTypeNouns,
+  machineTypeTargets,
   type WorkflowMachineType,
 } from '@rebroid/core/automation/machine-types';
 import { runContextOutputs } from '@rebroid/core/automation/metadata';
+import { stepOn } from '@rebroid/core/automation/step-on';
 import { machineTypeOf } from '@rebroid/core/automation/workflow-inputs';
 import { sanitizeAiText } from './automation-ai-observation.utils';
 import { textContent } from './automation-ai-message.utils';
@@ -87,7 +89,7 @@ export const buildYamlDraftMessages = ({
       clarificationText(clarifications),
       '',
       'Available commands as JSON:',
-      JSON.stringify(commandCatalog(commands)),
+      JSON.stringify(commandCatalog(commands, machineType)),
       '',
       `Available runContext keys as JSON: ${JSON.stringify(runContextKeys)}`,
       'Submit only YAML through the submitAutomationYaml tool.',
@@ -227,11 +229,14 @@ const clarificationText = (clarifications?: DraftClarification[]) => {
     : ['Clarifications already answered:', ...items].join('\n');
 };
 
-const commandCatalog = (commands: AutomationCommand[]) =>
+const commandCatalog = (
+  commands: AutomationCommand[],
+  machineType: WorkflowMachineType,
+) =>
   commands.map((command) => ({
     uses: command.uses,
     label: command.label,
-    description: command.description,
+    description: stepOn(command, machineTypeTargets[machineType]).description,
     inputSchema: command.inputSchema,
     inputDefaults: command.editor.inputDefaults,
     outputs: command.outputs.map((output) => ({

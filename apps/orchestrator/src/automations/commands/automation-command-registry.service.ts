@@ -23,11 +23,7 @@ import { ContainerNetworkAutomationCommandsService } from './container-network-a
 import { GenericAutomationCommandsService } from './generic-automation-commands.service';
 import { RedroidRuntimeConfigService } from '../../config/redroid-runtime-config.service';
 import type { PermissionId } from '@rebroid/core/access/permissions';
-import {
-  offersAll,
-  workflowTargetKinds,
-  type TargetCapability,
-} from '@rebroid/core/automation/target-capabilities';
+import type { TargetCapability } from '@rebroid/core/automation/target-capabilities';
 import { createDesktopInputAutomationCommands } from './desktop-input-automation-commands';
 import { createMachineAutomationCommands } from './machine-automation-commands';
 
@@ -84,6 +80,7 @@ export class AutomationCommandRegistryService implements OnModuleInit {
           description,
           requiredPermissions,
           losesData,
+          on,
           needs,
           outputs,
           editor,
@@ -97,13 +94,8 @@ export class AutomationCommandRegistryService implements OnModuleInit {
             requiredPermissions,
             administratorOnly:
               privileged && requiredPermissions.includes(deviceRootPermission),
-            ...(losesData && {
-              losesDataOn: workflowTargetKinds.filter((kind) =>
-                losesData === true
-                  ? offersAll(kind, needs)
-                  : losesData.includes(kind),
-              ),
-            }),
+            ...(losesData && { losesData }),
+            ...(on && { on }),
             needs: [...needs],
             inputSchema,
             outputs: normalizeCommandOutputs(outputs),

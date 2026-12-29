@@ -1,5 +1,6 @@
 import { runContextOutputs } from '@rebroid/core/automation/metadata';
 import { AutomationConditionService } from '../condition/automation-condition.service';
+import { commandRegistry } from '../testing/command-registry';
 import { buildYamlDraftMessages } from './automation-ai-yaml-draft';
 
 it('offers the model exactly the run context keys that validation accepts and a run resolves', () => {
@@ -45,4 +46,23 @@ it('says how to write a command only to a draft for containers', () => {
   expect(system('docker')).not.toContain('android.adbShell');
   expect(system('virtual-machine')).not.toContain('container.exec');
   expect(system('android')).not.toContain('container.exec');
+});
+
+it('tells the model what a step does on the machine of the draft', () => {
+  const shutdown = commandRegistry()
+    .listCommands()
+    .filter(({ uses }) => uses === 'machine.shutdown');
+  const catalog = (machineType: 'virtual-machine' | 'container-workspace') =>
+    String(
+      buildYamlDraftMessages({
+        prompt: 'Shut down.',
+        machineType,
+        commands: shutdown,
+      })[1].content,
+    );
+  expect(catalog('virtual-machine')).toContain('Asks the guest to shut down');
+  expect(catalog('container-workspace')).toContain(
+    'Files that its workspace does not keep are deleted.',
+  );
+  expect(catalog('container-workspace')).not.toContain('Asks the guest');
 });

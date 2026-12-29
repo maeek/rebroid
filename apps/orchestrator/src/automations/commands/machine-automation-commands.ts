@@ -51,6 +51,16 @@ export const createMachineAutomationCommands =
       label: 'Start machine',
       description:
         'Starts the machine. Succeeds at once when it already runs. The guest may still be starting afterwards.',
+      on: {
+        container: {
+          description:
+            'Starts the container. Succeeds at once when it already runs.',
+        },
+        'container-workspace': {
+          description:
+            'Starts the container and waits until it runs. The first start may download its image. Succeeds at once when it already runs.',
+        },
+      },
       requiredPermissions: ['automations:run'],
       needs: ['start'],
       schema: noInput,
@@ -77,9 +87,19 @@ export const createMachineAutomationCommands =
       label: 'Shut down machine',
       description:
         'Asks the guest to shut down and does not wait until the machine is off.',
+      on: {
+        container: {
+          description:
+            'Stops the container. The engine ends it by force when its stop time runs out. A container that is set to be removed when it is off is deleted.',
+          losesData: true,
+        },
+        'container-workspace': {
+          description:
+            'Stops the container and waits until it is off. Files that its workspace does not keep are deleted.',
+          losesData: true,
+        },
+      },
       requiredPermissions: ['automations:run'],
-      // A stop deletes what a workspace does not keep, and a container that the engine removes when it is off.
-      losesData: ['container-workspace', 'container'],
       needs: ['stop'],
       schema: noInput,
       execute: async (_input, { power, abortSignal }) => {
@@ -92,6 +112,16 @@ export const createMachineAutomationCommands =
       label: 'Force off machine',
       description:
         'Turns the machine off at once, without a shutdown of the guest.',
+      on: {
+        container: {
+          description:
+            'Ends the container at once. A container that is set to be removed when it is off is deleted.',
+        },
+        'container-workspace': {
+          description:
+            'Stops the container, as the step that shuts it down does. Files that its workspace does not keep are deleted.',
+        },
+      },
       requiredPermissions: ['automations:run'],
       losesData: true,
       needs: ['stop'],
@@ -106,9 +136,17 @@ export const createMachineAutomationCommands =
       label: 'Restart machine',
       description:
         'Asks the guest to restart and does not wait until it is up again.',
+      on: {
+        container: {
+          description: 'Restarts the container, or starts it when it is off.',
+        },
+        'container-workspace': {
+          description:
+            'Stops the container and starts it again. Files that its workspace does not keep are deleted.',
+          losesData: true,
+        },
+      },
       requiredPermissions: ['automations:run'],
-      // A workspace is stopped and started again. The engine restarts a container without removing it.
-      losesData: ['container-workspace'],
       needs: ['restart'],
       schema: noInput,
       execute: async (_input, { power, abortSignal }) => {
@@ -121,6 +159,12 @@ export const createMachineAutomationCommands =
       label: 'Pause machine',
       description:
         'Freezes the machine and keeps its memory. Succeeds at once when it is already paused.',
+      on: {
+        container: {
+          description:
+            'Freezes every process of the container and keeps its memory. Fails when the container is off.',
+        },
+      },
       requiredPermissions: ['automations:run'],
       needs: ['pause'],
       schema: noInput,
@@ -147,6 +191,12 @@ export const createMachineAutomationCommands =
       label: 'Resume machine',
       description:
         'Lets a paused machine go on. Succeeds at once when it already runs.',
+      on: {
+        container: {
+          description:
+            'Lets a paused container go on. Fails when the container is off.',
+        },
+      },
       requiredPermissions: ['automations:run'],
       needs: ['resume'],
       schema: noInput,
@@ -187,6 +237,16 @@ export const createMachineAutomationCommands =
       label: 'Read machine state',
       description:
         'Reads whether the machine runs, is paused or is off, so that later steps can decide by it.',
+      on: {
+        container: {
+          description:
+            'Reads whether the container runs, is paused or is off, and what its health check says.',
+        },
+        'container-workspace': {
+          description:
+            'Reads whether the container runs or is off, so that later steps can decide by it.',
+        },
+      },
       requiredPermissions: ['automations:run'],
       needs: ['state'],
       schema: noInput,
@@ -218,6 +278,16 @@ export const createMachineAutomationCommands =
       label: 'Wait for machine state',
       description:
         'Waits until the machine is running, shut off, or its guest agent answers. Running does not mean that the desktop is ready. A crashed machine counts as shut off.',
+      on: {
+        container: {
+          description:
+            'Waits until the container is running, shut off, or passes its health check.',
+        },
+        'container-workspace': {
+          description:
+            'Waits until the container is running or off. Running does not mean that its app is ready.',
+        },
+      },
       requiredPermissions: ['automations:run'],
       needs: ['state'],
       schema: z.object({
@@ -244,7 +314,7 @@ export const createMachineAutomationCommands =
       uses: 'machine.createSnapshot',
       label: 'Take snapshot',
       description:
-        'Takes a snapshot of the disks of the machine, and of its memory while it runs. Fails when the machine has a snapshot with this name.',
+        'Takes a snapshot of the disks, and of the memory while the machine runs. Fails when the machine has a snapshot with this name.',
       requiredPermissions: ['automations:run'],
       needs: ['snapshots'],
       schema: z.object({

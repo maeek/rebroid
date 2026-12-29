@@ -33,6 +33,15 @@ export const createAndroidInputAutomationCommands =
       uses: 'screen.tap',
       label: 'Tap normalized',
       description: 'Taps normalized screen coordinates from 0 to 1.',
+      on: {
+        'virtual-machine': {
+          description:
+            'Clicks the left mouse button at a point of the screen, given from 0 to 1.',
+        },
+        'container-workspace': {
+          description: 'Clicks a point of the screen, given from 0 to 1.',
+        },
+      },
       requiredPermissions: ['automations:run'],
       needs: ['pointer'],
       schema: normalizedPointSchema,
@@ -82,6 +91,16 @@ export const createAndroidInputAutomationCommands =
       label: 'Swipe normalized',
       description:
         'Swipes between start and end points with normalized screen coordinates from 0 to 1.',
+      on: {
+        'virtual-machine': {
+          description:
+            'Drags with the left mouse button from a start point to an end point of the screen, given from 0 to 1.',
+        },
+        'container-workspace': {
+          description:
+            'Drags with the left mouse button from one point of the screen to another, given from 0 to 1.',
+        },
+      },
       requiredPermissions: ['automations:run'],
       needs: ['pointer'],
       schema: swipeNormalizedSchema,
@@ -150,6 +169,11 @@ export const createAndroidInputAutomationCommands =
       label: 'Input text',
       description:
         'Types text into the field that has the focus on the screen.',
+      on: {
+        'container-workspace': {
+          description: 'Types text where the cursor is.',
+        },
+      },
       requiredPermissions: ['automations:run'],
       needs: ['text'],
       schema: textSchema,
@@ -173,7 +197,7 @@ export const createAndroidInputAutomationCommands =
     defineAutomationCommand({
       uses: 'clipboard.write',
       label: 'Set clipboard',
-      description: 'Writes text to the clipboard of the machine.',
+      description: 'Writes text to the clipboard.',
       requiredPermissions: ['automations:run'],
       needs: ['clipboard'],
       schema: textSchema,
@@ -191,7 +215,7 @@ export const createAndroidInputAutomationCommands =
     defineAutomationCommand({
       uses: 'clipboard.read',
       label: 'Get clipboard',
-      description: 'Reads the text on the clipboard of the machine.',
+      description: 'Reads the text on the clipboard.',
       requiredPermissions: ['automations:run'],
       needs: ['clipboard'],
       schema: z.object({}),

@@ -45,10 +45,13 @@ const run = async (
   const { machine, type } = await connect(call, target)
   const offered = new Map((await readSteps(call.actor, type)).map(step => [step.uses, step]))
   if (!irreversibly) {
-    const losing = steps.filter(({ uses }) => offered.get(uses)?.losesData)
+    const losing = [...new Set(steps.map(({ uses }) => uses))].flatMap(uses => {
+      const step = offered.get(uses)
+      return step?.losesData ? `- ${uses}: ${step.description}` : []
+    })
     if (losing.length > 0)
       throw new PublicActionError(
-        `These steps can lose data for good: ${losing.map(({ uses }) => uses).join(', ')}. Run each with act_irreversibly.`,
+        ['These steps can lose data for good. Run each with act_irreversibly.', ...losing].join('\n'),
         { code: 'validation' }
       )
   }

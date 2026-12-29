@@ -92,7 +92,7 @@ export class ScreenTextAutomationCommandsService {
         uses: 'screen.findText',
         label: 'Find text in picture',
         description:
-          'Reads the text in a picture of the screen and tells where a text is. The outcome is not_found when it is not there.',
+          'Reads the text in a picture of the screen, without an AI model, and tells where a text is. The step does not fail when the text is not there: its outcome is then not_found.',
         requiredPermissions: ['automations:run'],
         needs: ['screen'],
         schema: textSchema,
@@ -112,7 +112,7 @@ export class ScreenTextAutomationCommandsService {
         uses: 'screen.readText',
         label: 'Read all text in picture',
         description:
-          'Reads all text in a picture of the screen, line by line with where each line is.',
+          'Reads all text in a picture of the screen, without an AI model, line by line from top to bottom, with where each line is.',
         requiredPermissions: ['automations:run'],
         needs: ['screen'],
         schema: z.object({}),
@@ -150,7 +150,7 @@ export class ScreenTextAutomationCommandsService {
         uses: 'screen.waitForText',
         label: 'Wait for text in picture',
         description:
-          'Reads the text in pictures of the screen until a text is there.',
+          'Reads the text in pictures of the screen, without an AI model, until a text is there.',
         requiredPermissions: ['automations:run'],
         needs: ['screen'],
         schema: waitSchema,
@@ -165,7 +165,7 @@ export class ScreenTextAutomationCommandsService {
         uses: 'screen.tapText',
         label: 'Click text in picture',
         description:
-          'Reads the text in pictures of the screen until a text is there, then taps or clicks it.',
+          'Reads the text in pictures of the screen, without an AI model, until a text is there, then taps or clicks it.',
         requiredPermissions: ['automations:run'],
         needs: ['screen', 'pointer'],
         schema: waitSchema,

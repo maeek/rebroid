@@ -179,7 +179,10 @@ describe('WorkflowStepTrial', () => {
   })
 
   it('starts with a click on a virtual machine, and says what the steps do there', async () => {
-    const commands = [tapCommand, { ...tapCommand, uses: 'mouse.click', needs: ['pointer', 'desktop-input'] }]
+    const commands = [
+      { ...tapCommand, on: { 'virtual-machine': { description: 'Clicks at a point.' } } },
+      { ...tapCommand, uses: 'mouse.click', needs: ['pointer', 'desktop-input'] }
+    ]
     vi.mocked(getBff).mockResolvedValue({ ownerUserId: 'owner-1', commands })
     render(
       <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>

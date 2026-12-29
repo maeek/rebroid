@@ -1,7 +1,14 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { aiCapabilities } from '@rebroid/core/automation/ai-run';
 import { acceptsWorkflowInput } from '@rebroid/core/automation/command-registry';
 import { renamedSteps } from '@rebroid/core/automation/definition-upgrade';
-import { offersAll } from '@rebroid/core/automation/target-capabilities';
+import { stepOn } from '@rebroid/core/automation/step-on';
+import {
+  offersAll,
+  workflowTargetKinds,
+  type WorkflowTargetKind,
+} from '@rebroid/core/automation/target-capabilities';
 import {
   permittedActionPrompt,
   resolveActionCommand,
@@ -12,6 +19,14 @@ import { commandRegistry } from '../testing/command-registry';
 
 const registry = commandRegistry();
 const registered = registry.listCommands().map(({ uses }) => uses);
+
+/** The messages of the console by the name of their step. */
+const textsIn = (messages: object, path = ''): [string, string][] =>
+  Object.entries(messages).flatMap(([key, value]: [string, string | object]) =>
+    typeof value === 'string'
+      ? [[path + key, value] as [string, string]]
+      : textsIn(value, `${path}${key}.`),
+  );
 
 const point = { x: 0, y: 0 };
 const agentActions: DeviceAgentAction[] = [
@@ -105,20 +120,98 @@ const losesNothing = [
 // A list with a name that no command has is wrong without any error.
 describe('steps that lose data', () => {
   it('says for every step where it can', () => {
-    const listed = registry.listCommands();
+    const lossy = registry.listCommands().map((command) => ({
+      uses: command.uses,
+      kinds: workflowTargetKinds
+        .filter((kind) => offersAll(kind, command.needs))
+        .filter((kind) => stepOn(command, kind).losesData)
+        .sort(),
+    }));
     expect(
       Object.fromEntries(
-        listed.flatMap(({ uses, losesDataOn }) =>
-          losesDataOn ? [[uses, [...losesDataOn].sort()]] : [],
+        lossy.flatMap(({ uses, kinds }) =>
+          kinds.length > 0 ? [[uses, kinds]] : [],
         ),
       ),
     ).toEqual(losesData);
     expect(
-      listed
-        .filter(({ losesDataOn }) => !losesDataOn)
+      lossy
+        .filter(({ kinds }) => kinds.length === 0)
         .map(({ uses }) => uses)
         .sort(),
     ).toEqual([...losesNothing].sort());
+  });
+});
+
+/** The kinds of target on which a power step does what its general text says. On the others it has a text of its own. */
+const asInGeneral: Record<string, string[]> = {
+  'machine.createSnapshot': ['virtual-machine'],
+  'machine.deleteSnapshot': ['virtual-machine'],
+  'machine.forceOff': ['virtual-machine'],
+  'machine.pause': ['virtual-machine'],
+  'machine.readState': ['virtual-machine'],
+  'machine.reset': ['virtual-machine'],
+  'machine.restart': ['virtual-machine'],
+  'machine.resume': ['virtual-machine'],
+  'machine.revertSnapshot': ['virtual-machine'],
+  'machine.shutdown': ['virtual-machine'],
+  'machine.start': ['virtual-machine'],
+  'machine.waitForState': ['virtual-machine'],
+};
+
+describe('what steps do on a kind of target', () => {
+  it('is asked of every power step for a new kind', () => {
+    const general = registry
+      .listCommands()
+      .filter(({ uses }) => uses.startsWith('machine.'))
+      .map(({ uses, needs, on }) => [
+        uses,
+        workflowTargetKinds.filter(
+          (kind) => offersAll(kind, needs) && !on?.[kind]?.description,
+        ),
+      ]);
+    expect(Object.fromEntries(general)).toEqual(asInGeneral);
+  });
+
+  it('is said only for kinds that can run the step', () => {
+    for (const { uses, needs, on } of registry.listCommands())
+      for (const kind of workflowTargetKinds)
+        if (on?.[kind])
+          expect([uses, offersAll(kind, needs)]).toEqual([uses, true]);
+  });
+
+  it('reads the same in the English texts of the console', () => {
+    const catalog = JSON.parse(
+      readFileSync(
+        resolve(process.cwd(), '../web/src/i18n/messages/en/catalog.json'),
+        'utf8',
+      ),
+    ) as Record<string, object>;
+    const shown = (key: string) => Object.fromEntries(textsIn(catalog[key]));
+    const said = (kind: WorkflowTargetKind) =>
+      Object.fromEntries(
+        registry
+          .listCommands()
+          .flatMap(({ uses, on }) =>
+            on?.[kind]?.description ? [[uses, on[kind].description]] : [],
+          ),
+      );
+    expect(shown('actionDescription')).toEqual(
+      Object.fromEntries(
+        registry
+          .listCommands()
+          .map(({ uses, description }) => [uses, description]),
+      ),
+    );
+    expect(shown('containerActionDescription')).toEqual(said('container'));
+    expect(shown('virtualMachineActionDescription')).toEqual(
+      said('virtual-machine'),
+    );
+    expect(shown('containerWorkspaceActionDescription')).toEqual(
+      said('container-workspace'),
+    );
+    // The console has no texts for devices alone.
+    expect(said('device')).toEqual({});
   });
 });
 

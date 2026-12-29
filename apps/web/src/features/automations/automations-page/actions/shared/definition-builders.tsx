@@ -1,6 +1,6 @@
 import { useTranslations } from 'next-intl'
 import { asDynamicTranslator } from '@/i18n/dynamic-translator'
-import { useStepCatalogLabel } from '../../steps/shared/workflow-machine-type'
+import { useStepText } from '../../steps/shared/workflow-machine-type'
 import { NoInputState } from './action-fields'
 import { createFieldsAction } from './fields-action'
 import type {
@@ -17,9 +17,9 @@ export const createNoInputAction = ({
 }: BaseActionOptions & { noInputMessage?: AutomationActionMessageKey }): AutomationActionDefinition => {
   function NoInputEditor({ command }: Pick<AutomationActionEditorProps, 'command'>) {
     const t = useTranslations('automationActions')
-    const catalogLabel = useStepCatalogLabel()
+    const describe = useStepText()
     if (noInputMessage) return <NoInputState message={asDynamicTranslator(t)(noInputMessage)} />
-    return <NoInputState message={command && catalogLabel('actionDescription', command.uses, command.description)} />
+    return <NoInputState message={command && describe(command)} />
   }
   return {
     ...options,

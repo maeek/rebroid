@@ -86,11 +86,13 @@ describe('the tools of an assistant', () => {
       command('screen.readText', ['screen']),
       command('text.type', ['text']),
       command('machine.start', ['start']),
-      command('machine.shutdown', ['stop'], { losesDataOn: ['container-workspace', 'container'] }),
+      command('machine.shutdown', ['stop'], {
+        on: { 'container-workspace': { description: 'Deletes files.', losesData: true } }
+      }),
       command('machine.readState', ['state']),
-      command('machine.forceOff', ['stop'], { losesDataOn: ['virtual-machine', 'container-workspace', 'container'] }),
+      command('machine.forceOff', ['stop'], { losesData: true }),
       command('container.readLogs', ['logs']),
-      command('container.exec', ['exec'], { losesDataOn: ['container'], administratorOnly: true })
+      command('container.exec', ['exec'], { losesData: true, administratorOnly: true })
     ]
     api.answers['POST /automations/steps/runs'] = runOf([], { status: 'queued' })
     api.answers[`GET /automations/runs/${runId}`] = runOf([result('mouse.click', { summary: 'Clicked.' })])
@@ -148,7 +150,7 @@ describe('the tools of an assistant', () => {
       const refused = await call('act', { target, steps: [click, step] })
       expect(refused).toMatchObject({
         isError: true,
-        words: expect.stringMatching(/machine\.forceOff.*act_irreversibly/)
+        words: expect.stringMatching(/act_irreversibly\.\n- machine\.forceOff: What machine\.forceOff does\.$/)
       })
       expect(started()).toBeUndefined()
 
@@ -160,8 +162,8 @@ describe('the tools of an assistant', () => {
       const step = { uses: 'machine.shutdown', with: {} }
       const workspace = { kind: 'container-workspace', id: workflowId } as const
       const scopes: ApiTokenScope[] = [...assistant, 'container-workspaces:use']
-      expect((await call('act', { target: workspace, steps: [step] }, scopes)).words).toMatch(
-        /machine\.shutdown.*act_irreversibly/
+      expect((await call('act', { target: workspace, steps: [step] }, scopes)).words).toContain(
+        '- machine.shutdown: Deletes files.'
       )
       expect(started()).toBeUndefined()
 
@@ -169,8 +171,11 @@ describe('the tools of an assistant', () => {
         JSON.parse((await call('list_steps', { type }, scopes)).words).find(
           ({ uses }: { uses: string }) => uses === step.uses
         )
-      expect(await listed('container-workspace')).toMatchObject({ losesData: true })
-      expect(await listed('virtual-machine')).not.toHaveProperty('losesData')
+      expect(await listed('container-workspace')).toMatchObject({ losesData: true, description: 'Deletes files.' })
+      expect(await listed('virtual-machine')).toEqual({
+        uses: step.uses,
+        description: 'What machine.shutdown does.'
+      })
       expect((await call('act', { target, steps: [step] }, scopes)).isError).toBeUndefined()
     })
 
