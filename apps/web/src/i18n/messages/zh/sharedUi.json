@@ -892,5 +892,21 @@
   },
   "accountLanguage": {
     "saveFailed": "无法保存语言"
+  },
+  "changeList": {
+    "status": {
+      "add": "已添加",
+      "remove": "已移除",
+      "update": "已修改"
+    },
+    "before": "更改前",
+    "after": "更改后",
+    "emptyValue": "—"
+  },
+  "variables": {
+    "name": "变量 {number, number} 的名称",
+    "value": "变量 {number, number} 的值",
+    "remove": "移除变量 {number, number}",
+    "valueOf": "{name} 的值"
   }
 }

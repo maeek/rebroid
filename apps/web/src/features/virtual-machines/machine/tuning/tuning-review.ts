@@ -1,5 +1,5 @@
 import { cpuListText, lifecycleEvents, memoryLimitKeys, type BandwidthDraft, type TuningDraft } from './tuning-model'
-import type { ChangeListField, ChangeListItem } from '../devices/change-list'
+import type { ChangeListField, ChangeListItem } from '@/shared/ui/change-list/change-list'
 
 type Translate = (key: string, values?: Record<string, string | number>) => string
 

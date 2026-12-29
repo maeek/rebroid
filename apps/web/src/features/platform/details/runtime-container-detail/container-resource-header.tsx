@@ -4,8 +4,10 @@ import type { ReactNode } from 'react'
 import {
   IconBolt,
   IconCircleArrowUp,
+  IconCopyPlus,
   IconCursorText,
   IconDots,
+  IconPencil,
   IconPlayerPauseFilled,
   IconPlayerPlayFilled,
   IconPlayerStopFilled,
@@ -26,7 +28,11 @@ import {
 import { Skeleton } from '@/components/ui/skeleton'
 import { canStartPlatformContainer } from '@/features/platform/components/runtime-containers-section-model'
 import { ContainerStateBadge } from '@/features/platform/components/runtime-containers-table-parts'
-import { containerResourcePage, type ContainerResourceView } from '@/shared/model/container-resource-href'
+import {
+  containerEditHref,
+  containerResourcePage,
+  type ContainerResourceView
+} from '@/shared/model/container-resource-href'
 import { isContainerRunning } from '@/shared/model/platform/container-state'
 import { isWorkspaceResource, resourceMachineHref } from '@/shared/model/platform/resource-machine'
 import { resourceIcons } from '@/shared/navigation/resource-icons'
@@ -100,18 +106,22 @@ const ContainerPowerAction = ({
 
 const ContainerActions = ({
   container,
+  hostId,
   ownService = false,
   busy = false,
   onAction,
   onInstantAction,
-  onRename
+  onRename,
+  onDuplicate
 }: {
   container?: Container
+  hostId?: string
   ownService?: boolean
   busy?: boolean
   onAction?: (action: ContainerPendingAction) => void
   onInstantAction?: (action: ContainerInstantAction) => void
   onRename?: () => void
+  onDuplicate?: () => void
 }) => {
   const t = useTranslations('platformDetails.container.header')
   const tCommon = useTranslations('common.actions')
@@ -178,6 +188,28 @@ const ContainerActions = ({
               {t('update')}
             </DropdownMenuItem>
           ) : null}
+          {changes?.edit && container && hostId ? (
+            <DropdownMenuItem
+              asChild
+              className='gap-2'
+              disabled={busy}
+            >
+              <Link href={containerEditHref({ hostId, id: container.id })}>
+                <IconPencil className='size-4' />
+                {t('edit')}
+              </Link>
+            </DropdownMenuItem>
+          ) : null}
+          {changes?.duplicate ? (
+            <DropdownMenuItem
+              className='gap-2'
+              disabled={busy}
+              onSelect={onDuplicate}
+            >
+              <IconCopyPlus className='size-4' />
+              {t('duplicate')}
+            </DropdownMenuItem>
+          ) : null}
           {changes?.rename ? (
             <DropdownMenuItem
               className='gap-2'
@@ -188,7 +220,7 @@ const ContainerActions = ({
               {t('rename')}
             </DropdownMenuItem>
           ) : null}
-          {changes?.pause || changes?.update || changes?.rename ? <DropdownMenuSeparator /> : null}
+          {changes?.pause || changes?.rename ? <DropdownMenuSeparator /> : null}
           {changes?.kill ? (
             <DropdownMenuItem
               className='gap-2 text-danger'
@@ -214,7 +246,7 @@ const ContainerActions = ({
 
 export const ContainerResourceHeader = ({ view }: { view: ContainerResourceView }) => {
   const { container, access, hostId, hostName, startedAt } = useContainerDetailContext()
-  const { setPendingAction, runInstantAction, rename, renameTo, isActing, updatePhase } =
+  const { setPendingAction, runInstantAction, rename, renameTo, duplicate, isActing, job } =
     useContainerDetailControllerContext()
   return (
     <ContainerResourceHeading
@@ -227,11 +259,13 @@ export const ContainerResourceHeader = ({ view }: { view: ContainerResourceView 
       actions={
         <ContainerActions
           container={container}
+          hostId={hostId}
           ownService={access?.ownService}
-          busy={isActing || updatePhase !== undefined}
+          busy={isActing || job !== undefined}
           onAction={setPendingAction}
           onInstantAction={action => void runInstantAction(action)}
           onRename={rename}
+          onDuplicate={duplicate}
         />
       }
     />

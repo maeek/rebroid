@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react'
-import { expect, it } from 'vitest'
+import { expect, it, vi } from 'vitest'
 import { ContextMenu, ContextMenuContent, ContextMenuTrigger } from '@/components/ui/context-menu'
 import { ContainerMenu } from './runtime-container-menu'
 import type { PlatformContainer } from '@/shared/contracts/platform'
@@ -33,6 +33,7 @@ it.each([
           onInstantAction={noop}
           onAction={noop}
           onRename={noop}
+          onDuplicate={noop}
         />
       </ContextMenuContent>
     </ContextMenu>
@@ -41,4 +42,30 @@ it.each([
   const items = await screen.findAllByRole('menuitem')
   const link = items.find(item => item.getAttribute('href') === href)
   expect(link?.innerHTML).toContain(`tabler-icon-${icon} `)
+})
+
+it('offers to edit and to duplicate a container that Docker alone looks after', async () => {
+  const onDuplicate = vi.fn()
+  render(
+    <ContextMenu>
+      <ContextMenuTrigger>row</ContextMenuTrigger>
+      <ContextMenuContent>
+        <ContainerMenu
+          container={{ ...container({}), applicationId: null, component: null, managed: false }}
+          busy={false}
+          onInstantAction={noop}
+          onAction={noop}
+          onRename={noop}
+          onDuplicate={onDuplicate}
+        />
+      </ContextMenuContent>
+    </ContextMenu>
+  )
+  fireEvent.contextMenu(screen.getByText('row'))
+  expect(await screen.findByRole('menuitem', { name: 'Edit' })).toHaveAttribute(
+    'href',
+    '/admin/docker/containers/local/c1/edit'
+  )
+  fireEvent.click(screen.getByRole('menuitem', { name: 'Duplicate' }))
+  expect(onDuplicate).toHaveBeenCalledTimes(1)
 })

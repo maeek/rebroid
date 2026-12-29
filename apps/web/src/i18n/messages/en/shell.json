@@ -117,6 +117,7 @@
       "passwordChange": "Change password",
       "mfaSetup": "Set up multi-factor authentication",
       "usageSetup": "Choose what Rebroid runs",
+      "editContainer": "Edit container",
       "virtualMachines": "Virtual machines",
       "containerWorkspaces": "Apps and desktops",
       "android": "Android",

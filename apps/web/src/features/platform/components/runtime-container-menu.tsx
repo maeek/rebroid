@@ -5,9 +5,11 @@ import {
   IconActivity,
   IconBolt,
   IconCircleArrowUp,
+  IconCopyPlus,
   IconCursorText,
   IconEye,
   IconFileText,
+  IconPencil,
   IconPlayerPauseFilled,
   IconPlayerPlayFilled,
   IconPlayerStopFilled,
@@ -18,7 +20,7 @@ import {
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { ContextMenuItem, ContextMenuSeparator } from '@/components/ui/context-menu'
-import { containerResourceHref } from '@/shared/model/container-resource-href'
+import { containerEditHref, containerResourceHref } from '@/shared/model/container-resource-href'
 import { isContainerRunning } from '@/shared/model/platform/container-state'
 import { isLocalDockerHost } from '@/shared/model/platform/docker-host'
 import { isWorkspaceResource, resourceMachineHref } from '@/shared/model/platform/resource-machine'
@@ -38,7 +40,8 @@ export const ContainerMenu = ({
   children,
   onInstantAction,
   onAction,
-  onRename
+  onRename,
+  onDuplicate
 }: {
   container: PlatformContainer & { hostId: string }
   busy: boolean
@@ -46,13 +49,14 @@ export const ContainerMenu = ({
   onInstantAction: (action: ContainerInstantAction) => void
   onAction: (action: ContainerPendingAction) => void
   onRename: () => void
+  onDuplicate: () => void
 }) => {
   const t = useTranslations('platform')
   const tViews = useTranslations('platformDetails.navigation.views')
   const tHeader = useTranslations('platformDetails.container.header')
   const tCommon = useTranslations('common.actions')
   const running = isContainerRunning(container)
-  const { restart, pause, unpause, update, kill, rename } = containerChanges(container)
+  const { restart, pause, unpause, update, kill, rename, edit, duplicate } = containerChanges(container)
   const machineHref =
     container.applicationId && !container.orphaned
       ? resourceMachineHref(container.labels, container.applicationId)
@@ -148,6 +152,26 @@ export const ContainerMenu = ({
         >
           <IconCircleArrowUp className='size-4' />
           {tHeader('update')}
+        </ContextMenuItem>
+      ) : null}
+      {edit ? (
+        <ContextMenuItem
+          asChild
+          disabled={busy}
+        >
+          <Link href={containerEditHref(container)}>
+            <IconPencil className='size-4' />
+            {tHeader('edit')}
+          </Link>
+        </ContextMenuItem>
+      ) : null}
+      {duplicate ? (
+        <ContextMenuItem
+          disabled={busy}
+          onSelect={onDuplicate}
+        >
+          <IconCopyPlus className='size-4' />
+          {tHeader('duplicate')}
         </ContextMenuItem>
       ) : null}
       {rename ? (

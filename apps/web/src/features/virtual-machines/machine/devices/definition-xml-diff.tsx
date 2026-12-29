@@ -11,6 +11,7 @@ import type * as Monaco from 'monaco-editor'
 /** A read-only inline comparison with unchanged regions folded and expandable by the reader. */
 export const DefinitionXmlDiff = ({ before, after }: { before: string; after: string }) => {
   const t = useTranslations('virtualMachines.machine.devices.review')
+  const tList = useTranslations('sharedUi.changeList')
   const { resolvedTheme } = useTheme()
   const host = useRef<HTMLDivElement>(null)
   const editor = useRef<Monaco.editor.IStandaloneDiffEditor | null>(null)
@@ -52,8 +53,8 @@ export const DefinitionXmlDiff = ({ before, after }: { before: string; after: st
             lineHeight: 22,
             wordWrap: 'on',
             theme: themeRef.current,
-            originalAriaLabel: t('before'),
-            modifiedAriaLabel: t('after')
+            originalAriaLabel: tList('before'),
+            modifiedAriaLabel: tList('after')
           })
           editor.current.setModel({ original, modified })
           setStatus('ready')
@@ -76,7 +77,7 @@ export const DefinitionXmlDiff = ({ before, after }: { before: string; after: st
       editor.current = null
       monacoRef.current = null
     }
-  }, [before, after, t])
+  }, [before, after, t, tList])
 
   return (
     <div className='relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-control border border-surface-border bg-control'>
@@ -97,11 +98,11 @@ export const DefinitionXmlDiff = ({ before, after }: { before: string; after: st
         <div className='grid min-h-0 gap-3 overflow-y-auto p-3 text-xs'>
           <p className='text-foreground-muted'>{t('diffUnavailable')}</p>
           <details>
-            <summary className='cursor-pointer font-medium'>{t('before')}</summary>
+            <summary className='cursor-pointer font-medium'>{tList('before')}</summary>
             <pre className='overflow-auto whitespace-pre-wrap break-all p-2 text-danger'>{before}</pre>
           </details>
           <details open>
-            <summary className='cursor-pointer font-medium'>{t('after')}</summary>
+            <summary className='cursor-pointer font-medium'>{tList('after')}</summary>
             <pre className='overflow-auto whitespace-pre-wrap break-all p-2 text-primary'>{after}</pre>
           </details>
         </div>

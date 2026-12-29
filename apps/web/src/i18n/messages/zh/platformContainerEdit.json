@@ -1,0 +1,150 @@
+{
+  "loadFailed": "无法读取容器设置",
+  "refused": "无法编辑此容器",
+  "saveRefused": "更改未应用",
+  "restored": "更改未能生效，已还原旧容器",
+  "review": "检查",
+  "running": {
+    "title": "{phase, select, queued {更改正在等待…} replacing {正在替换容器…} checking {正在检查新容器…} other {正在更改容器…}}",
+    "description": "离开此页面后，更改仍会继续。"
+  },
+  "variables": {
+    "title": "环境变量",
+    "add": "添加变量",
+    "none": "没有自己的变量。",
+    "ofImage": "{count, plural, other {镜像设置的 # 个变量}}",
+    "replaced": "替换了镜像中的值。",
+    "restore": "对 {name} 使用镜像中的值"
+  },
+  "ports": {
+    "title": "已发布的端口",
+    "add": "添加端口",
+    "none": "没有已发布的端口。",
+    "hostIp": "主机地址",
+    "hostPort": "主机端口",
+    "containerPort": "容器端口",
+    "protocol": "协议",
+    "numbered": "{label}，第 {number, number} 行",
+    "remove": "移除端口 {number, number}",
+    "everyAddress": "所有地址",
+    "freePort": "任意空闲端口",
+    "kept": "无法在此更改的端口范围",
+    "publishesAll": "Docker 还会为镜像的每个端口分配一个空闲的主机端口。"
+  },
+  "mounts": {
+    "title": "卷和挂载",
+    "add": "添加挂载",
+    "none": "没有卷或挂载。",
+    "type": "类型",
+    "source": "来源",
+    "target": "容器内路径",
+    "readOnly": "只读",
+    "types": {
+      "volume": "卷",
+      "bind": "主机文件夹",
+      "tmpfs": "临时"
+    },
+    "numbered": "{label}，第 {number, number} 行",
+    "remove": "移除挂载 {number, number}",
+    "volumeName": "无名称",
+    "inMemory": "内存",
+    "ofImage": "镜像要求此处有挂载。",
+    "kept": "无法在此更改的其他挂载"
+  },
+  "limits": {
+    "title": "限制和重启",
+    "limitMemory": "限制内存",
+    "hostMemory": "主机有 {memory}。",
+    "memory": "内存",
+    "limitCpus": "限制 CPU",
+    "hostCpus": "{count, plural, other {主机有 # 个 CPU。}}",
+    "cpus": "CPU",
+    "policy": "重启策略",
+    "policyHint": "Docker 何时自动重新启动容器。",
+    "policies": {
+      "no": "从不",
+      "always": "始终",
+      "unless-stopped": "除非已被停止",
+      "on-failure": "失败后"
+    },
+    "limitRetries": "限制尝试次数",
+    "retries": "尝试次数"
+  },
+  "problems": {
+    "missing": "请填写此项。",
+    "variableName": "最多 255 个字符，不能包含空格和“=”。",
+    "variableTwice": "列表中已有此变量。",
+    "port": "请输入 1 到 65535 之间的数字。",
+    "address": "请输入 IP 地址。",
+    "portTwice": "另一行已使用此端口。",
+    "volumeName": "请使用字母、数字、点、短横线和下划线。",
+    "hostPath": "请输入完整路径，例如 /srv/data。",
+    "target": "请输入完整路径，例如 /data。",
+    "targetTwice": "此处已有其他挂载。",
+    "memory": "请至少输入 {min} MiB。",
+    "cpus": "请输入 {min} 到 {max} 之间的数字。",
+    "retries": "请输入不小于 1 的整数。"
+  },
+  "changes": {
+    "title": "检查更改",
+    "count": "“{name}”有 {count, plural, other {# 项更改}}",
+    "name": "名称",
+    "value": "值",
+    "port": "端口 {port}",
+    "limits": "限制",
+    "restart": "重启策略",
+    "yes": "是",
+    "no": "否",
+    "noLimit": "无限制",
+    "retries": "尝试次数",
+    "recreated": "容器将重新创建，并会短暂不可用。写入容器内但不在卷和挂载中的文件会丢失。",
+    "recreatedStopped": "容器将重新创建。写入容器内但不在卷和挂载中的文件会丢失。",
+    "compose": "它属于 Compose 项目 {project}。Compose 下次执行“up”时可能会撤销这些更改。",
+    "back": "返回编辑",
+    "apply": "应用更改",
+    "applying": "正在应用…"
+  },
+  "moved": {
+    "title": "“{image}”现在是另一个镜像",
+    "description": "Docker 按此名称创建新容器，因此新容器会使用另一个镜像。",
+    "accept": "使用另一个镜像"
+  },
+  "copy": {
+    "title": "复制“{name}”",
+    "name": "名称",
+    "start": "立即启动",
+    "ports": "主机端口",
+    "portsHint": "原容器保留其端口。请选择其他端口，或留空以使用空闲端口。",
+    "portOf": "{port} 的主机端口",
+    "keptPorts": "这些端口范围保持不变，因此副本无法与原容器同时运行：{ports}",
+    "shared": "两个容器使用相同的数据",
+    "sharedHint": "两个程序写入相同的文件可能会损坏它们，尤其是数据库。",
+    "refused": "无法复制此容器",
+    "failed": "无法复制容器",
+    "submit": "复制",
+    "pending": "正在复制…",
+    "created": "已创建“{name}”",
+    "createdHint": "它使用“{original}”的设置。",
+    "leftOut": "未沿用",
+    "open": "打开副本",
+    "close": "关闭",
+    "omissions": {
+      "network": "网络 {value}",
+      "address": "{network} 中的固定地址 {value}",
+      "mac-address": "MAC 地址 {value}",
+      "alias": "{network} 中的名称 {value}",
+      "hostname": "主机名 {value}",
+      "volume": "{value} 中的数据。副本在该处使用空卷。",
+      "compose-project": "Compose 项目 {value}",
+      "other": "{value}"
+    }
+  },
+  "ended": {
+    "updated": "“{name}”已更改",
+    "restored": "“{name}”未更改，已还原旧容器",
+    "failed": "无法更改“{name}”",
+    "leftover": "“{name}”已更改，但仍有事项需要处理",
+    "lost": "无法跟踪“{name}”的更改",
+    "lostDescription": "请刷新列表查看结果。"
+  }
+}

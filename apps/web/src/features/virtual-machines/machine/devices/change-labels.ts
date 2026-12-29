@@ -2,7 +2,6 @@
 
 import { useTranslations } from 'next-intl'
 import { xmlFieldLabel } from './xml-device-field-options'
-import type { ChangeListLabels } from './change-list'
 import type { ReviewField, ReviewGroup } from './definition-review-model'
 import type { VirtualMachinePendingChange } from '@/shared/contracts/virtual-machines'
 
@@ -65,15 +64,4 @@ export const pendingFieldLabel = ({ kind }: VirtualMachinePendingChange, name: s
   if (kind && t.has(`fields.${kind}.${name}` as never)) return t(`fields.${kind}.${name}` as never)
   if (t.has(`resources.${name}` as never)) return t(`resources.${name}` as never)
   return words(name)
-}
-
-/** The words around a list of changes. */
-export const useChangeLabels = (): ChangeListLabels => {
-  const r = useTranslations('virtualMachines.machine.devices.review')
-  return {
-    status: { add: r('add'), remove: r('remove'), update: r('update') },
-    before: r('before'),
-    after: r('after'),
-    empty: r('emptyValue')
-  }
 }

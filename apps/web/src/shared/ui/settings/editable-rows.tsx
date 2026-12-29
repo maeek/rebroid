@@ -56,7 +56,12 @@ export const EditableRows = ({
 export const EditableRow = ({ children, className }: { children: ReactNode; className?: string }) => (
   <div
     role='row'
-    className={cn('flex min-w-0 flex-wrap items-start gap-2 @min-[40rem]/settings-panel:flex-nowrap', className)}
+    className={cn(
+      'flex min-w-0 flex-wrap items-start gap-2 @min-[40rem]/settings-panel:flex-nowrap',
+      // Wrapped rows look alike, so a line parts each from the one above. The first child is the row of headings.
+      '@max-[40rem]/settings-panel:nth-[n+3]:mt-2 @max-[40rem]/settings-panel:nth-[n+3]:border-t @max-[40rem]/settings-panel:nth-[n+3]:border-surface-border @max-[40rem]/settings-panel:nth-[n+3]:pt-3',
+      className
+    )}
   >
     {children}
   </div>

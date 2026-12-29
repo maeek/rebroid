@@ -1,0 +1,57 @@
+import { act, renderHook } from '@testing-library/react'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { getBff } from '@/lib/http/bff'
+import { addContainerJobs } from '../../hooks/container-jobs'
+import { useContainerDetailController } from './use-container-detail-controller'
+import type { PlatformContainer, PlatformContainerUpdate } from '@/shared/contracts/platform'
+
+const { router } = vi.hoisted(() => ({ router: { refresh: vi.fn(), replace: vi.fn(), push: vi.fn() } }))
+vi.mock('next/navigation', async importOriginal => ({
+  ...(await importOriginal<typeof import('next/navigation')>()),
+  usePathname: () => '/admin/docker/containers/local/web',
+  useRouter: () => router
+}))
+vi.mock('@/hooks/use-toast', () => ({ toast: vi.fn() }))
+vi.mock('@/lib/http/bff', () => ({ getBff: vi.fn() }))
+vi.mock('./perform-container-action', () => ({
+  performContainerAction: vi.fn(),
+  performInstantContainerAction: vi.fn()
+}))
+vi.mock('@/server/orchestrator/platform/container-actions', () => ({
+  renamePlatformContainerAction: vi.fn(),
+  startPlatformContainerUpdatesAction: vi.fn()
+}))
+
+beforeEach(() => {
+  vi.clearAllMocks()
+  vi.useFakeTimers()
+  vi.mocked(getBff).mockResolvedValue({
+    id: 'job',
+    containerId: 'next',
+    name: 'web',
+    image: 'web:1',
+    phase: 'updated',
+    message: null
+  } satisfies PlatformContainerUpdate)
+})
+afterEach(() => vi.useRealTimers())
+
+const finishJobOf = async (id: string) => {
+  const container = { id: 'web', shortId: 'web', names: ['web'], state: 'running' } as unknown as PlatformContainer
+  const { result } = renderHook(() => useContainerDetailController('local', container))
+  act(() => addContainerJobs([{ kind: 'edit', target: { hostId: 'local', id, name: id }, jobId: `edit of ${id}` }]))
+  const { job } = result.current
+  await act(() => vi.advanceTimersByTimeAsync(1_500))
+  return job
+}
+
+it('goes to the container that takes the place of this one', async () => {
+  expect(await finishJobOf('web')).toMatchObject({ kind: 'edit' })
+  expect(router.replace).toHaveBeenCalledWith('/admin/docker/containers/local/next')
+})
+
+it('stays on its page when another container has been replaced', async () => {
+  expect(await finishJobOf('db')).toBeUndefined()
+  expect(router.replace).not.toHaveBeenCalled()
+  expect(router.refresh).toHaveBeenCalled()
+})

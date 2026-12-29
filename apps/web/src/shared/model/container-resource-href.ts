@@ -26,5 +26,9 @@ export const containerResourcePage = (view: ContainerResourceView) =>
 export const containerResourceHref = ({ hostId, id }: DockerResourceRef, view: ContainerResourceView = 'overview') =>
   pagePath(containerResourcePage(view), { hostId, id })
 
+/** The form that changes the settings of a container. */
+export const containerEditHref = ({ hostId, id }: DockerResourceRef) =>
+  pagePath('/admin/docker/containers/[hostId]/[id]/edit', { hostId, id })
+
 export const networkHref = ({ hostId, id }: DockerResourceRef) =>
   pagePath('/admin/docker/networks/[hostId]/[id]', { hostId, id })

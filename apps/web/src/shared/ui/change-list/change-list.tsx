@@ -2,7 +2,9 @@
 
 import type { ReactNode } from 'react'
 import { IconArrowRight, IconMinus, IconPencil, IconPlus } from '@tabler/icons-react'
+import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
+import { MaskedValue } from '@/shared/ui/masked-value/masked-value'
 
 export type ChangeStatus = 'add' | 'remove' | 'update'
 
@@ -12,6 +14,8 @@ export type ChangeListField = {
   /** Absent on an added item, or when the value was not set. */
   before?: string | null
   after?: string | null
+  /** Covers both values until someone asks for them, each with a button of its own. */
+  secret?: boolean
 }
 
 export type ChangeListItem = {
@@ -35,6 +39,17 @@ export type ChangeListLabels = {
   empty: string
 }
 
+/** The words around a list of changes. */
+export const useChangeListLabels = (): ChangeListLabels => {
+  const t = useTranslations('sharedUi.changeList')
+  return {
+    status: { add: t('status.add'), remove: t('status.remove'), update: t('status.update') },
+    before: t('before'),
+    after: t('after'),
+    empty: t('emptyValue')
+  }
+}
+
 const statusIcons = { add: IconPlus, remove: IconMinus, update: IconPencil }
 
 const statusTones: Record<ChangeStatus, string> = {
@@ -45,11 +60,14 @@ const statusTones: Record<ChangeStatus, string> = {
 
 const Value = ({
   value,
+  secretOf,
   side,
   status,
   labels
 }: {
   value: string | null | undefined
+  /** What a covered value belongs to. */
+  secretOf?: string
   side: 'before' | 'after'
   status: ChangeStatus
   labels: ChangeListLabels
@@ -63,20 +81,34 @@ const Value = ({
     !empty && side === 'before' && status === 'remove' && 'bg-danger/8',
     !empty && side === 'after' && 'bg-success/10 text-foreground'
   )
-  const label = `${side === 'before' ? labels.before : labels.after}: ${text}`
+  const sideLabel = side === 'before' ? labels.before : labels.after
+  const covered = secretOf !== undefined && !empty
+  // The name of an element replaces what is in it, and a covered value has a button in it.
+  const label = covered ? undefined : `${sideLabel}: ${text}`
+  const content = covered ? (
+    <>
+      <span className='sr-only'>{`${sideLabel}: `}</span>
+      <MaskedValue
+        label={`${secretOf} (${sideLabel})`}
+        value={text}
+      />
+    </>
+  ) : (
+    text
+  )
   return side === 'before' ? (
     <del
       className={className}
       aria-label={label}
     >
-      {text}
+      {content}
     </del>
   ) : (
     <ins
       className={className}
       aria-label={label}
     >
-      {text}
+      {content}
     </ins>
   )
 }
@@ -96,6 +128,7 @@ const FieldRow = ({
       {status !== 'add' ? (
         <Value
           value={field.before}
+          secretOf={field.secret ? field.label : undefined}
           side='before'
           status={status}
           labels={labels}
@@ -110,6 +143,7 @@ const FieldRow = ({
       {status !== 'remove' ? (
         <Value
           value={field.after}
+          secretOf={field.secret ? field.label : undefined}
           side='after'
           status={status}
           labels={labels}

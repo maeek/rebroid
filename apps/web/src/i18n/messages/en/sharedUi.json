@@ -892,5 +892,21 @@
   },
   "accountLanguage": {
     "saveFailed": "Could not save the language"
+  },
+  "changeList": {
+    "status": {
+      "add": "Added",
+      "remove": "Removed",
+      "update": "Modified"
+    },
+    "before": "Before",
+    "after": "After",
+    "emptyValue": "—"
+  },
+  "variables": {
+    "name": "Name of variable {number, number}",
+    "value": "Value of variable {number, number}",
+    "remove": "Remove variable {number, number}",
+    "valueOf": "Value of {name}"
   }
 }

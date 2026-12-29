@@ -6,9 +6,16 @@ import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
 import { Notice } from '@/components/ui/notice'
-import { ChangeDialog, ChangeDialogHead, type ChangeView } from './change-dialog'
-import { pendingFieldLabel, useChangeLabels } from './change-labels'
-import { ChangeList, ChangeTally, type ChangeListItem, type ChangeStatus } from './change-list'
+import { ChangeDialog } from '@/shared/ui/change-list/change-dialog'
+import {
+  ChangeList,
+  ChangeTally,
+  useChangeListLabels,
+  type ChangeListItem,
+  type ChangeStatus
+} from '@/shared/ui/change-list/change-list'
+import { ChangeDialogHead, type ChangeView } from './change-dialog'
+import { pendingFieldLabel } from './change-labels'
 import { formatReviewXml } from './definition-review-model'
 import { DefinitionXmlDiff } from './definition-xml-diff'
 import { deviceOptionLabel } from './xml-device-field-options'
@@ -45,7 +52,7 @@ export const PendingChangesNotice = ({
 }) => {
   const t = useTranslations('virtualMachines.machine.devices')
   const p = useTranslations('virtualMachines.machine.devices.pending')
-  const labels = useChangeLabels()
+  const labels = useChangeListLabels()
   const [listOpen, setListOpen] = useState(false)
   const [confirmOpen, setConfirmOpen] = useState(false)
   const [view, setView] = useState<ChangeView>('settings')

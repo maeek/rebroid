@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
+import { useEffect, useEffectEvent, useMemo, useRef } from 'react'
 import { useTranslations } from 'next-intl'
 import { useFailureText } from '@/hooks/use-failure-text'
 import { toast } from '@/hooks/use-toast'
@@ -10,44 +10,65 @@ import { ActionResultError } from '@/shared/actions/action-result'
 import { bulkFailure } from '@/shared/actions/bulk-action-results'
 import { dockerRowId } from '@/shared/model/platform/docker-host'
 import { runBulkItems } from '@/shared/ui/data-grid/run-bulk-action'
-import type { DockerResourceRef, PlatformContainerUpdate } from '@/shared/contracts/platform'
+import {
+  addContainerJobs,
+  endContainerJob,
+  setContainerJobPhase,
+  useContainerJobs,
+  type ContainerJob,
+  type ContainerJobPhase,
+  type ContainerJobTarget
+} from './container-jobs'
+import type { PlatformContainerUpdate } from '@/shared/contracts/platform'
 
 const pollMs = 1_500
 
-export type ContainerUpdateTarget = DockerResourceRef & { name: string }
-export type ContainerUpdatePhase = PlatformContainerUpdate['phase']
-
-interface RunningUpdate {
-  target: ContainerUpdateTarget
-  jobId: string
-  phase: ContainerUpdatePhase
-}
+export type ContainerUpdateTarget = ContainerJobTarget
+export type ContainerUpdatePhase = ContainerJobPhase
 
 /** The job is unknown, or this account may no longer ask. Asking again changes nothing. */
 const isFinal = (error: unknown) =>
   error instanceof ActionResultError && ['not_found', 'unauthenticated', 'forbidden'].includes(error.failure.code ?? '')
 
-const readUpdate = ({ target, jobId }: RunningUpdate, signal: AbortSignal) =>
+const readUpdate = ({ target, jobId }: ContainerJob, signal: AbortSignal) =>
   getBff<PlatformContainerUpdate>(
     `/api/bff/platform/container-updates/${encodeURIComponent(jobId)}?host=${encodeURIComponent(target.hostId)}`,
     signal
   )
 
 /**
- * Updates containers and follows them until they end. The work is done on the host, so it goes on when the page is
- * left. `onEnded` runs for each one, whatever came of it.
+ * Updates containers and follows them until they end, and follows edits, which the host does in the same way. The work
+ * is done on the host, so it goes on when the page is left, and the next page that uses this follows it further.
+ * `onEnded` runs for each one, whatever came of it. It answers `shown` when the page says itself what came of it.
  */
 export const useContainerUpdates = (
-  onEnded: (target: ContainerUpdateTarget, update: PlatformContainerUpdate | null) => void
+  onEnded: (target: ContainerUpdateTarget, update: PlatformContainerUpdate | null) => 'shown' | void
 ) => {
   const t = useTranslations('platform.containers.updates')
+  const tEdit = useTranslations('platformContainerEdit.ended')
   const failureText = useFailureText()
-  const [running, setRunning] = useState<RunningUpdate[]>([])
+  const running = useContainerJobs()
   /** Those that went well since the last time nothing was running, for one message about all of them. */
   const updated = useRef<string[]>([])
 
-  const end = (one: RunningUpdate, update: PlatformContainerUpdate | null) => {
-    const { name } = one.target
+  const tellEdit = (name: string, update: PlatformContainerUpdate | null) => {
+    const description = update?.message ?? undefined
+    if (update?.phase === 'updated')
+      toast({
+        title: tEdit(description ? 'leftover' : 'updated', { name }),
+        description,
+        variant: description ? 'warning' : 'success'
+      })
+    else if (update)
+      toast({
+        title: tEdit(update.phase === 'restored' ? 'restored' : 'failed', { name }),
+        description,
+        variant: 'danger'
+      })
+    else toast({ title: tEdit('lost', { name }), description: tEdit('lostDescription'), variant: 'danger' })
+  }
+
+  const tellUpdate = (name: string, update: PlatformContainerUpdate | null) => {
     if (update?.phase === 'updated') {
       updated.current.push(name)
       if (update.message) toast({ title: t('leftover', { name }), description: update.message, variant: 'warning' })
@@ -60,7 +81,13 @@ export const useContainerUpdates = (
         description: update ? (update.message ?? undefined) : t('lostDescription'),
         variant: 'danger'
       })
-    onEnded(one.target, update)
+  }
+
+  const end = (job: ContainerJob, update: PlatformContainerUpdate | null) => {
+    if (!endContainerJob(job, update?.phase === 'updated' ? update.containerId : null)) return
+    if (onEnded(job.target, update) === 'shown') return
+    if (job.kind === 'edit') tellEdit(job.target.name, update)
+    else tellUpdate(job.target.name, update)
   }
 
   const poll = useEffectEvent(async (signal: AbortSignal) => {
@@ -75,30 +102,24 @@ export const useContainerUpdates = (
       })
     )
     if (signal.aborted) return
-    const phases = new Map<string, ContainerUpdatePhase>()
-    const ended = new Set<string>()
+    let ended = 0
     for (const { one, update } of answers) {
       if (update === undefined) continue
       if (update && !['updated', 'unchanged', 'restored', 'failed'].includes(update.phase))
-        phases.set(one.jobId, update.phase)
+        setContainerJobPhase(one.jobId, update.phase)
       else {
-        ended.add(one.jobId)
+        ended += 1
         end(one, update)
       }
     }
     const names = updated.current
-    if (ended.size === running.length && names.length > 0) {
+    if (ended === running.length && names.length > 0) {
       toast({
         title: names.length === 1 ? t('updated', { name: names[0] }) : t('updatedMany', { count: names.length }),
         variant: 'success'
       })
       updated.current = []
     }
-    setRunning(current =>
-      current
-        .filter(({ jobId }) => !ended.has(jobId))
-        .map(one => ({ ...one, phase: phases.get(one.jobId) ?? one.phase }))
-    )
   })
 
   const isRunning = running.length > 0
@@ -127,7 +148,7 @@ export const useContainerUpdates = (
     const results = await runBulkItems(targets, items =>
       startPlatformContainerUpdatesAction(items.map(({ hostId, id }) => ({ hostId, id })))
     )
-    const started: RunningUpdate[] = []
+    const started: Parameters<typeof addContainerJobs>[0][number][] = []
     results.forEach((result, index) => {
       const target = targets[index]
       const failure = bulkFailure(result)
@@ -137,17 +158,23 @@ export const useContainerUpdates = (
           ...failureText.toastFields(failure.error),
           variant: 'danger'
         })
-      else if ('ok' in result && result.ok) started.push({ target, jobId: result.data.id, phase: 'queued' })
+      else if ('ok' in result && result.ok) started.push({ kind: 'update', target, jobId: result.data.id })
     })
-    setRunning(current => [...current.filter(({ jobId }) => !started.some(one => one.jobId === jobId)), ...started])
+    addContainerJobs(started)
   }
+
+  /** Follows an edit that has been started. */
+  const followEdit = (target: ContainerUpdateTarget, jobId: string) =>
+    addContainerJobs([{ kind: 'edit', target, jobId }])
 
   // Stable while nothing changes, because the columns of the list are made from it.
   const phases = useMemo(() => new Map(running.map(({ target, phase }) => [dockerRowId(target), phase])), [running])
 
   return {
     start,
-    /** The phase of each running update, by the row of its container. */
-    phases
+    followEdit,
+    /** The phase of each running update and edit, by the row of its container. */
+    phases,
+    running
   }
 }

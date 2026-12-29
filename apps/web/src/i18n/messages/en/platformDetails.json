@@ -129,7 +129,9 @@
       "resume": "Resume",
       "rename": "Rename",
       "kill": "Force off",
-      "update": "Update"
+      "update": "Update",
+      "edit": "Edit",
+      "duplicate": "Duplicate"
     },
     "overview": {
       "title": "Details",

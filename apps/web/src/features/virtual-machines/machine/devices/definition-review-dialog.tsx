@@ -10,9 +10,10 @@ import { Notice } from '@/components/ui/notice'
 import { formatMemorySize } from '@/lib/format-bytes'
 import { cn } from '@/lib/utils'
 import { diskLimitText, isByteLimit, isDiskLimitField } from '@/shared/model/virtual-machines/disk-limits'
-import { ChangeDialog, ChangeDialogHead, type ChangeView } from './change-dialog'
-import { groupTitle, reviewFieldLabel, useChangeLabels, type DevicesT } from './change-labels'
-import { ChangeList, ChangeTally, type ChangeListItem } from './change-list'
+import { ChangeDialog } from '@/shared/ui/change-list/change-dialog'
+import { ChangeList, ChangeTally, useChangeListLabels, type ChangeListItem } from '@/shared/ui/change-list/change-list'
+import { ChangeDialogHead, type ChangeView } from './change-dialog'
+import { groupTitle, reviewFieldLabel, type DevicesT } from './change-labels'
 import {
   domainReview,
   draftReview,
@@ -73,7 +74,7 @@ const VisualReview = ({
   onFilter: (filter: string) => void
 }) => {
   const r = useTranslations('virtualMachines.machine.devices.review')
-  const labels = useChangeLabels()
+  const labels = useChangeListLabels()
   const needle = filter.trim().toLowerCase()
   const matches = (item: ChangeListItem) =>
     !needle ||

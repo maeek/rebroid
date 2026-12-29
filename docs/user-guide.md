@@ -442,7 +442,7 @@ The lists show everything on the host. The choice beside the filters limits them
 On another host you can:
 
 - read details, logs and usage;
-- start, stop, restart, pause, rename, update, force off and remove containers, see their processes, and connect them to networks or detach them;
+- start, stop, restart, pause, rename, edit, duplicate, update, force off and remove containers, see their processes, and connect them to networks or detach them;
 - remove images, networks and volumes;
 - pull an image: choose the host in **Pull image**. That host downloads the image itself, only from registries that need no sign-in.
 
@@ -471,7 +471,11 @@ Rebroid also checks by itself: every image on every connected host, every 6 hour
 
 Pulling an image again does not change the containers that run the old one. Rebroid says how many there are, and they show that an update is available. Choose **Update available** in the containers list, or **Update** in the menu of a container. After you confirm, Rebroid downloads the image and replaces the container, with the same settings, networks and volumes. Files saved inside the container but outside its volumes are lost. When the new container stops or fails its health check, Rebroid puts the old one back. Stopping Rebroid or a host agent waits up to a minute for an update that is under way. If one was cut off all the same, the old container is still there as `<name>-before-` and eight characters, and the clean-up tasks keep it. Registries that need a sign-in, images built on the host and images named by digest cannot be checked. On some hosts Docker cannot tell a built image from a pulled one; the check then fails for it.
 
-Update, restart, pause, rename and force off are for containers that do not belong to a machine of Rebroid: restart a device or a workspace on its own page. Rebroid's own services cannot be changed here.
+**Edit** in the menu of a container changes its environment variables, published ports, volumes and mounts, limits and restart policy. You see what changes before you apply it. Docker cannot change these in place, so Rebroid replaces the container by a new one with the same name, and brings the old one back when the new one does not start. The container is away for a moment, and files written inside it, outside volumes and mounts, are lost. Compose may undo the changes the next time it starts the project, so change the Compose file too.
+
+**Duplicate** makes a second container with the same settings and a name of its own. The original keeps its ports, so choose others for the copy or let Docker choose. Both use the same named volumes and host folders, which can damage the data of a program that expects to be alone, such as a database. Afterwards you see what the copy did not take over, such as a fixed address.
+
+Edit, duplicate, update, restart, pause, rename and force off are for containers that do not belong to a machine of Rebroid: restart a device or a workspace on its own page. Rebroid's own services cannot be changed here.
 
 ### Clean up Docker
 

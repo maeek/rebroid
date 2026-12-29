@@ -1,125 +1,19 @@
 'use client'
 
-import { useId, useState } from 'react'
+import { useId } from 'react'
 import { workspaceTemplateLimits } from '@rebroid/core/contracts/container-workspace-values'
-import { IconPlus, IconX } from '@tabler/icons-react'
+import { IconPlus } from '@tabler/icons-react'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { useFieldModified } from '@/components/ui/field-changes'
 import { FieldValidation } from '@/components/ui/field-validation'
-import { Input } from '@/components/ui/input'
 import { DraftFieldLabel } from '@/components/ui/modified-indicator'
-import { RowActionButton } from '@/components/ui/row-actions'
-import { cn } from '@/lib/utils'
 import { isSecretVariable } from '@/shared/model/secret-values'
-import { RevealButton, ShowSecretsSwitch } from '@/shared/ui/masked-value/masked-value'
+import { ShowSecretsSwitch } from '@/shared/ui/masked-value/masked-value'
 import { SettingsBlock } from '@/shared/ui/settings/settings-layout'
+import { useShownSecrets, VariableRow } from '@/shared/ui/variables/variable-row'
 import { variableProblems } from './template-draft'
 import type { WorkspaceVariable } from '@/shared/contracts/container-workspaces'
-
-/** An example, the same in every language. */
-const exampleVariable = { name: 'LANG', value: 'pl_PL.UTF-8' }
-
-/** Text that a browser should neither complete nor correct. */
-const verbatim = { autoCapitalize: 'none', autoComplete: 'off', spellCheck: false } as const
-
-/**
- * Which secrets show: what the switch of the section says, except for those that their own button turned. Variables are
- * known by name, so that a secret stays covered when a row above it goes away.
- */
-const useShownSecrets = () => {
-  const [{ shown, turned }, setState] = useState<{ shown: boolean; turned: readonly string[] }>({
-    shown: false,
-    turned: []
-  })
-  return {
-    shown,
-    isShown: (name: string) => shown !== turned.includes(name),
-    showAll: (next: boolean) => setState({ shown: next, turned: [] }),
-    toggle: (name: string) =>
-      setState({
-        shown,
-        turned: turned.includes(name) ? turned.filter(other => other !== name) : [...turned, name]
-      })
-  }
-}
-
-const VariableRow = ({
-  variable,
-  number,
-  error,
-  shown,
-  onToggleShown,
-  onChange,
-  onRemove
-}: {
-  variable: WorkspaceVariable
-  number: number
-  error?: string
-  /** Whether a value that looks like a secret may show. */
-  shown: boolean
-  onToggleShown: () => void
-  onChange: (variable: WorkspaceVariable) => void
-  onRemove: () => void
-}) => {
-  const t = useTranslations('workspaceTemplates.editor')
-  const id = useId()
-  const secret = isSecretVariable(variable.name, variable.value)
-  return (
-    <li className='min-w-0'>
-      <div className='flex min-w-0 items-start gap-2'>
-        <div className='grid min-w-0 flex-1 gap-2 @min-[34rem]/settings-panel:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]'>
-          <Input
-            {...verbatim}
-            className='font-mono aria-invalid:border-danger'
-            aria-label={t('variableName', { number })}
-            aria-invalid={error ? true : undefined}
-            aria-describedby={error ? id : undefined}
-            placeholder={exampleVariable.name}
-            maxLength={workspaceTemplateLimits.variableName}
-            value={variable.name}
-            onChange={event => onChange({ ...variable, name: event.target.value })}
-          />
-          <div className='relative min-w-0'>
-            <Input
-              {...verbatim}
-              type={secret && !shown ? 'password' : 'text'}
-              // Browsers offer the password of Rebroid itself for `off`.
-              autoComplete={secret ? 'new-password' : 'off'}
-              className={cn('font-mono', secret && 'pe-11 touch:pe-12')}
-              aria-label={t('variableValue', { number })}
-              placeholder={exampleVariable.value}
-              maxLength={workspaceTemplateLimits.variableValue}
-              value={variable.value}
-              onChange={event => onChange({ ...variable, value: event.target.value })}
-            />
-            {secret ? (
-              <span className='absolute inset-y-0 end-1.5 flex items-center'>
-                <RevealButton
-                  label={variable.name || t('variableValue', { number })}
-                  revealed={shown}
-                  onToggle={onToggleShown}
-                />
-              </span>
-            ) : null}
-          </div>
-        </div>
-        <RowActionButton
-          label={t('variableRemove', { number })}
-          onClick={onRemove}
-        >
-          <IconX aria-hidden />
-        </RowActionButton>
-      </div>
-      {error ? (
-        <FieldValidation
-          id={id}
-          error={error}
-        />
-      ) : null}
-    </li>
-  )
-}
 
 /** The environment variables of a template, a name and a value in each row. */
 export const EnvironmentField = ({
@@ -170,7 +64,7 @@ export const EnvironmentField = ({
       {environment.length > 0 ? (
         <ul
           aria-label={t('editor.variables')}
-          className='grid gap-2'
+          className='grid gap-5 @min-[34rem]/settings-panel:gap-2'
         >
           {environment.map((variable, index) => {
             const problem = problems[index]
@@ -179,6 +73,7 @@ export const EnvironmentField = ({
                 key={index}
                 variable={variable}
                 number={index + 1}
+                limits={{ name: workspaceTemplateLimits.variableName, value: workspaceTemplateLimits.variableValue }}
                 error={problem ? t(`problems.${problem}`) : undefined}
                 shown={secrets.isShown(variable.name)}
                 onToggleShown={() => secrets.toggle(variable.name)}

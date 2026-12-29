@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button'
 import { countFieldChanges, FieldChangesProvider } from '@/components/ui/field-changes'
 import { Notice } from '@/components/ui/notice'
 import { useFailureText } from '@/hooks/use-failure-text'
+import { useFocusOnProblem } from '@/hooks/use-focus-on-problem'
 import { useSaveFeedback } from '@/hooks/use-save-feedback'
 import { toast } from '@/hooks/use-toast'
 import { saveWorkspaceTemplateAction } from '@/server/orchestrator/container-workspaces/template-actions'
@@ -25,17 +26,6 @@ import { draftOf, draftProblems, newDraft, refusedFields, requestOf, type Templa
 import { TemplateSummary } from './template-summary'
 import { useDraftSummary } from './use-draft-summary'
 import type { WorkspaceTemplate } from '@/shared/contracts/container-workspaces'
-
-/** Moves focus to what the last attempt to save marked, which may be far from the button. */
-const useFocusOnProblem = () => {
-  const root = useRef<HTMLDivElement>(null)
-  const [attempts, setAttempts] = useState(0)
-  useEffect(() => {
-    if (attempts === 0) return
-    root.current?.querySelector<HTMLElement>('[data-save-failure], [aria-invalid="true"]')?.focus()
-  }, [attempts])
-  return { root, focusProblem: () => setAttempts(count => count + 1) }
-}
 
 type Subject = { template: WorkspaceTemplate } | { template: null; image: TemplateDraft['image'] }
 

@@ -117,6 +117,7 @@
       "passwordChange": "修改密码",
       "mfaSetup": "设置多因素身份验证",
       "usageSetup": "选择 Rebroid 运行的内容",
+      "editContainer": "编辑容器",
       "virtualMachines": "虚拟机",
       "containerWorkspaces": "应用和桌面",
       "android": "Android",

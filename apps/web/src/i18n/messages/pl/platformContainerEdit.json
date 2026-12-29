@@ -1,0 +1,150 @@
+{
+  "loadFailed": "Nie udało się odczytać ustawień kontenera",
+  "refused": "Tego kontenera nie można edytować",
+  "saveRefused": "Zmiany nie zostały zastosowane",
+  "restored": "Zmiany nie zadziałały, więc przywrócono stary kontener",
+  "review": "Przejrzyj",
+  "running": {
+    "title": "{phase, select, queued {Zmiana oczekuje…} replacing {Zastępowanie kontenera…} checking {Sprawdzanie nowego kontenera…} other {Zmienianie kontenera…}}",
+    "description": "Zmiana trwa dalej, gdy opuścisz tę stronę."
+  },
+  "variables": {
+    "title": "Zmienne środowiskowe",
+    "add": "Dodaj zmienną",
+    "none": "Brak własnych zmiennych.",
+    "ofImage": "{count, plural, one {# zmienna z obrazu} few {# zmienne z obrazu} many {# zmiennych z obrazu} other {# zmiennej z obrazu}}",
+    "replaced": "Zastępuje wartość z obrazu.",
+    "restore": "Użyj wartości z obrazu dla {name}"
+  },
+  "ports": {
+    "title": "Opublikowane porty",
+    "add": "Dodaj port",
+    "none": "Brak opublikowanych portów.",
+    "hostIp": "Adres na hoście",
+    "hostPort": "Port na hoście",
+    "containerPort": "Port w kontenerze",
+    "protocol": "Protokół",
+    "numbered": "{label}, wiersz {number, number}",
+    "remove": "Usuń port {number, number}",
+    "everyAddress": "Wszystkie adresy",
+    "freePort": "Dowolny wolny",
+    "kept": "Zakresy portów, których nie można tu zmienić",
+    "publishesAll": "Docker przydziela też każdemu portowi obrazu wolny port na hoście."
+  },
+  "mounts": {
+    "title": "Woluminy i montowania",
+    "add": "Dodaj montowanie",
+    "none": "Brak woluminów i montowań.",
+    "type": "Typ",
+    "source": "Skąd",
+    "target": "W kontenerze",
+    "readOnly": "Tylko odczyt",
+    "types": {
+      "volume": "Wolumin",
+      "bind": "Folder hosta",
+      "tmpfs": "Tymczasowe"
+    },
+    "numbered": "{label}, wiersz {number, number}",
+    "remove": "Usuń montowanie {number, number}",
+    "volumeName": "Bez nazwy",
+    "inMemory": "Pamięć",
+    "ofImage": "Obraz wymaga tu montowania.",
+    "kept": "Inne montowania, których nie można tu zmienić"
+  },
+  "limits": {
+    "title": "Limity i ponowne uruchamianie",
+    "limitMemory": "Ogranicz pamięć",
+    "hostMemory": "Host ma {memory}.",
+    "memory": "Pamięć",
+    "limitCpus": "Ogranicz procesory",
+    "hostCpus": "{count, plural, one {Host ma # procesor.} few {Host ma # procesory.} many {Host ma # procesorów.} other {Host ma # procesora.}}",
+    "cpus": "Procesory",
+    "policy": "Ponowne uruchamianie",
+    "policyHint": "Kiedy Docker sam uruchamia kontener ponownie.",
+    "policies": {
+      "no": "Nigdy",
+      "always": "Zawsze",
+      "unless-stopped": "Chyba że go zatrzymano",
+      "on-failure": "Po błędzie"
+    },
+    "limitRetries": "Ogranicz liczbę prób",
+    "retries": "Próby"
+  },
+  "problems": {
+    "missing": "Wypełnij to pole.",
+    "variableName": "Użyj do 255 znaków, bez spacji i znaku „=”.",
+    "variableTwice": "Ta zmienna jest już na liście.",
+    "port": "Wpisz liczbę od 1 do 65535.",
+    "address": "Wpisz adres IP.",
+    "portTwice": "Inny wiersz używa tego portu.",
+    "volumeName": "Użyj liter, cyfr, kropek, myślników i podkreśleń.",
+    "hostPath": "Wpisz pełną ścieżkę, na przykład /srv/data.",
+    "target": "Wpisz pełną ścieżkę, na przykład /data.",
+    "targetTwice": "W tym miejscu jest już coś zamontowane.",
+    "memory": "Wpisz co najmniej {min} MiB.",
+    "cpus": "Wpisz liczbę od {min} do {max}.",
+    "retries": "Wpisz liczbę całkowitą od 1."
+  },
+  "changes": {
+    "title": "Sprawdź zmiany",
+    "count": "{count, plural, one {# zmiana} few {# zmiany} many {# zmian} other {# zmiany}} w „{name}”",
+    "name": "Nazwa",
+    "value": "Wartość",
+    "port": "Port {port}",
+    "limits": "Limity",
+    "restart": "Ponowne uruchamianie",
+    "yes": "Tak",
+    "no": "Nie",
+    "noLimit": "Bez limitu",
+    "retries": "Próby",
+    "recreated": "Kontener zostanie utworzony od nowa i przez chwilę nie będzie działać. Pliki zapisane w nim poza woluminami i montowaniami zostaną utracone.",
+    "recreatedStopped": "Kontener zostanie utworzony od nowa. Pliki zapisane w nim poza woluminami i montowaniami zostaną utracone.",
+    "compose": "Należy do projektu Compose {project}. Compose może cofnąć te zmiany przy następnym „up”.",
+    "back": "Wróć do edycji",
+    "apply": "Zastosuj zmiany",
+    "applying": "Stosowanie…"
+  },
+  "moved": {
+    "title": "„{image}” to teraz inny obraz",
+    "description": "Docker tworzy nowy kontener według tej nazwy, więc dostanie on ten inny obraz.",
+    "accept": "Użyj innego obrazu"
+  },
+  "copy": {
+    "title": "Powiel „{name}”",
+    "name": "Nazwa",
+    "start": "Uruchom od razu",
+    "ports": "Porty na hoście",
+    "portsHint": "Oryginał zachowuje swoje porty. Wybierz inne albo zostaw pole puste, aby użyć wolnego.",
+    "portOf": "Port hosta dla {port}",
+    "keptPorts": "Te zakresy portów pozostają bez zmian, więc kopia nie może działać obok oryginału: {ports}",
+    "shared": "Oba kontenery używają tych samych danych",
+    "sharedHint": "Dwa programy zapisujące w tych samych plikach mogą je uszkodzić, zwłaszcza bazy danych.",
+    "refused": "Tego kontenera nie można powielić",
+    "failed": "Nie udało się powielić kontenera",
+    "submit": "Powiel",
+    "pending": "Powielanie…",
+    "created": "Utworzono „{name}”",
+    "createdHint": "Ma ustawienia kontenera „{original}”.",
+    "leftOut": "Nie przeniesiono",
+    "open": "Otwórz kopię",
+    "close": "Zamknij",
+    "omissions": {
+      "network": "Sieć {value}",
+      "address": "Stały adres {value} w {network}",
+      "mac-address": "Adres MAC {value}",
+      "alias": "Nazwa {value} w {network}",
+      "hostname": "Nazwa hosta {value}",
+      "volume": "Dane w {value}. Kopia ma tam pusty wolumin.",
+      "compose-project": "Projekt Compose {value}",
+      "other": "{value}"
+    }
+  },
+  "ended": {
+    "updated": "Zmieniono „{name}”",
+    "restored": "Nie zmieniono „{name}”, przywrócono stary kontener",
+    "failed": "Nie udało się zmienić „{name}”",
+    "leftover": "Zmieniono „{name}”, ale coś zostało do zrobienia",
+    "lost": "Nie udało się śledzić zmiany „{name}”",
+    "lostDescription": "Odśwież listę, aby zobaczyć jej wynik."
+  }
+}

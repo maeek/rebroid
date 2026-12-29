@@ -19,6 +19,7 @@ import { isContainerRunning } from '@/shared/model/platform/container-state'
 import { containerProject } from '@/shared/model/platform/container-status'
 import { dockerRowId, withHostName } from '@/shared/model/platform/docker-host'
 import { shortImageReference } from '@/shared/model/runtime-image/image-display-name'
+import { DuplicateContainerDialog } from '../details/container-edit/duplicate-container-dialog'
 import { ContainerActionDialog } from '../details/runtime-container-detail/container-action-dialog'
 import { RenameContainerDialog } from '../details/runtime-container-detail/rename-container-dialog'
 import { useContainerUpdates } from '../hooks/use-container-updates'
@@ -140,6 +141,9 @@ export const RuntimeContainersSection = ({
     renaming,
     renameContainer,
     closeRename,
+    duplicating,
+    duplicateContainer,
+    closeDuplicate,
     bulkTargets,
     runBulkContainerAction
   } = useRuntimeContainerActions({ selectedContainers, deselectItems, refresh, startUpdates: updates.start })
@@ -261,6 +265,7 @@ export const RuntimeContainersSection = ({
             busy={busyId !== null || phases.has(dockerRowId(row.original))}
             onInstantAction={action => void runInstantAction(action, row.original)}
             onRename={() => renameContainer(row.original)}
+            onDuplicate={() => duplicateContainer(row.original)}
             onAction={action => askContainerAction(action, row.original)}
           />
         )}
@@ -308,6 +313,11 @@ export const RuntimeContainersSection = ({
         target={renaming}
         onClose={closeRename}
         onRenamed={refresh}
+      />
+      <DuplicateContainerDialog
+        target={duplicating}
+        onClose={closeDuplicate}
+        onCreated={refresh}
       />
       <ConfirmMutationDialog
         open={Boolean(pendingBulkAction)}

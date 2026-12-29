@@ -63,9 +63,17 @@ describe('orchestrator container detail utilities', () => {
       unpause: false,
       kill: true,
       update: true,
-      rename: true
+      rename: true,
+      edit: true,
+      duplicate: true
     })
-    expect(containerChanges({ ...web, state: 'paused' })).toMatchObject({ restart: null, pause: false, unpause: true })
+    expect(containerChanges({ ...web, state: 'paused' })).toMatchObject({
+      restart: null,
+      pause: false,
+      unpause: true,
+      edit: false,
+      duplicate: true
+    })
     expect(containerChanges({ ...web, state: 'exited' })).toMatchObject({ restart: null, kill: false, rename: true })
   })
 
@@ -78,7 +86,16 @@ describe('orchestrator container detail utilities', () => {
       labels: {},
       ownService: true
     }
-    const nothing = { restart: null, pause: false, unpause: false, kill: false, update: false, rename: false }
+    const nothing = {
+      restart: null,
+      pause: false,
+      unpause: false,
+      kill: false,
+      update: false,
+      rename: false,
+      edit: false,
+      duplicate: false
+    }
     expect(containerChanges(service)).toEqual(nothing)
     expect(containerChanges({ ...service, state: 'paused' })).toEqual(nothing)
   })
@@ -97,7 +114,15 @@ describe('orchestrator container detail utilities', () => {
 
   it('leaves the containers of machines to their own lifecycle', () => {
     const device = { state: 'running', component: 'runtime', applicationId: 'device-id', managed: true, labels: {} }
-    const refused = { pause: false, unpause: false, kill: false, update: false, rename: false }
+    const refused = {
+      pause: false,
+      unpause: false,
+      kill: false,
+      update: false,
+      rename: false,
+      edit: false,
+      duplicate: false
+    }
     expect(containerChanges(device)).toEqual({ restart: 'restartDevice', ...refused })
     expect(containerChanges({ ...device, component: 'display-sidecar' })).toEqual({ restart: null, ...refused })
   })

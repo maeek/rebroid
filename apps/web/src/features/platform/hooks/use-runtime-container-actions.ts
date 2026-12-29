@@ -59,7 +59,7 @@ const bulkContainerTitleKeys = {
 /** What an action names: the container and its host, without the rest of the row. */
 const containerRef = ({ hostId, id }: ContainerRow): DockerResourceRef => ({ hostId, id })
 
-const updateTarget = (container: ContainerRow): ContainerUpdateTarget => ({
+const namedTarget = (container: ContainerRow): ContainerUpdateTarget => ({
   ...containerRef(container),
   name: container.names[0] ?? container.shortId
 })
@@ -91,6 +91,7 @@ export const useRuntimeContainerActions = <Row extends ContainerRow>({
   const failureText = useFailureText()
   const [pendingAction, setPendingAction] = useState<PendingContainerAction<Row>>(null)
   const [renaming, setRenaming] = useState<RenameTarget | null>(null)
+  const [duplicating, setDuplicating] = useState<RenameTarget | null>(null)
   const [forceRemove, setForceRemove] = useState(false)
   const [pendingBulkAction, setPendingBulkAction] = useState<ContainerBulkActionType | null>(null)
   const [busyId, setBusyId] = useState<string | null>(null)
@@ -107,7 +108,7 @@ export const useRuntimeContainerActions = <Row extends ContainerRow>({
     setBusyId(dockerRowId(container))
     try {
       if (type === 'update') {
-        await startUpdates([updateTarget(container)])
+        await startUpdates([namedTarget(container)])
         setPendingAction(null)
         return
       }
@@ -155,7 +156,7 @@ export const useRuntimeContainerActions = <Row extends ContainerRow>({
     setBusyId('bulk')
     try {
       if (type === 'update') {
-        await startUpdates(targets.map(updateTarget))
+        await startUpdates(targets.map(namedTarget))
         deselectItems(new Set(targets.map(dockerRowId)))
         setPendingBulkAction(null)
         return
@@ -190,9 +191,11 @@ export const useRuntimeContainerActions = <Row extends ContainerRow>({
     runContainerAction,
     runInstantAction,
     renaming,
-    renameContainer: (container: Row) =>
-      setRenaming({ ...containerRef(container), name: container.names[0] ?? container.shortId }),
+    renameContainer: (container: Row) => setRenaming(namedTarget(container)),
     closeRename: () => setRenaming(null),
+    duplicating,
+    duplicateContainer: (container: Row) => setDuplicating(namedTarget(container)),
+    closeDuplicate: () => setDuplicating(null),
     refresh,
     bulkTargets,
     runBulkContainerAction

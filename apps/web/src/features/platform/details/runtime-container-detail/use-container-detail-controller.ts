@@ -9,13 +9,12 @@ import { toast } from '@/hooks/use-toast'
 import { renamePlatformContainerAction } from '@/server/orchestrator/platform/container-actions'
 import { unwrapActionResult } from '@/shared/actions/action-result'
 import { containerResourceHref, containerResourceSections } from '@/shared/model/container-resource-href'
-import { dockerRowId } from '@/shared/model/platform/docker-host'
 import { pagePath } from '@/shared/navigation/path'
 import { useContainerUpdates } from '../../hooks/use-container-updates'
 import { performContainerAction, performInstantContainerAction } from './perform-container-action'
 import type { ContainerInstantAction, ContainerPendingAction } from './container-detail-utils'
 import type { RenameTarget } from './rename-container-dialog'
-import type { PlatformContainer } from '@/shared/contracts/platform'
+import type { DockerResourceRef, PlatformContainer } from '@/shared/contracts/platform'
 
 export const useContainerDetailController = (hostId: string, container: PlatformContainer) => {
   const t = useTranslations('platformDetails.container.actions')
@@ -24,13 +23,15 @@ export const useContainerDetailController = (hostId: string, container: Platform
   const target = { hostId, id: container.id }
   const [pendingAction, setPendingAction] = useState<ContainerPendingAction | null>(null)
   const [renaming, setRenaming] = useState<RenameTarget | null>(null)
+  const [duplicating, setDuplicating] = useState<RenameTarget | null>(null)
   const { run, pending: isActing } = useAction()
   const [forceRemove, setForceRemove] = useState(container.state === 'removing')
 
   const name = container.names[0] ?? container.shortId
-  const updates = useContainerUpdates((_target, update) => {
+  const isThis = (other: DockerResourceRef) => other.hostId === hostId && other.id === container.id
+  const updates = useContainerUpdates((ended, update) => {
     // Another container has taken its place, on a page of its own.
-    if (update?.phase === 'updated')
+    if (update?.phase === 'updated' && isThis(ended))
       router.replace(containerResourceHref({ hostId, id: update.containerId }, view ?? undefined))
     else router.refresh()
   })
@@ -86,7 +87,7 @@ export const useContainerDetailController = (hostId: string, container: Platform
     setPendingAction,
     runAction,
     runInstantAction,
-    updatePhase: updates.phases.get(dockerRowId(target)),
+    job: updates.running.find(job => isThis(job.target)),
     renaming,
     rename: () => setRenaming({ ...target, name }),
     renameTo: async (wanted: string) => {
@@ -94,6 +95,9 @@ export const useContainerDetailController = (hostId: string, container: Platform
       router.refresh()
     },
     closeRename: () => setRenaming(null),
+    duplicating,
+    duplicate: () => setDuplicating({ ...target, name }),
+    closeDuplicate: () => setDuplicating(null),
     refresh: router.refresh
   }
 }

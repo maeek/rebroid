@@ -11,6 +11,8 @@ import { containerResourceHref, containerResourceSections } from '@/shared/model
 import { isContainerRunning } from '@/shared/model/platform/container-state'
 import { resourceMachineHref } from '@/shared/model/platform/resource-machine'
 import { useMarkIdentity } from '@/shared/ui/document-identity'
+import { ContainerJobNotice } from '../container-edit/container-job-notice'
+import { DuplicateContainerDialog } from '../container-edit/duplicate-container-dialog'
 import { readContainerInspect } from '../inspect/docker-inspect'
 import { DockerInspectView } from '../inspect/docker-inspect-view'
 import { ContainerActionDialog } from './container-action-dialog'
@@ -68,17 +70,9 @@ const NotRunningNotice = ({ hostId, details }: { hostId: string; details: Platfo
   )
 }
 
-const UpdateNotice = () => {
-  const t = useTranslations('platform.containers.updates')
-  const { updatePhase } = useContainerDetailControllerContext()
-  if (!updatePhase) return null
-  return (
-    <Notice
-      tone='info'
-      title={t('phaseTitle', { phase: updatePhase })}
-      description={t('runningDescription')}
-    />
-  )
+const JobNotice = () => {
+  const { job } = useContainerDetailControllerContext()
+  return job ? <ContainerJobNotice job={job} /> : null
 }
 
 const DetailDialogs = () => {
@@ -92,6 +86,8 @@ const DetailDialogs = () => {
     runAction,
     renaming,
     closeRename,
+    duplicating,
+    closeDuplicate,
     refresh
   } = useContainerDetailControllerContext()
   return (
@@ -109,6 +105,11 @@ const DetailDialogs = () => {
         target={renaming}
         onClose={closeRename}
         onRenamed={refresh}
+      />
+      <DuplicateContainerDialog
+        target={duplicating}
+        onClose={closeDuplicate}
+        onCreated={refresh}
       />
     </>
   )
@@ -159,7 +160,7 @@ export const RuntimeContainerDetail = ({
         view={view}
         terminal={canOpenTerminal}
       >
-        <UpdateNotice />
+        <JobNotice />
         {view === 'logs' ? (
           <ContainerLogsSection
             key={container.id}

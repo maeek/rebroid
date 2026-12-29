@@ -5,6 +5,7 @@ import { getBff } from '@/lib/http/bff'
 import { startPlatformContainerUpdatesAction } from '@/server/orchestrator/platform/container-actions'
 import { ActionResultError, actionError, actionOk } from '@/shared/actions/action-result'
 import { dockerRowId } from '@/shared/model/platform/docker-host'
+import { useReplacedContainer } from './container-jobs'
 import { useContainerUpdates } from './use-container-updates'
 import type { PlatformContainerUpdate } from '@/shared/contracts/platform'
 
@@ -98,4 +99,37 @@ it('reports one that could not be started and follows the other', async () => {
   const { result } = await open(web, db)
   expect(titles()).toEqual(['Could not update “web”'])
   expect([...result.current.phases.keys()]).toEqual([dockerRowId(db)])
+})
+
+const api = { hostId: 'local', id: 'api', name: 'api' }
+
+/** Answers about one job. Those that other specs left running stay without an answer. */
+const answerFor = (jobId: string, update: PlatformContainerUpdate) =>
+  vi.mocked(getBff).mockImplementation(async url => {
+    if (String(url).includes(encodeURIComponent(jobId))) return update
+    throw new Error('No answer')
+  })
+
+it('follows an edit in its own words, also from the next page', async () => {
+  const first = renderHook(() => useContainerUpdates(vi.fn()))
+  act(() => first.result.current.followEdit(api, 'edit of api'))
+  first.unmount()
+  const onEnded = vi.fn()
+  renderHook(() => useContainerUpdates(onEnded))
+  answerFor('edit of api', answer('updated'))
+  await poll()
+  expect(onEnded).toHaveBeenCalledWith(api, answer('updated'))
+  expect(titles()).toEqual(['“api” changed'])
+  const newId = renderHook(() => useReplacedContainer(api))
+  expect(newId.result.current).toBe('next')
+})
+
+it('leaves the message to a page that shows it', async () => {
+  const onEnded = vi.fn(() => 'shown' as const)
+  const { result } = renderHook(() => useContainerUpdates(onEnded))
+  act(() => result.current.followEdit(api, 'second edit'))
+  answerFor('second edit', answer('restored', 'It stopped.'))
+  await poll()
+  expect(onEnded).toHaveBeenCalledTimes(1)
+  expect(toast).not.toHaveBeenCalled()
 })

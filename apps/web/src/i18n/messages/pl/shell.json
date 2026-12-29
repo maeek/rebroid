@@ -117,6 +117,7 @@
       "passwordChange": "Zmiana hasła",
       "mfaSetup": "Konfiguracja uwierzytelniania wieloskładnikowego",
       "usageSetup": "Wybór tego, co uruchamia Rebroid",
+      "editContainer": "Edycja kontenera",
       "virtualMachines": "Maszyny wirtualne",
       "containerWorkspaces": "Aplikacje i pulpity",
       "android": "Android",

@@ -129,7 +129,9 @@
       "resume": "恢复",
       "rename": "重命名",
       "kill": "强制停止",
-      "update": "更新"
+      "update": "更新",
+      "edit": "编辑",
+      "duplicate": "复制"
     },
     "overview": {
       "title": "详情",

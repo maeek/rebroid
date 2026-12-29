@@ -129,7 +129,9 @@
       "resume": "Wznów",
       "rename": "Zmień nazwę",
       "kill": "Wymuś wyłączenie",
-      "update": "Aktualizuj"
+      "update": "Aktualizuj",
+      "edit": "Edytuj",
+      "duplicate": "Powiel"
     },
     "overview": {
       "title": "Szczegóły",

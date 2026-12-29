@@ -892,5 +892,21 @@
   },
   "accountLanguage": {
     "saveFailed": "Nie udało się zapisać języka"
+  },
+  "changeList": {
+    "status": {
+      "add": "Dodano",
+      "remove": "Usunięto",
+      "update": "Zmieniono"
+    },
+    "before": "Przed",
+    "after": "Po",
+    "emptyValue": "—"
+  },
+  "variables": {
+    "name": "Nazwa zmiennej {number, number}",
+    "value": "Wartość zmiennej {number, number}",
+    "remove": "Usuń zmienną {number, number}",
+    "valueOf": "Wartość {name}"
   }
 }

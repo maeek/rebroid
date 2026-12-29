@@ -29,6 +29,7 @@ export const dockerArea = defineArea({
     '/admin/docker/containers/[hostId]/[id]/storage': { title: 'containerStorage' },
     '/admin/docker/containers/[hostId]/[id]/configuration': { title: 'configuration' },
     '/admin/docker/containers/[hostId]/[id]/inspect': { title: 'inspect' },
+    '/admin/docker/containers/[hostId]/[id]/edit': { title: 'editContainer' },
     '/admin/docker/images': { title: 'images', nav: true, Icon: resourceIcons.image, searchList: true },
     '/admin/docker/images/[hostId]/[id]': { title: 'image' },
     '/admin/docker/images/[hostId]/[id]/configuration': { title: 'configuration' },

@@ -26,6 +26,8 @@ Changes that matter to people running Rebroid. Each release starts with its upgr
 - **Read all text in picture**, a workflow step for everything with a screen.
 - **Clean-up** under **Administration → Docker**: choose which kinds of unused things a clean-up of Docker removes and for how many days they have to be unused, see what that is now, and remove it after a confirmation. The build cache can be cleaned too. See the [user guide](docs/user-guide.md#clean-up-docker).
 - Connect a container to a network from the page of either, with a fixed address and other names if you want them.
+- Edit a container that you started yourself or with Compose: its environment variables, ports, volumes and mounts, limits and restart policy. Rebroid replaces it, and brings the old one back when the new one does not start.
+- Duplicate a container under another name, on other ports.
 
 ### Changed
 

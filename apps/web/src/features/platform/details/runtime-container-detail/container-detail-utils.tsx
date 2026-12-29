@@ -57,6 +57,8 @@ export const isOrdinaryContainer = (container: Pick<ContainerIdentity, 'managed'
 export const containerChanges = (container: ContainerIdentity) => {
   const ordinary = isOrdinaryContainer(container)
   const running = isContainerRunning(container)
+  // What replaces the container waits until one that is paused or keeps failing has settled.
+  const settled = ['running', 'created', 'exited'].includes(container.state)
   let restart: 'restart' | 'restartDevice' | null = null
   if (ordinary && running) restart = 'restart'
   else if (canRestartThroughDevice(container)) restart = 'restartDevice'
@@ -65,13 +67,12 @@ export const containerChanges = (container: ContainerIdentity) => {
     pause: ordinary && running,
     unpause: ordinary && container.state === 'paused',
     kill: ordinary && running,
-    /** Replaces the container, so one that is paused or keeps failing has to settle first. */
-    update:
-      ordinary &&
-      ['running', 'created', 'exited'].includes(container.state) &&
-      container.update !== 'current' &&
-      container.update !== 'local',
-    rename: ordinary && container.state !== 'removing'
+    update: ordinary && settled && container.update !== 'current' && container.update !== 'local',
+    rename: ordinary && container.state !== 'removing',
+    /** An edit replaces the container too. */
+    edit: ordinary && settled,
+    /** A copy leaves the original alone, whatever it does. */
+    duplicate: ordinary && !['removing', 'dead'].includes(container.state)
   }
 }
 

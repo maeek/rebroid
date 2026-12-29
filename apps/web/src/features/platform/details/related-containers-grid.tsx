@@ -21,6 +21,7 @@ import { useLocalGridSearch } from '@/shared/ui/data-grid/use-local-grid-search'
 import { ResourceLink } from '@/shared/ui/resource-link'
 import { ResourceNameCell } from '@/shared/ui/resource-tile/resource-tile'
 import { ImageReference } from '@/shared/ui/runtime-image/image-reference'
+import { DuplicateContainerDialog } from './container-edit/duplicate-container-dialog'
 import { ContainerActionDialog } from './runtime-container-detail/container-action-dialog'
 import { RenameContainerDialog } from './runtime-container-detail/rename-container-dialog'
 import type { PlatformContainer } from '@/shared/contracts/platform'
@@ -208,6 +209,7 @@ export const RelatedContainersGrid = ({
               busy={actions.busyId !== null || phases.has(dockerRowId(container))}
               onInstantAction={action => void actions.runInstantAction(action, container)}
               onRename={() => actions.renameContainer(container)}
+              onDuplicate={() => actions.duplicateContainer(container)}
               onAction={action => actions.askContainerAction(action, container)}
             >
               {rowMenuItems?.(row.original)}
@@ -228,6 +230,11 @@ export const RelatedContainersGrid = ({
         target={actions.renaming}
         onClose={actions.closeRename}
         onRenamed={actions.refresh}
+      />
+      <DuplicateContainerDialog
+        target={actions.duplicating}
+        onClose={actions.closeDuplicate}
+        onCreated={actions.refresh}
       />
     </DataGridWorkspace>
   )

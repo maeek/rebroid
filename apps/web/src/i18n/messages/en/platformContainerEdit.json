@@ -1,0 +1,150 @@
+{
+  "loadFailed": "Could not read the settings of the container",
+  "refused": "This container cannot be edited",
+  "saveRefused": "The changes were not applied",
+  "restored": "The changes did not work, so the old container is back",
+  "review": "Review",
+  "running": {
+    "title": "{phase, select, queued {The change is waiting…} replacing {Replacing container…} checking {Checking new container…} other {Changing container…}}",
+    "description": "It goes on when you leave this page."
+  },
+  "variables": {
+    "title": "Environment variables",
+    "add": "Add variable",
+    "none": "No variables of its own.",
+    "ofImage": "{count, plural, one {# variable of the image} other {# variables of the image}}",
+    "replaced": "Replaces the value of the image.",
+    "restore": "Use the value of the image for {name}"
+  },
+  "ports": {
+    "title": "Published ports",
+    "add": "Add port",
+    "none": "No published ports.",
+    "hostIp": "Address on the host",
+    "hostPort": "Port on the host",
+    "containerPort": "Port in the container",
+    "protocol": "Protocol",
+    "numbered": "{label}, row {number, number}",
+    "remove": "Remove port {number, number}",
+    "everyAddress": "All addresses",
+    "freePort": "A free one",
+    "kept": "Port ranges, which cannot be changed here",
+    "publishesAll": "Docker also gives every port of the image a free port on the host."
+  },
+  "mounts": {
+    "title": "Volumes and mounts",
+    "add": "Add mount",
+    "none": "No volumes or mounts.",
+    "type": "Type",
+    "source": "From",
+    "target": "In the container",
+    "readOnly": "Read only",
+    "types": {
+      "volume": "Volume",
+      "bind": "Host folder",
+      "tmpfs": "Temporary"
+    },
+    "numbered": "{label}, row {number, number}",
+    "remove": "Remove mount {number, number}",
+    "volumeName": "No name",
+    "inMemory": "Memory",
+    "ofImage": "The image needs a mount here.",
+    "kept": "Other mounts, which cannot be changed here"
+  },
+  "limits": {
+    "title": "Limits and restart",
+    "limitMemory": "Limit memory",
+    "hostMemory": "The host has {memory}.",
+    "memory": "Memory",
+    "limitCpus": "Limit CPUs",
+    "hostCpus": "{count, plural, one {The host has # CPU.} other {The host has # CPUs.}}",
+    "cpus": "CPUs",
+    "policy": "Restart policy",
+    "policyHint": "When Docker starts the container again by itself.",
+    "policies": {
+      "no": "Never",
+      "always": "Always",
+      "unless-stopped": "Unless it was stopped",
+      "on-failure": "After a failure"
+    },
+    "limitRetries": "Limit the tries",
+    "retries": "Tries"
+  },
+  "problems": {
+    "missing": "Fill this in.",
+    "variableName": "Use up to 255 characters, without spaces and “=”.",
+    "variableTwice": "This variable is already in the list.",
+    "port": "Enter a number from 1 to 65535.",
+    "address": "Enter an IP address.",
+    "portTwice": "Another row uses this port.",
+    "volumeName": "Use letters, digits, dots, dashes and underscores.",
+    "hostPath": "Enter a full path, such as /srv/data.",
+    "target": "Enter a full path, such as /data.",
+    "targetTwice": "Something else is mounted here.",
+    "memory": "Enter at least {min} MiB.",
+    "cpus": "Enter a number from {min} to {max}.",
+    "retries": "Enter a whole number from 1."
+  },
+  "changes": {
+    "title": "Check the changes",
+    "count": "{count, plural, one {# change} other {# changes}} to “{name}”",
+    "name": "Name",
+    "value": "Value",
+    "port": "Port {port}",
+    "limits": "Limits",
+    "restart": "Restart policy",
+    "yes": "Yes",
+    "no": "No",
+    "noLimit": "No limit",
+    "retries": "Tries",
+    "recreated": "The container is created anew and is away for a moment. Files written inside it, outside volumes and mounts, are lost.",
+    "recreatedStopped": "The container is created anew. Files written inside it, outside volumes and mounts, are lost.",
+    "compose": "It belongs to the Compose project {project}. Compose may undo these changes at its next “up”.",
+    "back": "Back to editing",
+    "apply": "Apply changes",
+    "applying": "Applying…"
+  },
+  "moved": {
+    "title": "“{image}” is another image by now",
+    "description": "Docker creates the new container by this name, so it gets the other image.",
+    "accept": "Use the other image"
+  },
+  "copy": {
+    "title": "Duplicate “{name}”",
+    "name": "Name",
+    "start": "Start it now",
+    "ports": "Ports on the host",
+    "portsHint": "The original keeps its ports. Choose others, or leave a field empty for a free one.",
+    "portOf": "Host port for {port}",
+    "keptPorts": "These port ranges stay the same, so the copy cannot run beside the original: {ports}",
+    "shared": "Both containers use the same data",
+    "sharedHint": "Two programs that write to the same files can damage them, above all databases.",
+    "refused": "This container cannot be duplicated",
+    "failed": "Could not duplicate the container",
+    "submit": "Duplicate",
+    "pending": "Duplicating…",
+    "created": "“{name}” created",
+    "createdHint": "It has the settings of “{original}”.",
+    "leftOut": "Not taken over",
+    "open": "Open the copy",
+    "close": "Close",
+    "omissions": {
+      "network": "Network {value}",
+      "address": "Fixed address {value} in {network}",
+      "mac-address": "MAC address {value}",
+      "alias": "Name {value} in {network}",
+      "hostname": "Host name {value}",
+      "volume": "Data in {value}. The copy has an empty volume there.",
+      "compose-project": "Compose project {value}",
+      "other": "{value}"
+    }
+  },
+  "ended": {
+    "updated": "“{name}” changed",
+    "restored": "“{name}” was not changed, the old container is back",
+    "failed": "Could not change “{name}”",
+    "leftover": "“{name}” changed, with something left to do",
+    "lost": "The change of “{name}” could not be followed",
+    "lostDescription": "Refresh the list to see what became of it."
+  }
+}

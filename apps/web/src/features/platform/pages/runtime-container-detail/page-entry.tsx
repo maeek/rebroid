@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { readOrchestratorPage } from '@/server/orchestrator/orchestrator-page-read'
+import { ReplacedContainer } from '../../details/container-edit/replaced-container'
 import { RuntimeContainerDetail } from '../../details/runtime-container-detail/runtime-container-detail'
 import { RuntimeDetailUnavailable } from '../runtime-detail-unavailable'
 import { loadRuntimeContainerDetailPageData } from './page-data.server'
@@ -14,10 +15,13 @@ export async function RuntimeContainerFrameEntry({
   if (result.ok) return <RuntimeContainerDetail {...result.data}>{children}</RuntimeContainerDetail>
 
   return (
-    <RuntimeDetailUnavailable
-      failure={result.failure}
-      page='/admin/docker/containers/[hostId]/[id]'
-      resource='container'
-    />
+    <>
+      {result.failure.kind === 'missing' ? <ReplacedContainer {...container} /> : null}
+      <RuntimeDetailUnavailable
+        failure={result.failure}
+        page='/admin/docker/containers/[hostId]/[id]'
+        resource='container'
+      />
+    </>
   )
 }
