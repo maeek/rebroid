@@ -115,7 +115,7 @@ export class SidecarConfigService {
   readonly sessionMaxLifetimeSeconds =
     environment.DISPLAY_SESSION_MAX_LIFETIME_SECONDS;
   readonly sessionMaxActive = environment.DISPLAY_SESSION_MAX_ACTIVE ?? 64;
-  readonly scrcpyVersion = environment.SCRCPY_VERSION || "5.1";
+  readonly scrcpyVersion = environment.SCRCPY_VERSION || "5.2";
   readonly scrcpyServerPath =
     environment.SCRCPY_SERVER_PATH ||
     "/opt/rebroid-display-sidecar/scrcpy-server";

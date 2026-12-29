@@ -3,7 +3,7 @@
 # The scrcpy release supplies the Android server and adb. The sidecar passes
 # this version to the server, which refuses any other. Update the version and
 # the archive checksum below with scripts/scrcpy-release.mjs.
-ARG SCRCPY_VERSION=5.1
+ARG SCRCPY_VERSION=5.2
 
 FROM node:26-bookworm-slim@sha256:91800df00693b328158b9ed5ed77eb28d63afdba500fed37789eed57dc17e214 AS builder
 
@@ -62,7 +62,7 @@ RUN sh build.sh
 FROM node:26-bookworm-slim@sha256:91800df00693b328158b9ed5ed77eb28d63afdba500fed37789eed57dc17e214 AS scrcpy-server
 
 ARG SCRCPY_VERSION
-ADD --checksum=sha256:2baf9aa7ce484f23fea9acde48dc9d339a271c04ba36df301a6741ffa96e769e \
+ADD --checksum=sha256:b5a13b73dd82d39dd2816b68e28c2f1ef8944d116b29b21b7f0ffd4cda174a9d \
   https://github.com/Genymobile/scrcpy/releases/download/v${SCRCPY_VERSION}/scrcpy-linux-x86_64-v${SCRCPY_VERSION}.tar.gz /tmp/scrcpy.tar.gz
 RUN mkdir -p /tmp/scrcpy \
   && tar -xzf /tmp/scrcpy.tar.gz -C /tmp/scrcpy --strip-components=1 \
