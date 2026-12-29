@@ -1,6 +1,7 @@
 import { act, renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { getBff } from '@/lib/http/bff'
+import { WithQueries } from '@/test/with-queries'
 import { addContainerJobs } from '../../hooks/container-jobs'
 import { useContainerDetailController } from './use-container-detail-controller'
 import type { PlatformContainer, PlatformContainerUpdate } from '@/shared/contracts/platform'
@@ -38,7 +39,7 @@ afterEach(() => vi.useRealTimers())
 
 const finishJobOf = async (id: string) => {
   const container = { id: 'web', shortId: 'web', names: ['web'], state: 'running' } as unknown as PlatformContainer
-  const { result } = renderHook(() => useContainerDetailController('local', container))
+  const { result } = renderHook(() => useContainerDetailController('local', container), { wrapper: WithQueries })
   act(() => addContainerJobs([{ kind: 'edit', target: { hostId: 'local', id, name: id }, jobId: `edit of ${id}` }]))
   const { job } = result.current
   await act(() => vi.advanceTimersByTimeAsync(1_500))

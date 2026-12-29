@@ -19,6 +19,7 @@ import { RuntimeInventoryGrid } from './runtime-inventory-grid'
 import { RuntimeRemovalDialog } from './runtime-removal-dialog'
 import { RuntimeImageDetails } from './runtime-resource-details'
 import { imagePullKey, type RuntimeImagePulls } from './use-runtime-image-pull'
+import type { InventoryList } from '../hooks/use-inventory-page'
 import type {
   OnDockerHost,
   PlatformImagesGridQuery,
@@ -27,15 +28,13 @@ import type {
 } from '@/shared/contracts/platform'
 
 export const RuntimeImagesSection = ({
-  grid,
-  gridQuery,
-  pulls
-}: {
-  grid: PlatformImagesGridResult
-  gridQuery: PlatformImagesGridQuery
+  pulls,
+  ...list
+}: InventoryList<PlatformImagesGridResult, PlatformImagesGridQuery> & {
   /** The page follows the pulls, because its header starts some of them. */
   pulls: RuntimeImagePulls
 }) => {
+  const { grid, gridQuery } = list
   const t = useTranslations('platform')
   const tCommon = useTranslations('common.actions')
   const tDetails = useTranslations('platformDetails')
@@ -54,9 +53,8 @@ export const RuntimeImagesSection = ({
   const runtimeLabels = { redroid: 'Redroid', generic: t('filters.images.generic') }
   const gmsLabels = { none: t('filters.images.noGoogleServices'), microg: 'microG', gapps: 'Google Play' }
   const inventory = useRuntimeInventory({
+    ...list,
     resource: 'images',
-    grid,
-    gridQuery,
     filters: [
       {
         id: 'usage',

@@ -113,6 +113,8 @@ export type DataGridProps<TData extends RowData> = {
   focusRow?: DataGridRowFocus
   className?: string
   loading?: boolean | DataGridLoadingState
+  /** The rows are from an earlier visit. They can be read and opened, and their actions wait for the new ones. */
+  outdated?: boolean
   /** A growing list: the next page loads near the end of the rows, with a button and retry as the fallback. */
   loadMore?: DataGridLoadMore
   /**
@@ -124,6 +126,21 @@ export type DataGridProps<TData extends RowData> = {
   unfilteredCount?: number
 }
 
+/** Shows the actions of a row where they will be, and lets nobody use them yet. */
+const waiting =
+  <TRow,>(actions: (row: TRow) => ReactNode) =>
+  (row: TRow) => {
+    const content = actions(row)
+    return content ? (
+      <div
+        inert
+        className='opacity-50'
+      >
+        {content}
+      </div>
+    ) : null
+  }
+
 export function DataGrid<TData extends RowData>({
   columns,
   data,
@@ -134,17 +151,18 @@ export function DataGrid<TData extends RowData>({
   getRowGroupLabel,
   sorting = [],
   onSortingChange,
-  selection,
+  selection: givenSelection,
   emptyState,
   minWidth,
-  rowContextMenu,
-  rowQuickAction,
+  rowContextMenu: givenContextMenu,
+  rowQuickAction: givenQuickAction,
   rowActivation,
   rowDetails,
   virtualized,
   focusRow,
   className,
   loading = false,
+  outdated = false,
   loadMore,
   fillPage = virtualized?.fillPage ?? false,
   unfilteredCount
@@ -153,6 +171,9 @@ export function DataGrid<TData extends RowData>({
 
   const t = useTranslations('sharedUi.dataGrid')
   const [searchFocus, setSearchFocus] = useState<DataGridRowFocus>()
+  const selection = givenSelection && outdated ? { ...givenSelection, disabled: true } : givenSelection
+  const rowContextMenu = givenContextMenu && outdated ? waiting(givenContextMenu) : givenContextMenu
+  const rowQuickAction = givenQuickAction && outdated ? waiting(givenQuickAction) : givenQuickAction
   const loadingState = loading === true ? {} : loading || undefined
   const bulkActions = useContext(DataGridBulkActionsContext)
   // A selection may hold rows that a filter hides. The bulk actions of a grid work on the rows it shows.

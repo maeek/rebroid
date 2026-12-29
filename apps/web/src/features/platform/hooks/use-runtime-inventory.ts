@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl'
 import { parsePlatformInventorySort } from '@/shared/model/platform-inventory-sort'
 import { useResourceGridController } from '@/shared/ui/data-grid/use-resource-grid-controller'
 import { hostFilterLabel, inventoryFilterState, type InventoryFilter } from '../components/runtime-grid-query-utils'
+import type { InventoryList } from './use-inventory-page'
 import type { RuntimeInventoryResource } from '../pages/runtime-inventory-page-headers'
 import type { DockerHostsRead } from '@/shared/contracts/platform'
 import type { Route } from 'next'
@@ -16,13 +17,13 @@ export const useRuntimeInventory = <TItem extends { hostId: string }, TQuery ext
   resource,
   grid,
   gridQuery,
+  loading = false,
+  outdated = false,
   filters,
   buildHref,
   rowId
-}: {
+}: InventoryList<DockerHostsRead & { items: TItem[] }, TQuery> & {
   resource: RuntimeInventoryResource
-  grid: DockerHostsRead & { items: TItem[] }
-  gridQuery: TQuery
   /** The filters of this kind. The host is added here. */
   filters: readonly InventoryFilter<TQuery>[]
   buildHref: (input: { gridQuery: TQuery; patch: Partial<TQuery> }) => Route
@@ -50,6 +51,8 @@ export const useRuntimeInventory = <TItem extends { hostId: string }, TQuery ext
     resource,
     grid,
     gridQuery,
+    loading,
+    outdated,
     rowId,
     selected: grid.items.filter(item => selectedIds.has(rowId(item))),
     ownership: controller.query.ownership ?? 'all',

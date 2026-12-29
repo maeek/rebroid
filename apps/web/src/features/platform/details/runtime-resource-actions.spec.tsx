@@ -1,4 +1,5 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import type { ReactNode } from 'react'
+import { fireEvent, render as renderAlone, screen, waitFor, within } from '@testing-library/react'
 import { usePathname } from 'next/navigation'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { getBff } from '@/lib/http/bff'
@@ -8,9 +9,12 @@ import {
   removePlatformNetworkAction
 } from '@/server/orchestrator/platform/network-actions'
 import { actionError, actionOk } from '@/shared/actions/action-result'
+import { WithQueries } from '@/test/with-queries'
 import { RuntimeImageDetail } from './runtime-image-detail'
 import { RuntimeNetworkDetail } from './runtime-network-detail'
 import type { PlatformContainer, PlatformImageDetails, PlatformNetworkDetails } from '@/shared/contracts/platform'
+
+const render = (page: ReactNode) => renderAlone(page, { wrapper: WithQueries })
 
 const { refresh, replace } = vi.hoisted(() => ({ refresh: vi.fn(), replace: vi.fn() }))
 vi.mock('@/lib/http/bff', () => ({ getBff: vi.fn() }))
@@ -197,7 +201,7 @@ describe('runtime resource header actions', () => {
     vi.mocked(removePlatformImageAction).mockResolvedValueOnce(actionOk({ id: 'image-id', removed: true }))
     render(
       <RuntimeImageDetail
-        hostName='Lab'
+        hostName={{ value: 'Lab' }}
         details={{
           ...imageDetails,
           hostId,

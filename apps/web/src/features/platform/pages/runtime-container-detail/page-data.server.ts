@@ -3,6 +3,7 @@ import { getCurrentUser } from '@/server/auth/authorization'
 import { getPlatformContainerAction } from '@/server/orchestrator/platform/container-actions'
 import { loadDeviceEgressPolicy } from '@/server/orchestrator/platform/device-egress-policy'
 import { getPlatformNetworkAction } from '@/server/orchestrator/platform/network-actions'
+import { streamed } from '@/server/streamed'
 import { isLocalDockerHost } from '@/shared/model/platform/docker-host'
 import { isWorkspaceResource } from '@/shared/model/platform/resource-machine'
 import { dockerOpenTerminal, hasDockerTerminalPrivilege } from '@/shared/permissions/docker-terminal'
@@ -29,20 +30,22 @@ const loadAttachedNetworks = async (hostId: string, details: PlatformContainerDe
 const loadContainer = async (container: DockerResourceRef) => {
   const details = await getPlatformContainerAction(container)
   const [networks, egress] = await Promise.all([
-    loadAttachedNetworks(container.hostId, details),
+    streamed(loadAttachedNetworks(container.hostId, details)),
     // The diagram leaves the policy out when it cannot be read; the rest of the page does not depend on it.
-    isLocalDockerHost(container.hostId) && !isWorkspaceResource(details.container.labels)
-      ? loadDeviceEgressPolicy(details.container.applicationId).catch(() => null)
-      : null
+    streamed(
+      isLocalDockerHost(container.hostId) && !isWorkspaceResource(details.container.labels)
+        ? loadDeviceEgressPolicy(details.container.applicationId).catch(() => null)
+        : Promise.resolve(null)
+    )
   ])
   return { details, networks, egress }
 }
 
-/** What every section of a container's page shows. Logs, processes and usage are read by their sections. */
+/** What every section of a container's page shows. Only its own details hold the page back. Logs, processes and usage are read by their sections. */
 export const loadRuntimeContainerDetailPageData = async (container: DockerResourceRef) => {
   const [data, hostName, canOpenTerminal] = await Promise.all([
     loadContainer(container),
-    readDockerHostName(container.hostId),
+    streamed(readDockerHostName(container.hostId)),
     canOpenContainerTerminal(container.hostId)
   ])
   return { ...data, hostId: container.hostId, hostName, canOpenTerminal }

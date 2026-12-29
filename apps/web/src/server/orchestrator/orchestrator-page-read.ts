@@ -7,20 +7,12 @@ import { logger } from '@/server/observability/logger'
 import { normalizeRequestId } from '@/server/observability/request-id'
 import { orchestratorDiagnosticsClient } from './diagnostics/client'
 import { isFeatureOffError, OrchestratorRequestError } from './request'
+import type { PageRead } from '@/shared/model/streamed'
 
 export const getOrchestratorPageHealth = cache(async () => {
   await getCurrentUser()
   return orchestratorDiagnosticsClient.healthSummary()
 })
-
-export type OrchestratorPageFailure = {
-  kind: 'unavailable' | 'missing' | 'turned-off'
-  requestId?: string
-  /** The orchestrator answered, but Docker or Podman did not. */
-  engineUnavailable?: boolean
-}
-
-type OrchestratorPageRead<T> = { ok: true; data: T } | { ok: false; failure: OrchestratorPageFailure }
 
 /** A host, UUID or name in the address that no resource can have, refused before the orchestrator is asked. */
 const isRefusedAddress = (error: unknown) =>
@@ -30,7 +22,7 @@ const isRefusedAddress = (error: unknown) =>
 export const readOrchestratorPage = async <T>(
   load: () => Promise<T>,
   { allowMissing = false } = {}
-): Promise<OrchestratorPageRead<T>> => {
+): Promise<PageRead<T>> => {
   try {
     return { ok: true, data: await load() }
   } catch (error) {

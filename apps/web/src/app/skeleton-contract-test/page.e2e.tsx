@@ -107,6 +107,7 @@ import { appResourceViews } from '@/shared/model/applications/app-resource-links
 import { readContainerResourceView } from '@/shared/model/container-resource-href'
 import { FeatureFlagsProvider } from '@/shared/model/features/feature-flags-context'
 import { machineKinds, type MachineKindId } from '@/shared/model/machines/machine-kinds'
+import { platformGridQueryFromSearchParams } from '@/shared/model/platform/platform-grid-search'
 import { readVolumeResourceView } from '@/shared/model/platform/platform-resource-view'
 import { defaultOrchestratorUiSettings } from '@/shared/model/settings/orchestrator-ui-settings'
 import {
@@ -509,19 +510,26 @@ export default async function SkeletonContractPage({
     return (
       <Shell>
         <RuntimeContainersPageClient
-          gridQuery={{ ownership: 'all' }}
-          grid={{
-            items,
-            hosts: [{ id: 'local', name: 'This host' }],
-            unavailableHosts: [],
-            orphanedCount: 0,
-            facets: {
-              states: ['running'],
-              projects: [],
-              applications: [],
-              images: ['local/worker:latest'],
-              networks: ['bridge'],
-              updates: []
+          source={{
+            value: {
+              ok: true,
+              data: {
+                gridQuery: platformGridQueryFromSearchParams({}),
+                grid: {
+                  items,
+                  hosts: [{ id: 'local', name: 'This host' }],
+                  unavailableHosts: [],
+                  orphanedCount: 0,
+                  facets: {
+                    states: ['running'],
+                    projects: [],
+                    applications: [],
+                    images: ['local/worker:latest'],
+                    networks: ['bridge'],
+                    updates: []
+                  }
+                }
+              }
             }
           }}
         />

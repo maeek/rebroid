@@ -110,7 +110,7 @@ describe('container resource details', () => {
       <QueryClientProvider client={new QueryClient()}>
         <RuntimeContainerDetail
           hostId={hostId}
-          hostName={hostName}
+          hostName={{ value: hostName }}
           details={details}
           canOpenTerminal={hostId === 'local'}
         />

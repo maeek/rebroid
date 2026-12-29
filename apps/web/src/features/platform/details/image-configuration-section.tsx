@@ -122,7 +122,7 @@ const ReferencesPanel = ({ image }: { image: PlatformInventoryImage }) => {
 }
 
 /** What Android the image holds. Devices run on Rebroid's own host, so only there does it matter. */
-export const androidRuntimeOf = ({ hostId, image }: ImageOnHost) =>
+export const androidRuntimeOf = ({ hostId, image }: Pick<ImageOnHost, 'hostId' | 'image'>) =>
   isLocalDockerHost(hostId) ? androidImageRuntime(image) : null
 
 /** What the image was built with, and all the names it goes by. */

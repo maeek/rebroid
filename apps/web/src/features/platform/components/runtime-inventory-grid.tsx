@@ -78,7 +78,7 @@ export const RuntimeInventoryGrid = <TItem extends { hostId: string; hostName: s
           onReset: inventory.resetFilters
         }}
         selection={{ count: inventory.selected.length, bulkActions }}
-        updating={inventory.isNavigating}
+        updating={inventory.isNavigating || inventory.outdated}
         actions={
           <>
             {actions}
@@ -124,6 +124,8 @@ export const RuntimeInventoryGrid = <TItem extends { hostId: string; hostName: s
           }}
           rowQuickAction={rowQuickAction}
           rowContextMenu={rowContextMenu}
+          loading={inventory.loading}
+          outdated={inventory.outdated}
         />
       </DataGridWorkspace>
     </Section>

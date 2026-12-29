@@ -44,6 +44,7 @@ import {
   volumeRemovalBlocker
 } from './runtime-volumes-section-model'
 import { createVolumeColumns } from './runtime-volumes-table-parts'
+import type { InventoryList } from '../hooks/use-inventory-page'
 import type {
   DockerResourceRef,
   OnDockerHost,
@@ -151,26 +152,18 @@ const useLiveVolumesGrid = (volumesGrid: PlatformVolumesGridResult, gridQuery: P
   }
 }
 
-export const RuntimeVolumesSection = ({
-  grid: volumesGrid,
-  gridQuery
-}: {
-  grid: PlatformVolumesGridResult
-  gridQuery: PlatformVolumesGridQuery
-}) => {
+export const RuntimeVolumesSection = (list: InventoryList<PlatformVolumesGridResult, PlatformVolumesGridQuery>) => {
+  const { gridQuery } = list
   const t = useTranslations('platform')
   const tCommon = useTranslations('common.actions')
   const format = useFormatters()
-  const { grid, measureSizes, stopMeasuring, stopping, requesting, progress } = useLiveVolumesGrid(
-    volumesGrid,
-    gridQuery
-  )
-  const measureBusy = requesting || progress !== null
+  const { grid, measureSizes, stopMeasuring, stopping, requesting, progress } = useLiveVolumesGrid(list.grid, gridQuery)
+  const measureBusy = requesting || progress !== null || Boolean(list.outdated)
   const attachmentLabels = { attached: t('filters.volumes.attached'), unattached: t('filters.volumes.unattached') }
   const inventory = useRuntimeInventory({
-    resource: 'volumes',
+    ...list,
     grid,
-    gridQuery,
+    resource: 'volumes',
     filters: [
       { id: 'driver', label: t('filters.volumes.driver'), value: gridQuery.driver || undefined },
       {

@@ -1,4 +1,5 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import type { ReactNode } from 'react'
+import { fireEvent, render as renderAlone, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { toast } from '@/hooks/use-toast'
 import {
@@ -6,8 +7,11 @@ import {
   removePlatformVolumeAction
 } from '@/server/orchestrator/platform/volume-actions'
 import { actionError, actionOk } from '@/shared/actions/action-result'
+import { WithQueries } from '@/test/with-queries'
 import { readVolumeInspect, RuntimeVolumePageContent } from './runtime-volume-detail'
 import type { PlatformContainer, PlatformVolumeDetails, PlatformVolumeSize } from '@/shared/contracts/platform'
+
+const render = (page: ReactNode) => renderAlone(page, { wrapper: WithQueries })
 
 const router = vi.hoisted(() => ({ refresh: vi.fn(), push: vi.fn(), replace: vi.fn(), prefetch: vi.fn() }))
 vi.mock('next/navigation', () => ({ usePathname: () => '/', useRouter: () => router }))

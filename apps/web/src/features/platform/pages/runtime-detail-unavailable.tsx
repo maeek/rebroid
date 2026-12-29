@@ -3,7 +3,7 @@ import { pagePath } from '@/shared/navigation/path'
 import { PageHeader } from '@/shared/ui/page/page-header'
 import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
 import { PageLoadFailure } from '@/shared/ui/page/page-load-failure'
-import type { OrchestratorPageFailure } from '@/server/orchestrator/orchestrator-page-read'
+import type { PageReadFailure } from '@/shared/model/streamed'
 import type { AppPath } from '@/shared/navigation/pages'
 
 const resourceLists = {
@@ -21,7 +21,7 @@ export const RuntimeDetailUnavailable = ({
   page,
   resource
 }: {
-  failure: OrchestratorPageFailure
+  failure: PageReadFailure
   page: AppPath
   resource: RuntimeDetailResource
 }) => {

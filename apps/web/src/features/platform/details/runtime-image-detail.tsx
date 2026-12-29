@@ -2,6 +2,7 @@
 
 import { useState, type ReactNode } from 'react'
 import { IconDownload, IconTrash } from '@tabler/icons-react'
+import { useQueryClient } from '@tanstack/react-query'
 import { usePathname, useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
@@ -16,6 +17,7 @@ import { imagePullKey, useRuntimeImagePulls } from '@/features/platform/componen
 import { RelatedContainersGrid } from '@/features/platform/details/related-containers-grid'
 import { useAction } from '@/hooks/use-action'
 import { useRouteSection } from '@/hooks/use-route-section'
+import { useStreamed } from '@/hooks/use-streamed'
 import { toast } from '@/hooks/use-toast'
 import { useFormatters } from '@/lib/use-formatters'
 import { removePlatformImageAction } from '@/server/orchestrator/platform/image-actions'
@@ -26,6 +28,7 @@ import {
   platformResourceViewPage,
   type PlatformResourceView
 } from '@/shared/model/platform/platform-resource-view'
+import { forgetDockerList } from '@/shared/model/platform/seen-docker-lists'
 import { imageCreatedAt } from '@/shared/model/runtime-image/image-created-at'
 import { imageDisplayName } from '@/shared/model/runtime-image/image-display-name'
 import { imageUsage, imageUsageSummary } from '@/shared/model/runtime-image/image-usage'
@@ -47,7 +50,8 @@ import {
 import { readImageInspect } from './inspect/docker-inspect'
 import { DockerInspectView } from './inspect/docker-inspect-view'
 import { PlatformResourceViewNavigation } from './platform-resource-view-navigation'
-import type { PlatformInventoryImage } from '@/shared/contracts/platform'
+import type { OnDockerHost, PlatformInventoryImage } from '@/shared/contracts/platform'
+import type { Streamed } from '@/shared/model/streamed'
 import type { DetailField } from '@/shared/ui/detail-fields'
 import type { Route } from 'next'
 
@@ -112,14 +116,15 @@ const pullBlocked = (
 /** The image's page. It shows the section the address names and stays mounted, with a running pull, while that changes. */
 export const RuntimeImageDetail = ({
   details,
-  hostName = null
+  hostName
 }: {
   details: ImageOnHost
   /** Named only when there is more than one Docker host. */
-  hostName?: string | null
+  hostName?: Streamed<string | null>
 }) => {
   const t = useTranslations('platformDetails')
   const tImage = useTranslations('platformDetails.image')
+  const client = useQueryClient()
   const router = useRouter()
   const pathname = usePathname()
   const view = useRouteSection(platformResourceSections)
@@ -129,6 +134,7 @@ export const RuntimeImageDetail = ({
   const { run, pending: isRemoving } = useAction()
   const { hostId, image } = details
   const { updateReference } = image
+  const { data: shownHostName = null } = useStreamed(hostName)
 
   const pulls = useRuntimeImagePulls(() => {
     // The address runs ahead of the page while Back is loading another one.
@@ -146,6 +152,7 @@ export const RuntimeImageDetail = ({
       async () => {
         unwrapActionResult(await removePlatformImageAction({ hostId, id: image.id }))
         toast({ title: t('image.removed') })
+        forgetDockerList(client, 'images')
         router.push(pagePath('/admin/docker/images'))
       },
       { failed: t('image.removeError') }
@@ -155,7 +162,7 @@ export const RuntimeImageDetail = ({
     <>
       <RuntimeImagePageContent
         details={details}
-        hostName={hostName}
+        hostName={shownHostName}
         path={path}
         view={view}
         description={pullBlocked(tImage, image)}
@@ -344,6 +351,7 @@ const ImageOverviewLoading = () => {
 
 export const RuntimeImagePageContent = ({
   details,
+  known,
   hostName = null,
   path,
   description,
@@ -354,8 +362,10 @@ export const RuntimeImagePageContent = ({
   loading = false
 }: {
   details?: ImageOnHost
+  /** The image as a list showed it, for the heading while the details load. */
+  known?: OnDockerHost<PlatformInventoryImage>
   hostName?: string | null
-  /** The image's own address; undefined while loading. */
+  /** The image's own address, which its sections are links to. */
   path?: Route
   description?: string
   /** Whether there is a newer image, which pulls it. */
@@ -367,7 +377,8 @@ export const RuntimeImagePageContent = ({
 }) => {
   const t = useTranslations('platformDetails')
   const tUsage = useTranslations('platform.images')
-  const image = details?.image
+  const image = details?.image ?? known
+  const hostId = details?.hostId ?? known?.hostId
   return (
     <>
       <PageHeader
@@ -380,12 +391,14 @@ export const RuntimeImagePageContent = ({
           />
         }
         resource={image && hostName ? `${imageDisplayName(image)} · ${hostName}` : undefined}
-        badges={details && androidRuntimeOf(details) ? <RuntimeImageBadges image={details.image} /> : undefined}
+        badges={
+          image && hostId && androidRuntimeOf({ hostId, image }) ? <RuntimeImageBadges image={image} /> : undefined
+        }
         meta={
           <span className='inline-flex flex-wrap gap-x-2'>
-            {details && hostName ? (
+            {hostId && hostName ? (
               <HostName
-                hostId={details.hostId}
+                hostId={hostId}
                 name={hostName}
               />
             ) : null}

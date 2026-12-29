@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { IconLoader2, IconRuler2, IconTrash } from '@tabler/icons-react'
+import { useQueryClient } from '@tanstack/react-query'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { Badge } from '@/components/ui/badge'
@@ -21,6 +22,7 @@ import { RelatedContainersGrid } from '@/features/platform/details/related-conta
 import { useAction } from '@/hooks/use-action'
 import { useFailureText } from '@/hooks/use-failure-text'
 import { useRouteSection } from '@/hooks/use-route-section'
+import { useStreamed } from '@/hooks/use-streamed'
 import { toast } from '@/hooks/use-toast'
 import { useVisibilityAwareInterval } from '@/hooks/use-visibility-aware-interval'
 import { useFormatters } from '@/lib/use-formatters'
@@ -36,6 +38,7 @@ import {
   volumeResourceSections,
   type VolumeResourceView
 } from '@/shared/model/platform/platform-resource-view'
+import { forgetDockerList } from '@/shared/model/platform/seen-docker-lists'
 import { pagePath } from '@/shared/navigation/path'
 import { DataGridTime } from '@/shared/ui/data-grid/data-grid-cells'
 import { HostName } from '@/shared/ui/host-name'
@@ -50,8 +53,10 @@ import { DockerInspectView } from './inspect/docker-inspect-view'
 import { InspectTabLink } from './inspect-tab-link'
 import { PlatformResourceViewNavigation } from './platform-resource-view-navigation'
 import { DriverOptionsPanel } from './variables-panel'
-import type { PlatformVolume, PlatformVolumeDetails } from '@/shared/contracts/platform'
+import type { OnDockerHost, PlatformVolume, PlatformVolumeDetails } from '@/shared/contracts/platform'
+import type { Streamed } from '@/shared/model/streamed'
 import type { DetailField } from '@/shared/ui/detail-fields'
+import type { Route } from 'next'
 
 type VolumeOnHost = PlatformVolumeDetails & { hostId: string }
 
@@ -196,6 +201,7 @@ const useSizeFields = ({ size }: PlatformVolume, measuring: boolean): DetailFiel
 const RemoveVolumeAction = ({ hostId, volume }: { hostId: string; volume: PlatformVolume }) => {
   const t = useTranslations('platformDetails')
   const failureText = useFailureText()
+  const client = useQueryClient()
   const router = useRouter()
   const [open, setOpen] = useState(false)
   const [removing, setRemoving] = useState(false)
@@ -215,6 +221,7 @@ const RemoveVolumeAction = ({ hostId, volume }: { hostId: string; volume: Platfo
     // Stays removing while the page navigates away, so the volume can't be removed twice.
     setOpen(false)
     toast({ title: t('volume.removed'), variant: 'success' })
+    forgetDockerList(client, 'volumes')
     router.push(pagePath('/admin/docker/volumes'))
   }
 
@@ -380,50 +387,76 @@ const VolumeOverviewLoading = () => {
 }
 
 /** The volume's page. It shows the section the address names and stays mounted while that changes. */
-export const RuntimeVolumeDetail = (props: { details: VolumeOnHost; hostName?: string | null }) => (
+export const RuntimeVolumeDetail = ({
+  details,
+  hostName
+}: {
+  details: VolumeOnHost
+  hostName?: Streamed<string | null>
+}) => (
   <RuntimeVolumePageContent
-    {...props}
+    details={details}
+    hostName={useStreamed(hostName).data}
     view={useRouteSection(volumeResourceSections)}
   />
 )
 
 export const RuntimeVolumePageContent = ({
   details,
+  known,
+  name = details?.volume.name,
+  path = details && volumeHref({ hostId: details.hostId, name: details.volume.name }),
   hostName = null,
   view = 'overview',
   loading = false
 }: {
   details?: VolumeOnHost
+  /** The volume as a list showed it, for the heading while the details load. */
+  known?: OnDockerHost<PlatformVolume>
+  /** The name in the address, which is there before the details. */
+  name?: string
+  /** The page of the volume, which its sections are links to. */
+  path?: Route
   /** Named only when there is more than one Docker host. */
   hostName?: string | null
   view?: VolumeResourceView
   loading?: boolean
 }) => {
   const t = useTranslations('platformDetails')
-  const volume = details?.volume
+  const volume = details?.volume ?? known
+  const hostId = details?.hostId ?? known?.hostId
   return (
     <>
       <PageHeader
         page={platformResourceViewPage('/admin/docker/volumes/[hostId]/[name]', view)}
-        title={volume?.name ?? <PageTitleSkeleton />}
+        title={name ?? <PageTitleSkeleton />}
         leading={
           <ResourceTile
             type='volume'
             size='page'
           />
         }
-        resource={volume && hostName ? `${volume.name} · ${hostName}` : undefined}
+        resource={name && hostName ? `${name} · ${hostName}` : undefined}
         actions={
           details && !loading ? (
             <RemoveVolumeAction
               hostId={details.hostId}
               volume={details.volume}
             />
-          ) : undefined
+          ) : (
+            <Button
+              type='button'
+              variant='danger'
+              disabled
+            >
+              <IconTrash className='size-4' />
+              {t('resource.remove')}
+            </Button>
+          )
         }
         badges={
           <>
-            {loading ? <Skeleton className='h-5 w-16' /> : null}
+            {loading && !volume ? <Skeleton className='h-5 w-16' /> : null}
             {volume?.managed ? <Badge variant='success'>{t('volume.badges.managed')}</Badge> : null}
             {volume?.orphaned ? <Badge variant='warning'>{t('volume.badges.removedDevice')}</Badge> : null}
             {volume ? <Badge variant='neutral'>{volume.driver}</Badge> : null}
@@ -432,9 +465,9 @@ export const RuntimeVolumePageContent = ({
         meta={
           volume ? (
             <span className='inline-flex flex-wrap gap-x-2'>
-              {details && hostName ? (
+              {hostId && hostName ? (
                 <HostName
-                  hostId={details.hostId}
+                  hostId={hostId}
                   name={hostName}
                 />
               ) : null}
@@ -446,7 +479,7 @@ export const RuntimeVolumePageContent = ({
       <PageContent>
         <PlatformResourceViewNavigation
           resource='volume'
-          path={details && volumeHref({ hostId: details.hostId, name: details.volume.name })}
+          path={path}
           view={view}
         />
         {view === 'inspect' ? (

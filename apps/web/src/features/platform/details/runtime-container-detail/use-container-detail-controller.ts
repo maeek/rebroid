@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { useAction } from '@/hooks/use-action'
@@ -9,6 +10,7 @@ import { toast } from '@/hooks/use-toast'
 import { renamePlatformContainerAction } from '@/server/orchestrator/platform/container-actions'
 import { unwrapActionResult } from '@/shared/actions/action-result'
 import { containerResourceHref, containerResourceSections } from '@/shared/model/container-resource-href'
+import { forgetDockerList } from '@/shared/model/platform/seen-docker-lists'
 import { pagePath } from '@/shared/navigation/path'
 import { useContainerUpdates } from '../../hooks/use-container-updates'
 import { performContainerAction, performInstantContainerAction } from './perform-container-action'
@@ -18,6 +20,7 @@ import type { DockerResourceRef, PlatformContainer } from '@/shared/contracts/pl
 
 export const useContainerDetailController = (hostId: string, container: PlatformContainer) => {
   const t = useTranslations('platformDetails.container.actions')
+  const client = useQueryClient()
   const router = useRouter()
   const view = useRouteSection(containerResourceSections)
   const target = { hostId, id: container.id }
@@ -60,8 +63,12 @@ export const useContainerDetailController = (hostId: string, container: Platform
           { force: forceRemove }
         )
         toast({ title: t(pendingAction === 'remove' && forceRemove ? 'forceRemove.done' : `${pendingAction}.done`) })
-        if (pendingAction === 'remove') router.push(pagePath('/admin/docker/containers'))
-        else router.refresh()
+        if (pendingAction === 'remove') {
+          forgetDockerList(client, 'containers')
+          router.push(pagePath('/admin/docker/containers'))
+        } else {
+          router.refresh()
+        }
         setPendingAction(null)
       },
       { failed: t(`${pendingAction}.errorTitle`) }

@@ -24,8 +24,9 @@ const loadFirewallPolicies = async (): Promise<FirewallPolicyApplication[] | und
   }))
 }
 
-export const loadFirewallPageData = async (health: OrchestratorHealth) => {
-  const [settings, policies] = await Promise.all([
+export const loadFirewallPageData = async (healthRequest: Promise<OrchestratorHealth>) => {
+  const [health, settings, policies] = await Promise.all([
+    healthRequest,
     readOrchestratorPage(getRequiredServerOrchestratorUiSettings),
     readOrchestratorPage(loadFirewallPolicies)
   ])

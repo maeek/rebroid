@@ -3,7 +3,6 @@ import { RuntimeImagesPageClient } from '../../components/runtime-images-page-cl
 import { runtimeInventoryPageEntry } from '../runtime-inventory-page-entry'
 
 export const RuntimeImagesPageEntry = runtimeInventoryPageEntry({
-  resource: 'images',
   read: listPlatformImagesGridAction,
   Page: RuntimeImagesPageClient
 })

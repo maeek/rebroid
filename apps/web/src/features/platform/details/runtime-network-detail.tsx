@@ -2,6 +2,7 @@
 
 import { useMemo, useState, type ReactNode } from 'react'
 import { IconPlugConnectedX, IconTrash } from '@tabler/icons-react'
+import { useQueryClient } from '@tanstack/react-query'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { Badge } from '@/components/ui/badge'
@@ -13,6 +14,7 @@ import { PlatformLabelsSection } from '@/features/platform/details/platform-labe
 import { RelatedContainersGrid } from '@/features/platform/details/related-containers-grid'
 import { useAction } from '@/hooks/use-action'
 import { useRouteSection } from '@/hooks/use-route-section'
+import { useStreamed } from '@/hooks/use-streamed'
 import { toast } from '@/hooks/use-toast'
 import { useFormatters } from '@/lib/use-formatters'
 import { removePlatformNetworkAction } from '@/server/orchestrator/platform/network-actions'
@@ -26,6 +28,7 @@ import {
   type PlatformResourceView
 } from '@/shared/model/platform/platform-resource-view'
 import { resourceMachineHref } from '@/shared/model/platform/resource-machine'
+import { forgetDockerList } from '@/shared/model/platform/seen-docker-lists'
 import { pagePath } from '@/shared/navigation/path'
 import { DetailFields, type DetailField } from '@/shared/ui/detail-fields'
 import { HostName } from '@/shared/ui/host-name'
@@ -49,33 +52,39 @@ import { DriverOptionsPanel } from './variables-panel'
 import type { NetworkDetachTarget } from './network-detach/network-detach-plan'
 import type { FirewallPolicyApplication } from '@/shared/contracts/application'
 import type { PlatformNetwork, PlatformNetworkDetails } from '@/shared/contracts/platform'
+import type { Streamed } from '@/shared/model/streamed'
+import type { Route } from 'next'
 
 /** The network's page. It shows the section the address names and stays mounted while that changes. */
 export const RuntimeNetworkDetail = ({
   hostId,
-  hostName = null,
+  hostName,
   details,
-  egress = null
+  egress
 }: {
   hostId: string
   /** Named only when there is more than one Docker host. */
-  hostName?: string | null
+  hostName?: Streamed<string | null>
   details: PlatformNetworkDetails
   /** The outbound policy of the device the network belongs to, when the firewall enforces it. */
-  egress?: FirewallPolicyApplication | null
+  egress?: Streamed<FirewallPolicyApplication | null>
 }) => {
   const t = useTranslations('platformDetails')
+  const client = useQueryClient()
   const router = useRouter()
   const view = useRouteSection(platformResourceSections)
   const [removeDialogOpen, setRemoveDialogOpen] = useState(false)
   const { run, pending: isRemoving } = useAction()
   const network = details.network
+  const { data: shownHostName = null } = useStreamed(hostName)
+  const { data: policy = null } = useStreamed(egress)
 
   const removeNetwork = () =>
     run(
       async () => {
         unwrapActionResult(await removePlatformNetworkAction({ hostId, id: network.id }))
         toast({ title: t('network.removed') })
+        forgetDockerList(client, 'networks')
         router.push(pagePath('/admin/docker/networks'))
       },
       { failed: t('network.removeError') }
@@ -85,9 +94,9 @@ export const RuntimeNetworkDetail = ({
     <>
       <RuntimeNetworkPageContent
         hostId={hostId}
-        hostName={hostName}
+        hostName={shownHostName}
         details={details}
-        egress={egress}
+        egress={policy}
         view={view}
         actions={
           <span className='inline-flex flex-wrap items-center justify-end gap-x-3 gap-y-1'>
@@ -406,22 +415,27 @@ export const RuntimeNetworkPageContent = ({
   hostId,
   hostName = null,
   details,
+  known,
+  path = hostId && details ? networkHref({ hostId, id: details.network.id }) : undefined,
   egress = null,
   actions,
   view = 'overview',
   loading = false
 }: {
-  /** Known with the details; undefined while they load. */
   hostId?: string
   hostName?: string | null
   details?: PlatformNetworkDetails
+  /** The network as a list showed it, for the heading while the details load. */
+  known?: PlatformNetwork
+  /** The page of the network, which its sections are links to. */
+  path?: Route
   egress?: FirewallPolicyApplication | null
   actions?: ReactNode
   view?: PlatformResourceView
   loading?: boolean
 }) => {
   const t = useTranslations('platformDetails')
-  const network = details?.network
+  const network = details?.network ?? known
   const inspect = useMemo(() => readNetworkInspect(details?.inspect), [details?.inspect])
   return (
     <>
@@ -437,7 +451,7 @@ export const RuntimeNetworkPageContent = ({
         resource={network && hostName ? `${network.name} · ${hostName}` : undefined}
         badges={
           <>
-            {loading ? <Skeleton className='h-5 w-16' /> : null}
+            {loading && !network ? <Skeleton className='h-5 w-16' /> : null}
             {network?.managed ? <Badge variant='success'>{t('badges.managed')}</Badge> : null}
             {network ? <Badge variant='neutral'>{network.driver}</Badge> : null}
             {network?.internal ? <Badge variant='neutral'>{t('badges.internal')}</Badge> : null}
@@ -473,7 +487,7 @@ export const RuntimeNetworkPageContent = ({
       <PageContent>
         <PlatformResourceViewNavigation
           resource='network'
-          path={hostId && network ? networkHref({ hostId, id: network.id }) : undefined}
+          path={path}
           view={view}
         />
         {view === 'inspect' ? (

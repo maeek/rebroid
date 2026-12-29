@@ -38,6 +38,7 @@ import { RuntimeContainerFilters } from './runtime-grid-filter-controls'
 import { RuntimeImagePullList } from './runtime-image-pull-list'
 import { RuntimeInventoryGrid } from './runtime-inventory-grid'
 import { useRuntimeImagePulls } from './use-runtime-image-pull'
+import type { InventoryList } from '../hooks/use-inventory-page'
 import type { PlatformContainersGridResult, PlatformContainersGridQuery } from '@/shared/contracts/platform'
 
 /** The texts of the actions on a selection that a person confirms first. */
@@ -72,18 +73,14 @@ const bulkConfirmations = {
   }
 } as const
 
-export const RuntimeContainersSection = ({
-  grid,
-  gridQuery
-}: {
-  grid: PlatformContainersGridResult
-  gridQuery: PlatformContainersGridQuery
-}) => {
+export const RuntimeContainersSection = (
+  list: InventoryList<PlatformContainersGridResult, PlatformContainersGridQuery>
+) => {
+  const { grid, gridQuery } = list
   const t = useTranslations('platform')
   const inventory = useRuntimeInventory({
+    ...list,
     resource: 'containers',
-    grid,
-    gridQuery,
     filters: [
       {
         id: 'state',
@@ -278,7 +275,7 @@ export const RuntimeContainersSection = ({
               <Button
                 type='button'
                 variant='danger'
-                disabled={busyId === 'bulk'}
+                disabled={busyId === 'bulk' || list.outdated}
                 onClick={selectVisibleOrphaned}
               >
                 {t('containers.selectOrphaned')}

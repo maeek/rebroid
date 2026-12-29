@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button'
 import { Notice } from '@/components/ui/notice'
 import { useRouteSection } from '@/hooks/use-route-section'
 import { useSectionRefresh } from '@/hooks/use-section-refresh'
+import { useStreamed } from '@/hooks/use-streamed'
 import { containerResourceHref, containerResourceSections } from '@/shared/model/container-resource-href'
 import { isContainerRunning } from '@/shared/model/platform/container-state'
 import { resourceMachineHref } from '@/shared/model/platform/resource-machine'
@@ -34,6 +35,7 @@ import { RenameContainerDialog } from './rename-container-dialog'
 import { ContainerTerminalSection } from './terminal/container-terminal-section'
 import type { FirewallPolicyApplication } from '@/shared/contracts/application'
 import type { PlatformContainerDetails, PlatformNetworkDetails } from '@/shared/contracts/platform'
+import type { Streamed } from '@/shared/model/streamed'
 
 const NotRunningNotice = ({ hostId, details }: { hostId: string; details: PlatformContainerDetails }) => {
   const t = useTranslations('platformDetails.container.notRunning')
@@ -115,28 +117,34 @@ const DetailDialogs = () => {
   )
 }
 
+const noNetworks: PlatformNetworkDetails[] = []
+
 /** The container's page. It shows the section the address names and stays mounted while that changes. */
 export const RuntimeContainerDetail = ({
   hostId,
-  hostName = null,
+  hostName,
   details,
-  networks = [],
-  egress = null,
+  networks,
+  egress,
   canOpenTerminal = false,
   children
 }: {
   hostId: string
   /** Named only when there is more than one Docker host. */
-  hostName?: string | null
+  hostName?: Streamed<string | null>
   details: PlatformContainerDetails
-  networks?: PlatformNetworkDetails[]
-  egress?: FirewallPolicyApplication | null
+  /** For the other containers in the diagram of its networks. */
+  networks?: Streamed<PlatformNetworkDetails[]>
+  egress?: Streamed<FirewallPolicyApplication | null>
   /** Whether the account may open terminals and the container is on Rebroid's own host. */
   canOpenTerminal?: boolean
   /** What the route itself shows: nothing, or that the section does not exist. */
   children?: ReactNode
 }) => {
   const { container } = details
+  const { data: shownHostName = null } = useStreamed(hostName)
+  const { data: networkDetails = noNetworks } = useStreamed(networks)
+  const { data: policy = null } = useStreamed(egress)
   const inspect = useMemo(() => readContainerInspect(details.inspect), [details.inspect])
   const { startedAt } = inspect
   const view = useRouteSection(containerResourceSections)
@@ -148,7 +156,7 @@ export const RuntimeContainerDetail = ({
   return (
     <ContainerDetailProvider
       hostId={hostId}
-      hostName={hostName}
+      hostName={shownHostName}
       container={container}
       access={details.access}
       startedAt={startedAt}
@@ -208,8 +216,8 @@ export const RuntimeContainerDetail = ({
             hostId={hostId}
             details={details}
             inspect={inspect}
-            networks={networks}
-            egress={egress}
+            networks={networkDetails}
+            egress={policy}
           />
         ) : null}
         {view === 'storage' ? (

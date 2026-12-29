@@ -3,7 +3,6 @@ import { RuntimeNetworksPageClient } from '../../components/runtime-networks-pag
 import { runtimeInventoryPageEntry } from '../runtime-inventory-page-entry'
 
 export const RuntimeNetworksPageEntry = runtimeInventoryPageEntry({
-  resource: 'networks',
   read: listPlatformNetworksGridAction,
   Page: RuntimeNetworksPageClient
 })

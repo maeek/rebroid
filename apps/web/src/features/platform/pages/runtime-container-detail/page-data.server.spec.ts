@@ -41,7 +41,7 @@ describe('container page loading', () => {
 
     const result = await loadRuntimeContainerDetailPageData(container)
     expect(getNetwork.mock.calls).toEqual([[{ hostId: 'local', id: 'net-1' }], [{ hostId: 'local', id: 'net-2' }]])
-    expect(result).toMatchObject({ canOpenTerminal: true, networks: [{ network: { id: 'net-1' } }] })
+    expect(result).toMatchObject({ canOpenTerminal: true, networks: { value: [{ network: { id: 'net-1' } }] } })
   })
 
   it("loads the device's outbound policy and leaves it out when it fails", async () => {
@@ -51,11 +51,13 @@ describe('container page loading', () => {
     })
     getEgress.mockResolvedValueOnce({ id: 'app-1' })
 
-    await expect(loadRuntimeContainerDetailPageData(container)).resolves.toMatchObject({ egress: { id: 'app-1' } })
+    await expect(loadRuntimeContainerDetailPageData(container)).resolves.toMatchObject({
+      egress: { value: { id: 'app-1' } }
+    })
     expect(getEgress).toHaveBeenCalledWith('app-1')
 
     getEgress.mockRejectedValueOnce(new Error('Device unavailable'))
-    await expect(loadRuntimeContainerDetailPageData(container)).resolves.toMatchObject({ egress: null })
+    await expect(loadRuntimeContainerDetailPageData(container)).resolves.toMatchObject({ egress: { value: null } })
   })
 
   it('reads everything from the host of the container and no policy of a device here', async () => {
@@ -68,8 +70,8 @@ describe('container page loading', () => {
 
     await expect(loadRuntimeContainerDetailPageData(remote)).resolves.toMatchObject({
       hostId: remote.hostId,
-      hostName: 'Server 2',
-      egress: null,
+      hostName: { value: 'Server 2' },
+      egress: { value: null },
       canOpenTerminal: false
     })
     expect(getContainer).toHaveBeenCalledWith(remote)

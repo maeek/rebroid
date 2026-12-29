@@ -1,13 +1,9 @@
 import { platformVolumesGridResult } from '@/server/orchestrator/platform/platform-grid-utils'
+import { platformGridQueryFromSearchParams } from '@/shared/model/platform/platform-grid-search'
 import { StandardPage } from '@/shared/ui/page/page-layout'
 import { RuntimeVolumePageContent } from '../details/runtime-volume-detail'
 import { RuntimeVolumesPageClient } from './runtime-volumes-page-client'
-import type {
-  PlatformContainer,
-  PlatformVolume,
-  PlatformVolumeSize,
-  PlatformVolumesGridQuery
-} from '@/shared/contracts/platform'
+import type { PlatformContainer, PlatformVolume, PlatformVolumeSize } from '@/shared/contracts/platform'
 import type { VolumeResourceView } from '@/shared/model/platform/platform-resource-view'
 
 /** Volume page states for the skeleton contract route and its browser tests. */
@@ -95,17 +91,26 @@ const volumesFor = (state: RuntimeVolumesPreviewState) => {
 }
 
 export const RuntimeVolumesPreview = ({ state }: { state: RuntimeVolumesPreviewState }) => {
-  const gridQuery: PlatformVolumesGridQuery =
-    state === 'removed' ? { ownership: 'managed', deviceStatus: 'removed' } : { ownership: 'managed' }
+  const gridQuery = platformGridQueryFromSearchParams({
+    ownership: 'managed',
+    deviceStatus: state === 'removed' ? 'removed' : undefined
+  })
   const volumes = volumesFor(state).map(volume => ({ ...volume, hostId: 'local', hostName: 'This host' }))
   return (
     <RuntimeVolumesPageClient
-      grid={{
-        ...platformVolumesGridResult(volumes, gridQuery),
-        hosts: [{ id: 'local', name: 'This host' }],
-        unavailableHosts: []
+      source={{
+        value: {
+          ok: true,
+          data: {
+            gridQuery,
+            grid: {
+              ...platformVolumesGridResult(volumes, gridQuery),
+              hosts: [{ id: 'local', name: 'This host' }],
+              unavailableHosts: []
+            }
+          }
+        }
       }}
-      gridQuery={gridQuery}
     />
   )
 }

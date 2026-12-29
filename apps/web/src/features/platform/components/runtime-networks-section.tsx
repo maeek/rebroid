@@ -20,6 +20,7 @@ import {
 import { createNetworkColumns } from './runtime-networks-table-parts'
 import { RuntimeRemovalDialog } from './runtime-removal-dialog'
 import { RuntimeNetworkDetails } from './runtime-resource-details'
+import type { InventoryList } from '../hooks/use-inventory-page'
 import type {
   OnDockerHost,
   PlatformNetwork,
@@ -27,13 +28,8 @@ import type {
   PlatformNetworksGridQuery
 } from '@/shared/contracts/platform'
 
-export const RuntimeNetworksSection = ({
-  grid,
-  gridQuery
-}: {
-  grid: PlatformNetworksGridResult
-  gridQuery: PlatformNetworksGridQuery
-}) => {
+export const RuntimeNetworksSection = (list: InventoryList<PlatformNetworksGridResult, PlatformNetworksGridQuery>) => {
+  const { grid, gridQuery } = list
   const t = useTranslations('platform')
   const tCommon = useTranslations('common.actions')
   const tDetails = useTranslations('platformDetails')
@@ -44,9 +40,8 @@ export const RuntimeNetworksSection = ({
   }
   const attachmentLabels = { attached: t('filters.networks.attached'), unattached: t('filters.networks.unattached') }
   const inventory = useRuntimeInventory({
+    ...list,
     resource: 'networks',
-    grid,
-    gridQuery,
     filters: [
       { id: 'driver', label: t('filters.networks.driver'), value: gridQuery.driver || undefined },
       { id: 'dockerScope', label: t('filters.networks.scopeChip'), value: gridQuery.dockerScope || undefined },

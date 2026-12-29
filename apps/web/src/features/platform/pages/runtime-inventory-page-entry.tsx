@@ -1,45 +1,28 @@
 import type { ComponentType } from 'react'
-import { getTranslations } from 'next-intl/server'
+import { requireAdmin } from '@/server/auth/authorization'
 import { readOrchestratorPage } from '@/server/orchestrator/orchestrator-page-read'
+import { streamed } from '@/server/streamed'
 import {
   platformGridQueryFromSearchParams,
   type PlatformGridSearchParams
 } from '@/shared/model/platform/platform-grid-search'
-import { PlatformRouteUnavailable } from '@/shared/ui/page/platform-route-unavailable'
-import type { RuntimeInventoryResource } from './runtime-inventory-page-headers'
+import type { InventoryGridQuery, InventorySource } from '../hooks/use-inventory-page'
 
 type InventoryPageProps = { searchParams?: Promise<PlatformGridSearchParams> }
-type InventoryGridQuery = ReturnType<typeof platformGridQueryFromSearchParams>
 
-/** The page of one kind of Docker resource: its list, and what it shows while Docker does not answer. */
+/** The page of one kind of Docker resource. It is there at once, and a slow host only holds back the rows. */
 export const runtimeInventoryPageEntry = <TGrid,>({
-  resource,
   read,
   Page
 }: {
-  resource: RuntimeInventoryResource
   read: (query: InventoryGridQuery) => Promise<TGrid>
-  Page: ComponentType<{ grid: TGrid; gridQuery: InventoryGridQuery }>
+  Page: ComponentType<{ source?: InventorySource<TGrid> }>
 }) => {
   const Entry = async ({ searchParams }: InventoryPageProps) => {
     const gridQuery = platformGridQueryFromSearchParams((await searchParams) ?? {})
-    const result = await readOrchestratorPage(() => read(gridQuery))
-    if (!result.ok) {
-      const t = await getTranslations('platformPages.runtimeInventory')
-      return (
-        <PlatformRouteUnavailable
-          page={`/admin/docker/${resource}`}
-          description={t(`${resource}.description`)}
-          requestId={result.failure.requestId}
-          engineUnavailable={result.failure.engineUnavailable}
-        />
-      )
-    }
+    await requireAdmin()
     return (
-      <Page
-        grid={result.data}
-        gridQuery={gridQuery}
-      />
+      <Page source={await streamed(readOrchestratorPage(async () => ({ gridQuery, grid: await read(gridQuery) })))} />
     )
   }
 

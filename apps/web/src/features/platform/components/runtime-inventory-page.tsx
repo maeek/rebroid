@@ -5,21 +5,33 @@ import { useTranslations } from 'next-intl'
 import { PlatformPageRefreshButton } from '@/shared/ui/actions/platform-page-refresh-button'
 import { PageHeader } from '@/shared/ui/page/page-header'
 import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
+import { PlatformRouteUnavailable } from '@/shared/ui/page/platform-route-unavailable'
+import type { useInventoryPage } from '../hooks/use-inventory-page'
 import type { RuntimeInventoryResource } from '../pages/runtime-inventory-page-headers'
-import type { useInventoryRefresh } from '@/hooks/use-router-refresh'
 
+/** The frame of a list of Docker resources, or what the page shows while Docker does not answer. */
 export const RuntimeInventoryPage = ({
   resource,
   actions,
-  refresh,
+  page: { failure, refresh },
   children
 }: {
   resource: RuntimeInventoryResource
   actions?: ReactNode
-  refresh?: ReturnType<typeof useInventoryRefresh>
+  page: Pick<ReturnType<typeof useInventoryPage>, 'failure' | 'refresh'>
   children: ReactNode
 }) => {
   const t = useTranslations('platformPages.runtimeInventory')
+  if (failure) {
+    return (
+      <PlatformRouteUnavailable
+        page={`/admin/docker/${resource}`}
+        description={t(`${resource}.description`)}
+        requestId={failure.requestId}
+        engineUnavailable={failure.engineUnavailable}
+      />
+    )
+  }
   return (
     <StandardPage
       gridToolbar
@@ -31,10 +43,9 @@ export const RuntimeInventoryPage = ({
         actions={actions}
         breadcrumbRefresh={
           <PlatformPageRefreshButton
-            disabled={!refresh}
-            isRefreshing={refresh?.isRefreshing}
-            refreshResult={refresh?.refreshResult}
-            onRefresh={refresh?.onRefresh ?? (() => undefined)}
+            isRefreshing={refresh.isRefreshing}
+            refreshResult={refresh.refreshResult}
+            onRefresh={refresh.onRefresh}
           />
         }
       />

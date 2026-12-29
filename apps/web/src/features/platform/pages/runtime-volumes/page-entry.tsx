@@ -3,7 +3,6 @@ import { RuntimeVolumesPageClient } from '../../components/runtime-volumes-page-
 import { runtimeInventoryPageEntry } from '../runtime-inventory-page-entry'
 
 export const RuntimeVolumesPageEntry = runtimeInventoryPageEntry({
-  resource: 'volumes',
   read: readPlatformVolumesGrid,
   Page: RuntimeVolumesPageClient
 })

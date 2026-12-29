@@ -22,7 +22,9 @@ describe('network page loading', () => {
   it("loads the outbound policy of the network's device", async () => {
     getEgress.mockResolvedValueOnce({ id: 'app-1' })
 
-    await expect(loadRuntimeNetworkDetailPageData(network)).resolves.toMatchObject({ egress: { id: 'app-1' } })
+    await expect(loadRuntimeNetworkDetailPageData(network)).resolves.toMatchObject({
+      egress: { value: { id: 'app-1' } }
+    })
     expect(getNetwork).toHaveBeenCalledWith(network)
     expect(getEgress).toHaveBeenCalledWith('app-1')
   })
@@ -32,7 +34,7 @@ describe('network page loading', () => {
 
     await expect(loadRuntimeNetworkDetailPageData(network)).resolves.toMatchObject({
       details: { network: { labels: { 'com.rebroid.application-id': 'app-1' } } },
-      egress: null
+      egress: { value: null }
     })
   })
 
@@ -41,8 +43,8 @@ describe('network page loading', () => {
     readHostName.mockResolvedValue('Server 2')
 
     await expect(loadRuntimeNetworkDetailPageData(remote)).resolves.toMatchObject({
-      egress: null,
-      hostName: 'Server 2'
+      egress: { value: null },
+      hostName: { value: 'Server 2' }
     })
     expect(getNetwork).toHaveBeenCalledWith(remote)
     expect(getEgress).not.toHaveBeenCalled()

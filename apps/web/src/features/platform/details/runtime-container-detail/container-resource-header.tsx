@@ -324,7 +324,14 @@ export const ContainerResourceHeading = ({
           {uptime ? <span>{`· ${t('container.header.uptime', { uptime })}`}</span> : null}
         </span>
       }
-      actions={actions ?? <ContainerActions />}
+      actions={
+        actions ?? (
+          <ContainerActions
+            container={container}
+            ownService={Boolean(container?.ownService)}
+          />
+        )
+      }
     />
   )
 }

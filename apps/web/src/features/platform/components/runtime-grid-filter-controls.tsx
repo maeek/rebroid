@@ -31,6 +31,12 @@ type FilterSelectProps = {
   | { searchable: true; options: Array<{ value: string; label?: string }> }
 )
 
+/** A filter can be on before the list has come, or name something that is gone. */
+const withChosen = <Option extends { value: string }>(options: Option[], value?: string) =>
+  value === undefined || value === all || options.some(option => option.value === value)
+    ? options
+    : [{ value } as Option, ...options]
+
 const FilterSelect = ({ label, value, options, allLabel, onValueChange, searchable }: FilterSelectProps) => (
   <FormField
     label={label}
@@ -41,7 +47,7 @@ const FilterSelect = ({ label, value, options, allLabel, onValueChange, searchab
         value={value ?? all}
         options={[
           { value: all, label: allLabel },
-          ...options.map(option => ({ value: option.value, label: option.label ?? option.value }))
+          ...withChosen(options, value).map(option => ({ value: option.value, label: option.label ?? option.value }))
         ]}
         onValueChange={next => onValueChange(next === all ? undefined : next)}
       />
@@ -55,7 +61,7 @@ const FilterSelect = ({ label, value, options, allLabel, onValueChange, searchab
         </SelectTrigger>
         <SelectContent>
           <SelectItem value={all}>{allLabel}</SelectItem>
-          {options.map(option => (
+          {withChosen(options, value).map(option => (
             <SelectItem
               key={option.value}
               value={option.value}

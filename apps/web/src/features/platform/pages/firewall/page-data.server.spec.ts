@@ -34,7 +34,7 @@ describe('Firewall page data', () => {
     vi.mocked(listVisibleApplications).mockResolvedValue([applicationPreview])
     vi.mocked(listUsernamesById).mockResolvedValue(new Map([['preview-owner', 'operator']]))
 
-    const data = await loadFirewallPageData(health)
+    const data = await loadFirewallPageData(Promise.resolve(health))
     expect(data).toMatchObject({
       initialHealth: firewall,
       initialSettings: defaultOrchestratorUiSettings.services.firewall
@@ -58,7 +58,7 @@ describe('Firewall page data', () => {
     })
     vi.mocked(getRequiredServerOrchestratorUiSettings).mockResolvedValue(defaultOrchestratorUiSettings)
 
-    const data = await loadFirewallPageData(health)
+    const data = await loadFirewallPageData(Promise.resolve(health))
 
     expect(listVisibleApplications).not.toHaveBeenCalled()
     expect(listUsernamesById).not.toHaveBeenCalled()
@@ -72,7 +72,7 @@ describe('Firewall page data', () => {
     vi.mocked(listVisibleApplications).mockRejectedValue(new OrchestratorRequestError('offline', 503, 'policies-ref'))
     vi.mocked(listUsernamesById).mockResolvedValue(new Map())
 
-    await expect(loadFirewallPageData(health)).resolves.toMatchObject({
+    await expect(loadFirewallPageData(Promise.resolve(health))).resolves.toMatchObject({
       initialSettings: defaultOrchestratorUiSettings.services.firewall,
       initialApplications: undefined,
       policyFailure: { requestId: 'policies-ref' }

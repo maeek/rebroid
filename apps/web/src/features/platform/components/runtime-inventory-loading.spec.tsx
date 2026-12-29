@@ -1,11 +1,18 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { FeatureFlagsProvider } from '@/shared/model/features/feature-flags-context'
+import { WithQueries } from '@/test/with-queries'
 import { RuntimeInventoryEmptyState } from './platform-resource-scope-filter'
 import { RuntimeContainersPageLoading } from './runtime-containers-page-client'
 import { RuntimeImagesPageLoading } from './runtime-images-page-client'
 import { RuntimeNetworksPageLoading } from './runtime-networks-page-client'
 import { RuntimeVolumesPageLoading } from './runtime-volumes-page-client'
+
+vi.mock('next/navigation', () => ({
+  usePathname: () => '/',
+  useRouter: () => ({ refresh: vi.fn(), replace: vi.fn() }),
+  useSearchParams: () => new URLSearchParams()
+}))
 
 const oneHost = { hosts: [{ id: 'local', name: 'This host' }], unavailableHosts: [] }
 
@@ -49,7 +56,8 @@ describe('runtime inventory loading geometry', () => {
     render(
       <FeatureFlagsProvider manifest={null}>
         <RuntimeImagesPageLoading />
-      </FeatureFlagsProvider>
+      </FeatureFlagsProvider>,
+      { wrapper: WithQueries }
     )
 
     expectLoadingGrid(['Image', 'Status', 'Size', 'Created', 'Used by'])
@@ -58,7 +66,7 @@ describe('runtime inventory loading geometry', () => {
   })
 
   it('uses the real container columns without a duplicate actions column', () => {
-    render(<RuntimeContainersPageLoading />)
+    render(<RuntimeContainersPageLoading />, { wrapper: WithQueries })
 
     expectLoadingGrid([
       'Container',
@@ -77,7 +85,7 @@ describe('runtime inventory loading geometry', () => {
   })
 
   it('uses the real network columns', () => {
-    render(<RuntimeNetworksPageLoading />)
+    render(<RuntimeNetworksPageLoading />, { wrapper: WithQueries })
 
     expectLoadingGrid(['Network', 'Driver', 'Scope', 'Subnet', 'Gateway', 'Containers'])
     expect(screen.getByRole('navigation', { name: 'breadcrumb' })).toHaveTextContent('DockerNetworks')
@@ -85,7 +93,7 @@ describe('runtime inventory loading geometry', () => {
   })
 
   it('uses the real volume columns', () => {
-    render(<RuntimeVolumesPageLoading />)
+    render(<RuntimeVolumesPageLoading />, { wrapper: WithQueries })
 
     expectLoadingGrid(['Volume', 'Machine', 'Size', 'Mounted by', 'Created'])
     expect(screen.getAllByRole('columnheader')).toHaveLength(8)

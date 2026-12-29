@@ -1,45 +1,28 @@
 'use client'
 
-import { useMemo } from 'react'
-import { useTranslations } from 'next-intl'
-import { useInventoryRefresh } from '@/hooks/use-router-refresh'
-import { RuntimeInventoryLoadingSection } from './runtime-inventory-loading-section'
+import { useInventoryPage, type InventorySource } from '../hooks/use-inventory-page'
 import { RuntimeInventoryPage } from './runtime-inventory-page'
 import { RuntimeVolumesSection } from './runtime-volumes-section'
-import { createVolumeColumns } from './runtime-volumes-table-parts'
-import type { PlatformVolumesGridResult, PlatformVolumesGridQuery } from '@/shared/contracts/platform'
+import type { PlatformVolumesGridResult } from '@/shared/contracts/platform'
 
-export const RuntimeVolumesPageClient = ({
-  grid,
-  gridQuery
-}: {
-  grid: PlatformVolumesGridResult
-  gridQuery: PlatformVolumesGridQuery
-}) => {
-  const refresh = useInventoryRefresh(grid)
+const noVolumes: PlatformVolumesGridResult = {
+  items: [],
+  hosts: [],
+  unavailableHosts: [],
+  summary: { orphanedCount: 0, orphanedBytes: 0, measuringCount: 0 },
+  facets: { drivers: [], applications: [], applicationNames: {} }
+}
 
+export const RuntimeVolumesPageClient = ({ source }: { source?: InventorySource<PlatformVolumesGridResult> }) => {
+  const page = useInventoryPage('volumes', source, noVolumes)
   return (
     <RuntimeInventoryPage
       resource='volumes'
-      refresh={refresh}
+      page={page}
     >
-      <RuntimeVolumesSection
-        grid={grid}
-        gridQuery={gridQuery}
-      />
+      <RuntimeVolumesSection {...page.list} />
     </RuntimeInventoryPage>
   )
 }
 
-export const RuntimeVolumesPageLoading = () => {
-  const t = useTranslations('platform')
-  const columns = useMemo(() => createVolumeColumns(t), [t])
-  return (
-    <RuntimeInventoryPage resource='volumes'>
-      <RuntimeInventoryLoadingSection
-        resource='volumes'
-        columns={columns}
-      />
-    </RuntimeInventoryPage>
-  )
-}
+export const RuntimeVolumesPageLoading = () => <RuntimeVolumesPageClient />

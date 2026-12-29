@@ -2,11 +2,14 @@ import { getRequiredServerOrchestratorUiSettings } from '@/server/orchestrator/g
 import { loadServiceContainers } from '@/server/orchestrator/platform/service-containers'
 import type { OrchestratorHealth } from '@/shared/contracts/diagnostics'
 
-export const loadOcrPageData = async (health: OrchestratorHealth) => {
+export const loadOcrPageData = async (healthRequest: Promise<OrchestratorHealth>) => {
   const services = getRequiredServerOrchestratorUiSettings().then(settings => settings.services)
-  const [{ ocr }, containers] = await Promise.all([
+  const [health, { ocr }, containers] = await Promise.all([
+    healthRequest,
     services,
-    loadServiceContainers(health, { settings: services.then(settings => ({ ocr: settings.ocr })) })
+    healthRequest.then(answer =>
+      loadServiceContainers(answer, { settings: services.then(settings => ({ ocr: settings.ocr })) })
+    )
   ])
 
   return {

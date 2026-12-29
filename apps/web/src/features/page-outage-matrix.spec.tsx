@@ -1,11 +1,12 @@
 import { isValidElement, type ReactNode } from 'react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, render, screen } from '@testing-library/react'
-import { describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import MachinesPage from '@/app/(protected)/(standard)/machines/(inventory)/page'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { CreateAppPageEntry } from '@/features/applications/pages/create-app/page-entry'
 import { AutomationTracesPageEntry } from '@/features/automations/pages/automation-traces/page-entry'
+import { RuntimeContainersPageClient } from '@/features/platform/components/runtime-containers-page-client'
 import { FirewallPageEntry } from '@/features/platform/pages/firewall/page-entry'
 import PlatformFeaturesPageEntry from '@/features/platform/pages/platform-features/page-entry'
 import { PlatformOverviewPageEntry } from '@/features/platform/pages/platform-overview/page-entry'
@@ -20,6 +21,7 @@ import { OrchestratorRequestError } from '@/server/orchestrator/request'
 import { FeatureFlagsProvider } from '@/shared/model/features/feature-flags-context'
 import { PlatformRouteUnavailable } from '@/shared/ui/page/platform-route-unavailable'
 import { WorkspaceSearchContext } from '@/shared/ui/workspace-search/search-context'
+import { WithQueries } from '@/test/with-queries'
 
 const { health, load, currentUser, machines } = vi.hoisted(() => ({
   machines: {
@@ -98,7 +100,7 @@ const resolveBoundary = async (entry: ReactNode | Promise<ReactNode>) => {
   let node: ReactNode = await entry
   for (let depth = 0; depth < 5; depth += 1) {
     if (!isValidElement<{ children?: ReactNode }>(node)) throw new Error('Expected a server page element')
-    if (node.type === PlatformRouteUnavailable) return node
+    if (node.type === PlatformRouteUnavailable || node.type === RuntimeContainersPageClient) return node
     if (node.type === OrchestratorPageBoundary) {
       return OrchestratorPageBoundary(node.props as unknown as Parameters<typeof OrchestratorPageBoundary>[0])
     }
@@ -111,6 +113,11 @@ const resolveBoundary = async (entry: ReactNode | Promise<ReactNode>) => {
 }
 
 describe('runtime page outage matrix', () => {
+  // What an orchestrator that is away does to the reads of a page: they take long to give up.
+  beforeEach(() => {
+    load.mockReturnValue(new Promise(() => {}))
+  })
+
   it.each([
     ['Administration', () => PlatformOverviewPageEntry()],
     ['Android device', () => CreateAppPageEntry()],
@@ -120,13 +127,12 @@ describe('runtime page outage matrix', () => {
     ['Display', () => CastingPageEntry()],
     ['AI provider', () => AiProviderDetailPageEntry({ params: Promise.resolve({ providerId: 'example' }) })],
     ['Runs', () => AutomationTracesPageEntry({ workflowId: 'example' })]
-  ] as const)('%s renders one page failure without starting dependent loaders', async (title, entry) => {
+  ] as const)('%s renders one page failure without waiting for its own reads', async (title, entry) => {
     render(await resolveBoundary(entry()))
     expect(screen.getByRole('heading', { level: 1, name: title })).toBeVisible()
     expect(screen.getAllByRole('alert')).toHaveLength(1)
     expect(screen.getByRole('button', { name: 'Try again' })).toBeEnabled()
     expect(screen.queryByRole('table')).toBeNull()
-    expect(load).not.toHaveBeenCalled()
   })
 
   it('shows the page without requesting platform health for a regular account', async () => {
@@ -142,21 +148,22 @@ describe('runtime page outage matrix', () => {
     expect(health).not.toHaveBeenCalled()
   })
 
-  it('keeps the firewall page refreshable during an orchestrator outage and skips dependent reads', async () => {
+  it('keeps the firewall page refreshable during an orchestrator outage', async () => {
     const page = await resolveBoundary(FirewallPageEntry())
     render(<FeatureFlagsProvider manifest={null}>{page}</FeatureFlagsProvider>)
     expect(screen.getByRole('heading', { level: 1, name: 'Firewall' })).toBeVisible()
     expect(screen.getByText('Firewall settings unavailable')).toBeVisible()
     expect(screen.getByRole('button', { name: 'Refresh' })).toBeEnabled()
     expect(screen.queryByRole('table')).toBeNull()
-    expect(load).not.toHaveBeenCalled()
   })
 
   it('preserves a runtime inventory request reference without rendering an empty grid', async () => {
     vi.mocked(listPlatformContainersGridAction).mockRejectedValueOnce(
       new OrchestratorRequestError('private endpoint', 503, 'inventory-ref')
     )
-    render(await resolveBoundary(RuntimeContainersPageEntry({ searchParams: Promise.resolve({ q: ' worker ' }) })))
+    render(await resolveBoundary(RuntimeContainersPageEntry({ searchParams: Promise.resolve({ q: ' worker ' }) })), {
+      wrapper: WithQueries
+    })
     expect(screen.getByRole('heading', { level: 1, name: 'Containers' })).toBeVisible()
     fireEvent.click(screen.getByText('Error details'))
     expect(screen.getByText('Reference: inventory-ref')).toBeVisible()
@@ -171,7 +178,7 @@ describe('runtime page outage matrix', () => {
       code: 'container_engine_unavailable'
     })
     vi.mocked(listPlatformContainersGridAction).mockRejectedValueOnce(silent)
-    const list = render(await resolveBoundary(RuntimeContainersPageEntry({})))
+    const list = render(await resolveBoundary(RuntimeContainersPageEntry({})), { wrapper: WithQueries })
     expect(screen.getByRole('alert')).toHaveTextContent('Container engine unavailable')
     expect(screen.getByRole('alert')).toHaveTextContent('Rebroid got no answer from Docker or Podman.')
     expect(screen.queryByText('Unable to reach the runtime service')).toBeNull()

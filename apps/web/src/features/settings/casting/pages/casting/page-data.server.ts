@@ -5,7 +5,7 @@ import { loadServiceContainers } from '@/server/orchestrator/platform/service-co
 import { listOwnerLabels } from '@/server/users/owner-display-names'
 import type { OrchestratorHealth } from '@/shared/contracts/diagnostics'
 
-export const loadCastingPageData = async (health: OrchestratorHealth) => {
+export const loadCastingPageData = async (healthRequest: Promise<OrchestratorHealth>) => {
   await requireAdmin()
   const sidecarHealthRequest = orchestratorDiagnosticsClient.displaySidecarHealth()
   // Every read starts together; only the session list waits for the sidecar to report healthy.
@@ -17,7 +17,7 @@ export const loadCastingPageData = async (health: OrchestratorHealth) => {
       ({ ok }) => (ok ? orchestratorDiagnosticsClient.listDisplaySidecarSessions().catch(() => null) : null),
       () => null
     ),
-    loadServiceContainers(health, { displayHealth: sidecarHealthRequest })
+    healthRequest.then(health => loadServiceContainers(health, { displayHealth: sidecarHealthRequest }))
   ])
 
   return {

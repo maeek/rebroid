@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { orchestratorPlatformClient } from '@/server/orchestrator/platform/client'
 import { OrchestratorRequestError } from '@/server/orchestrator/request'
+import { WithQueries } from '@/test/with-queries'
 import { RuntimeVolumeFrameEntry } from './page-entry'
 
 const remoteHostId = '0d3f6a52-7c1e-4b88-9a55-2f6f4c1d7e90'
@@ -22,7 +23,7 @@ vi.mock('../docker-host-name.server', () => ({ readDockerHostName: vi.fn(async (
 
 const getVolume = vi.mocked(orchestratorPlatformClient.getPlatformVolume)
 const open = async (hostId: string, name: string) =>
-  render(await RuntimeVolumeFrameEntry({ hostId, id: name, children: null }))
+  render(await RuntimeVolumeFrameEntry({ hostId, id: name, children: null }), { wrapper: WithQueries })
 
 beforeEach(() => getVolume.mockReset())
 

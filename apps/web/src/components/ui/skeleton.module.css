@@ -1,6 +1,9 @@
-/* A read that answers at once shows no placeholder at all: it appears only once waiting is noticeable. */
+/*
+ * A quick answer shows no placeholder at all. React holds what follows a placeholder back until 300ms after it, so one
+ * that appeared any sooner would flash on every page, however fast.
+ */
 .skeleton {
-  animation: appear 120ms ease-out 150ms backwards;
+  animation: appear 120ms ease-out 320ms backwards;
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -9,7 +12,7 @@
     background-size: 250% 100%;
     background-repeat: no-repeat;
     animation:
-      appear 120ms ease-out 150ms backwards,
+      appear 120ms ease-out 320ms backwards,
       shimmer 2.4s ease-in-out infinite;
   }
 }

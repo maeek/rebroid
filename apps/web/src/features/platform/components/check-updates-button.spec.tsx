@@ -50,8 +50,3 @@ it('does not call everything up to date when a part was not reached', async () =
     })
   )
 })
-
-it('waits for the list', () => {
-  render(<CheckUpdatesButton resource='images' />)
-  expect(screen.getByRole('button', { name: 'Check for updates' })).toBeDisabled()
-})
