@@ -62,11 +62,16 @@ describe('page trails', () => {
           view='volumes'
         />
       ).text
-    ).toEqual(['Administration', 'Storage', 'pool-1', 'Volumes'])
+    ).toEqual(['Administration', 'Virtual machines', 'Storage', 'pool-1', 'Volumes'])
   })
 
   it('ends at the pool on its overview', () => {
-    expect(trailOf(<VolumesPageClient poolUuid='pool-1' />).text).toEqual(['Administration', 'Storage', 'pool-1'])
+    expect(trailOf(<VolumesPageClient poolUuid='pool-1' />).text).toEqual([
+      'Administration',
+      'Virtual machines',
+      'Storage',
+      'pool-1'
+    ])
   })
 
   it('keeps new templates under Templates', () => {
@@ -76,16 +81,21 @@ describe('page trails', () => {
         hosts={[]}
       />
     )
-    expect(editor.text).toEqual(['Administration', 'Templates', 'New template'])
+    expect(editor.text).toEqual(['Administration', 'Virtual machines', 'Templates', 'New template'])
     expect(editor.links).toMatchObject({ Templates: '/admin/virtual-machines/templates' })
   })
 
   it('shows the same trail while a new template loads', () => {
-    expect(trailOf(<NewTemplateLoading />).text).toEqual(['Administration', 'Templates', 'New template'])
+    expect(trailOf(<NewTemplateLoading />).text).toEqual([
+      'Administration',
+      'Virtual machines',
+      'Templates',
+      'New template'
+    ])
   })
 
   it('does not call an existing template new while it loads', () => {
-    expect(trailOf(<TemplateEditorLoading />).text).toEqual(['Administration', 'Templates'])
+    expect(trailOf(<TemplateEditorLoading />).text).toEqual(['Administration', 'Virtual machines', 'Templates'])
   })
 
   it('shows the whole trail while the new machine page loads', () => {
@@ -99,8 +109,8 @@ describe('page trails', () => {
     ['loading', () => <NewWorkspaceTemplateLoading />]
   ])('keeps a new workspace under Workspaces while it is %s', (_state, page) => {
     const { text, links } = trailOf(page())
-    expect(text).toEqual(['Administration', 'Workspaces', 'New workspace'])
-    expect(links).toMatchObject({ Workspaces: '/admin/workspaces' })
+    expect(text).toEqual(['Administration', 'Apps and desktops', 'Workspaces', 'New workspace'])
+    expect(links).toMatchObject({ Workspaces: '/admin/workspaces/templates' })
   })
 
   it('names the workspace that is edited', () => {
@@ -111,11 +121,11 @@ describe('page trails', () => {
           template={managedTemplate}
         />
       ).text
-    ).toEqual(['Administration', 'Workspaces', 'Chromium'])
+    ).toEqual(['Administration', 'Apps and desktops', 'Workspaces', 'Chromium'])
   })
 
   it('does not call an existing workspace new while it loads', () => {
-    expect(trailOf(<WorkspaceTemplateLoading />).text).toEqual(['Administration', 'Workspaces'])
+    expect(trailOf(<WorkspaceTemplateLoading />).text).toEqual(['Administration', 'Apps and desktops', 'Workspaces'])
   })
 
   it('gives each section of a container its own crumb', () => {
@@ -128,8 +138,12 @@ describe('page trails', () => {
     ])
   })
 
-  it('puts the security audit under Administration', () => {
-    expect(trailOf(<SecurityAuditPageClient audit={null} />).text).toEqual(['Administration', 'Security audit'])
+  it('puts the security audit under Security', () => {
+    expect(trailOf(<SecurityAuditPageClient audit={null} />).text).toEqual([
+      'Administration',
+      'Security',
+      'Security audit'
+    ])
   })
 
   it.each([

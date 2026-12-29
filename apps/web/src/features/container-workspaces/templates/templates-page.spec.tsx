@@ -17,7 +17,7 @@ import type { WorkspaceTemplate } from '@/shared/contracts/container-workspaces'
 const router = vi.hoisted(() => ({ push: vi.fn(), refresh: vi.fn() }))
 vi.mock('next/navigation', async original => ({
   ...(await original<typeof import('next/navigation')>()),
-  usePathname: () => '/admin/workspaces',
+  usePathname: () => '/admin/workspaces/templates',
   useRouter: () => router
 }))
 vi.mock('@/lib/http/bff', () => ({ getBff: vi.fn() }))
@@ -152,5 +152,5 @@ describe('with several selected', () => {
 
 it('leads to a new workspace from an empty list', () => {
   show([])
-  expect(screen.getByRole('link', { name: 'New workspace' })).toHaveAttribute('href', '/admin/workspaces/new')
+  expect(screen.getByRole('link', { name: 'New workspace' })).toHaveAttribute('href', '/admin/workspaces/templates/new')
 })

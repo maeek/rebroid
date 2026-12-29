@@ -3,10 +3,17 @@ import { resourceIcons } from '../resource-icons'
 
 export const virtualMachinesArea = defineArea({
   group: 'virtualMachines',
+  index: '/admin/virtual-machines',
   Icon: resourceIcons.virtualMachine,
   feature: 'feature.virtual-machines',
   access: forAdministrators,
   pages: {
+    '/admin/virtual-machines': {
+      title: 'virtualMachines',
+      nav: true,
+      sections: true,
+      Icon: resourceIcons.virtualMachine
+    },
     '/admin/virtual-machines/machines': { title: 'machines', nav: true, Icon: resourceIcons.virtualMachine },
     '/admin/virtual-machines/networks': { title: 'networks', nav: true, Icon: resourceIcons.virtualMachineNetwork },
     '/admin/virtual-machines/networks/[hostId]/[networkUuid]': { title: 'network' },

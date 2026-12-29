@@ -12,7 +12,7 @@ export const containerWorkspaces: CapabilityPresentation<typeof capability.conta
         Icon: IconAppWindow,
         order: 95,
         group: 'usage',
-        destination: { label: 'workspaces', href: pagePath('/admin/workspaces') }
+        destination: { label: 'workspaces', href: pagePath('/admin/workspaces/templates') }
       }
     },
     machineKinds: {

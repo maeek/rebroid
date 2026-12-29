@@ -5,7 +5,8 @@ import {
   bottomBarNavigation,
   hasSearchableList,
   navigationGroups,
-  searchablePages
+  searchablePages,
+  sectionNavigation
 } from './navigation'
 import { pagePath } from './path'
 import type { FeatureFlagKey } from '@/shared/contracts/feature-flags'
@@ -88,7 +89,7 @@ describe('administration groups', () => {
         '/admin/virtual-machines/storage-pools',
         '/admin/virtual-machines/templates'
       ],
-      containerWorkspaces: ['/admin/workspaces', '/admin/workspaces/registries'],
+      containerWorkspaces: ['/admin/workspaces/templates', '/admin/workspaces/registries'],
       android: [
         '/admin/android/defaults',
         '/admin/android/display',
@@ -115,6 +116,7 @@ describe('administration groups', () => {
     })
     expect(navigationGroups(admin, all).find(group => group.id === 'docker')?.href).toBe('/admin/docker')
     expect(navigationGroups(admin, all).find(group => group.id === 'hosts')?.href).toBe('/admin/hosts')
+    expect(navigationGroups(admin, all).filter(group => !group.href)).toEqual([])
   })
 
   it('keeps the hosts while Docker or virtual machines are on', () => {
@@ -135,6 +137,9 @@ describe('administration groups', () => {
     expect(groups(admin, without('feature.container-workspaces'))).not.toHaveProperty('containerWorkspaces')
     expect(groups(admin, without('feature.external-devices')).android).not.toContain('/admin/android/external-devices')
     expect(groups(admin, without('feature.egress-gateways')).networking).toEqual(['/admin/networking/firewall'])
+    expect(hrefs(sectionNavigation('/admin/networking', admin, without('feature.firewall')))).toEqual([
+      '/admin/networking/egress-gateways'
+    ])
   })
 })
 

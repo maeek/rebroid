@@ -11,7 +11,7 @@ import type { WorkspaceTemplate } from '@/shared/contracts/container-workspaces'
 const navigation = vi.hoisted(() => ({ query: '', push: vi.fn(), refresh: vi.fn() }))
 vi.mock('next/navigation', async original => ({
   ...(await original<typeof import('next/navigation')>()),
-  usePathname: () => '/admin/workspaces/new',
+  usePathname: () => '/admin/workspaces/templates/new',
   useRouter: () => navigation,
   useSearchParams: () => new URLSearchParams(navigation.query)
 }))
@@ -52,9 +52,9 @@ describe('a new workspace', () => {
   it('starts at the catalogue and keeps the choice in the address', () => {
     showNew('')
     fireEvent.click(screen.getByRole('button', { name: 'Chromium' }))
-    expect(navigation.push).toHaveBeenCalledWith('/admin/workspaces/new?image=browser')
+    expect(navigation.push).toHaveBeenCalledWith('/admin/workspaces/templates/new?image=browser')
     fireEvent.click(screen.getByRole('button', { name: 'Your own image' }))
-    expect(navigation.push).toHaveBeenLastCalledWith('/admin/workspaces/new?image=own')
+    expect(navigation.push).toHaveBeenLastCalledWith('/admin/workspaces/templates/new?image=own')
   })
 
   it('shows the catalogue for an image that is not in it', () => {
@@ -66,7 +66,7 @@ describe('a new workspace', () => {
     showNew('image=browser')
     expect(screen.getByRole('textbox', { name: 'Name*' })).toHaveValue('Chromium')
     create()
-    await waitFor(() => expect(navigation.push).toHaveBeenCalledWith('/admin/workspaces'))
+    await waitFor(() => expect(navigation.push).toHaveBeenCalledWith('/admin/workspaces/templates'))
     expect(saveWorkspaceTemplateAction).toHaveBeenCalledWith(
       null,
       expect.objectContaining({ name: 'Chromium', image: { source: 'catalogue', id: 'browser' } })

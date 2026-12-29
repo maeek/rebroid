@@ -100,7 +100,7 @@ export const TemplateEditor = ({ options, ...subject }: { options: TemplateOptio
       await queryClient.invalidateQueries({ queryKey: workspaceTemplatesQueryKey })
       if (!existing) {
         toast({ title: t('created', { name: result.data.name }), variant: 'success' })
-        router.push(pagePath('/admin/workspaces'))
+        router.push(pagePath('/admin/workspaces/templates'))
         return
       }
       setSubmitted(false)

@@ -9,7 +9,7 @@ import { pageMetadata } from '@/shared/navigation/page-metadata'
 import { pagePath } from '@/shared/navigation/path'
 import { PlatformRouteUnavailable } from '@/shared/ui/page/platform-route-unavailable'
 
-export const generateMetadata = pageMetadata('/admin/workspaces/[id]')
+export const generateMetadata = pageMetadata('/admin/workspaces/templates/[id]')
 
 export default async function WorkspacePage({ params }: { params: Promise<{ id: string }> }) {
   await requireFeature('feature.container-workspaces')
@@ -22,10 +22,10 @@ export default async function WorkspacePage({ params }: { params: Promise<{ id: 
     const t = await getTranslations('workspaceTemplates')
     return (
       <PlatformRouteUnavailable
-        page='/admin/workspaces/[id]'
+        page='/admin/workspaces/templates/[id]'
         description={t('editor.editDescription')}
         requestId={result.failure.requestId}
-        backAction={{ label: t('back'), href: pagePath('/admin/workspaces') }}
+        backAction={{ label: t('back'), href: pagePath('/admin/workspaces/templates') }}
       />
     )
   }

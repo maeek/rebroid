@@ -168,7 +168,7 @@ export const NewWorkspacePage = ({ templates: initial, administrator, ...gallery
                 ? [
                     {
                       label: t('empty.add'),
-                      href: pagePath('/admin/workspaces/new'),
+                      href: pagePath('/admin/workspaces/templates/new'),
                       variant: 'primary',
                       icon: <IconPlus aria-hidden />
                     }

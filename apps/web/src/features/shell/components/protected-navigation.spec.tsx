@@ -80,6 +80,19 @@ describe('virtual machines navigation', () => {
   })
 })
 
+describe('the page of a group', () => {
+  it('opens with the group, which stays open', () => {
+    render(navigation())
+    const security = screen.getByRole('link', { name: 'Security' })
+    expect(security).toHaveAttribute('href', '/admin/security')
+    fireEvent.click(security)
+    expect(groupButton('Security')).toHaveAttribute('aria-expanded', 'true')
+    fireEvent.click(security)
+    expect(groupButton('Security')).toHaveAttribute('aria-expanded', 'true')
+    fireEvent.click(groupButton('Security'))
+  })
+})
+
 describe('administration navigation expansion', () => {
   afterEach(() => {
     vi.mocked(usePathname).mockReturnValue('/machines')

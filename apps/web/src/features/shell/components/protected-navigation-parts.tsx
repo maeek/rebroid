@@ -203,6 +203,9 @@ export const NestedNavigationMenu = ({
             <Link
               href={href}
               className={cn(styles.item, 'min-w-0 flex-1', linkActive && styles.activeItem)}
+              onClick={() => {
+                if (!isOpen) onToggle()
+              }}
               onNavigate={handleShellLink(onNavigate, href, label)}
               aria-current={linkActive ? 'page' : undefined}
               aria-description={status ? healthState(status.label) : undefined}

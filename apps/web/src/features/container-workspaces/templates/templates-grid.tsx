@@ -28,7 +28,7 @@ import styles from '@/shared/ui/data-grid/data-grid-table.module.css'
 
 const firstOrder = [{ id: 'name', desc: false }]
 
-const editHref = ({ id }: Pick<WorkspaceTemplate, 'id'>) => pagePath('/admin/workspaces/[id]', { id })
+const editHref = ({ id }: Pick<WorkspaceTemplate, 'id'>) => pagePath('/admin/workspaces/templates/[id]', { id })
 
 type OfferSwitch = {
   pendingId: string | null
@@ -316,7 +316,7 @@ export const TemplatesGrid = ({
                 actions={[
                   {
                     label: t('add'),
-                    href: pagePath('/admin/workspaces/new'),
+                    href: pagePath('/admin/workspaces/templates/new'),
                     icon: <IconPlus aria-hidden />
                   }
                 ]}

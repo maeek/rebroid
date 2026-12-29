@@ -17,7 +17,7 @@ import { TemplateEditor } from './template-editor'
 import type { TemplateOptions } from './editor-form'
 import type { WorkspaceTemplate } from '@/shared/contracts/container-workspaces'
 
-const newPage = '/admin/workspaces/new'
+const newPage = '/admin/workspaces/templates/new'
 /** The value of `?image=` for an image that is not in the catalogue. No catalogue image has this id. */
 const ownImage = 'own'
 
@@ -65,7 +65,7 @@ export const TemplatePage = ({ template, ...options }: TemplateOptions & { templ
   return (
     <StandardPage>
       <PageHeader
-        page='/admin/workspaces/[id]'
+        page='/admin/workspaces/templates/[id]'
         title={template.name}
         description={t('editDescription')}
       />
@@ -147,7 +147,7 @@ export const TemplateLoading = () => {
     <LoadingPage
       header={
         <PageHeader
-          page='/admin/workspaces/[id]'
+          page='/admin/workspaces/templates/[id]'
           title={<PageTitleSkeleton />}
           resource={
             <Skeleton

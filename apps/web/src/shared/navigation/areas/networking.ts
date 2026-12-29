@@ -4,9 +4,11 @@ import { resourceIcons } from '../resource-icons'
 
 export const networkingArea = defineArea({
   group: 'networking',
+  index: '/admin/networking',
   Icon: IconWorld,
   access: forAdministrators,
   pages: {
+    '/admin/networking': { title: 'networking', nav: true, sections: true, Icon: IconWorld },
     '/admin/networking/firewall': {
       title: 'firewall',
       nav: true,

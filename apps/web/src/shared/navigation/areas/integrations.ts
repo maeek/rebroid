@@ -4,9 +4,11 @@ import { resourceIcons } from '../resource-icons'
 
 export const integrationsArea = defineArea({
   group: 'integrations',
+  index: '/admin/integrations',
   Icon: IconPuzzle,
   access: forAdministrators,
   pages: {
+    '/admin/integrations': { title: 'integrations', nav: true, sections: true, Icon: IconPuzzle },
     '/admin/integrations/ai-providers': {
       title: 'aiProviders',
       nav: true,

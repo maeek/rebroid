@@ -73,6 +73,12 @@ describe('the page registry', () => {
     )
   })
 
+  it('describes every page that a section page lists, and no other', () => {
+    const areas = appPages.filter(page => page.sections).map(page => page.area)
+    const listed = appPages.filter(page => page.nav && !page.sections && areas.includes(page.area))
+    expect(Object.keys(en.navigation.descriptions).toSorted()).toEqual(listed.map(page => page.title).toSorted())
+  })
+
   it.each<[AppPath, AppPath[]]>([
     ['/machines', []],
     ['/machines/new/vm/custom', ['/machines', '/machines/new', '/machines/new/vm']],
@@ -90,18 +96,23 @@ describe('the page registry', () => {
       '/automations/workflows/[id]/runs/[run]',
       ['/automations/workflows', '/automations/workflows/[id]', '/automations/workflows/[id]/runs']
     ],
-    ['/admin/networking/firewall', ['/admin']],
-    ['/admin/system/health/orchestrator', ['/admin', '/admin/system/health']],
+    ['/admin/networking/firewall', ['/admin', '/admin/networking']],
+    ['/admin/system/health/orchestrator', ['/admin', '/admin/system', '/admin/system/health']],
     [
       '/admin/docker/containers/[hostId]/[id]/logs',
       ['/admin', '/admin/docker', '/admin/docker/containers', '/admin/docker/containers/[hostId]/[id]']
     ],
-    ['/admin/workspaces/new', ['/admin', '/admin/workspaces']],
+    ['/admin/workspaces/templates/new', ['/admin', '/admin/workspaces', '/admin/workspaces/templates']],
     ['/admin/workspaces/registries', ['/admin', '/admin/workspaces']],
-    ['/admin/workspaces/[id]', ['/admin', '/admin/workspaces']],
+    ['/admin/workspaces/templates/[id]', ['/admin', '/admin/workspaces', '/admin/workspaces/templates']],
     [
       '/admin/virtual-machines/storage-pools/[hostId]/[poolUuid]/volumes',
-      ['/admin', '/admin/virtual-machines/storage-pools', '/admin/virtual-machines/storage-pools/[hostId]/[poolUuid]']
+      [
+        '/admin',
+        '/admin/virtual-machines',
+        '/admin/virtual-machines/storage-pools',
+        '/admin/virtual-machines/storage-pools/[hostId]/[poolUuid]'
+      ]
     ]
   ])('knows the pages above %s', (path, expected) => {
     expect(pageAncestors(path).map(page => page.path)).toEqual(expected)

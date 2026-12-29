@@ -327,6 +327,7 @@ Soft pills that only shout when they are the primary action.
 ### Navigation
 
 - **Tabs answer at once.** A page whose sections share its data has one frame in the route group's layout, which picks the section from the address. The frame stays while the section changes, and `useSectionRefresh` reads the page again behind it. Show what the page has instead of a skeleton. A skeleton is for data that has never been there, and it fades in only after 150ms.
+- **Groups:** the name of a group opens its page and unfolds the group; the chevron only unfolds or folds it. A group without an overview of its own opens a list of its pages, each with a type tile and one sentence (`features/section-pages`).
 - **Desktop:** a collapsible sidebar on the navigation surface, with the bold Ubuntu wordmark, grouped rails, recent devices and a health indicator.
 - **Recent machines** in the sidebar show the screen of a running machine beside the entry on hover and on focus, whatever its kind, when the account may see that screen. The others keep a plain hint. The menu of an entry is the machine's own, with "Remove from recent".
 - **The sidebar mark** (`shared/ui/branding/living-mark`) follows the page. On a machine's page its cursor clicks the Android, Linux or Windows tile, which fills the mark; a container or a machine without a tile shows its own glyph. On the way back only that tile moves, and the others are already in place. A page opts in with `useMarkIdentity`. With reduced motion it changes at once.

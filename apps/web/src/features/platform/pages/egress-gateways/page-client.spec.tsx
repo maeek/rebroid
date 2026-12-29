@@ -346,7 +346,7 @@ describe('EgressGatewaysPageClient', () => {
     expect(within(refusal).getByRole('link', { name: 'Wallet' })).toBeVisible()
     expect(within(refusal).getByRole('link', { name: 'Kiosk' })).toHaveAttribute(
       'href',
-      '/admin/workspaces/template-kiosk'
+      '/admin/workspaces/templates/template-kiosk'
     )
     fireEvent.click(within(refusal).getByRole('button', { name: 'Close' }))
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())

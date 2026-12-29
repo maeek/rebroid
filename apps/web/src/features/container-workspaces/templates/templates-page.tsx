@@ -34,7 +34,7 @@ const Page = ({ loading = false, children }: { loading?: boolean; children: Reac
       className='gap-2'
     >
       <CompactPageHeader
-        page='/admin/workspaces'
+        page='/admin/workspaces/templates'
         description={t('description')}
         actions={
           <PageHeaderActionButton
@@ -42,7 +42,7 @@ const Page = ({ loading = false, children }: { loading?: boolean; children: Reac
             icon={IconPlus}
             label={t('add')}
             disabled={loading}
-            onClick={() => router.push(pagePath('/admin/workspaces/new'))}
+            onClick={() => router.push(pagePath('/admin/workspaces/templates/new'))}
           />
         }
       />

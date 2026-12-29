@@ -4,9 +4,11 @@ import { resourceIcons } from '../resource-icons'
 
 export const securityArea = defineArea({
   group: 'security',
+  index: '/admin/security',
   Icon: resourceIcons.group,
   access: forAdministrators,
   pages: {
+    '/admin/security': { title: 'security', nav: true, sections: true, Icon: resourceIcons.group },
     '/admin/security/users': { title: 'users', nav: true, Icon: resourceIcons.user },
     '/admin/security/users/[id]': { title: 'user' },
     '/admin/security/groups': { title: 'groups', nav: true, Icon: resourceIcons.group },

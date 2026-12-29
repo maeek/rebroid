@@ -5,6 +5,8 @@ import type { ShellUser } from '@/shared/contracts/shell-user'
 
 /** A page name: `shell.navigation.pages.*`. */
 export type PageTitleKey = keyof (typeof shellMessages)['navigation']['pages']
+/** What a page is for, on the page that lists it: `shell.navigation.descriptions.*`. */
+export type PageDescriptionKey = keyof (typeof shellMessages)['navigation']['descriptions']
 /** A sidebar group: `shell.navigation.groups.*`. Stable across languages, for remembering which groups are open. */
 export type NavigationGroupKey = keyof (typeof shellMessages)['navigation']['groups']
 /**
@@ -27,6 +29,8 @@ export type PageDefinition = Visibility & {
   title: PageTitleKey
   /** Has an entry in the sidebar, or in its account menu, and in the search menu. */
   nav?: true
+  /** Lists the other pages of its area, each with its text from `shell.navigation.descriptions`. */
+  sections?: true
   /** Has that entry only for accounts that may not open this other page. */
   navInsteadOf?: string
   /** Has a place in the bottom bar of small screens. */

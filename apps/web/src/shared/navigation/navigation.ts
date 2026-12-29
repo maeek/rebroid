@@ -35,6 +35,10 @@ const listed = (user: ShellUser, enabled: FeatureCheck, areas: readonly Area[]) 
 export const areaNavigation = (path: AppPath, user: ShellUser, enabled: FeatureCheck): NavigationPage[] =>
   listed(user, enabled, [appPage(path).area]).map(({ entry }) => entry)
 
+/** The other entries of the area whose sections a page lists. */
+export const sectionNavigation = (path: AppPath, user: ShellUser, enabled: FeatureCheck) =>
+  areaNavigation(path, user, enabled).filter(page => page.href !== path)
+
 export const bottomBarNavigation = (user: ShellUser, enabled: FeatureCheck): NavigationPage[] =>
   visiblePages(user, enabled)
     .filter(({ page }) => page.bottomBar)
@@ -47,6 +51,8 @@ export const navigationGroups = (user: ShellUser, enabled: FeatureCheck): Naviga
     const pages = listed(user, enabled, [area]).map(({ entry }) => entry)
     if (!id || !Icon || !pages.length) return []
     const indexPage = pages.find(page => page.href === index)
+    // A page that only lists the others is nothing without them.
+    if (index && appPage(index as AppPath).sections && pages.length === 1) return []
     return [
       {
         id,

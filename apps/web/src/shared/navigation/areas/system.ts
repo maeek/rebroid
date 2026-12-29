@@ -4,10 +4,12 @@ import { resourceIcons } from '../resource-icons'
 
 export const systemArea = defineArea({
   group: 'system',
+  index: '/admin/system',
   Icon: IconServer,
   healthId: 'system',
   access: forAdministrators,
   pages: {
+    '/admin/system': { title: 'system', nav: true, sections: true, Icon: IconServer },
     '/admin/system/health': { title: 'health', nav: true, Icon: IconServerSpark, healthId: 'system' },
     '/admin/system/health/orchestrator': { title: 'orchestrator' },
     '/admin/system/alerts': { title: 'alerts', nav: true, Icon: resourceIcons.alert },

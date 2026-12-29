@@ -6,5 +6,5 @@ import type { EgressRoutedDevice } from '@/shared/contracts/egress-gateways'
 /** Where what uses an egress gateway can be taken off it. */
 export const egressUserHref = ({ id, kind }: EgressRoutedDevice) => {
   if (kind === 'container') return containerWorkspaceHref(id)
-  return kind === 'workspace' ? pagePath('/admin/workspaces/[id]', { id }) : appResourceHref(id, 'network')
+  return kind === 'workspace' ? pagePath('/admin/workspaces/templates/[id]', { id }) : appResourceHref(id, 'network')
 }
