@@ -1,4 +1,7 @@
 import { Logger } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import type { DockerCleanUpSettings } from '@rebroid/core/contracts/docker-clean-up';
+import { defaultDockerCleanUpSettings as defaults } from '@rebroid/core/contracts/docker-values';
 import type { DockerRebroidIdentityService } from '../../containers/services/docker-rebroid-identity.service';
 import type { ManagedRuntimeOwner } from '../../contracts/managed-runtimes.port';
 import type { DockerEngineService } from '../../engine/services/docker-engine.service';
@@ -20,6 +23,8 @@ const compose = (project: string) => ({
 });
 const managed = { 'com.rebroid.managed': 'true' };
 const volumeName = (digit: string) => digit.repeat(64);
+const daysAgo = (days: number) =>
+  new Date(Date.now() - days * 86_400_000).toISOString();
 const refusal = (statusCode: number) =>
   Object.assign(new Error(`status ${statusCode}`), { statusCode });
 
@@ -35,10 +40,26 @@ interface World {
     image?: string;
     createdFrom?: string;
     network?: string;
+    networks?: string[];
+    imageId?: string;
+    volumes?: string[];
+    stoppedDays?: number;
   })[];
-  networks?: (Item & { ingress?: boolean; configOnly?: boolean })[];
-  images?: (Item & { digests?: string[] })[];
+  networks?: (Item & {
+    ingress?: boolean;
+    configOnly?: boolean;
+    createdDays?: number;
+  })[];
+  images?: (Item & {
+    digests?: string[];
+    tags?: string[];
+    pulledDays?: number;
+    size?: number;
+  })[];
   volumes?: Item[];
+  /** Null for an engine without BuildKit. */
+  buildCache?: { InUse?: boolean; Size: number; LastUsedAt: string }[] | null;
+  settings?: Partial<DockerCleanUpSettings>;
   identity?: RebroidIdentity | null;
   /** What each kind of machine says it starts from. */
   imagesInUse?: ManagedRuntimeOwner['imagesInUse'][];
@@ -49,6 +70,8 @@ function setup({
   networks = [],
   images = [],
   volumes = [],
+  buildCache = [],
+  settings = {},
   identity = rebroid,
   imagesInUse = [],
 }: World = {}) {
@@ -65,13 +88,27 @@ function setup({
   const docker = {
     listContainers: jest.fn(async () =>
       containers.map(
-        ({ id, labels, state = 'exited', image = 'web:1', network = '' }) => ({
+        ({
+          id,
+          labels,
+          state = 'exited',
+          image = 'web:1',
+          network = '',
+          networks = [],
+          imageId = '',
+          volumes: mounts = [],
+        }) => ({
           Id: id,
           Names: [`/${id}`],
           Labels: labels,
           State: state,
           Image: image,
+          ImageID: imageId,
           HostConfig: { NetworkMode: network },
+          NetworkSettings: {
+            Networks: Object.fromEntries(networks.map((name) => [name, {}])),
+          },
+          Mounts: mounts.map((Name) => ({ Type: 'volume', Name })),
         }),
       ),
     ),
@@ -81,16 +118,19 @@ function setup({
         const found = containers.find((container) => container.id === id);
         return {
           Config: { Image: found?.createdFrom ?? found?.image ?? 'web:1' },
+          Created: daysAgo(400),
+          State: { FinishedAt: daysAgo(found?.stoppedDays ?? 0) },
         };
       },
     }),
     listNetworks: jest.fn(async () =>
-      networks.map(({ id, labels, ingress, configOnly }) => ({
+      networks.map(({ id, labels, ingress, configOnly, createdDays = 1 }) => ({
         Id: id,
         Name: id,
         Labels: labels,
         Ingress: ingress,
         ConfigOnly: configOnly,
+        Created: daysAgo(createdDays),
       })),
     ),
     getNetwork: remover(networks),
@@ -99,13 +139,41 @@ function setup({
     })),
     getVolume: remover(volumes),
     listImages: jest.fn(async () =>
-      images.map(({ id, labels, digests }) => ({
+      images.map(({ id, labels, digests, tags, size = 10 }) => ({
         Id: id,
         Labels: labels,
         RepoDigests: digests,
+        RepoTags: tags,
+        Size: size,
+        Created: Date.parse(daysAgo(400)) / 1_000,
       })),
     ),
-    getImage: remover(images),
+    getImage: (id: string) => ({
+      ...remover(images)(id),
+      inspect: async () => ({
+        Metadata: {
+          LastTagTime: daysAgo(
+            images.find((image) => image.id === id)?.pulledDays ?? 1,
+          ),
+        },
+      }),
+    }),
+    modem: {
+      dial: jest.fn(
+        (
+          { path }: { path: string },
+          callback: (error: Error | null, answer?: unknown) => void,
+        ) => {
+          if (buildCache === null) return callback(refusal(404));
+          callback(
+            null,
+            path.startsWith('/system/df')
+              ? { BuildCache: buildCache }
+              : { SpaceReclaimed: 512 },
+          );
+        },
+      ),
+    },
   };
   const engine = {
     docker,
@@ -116,11 +184,23 @@ function setup({
       events.push('done');
       return result;
     },
+    longOperation: <T>(
+      _name: string,
+      _label: string,
+      operation: (engineDocker: unknown) => Promise<T>,
+    ) => operation(docker),
     errorMessage: (error: Error) => error.message,
   } as unknown as DockerEngineService;
   const prune = new DockerPlatformPruneService(
     engine,
     { read: async () => identity } as unknown as DockerRebroidIdentityService,
+    new ConfigService({
+      app: { displaySidecar: { image: 'registry.lan/screens:3' } },
+    }),
+    {
+      current: () => ({ ...defaults, ...settings }),
+      update: jest.fn(),
+    },
     imagesInUse.map((needs, index) => ({
       kind: `kind-${index}`,
       findExistingIds: async () => new Set<string>(),
@@ -153,9 +233,11 @@ describe('containers', () => {
         { id: 'rebroid-display-sidecar' },
       ],
     });
-    await expect(prune.pruneContainers()).resolves.toEqual({
-      ContainersDeleted: ['web', 'fresh', 'broken'],
-    });
+    await expect(prune.pruneContainers()).resolves.toEqual([
+      'web',
+      'fresh',
+      'broken',
+    ]);
     expect(removed).toEqual(['web', 'fresh', 'broken']);
   });
 
@@ -203,9 +285,7 @@ describe('containers', () => {
         { id: 'web' },
       ],
     });
-    await expect(prune.pruneContainers()).resolves.toEqual({
-      ContainersDeleted: ['web'],
-    });
+    await expect(prune.pruneContainers()).resolves.toEqual(['web']);
     expect(warn).toHaveBeenCalledTimes(1);
     expect(warn).toHaveBeenCalledWith(expect.stringContaining('stuck'));
   });
@@ -235,9 +315,7 @@ it('removes unused networks and keeps those of Rebroid and of the engine', async
       { id: 'plain', labels: null },
     ],
   });
-  await expect(prune.pruneNetworks()).resolves.toEqual({
-    NetworksDeleted: ['shop', 'plain'],
-  });
+  await expect(prune.pruneNetworks()).resolves.toEqual(['shop', 'plain']);
   expect(warn).not.toHaveBeenCalled();
 });
 
@@ -253,9 +331,10 @@ it('removes unused unnamed volumes and keeps named ones and those of Rebroid', a
       { id: 'home-rebroid_backups', labels: compose('home-rebroid') },
     ],
   });
-  await expect(prune.pruneVolumes()).resolves.toEqual({
-    VolumesDeleted: [volumeName('1'), volumeName('2')],
-  });
+  await expect(prune.pruneVolumes()).resolves.toEqual([
+    volumeName('1'),
+    volumeName('2'),
+  ]);
   expect(docker.listVolumes).toHaveBeenCalledWith(
     expect.objectContaining({ filters: { dangling: ['true'] } }),
   );
@@ -273,9 +352,7 @@ describe('images', () => {
         { id: 'busy', refuses: refusal(409) },
       ],
     });
-    await expect(prune.pruneImages()).resolves.toEqual({
-      ImagesDeleted: ['layer', 'replaced'],
-    });
+    await expect(prune.pruneImages()).resolves.toEqual(['layer', 'replaced']);
     expect(docker.listImages).toHaveBeenCalledWith(
       expect.objectContaining({ filters: { dangling: ['true'] } }),
     );
@@ -303,6 +380,43 @@ describe('images', () => {
     expect(removed).toEqual([digest('2')]);
   });
 
+  it('keeps one that was pulled a moment ago, because something may be about to start', async () => {
+    const { prune } = setup({
+      images: [{ id: 'new', pulledDays: 0 }, { id: 'old' }],
+    });
+    await expect(prune.pruneImages()).resolves.toEqual(['old']);
+  });
+
+  it('takes all unused ones only when an administrator chose so, and spares what machines and services need', async () => {
+    const { docker, prune, removed } = setup({
+      settings: { images: { include: true, scope: 'all', days: 0 } },
+      containers: [{ id: 'web', imageId: 'nginx' }],
+      images: [
+        { id: 'nginx', tags: ['nginx:1'] },
+        { id: 'redis', tags: ['redis:7'] },
+        { id: 'phone', tags: ['docker.io/redroid/redroid:16'] },
+        { id: 'screens', tags: ['registry.lan/screens:3'] },
+        { id: 'app', tags: ['ghcr.io/maeek/rebroid/app:v0.6.0'] },
+        { id: 'layer', tags: ['<none>:<none>'] },
+      ],
+      imagesInUse: [async () => new Set(['redroid/redroid:16'])],
+    });
+    await prune.pruneImages();
+    expect(removed).toEqual(['redis', 'layer']);
+    expect(docker.listImages).toHaveBeenCalledWith(
+      expect.not.objectContaining({ filters: expect.anything() }),
+    );
+  });
+
+  it('removes one with several names name by name', async () => {
+    const { prune, removed } = setup({
+      settings: { images: { include: true, scope: 'all', days: 0 } },
+      images: [{ id: 'redis', tags: ['redis:7', 'cache:1'] }],
+    });
+    await expect(prune.pruneImages()).resolves.toEqual(['redis']);
+    expect(removed).toEqual(['redis:7', 'cache:1']);
+  });
+
   it('removes nothing when it is not known what is needed', async () => {
     const error = new Error('database is locked');
     const { prune, removed } = setup({
@@ -325,6 +439,7 @@ it('removes nothing while Rebroid cannot find its own container', async () => {
   await expect(prune.pruneNetworks()).rejects.toThrow('its own container');
   await expect(prune.pruneVolumes()).rejects.toThrow('its own container');
   await expect(prune.pruneAll()).rejects.toThrow('its own container');
+  await expect(prune.preview()).rejects.toThrow('its own container');
   expect(removed).toEqual([]);
   expect(docker.listImages).not.toHaveBeenCalled();
 });
@@ -334,14 +449,13 @@ it('still knows labelled resources when Rebroid runs outside a container', async
     networks: [{ id: 'device', labels: managed }, { id: 'shop' }],
     identity: { ...rebroid, container: null },
   });
-  await expect(prune.pruneNetworks()).resolves.toEqual({
-    NetworksDeleted: ['shop'],
-  });
+  await expect(prune.pruneNetworks()).resolves.toEqual(['shop']);
 });
 
 describe('Docker full cleanup', () => {
-  it('prunes in order and returns each result', async () => {
+  it('prunes in order and counts each kind', async () => {
     const { events, prune } = setup({
+      settings: { volumes: { include: true } },
       containers: [{ id: 'c' }],
       networks: [{ id: 'n' }],
       images: [{ id: 'i' }],
@@ -349,10 +463,11 @@ describe('Docker full cleanup', () => {
     });
 
     await expect(prune.pruneAll()).resolves.toEqual({
-      containers: { ContainersDeleted: ['c'] },
-      networks: { NetworksDeleted: ['n'] },
-      images: { ImagesDeleted: ['i'] },
-      volumes: { VolumesDeleted: [volumeName('1')] },
+      containers: 1,
+      networks: 1,
+      images: 1,
+      volumes: 1,
+      buildCacheBytes: null,
     });
     expect(events).toEqual([
       'Prune Docker containers',
@@ -374,5 +489,138 @@ describe('Docker full cleanup', () => {
     await expect(prune.pruneAll()).rejects.toBe(error);
     expect(docker.listImages).not.toHaveBeenCalled();
     expect(docker.listVolumes).not.toHaveBeenCalled();
+  });
+});
+
+it('takes only what is old enough', async () => {
+  const { prune } = setup({
+    settings: {
+      containers: { include: true, days: 7 },
+      networks: { include: true, days: 7 },
+      images: { include: true, scope: 'untagged', days: 7 },
+    },
+    containers: [
+      { id: 'today' },
+      { id: 'sixth', stoppedDays: 6 },
+      { id: 'eighth', stoppedDays: 8 },
+    ],
+    networks: [{ id: 'young' }, { id: 'aged', createdDays: 8 }],
+    images: [{ id: 'recent' }, { id: 'stale', pulledDays: 8 }],
+  });
+  await expect(prune.pruneContainers()).resolves.toEqual(['eighth']);
+  await expect(prune.pruneNetworks()).resolves.toEqual(['aged']);
+  await expect(prune.pruneImages()).resolves.toEqual(['stale']);
+});
+
+it('keeps the network of a stopped container that stays', async () => {
+  const { prune } = setup({
+    containers: [{ id: 'db', networks: ['shop'] }],
+    networks: [{ id: 'shop' }, { id: 'lonely' }],
+  });
+  await expect(prune.pruneNetworks()).resolves.toEqual(['lonely']);
+});
+
+describe('a full clean-up', () => {
+  const everything: DockerCleanUpSettings = {
+    containers: { include: true, days: 7 },
+    networks: { include: true, days: 0 },
+    images: { include: true, scope: 'all', days: 0 },
+    volumes: { include: true },
+    buildCache: { include: true, days: 7 },
+  };
+  const world: World = {
+    settings: everything,
+    containers: [
+      {
+        id: 'going',
+        stoppedDays: 8,
+        networks: ['old-net'],
+        imageId: 'old-image',
+        volumes: [volumeName('1')],
+      },
+      {
+        id: 'staying',
+        networks: ['net'],
+        imageId: 'image',
+        volumes: [volumeName('2')],
+      },
+    ],
+    networks: [{ id: 'old-net' }, { id: 'net' }],
+    images: [
+      { id: 'old-image', tags: ['old:1'], size: 70 },
+      { id: 'image', tags: ['new:1'] },
+    ],
+    volumes: [{ id: volumeName('1') }],
+    buildCache: [
+      { Size: 5, LastUsedAt: daysAgo(8) },
+      { Size: 6, LastUsedAt: daysAgo(8), InUse: true },
+      { Size: 7, LastUsedAt: daysAgo(1) },
+    ],
+  };
+
+  it('says before what it would remove, with what becomes unused on the way', async () => {
+    const { prune, removed } = setup(world);
+    const preview = await prune.preview();
+    expect(preview).toMatchObject({
+      containers: [{ id: 'going', name: 'going' }],
+      networks: [{ id: 'old-net' }],
+      images: [{ id: 'old-image', name: 'old:1', sizeBytes: 70 }],
+      volumes: [{ id: volumeName('1') }],
+      buildCache: { count: 1, sizeBytes: 5 },
+    });
+    expect(removed).toEqual([]);
+  });
+
+  it('removes only what was confirmed, in the order that frees the rest', async () => {
+    const { docker, prune, removed } = setup({
+      ...world,
+      containers: [],
+      images: [
+        { id: 'old-image', tags: ['old:1'] },
+        { id: 'late', tags: ['late:1'] },
+      ],
+    });
+    const heard = jest.fn();
+    await prune.pruneAll(
+      {
+        containers: [],
+        networks: ['old-net'],
+        images: ['old-image'],
+        volumes: [volumeName('1')],
+        buildCache: true,
+      },
+      heard,
+    );
+    expect(removed).toEqual(['old-net', 'old-image', volumeName('1')]);
+    expect(heard).toHaveBeenLastCalledWith({
+      containers: 0,
+      networks: 1,
+      images: 1,
+      volumes: 1,
+      buildCacheBytes: 512,
+    });
+    const { path } = docker.modem.dial.mock.calls.at(-1)![0];
+    expect(new URLSearchParams(path.split('?')[1]).get('filters')).toBe(
+      '{"until":["168h"]}',
+    );
+  });
+
+  it('keeps volumes and the build cache until an administrator includes them', async () => {
+    const { docker, prune, removed } = setup({ ...world, settings: {} });
+    await expect(prune.preview()).resolves.toMatchObject({
+      volumes: [],
+      buildCache: null,
+    });
+    await prune.pruneAll();
+    expect(removed).not.toContain(volumeName('1'));
+    expect(docker.modem.dial).not.toHaveBeenCalled();
+  });
+
+  it('goes without a build cache where the engine has none', async () => {
+    const { prune } = setup({ ...world, buildCache: null });
+    await expect(prune.preview()).resolves.toMatchObject({
+      buildCache: { count: 0, sizeBytes: 0 },
+    });
+    await expect(prune.pruneBuildCache()).resolves.toBeNull();
   });
 });

@@ -68,6 +68,7 @@
       "containerStorage": "存储",
       "volumes": "卷",
       "volume": "卷",
+      "dockerCleanUp": "清理",
       "hosts": "代理",
       "host": "代理",
       "settings": "设置",

@@ -18,7 +18,8 @@ const actionTypeField = z
 
 const payloadNotes = {
   danglingOnly: {
-    description: "Only for prune_images. Defaults to true.",
+    description:
+      "Decides nothing any more: the clean-up settings of Docker say which images go.",
     example: true,
   },
   retentionDays: {

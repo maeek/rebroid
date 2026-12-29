@@ -1,4 +1,4 @@
-import type { PlatformImage } from '../../../docker/docker.types';
+import type { PlatformImage } from '../docker.types';
 
 const dockerHubPrefixes = ['docker.io/', 'index.docker.io/'];
 

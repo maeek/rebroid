@@ -72,8 +72,9 @@
     "runTitleGeneric": "Run task now?",
     "runConfirmation": {
       "prune_volumes": "Permanently delete unnamed Docker volumes outside Rebroid that no container uses. They can still hold saved app data. Named volumes and the volumes of Rebroid are kept.",
-      "prune_containers": "Remove the stopped containers outside Rebroid from the Docker host. This deletes their writable data. The containers of Rebroid and its machines are kept.",
-      "prune_all": "Remove stopped containers, dangling images, unused networks, and unused unnamed volumes outside Rebroid from the Docker host. Data in removed containers and volumes is lost. Named volumes and everything that belongs to Rebroid are kept."
+      "prune_containers": "Remove the stopped containers outside Rebroid from the Docker host, as the Clean-up page says. This deletes their writable data. The containers of Rebroid and its machines are kept.",
+      "prune_all": "Remove everything unused that the Clean-up page includes. Data in removed containers and volumes is lost. Named volumes and everything that belongs to Rebroid are kept.",
+      "prune_images": "Remove unused Docker images, as the Clean-up page says. An image that was only built here cannot be pulled again. Images that Rebroid or its machines need are kept."
     },
     "deleteTitleOne": "Delete “{name}”?",
     "deleteTitleMany": "Delete {count, plural, one {# scheduled task} other {# scheduled tasks}}?",
@@ -102,7 +103,8 @@
     "actionPlaceholder": "Search action",
     "enabled": "Enabled",
     "enabledDescription": "Run automatically on this schedule.",
-    "danglingOnly": "Dangling images only",
+    "cleanUpRules": "What counts as unused is set once for all clean-ups.",
+    "cleanUpLink": "Clean-up settings",
     "retention": {
       "clean_runtime_logs": "Remove logs older than",
       "clean_workflow_history": "Keep finished workflow runs for",

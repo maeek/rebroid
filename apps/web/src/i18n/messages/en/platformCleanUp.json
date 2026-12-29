@@ -1,0 +1,81 @@
+{
+  "page": {
+    "description": "What a clean-up of Docker on Rebroid's own machine removes, by hand or on a schedule. Nothing that belongs to Rebroid or its machines is ever removed.",
+    "unavailableTitle": "Clean-up unavailable",
+    "unavailableDescription": "Rebroid could not load what a clean-up removes.",
+    "saveFailed": "Could not save the clean-up settings."
+  },
+  "kinds": {
+    "containers": "Stopped containers",
+    "networks": "Networks",
+    "images": "Images",
+    "volumes": "Volumes without a name",
+    "buildCache": "Build cache"
+  },
+  "unused": {
+    "title": "Unused now",
+    "description": "What a full clean-up would remove with the settings below.",
+    "dirty": "Save your changes to see what they would remove.",
+    "nothing": "Nothing to clean up.",
+    "noKinds": "Switch on at least one kind below.",
+    "none": "None",
+    "cacheCount": "{count, plural, one {# entry} other {# entries}}",
+    "upTo": "up to {size}",
+    "unnamedImage": "Untagged image",
+    "loadFailed": "Could not look for what is unused",
+    "loadFailedHelp": "The settings below still work. Try again in a moment.",
+    "retry": "Try again",
+    "cleanUp": "Clean up",
+    "since": {
+      "containers": "Stopped {when}",
+      "networks": "Created {when}",
+      "images": "Pulled or built {when}"
+    }
+  },
+  "run": {
+    "progressTitle": "Cleaning up",
+    "progress": "{removed, number} of {chosen, number} removed. It goes on when you leave this page.",
+    "finishedTitle": "Clean-up finished",
+    "failedTitle": "The clean-up stopped before the end",
+    "removed": "{count, plural, =0 {Nothing was removed.} one {# item removed.} other {# items removed.}}",
+    "kept": "{count, plural, one {# item stayed, because it is in use again or could not be removed.} other {# items stayed, because they are in use again or could not be removed.}}",
+    "failedHelp": "The logs of the orchestrator say why. You can start it again for the rest.",
+    "startFailed": "Could not start the clean-up."
+  },
+  "confirm": {
+    "title": "Clean up Docker?",
+    "description": "This cannot be undone. Rebroid looks at each one again and keeps what came into use meanwhile.",
+    "containers": "{count, plural, one {# stopped container} other {# stopped containers}}, with the data written inside",
+    "networks": "{count, plural, one {# network} other {# networks}}",
+    "images": "{count, plural, one {# image} other {# images}}, up to {size}",
+    "imagesLocal": "An image that was only built here cannot be pulled again.",
+    "volumes": "{count, plural, one {# volume without a name} other {# volumes without a name}}, with the data in it",
+    "buildCache": "Build cache, {size}",
+    "submit": "{count, plural, one {Remove # item} other {Remove # items}}",
+    "pending": "Starting…"
+  },
+  "options": {
+    "title": "What counts as unused",
+    "description": "A full clean-up takes what is switched on. A maintenance task for one kind alone uses the same rules.",
+    "include": "Clean up: {kind}",
+    "days": "days",
+    "daysLabel": "Days before a clean-up: {kind}",
+    "outOfBounds": "Enter a whole number from {min, number} to {max, number}.",
+    "containers": "Stopped for at least this long. The data written inside them is lost.",
+    "networks": "Created at least this long ago, with no container, running or stopped.",
+    "images": "Pulled, built or tagged at least this long ago, with no container. The last hour always stays.",
+    "scope": "Which images",
+    "scopeHelp": "Untagged images lost their name to a newer version. “All unused” also removes images with a name, which are pulled again when something needs them.",
+    "untagged": "Untagged",
+    "all": "All unused",
+    "volumes": "In no container. They can still hold the data of an app, which is lost. Volumes with a name always stay.",
+    "buildCache": "Not used by a build for at least this long. The next builds take longer. Podman has none."
+  },
+  "related": {
+    "title": "Related pages",
+    "tasks": "Maintenance tasks",
+    "tasksHelp": "When clean-ups run by themselves. Only the one for images is on from the start.",
+    "storage": "Storage",
+    "storageHelp": "How full the disk of this server is."
+  }
+}

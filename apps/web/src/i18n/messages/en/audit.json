@@ -210,7 +210,8 @@
       },
       "volume": {
         "remove": "Remove volume"
-      }
+      },
+      "clean_up": "Clean up Docker"
     },
     "egress_gateway": {
       "create": "Create egress gateway",
@@ -273,7 +274,8 @@
         }
       },
       "features": {
-        "update": "Update platform features"
+        "update": "Update platform features",
+        "retry": "Retry platform feature change"
       },
       "log_level": {
         "update": "Update log level"
@@ -287,6 +289,15 @@
       },
       "web": {
         "update": "Update web settings"
+      },
+      "docker_clean_up": {
+        "update": "Update Docker clean-up settings"
+      },
+      "metrics": {
+        "update": "Update metric settings"
+      },
+      "storage": {
+        "update": "Update storage settings"
       }
     },
     "user": {
@@ -436,6 +447,8 @@
     "network_policy": "Network policy",
     "scheduled_task": "Scheduled task",
     "ui_settings": "UI settings",
-    "web_settings": "Web settings"
+    "web_settings": "Web settings",
+    "docker_engine": "Docker engine",
+    "docker_clean_up_settings": "Docker clean-up settings"
   }
 }

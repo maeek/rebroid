@@ -10,9 +10,8 @@ import { NumberInput } from '@/components/ui/number-input'
 import { Section } from '@/components/ui/section'
 import { SingleSelectCombobox } from '@/components/ui/single-select-combobox'
 import { Switch } from '@/components/ui/switch'
-import { Visible } from '@/components/ui/visible'
 import {
-  actionNeedsDanglingOnly,
+  actionFollowsCleanUpSettings,
   actionNeedsMachine,
   defaultRetentionDaysFor,
   groupByCapability,
@@ -22,6 +21,8 @@ import {
 import { ScheduledTaskMachineField } from '@/features/settings/scheduled-tasks/scheduled-tasks-page/scheduled-task-machine-field'
 import { useScheduledTasksControllerContext } from '@/features/settings/scheduled-tasks/scheduled-tasks-page/scheduled-tasks-context'
 import { featurePresentations } from '@/shared/capabilities'
+import { pagePath } from '@/shared/navigation/path'
+import { ResourceLink } from '@/shared/ui/resource-link'
 import { ScheduleEditor } from '@/shared/ui/schedule/schedule-editor'
 
 export const ScheduledTaskFormDialog = () => {
@@ -128,27 +129,12 @@ export const ScheduledTaskFormDialog = () => {
               schedule={form.schedule}
               onScheduleChange={updateSchedule}
             />
-            <Visible when={actionNeedsDanglingOnly(form.actionType)}>
-              <FormField
-                layout='vertical'
-                label={t('danglingOnly')}
-                modified={
-                  Boolean(form.id) &&
-                  (form.payload?.danglingOnly ?? true) !== (baselineForm.payload?.danglingOnly ?? true)
-                }
-                controlId='scheduled-task-dangling-only'
-              >
-                <Switch
-                  checked={form.payload?.danglingOnly ?? true}
-                  onCheckedChange={checked =>
-                    setForm(current => ({
-                      ...current,
-                      payload: { ...current.payload, danglingOnly: checked }
-                    }))
-                  }
-                />
-              </FormField>
-            </Visible>
+            {actionFollowsCleanUpSettings(form.actionType) ? (
+              <p className='text-sm text-foreground-muted'>
+                {t('cleanUpRules')}{' '}
+                <ResourceLink href={pagePath('/admin/docker/clean-up')}>{t('cleanUpLink')}</ResourceLink>
+              </p>
+            ) : null}
             {retentionAction ? (
               <FormField
                 label={t(`retention.${retentionAction}`)}

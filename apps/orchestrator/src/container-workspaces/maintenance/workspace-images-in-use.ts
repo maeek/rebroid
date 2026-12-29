@@ -7,9 +7,11 @@ import type { WorkspaceTemplate } from '../persistence/workspace-template.entity
 import { WorkspaceTemplatesRepository } from '../persistence/workspace-templates.repository';
 import { digestOf } from '../runtime/own-image';
 
-/** The digest in a reference such as `linuxserver/firefox@sha256:…`, or null when it names a tag. */
-const pinnedDigest = (reference: string | null) =>
-  reference === null ? null : digestOf({}, reference);
+/** The digest that a reference is or ends with, none when it names a tag. */
+const digestsIn = (reference: string) =>
+  reference.startsWith('sha256:')
+    ? [reference]
+    : (digestOf({}, reference) ?? []);
 
 const mayHaveContainer = ({ desiredState, containerId }: ContainerWorkspace) =>
   desiredState === 'running' || containerId !== null;
@@ -35,20 +37,30 @@ export class WorkspaceImagesInUse {
    * for an administrator who loaded them before making a template.
    */
   async digests(): Promise<ReadonlySet<string>> {
+    return new Set((await this.references()).flatMap(digestsIn));
+  }
+
+  /** The same images, also by the names of those that no digest pins. */
+  async all(): Promise<ReadonlySet<string>> {
+    const references = await this.references();
+    return new Set([...references, ...references.flatMap(digestsIn)]);
+  }
+
+  private async references(): Promise<string[]> {
     const [templates, workspaces] = await Promise.all([
       this.templates.list(),
       this.workspaces.list(),
     ]);
-    const digests = [
+    const references = [
       ...workspaceImages.map(({ digest }) => digest),
-      ...templates.map((template) => pinnedDigest(this.referenceOf(template))),
+      ...templates.map((template) => this.referenceOf(template)),
       ...workspaces
         .filter(mayHaveContainer)
         .flatMap(({ imageDigest, imageReference }) => [
           imageDigest,
-          pinnedDigest(imageReference),
+          imageReference,
         ]),
     ];
-    return new Set(digests.filter((digest) => digest !== null));
+    return references.filter((reference) => reference !== null);
   }
 }

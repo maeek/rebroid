@@ -210,7 +210,8 @@
       },
       "volume": {
         "remove": "Usunięcie woluminu"
-      }
+      },
+      "clean_up": "Czyszczenie Dockera"
     },
     "egress_gateway": {
       "create": "Utworzenie bramy wyjściowej",
@@ -273,7 +274,8 @@
         }
       },
       "features": {
-        "update": "Aktualizacja funkcji platformy"
+        "update": "Aktualizacja funkcji platformy",
+        "retry": "Ponowienie zmiany funkcji platformy"
       },
       "log_level": {
         "update": "Zmiana poziomu logów"
@@ -287,6 +289,15 @@
       },
       "web": {
         "update": "Aktualizacja ustawień interfejsu webowego"
+      },
+      "docker_clean_up": {
+        "update": "Aktualizacja ustawień czyszczenia Dockera"
+      },
+      "metrics": {
+        "update": "Aktualizacja ustawień metryk"
+      },
+      "storage": {
+        "update": "Aktualizacja ustawień miejsca na dysku"
       }
     },
     "user": {
@@ -436,6 +447,8 @@
     "network_policy": "Zasady sieciowe",
     "scheduled_task": "Zaplanowane zadanie",
     "ui_settings": "Ustawienia interfejsu",
-    "web_settings": "Ustawienia interfejsu webowego"
+    "web_settings": "Ustawienia interfejsu webowego",
+    "docker_engine": "Silnik Dockera",
+    "docker_clean_up_settings": "Ustawienia czyszczenia Dockera"
   }
 }

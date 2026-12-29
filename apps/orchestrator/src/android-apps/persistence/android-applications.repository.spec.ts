@@ -43,7 +43,7 @@ describe('Android application runtime observations', () => {
       }),
     );
 
-  it('names the untagged images of its devices to the image clean-up, also without a container', async () => {
+  it('names the images of its devices to the image clean-up, also without a container', async () => {
     const digest = (character: string) => `sha256:${character.repeat(64)}`;
     for (const [index, containerImage] of [
       `redroid/redroid@${digest('a')}`,
@@ -63,7 +63,14 @@ describe('Android application runtime observations', () => {
 
     expect(owners).toHaveLength(1);
     await expect(owners[0].imagesInUse?.()).resolves.toEqual(
-      new Set([digest('a'), digest('b'), digest('c')]),
+      new Set([
+        `redroid/redroid@${digest('a')}`,
+        digest('a'),
+        `localhost:5000/redroid:16@${digest('b')}`,
+        digest('b'),
+        digest('c'),
+        'local/redroid-gapps:16',
+      ]),
     );
   });
 

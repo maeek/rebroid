@@ -24,10 +24,12 @@ Changes that matter to people running Rebroid. Each release starts with its upgr
 - **AI assistants (MCP)**: an assistant such as Claude Code can see and use your machines and workflows, with an API token. It is off until an administrator turns it on under **Features**. The **MCP** page in the sidebar then has the setup to copy for Claude Code, Codex and other tools. See the [user guide](docs/user-guide.md#ai-assistants).
 - An **API access** page under **Administration → Integrations**, with the shell commands that assistants may run, and whether tokens of administrators reach Docker containers that Rebroid did not create. They do not at first.
 - **Read all text in picture**, a workflow step for everything with a screen.
+- **Clean-up** under **Administration → Docker**: choose which kinds of unused things a clean-up of Docker removes and for how many days they have to be unused, see what that is now, and remove it after a confirmation. The build cache can be cleaned too. See the [user guide](docs/user-guide.md#clean-up-docker).
 
 ### Changed
 
 - The form for an API token starts with a preset and asks for each area what the token may do, in place of a list of scopes. Tokens you have keep their scopes.
+- The clean-up tasks for Docker follow the **Clean-up** page. **Full Docker cleanup** no longer removes volumes unless you turn them on there, networks of stopped containers stay, and so do images from the last hour. The option **Dangling images only** of a task is gone: it never had an effect when it was off.
 
 ### Fixed
 

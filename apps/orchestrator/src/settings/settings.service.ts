@@ -1,5 +1,6 @@
 import { ConflictException, Injectable } from '@nestjs/common';
 import type { ExternalDeviceTrustPolicy } from '@rebroid/core/android/android-device';
+import type { DockerCleanUpSettings } from '@rebroid/core/contracts/docker-clean-up';
 import type { MetricSettings } from '@rebroid/core/contracts/metrics';
 import type { StorageSettings } from '@rebroid/core/contracts/storage';
 import type {
@@ -87,6 +88,21 @@ export class SettingsService {
   ) {
     return this.store.subscribeWithCurrent((settings) =>
       listener(settings.metrics),
+    );
+  }
+
+  async updateDockerCleanUpSettings(dockerCleanUp: DockerCleanUpSettings) {
+    await this.store.updateSettings((current) => ({
+      ...current,
+      dockerCleanUp,
+    }));
+  }
+
+  subscribeDockerCleanUpSettings(
+    listener: (settings: DockerCleanUpSettings | undefined) => void,
+  ) {
+    return this.store.subscribeWithCurrent((settings) =>
+      listener(settings.dockerCleanUp),
     );
   }
 

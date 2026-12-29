@@ -1,3 +1,5 @@
+import type { DockerCleanUpSettings } from "./docker-clean-up";
+
 /** Values of the Docker contracts that forms in the browser check with, kept apart from zod. */
 
 /** What Docker allows as a name of a container. */
@@ -177,4 +179,33 @@ export const fixedAddressProblem = (
     (gateway) => bitsOf(gateway.split("/")[0], version) === bits,
   );
   return isGateway ? "gateway" : null;
+};
+
+/** What a clean-up can remove, in the order it does: a container frees its network, image and volumes. */
+export const cleanUpKinds = [
+  "containers",
+  "networks",
+  "images",
+  "volumes",
+  "buildCache",
+] as const;
+export type CleanUpKind = (typeof cleanUpKinds)[number];
+
+/**
+ * Which images count as unused: those without a name, which a newer image took
+ * over, or every image that no container and no machine of Rebroid needs.
+ */
+export const imageCleanUpScopes = ["untagged", "all"] as const;
+export type ImageCleanUpScope = (typeof imageCleanUpScopes)[number];
+
+/** For how many days something can be told to be unused before a clean-up takes it. */
+export const maxCleanUpDays = 365;
+
+/** What a clean-up removes until an administrator chooses. */
+export const defaultDockerCleanUpSettings: DockerCleanUpSettings = {
+  containers: { include: true, days: 0 },
+  networks: { include: true, days: 0 },
+  images: { include: true, scope: "untagged", days: 0 },
+  volumes: { include: false },
+  buildCache: { include: false, days: 7 },
 };

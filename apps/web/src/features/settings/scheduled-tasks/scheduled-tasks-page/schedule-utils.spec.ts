@@ -12,9 +12,9 @@ describe('scheduled task payloads', () => {
   })
 
   it('drops unrelated payload fields when changing the action', () => {
-    const form = { ...defaultForm('prune_images'), payload: { danglingOnly: false, retentionDays: 7 } }
-    expect(normalizePayload(form)).toEqual({ danglingOnly: false })
-    expect(normalizePayload({ ...form, actionType: 'prune_networks' })).toBeNull()
+    const form = { ...defaultForm('clean_runtime_logs'), payload: { danglingOnly: false, retentionDays: 7 } }
+    expect(normalizePayload(form)).toEqual({ retentionDays: 7 })
+    expect(normalizePayload({ ...form, actionType: 'prune_images' })).toBeNull()
   })
 
   it('opens a virtual machine task with its machine payload and leaves it unchanged', () => {

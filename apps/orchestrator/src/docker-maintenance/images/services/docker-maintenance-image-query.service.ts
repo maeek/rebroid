@@ -17,7 +17,7 @@ import type {
   PlatformImageDetails,
   RelatedContainer,
 } from '../../../docker/docker.types';
-import { imageMatchesReference } from '../utils/image-reference-match';
+import { imageMatchesReference } from '../../../docker/contracts/image-reference-match';
 
 /** A device whose configuration runs the image, with or without a container. */
 interface PlatformImageApplication {

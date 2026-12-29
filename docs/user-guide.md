@@ -473,6 +473,18 @@ Pulling an image again does not change the containers that run the old one. Rebr
 
 Update, restart, pause, rename and force off are for containers that do not belong to a machine of Rebroid: restart a device or a workspace on its own page. Rebroid's own services cannot be changed here.
 
+### Clean up Docker
+
+**Administration → Docker → Clean-up** lists what is unused on the machine Rebroid runs on, and decides what counts as unused:
+
+- Choose the kinds that a full clean-up removes: stopped containers, networks, images, volumes without a name and the build cache. Volumes and the build cache are off at first. Volumes with a name are never removed.
+- Set for how many days something has to be unused before it goes. Volumes have no age to go by.
+- **Untagged** images are those that lost their name to a newer version. **All unused** also takes images with a name. Images that Rebroid or its machines need, and those from the last hour, always stay.
+
+**Clean up** says what goes and asks first. It removes only what you confirmed and what is still unused at that moment, and goes on when you leave the page. The same rules apply to the clean-up tasks under **Administration → System → Maintenance tasks**. A task for one kind runs also when that kind is off for full clean-ups. At first, only the task for images is on.
+
+Clean-up works only on Rebroid's own machine. Podman has no build cache to remove.
+
 ## Container terminal
 
 Administrators can open a shell in a running container on its **Terminal** tab under **Administration → Docker → Containers**, on the machine Rebroid runs on. Choose whether it runs as the container's own user or as root. Rebroid's own services and [containers with a screen](#containers) have no terminal. Shells close after five minutes without input or 30 minutes in total. The audit log shows who opened a shell and when it closed, not what was typed. A shell in an Android container, or in one that is privileged or has the Docker socket, can reach the host; the page says so.

@@ -5,6 +5,7 @@ import { AiProviderModelDownloadService } from './ai-provider-model-download.ser
 import { AiProviderSettingsService } from './ai-provider-settings.service';
 import {
   CONTAINER_IMAGE_REGISTRY_SETTINGS,
+  DOCKER_CLEAN_UP_SETTINGS_STORAGE,
   DOCKER_OPERATION_LIMIT_SETTINGS,
   EXTERNAL_DEVICE_SETTINGS,
   FEATURE_FLAG_SETTINGS,
@@ -37,6 +38,10 @@ import { MetricsModule } from '../metrics/metrics.module';
     { provide: METRIC_SETTINGS_STORAGE, useExisting: SettingsService },
     { provide: STORAGE_SETTINGS_STORAGE, useExisting: SettingsService },
     {
+      provide: DOCKER_CLEAN_UP_SETTINGS_STORAGE,
+      useExisting: SettingsService,
+    },
+    {
       provide: CONTAINER_IMAGE_REGISTRY_SETTINGS,
       useExisting: SettingsService,
     },
@@ -48,6 +53,7 @@ import { MetricsModule } from '../metrics/metrics.module';
   exports: [
     AI_PROVIDER_RESOLVER,
     CONTAINER_IMAGE_REGISTRY_SETTINGS,
+    DOCKER_CLEAN_UP_SETTINGS_STORAGE,
     DOCKER_OPERATION_LIMIT_SETTINGS,
     EXTERNAL_DEVICE_SETTINGS,
     FEATURE_FLAG_SETTINGS,

@@ -4,7 +4,8 @@ import { cronToSchedule, defaultSchedule } from '@/shared/model/automation-sched
 import type { FormState } from '@/features/settings/scheduled-tasks/scheduled-tasks-page/types'
 import type { ScheduledTask, ScheduledTaskAction, ScheduledTaskActionType } from '@/shared/contracts/scheduled-task'
 
-export const actionNeedsDanglingOnly = (type: ScheduledTaskActionType) => type === 'prune_images'
+/** What counts as unused for these is chosen on the clean-up page, once for all of them. */
+export const actionFollowsCleanUpSettings = (type: ScheduledTaskActionType) => type.startsWith('prune_')
 
 export const actionKeepsHistory = (type: ScheduledTaskActionType) =>
   type === 'clean_workflow_history' || type === 'clean_image_build_history'
@@ -49,10 +50,6 @@ export const taskToForm = (task: ScheduledTask): FormState => ({
 })
 
 export const normalizePayload = (form: FormState) => {
-  if (actionNeedsDanglingOnly(form.actionType)) {
-    return { danglingOnly: form.payload?.danglingOnly ?? true }
-  }
-
   if (actionNeedsMachine(form.actionType)) return machineRefOf(form.payload) ?? null
 
   if (retentionActionFor(form.actionType)) {
@@ -74,7 +71,7 @@ export const groupByCapability = <Item>(
   capabilityOf: (item: Item) => TaskCapability | undefined
 ) => items.toSorted((left, right) => capabilityOrder(capabilityOf(left)) - capabilityOrder(capabilityOf(right)))
 
-const destructiveRunActions = ['prune_containers', 'prune_volumes', 'prune_all'] as const
+const destructiveRunActions = ['prune_containers', 'prune_images', 'prune_volumes', 'prune_all'] as const
 export type DestructiveRunAction = (typeof destructiveRunActions)[number]
 
 /** Running these now deletes data across the Docker host, so a manual run asks first. */

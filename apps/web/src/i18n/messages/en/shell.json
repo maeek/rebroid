@@ -68,6 +68,7 @@
       "containerStorage": "Storage",
       "volumes": "Volumes",
       "volume": "Volume",
+      "dockerCleanUp": "Clean-up",
       "hosts": "Agents",
       "host": "Agent",
       "settings": "Settings",

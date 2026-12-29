@@ -1,0 +1,81 @@
+{
+  "page": {
+    "description": "在 Rebroid 所在的机器上清理 Docker 时移除什么，手动或按计划均适用。属于 Rebroid 及其机器的内容永远不会被移除。",
+    "unavailableTitle": "清理不可用",
+    "unavailableDescription": "Rebroid 无法加载清理设置。",
+    "saveFailed": "无法保存清理设置。"
+  },
+  "kinds": {
+    "containers": "已停止的容器",
+    "networks": "网络",
+    "images": "镜像",
+    "volumes": "未命名的卷",
+    "buildCache": "构建缓存"
+  },
+  "unused": {
+    "title": "当前未使用",
+    "description": "按以下设置，全面清理会移除的内容。",
+    "dirty": "保存更改后即可查看会移除什么。",
+    "nothing": "没有可清理的内容。",
+    "noKinds": "请在下方至少开启一种。",
+    "none": "无",
+    "cacheCount": "{count, plural, other {# 条}}",
+    "upTo": "最多 {size}",
+    "unnamedImage": "无标签镜像",
+    "loadFailed": "无法查找未使用的内容",
+    "loadFailedHelp": "下方的设置仍可使用。请稍后重试。",
+    "retry": "重试",
+    "cleanUp": "清理",
+    "since": {
+      "containers": "{when}停止",
+      "networks": "{when}创建",
+      "images": "{when}拉取或构建"
+    }
+  },
+  "run": {
+    "progressTitle": "正在清理",
+    "progress": "已移除 {removed, number}/{chosen, number}。离开此页面后仍会继续。",
+    "finishedTitle": "清理完成",
+    "failedTitle": "清理未能完成",
+    "removed": "{count, plural, =0 {未移除任何内容。} other {已移除 # 项。}}",
+    "kept": "{count, plural, other {# 项被保留，因为它们又在使用中或无法移除。}}",
+    "failedHelp": "原因见编排器日志。可以再次启动以清理其余内容。",
+    "startFailed": "无法开始清理。"
+  },
+  "confirm": {
+    "title": "清理 Docker？",
+    "description": "此操作无法撤销。Rebroid 会再次检查每一项，并保留期间重新被使用的内容。",
+    "containers": "{count, plural, other {# 个已停止的容器}}及其中写入的数据",
+    "networks": "{count, plural, other {# 个网络}}",
+    "images": "{count, plural, other {# 个镜像}}，最多 {size}",
+    "imagesLocal": "仅在此处构建的镜像无法重新拉取。",
+    "volumes": "{count, plural, other {# 个未命名的卷}}及其中的数据",
+    "buildCache": "构建缓存，{size}",
+    "submit": "{count, plural, other {移除 # 项}}",
+    "pending": "正在开始…"
+  },
+  "options": {
+    "title": "什么算作未使用",
+    "description": "全面清理会处理已开启的种类。只针对一种的维护任务使用同样的规则。",
+    "include": "清理：{kind}",
+    "days": "天",
+    "daysLabel": "清理前的天数：{kind}",
+    "outOfBounds": "请输入 {min, number} 到 {max, number} 之间的整数。",
+    "containers": "至少已停止这么久。其中写入的数据会丢失。",
+    "networks": "至少在这么久之前创建，且没有任何容器，包括已停止的。",
+    "images": "至少在这么久之前拉取、构建或标记，且没有容器。最近一小时内的始终保留。",
+    "scope": "哪些镜像",
+    "scopeHelp": "无标签镜像的名称已被新版本取代。“全部未使用”还会移除有名称的镜像，需要时会重新拉取。",
+    "untagged": "无标签",
+    "all": "全部未使用",
+    "volumes": "不在任何容器中。它们仍可能保存应用数据，这些数据会丢失。已命名的卷始终保留。",
+    "buildCache": "至少这么久没有被构建使用。之后的构建会更慢。Podman 没有此缓存。"
+  },
+  "related": {
+    "title": "相关页面",
+    "tasks": "维护任务",
+    "tasksHelp": "清理何时自动运行。初始仅开启镜像清理。",
+    "storage": "存储",
+    "storageHelp": "此服务器的磁盘有多满。"
+  }
+}

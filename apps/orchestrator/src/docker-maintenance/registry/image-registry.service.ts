@@ -15,7 +15,7 @@ import {
 } from '../../docker/contracts/docker-platform-images.port';
 import { isLocalHost } from '../hosts/docker-host-id';
 import { remoteRead } from '../hosts/remote-answers';
-import { normalizeImageReference } from '../images/utils/image-reference-match';
+import { normalizeImageReference } from '../../docker/contracts/image-reference-match';
 import {
   bareId,
   digestOf,

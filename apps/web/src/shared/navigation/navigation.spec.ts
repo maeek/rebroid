@@ -100,7 +100,13 @@ describe('administration groups', () => {
   it('lists every page under its group, in order', () => {
     expect(groups(admin, all)).toEqual({
       hosts: [],
-      docker: ['/admin/docker/containers', '/admin/docker/images', '/admin/docker/networks', '/admin/docker/volumes'],
+      docker: [
+        '/admin/docker/containers',
+        '/admin/docker/images',
+        '/admin/docker/networks',
+        '/admin/docker/volumes',
+        '/admin/docker/clean-up'
+      ],
       virtualMachines: [
         '/admin/virtual-machines/machines',
         '/admin/virtual-machines/networks',

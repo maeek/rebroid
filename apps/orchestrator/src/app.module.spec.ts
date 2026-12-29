@@ -774,6 +774,7 @@ describe('AppModule', () => {
       'clean-orphaned-apk-files': 'clean_orphaned_apk_files',
       'prune-docker-images': 'prune_images',
       'check-image-updates': 'check_image_updates',
+      'prune-build-cache': 'prune_build_cache',
       'clean-runtime-logs': 'clean_runtime_logs',
       'clean-workflow-history': 'clean_workflow_history',
       'clean-interrupted-image-builds': 'clean_interrupted_image_builds',
@@ -798,6 +799,7 @@ describe('AppModule', () => {
       [
         'clean_orphaned_apk_files',
         'prune_images',
+        'prune_build_cache',
         'check_image_updates',
         'prune_containers',
         'prune_networks',

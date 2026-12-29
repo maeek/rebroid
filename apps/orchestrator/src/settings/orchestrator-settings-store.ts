@@ -17,6 +17,10 @@ import {
   type ExternalDeviceTrustPolicy,
 } from '@rebroid/core/android/android-device';
 import {
+  updateDockerCleanUpSettingsSchema,
+  type DockerCleanUpSettings,
+} from '@rebroid/core/contracts/docker-clean-up';
+import {
   updateMetricSettingsSchema,
   type MetricSettings,
 } from '@rebroid/core/contracts/metrics';
@@ -71,6 +75,8 @@ export type StoredOrchestratorSettings = OrchestratorSettings & {
   metrics?: MetricSettings;
   /** Until an administrator saves it, the deployment decides. */
   storage?: StorageSettings;
+  /** Until an administrator saves it, a clean-up removes what it always did. */
+  dockerCleanUp?: DockerCleanUpSettings;
   /** Each service's saved level; a service without one runs at its startup level. */
   logLevels?: Partial<Record<AdjustableLogService, LogLevel>>;
   externalAdbTcpPolicy?: ExternalAdbTcpPolicy;
@@ -368,6 +374,9 @@ export class OrchestratorSettingsStore
       metrics: updateMetricSettingsSchema.strip().safeParse(value.metrics).data,
       storage: updateStorageSettingsSchema.strip().safeParse(value.storage)
         .data,
+      dockerCleanUp: updateDockerCleanUpSettingsSchema
+        .strip()
+        .safeParse(value.dockerCleanUp).data,
       logLevels: normalizeLogLevels(value),
       aiProviders: normalizeAiProviders(value.aiProviders),
       externalAdbTcpPolicy: this.normalizeExternalAdbTcpPolicy(

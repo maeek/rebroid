@@ -18432,6 +18432,132 @@
         ]
       }
     },
+    "/api/v1/platform/docker/clean-up/settings": {
+      "get": {
+        "operationId": "DockerCleanUpController_readSettings",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DockerCleanUpSettingsDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Read what a clean-up of Docker on Rebroid's own host removes.",
+        "tags": [
+          "platform-docker"
+        ]
+      },
+      "put": {
+        "operationId": "DockerCleanUpController_updateSettings",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateDockerCleanUpSettingsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DockerCleanUpSettingsDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Change what a clean-up removes, also for the maintenance tasks. Removes nothing itself.",
+        "tags": [
+          "platform-docker"
+        ]
+      }
+    },
+    "/api/v1/platform/docker/clean-up/preview": {
+      "get": {
+        "operationId": "DockerCleanUpController_preview",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DockerCleanUpPreviewDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "List what a full clean-up would remove now. Removes nothing.",
+        "tags": [
+          "platform-docker"
+        ]
+      }
+    },
+    "/api/v1/platform/docker/clean-up/run": {
+      "get": {
+        "operationId": "DockerCleanUpController_readRun",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DockerCleanUpRunDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Read how far the last started clean-up is.",
+        "tags": [
+          "platform-docker"
+        ]
+      },
+      "post": {
+        "operationId": "DockerCleanUpController_run",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RunDockerCleanUpDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DockerCleanUpRunDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Remove what is listed, as far as it is still unused, in the background. Responds 409 while a clean-up runs.",
+        "tags": [
+          "platform-docker"
+        ]
+      }
+    },
     "/api/v1/platform/docker/hosts/{hostId}/volumes": {
       "get": {
         "operationId": "DockerMaintenanceVolumesController_listVolumes",
@@ -44999,6 +45125,458 @@
           "detached"
         ]
       },
+      "DockerCleanUpSettingsDto": {
+        "type": "object",
+        "properties": {
+          "containers": {
+            "$ref": "#/components/schemas/DockerCleanUpContainersDto"
+          },
+          "networks": {
+            "$ref": "#/components/schemas/DockerCleanUpNetworksDto"
+          },
+          "images": {
+            "$ref": "#/components/schemas/DockerCleanUpImagesDto"
+          },
+          "volumes": {
+            "$ref": "#/components/schemas/DockerCleanUpVolumesDto"
+          },
+          "buildCache": {
+            "$ref": "#/components/schemas/DockerCleanUpBuildCacheDto"
+          }
+        },
+        "required": [
+          "containers",
+          "networks",
+          "images",
+          "volumes",
+          "buildCache"
+        ]
+      },
+      "DockerCleanUpContainersDto": {
+        "type": "object",
+        "properties": {
+          "include": {
+            "type": "boolean",
+            "description": "Whether a full clean-up takes them. A task for this kind alone takes them either way."
+          },
+          "days": {
+            "type": "number",
+            "description": "How many days ago they stopped at the latest."
+          }
+        },
+        "required": [
+          "include",
+          "days"
+        ]
+      },
+      "DockerCleanUpNetworksDto": {
+        "type": "object",
+        "properties": {
+          "include": {
+            "type": "boolean",
+            "description": "Whether a full clean-up takes them. A task for this kind alone takes them either way."
+          },
+          "days": {
+            "type": "number",
+            "description": "How many days ago they were created at the latest."
+          }
+        },
+        "required": [
+          "include",
+          "days"
+        ]
+      },
+      "DockerCleanUpImagesDto": {
+        "type": "object",
+        "properties": {
+          "include": {
+            "type": "boolean",
+            "description": "Whether a full clean-up takes them. A task for this kind alone takes them either way."
+          },
+          "scope": {
+            "type": "string",
+            "enum": [
+              "untagged",
+              "all"
+            ],
+            "description": "`untagged` takes images whose name went to a newer one, `all` every image that no container and no machine of Rebroid needs."
+          },
+          "days": {
+            "type": "number",
+            "description": "How many days ago they were pulled, built or tagged at the latest."
+          }
+        },
+        "required": [
+          "include",
+          "scope",
+          "days"
+        ]
+      },
+      "DockerCleanUpVolumesDto": {
+        "type": "object",
+        "properties": {
+          "include": {
+            "type": "boolean",
+            "description": "Whether a full clean-up takes them. A task for this kind alone takes them either way."
+          }
+        },
+        "required": [
+          "include"
+        ]
+      },
+      "DockerCleanUpBuildCacheDto": {
+        "type": "object",
+        "properties": {
+          "include": {
+            "type": "boolean",
+            "description": "Whether a full clean-up takes them. A task for this kind alone takes them either way."
+          },
+          "days": {
+            "type": "number",
+            "description": "How many days ago a build used it at the latest."
+          }
+        },
+        "required": [
+          "include",
+          "days"
+        ]
+      },
+      "UpdateDockerCleanUpSettingsDto": {
+        "type": "object",
+        "properties": {
+          "containers": {
+            "$ref": "#/components/schemas/DockerCleanUpContainersInputDto"
+          },
+          "networks": {
+            "$ref": "#/components/schemas/DockerCleanUpNetworksInputDto"
+          },
+          "images": {
+            "$ref": "#/components/schemas/DockerCleanUpImagesInputDto"
+          },
+          "volumes": {
+            "$ref": "#/components/schemas/DockerCleanUpVolumesInputDto"
+          },
+          "buildCache": {
+            "$ref": "#/components/schemas/DockerCleanUpBuildCacheInputDto"
+          }
+        },
+        "required": [
+          "containers",
+          "networks",
+          "images",
+          "volumes",
+          "buildCache"
+        ],
+        "additionalProperties": false
+      },
+      "DockerCleanUpContainersInputDto": {
+        "type": "object",
+        "properties": {
+          "include": {
+            "type": "boolean",
+            "description": "Whether a full clean-up takes them. A task for this kind alone takes them either way."
+          },
+          "days": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 365,
+            "description": "How many days ago they stopped at the latest."
+          }
+        },
+        "required": [
+          "include",
+          "days"
+        ],
+        "additionalProperties": false
+      },
+      "DockerCleanUpNetworksInputDto": {
+        "type": "object",
+        "properties": {
+          "include": {
+            "type": "boolean",
+            "description": "Whether a full clean-up takes them. A task for this kind alone takes them either way."
+          },
+          "days": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 365,
+            "description": "How many days ago they were created at the latest."
+          }
+        },
+        "required": [
+          "include",
+          "days"
+        ],
+        "additionalProperties": false
+      },
+      "DockerCleanUpImagesInputDto": {
+        "type": "object",
+        "properties": {
+          "include": {
+            "type": "boolean",
+            "description": "Whether a full clean-up takes them. A task for this kind alone takes them either way."
+          },
+          "scope": {
+            "type": "string",
+            "enum": [
+              "untagged",
+              "all"
+            ],
+            "description": "`untagged` takes images whose name went to a newer one, `all` every image that no container and no machine of Rebroid needs."
+          },
+          "days": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 365,
+            "description": "How many days ago they were pulled, built or tagged at the latest."
+          }
+        },
+        "required": [
+          "include",
+          "scope",
+          "days"
+        ],
+        "additionalProperties": false
+      },
+      "DockerCleanUpVolumesInputDto": {
+        "type": "object",
+        "properties": {
+          "include": {
+            "type": "boolean",
+            "description": "Whether a full clean-up takes them. A task for this kind alone takes them either way."
+          }
+        },
+        "required": [
+          "include"
+        ],
+        "additionalProperties": false
+      },
+      "DockerCleanUpBuildCacheInputDto": {
+        "type": "object",
+        "properties": {
+          "include": {
+            "type": "boolean",
+            "description": "Whether a full clean-up takes them. A task for this kind alone takes them either way."
+          },
+          "days": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 365,
+            "description": "How many days ago a build used it at the latest."
+          }
+        },
+        "required": [
+          "include",
+          "days"
+        ],
+        "additionalProperties": false
+      },
+      "DockerCleanUpPreviewDto": {
+        "type": "object",
+        "properties": {
+          "containers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DockerCleanUpItemDto"
+            }
+          },
+          "networks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DockerCleanUpItemDto"
+            }
+          },
+          "images": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DockerCleanUpItemDto"
+            }
+          },
+          "volumes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DockerCleanUpItemDto"
+            }
+          },
+          "buildCache": {
+            "nullable": true,
+            "description": "Null when a clean-up leaves it out or the engine has none, as Podman.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DockerCleanUpCacheDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "containers",
+          "networks",
+          "images",
+          "volumes",
+          "buildCache"
+        ]
+      },
+      "DockerCleanUpItemDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "nullable": true,
+            "description": "Null for an image that never had one.",
+            "type": "string"
+          },
+          "since": {
+            "nullable": true,
+            "description": "When a container stopped, a network was created, or an image was last pulled, built or tagged.",
+            "type": "string",
+            "format": "date-time"
+          },
+          "sizeBytes": {
+            "nullable": true,
+            "description": "Only for images, with the layers that other images may share with it.",
+            "type": "number",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "since",
+          "sizeBytes"
+        ]
+      },
+      "DockerCleanUpCacheDto": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "number"
+          },
+          "sizeBytes": {
+            "type": "number",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "count",
+          "sizeBytes"
+        ]
+      },
+      "DockerCleanUpRunDto": {
+        "type": "object",
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "idle",
+              "running",
+              "finished",
+              "failed"
+            ]
+          },
+          "chosen": {
+            "type": "number",
+            "description": "How many things were confirmed. The build cache counts as one."
+          },
+          "removed": {
+            "$ref": "#/components/schemas/DockerCleanUpRemovedDto"
+          },
+          "finishedAt": {
+            "nullable": true,
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "state",
+          "chosen",
+          "removed",
+          "finishedAt"
+        ]
+      },
+      "DockerCleanUpRemovedDto": {
+        "type": "object",
+        "properties": {
+          "containers": {
+            "type": "number"
+          },
+          "networks": {
+            "type": "number"
+          },
+          "images": {
+            "type": "number"
+          },
+          "volumes": {
+            "type": "number"
+          },
+          "buildCacheBytes": {
+            "nullable": true,
+            "description": "Null while it was not cleaned.",
+            "type": "number",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "containers",
+          "networks",
+          "images",
+          "volumes",
+          "buildCacheBytes"
+        ]
+      },
+      "RunDockerCleanUpDto": {
+        "type": "object",
+        "properties": {
+          "containers": {
+            "maxItems": 5000,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 300
+            }
+          },
+          "networks": {
+            "maxItems": 5000,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 300
+            }
+          },
+          "images": {
+            "maxItems": 5000,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 300
+            }
+          },
+          "volumes": {
+            "maxItems": 5000,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 300
+            }
+          },
+          "buildCache": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "containers",
+          "networks",
+          "images",
+          "volumes",
+          "buildCache"
+        ],
+        "additionalProperties": false
+      },
       "DockerPlatformVolumeDto": {
         "type": "object",
         "properties": {
@@ -45391,7 +45969,7 @@
         "type": "object",
         "properties": {
           "danglingOnly": {
-            "description": "Only for prune_images. Defaults to true.",
+            "description": "Decides nothing any more: the clean-up settings of Docker say which images go.",
             "example": true,
             "type": "boolean"
           },
@@ -45459,7 +46037,7 @@
         "type": "object",
         "properties": {
           "danglingOnly": {
-            "description": "Only for prune_images. Defaults to true.",
+            "description": "Decides nothing any more: the clean-up settings of Docker say which images go.",
             "example": true,
             "type": "boolean"
           },

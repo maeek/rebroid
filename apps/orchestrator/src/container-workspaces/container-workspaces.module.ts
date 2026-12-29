@@ -173,7 +173,7 @@ export class ContainerWorkspacesModule {
     runtimes.push({
       kind: workspaces.kind,
       findExistingIds: (ids) => workspaces.findExistingIds(ids),
-      imagesInUse: () => images.digests(),
+      imagesInUse: () => images.all(),
     });
     policies.push(targets);
     setup.push(async () => ({

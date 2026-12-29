@@ -1,4 +1,4 @@
-import { IconBrandDocker } from '@tabler/icons-react'
+import { IconBrandDocker, IconEraser } from '@tabler/icons-react'
 import { defineArea, forAdministrators } from '../area'
 import { resourceIcons } from '../resource-icons'
 
@@ -51,6 +51,7 @@ export const dockerArea = defineArea({
       searchList: true
     },
     '/admin/docker/volumes/[hostId]/[name]': { title: 'volume' },
-    '/admin/docker/volumes/[hostId]/[name]/inspect': { title: 'inspect' }
+    '/admin/docker/volumes/[hostId]/[name]/inspect': { title: 'inspect' },
+    '/admin/docker/clean-up': { title: 'dockerCleanUp', nav: true, Icon: IconEraser }
   }
 })

@@ -1,4 +1,6 @@
 import { Logger } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import { defaultDockerCleanUpSettings } from '@rebroid/core/contracts/docker-values';
 import { OperationDeadlineExceededError } from '../../../common/operation-deadline';
 import {
   WorkloadContainerError,
@@ -388,6 +390,9 @@ describe('workload containers', () => {
         world.on(/^GET \/images\/json$/, (_request, response) =>
           response.end(JSON.stringify([{ Id: 'layer' }])),
         );
+        world.on(/^GET \/images\/layer\/json$/, (_request, response) =>
+          response.end(JSON.stringify({ Id: 'layer' })),
+        );
         world.on(/^DELETE \/images\/layer$/, (_request, response) => {
           deleted();
           response.end('[]');
@@ -402,6 +407,8 @@ describe('workload containers', () => {
         const pruned = new DockerPlatformPruneService(
           world.engine,
           {} as never,
+          new ConfigService(),
+          { current: () => defaultDockerCleanUpSettings } as never,
           [],
         ).pruneImages();
         await lifecycle.startContainer(phone.Id);

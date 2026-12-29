@@ -68,6 +68,7 @@
       "containerStorage": "Dane",
       "volumes": "Woluminy",
       "volume": "Wolumin",
+      "dockerCleanUp": "Czyszczenie",
       "hosts": "Agenci",
       "host": "Agent",
       "settings": "Ustawienia",

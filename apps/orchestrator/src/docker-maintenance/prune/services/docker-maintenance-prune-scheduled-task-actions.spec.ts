@@ -27,6 +27,7 @@ it('keeps the stored action types and predefined keys', () => {
     ['prune_containers', ['prune-stopped-containers']],
     ['prune_networks', ['prune-unused-networks']],
     ['prune_volumes', ['prune-unused-volumes']],
+    ['prune_build_cache', ['prune-build-cache']],
     ['prune_all', ['full-docker-cleanup']],
   ]);
 });
@@ -37,7 +38,7 @@ it('belongs to the Docker feature, like the volume measurement', () => {
     { register: (action) => all.push(action) },
     {} as never,
   );
-  expect(all).toHaveLength(6);
+  expect(all).toHaveLength(7);
   expect(new Set(all.map(({ featureFlag }) => featureFlag))).toEqual(
     new Set(['feature.docker']),
   );
@@ -53,15 +54,8 @@ it('belongs to the Docker feature, like the volume measurement', () => {
   ]);
 });
 
-it('rejects an invalid stored image prune flag before running the adapter', async () => {
-  await expect(async () =>
-    imagesAction.run({ danglingOnly: 0 }, { taskName: 'T' }),
-  ).rejects.toThrow('danglingOnly must be a boolean');
-  expect(pruneImages).not.toHaveBeenCalled();
-});
-
-it('prunes only dangling images unless the payload says otherwise', async () => {
-  await imagesAction.run(null, { taskName: 'T' });
+it('ignores the flag for images that earlier releases stored', async () => {
+  expect(imagesAction.normalizePayload).toBeUndefined();
   await imagesAction.run({ danglingOnly: false }, { taskName: 'T' });
-  expect(pruneImages.mock.calls).toEqual([[true], [false]]);
+  expect(pruneImages.mock.calls).toEqual([[]]);
 });

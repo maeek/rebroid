@@ -1,0 +1,81 @@
+{
+  "page": {
+    "description": "Co usuwa czyszczenie Dockera na maszynie, na której działa Rebroid, ręcznie lub według harmonogramu. Nic, co należy do Rebroid i jego maszyn, nigdy nie jest usuwane.",
+    "unavailableTitle": "Czyszczenie niedostępne",
+    "unavailableDescription": "Rebroid nie mógł wczytać, co usuwa czyszczenie.",
+    "saveFailed": "Nie udało się zapisać ustawień czyszczenia."
+  },
+  "kinds": {
+    "containers": "Zatrzymane kontenery",
+    "networks": "Sieci",
+    "images": "Obrazy",
+    "volumes": "Woluminy bez nazwy",
+    "buildCache": "Pamięć podręczna budowania"
+  },
+  "unused": {
+    "title": "Nieużywane teraz",
+    "description": "Co usunęłoby pełne czyszczenie z poniższymi ustawieniami.",
+    "dirty": "Zapisz zmiany, aby zobaczyć, co by usunęły.",
+    "nothing": "Nie ma nic do usunięcia.",
+    "noKinds": "Włącz poniżej co najmniej jeden rodzaj.",
+    "none": "Brak",
+    "cacheCount": "{count, plural, one {# wpis} few {# wpisy} many {# wpisów} other {# wpisu}}",
+    "upTo": "do {size}",
+    "unnamedImage": "Obraz bez tagu",
+    "loadFailed": "Nie udało się sprawdzić, co jest nieużywane",
+    "loadFailedHelp": "Poniższe ustawienia nadal działają. Spróbuj ponownie za chwilę.",
+    "retry": "Spróbuj ponownie",
+    "cleanUp": "Wyczyść",
+    "since": {
+      "containers": "Zatrzymany {when}",
+      "networks": "Utworzona {when}",
+      "images": "Pobrany lub zbudowany {when}"
+    }
+  },
+  "run": {
+    "progressTitle": "Trwa czyszczenie",
+    "progress": "Usunięto {removed, number} z {chosen, number}. Czyszczenie trwa dalej, gdy opuścisz tę stronę.",
+    "finishedTitle": "Czyszczenie zakończone",
+    "failedTitle": "Czyszczenie przerwało się przed końcem",
+    "removed": "{count, plural, =0 {Nic nie usunięto.} one {Usunięto # element.} few {Usunięto # elementy.} many {Usunięto # elementów.} other {Usunięto # elementu.}}",
+    "kept": "{count, plural, one {Został # element, bo jest znów używany lub nie dało się go usunąć.} few {Zostały # elementy, bo są znów używane lub nie dało się ich usunąć.} many {Zostało # elementów, bo są znów używane lub nie dało się ich usunąć.} other {Zostało # elementu, bo są znów używane lub nie dało się ich usunąć.}}",
+    "failedHelp": "Przyczynę podają dzienniki orkiestratora. Resztę możesz usunąć, uruchamiając czyszczenie ponownie.",
+    "startFailed": "Nie udało się rozpocząć czyszczenia."
+  },
+  "confirm": {
+    "title": "Wyczyścić Dockera?",
+    "description": "Tego nie można cofnąć. Rebroid sprawdza każdy element jeszcze raz i zostawia to, co jest już znów używane.",
+    "containers": "{count, plural, one {# zatrzymany kontener} few {# zatrzymane kontenery} many {# zatrzymanych kontenerów} other {# zatrzymanego kontenera}} z zapisanymi w środku danymi",
+    "networks": "{count, plural, one {# sieć} few {# sieci} many {# sieci} other {# sieci}}",
+    "images": "{count, plural, one {# obraz} few {# obrazy} many {# obrazów} other {# obrazu}}, do {size}",
+    "imagesLocal": "Obrazu, który powstał tylko tutaj, nie da się pobrać ponownie.",
+    "volumes": "{count, plural, one {# wolumin bez nazwy} few {# woluminy bez nazwy} many {# woluminów bez nazwy} other {# woluminu bez nazwy}} z danymi",
+    "buildCache": "Pamięć podręczna budowania, {size}",
+    "submit": "{count, plural, one {Usuń # element} few {Usuń # elementy} many {Usuń # elementów} other {Usuń # elementu}}",
+    "pending": "Rozpoczynanie…"
+  },
+  "options": {
+    "title": "Co uznać za nieużywane",
+    "description": "Pełne czyszczenie obejmuje to, co jest włączone. Zadanie konserwacyjne dla jednego rodzaju stosuje te same zasady.",
+    "include": "Czyść: {kind}",
+    "days": "dni",
+    "daysLabel": "Dni przed czyszczeniem: {kind}",
+    "outOfBounds": "Podaj liczbę całkowitą od {min, number} do {max, number}.",
+    "containers": "Zatrzymane co najmniej tak dawno. Zapisane w nich dane przepadają.",
+    "networks": "Utworzone co najmniej tak dawno, bez żadnego kontenera, także zatrzymanego.",
+    "images": "Pobrane, zbudowane lub oznaczone co najmniej tak dawno, bez kontenera. Te z ostatniej godziny zawsze zostają.",
+    "scope": "Które obrazy",
+    "scopeHelp": "Obrazy bez tagu straciły nazwę na rzecz nowszej wersji. „Wszystkie nieużywane” to także obrazy z nazwą, które zostaną pobrane ponownie, gdy będą potrzebne.",
+    "untagged": "Bez tagu",
+    "all": "Wszystkie nieużywane",
+    "volumes": "Bez kontenera. Mogą nadal zawierać dane aplikacji, które przepadną. Woluminy z nazwą zawsze zostają.",
+    "buildCache": "Nieużywana przy budowaniu co najmniej tak długo. Następne budowania potrwają dłużej. Podman jej nie ma."
+  },
+  "related": {
+    "title": "Powiązane strony",
+    "tasks": "Zadania konserwacyjne",
+    "tasksHelp": "Kiedy czyszczenie uruchamia się samo. Na początku włączone jest tylko to dla obrazów.",
+    "storage": "Miejsce na dysku",
+    "storageHelp": "Jak pełny jest dysk tego serwera."
+  }
+}

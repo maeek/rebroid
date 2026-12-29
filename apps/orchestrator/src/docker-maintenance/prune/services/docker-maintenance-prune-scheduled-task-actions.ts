@@ -1,4 +1,4 @@
-import { BadRequestException, Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import {
   DOCKER_PLATFORM_PRUNE,
   type DockerPlatformPrunePort,
@@ -12,15 +12,10 @@ const pruneImagesAction = 'prune_images';
 const pruneContainersAction = 'prune_containers';
 const pruneNetworksAction = 'prune_networks';
 const pruneVolumesAction = 'prune_volumes';
+const pruneBuildCacheAction = 'prune_build_cache';
 const pruneAllAction = 'prune_all';
 
-const danglingOnly = (payload: Record<string, unknown> | null | undefined) => {
-  const value = payload?.danglingOnly ?? true;
-  if (typeof value !== 'boolean')
-    throw new BadRequestException('danglingOnly must be a boolean.');
-  return value;
-};
-
+/** What counts as unused is chosen on the clean-up page, once for all of these tasks. */
 @Injectable()
 export class DockerMaintenancePruneScheduledTaskActions {
   constructor(
@@ -32,25 +27,25 @@ export class DockerMaintenancePruneScheduledTaskActions {
       type: pruneImagesAction,
       label: 'Prune images',
       description:
-        'Remove dangling Docker images that no container uses. Images that Rebroid built or its containers start from are kept.',
+        'Remove unused Docker images, as the clean-up settings say. Images that Rebroid built or its machines start from are kept.',
       capability: 'feature.docker',
       featureFlag: 'feature.docker',
-      normalizePayload: (payload) => ({ danglingOnly: danglingOnly(payload) }),
-      run: (payload) => prune.pruneImages(danglingOnly(payload)),
+      run: () => prune.pruneImages(),
       predefined: [
         {
           key: 'prune-docker-images',
           name: 'Prune Docker images',
           enabled: true,
           cronExpression: '0 3 * * *',
-          payload: { danglingOnly: true },
+          payload: null,
         },
       ],
     });
     registry.register({
       type: pruneContainersAction,
       label: 'Prune containers',
-      description: 'Remove stopped Docker containers outside Rebroid.',
+      description:
+        'Remove stopped Docker containers outside Rebroid, as the clean-up settings say.',
       capability: 'feature.docker',
       featureFlag: 'feature.docker',
       run: () => prune.pruneContainers(),
@@ -67,7 +62,8 @@ export class DockerMaintenancePruneScheduledTaskActions {
     registry.register({
       type: pruneNetworksAction,
       label: 'Prune networks',
-      description: 'Remove unused Docker networks outside Rebroid.',
+      description:
+        'Remove unused Docker networks outside Rebroid, as the clean-up settings say.',
       capability: 'feature.docker',
       featureFlag: 'feature.docker',
       run: () => prune.pruneNetworks(),
@@ -99,10 +95,28 @@ export class DockerMaintenancePruneScheduledTaskActions {
       ],
     });
     registry.register({
+      type: pruneBuildCacheAction,
+      label: 'Prune build cache',
+      description:
+        'Remove the cache of image builds, as the clean-up settings say. The next builds take longer.',
+      capability: 'feature.docker',
+      featureFlag: 'feature.docker',
+      run: () => prune.pruneBuildCache(),
+      predefined: [
+        {
+          key: 'prune-build-cache',
+          name: 'Prune build cache',
+          enabled: false,
+          cronExpression: '0 5 * * 6',
+          payload: null,
+        },
+      ],
+    });
+    registry.register({
       type: pruneAllAction,
       label: 'Full cleanup',
       description:
-        'Remove stopped containers, unused networks, dangling images and unused unnamed volumes outside Rebroid.',
+        'Remove everything unused outside Rebroid that the clean-up settings include.',
       capability: 'feature.docker',
       featureFlag: 'feature.docker',
       run: () => prune.pruneAll(),

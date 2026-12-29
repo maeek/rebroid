@@ -533,16 +533,16 @@ export class AndroidApplicationsRepository
   }
 
   /**
-   * The digests and image ids that devices are set to start from, also while
-   * they have no container. An image named by its tag needs no such protection.
+   * The images that devices are set to start from, also while they have no
+   * container: as they are named, and the digest or id in that name.
    */
   async imagesInUse(): Promise<ReadonlySet<string>> {
     const devices = await this.listContainerImageReferences();
     return new Set(
-      devices.flatMap(
-        ({ containerImage }) =>
-          /sha256:[0-9a-f]{64}$/.exec(containerImage.trim()) ?? [],
-      ),
+      devices.flatMap(({ containerImage }) => {
+        const name = containerImage.trim();
+        return name ? [name, ...(/sha256:[0-9a-f]{64}$/.exec(name) ?? [])] : [];
+      }),
     );
   }
 

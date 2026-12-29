@@ -72,8 +72,9 @@
     "runTitleGeneric": "立即运行任务？",
     "runConfirmation": {
       "prune_volumes": "永久删除 Rebroid 之外没有容器使用的未命名 Docker 卷。它们仍可能保存着应用数据。已命名的卷和 Rebroid 的卷会被保留。",
-      "prune_containers": "从 Docker 主机移除 Rebroid 之外已停止的容器。这将删除它们的可写数据。Rebroid 及其机器的容器会被保留。",
-      "prune_all": "从 Docker 主机移除 Rebroid 之外的已停止容器、悬空镜像、未使用的网络，以及未使用的未命名卷。已移除容器和卷中的数据将丢失。已命名的卷和属于 Rebroid 的所有内容会被保留。"
+      "prune_containers": "按“清理”页面的设置从 Docker 主机移除 Rebroid 之外已停止的容器。这将删除它们的可写数据。Rebroid 及其机器的容器会被保留。",
+      "prune_all": "移除“清理”页面所包含的全部未使用内容。已移除容器和卷中的数据将丢失。已命名的卷和属于 Rebroid 的所有内容会被保留。",
+      "prune_images": "按“清理”页面的设置移除未使用的 Docker 镜像。仅在此处构建的镜像无法重新拉取。Rebroid 及其机器需要的镜像会保留。"
     },
     "deleteTitleOne": "删除「{name}」？",
     "deleteTitleMany": "删除 {count, plural, other {# 个计划任务}}？",
@@ -102,7 +103,8 @@
     "actionPlaceholder": "搜索操作",
     "enabled": "已启用",
     "enabledDescription": "按此计划自动运行。",
-    "danglingOnly": "仅悬空镜像",
+    "cleanUpRules": "什么算作未使用，对所有清理统一设置。",
+    "cleanUpLink": "清理设置",
     "retention": {
       "clean_runtime_logs": "移除早于以下时间的日志",
       "clean_workflow_history": "保留已结束的工作流运行",

@@ -4,7 +4,7 @@ import {
   type PlatformContainer,
   type PlatformImage,
 } from '@rebroid/engine-adapter/contracts';
-import { normalizeImageReference } from '../images/utils/image-reference-match';
+import { normalizeImageReference } from '../../docker/contracts/image-reference-match';
 
 /** What is compared of an image. */
 export type NamedImage = Pick<PlatformImage, 'id' | 'repoTags' | 'repoDigests'>;

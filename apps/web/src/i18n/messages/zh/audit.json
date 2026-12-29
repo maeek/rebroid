@@ -210,7 +210,8 @@
       },
       "volume": {
         "remove": "移除卷"
-      }
+      },
+      "clean_up": "清理 Docker"
     },
     "egress_gateway": {
       "create": "创建出口网关",
@@ -273,7 +274,8 @@
         }
       },
       "features": {
-        "update": "更新平台功能"
+        "update": "更新平台功能",
+        "retry": "重试平台功能变更"
       },
       "log_level": {
         "update": "更新日志级别"
@@ -287,6 +289,15 @@
       },
       "web": {
         "update": "更新 Web 设置"
+      },
+      "docker_clean_up": {
+        "update": "更新 Docker 清理设置"
+      },
+      "metrics": {
+        "update": "更新指标设置"
+      },
+      "storage": {
+        "update": "更新存储设置"
       }
     },
     "user": {
@@ -436,6 +447,8 @@
     "network_policy": "网络策略",
     "scheduled_task": "计划任务",
     "ui_settings": "界面设置",
-    "web_settings": "Web 设置"
+    "web_settings": "Web 设置",
+    "docker_engine": "Docker 引擎",
+    "docker_clean_up_settings": "Docker 清理设置"
   }
 }

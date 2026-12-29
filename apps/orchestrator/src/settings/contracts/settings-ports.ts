@@ -7,6 +7,7 @@ import type {
   ExternalAdbTcpPolicy,
   ExternalDeviceTrustPolicy,
 } from '@rebroid/core/android/android-device';
+import type { DockerCleanUpSettings } from '@rebroid/core/contracts/docker-clean-up';
 import type { MetricSettings } from '@rebroid/core/contracts/metrics';
 import type { StorageSettings } from '@rebroid/core/contracts/storage';
 import type { DockerOperationLimits } from '../../docker/contracts/docker-operation-limits';
@@ -151,5 +152,17 @@ export interface StorageSettingsStorage {
 }
 
 export const STORAGE_SETTINGS_STORAGE = Symbol('STORAGE_SETTINGS_STORAGE');
+
+/** What a clean-up of Docker removes. `undefined` until an administrator chooses. */
+export interface DockerCleanUpSettingsStorage {
+  subscribeDockerCleanUpSettings(
+    listener: (settings: DockerCleanUpSettings | undefined) => void,
+  ): Promise<() => void>;
+  updateDockerCleanUpSettings(settings: DockerCleanUpSettings): Promise<void>;
+}
+
+export const DOCKER_CLEAN_UP_SETTINGS_STORAGE = Symbol(
+  'DOCKER_CLEAN_UP_SETTINGS_STORAGE',
+);
 
 export const LOG_LEVEL_SETTINGS = Symbol('LOG_LEVEL_SETTINGS');

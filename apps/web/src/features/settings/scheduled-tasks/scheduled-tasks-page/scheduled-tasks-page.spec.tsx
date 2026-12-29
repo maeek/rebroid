@@ -233,7 +233,10 @@ describe('Scheduler page', () => {
     fireEvent.click(screen.getByRole('button', { name: task.name }))
     const dialog = await screen.findByRole('dialog')
     fireEvent.change(within(dialog).getByLabelText(/Name/), { target: { value: 'Sunday cleanup' } })
-    expect(within(dialog).getByRole('switch', { name: 'Dangling images only' })).not.toBeChecked()
+    expect(within(dialog).getByRole('link', { name: 'Clean-up settings' })).toHaveAttribute(
+      'href',
+      '/admin/docker/clean-up'
+    )
     fireEvent.click(within(dialog).getByRole('button', { name: 'Save changes' }))
     await waitFor(() => expect(updateScheduledTaskAction).toHaveBeenCalledWith(task.id, { name: 'Sunday cleanup' }))
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
