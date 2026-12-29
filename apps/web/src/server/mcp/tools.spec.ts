@@ -86,11 +86,11 @@ describe('the tools of an assistant', () => {
       command('screen.readText', ['screen']),
       command('text.type', ['text']),
       command('machine.start', ['start']),
-      command('machine.shutdown', ['stop']),
+      command('machine.shutdown', ['stop'], { losesDataOn: ['container-workspace', 'container'] }),
       command('machine.readState', ['state']),
-      command('machine.forceOff', ['stop'], { losesData: true }),
+      command('machine.forceOff', ['stop'], { losesDataOn: ['virtual-machine', 'container-workspace', 'container'] }),
       command('container.readLogs', ['logs']),
-      command('container.exec', ['exec'], { losesData: true, administratorOnly: true })
+      command('container.exec', ['exec'], { losesDataOn: ['container'], administratorOnly: true })
     ]
     api.answers['POST /automations/steps/runs'] = runOf([], { status: 'queued' })
     api.answers[`GET /automations/runs/${runId}`] = runOf([result('mouse.click', { summary: 'Clicked.' })])
@@ -111,7 +111,7 @@ describe('the tools of an assistant', () => {
         ownerUserId: expect.any(String),
         apiTokenId: expect.any(String),
         target,
-        steps: [click, { uses: 'screen.capture', with: {} }]
+        steps: [click, { uses: 'screen.capture', with: {}, onFailure: 'continue' }]
       })
       expect(words).toContain(`Run ${runId} succeeded.`)
       expect(words).toContain('1. mouse.click: success. Clicked.')
@@ -122,6 +122,25 @@ describe('the tools of an assistant', () => {
     it('takes no picture of a machine that it switched off', async () => {
       await call('act', { target, steps: [{ uses: 'machine.shutdown' }] })
       expect(started()).toMatchObject({ steps: [{ uses: 'machine.shutdown' }] })
+    })
+
+    it('adds no picture for an account that may not take one', async () => {
+      const all = api.answers['GET /automations/commands'] as { uses: string }[]
+      api.answers['GET /automations/commands'] = all.map(one =>
+        one.uses === 'screen.capture' ? { ...one, requiredPermissions: ['unknown:permission'] } : one
+      )
+      const { isError } = await call('act', { target, steps: [{ uses: 'machine.start' }] })
+      expect(isError).toBeUndefined()
+      expect(started()).toMatchObject({ steps: [{ uses: 'machine.start' }] })
+    })
+
+    it('does not count a last picture that fails', async () => {
+      await call('act', { target, steps: [{ uses: 'machine.shutdown' }, { uses: 'machine.readState' }] })
+      expect((started() as { steps: object[] }).steps.at(-1)).toEqual({
+        uses: 'screen.capture',
+        with: {},
+        onFailure: 'continue'
+      })
     })
 
     it('refuses a step that loses data and names the other tool', async () => {
@@ -135,6 +154,24 @@ describe('the tools of an assistant', () => {
 
       await call('act_irreversibly', { target, step })
       expect(started()).toMatchObject({ steps: [step] })
+    })
+
+    it('knows on which kinds of machine a step loses data', async () => {
+      const step = { uses: 'machine.shutdown', with: {} }
+      const workspace = { kind: 'container-workspace', id: workflowId } as const
+      const scopes: ApiTokenScope[] = [...assistant, 'container-workspaces:use']
+      expect((await call('act', { target: workspace, steps: [step] }, scopes)).words).toMatch(
+        /machine\.shutdown.*act_irreversibly/
+      )
+      expect(started()).toBeUndefined()
+
+      const listed = async (type: string) =>
+        JSON.parse((await call('list_steps', { type }, scopes)).words).find(
+          ({ uses }: { uses: string }) => uses === step.uses
+        )
+      expect(await listed('container-workspace')).toMatchObject({ losesData: true })
+      expect(await listed('virtual-machine')).not.toHaveProperty('losesData')
+      expect((await call('act', { target, steps: [step] }, scopes)).isError).toBeUndefined()
     })
 
     it('says that an uncertain step may have happened', async () => {
@@ -236,6 +273,17 @@ describe('the tools of an assistant', () => {
         path: `POST /automations/${workflowId}/api-runs`,
         body: { target, deliveryKey: expect.any(String), requestDigest: expect.any(String) }
       })
+      expect(recordAuditEvent).toHaveBeenCalledWith(
+        expect.objectContaining({
+          action: 'mcp.tool',
+          details: expect.objectContaining({
+            tool: 'run_workflow',
+            workflowId,
+            targetHostId: target.hostId,
+            targetDeviceId: target.uuid
+          })
+        })
+      )
     })
 
     it('does not save what does not pass the check, and says why', async () => {

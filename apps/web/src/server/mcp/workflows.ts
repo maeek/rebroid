@@ -8,9 +8,10 @@ import {
 } from '@/server/orchestrator/automations/action-helpers'
 import { saveAutomationAction } from '@/server/orchestrator/automations/automation-management-actions'
 import { orchestratorAutomationsClient as client } from '@/server/orchestrator/automations/client'
+import { targetKindOf } from '@/server/orchestrator/automations/target-permissions'
 import { actionData } from '@/server/public-api/operation'
 import { startSavedWorkflow, workflowInputs } from '@/server/public-api/start-run'
-import { connectedMachine, machineField } from './machines'
+import { connectedMachine, machineField, named } from './machines'
 import { answerWhenEnded } from './runs'
 import { defineTool, failure, json } from './tool'
 
@@ -49,7 +50,7 @@ export const runWorkflow = defineTool({
       .describe('A new random text for each run you want.')
   }),
   hints: { readOnly: false, destructive: true, idempotent: true },
-  audit: ({ workflowId, target }) => ({ workflowId, targetKind: target.kind }),
+  audit: ({ workflowId, target }) => ({ workflowId, ...named(target) }),
   run: async ({ workflowId, target, inputs, inputRevision, key }, call) => {
     const { id } = await startSavedWorkflow(
       call.actor,
@@ -77,8 +78,11 @@ export const saveWorkflow = defineTool({
     assertAutomationPermission(actor, 'automations:manage')
     const { valid, errors, definition } = await validatePermittedWorkflowYaml(actor, yaml)
     if (!valid || !definition) return failure(['The workflow was not saved.', ...errors].join('\n'))
+    const kind = targetKindOf(definition)
     const losing = new Set(
-      (await listPermittedAutomationCommands(actor)).filter(({ losesData }) => losesData).map(({ uses }) => uses)
+      (await listPermittedAutomationCommands(actor))
+        .filter(({ losesDataOn }) => losesDataOn?.includes(kind))
+        .map(({ uses }) => uses)
     )
     const stepsThatLoseData = new Set<string>()
     visitAutomationSteps(definition.spec.steps, step => {

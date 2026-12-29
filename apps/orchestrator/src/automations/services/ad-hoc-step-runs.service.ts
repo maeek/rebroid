@@ -95,12 +95,15 @@ export class AdHocStepRunsService {
       metadata: { name: 'Step trial' },
       spec: {
         inputs: [{ key: 'machine', type, required: true }],
-        steps: dto.steps.map(({ uses, with: input, timeoutMs }, index) => ({
-          id: `step-${index + 1}`,
-          uses,
-          with: input,
-          ...(timeoutMs !== undefined && { timeoutMs }),
-        })),
+        steps: dto.steps.map(
+          ({ uses, with: input, timeoutMs, onFailure }, index) => ({
+            id: `step-${index + 1}`,
+            uses,
+            with: input,
+            ...(timeoutMs !== undefined && { timeoutMs }),
+            ...(onFailure && { onFailure }),
+          }),
+        ),
       },
     });
   }

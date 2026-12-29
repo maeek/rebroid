@@ -20,6 +20,14 @@ import type { WorkflowTargetOffer } from '@rebroid/core/automation/target-capabi
 
 export const machineField = workflowTargetSchema.describe('The machine: its `target` from list_machines.')
 
+/** The machine as an audit entry names it. */
+export const named = (target: WorkflowTargetRef) => ({
+  targetKind: target.kind,
+  ...(target.kind === 'virtual-machine' && { targetHostId: target.hostId, targetDeviceId: target.uuid }),
+  ...(target.kind === 'container' && { targetDeviceId: target.name }),
+  ...((target.kind === 'device' || target.kind === 'container-workspace') && { targetDeviceId: target.id })
+})
+
 type Machine = { name: string; state?: string; type: WorkflowTargetOffer; target: WorkflowTargetRef }
 
 const readDevices = async (actor: ApiTokenActor): Promise<Machine[]> =>

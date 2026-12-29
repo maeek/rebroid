@@ -78,6 +78,8 @@ export const createMachineAutomationCommands =
       description:
         'Asks the guest to shut down and does not wait until the machine is off.',
       requiredPermissions: ['automations:run'],
+      // A stop deletes what a workspace does not keep, and a container that the engine removes when it is off.
+      losesData: ['container-workspace', 'container'],
       needs: ['stop'],
       schema: noInput,
       execute: async (_input, { power, abortSignal }) => {
@@ -105,6 +107,8 @@ export const createMachineAutomationCommands =
       description:
         'Asks the guest to restart and does not wait until it is up again.',
       requiredPermissions: ['automations:run'],
+      // A workspace is stopped and started again. The engine restarts a container without removing it.
+      losesData: ['container-workspace'],
       needs: ['restart'],
       schema: noInput,
       execute: async (_input, { power, abortSignal }) => {

@@ -20,7 +20,9 @@ const machineTypes = [
 export const readSteps = async (actor: ApiTokenActor, type: WorkflowTargetOffer) => {
   assertAutomationPermission(actor, 'automations:run')
   assertMayUseKind(actor, kindOf(type))
-  return (await listCommandsFor(actor, type)).filter(({ uses }) => mayUseShellStep(actor.scopes, uses))
+  return (await listCommandsFor(actor, type))
+    .filter(({ uses }) => mayUseShellStep(actor.scopes, uses))
+    .map(step => ({ ...step, losesData: step.losesDataOn?.includes(kindOf(type)) || undefined }))
 }
 
 export const listSteps = defineTool({

@@ -26,19 +26,25 @@ const agentActions: DeviceAgentAction[] = [
   { type: 'wait', durationMs: 1 },
 ];
 
-/** Every step, by whether what it changes can be gone for good. A new step has to be put in one of the two. */
-const losesData = [
-  'android.adbShell',
-  'android.clearPackageData',
-  'android.deleteFile',
-  'android.pushFile',
-  'android.uninstallPackage',
-  'container.exec',
-  'machine.deleteSnapshot',
-  'machine.forceOff',
-  'machine.reset',
-  'machine.revertSnapshot',
-];
+/**
+ * Every step, by whether what it changes can be gone for good, and on which kinds of target. A new step has to be put
+ * in one of the two.
+ */
+const hosted = ['container', 'container-workspace', 'virtual-machine'];
+const losesData: Record<string, string[]> = {
+  'android.adbShell': ['device'],
+  'android.clearPackageData': ['device'],
+  'android.deleteFile': ['device'],
+  'android.pushFile': ['device'],
+  'android.uninstallPackage': ['device'],
+  'container.exec': ['container'],
+  'machine.deleteSnapshot': ['virtual-machine'],
+  'machine.forceOff': hosted,
+  'machine.reset': ['virtual-machine'],
+  'machine.restart': ['container-workspace'],
+  'machine.revertSnapshot': ['virtual-machine'],
+  'machine.shutdown': ['container', 'container-workspace'],
+};
 const losesNothing = [
   'ai.run',
   'android.assertTextExists',
@@ -79,9 +85,7 @@ const losesNothing = [
   'machine.createSnapshot',
   'machine.pause',
   'machine.readState',
-  'machine.restart',
   'machine.resume',
-  'machine.shutdown',
   'machine.start',
   'machine.waitForState',
   'mouse.click',
@@ -100,15 +104,21 @@ const losesNothing = [
 
 // A list with a name that no command has is wrong without any error.
 describe('steps that lose data', () => {
-  it('says for every step whether it can', () => {
+  it('says for every step where it can', () => {
     const listed = registry.listCommands();
-    const names = (loses: boolean) =>
+    expect(
+      Object.fromEntries(
+        listed.flatMap(({ uses, losesDataOn }) =>
+          losesDataOn ? [[uses, [...losesDataOn].sort()]] : [],
+        ),
+      ),
+    ).toEqual(losesData);
+    expect(
       listed
-        .filter((command) => Boolean(command.losesData) === loses)
+        .filter(({ losesDataOn }) => !losesDataOn)
         .map(({ uses }) => uses)
-        .sort();
-    expect(names(true)).toEqual([...losesData].sort());
-    expect(names(false)).toEqual([...losesNothing].sort());
+        .sort(),
+    ).toEqual([...losesNothing].sort());
   });
 });
 

@@ -8,7 +8,7 @@ import 'server-only'
 import { z } from 'zod'
 import { PublicActionError } from '@/server/errors/public-action-error'
 import { startSteps } from '@/server/orchestrator/automations/step-runs'
-import { connectedMachine, machineField } from './machines'
+import { connectedMachine, machineField, named } from './machines'
 import { answerWhenEnded } from './runs'
 import { readSteps } from './steps'
 import { defineTool, type ToolCall } from './tool'
@@ -16,7 +16,10 @@ import type { WorkflowTargetRef } from '@rebroid/core/automation/targets'
 
 const picture = { uses: 'screen.capture', with: {} }
 
-/** After a step that uses one of these there may be no screen, and a failed picture would look like a failed step. */
+/** The picture that shows the end. The steps worked also when there is no screen left to show. */
+const lastPicture = { ...picture, onFailure: 'continue' as const }
+
+/** After a step that uses one of these a picture is not worth a try. */
 const darkening: readonly TargetCapability[] = ['stop', 'pause', 'restart', 'reset', 'snapshots']
 
 const stepField = z.strictObject({
@@ -26,21 +29,13 @@ const stepField = z.strictObject({
 })
 type Step = z.output<typeof stepField>
 
-/** The target as an audit entry names it. */
-const named = (target: WorkflowTargetRef) => ({
-  targetKind: target.kind,
-  ...(target.kind === 'virtual-machine' && { targetHostId: target.hostId, targetDeviceId: target.uuid }),
-  ...(target.kind === 'container' && { targetDeviceId: target.name }),
-  ...((target.kind === 'device' || target.kind === 'container-workspace') && { targetDeviceId: target.id })
-})
-
 const connect = async ({ actor }: ToolCall, target: WorkflowTargetRef) => {
   const machine = await connectedMachine(actor, target)
   const type: WorkflowTargetOffer = 'attachmentId' in machine ? 'external-device' : target.kind
   return { machine, type }
 }
 
-/** Runs the steps and ends with a picture, on a machine that has a screen. */
+/** Runs the steps and ends with a picture, where the token may take one. */
 const run = async (
   call: ToolCall,
   target: WorkflowTargetRef,
@@ -59,8 +54,8 @@ const run = async (
   }
   const last = offered.get(steps.at(-1)!.uses)
   const needsPicture =
-    offersAll(type, ['screen']) && last?.uses !== picture.uses && !last?.needs.some(need => darkening.includes(need))
-  const { id } = await startSteps(call.actor, machine, needsPicture ? [...steps, picture] : steps)
+    offered.has(picture.uses) && last?.uses !== picture.uses && !last?.needs.some(need => darkening.includes(need))
+  const { id } = await startSteps(call.actor, machine, needsPicture ? [...steps, lastPicture] : steps)
   return answerWhenEnded(id, call)
 }
 
@@ -107,7 +102,7 @@ export const actIrreversibly = defineTool({
   name: 'act_irreversibly',
   title: 'Use a machine, with loss of data',
   description:
-    'Runs one step that can lose data for good, such as forcing a machine off, reverting a snapshot, uninstalling an app, deleting a file or running a shell command. Tell the person what will be lost first.',
+    'Runs one step that can lose data for good, such as forcing a machine off, stopping a container, reverting a snapshot, uninstalling an app, deleting a file or running a shell command. Tell the person what will be lost first.',
   input: z.strictObject({ target: machineField, step: stepField }),
   hints: { readOnly: false, destructive: true },
   audit: ({ target, step }) => ({ ...named(target), uses: [step.uses] }),

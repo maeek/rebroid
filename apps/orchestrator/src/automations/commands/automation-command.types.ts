@@ -9,7 +9,10 @@ import type {
   AutomationCommandOutputMetadata,
 } from '@rebroid/core/automation/command-registry';
 import type { PermissionId } from '@rebroid/core/access/permissions';
-import type { TargetCapability } from '@rebroid/core/automation/target-capabilities';
+import type {
+  TargetCapability,
+  WorkflowTargetKind,
+} from '@rebroid/core/automation/target-capabilities';
 import type { ScreenPort } from '../../workflow-targets/contracts/screen-ports';
 import type { TargetAdapters } from '../../workflow-targets/contracts/workflow-targets.port';
 import type { PortsFor } from './target-ports';
@@ -67,8 +70,11 @@ interface CommandDescription {
   label: string;
   description: string;
   requiredPermissions: PermissionId[];
-  /** What it changes can be gone for good, such as files, saved data or unsaved work. */
-  losesData?: true;
+  /**
+   * What it changes can be gone for good, such as files, saved data or unsaved work: on every kind of target that can
+   * run it, or only on those listed.
+   */
+  losesData?: true | readonly WorkflowTargetKind[];
   outputs?: AutomationCommandOutputMetadata[];
   editor?: AutomationCommandEditorMetadataOverride;
 }

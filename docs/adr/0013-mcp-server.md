@@ -12,7 +12,7 @@ An AI that a person already uses, such as Claude Code, works with their Android 
 
 **`act` is a run.** It takes up to 20 steps for one machine, so the machine is reserved once and its console is held once. It stops at the first failure and answers with the result of each step and a picture of the end. After 25 seconds it answers with the id of the run, and `get_run` goes on.
 
-**Steps that can lose data are apart.** The command of the step says so (`losesData`), and a test asks it of every new step. `act` refuses them and names `act_irreversibly`, which takes one step and is marked as destructive, so that a client can ask the person each time.
+**Steps that can lose data are apart.** The command of the step says so (`losesData`), and a test asks it of every new step. Where only some kinds of target lose data it names them: a shutdown deletes files of a container workspace, and none of a virtual machine. `act` refuses them and names `act_irreversibly`, which takes one step and is marked as destructive, so that a client can ask the person each time.
 
 **A lost answer is told as one.** "This may have happened. Look before you repeat it." Rebroid repeats no change by itself.
 

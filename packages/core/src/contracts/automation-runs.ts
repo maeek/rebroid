@@ -331,6 +331,10 @@ const adHocStepSchema = z.strictObject({
     .record(z.string(), z.unknown())
     .meta({ example: { x: "5%", y: "5%" } }),
   timeoutMs: z.int().min(1000).max(300_000).optional(),
+  onFailure: z.literal("continue").optional().meta({
+    description:
+      "Goes on when the step fails or times out, so that it does not fail the run.",
+  }),
 });
 export type AdHocStep = z.output<typeof adHocStepSchema>;
 

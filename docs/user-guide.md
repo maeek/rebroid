@@ -410,7 +410,7 @@ An assistant such as Claude Code can see and use your machines, and make and run
 3. Choose your AI tool and copy its setup. It holds the address and, until you leave the page, the new token.
 
 - While the assistant uses a machine, nobody else can click or type there. Each use is a run, which you can stop like that of a workflow.
-- Steps that can lose data, such as forcing a machine off or uninstalling an app, have a tool of their own, `act_irreversibly`. Let your assistant ask you before it uses that one and `run_workflow`.
+- Steps that can lose data, such as forcing a machine off, stopping a container or uninstalling an app, have a tool of their own, `act_irreversibly`. Let your assistant ask you before it uses that one and `run_workflow`.
 - Text on a screen can try to give the assistant orders. Do not leave it alone with a machine that is signed in to something important.
 - Shell commands need **Control and shell** in the token. Which ones may run is set for all assistants under **Administration → Integrations → API access**. At first only a short list of commands that read is allowed.
 - What each assistant did is in the audit log, without the text it typed.

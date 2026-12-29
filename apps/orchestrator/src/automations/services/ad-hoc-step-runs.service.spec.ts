@@ -26,7 +26,7 @@ const setup = (device: FoundTarget) => {
 };
 
 describe('AdHocStepRunsService', () => {
-  it('runs one validated step on the running device and its current profile', async () => {
+  it('runs validated steps on the running device and its current profile', async () => {
     const { service, runner, definitions } = setup({ offer: 'device' });
 
     await expect(
@@ -35,6 +35,7 @@ describe('AdHocStepRunsService', () => {
         targetDeviceId: 'device',
         steps: [
           { uses: 'android.tap', with: { x: '5%', y: '5%' }, timeoutMs: 5000 },
+          { uses: 'screen.capture', with: {}, onFailure: 'continue' },
         ],
       }),
     ).resolves.toEqual({ id: 'run-1' });
@@ -49,6 +50,12 @@ describe('AdHocStepRunsService', () => {
               uses: 'android.tap',
               with: { x: '5%', y: '5%' },
               timeoutMs: 5000,
+            },
+            {
+              id: 'step-2',
+              uses: 'screen.capture',
+              with: {},
+              onFailure: 'continue',
             },
           ],
         },

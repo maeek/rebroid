@@ -5,7 +5,10 @@ import type {
   AutomationDefinition,
 } from "../automation/definition";
 import { workflowMachineTypes } from "../automation/machine-types";
-import { targetCapabilities } from "../automation/target-capabilities";
+import {
+  targetCapabilities,
+  workflowTargetKinds,
+} from "../automation/target-capabilities";
 import {
   isWorkflowInputKey,
   maxWorkflowInputs,
@@ -268,9 +271,9 @@ export const automationCommandSchema = named("AutomationCommandDto", {
     description:
       "Whether only platform administrators may use this command, because it runs as root in a device that can reach the host.",
   }),
-  losesData: z.literal(true).optional().meta({
+  losesDataOn: z.array(z.enum(workflowTargetKinds)).optional().meta({
     description:
-      "Set when what the command changes can be gone for good, such as files, saved data or unsaved work.",
+      "The kinds of target on which what the command changes can be gone for good, such as files, saved data or unsaved work. Left out when there are none.",
   }),
   needs: z.array(z.enum(targetCapabilities)).meta({
     description:

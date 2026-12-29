@@ -25772,12 +25772,18 @@
             "type": "boolean",
             "description": "Whether only platform administrators may use this command, because it runs as root in a device that can reach the host."
           },
-          "losesData": {
-            "description": "Set when what the command changes can be gone for good, such as files, saved data or unsaved work.",
-            "type": "boolean",
-            "enum": [
-              true
-            ]
+          "losesDataOn": {
+            "description": "The kinds of target on which what the command changes can be gone for good, such as files, saved data or unsaved work. Left out when there are none.",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "device",
+                "virtual-machine",
+                "container-workspace",
+                "container"
+              ]
+            }
           },
           "needs": {
             "type": "array",
@@ -26753,6 +26759,13 @@
                   "type": "integer",
                   "minimum": 1000,
                   "maximum": 300000
+                },
+                "onFailure": {
+                  "description": "Goes on when the step fails or times out, so that it does not fail the run.",
+                  "type": "string",
+                  "enum": [
+                    "continue"
+                  ]
                 }
               },
               "required": [
