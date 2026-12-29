@@ -1185,6 +1185,8 @@
         "not-ready": "来自 {address} 的代理已连接，但它无法连接到 libvirt。",
         "other-host": "来自 {address} 的代理已被拒绝。它运行所在的机器不是这台 SSH 主机。"
       },
+      "docker": "命令中包含 Docker",
+      "dockerDescription": "下一条注册命令还会让代理使用其主机的 Docker 引擎。",
       "renew": "新建注册命令",
       "renewTitle": "为 {name} 创建新命令？",
       "renewDescription": "在主机上运行新的注册命令之前，现有代理仍然有效。",
@@ -1419,6 +1421,15 @@
           "inactiveAutostart": "已停止，但自动启动已开启"
         }
       }
+    },
+    "features": {
+      "title": "功能",
+      "description": "Rebroid 在此代理上显示和控制的内容。关闭某项不会改变那里正在运行的任何内容。",
+      "virtualMachines": "虚拟机",
+      "virtualMachinesDescription": "其虚拟机、网络和存储池。",
+      "docker": "Docker",
+      "dockerDescription": "其容器、镜像、网络和卷。",
+      "dockerMissing": "此代理设置时未包含 Docker。要添加它，请在下方新建包含 Docker 的注册命令。"
     },
     "docker": {
       "title": "引擎",

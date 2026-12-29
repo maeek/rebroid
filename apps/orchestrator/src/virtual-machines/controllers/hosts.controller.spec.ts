@@ -24,6 +24,8 @@ const host: HostSummary = {
     },
   },
   enabled: true,
+  virtualMachines: true,
+  docker: true,
   agent: {
     version: '0.8.0',
     address: '192.0.2.10',

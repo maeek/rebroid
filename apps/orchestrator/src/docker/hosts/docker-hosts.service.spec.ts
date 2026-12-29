@@ -34,6 +34,7 @@ const host = (
   id,
   name: id,
   enabled: true,
+  docker: true,
   services: ['libvirt', 'engine'],
   ...overrides,
 });
@@ -171,6 +172,19 @@ describe(DockerHostsService.name, () => {
 
     agents.change(host('attic', { enabled: false }), host('shed'));
     expect([...agents.followed.keys()]).toEqual(['shed']);
+  });
+
+  it('leaves out the engine of an agent whose Docker is turned off', async () => {
+    const { service, agents } = setup();
+    agents.records = [host('attic')];
+    service.onApplicationBootstrap();
+    agents.connect('attic');
+    agents.change(host('attic', { docker: false }));
+    expect([...agents.followed.keys()]).toEqual([]);
+    expect((await service.list()).map(({ id }) => id)).toEqual(['local']);
+    expect(() => service.remote('attic')).toThrow(
+      expect.objectContaining({ rejection: 'not_found' }),
+    );
   });
 
   it('knows a host also while it is off', () => {

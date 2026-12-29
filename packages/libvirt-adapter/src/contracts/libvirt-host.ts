@@ -113,6 +113,10 @@ export interface HostSummary {
   color?: string;
   kind: HostKind;
   enabled: boolean;
+  /** False when an administrator turned the virtual machines of an agent off. */
+  virtualMachines?: boolean;
+  /** False when an administrator turned the Docker of an agent off. */
+  docker?: boolean;
   /** Null while no agent is linked, and always for a host of another kind. */
   agent: HostAgentSummary | null;
   /** Null while no command waits for its agent. */

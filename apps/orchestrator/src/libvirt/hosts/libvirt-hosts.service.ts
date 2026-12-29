@@ -220,14 +220,24 @@ export class LibvirtHostsService
 
   async update(
     hostId: HostId,
-    { name, color, enabled, hostKeyFingerprint, ...connection }: HostUpdate,
+    {
+      name,
+      color,
+      enabled,
+      virtualMachines,
+      docker,
+      hostKeyFingerprint,
+      ...connection
+    }: HostUpdate,
   ): Promise<HostSummary> {
     const record = await this.storedRecord(hostId);
     // The deployment config decides whether the local host is there and on.
     const isRefused =
       record.kind === 'local' &&
       (enabled !== undefined || !this.localHostConfigured());
-    if (isRefused) throw new LibvirtAdapterError('Unsupported');
+    const isForAgent = virtualMachines !== undefined || docker !== undefined;
+    if (isRefused || (isForAgent && record.kind !== 'agent'))
+      throw new LibvirtAdapterError('Unsupported');
     if (record.kind === 'ssh') {
       const pinnedFingerprint = hostKeyFingerprint;
       await this.repository.updateSshHost(hostId, {
@@ -243,7 +253,13 @@ export class LibvirtHostsService
         (value) => value !== undefined,
       );
       if (isForSsh) throw new LibvirtAdapterError('Unsupported');
-      await this.repository.update(hostId, { name, color, enabled });
+      await this.repository.update(hostId, {
+        name,
+        color,
+        enabled,
+        virtualMachines,
+        docker,
+      });
     }
     await this.refresh();
     return this.summaryOf(await this.storedRecord(hostId));
@@ -395,7 +411,7 @@ export class LibvirtHostsService
   }
 
   private summaryOf(record: HostRecord): HostSummary {
-    const { id, name, color, kind, enabled } = record;
+    const { id, name, color, kind, enabled, virtualMachines, docker } = record;
     const state = this.hosts.get(id)?.state() ?? { state: 'disabled' };
     return {
       id,
@@ -403,6 +419,8 @@ export class LibvirtHostsService
       color,
       kind,
       enabled,
+      virtualMachines,
+      docker,
       agent: kind === 'agent' ? this.agents.connectedAgent(id) : null,
       openEnrolment: this.agents.openEnrolment(id),
       ssh: kind === 'ssh' ? this.sshSummaryOf(record, state) : null,
@@ -559,6 +577,7 @@ export class LibvirtHostsService
   private isWanted(record: HostRecord) {
     return (
       record.enabled &&
+      record.virtualMachines &&
       this.isConfigured(record) &&
       this.features.isEnabled(VIRTUAL_MACHINES_FEATURE)
     );

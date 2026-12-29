@@ -32,6 +32,8 @@ const host = {
   name: 'Lab',
   kind: 'agent',
   enabled: true,
+  virtualMachines: true,
+  docker: true,
   agent: null,
   openEnrolment: { refusal: null },
   color: 'teal',

@@ -15,6 +15,8 @@ const host = (overrides: Partial<VirtualMachineHost> = {}): VirtualMachineHost =
   name: 'Lab',
   kind: 'agent',
   enabled: true,
+  virtualMachines: true,
+  docker: true,
   agent,
   openEnrolment: null,
   color: 'teal',
@@ -67,6 +69,20 @@ describe('the state of a host', () => {
     vi.mocked(orchestratorPlatformClient.listDockerHosts).mockClear()
     features('feature.docker', 'feature.virtual-machines')
     expect((await withShownState([host()]))[0]?.state.state).toBe('disabled')
+    expect(orchestratorPlatformClient.listDockerHosts).not.toHaveBeenCalled()
+  })
+  it('comes from Docker for an agent whose own virtual machines are off', async () => {
+    vi.mocked(orchestratorPlatformClient.listDockerHosts).mockResolvedValue([engine()])
+    features('feature.docker', 'feature.virtual-machines')
+    const other = host({ id: 'lab-2' })
+    const shown = await withShownState([host({ virtualMachines: false }), other])
+    expect(shown.map(({ state }) => state.state)).toEqual(['connected', 'disabled'])
+    expect(shown[1]).toBe(other)
+  })
+
+  it('needs no Docker for the state of an agent', async () => {
+    features('feature.virtual-machines')
+    expect((await withShownState([host({ virtualMachines: false })]))[0]?.state.state).toBe('connected')
     expect(orchestratorPlatformClient.listDockerHosts).not.toHaveBeenCalled()
   })
 })

@@ -28,10 +28,25 @@ export const dockerHostState = (host: VirtualMachineHost, engine: DockerHost | u
 
 /**
  * Hosts as the console shows them. The orchestrator's state is that of libvirt, which it follows on no host while
- * virtual machines are off; what is left to a host then is its Docker engine.
+ * virtual machines are off, and not on an agent whose own are; what is left to a host then is its Docker engine.
  */
 export const withShownState = async (hosts: VirtualMachineHost[]): Promise<VirtualMachineHost[]> => {
-  if (isFeatureEffective(await loadFeatureFlags(), 'feature.virtual-machines')) return hosts
-  const engines = new Map((await orchestratorPlatformClient.listDockerHosts()).map(engine => [engine.id, engine]))
-  return hosts.map(host => ({ ...host, state: dockerHostState(host, engines.get(host.id)) }))
+  const features = await loadFeatureFlags()
+  const virtualMachines = isFeatureEffective(features, 'feature.virtual-machines')
+  const showsDocker = (host: VirtualMachineHost) => !virtualMachines || !host.virtualMachines
+  if (!hosts.some(showsDocker)) return hosts
+  const engines = isFeatureEffective(features, 'feature.docker')
+    ? await orchestratorPlatformClient.listDockerHosts()
+    : []
+  return hosts.map(host =>
+    showsDocker(host)
+      ? {
+          ...host,
+          state: dockerHostState(
+            host,
+            engines.find(({ id }) => id === host.id)
+          )
+        }
+      : host
+  )
 }

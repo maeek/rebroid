@@ -288,7 +288,13 @@ describe('HostAgentsService', () => {
   });
 
   it('knows the agent hosts, and tells when they changed', async () => {
-    const far = { id: 'far', name: 'far', enabled: true, services: null };
+    const far = {
+      id: 'far',
+      name: 'far',
+      enabled: true,
+      docker: true,
+      services: null,
+    };
     expect(service.hosts()).toEqual([far]);
     const changed = jest.fn();
     const unsubscribe = service.subscribeHosts(changed);

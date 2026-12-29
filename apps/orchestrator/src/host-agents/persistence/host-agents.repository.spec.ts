@@ -157,8 +157,14 @@ describe('HostAgentsRepository', () => {
     );
     await issue('token');
     await issue('ssh-token', 'kvm');
-    const away = { id: 'away', name: 'Away', enabled: false, services: null };
-    const far = { id: 'far', name: 'Far', enabled: true };
+    const away = {
+      id: 'away',
+      name: 'Away',
+      enabled: false,
+      docker: true,
+      services: null,
+    };
+    const far = { id: 'far', name: 'Far', enabled: true, docker: true };
     expect(await repository.hosts()).toEqual([
       away,
       { ...far, services: null },

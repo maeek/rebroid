@@ -116,11 +116,19 @@ export const agentCommandQuerySchema = z.strictObject({
 });
 export type AgentCommandQuery = z.output<typeof agentCommandQuerySchema>;
 
-/** The caller refuses a change without a field. Everything but the name, color and enabled belongs to an SSH host. */
+/** The caller refuses a change without a field. The address and what follows it belong to an SSH host. */
 export const updateHostSchema = request("UpdateHostDto", {
   name: hostName.optional(),
   color: z.enum(machineColorKeys).optional(),
   enabled: z.boolean().optional(),
+  virtualMachines: z.boolean().optional().meta({
+    description:
+      "Agent hosts only. Whether Rebroid shows and controls its virtual machines.",
+  }),
+  docker: z.boolean().optional().meta({
+    description:
+      "Agent hosts only. Whether Rebroid shows and controls its Docker.",
+  }),
   address: sshAddress.optional().meta({ description: "SSH hosts only." }),
   port: sshPort.optional().meta({ description: "SSH hosts only." }),
   username: sshUser.optional().meta({ description: "SSH hosts only." }),
@@ -244,6 +252,14 @@ export const hostSchema = named("HostDto", {
   }),
   kind: z.enum(hostKinds),
   enabled: z.boolean(),
+  virtualMachines: z.boolean().meta({
+    description:
+      "Whether Rebroid uses its virtual machines. Always true for a host that is not an agent.",
+  }),
+  docker: z.boolean().meta({
+    description:
+      "Whether Rebroid uses the Docker engine that its agent may serve. Always true for a host that is not an agent.",
+  }),
   agent: hostAgentSchema.nullable().meta({
     description:
       "Null while no agent is connected, and always for a host of another kind.",

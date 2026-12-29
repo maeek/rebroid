@@ -33,6 +33,8 @@ export const hostDto = (host: HostSummary): Host => {
     color: machineColorOf(host.color) ?? hostColorOrder[0],
     kind: host.kind,
     enabled: host.enabled,
+    virtualMachines: host.virtualMachines ?? true,
+    docker: host.docker ?? true,
     agent: host.agent && {
       version: host.agent.version,
       address: host.agent.address,

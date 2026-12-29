@@ -1185,6 +1185,8 @@
         "not-ready": "The agent from {address} connected, but it does not reach libvirt.",
         "other-host": "The agent from {address} was refused. It runs on another machine than this SSH host."
       },
+      "docker": "Docker in the command",
+      "dockerDescription": "The next enrolment command also gives the agent the Docker engine of its host.",
       "renew": "New enrolment command",
       "renewTitle": "Create a new command for {name}?",
       "renewDescription": "The existing agent remains active until you run the new enrolment command on the host.",
@@ -1419,6 +1421,15 @@
           "inactiveAutostart": "Stopped with autostart on"
         }
       }
+    },
+    "features": {
+      "title": "Features",
+      "description": "What Rebroid shows and controls on this agent. Turning one off changes nothing that runs there.",
+      "virtualMachines": "Virtual machines",
+      "virtualMachinesDescription": "Its machines, networks and storage pools.",
+      "docker": "Docker",
+      "dockerDescription": "Its containers, images, networks and volumes.",
+      "dockerMissing": "This agent was set up without Docker. To add it, make a new enrolment command with Docker below."
     },
     "docker": {
       "title": "Engine",

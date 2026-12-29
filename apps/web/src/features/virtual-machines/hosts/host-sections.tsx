@@ -157,12 +157,23 @@ export const HostOverviewSection = ({
   )
 }
 
-type Draft = { name: string; color: string; enabled: boolean; address: string; port: string; username: string }
+type Draft = {
+  name: string
+  color: string
+  enabled: boolean
+  virtualMachines: boolean
+  docker: boolean
+  address: string
+  port: string
+  username: string
+}
 
 const draftOf = (host: VirtualMachineHost): Draft => ({
   name: host.name,
   color: host.color,
   enabled: host.enabled,
+  virtualMachines: host.virtualMachines,
+  docker: host.docker,
   address: host.ssh?.address ?? '',
   port: String(host.ssh?.port ?? ''),
   username: host.ssh?.username ?? ''
@@ -170,8 +181,8 @@ const draftOf = (host: VirtualMachineHost): Draft => ({
 
 /** Deployment configuration decides everything else about the local host. */
 const localFields = ['name', 'color'] as const satisfies (keyof Draft)[]
-const agentFields = [...localFields, 'enabled'] as const satisfies (keyof Draft)[]
-const sshFields = [...agentFields, 'address', 'port', 'username'] as const satisfies (keyof Draft)[]
+const agentFields = [...localFields, 'enabled', 'virtualMachines', 'docker'] as const satisfies (keyof Draft)[]
+const sshFields = [...localFields, 'enabled', 'address', 'port', 'username'] as const satisfies (keyof Draft)[]
 
 const fieldsOf: Record<VirtualMachineHost['kind'], readonly (keyof Draft)[]> = {
   local: localFields,
@@ -184,6 +195,8 @@ const changesOf = (draft: Draft, fields: readonly (keyof Draft)[]): UpdateVirtua
   ...(fields.includes('name') && { name: draft.name.trim() }),
   ...(fields.includes('color') && { color: machineColorOf(draft.color) ?? undefined }),
   ...(fields.includes('enabled') && { enabled: draft.enabled }),
+  ...(fields.includes('virtualMachines') && { virtualMachines: draft.virtualMachines }),
+  ...(fields.includes('docker') && { docker: draft.docker }),
   ...(fields.includes('address') && { address: draft.address.trim() }),
   ...(fields.includes('port') && { port: Number(draft.port) }),
   ...(fields.includes('username') && { username: draft.username.trim() })
@@ -193,14 +206,77 @@ const formId = 'host-connection-form'
 
 const descriptionKeys = { local: 'localDescription', agent: 'description', ssh: 'sshDescription' } as const
 
+/** What Rebroid uses of an agent, as far as it is on in Rebroid at all. Saved with the connection form. */
+const HostFeaturesSection = ({
+  host,
+  virtualMachinesEnabled,
+  dockerEnabled,
+  value,
+  disabled,
+  onChange
+}: {
+  host: VirtualMachineHost
+  virtualMachinesEnabled: boolean
+  dockerEnabled: boolean
+  value: Pick<Draft, 'virtualMachines' | 'docker'>
+  disabled: boolean
+  onChange: (patch: Partial<Pick<Draft, 'virtualMachines' | 'docker'>>) => void
+}) => {
+  const t = useTranslations('virtualMachines.hosts.features')
+  // Unknown while the agent is away.
+  const withoutDocker = host.agent !== null && !agentServesDocker(host)
+  if (!virtualMachinesEnabled && !dockerEnabled) return null
+  return (
+    <SettingsSection
+      title={t('title')}
+      description={t('description')}
+    >
+      {virtualMachinesEnabled ? (
+        <SettingsField
+          label={t('virtualMachines')}
+          description={t('virtualMachinesDescription')}
+          controlId='host-virtual-machines'
+          field='virtualMachines'
+        >
+          <Switch
+            id='host-virtual-machines'
+            disabled={disabled}
+            checked={value.virtualMachines}
+            onCheckedChange={virtualMachines => onChange({ virtualMachines })}
+          />
+        </SettingsField>
+      ) : null}
+      {dockerEnabled ? (
+        <SettingsField
+          label={t('docker')}
+          description={t(withoutDocker ? 'dockerMissing' : 'dockerDescription')}
+          controlId='host-docker'
+          field='docker'
+        >
+          <Switch
+            id='host-docker'
+            disabled={disabled || withoutDocker}
+            checked={value.docker && !withoutDocker}
+            onCheckedChange={docker => onChange({ docker })}
+          />
+        </SettingsField>
+      ) : null}
+    </SettingsSection>
+  )
+}
+
 /** The connection form follows the settings pages: one floating bar saves or discards, and leaving asks first. */
 export const HostConnectionSection = ({
   host,
+  virtualMachinesEnabled,
+  dockerEnabled,
   lead,
   access,
   children
 }: {
   host: VirtualMachineHost
+  virtualMachinesEnabled: boolean
+  dockerEnabled: boolean
   /** Notices that lead the page, above the form. */
   lead?: ReactNode
   /** Rows that belong to Connection but sit outside the form, such as the access key. */
@@ -401,6 +477,16 @@ export const HostConnectionSection = ({
           </form>
           {access}
         </SettingsSection>
+        {host.kind === 'agent' ? (
+          <HostFeaturesSection
+            host={host}
+            virtualMachinesEnabled={virtualMachinesEnabled}
+            dockerEnabled={dockerEnabled}
+            value={draft}
+            disabled={pending}
+            onChange={set}
+          />
+        ) : null}
         {children}
       </SettingsSections>
       <UnsavedChanges
@@ -498,8 +584,8 @@ export const HostAgentSection = ({
       </SettingsField>
       {dockerEnabled && virtualMachinesEnabled ? (
         <SettingsField
-          label={addDialog('docker')}
-          description={addDialog('dockerDescription')}
+          label={t('docker')}
+          description={t('dockerDescription')}
           controlId='host-agent-docker'
         >
           <Checkbox

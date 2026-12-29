@@ -148,7 +148,8 @@ export class DockerHostsService
     const others = this.agents
       .hosts()
       .filter(
-        ({ enabled, services }) => enabled && services?.includes(engineService),
+        ({ enabled, docker, services }) =>
+          enabled && docker && services?.includes(engineService),
       )
       .sort((a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id));
     return [local, ...others.map((record) => this.summaryOf(record))];
@@ -222,7 +223,7 @@ export class DockerHostsService
       this.features.isEnabled(DOCKER_FEATURE)
         ? this.agents
             .hosts()
-            .filter(({ enabled }) => enabled)
+            .filter(({ enabled, docker }) => enabled && docker)
             .map(({ id }) => id)
         : [],
     );

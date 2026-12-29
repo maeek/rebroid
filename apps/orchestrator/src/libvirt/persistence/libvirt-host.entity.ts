@@ -31,6 +31,14 @@ export class LibvirtHost {
   @Column({ type: 'boolean', default: true })
   enabled!: boolean;
 
+  /** Whether Rebroid uses the libvirt of an agent. Always true for another kind. */
+  @Column({ type: 'boolean', default: true })
+  virtualMachines!: boolean;
+
+  /** Whether Rebroid uses the container engine of an agent that serves one. */
+  @Column({ type: 'boolean', default: true })
+  docker!: boolean;
+
   /** Where Rebroid connects over SSH. */
   @Column({ type: 'text', nullable: true })
   address!: string | null;

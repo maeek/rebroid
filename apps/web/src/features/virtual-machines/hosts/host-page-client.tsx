@@ -115,6 +115,8 @@ export const HostPageClient = ({
   }
   const local = isLocalHost(host)
   const servesDocker = dockerEnabled && (hostServes(host, dockerEnabled)?.docker ?? false)
+  // An agent can be there for its Docker alone.
+  const showsMachines = featureEnabled && host.virtualMachines
   const views: HostView[] =
     servesDocker || view === 'docker' ? ['overview', 'docker', 'settings'] : ['overview', 'settings']
   const ssh = host.kind === 'ssh'
@@ -140,7 +142,7 @@ export const HostPageClient = ({
       <HostUsageSection
         key={host.id}
         host={host}
-        virtualMachinesEnabled={featureEnabled}
+        virtualMachinesEnabled={showsMachines}
         initialMetrics={initialMetrics}
       />
       <HostOverviewSection
@@ -150,7 +152,7 @@ export const HostPageClient = ({
         machineCount={machineCount}
         console={consoleState}
       />
-      {featureEnabled && inventory && host.state.state === 'connected' ? (
+      {showsMachines && inventory && host.state.state === 'connected' ? (
         <HostInventorySummary
           hostId={host.id}
           inventory={{ ...inventory, machines: hostMachines }}
@@ -170,11 +172,15 @@ export const HostPageClient = ({
     <HostConnectionSection
       key={host.id}
       host={host}
+      virtualMachinesEnabled={featureEnabled}
+      dockerEnabled={dockerEnabled}
     />
   ) : (
     <HostConnectionSection
       key={host.id}
       host={host}
+      virtualMachinesEnabled={featureEnabled}
+      dockerEnabled={dockerEnabled}
       lead={
         ssh ? (
           <>

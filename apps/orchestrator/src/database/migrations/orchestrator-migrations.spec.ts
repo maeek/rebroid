@@ -22,6 +22,7 @@ import { AddMachineColors1800000035000 } from './1800000035000-add-machine-color
 import { AddWorkflowRunHistoryIndex1800000036000 } from './1800000036000-add-workflow-run-history-index';
 import { RemoveContainerAutomaticUpdates1800000040000 } from './1800000040000-remove-container-automatic-updates';
 import { AddHostColors1800000041000 } from './1800000041000-add-host-colors';
+import { AddHostFeatures1800000042000 } from './1800000042000-add-host-features';
 import { AddContainerWorkspaces1800000027000 } from './1800000027000-add-container-workspaces';
 import { AutomationRunEgressRestore } from '../../automations/entities/automation-run-egress-restore.entity';
 import { EgressGateway } from '../../egress-gateways/persistence/egress-gateway.entity';
@@ -340,6 +341,8 @@ describe('orchestrator migrations', () => {
           name: 'This host',
           color: 'blue',
           enabled: 1,
+          virtualMachines: 1,
+          docker: 1,
           address: null,
           port: null,
           username: null,
@@ -1320,6 +1323,33 @@ describe('orchestrator migrations', () => {
         { id: 'b', color: 'violet' },
         { id: 'local', color: 'blue' },
       ]);
+      await migrated.undoLastMigration();
+      expect(await tableSql(migrated)).toEqual(tablesBefore);
+    } finally {
+      await migrated.destroy();
+    }
+  });
+
+  it('keeps the virtual machines and Docker of every host on', async () => {
+    const file = join(directory, 'host-features.sqlite');
+    const migration = AddHostFeatures1800000042000;
+    const db = await open(file, true, migrationsBefore(migration));
+    await db.query(
+      `INSERT INTO libvirt_hosts (id, kind, name) VALUES ('a', 'agent', 'A')`,
+    );
+    const tablesBefore = await tableSql(db);
+    await db.destroy();
+
+    const migrated = await open(file, true, [
+      ...migrationsBefore(migration),
+      migration,
+    ]);
+    try {
+      expect(
+        await migrated.query(
+          'SELECT id, virtualMachines, docker FROM libvirt_hosts',
+        ),
+      ).toEqual([{ id: 'a', virtualMachines: 1, docker: 1 }]);
       await migrated.undoLastMigration();
       expect(await tableSql(migrated)).toEqual(tablesBefore);
     } finally {

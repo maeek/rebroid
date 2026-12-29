@@ -125,7 +125,7 @@ describe('a connected host with an agent', () => {
 
   it('keeps the connection, the agent and the danger zone on Settings', () => {
     renderHost(agentHost('lab-1', connectedState, { name: 'Lab 1' }))
-    expect(sections()).toEqual(['Connection', 'Agent', 'Danger zone'])
+    expect(sections()).toEqual(['Connection', 'Features', 'Agent', 'Danger zone'])
   })
 
   it('counts the machines, networks and pools and links to their filtered lists', () => {
@@ -391,7 +391,7 @@ describe('the agent section', () => {
   })
 
   describe('and Docker', () => {
-    const box = () => within(section()).queryByRole('checkbox', { name: 'Docker' })
+    const box = () => within(section()).queryByRole('checkbox', { name: 'Docker in the command' })
     const waiting = agentHost('lab-1', { state: 'not-enrolled' })
     const withDocker = { ...lab, agent: { ...lab.agent!, services: ['libvirt', 'engine'] } }
 
@@ -573,7 +573,7 @@ describe('in Polish', () => {
       'pl',
       { wrapper: QueryClientWrapper }
     )
-    expect(sections()).toEqual(['Połączenie', 'Agent', 'Strefa zagrożenia'])
+    expect(sections()).toEqual(['Połączenie', 'Funkcje', 'Agent', 'Strefa zagrożenia'])
     expect(screen.getByRole('link', { name: 'Przegląd' })).toBeInTheDocument()
   })
 })
@@ -638,7 +638,7 @@ describe('Docker of an agent', () => {
     }
   }
   const docked = agentHost('lab-1', connectedState, {
-    agent: { version: '0.9.0', address: '192.0.2.10', services: ['libvirt', 'engine'] }
+    agent: { version: '0.9.0', address: '192.0.2.10', duplicate: null, services: ['libvirt', 'engine'] }
   })
   const answer = (value: Promise<DockerEngine>) =>
     vi
@@ -687,5 +687,42 @@ describe('Docker of an agent', () => {
     answer(Promise.reject(new Error('gone')))
     renderHost(docked, true, 'docker')
     expect(await screen.findByRole('alert')).toHaveTextContent('Could not read Docker')
+  })
+})
+
+describe('the features of an agent', () => {
+  const docked = agentHost('lab-1', connectedState, {
+    agent: { version: '0.9.0', address: '192.0.2.10', duplicate: null, services: ['libvirt', 'engine'] }
+  })
+
+  it('turns the virtual machines or Docker of one agent off', async () => {
+    vi.mocked(updateHostAction).mockResolvedValue(actionOk({ ...docked, virtualMachines: false }))
+    renderHost(docked)
+    expect(screen.getByRole('switch', { name: 'Docker' })).toBeChecked()
+    fireEvent.click(screen.getByRole('switch', { name: 'Virtual machines' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Save changes' }))
+    await waitFor(() => expect(updateHostAction).toHaveBeenCalledWith('lab-1', { virtualMachines: false }))
+  })
+
+  it('cannot turn on the Docker that an agent does not serve', () => {
+    renderHost(agentHost('lab-1', connectedState))
+    const docker = screen.getByRole('switch', { name: 'Docker' })
+    expect(docker).not.toBeChecked()
+    expect(docker).toHaveAttribute('aria-disabled', 'true')
+    expect(screen.getByText(/set up without Docker/)).toBeVisible()
+  })
+
+  it('offers only what is on in Rebroid, and nothing for the local host', () => {
+    renderHost(localHost).unmount()
+    expect(screen.queryByRole('heading', { name: 'Features' })).toBeNull()
+    renderHost(docked, false)
+    expect(screen.queryByRole('switch', { name: 'Virtual machines' })).toBeNull()
+    expect(screen.getByRole('switch', { name: 'Docker' })).toBeInTheDocument()
+  })
+
+  it('shows neither machines nor Docker that are turned off', () => {
+    renderOverview({ ...docked, virtualMachines: false, docker: false })
+    expect(screen.queryByRole('link', { name: 'Docker engine' })).toBeNull()
+    expect(screen.queryByRole('heading', { name: 'On this agent' })).toBeNull()
   })
 })

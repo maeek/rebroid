@@ -1185,6 +1185,8 @@
         "not-ready": "Agent z adresu {address} połączył się, ale nie ma dostępu do libvirt.",
         "other-host": "Odrzucono agenta z adresu {address}. Działa na innej maszynie niż ten host SSH."
       },
+      "docker": "Docker w poleceniu",
+      "dockerDescription": "Następne polecenie rejestracji da agentowi także silnik Dockera jego hosta.",
       "renew": "Nowe polecenie rejestracji",
       "renewTitle": "Utworzyć nowe polecenie dla hosta {name}?",
       "renewDescription": "Obecny agent pozostanie aktywny do czasu uruchomienia nowego polecenia rejestracji na hoście.",
@@ -1419,6 +1421,15 @@
           "inactiveAutostart": "Nie działa mimo włączonego autostartu"
         }
       }
+    },
+    "features": {
+      "title": "Funkcje",
+      "description": "Co Rebroid pokazuje i czym steruje na tym agencie. Wyłączenie nie zmienia niczego, co tam działa.",
+      "virtualMachines": "Maszyny wirtualne",
+      "virtualMachinesDescription": "Jego maszyny, sieci i magazyny.",
+      "docker": "Docker",
+      "dockerDescription": "Jego kontenery, obrazy, sieci i woluminy.",
+      "dockerMissing": "Tego agenta skonfigurowano bez Dockera. Aby go dodać, utwórz poniżej nowe polecenie rejestracji z Dockerem."
     },
     "docker": {
       "title": "Silnik",

@@ -68,7 +68,7 @@ export const HostDockerSection = ({ host }: { host: VirtualMachineHost }) => {
       />
     )
 
-  const { details } = engine ?? {}
+  const details = engine?.details ?? undefined
   const list = (page: '/admin/docker/containers' | '/admin/docker/images', value: ReactNode) => (
     <ResourceLink href={withQuery(pagePath(page), { host: id })}>{value}</ResourceLink>
   )

@@ -79,7 +79,12 @@ export class LibvirtHostsRepository {
 
   async update(
     id: string,
-    changes: Partial<Pick<LibvirtHost, 'name' | 'color' | 'enabled'>>,
+    changes: Partial<
+      Pick<
+        LibvirtHost,
+        'name' | 'color' | 'enabled' | 'virtualMachines' | 'docker'
+      >
+    >,
   ) {
     await this.hosts.update({ id }, changes);
   }

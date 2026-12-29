@@ -25,7 +25,10 @@ export const hostServes = (host: VirtualMachineHost, dockerEnabled: boolean) => 
   if (host.kind === 'ssh') return { libvirt: true, docker: false }
   if (host.kind === 'local') return { libvirt: true, docker: dockerEnabled }
   if (!host.agent) return null
-  return { libvirt: host.agent.services?.includes('libvirt') ?? true, docker: agentServesDocker(host) }
+  return {
+    libvirt: host.virtualMachines && (host.agent.services?.includes('libvirt') ?? true),
+    docker: host.docker && agentServesDocker(host)
+  }
 }
 
 export const isLocalHost = (host: Pick<VirtualMachineHost, 'kind'>) => host.kind === 'local'

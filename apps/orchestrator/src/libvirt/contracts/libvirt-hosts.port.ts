@@ -29,6 +29,10 @@ export interface HostEnrolment extends AgentCommand {
 export type HostUpdate = Partial<SshHostInput> & {
   color?: string;
   enabled?: boolean;
+  /** Agent hosts only. */
+  virtualMachines?: boolean;
+  /** Agent hosts only. */
+  docker?: boolean;
 };
 
 /**

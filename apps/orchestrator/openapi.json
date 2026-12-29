@@ -30764,6 +30764,14 @@
           "enabled": {
             "type": "boolean"
           },
+          "virtualMachines": {
+            "type": "boolean",
+            "description": "Whether Rebroid uses its virtual machines. Always true for a host that is not an agent."
+          },
+          "docker": {
+            "type": "boolean",
+            "description": "Whether Rebroid uses the Docker engine that its agent may serve. Always true for a host that is not an agent."
+          },
           "agent": {
             "nullable": true,
             "description": "Null while no agent is connected, and always for a host of another kind.",
@@ -30801,6 +30809,8 @@
           "color",
           "kind",
           "enabled",
+          "virtualMachines",
+          "docker",
           "agent",
           "openEnrolment",
           "ssh",
@@ -31249,6 +31259,14 @@
             ]
           },
           "enabled": {
+            "type": "boolean"
+          },
+          "virtualMachines": {
+            "description": "Agent hosts only. Whether Rebroid shows and controls its virtual machines.",
+            "type": "boolean"
+          },
+          "docker": {
+            "description": "Agent hosts only. Whether Rebroid shows and controls its Docker.",
             "type": "boolean"
           },
           "address": {

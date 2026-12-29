@@ -15,6 +15,8 @@ const localRecord = (overrides: Partial<LibvirtHost> = {}): LibvirtHost => ({
   name: 'This host',
   color: 'blue',
   enabled: true,
+  virtualMachines: true,
+  docker: true,
   address: null,
   port: null,
   username: null,
@@ -79,7 +81,11 @@ const setup = (
       return 'new';
     },
     update: async (id: string, changes: Partial<LibvirtHost>) => {
-      Object.assign(find(id) as LibvirtHost, changes);
+      // As the database does, which leaves out what is undefined.
+      const given = Object.entries(changes).filter(
+        ([, value]) => value !== undefined,
+      );
+      Object.assign(find(id) as LibvirtHost, Object.fromEntries(given));
     },
     remove: async (id: string) => {
       records.splice(
@@ -160,6 +166,8 @@ describe('LibvirtHostsService', () => {
         name: 'This host',
         kind: 'local',
         enabled: true,
+        virtualMachines: true,
+        docker: true,
         agent: null,
         openEnrolment: null,
         ssh: null,
@@ -276,6 +284,23 @@ describe('LibvirtHostsService', () => {
     await service.onModuleDestroy();
   });
 
+  it('leaves the virtual machines of an agent alone while they are turned off', async () => {
+    const { service, records, boot } = setup({ featureOn: true });
+    records.push(agentRecord());
+    await boot();
+    await expect(
+      service.update('far', { virtualMachines: false }),
+    ).resolves.toMatchObject({
+      enabled: true,
+      virtualMachines: false,
+      docker: true,
+      state: { state: 'disabled' },
+    });
+    const { state } = await service.update('far', { virtualMachines: true });
+    expect(state.state).not.toBe('disabled');
+    await service.onModuleDestroy();
+  });
+
   it('adds an agent host with the command that enrols it', async () => {
     const { service, agents, boot } = setup({ featureOn: true });
     await boot();
@@ -388,6 +413,8 @@ describe('LibvirtHostsService', () => {
 
     for (const act of [
       (id: string) => service.update(id, { name: 'X', enabled: false }),
+      (id: string) => service.update(id, { virtualMachines: false }),
+      (id: string) => service.update(id, { docker: false }),
       (id: string) => service.remove(id),
       (id: string) =>
         service.enrol(id, 'rebroid.example.com', { docker: false }),
