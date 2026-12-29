@@ -197,6 +197,15 @@
     }
   },
   "containers": {
+    "details": {
+      "latestLines": "Latest log lines",
+      "allLogs": "All logs",
+      "logFailed": "The log could not be read.",
+      "logEmpty": "This container has not logged anything.",
+      "origin": "Start",
+      "created": "Created",
+      "command": "Command"
+    },
     "state": "{state, select, created {Created} running {Running} paused {Paused} restarting {Restarting} removing {Removing} exited {Exited} dead {Dead} other {{state}}}",
     "columns": {
       "container": "Container",
@@ -287,6 +296,9 @@
     }
   },
   "images": {
+    "details": {
+      "names": "All names"
+    },
     "columns": {
       "image": "Image",
       "status": "Status",
@@ -381,6 +393,14 @@
     "listLabel": "Image pulls"
   },
   "networks": {
+    "details": {
+      "title": "Settings",
+      "internal": "Internal only",
+      "attachable": "Attachable",
+      "created": "Created",
+      "yes": "Yes",
+      "no": "No"
+    },
     "columns": {
       "network": "Network",
       "driver": "Driver",
@@ -393,6 +413,12 @@
     "removeDescription": "Permanently remove these network settings from Docker. Docker requires you to detach any containers first."
   },
   "volumes": {
+    "details": {
+      "title": "Settings",
+      "driver": "Driver",
+      "scope": "Scope",
+      "profile": "Profile"
+    },
     "columns": {
       "volume": "Volume",
       "device": "Machine",

@@ -103,7 +103,7 @@ export const ProtectedShell = ({
       <main
         id='main-content'
         tabIndex={-1}
-        className='w-full min-w-0 flex-1 scroll-mt-(--console-top-inset) lg:pl-[var(--shell-sidebar-offset)] lg:transition-[padding-left] lg:duration-[var(--shell-sidebar-duration)] lg:ease-out lg:motion-reduce:transition-none'
+        className='w-full min-w-0 flex-1 scroll-mt-(--console-top-inset) lg:pl-[var(--shell-sidebar-offset)] lg:transition-[padding-left] lg:duration-[var(--shell-sidebar-duration)] lg:ease-out lg:motion-reduce:transition-none 2xl:in-data-grid-details:pr-[27.5rem]'
       >
         <div className='relative mx-auto flex w-full max-w-[120rem] flex-col'>
           <RestoreInProgressNotice polling={pollNavigation} />

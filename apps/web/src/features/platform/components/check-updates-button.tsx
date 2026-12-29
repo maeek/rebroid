@@ -3,8 +3,8 @@
 import { IconCloudSearch, IconLoader2 } from '@tabler/icons-react'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
-import { AutomaticCheckSettings } from './automatic-check-settings'
 import { useUpdateCheck, type CheckedResource } from '../hooks/use-container-update-check'
+import { AutomaticCheckSettings } from './automatic-check-settings'
 
 /** Asks the registries about everything in a list, now or on a schedule. The first is disabled without `onChecked`, while the list is loading. */
 export const CheckUpdatesButton = ({ resource, onChecked }: { resource: CheckedResource; onChecked?: () => void }) => {

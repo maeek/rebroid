@@ -455,6 +455,11 @@
     }
   },
   "dataGrid": {
+    "details": {
+      "label": "Details of {name}",
+      "close": "Close details",
+      "openPage": "Open full page"
+    },
     "matching": "{count, plural, other {# matching}}",
     "matchingOf": "{count, number} of {total, number}",
     "clearFilters": "Clear filters",

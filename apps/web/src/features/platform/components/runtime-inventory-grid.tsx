@@ -6,11 +6,13 @@ import { Section } from '@/components/ui/section'
 import { withHostName } from '@/shared/model/platform/docker-host'
 import { DataGrid, type DataGridProps } from '@/shared/ui/data-grid/data-grid'
 import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
+import { useGridDetails } from '@/shared/ui/data-grid/use-grid-details'
 import { PlatformResourceScopeFilter, RuntimeInventoryEmptyState } from './platform-resource-scope-filter'
 import { UnavailableHostsNotice } from './unavailable-hosts-notice'
 import type { RuntimeInventory } from '../hooks/use-runtime-inventory'
 import type { DataGridBulkAction } from '@/shared/ui/data-grid/data-grid-bulk-actions'
 import type { LocalSearchItem } from '@/shared/ui/workspace-search/search-context'
+import type { Route } from 'next'
 
 /** What every list of Docker resources shares. A kind brings its columns, filters, actions and notices. */
 export const RuntimeInventoryGrid = <TItem extends { hostId: string; hostName: string }>({
@@ -18,6 +20,7 @@ export const RuntimeInventoryGrid = <TItem extends { hostId: string; hostName: s
   columns,
   filters,
   describe,
+  details,
   bulkActions,
   selectAllLimit = 100,
   actions,
@@ -29,7 +32,9 @@ export const RuntimeInventoryGrid = <TItem extends { hostId: string; hostName: s
   inventory: RuntimeInventory<TItem>
   filters: ReactNode
   /** The item in the workspace search. The host's name is added to its detail. */
-  describe: (item: TItem) => Omit<LocalSearchItem, 'key'>
+  describe: (item: TItem) => Omit<LocalSearchItem, 'key' | 'href'> & { href: Route }
+  /** What the panel beside the list says about an item, below what the columns do. */
+  details?: (item: TItem) => ReactNode
   bulkActions: readonly DataGridBulkAction[]
   selectAllLimit?: number
   /** Controls in front of the choice between Rebroid's resources and all of them. */
@@ -39,6 +44,7 @@ export const RuntimeInventoryGrid = <TItem extends { hostId: string; hostName: s
 } & Pick<DataGridProps<TItem>, 'columns' | 'rowQuickAction' | 'rowContextMenu' | 'getRowGroupLabel'>) => {
   const t = useTranslations('platform')
   const { resource, grid, gridQuery, rowId } = inventory
+  const detailsState = useGridDetails()
   return (
     <Section
       surface='plain'
@@ -110,6 +116,12 @@ export const RuntimeInventoryGrid = <TItem extends { hostId: string; hostName: s
               onShowAllHosts={inventory.showEveryHost}
             />
           }
+          rowDetails={{
+            state: detailsState,
+            getLabel: item => describe(item).title,
+            getHref: item => describe(item).href,
+            render: details
+          }}
           rowQuickAction={rowQuickAction}
           rowContextMenu={rowContextMenu}
         />

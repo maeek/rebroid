@@ -17,6 +17,7 @@ import { buildImagesGridHref, imageHref } from './runtime-images-section-model'
 import { createImageColumns } from './runtime-images-table-parts'
 import { RuntimeInventoryGrid } from './runtime-inventory-grid'
 import { RuntimeRemovalDialog } from './runtime-removal-dialog'
+import { RuntimeImageDetails } from './runtime-resource-details'
 import { imagePullKey, type RuntimeImagePulls } from './use-runtime-image-pull'
 import type {
   OnDockerHost,
@@ -120,6 +121,7 @@ export const RuntimeImagesSection = ({
           keywords: image.id,
           href: imageHref(image)
         })}
+        details={image => <RuntimeImageDetails image={image} />}
         bulkActions={[
           {
             id: 'remove',

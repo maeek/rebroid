@@ -25,6 +25,7 @@ import { useContainerUpdates } from '../hooks/use-container-updates'
 import { useRuntimeContainerActions } from '../hooks/use-runtime-container-actions'
 import { useRuntimeInventory } from '../hooks/use-runtime-inventory'
 import { ContainerUpdatesContext } from './container-update-status'
+import { RuntimeContainerDetails } from './runtime-container-details'
 import { ContainerMenu } from './runtime-container-menu'
 import {
   buildContainersGridHref,
@@ -183,6 +184,7 @@ export const RuntimeContainersSection = ({
           keywords: [container.id, ...container.names, containerProject(container)].join(' '),
           href: containerResourceHref(container)
         })}
+        details={container => <RuntimeContainerDetails container={container} />}
         bulkActions={[
           {
             id: 'start',

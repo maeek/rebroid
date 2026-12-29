@@ -24,13 +24,16 @@ const interactiveRowTargetSelector = [
   '[role="switch"]'
 ].join(',')
 
+/** A click that asks for nothing more, such as a new tab. */
+export const isPlainClick = (event: MouseEvent) =>
+  event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey
+
 /**
  * Rows without an activation handler open their title link when the empty part of the row is clicked,
  * so the whole row is a target. Selecting text or modifier clicks are left alone.
  */
 export const openTitleLink = (event: MouseEvent<HTMLTableRowElement>) => {
-  if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
-  if (window.getSelection()?.toString()) return
+  if (!isPlainClick(event) || window.getSelection()?.toString()) return
   const links = event.currentTarget.querySelectorAll<HTMLAnchorElement>('[data-grid-title] a[href]')
   if (links.length === 1) links[0].click()
 }
@@ -41,5 +44,6 @@ export const isNestedInteractiveTarget = (target: EventTarget | null, row: HTMLT
   // React passes on the events of what a row opens, although it is elsewhere in the document.
   if (!row.contains(target)) return true
   const interactiveTarget = target.closest(interactiveRowTargetSelector)
-  return interactiveTarget !== null && interactiveTarget !== row
+  // The search goes on above the row, up to a list that scrolls and takes focus itself.
+  return interactiveTarget !== null && interactiveTarget !== row && row.contains(interactiveTarget)
 }

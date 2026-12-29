@@ -3,6 +3,7 @@
 import { useMemo } from 'react'
 import { useRouter } from 'next/navigation'
 import { serializeSortParam } from '@/shared/model/search-params'
+import { keepOpenDetails } from '@/shared/ui/data-grid/use-grid-details'
 import { useRoutedGridQuery } from '@/shared/ui/data-grid/use-routed-grid-query'
 import { useRowSelection } from '@/shared/ui/data-grid/use-row-selection'
 import type { OnChangeFn, SortingState } from '@tanstack/react-table'
@@ -42,7 +43,11 @@ export const useResourceGridController = <TItem extends { id: string }, TQuery e
     committedQuery: gridQuery,
     hrefFor: next => buildHref({ gridQuery: next, pageSize: pageSize ?? 20, patch: {} }),
     searchFrom: next => next.q,
-    navigate: href => (history === 'push' ? router.push(href) : router.replace(href, { scroll: false }))
+    navigate: href => {
+      const next = keepOpenDetails(href)
+      if (history === 'push') router.push(next)
+      else router.replace(next, { scroll: false })
+    }
   })
   const { selectedIds, setSelectedIds, deselect } = useRowSelection(items)
   const sorting = useMemo(() => parseSort(query.sort), [query.sort, parseSort])

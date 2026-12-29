@@ -455,6 +455,11 @@
     }
   },
   "dataGrid": {
+    "details": {
+      "label": "Szczegóły: {name}",
+      "close": "Zamknij szczegóły",
+      "openPage": "Otwórz całą stronę"
+    },
     "matching": "{count, plural, one {# pasujący} few {# pasujące} many {# pasujących} other {# pasującego}}",
     "matchingOf": "{count, number} z {total, number}",
     "clearFilters": "Wyczyść filtry",

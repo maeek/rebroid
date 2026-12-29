@@ -28,6 +28,7 @@ import { useRuntimeRemoval } from '../hooks/use-runtime-removal'
 import { RuntimeVolumeFilters } from './runtime-grid-filter-controls'
 import { RuntimeInventoryGrid } from './runtime-inventory-grid'
 import { RuntimeRemovalDialog } from './runtime-removal-dialog'
+import { RuntimeVolumeDetails } from './runtime-resource-details'
 import {
   buildVolumesGridHref,
   hasUnavailableVolumeSizes,
@@ -245,6 +246,7 @@ export const RuntimeVolumesSection = ({
           keywords: [volume.profile, ...volume.containers.map(container => container.name)].join(' '),
           href: volumeHref(volume)
         })}
+        details={volume => <RuntimeVolumeDetails volume={volume} />}
         bulkActions={[
           {
             id: 'measure',

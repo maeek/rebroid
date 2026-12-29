@@ -19,6 +19,7 @@ import {
 } from './runtime-networks-section-model'
 import { createNetworkColumns } from './runtime-networks-table-parts'
 import { RuntimeRemovalDialog } from './runtime-removal-dialog'
+import { RuntimeNetworkDetails } from './runtime-resource-details'
 import type {
   OnDockerHost,
   PlatformNetwork,
@@ -98,6 +99,7 @@ export const RuntimeNetworksSection = ({
           keywords: network.id,
           href: networkHref(network)
         })}
+        details={network => <RuntimeNetworkDetails network={network} />}
         bulkActions={[
           {
             id: 'remove',

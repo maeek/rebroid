@@ -455,6 +455,11 @@
     }
   },
   "dataGrid": {
+    "details": {
+      "label": "{name} 的详细信息",
+      "close": "关闭详细信息",
+      "openPage": "打开完整页面"
+    },
     "matching": "{count, plural, other {# 个匹配}}",
     "matchingOf": "共 {total, number} 个中的 {count, number} 个",
     "clearFilters": "清除筛选",

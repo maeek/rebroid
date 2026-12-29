@@ -42,6 +42,17 @@ const readContainerLogs = (
   )
 }
 
+/** One read of a log, which the list of containers and the page of one share. */
+export const containerLogsQuery = (
+  container: DockerResourceRef,
+  tail: ContainerLogTail,
+  since: ContainerLogWindow
+) => ({
+  queryKey: ['orchestrator', 'containers', container.hostId, container.id, 'logs', tail, since],
+  queryFn: ({ signal }: { signal: AbortSignal }) => readContainerLogs(container, tail, since, signal),
+  retry: false
+})
+
 /** The server's status and reference, so that the section can explain the failure. */
 const logFailure = (error: unknown): ActionError | undefined => {
   if (!error) return undefined
@@ -71,12 +82,10 @@ export const ContainerLogsSection = ({
     isFetching,
     refetch
   } = useQuery({
-    queryKey: ['orchestrator', 'containers', container.hostId, container.id, 'logs', tail, logWindow],
-    queryFn: ({ signal }) => readContainerLogs(container, tail, logWindow, signal),
+    ...containerLogsQuery(container, tail, logWindow),
     placeholderData: keepPreviousData,
     refetchInterval: live ? containerLogFollowIntervalMs : false,
-    refetchOnWindowFocus: live,
-    retry: false
+    refetchOnWindowFocus: live
   })
   const failure = logFailure(error)
 

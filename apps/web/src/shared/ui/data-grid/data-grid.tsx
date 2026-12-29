@@ -7,6 +7,7 @@ import { cn } from '@/lib/utils'
 import { rankSearchItems, useGridSearchRows } from '@/shared/ui/workspace-search/search-context'
 import { DataGridBulkActionsContext, DataGridBulkMenuItems } from './data-grid-bulk-actions'
 import { DataGridColumnVisibilityMenu } from './data-grid-column-visibility'
+import { DataGridDetails, type DataGridRowDetails } from './data-grid-details'
 import { DataGridSelectionSlot } from './data-grid-selection-bar'
 import { getCompactSlot } from './data-grid-slots'
 import { DataGridTable } from './data-grid-table'
@@ -106,6 +107,8 @@ export type DataGridProps<TData extends RowData> = {
   rowContextMenu?: (row: DataGridRow<TData>) => ReactNode
   rowQuickAction?: (row: DataGridRow<TData>) => ReactNode
   rowActivation?: DataGridRowActivation<TData>
+  /** Large screens show a row beside the list first. The title of the row links to its page. */
+  rowDetails?: DataGridRowDetails<TData>
   virtualized?: { label: string; resetKey?: string; fillPage?: boolean }
   focusRow?: DataGridRowFocus
   className?: string
@@ -137,6 +140,7 @@ export function DataGrid<TData extends RowData>({
   rowContextMenu,
   rowQuickAction,
   rowActivation,
+  rowDetails,
   virtualized,
   focusRow,
   className,
@@ -231,6 +235,15 @@ export function DataGrid<TData extends RowData>({
     return rankSearchItems(searchRows(), query)
   })
 
+  const details = loading ? undefined : rowDetails?.state
+  const detailsRow = details?.openId ? table.getRowModel().rowsById[details.openId] : undefined
+  const closeDetails = () => {
+    if (document.activeElement?.closest('[data-slot="data-grid-details"]')) {
+      tableContainerRef.current?.querySelector<HTMLElement>('tr[aria-current="true"]')?.focus({ preventScroll: true })
+    }
+    details?.close()
+  }
+
   return (
     <div
       data-slot='data-grid'
@@ -254,6 +267,7 @@ export function DataGrid<TData extends RowData>({
         emptyState={emptyState}
         rowContextMenu={rowMenu}
         rowActivation={rowActivation}
+        details={details && { openId: detailsRow?.id, open: details.open, close: closeDetails }}
         virtualized={virtualized}
         focusRow={searchFocus ?? focusRow}
         onContextMenuRow={selectRowForContextMenu}
@@ -263,6 +277,15 @@ export function DataGrid<TData extends RowData>({
         unfilteredCount={unfilteredCount}
       />
       {selection && data.length > 0 ? <DataGridSelectionSlot /> : null}
+      {rowDetails && details && detailsRow ? (
+        <DataGridDetails
+          row={detailsRow}
+          details={{ ...rowDetails, state: details }}
+          quickAction={rowQuickAction?.(detailsRow)}
+          menu={rowContextMenu?.(detailsRow)}
+          onClose={closeDetails}
+        />
+      ) : null}
     </div>
   )
 }

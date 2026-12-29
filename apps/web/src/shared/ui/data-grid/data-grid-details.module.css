@@ -1,0 +1,13 @@
+@reference '../../../app/globals.css';
+
+/* A cell cuts its text off to keep to one line. Here the same cell has room to show all of it. */
+.full :global(.truncate) {
+  overflow: visible;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+/* A fact that does not exist is left out, as in the narrow list. */
+.fact:has(> dd > [data-compact-empty]) {
+  display: none;
+}

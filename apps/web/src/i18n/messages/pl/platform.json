@@ -197,6 +197,15 @@
     }
   },
   "containers": {
+    "details": {
+      "latestLines": "Najnowsze wiersze dziennika",
+      "allLogs": "Cały dziennik",
+      "logFailed": "Nie udało się odczytać dziennika.",
+      "logEmpty": "Ten kontener niczego jeszcze nie zapisał w dzienniku.",
+      "origin": "Uruchamianie",
+      "created": "Utworzono",
+      "command": "Polecenie"
+    },
     "state": "{state, select, created {Utworzony} running {Działa} paused {Wstrzymany} restarting {Restartuje się} removing {Usuwanie} exited {Zakończony} dead {Martwy} other {{state}}}",
     "columns": {
       "container": "Kontener",
@@ -287,6 +296,9 @@
     }
   },
   "images": {
+    "details": {
+      "names": "Wszystkie nazwy"
+    },
     "columns": {
       "image": "Obraz",
       "status": "Status",
@@ -381,6 +393,14 @@
     "listLabel": "Pobierane obrazy"
   },
   "networks": {
+    "details": {
+      "title": "Ustawienia",
+      "internal": "Tylko wewnętrzna",
+      "attachable": "Można dołączać",
+      "created": "Utworzono",
+      "yes": "Tak",
+      "no": "Nie"
+    },
     "columns": {
       "network": "Sieć",
       "driver": "Sterownik",
@@ -393,6 +413,12 @@
     "removeDescription": "Trwale usuwa te ustawienia sieci z Dockera. Docker wymaga wcześniejszego odłączenia wszystkich kontenerów."
   },
   "volumes": {
+    "details": {
+      "title": "Ustawienia",
+      "driver": "Sterownik",
+      "scope": "Zakres",
+      "profile": "Profil"
+    },
     "columns": {
       "volume": "Wolumin",
       "device": "Maszyna",

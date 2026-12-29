@@ -21,15 +21,18 @@ declare module '@tanstack/react-table' {
 /** Whether the row around a cell has a menu. A grid may offer nothing for some rows, such as built-in ones. */
 export const DataGridRowMenuContext = createContext(true)
 
-const openContextMenuFromButton = (event: MouseEvent<HTMLButtonElement>) => {
+export const openContextMenuFromButton = (event: MouseEvent<HTMLButtonElement>) => {
   event.preventDefault()
   event.stopPropagation()
+  // A keyboard click has no place of its own, so the menu opens at the button.
+  const box = event.currentTarget.getBoundingClientRect()
+  const at = event.detail === 0 ? { clientX: box.left, clientY: box.bottom } : event
   event.currentTarget.dispatchEvent(
     new MouseEvent('contextmenu', {
       bubbles: true,
       cancelable: true,
-      clientX: event.clientX,
-      clientY: event.clientY
+      clientX: at.clientX,
+      clientY: at.clientY
     })
   )
 }

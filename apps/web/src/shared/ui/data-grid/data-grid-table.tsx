@@ -29,7 +29,7 @@ import { DataGridFilteredFooter } from './data-grid-filtered-footer'
 import { DataGridLoadMoreFooter, type DataGridLoadMore } from './data-grid-load-more'
 import { DataGridRowCells } from './data-grid-row-cells'
 import { flattenRowGroups, groupRowsByLabel } from './data-grid-row-entries'
-import { isNestedInteractiveTarget, nextOpenMenuId, openTitleLink } from './data-grid-row-interactions'
+import { isNestedInteractiveTarget, isPlainClick, nextOpenMenuId, openTitleLink } from './data-grid-row-interactions'
 import { DataGridRowSheet } from './data-grid-row-sheet'
 import { DataGridScrollControls } from './data-grid-scroll-controls'
 import { DataGridSkeletonRow } from './data-grid-skeleton-row'
@@ -72,6 +72,12 @@ type DataGridTableProps<TData extends RowData> = {
   emptyState?: ReactNode
   rowContextMenu?: (row: DataGridRow<TData>) => ReactNode
   rowActivation?: DataGridRowActivation<TData>
+  /** Opens a row beside the list, in place of the page that its title links to. */
+  details?: {
+    openId?: string
+    open: (id: string, options?: { focusPanel?: boolean }) => void
+    close: () => void
+  }
   virtualized?: DataGridProps<TData>['virtualized']
   focusRow?: DataGridRowFocus
   onContextMenuRow: (row: DataGridRow<TData>) => void
@@ -97,6 +103,7 @@ export const DataGridTable = <TData extends RowData>({
   emptyState,
   rowContextMenu,
   rowActivation,
+  details,
   virtualized,
   focusRow,
   onContextMenuRow,
@@ -296,7 +303,7 @@ export const DataGridTable = <TData extends RowData>({
           !rowActivation && 'focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring'
         )}
         data-state={selection?.selectedIds.has(getRowId(row.original)) ? 'selected' : undefined}
-        aria-current={rowActivation?.activeId === getRowId(row.original) || undefined}
+        aria-current={[rowActivation?.activeId, details?.openId].includes(row.id) || undefined}
         tabIndex={tabIndex}
         onFocus={virtualized ? () => setFocusedId(row.id) : undefined}
         onBlur={
@@ -337,8 +344,17 @@ export const DataGridTable = <TData extends RowData>({
         onPointerUp={touchSelection ? cancelLongPress : undefined}
         onPointerCancel={touchSelection ? cancelLongPress : undefined}
         onClickCapture={
-          touchSelection && selecting
+          (touchSelection && selecting) || details
             ? event => {
+                if (!touchSelection || !selecting) {
+                  const link = event.target instanceof Element && event.target.closest('[data-grid-title] a[href]')
+                  if (!link || !details || !event.currentTarget.contains(link) || !isPlainClick(event)) return
+                  event.preventDefault()
+                  event.stopPropagation()
+                  // Enter on a link is a click without a pointer.
+                  details.open(row.id, { focusPanel: event.detail === 0 })
+                  return
+                }
                 // While selecting, the whole row is the target, so a tap on its link does not leave the list.
                 const { target } = event
                 // A dialog of a cell is outside the row, but its events pass through it.
@@ -362,7 +378,16 @@ export const DataGridTable = <TData extends RowData>({
             rowActivation.onActivate(row.original)
             return
           }
+          if (details) {
+            if (isPlainClick(event) && !window.getSelection()?.toString()) details.open(row.id)
+            return
+          }
           openTitleLink(event)
+        }}
+        onKeyUp={event => {
+          // The open details follow the row that an arrow key moved to, once the key is let go.
+          if (!details?.openId || event.target !== event.currentTarget) return
+          if (['ArrowDown', 'ArrowUp', 'ArrowLeft', 'ArrowRight', 'j', 'k'].includes(event.key)) details.open(row.id)
         }}
         onContextMenu={event => {
           // A right-click selects the row so its menu can act on it; on touch the sheet opens without selecting.
@@ -397,6 +422,10 @@ export const DataGridTable = <TData extends RowData>({
           } else if (event.key === 'x' && selection) {
             event.preventDefault()
             toggleSelected(row.id)
+          } else if (event.key === 'Escape' && details?.openId) {
+            event.preventDefault()
+            event.stopPropagation()
+            details.close()
           } else if (event.key === 'Escape' && (selection?.selectedIds.size || selectMode)) {
             event.preventDefault()
             event.stopPropagation()
