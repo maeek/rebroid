@@ -4,6 +4,7 @@ import { usePathname } from 'next/navigation'
 import { PageHeader } from '@/shared/ui/page/page-header'
 import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
 import { PageTitleSkeleton } from '@/shared/ui/page/page-title-skeleton'
+import { ResourceTile } from '@/shared/ui/resource-tile/resource-tile'
 import { BadgesSkeleton, BreadcrumbSkeleton, FieldsPanelSkeleton, SettingsSkeleton } from '../loading/vm-skeletons'
 
 /** A host's page before its read: the heading, then the overview's panels or the connection settings. */
@@ -15,6 +16,12 @@ export const HostPageLoading = () => {
         page={settings ? '/admin/hosts/[hostId]/settings' : '/admin/hosts/[hostId]'}
         resource={<BreadcrumbSkeleton />}
         title={<PageTitleSkeleton />}
+        leading={
+          <ResourceTile
+            type='host'
+            size='page'
+          />
+        }
         badges={<BadgesSkeleton />}
       />
       <PageContent>

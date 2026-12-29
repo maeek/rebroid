@@ -8,7 +8,7 @@ import type {
   PlatformVolumeSize,
   PlatformVolumesGridQuery
 } from '@/shared/contracts/platform'
-import type { PlatformResourceView } from '@/shared/model/platform/platform-resource-view'
+import type { VolumeResourceView } from '@/shared/model/platform/platform-resource-view'
 
 /** Volume page states for the skeleton contract route and its browser tests. */
 export type RuntimeVolumesPreviewState = 'normal' | 'measuring' | 'unavailable' | 'removed' | 'empty'
@@ -160,7 +160,7 @@ export const RuntimeVolumeDetailPreview = ({
   view
 }: {
   state: RuntimeVolumeDetailPreviewState
-  view: PlatformResourceView
+  view: VolumeResourceView
 }) => {
   const volume = detailVolume(state)
   return (

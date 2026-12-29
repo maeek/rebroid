@@ -7,13 +7,14 @@ import { SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger }
 export const DataGridFilterTrigger = ({
   label: labelProp,
   filterCount,
-  standalone = false,
+  docked = false,
   disabled,
   triggerRef
 }: {
   label?: string
   filterCount: number
-  standalone?: boolean
+  /** In the header's search slot, which has a fill of its own. Anywhere else the button brings one. */
+  docked?: boolean
   disabled: boolean
   triggerRef: Ref<HTMLButtonElement>
 }) => {
@@ -28,7 +29,7 @@ export const DataGridFilterTrigger = ({
           ref={triggerRef}
           type='button'
           aria-label={hasActiveFilters ? t('filtersCount', { label, count: filterCount }) : label}
-          variant={standalone ? 'secondary' : 'ghost'}
+          variant={docked ? 'ghost' : 'secondary'}
           className='px-3 data-[popup-open]:bg-accent data-[popup-open]:text-accent-foreground'
           disabled={disabled}
         />

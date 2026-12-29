@@ -21,6 +21,7 @@ import {
 import { orchestratorPlatformClient } from './client'
 import { resolveContainerApplicationNames } from './container-application-names'
 import { readDockerHosts } from './docker-hosts'
+import { startImagePull } from './image-pulls'
 import { resolveManualImageReference } from './manual-image-reference'
 import { runAuditedDockerHostAction, runAuditedPlatformAction } from './platform-audit'
 import { platformImagesGridResult } from './platform-grid-utils'
@@ -81,7 +82,7 @@ export const pullPlatformImageAction = async (
       })
       const image = resolveManualImageReference(registry, draft)
       if (!image) {
-        let message = 'Enter a Docker Hub image such as alpine:3 or redroid/redroid:latest.'
+        let message = 'Enter a Docker Hub image such as nginx:latest or grafana/grafana:latest.'
         if (registry === 'custom') message = 'Enter a full image reference such as ghcr.io/owner/image:tag.'
         if (registry === 'from-reference') message = 'This image does not have a valid registry reference.'
         throw new PublicActionError(message, { code: 'validation', status: 400, fieldErrors: { image: [message] } })
@@ -89,7 +90,7 @@ export const pullPlatformImageAction = async (
 
       return runAuditedDockerHostAction({
         action: 'docker.image.pull',
-        operation: () => orchestratorPlatformClient.startPlatformImagePull(hostId, image),
+        operation: () => startImagePull(hostId, image),
         resourceType: 'docker_image',
         target: { hostId, id: image }
       })

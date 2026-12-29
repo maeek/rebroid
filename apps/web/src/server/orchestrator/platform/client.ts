@@ -9,6 +9,9 @@ import {
   latestImageBuildSchema
 } from '@rebroid/core/contracts/container-images'
 import {
+  automaticUpdateSchema,
+  containerCopySchema,
+  containerSettingsSchema,
   containerUpdateCheckSchema,
   containerUpdateSchema,
   dockerContainerChangeSchema,
@@ -22,6 +25,7 @@ import {
   dockerHostSchema,
   dockerImageDetailsSchema,
   dockerInventoryImageSchema,
+  dockerNetworkConnectSchema,
   dockerNetworkDetachSchema,
   dockerNetworkDetailsSchema,
   dockerNetworkSchema,
@@ -30,6 +34,7 @@ import {
   dockerVolumeSchema,
   dockerVolumeSizeCancelSchema,
   dockerVolumeSizeRefreshSchema,
+  imageUpdateCheckSchema,
   startedContainerUpdateSchema,
   workflowContainerSchema
 } from '@rebroid/core/contracts/docker'
@@ -46,7 +51,15 @@ import type {
   StartGappsBuildInput
 } from '@/shared/contracts/platform'
 import type { PullImage } from '@rebroid/core/contracts/container-images'
-import type { MeasureVolumeSizes, RenameDockerContainer, StartContainerUpdate } from '@rebroid/core/contracts/docker'
+import type {
+  ConnectNetworkContainer,
+  CopyContainer,
+  MeasureVolumeSizes,
+  RenameDockerContainer,
+  SetAutomaticUpdate,
+  StartContainerEdit,
+  StartContainerUpdate
+} from '@rebroid/core/contracts/docker'
 import type { MetricRange } from '@rebroid/core/contracts/metric-values'
 
 /**
@@ -78,11 +91,17 @@ const dockerHostRequest = <T>(
   init?: Parameters<typeof emptyRequest>[2]
 ) => fromDockerHost(hostId, emptyRequest(`/platform/docker/hosts/${encodePathSegment(hostId)}/${path}`, parser, init))
 
-/** The orchestrator stops asking the registries after 90 s. */
-const containerUpdateCheckTimeoutMs = 100_000
+/** The orchestrator stops asking the registries after 80 s. */
+const updateCheckTimeoutMs = 100_000
 
 /** A container gets its own time to stop, which the engine adapter ends after a minute. */
 const containerStopTimeoutMs = 90_000
+
+/** It asks the engine for a few things at once, and a host has 30 s for them. */
+const containerSettingsTimeoutMs = 35_000
+
+/** A host has 90 s to create a copy, join it to its networks and start it. */
+const containerCopyTimeoutMs = 100_000
 
 /** What changes a container that is not a machine, besides its start and stop. */
 export type ContainerChange = 'restart' | 'kill' | 'pause' | 'unpause'
@@ -156,6 +175,14 @@ export const orchestratorPlatformClient = {
     return dockerHostRequest(hostId, 'images', z.array(dockerInventoryImageSchema), { signal })
   },
 
+  checkImageUpdates(hostId: string, signal?: AbortSignal) {
+    return dockerHostRequest(hostId, 'images/check', imageUpdateCheckSchema, {
+      method: 'POST',
+      signal,
+      timeoutMs: updateCheckTimeoutMs
+    })
+  },
+
   startPlatformImagePull(hostId: string, image: string) {
     const input = { hostId, image } satisfies PullImage
     return fromDockerHost(hostId, jsonRequest('/platform/container-images/pulls', 'POST', input, imagePullSchema))
@@ -165,8 +192,8 @@ export const orchestratorPlatformClient = {
     return emptyRequest(`/platform/container-images/pulls/${encodePathSegment(id)}`, imagePullSchema)
   },
 
-  getPlatformImage(hostId: string, id: string) {
-    return dockerHostRequest(hostId, `images/${encodePathSegment(id)}`, dockerImageDetailsSchema)
+  getPlatformImage(hostId: string, id: string, signal?: AbortSignal) {
+    return dockerHostRequest(hostId, `images/${encodePathSegment(id)}`, dockerImageDetailsSchema, { signal })
   },
 
   removePlatformImage(hostId: string, id: string, force = false) {
@@ -266,6 +293,18 @@ export const orchestratorPlatformClient = {
     })
   },
 
+  connectPlatformNetworkContainer(hostId: string, networkId: string, input: ConnectNetworkContainer) {
+    return fromDockerHost(
+      hostId,
+      jsonRequest(
+        `/platform/docker/hosts/${encodePathSegment(hostId)}/networks/${encodePathSegment(networkId)}/containers`,
+        'POST',
+        input,
+        dockerNetworkConnectSchema
+      )
+    )
+  },
+
   detachPlatformNetworkContainer(hostId: string, networkId: string, containerId: string) {
     return dockerHostRequest(
       hostId,
@@ -341,7 +380,7 @@ export const orchestratorPlatformClient = {
     return dockerHostRequest(hostId, 'container-updates/check', containerUpdateCheckSchema, {
       method: 'POST',
       signal,
-      timeoutMs: containerUpdateCheckTimeoutMs
+      timeoutMs: updateCheckTimeoutMs
     })
   },
 
@@ -357,6 +396,52 @@ export const orchestratorPlatformClient = {
     )
   },
 
+  /** What an edit or a copy starts from, with the values of variables. */
+  getContainerSettings(hostId: string, id: string) {
+    return dockerHostRequest(hostId, `containers/${encodePathSegment(id)}/settings`, containerSettingsSchema, {
+      timeoutMs: containerSettingsTimeoutMs
+    })
+  },
+
+  /** Its progress is that of a container update. */
+  startContainerEdit(hostId: string, edit: StartContainerEdit) {
+    return fromDockerHost(
+      hostId,
+      jsonRequest(
+        `/platform/docker/hosts/${encodePathSegment(hostId)}/container-edits`,
+        'POST',
+        edit,
+        startedContainerUpdateSchema
+      )
+    )
+  },
+
+  copyContainer(hostId: string, id: string, copy: CopyContainer) {
+    return fromDockerHost(
+      hostId,
+      jsonRequest(
+        `/platform/docker/hosts/${encodePathSegment(hostId)}/containers/${encodePathSegment(id)}/copies`,
+        'POST',
+        copy,
+        containerCopySchema,
+        { timeoutMs: containerCopyTimeoutMs }
+      )
+    )
+  },
+
+  setContainerAutomaticUpdate(hostId: string, id: string, settings: SetAutomaticUpdate) {
+    return fromDockerHost(
+      hostId,
+      jsonRequest(
+        `/platform/docker/hosts/${encodePathSegment(hostId)}/containers/${encodePathSegment(id)}/automatic-updates`,
+        'PUT',
+        settings,
+        automaticUpdateSchema
+      )
+    )
+  },
+
+  /** Of an update or an edit. */
   getContainerUpdate(hostId: string, jobId: string, signal?: AbortSignal) {
     return dockerHostRequest(hostId, `container-updates/${encodePathSegment(jobId)}`, containerUpdateSchema, { signal })
   },

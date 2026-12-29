@@ -6,7 +6,6 @@ import {
   IconBolt,
   IconCircleArrowUp,
   IconCursorText,
-  IconDeviceMobile,
   IconEye,
   IconFileText,
   IconPlayerPauseFilled,
@@ -22,7 +21,8 @@ import { ContextMenuItem, ContextMenuSeparator } from '@/components/ui/context-m
 import { containerResourceHref } from '@/shared/model/container-resource-href'
 import { isContainerRunning } from '@/shared/model/platform/container-state'
 import { isLocalDockerHost } from '@/shared/model/platform/docker-host'
-import { resourceMachineHref } from '@/shared/model/platform/resource-machine'
+import { isWorkspaceResource, resourceMachineHref } from '@/shared/model/platform/resource-machine'
+import { resourceIcons } from '@/shared/navigation/resource-icons'
 import {
   containerChanges,
   type ContainerInstantAction,
@@ -57,6 +57,7 @@ export const ContainerMenu = ({
     container.applicationId && !container.orphaned
       ? resourceMachineHref(container.labels, container.applicationId)
       : null
+  const MachineIcon = resourceIcons[isWorkspaceResource(container.labels) ? 'workspace' : 'androidDevice']
   return (
     <>
       <ContextMenuItem asChild>
@@ -90,7 +91,7 @@ export const ContainerMenu = ({
       {machineHref ? (
         <ContextMenuItem asChild>
           <Link href={machineHref}>
-            <IconDeviceMobile className='size-4' />
+            <MachineIcon className='size-4' />
             {running ? t('inventory.openApplication') : t('containers.startFromDevice')}
           </Link>
         </ContextMenuItem>

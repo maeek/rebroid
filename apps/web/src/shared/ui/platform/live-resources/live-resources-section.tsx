@@ -41,8 +41,11 @@ export const LiveResourcesSection = ({
   const t = useTranslations('sharedUi.liveResources')
   const intl = useFormatter()
   const format = useFormatters()
-  const percent = (value: number) =>
-    intl.number(value / 100, { style: 'percent', minimumFractionDigits: 1, maximumFractionDigits: 1 })
+  const percent = (value: number | null | undefined) =>
+    value == null
+      ? '—'
+      : intl.number(value / 100, { style: 'percent', minimumFractionDigits: 1, maximumFractionDigits: 1 })
+  const rate = (value: number | null) => (value === null ? '—' : format.byteRate(value))
   const failureText = useFailureText()
   const [paused, setPaused] = useState(false)
   const [history, setHistory] = useState<LiveStatsHistory>(emptyLiveStatsHistory)
@@ -79,7 +82,7 @@ export const LiveResourcesSection = ({
         <LiveResourceCard
           label={t('cpu')}
           loading={loading}
-          value={latest ? percent(latest.cpuPercent) : '—'}
+          value={percent(latest?.cpuPercent)}
           detail={t('cpuDetail', { average: percent(summary.cpuAverage), peak: percent(summary.cpuPeak) })}
           chart={
             <LiveResourceChart
@@ -115,11 +118,11 @@ export const LiveResourcesSection = ({
               <span className='inline-flex flex-wrap justify-end gap-x-3'>
                 <span className='inline-flex items-center gap-1.5'>
                   <LineKey className='text-chart-2' />
-                  {`↓ ${format.byteRate(latest.rxBytesPerSecond)}`}
+                  {`↓ ${rate(latest.rxBytesPerSecond)}`}
                 </span>
                 <span className='inline-flex items-center gap-1.5'>
                   <LineKey className='text-chart-4' />
-                  {`↑ ${format.byteRate(latest.txBytesPerSecond)}`}
+                  {`↑ ${rate(latest.txBytesPerSecond)}`}
                 </span>
               </span>
             ) : (

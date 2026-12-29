@@ -27,6 +27,7 @@ import { useLocalGridSearch } from '@/shared/ui/data-grid/use-local-grid-search'
 import { useRowSelection } from '@/shared/ui/data-grid/use-row-selection'
 import { HostPulse } from '@/shared/ui/machine-pulse/machine-pulse'
 import { ResourceLink } from '@/shared/ui/resource-link'
+import { ResourceNameCell } from '@/shared/ui/resource-tile/resource-tile'
 import { vmGridPrimaryCell, VmOpenMenuItem, VmStateStatus } from '../grid/vm-grid-cells'
 import {
   allHostsFilter,
@@ -204,20 +205,22 @@ export const HostsGrid = ({
           mobile: 'title',
           label: t('columns.name'),
           cellContentClassName: vmGridPrimaryCell,
-          skeleton: { kind: 'stacked' }
+          skeleton: { kind: 'stacked', tile: true }
         },
         cell: ({ row }) => (
-          <div className='grid min-w-0 content-center'>
-            <ResourceLink
-              href={hostHref(row.original)}
-              className='block truncate font-medium'
-            >
-              {row.original.name}
-            </ResourceLink>
-            {endpoint(row.original) ? (
-              <span className='truncate text-xs text-foreground-muted'>{endpoint(row.original)}</span>
-            ) : null}
-          </div>
+          <ResourceNameCell type='host'>
+            <div className='grid min-w-0 content-center'>
+              <ResourceLink
+                href={hostHref(row.original)}
+                className='block truncate font-medium'
+              >
+                {row.original.name}
+              </ResourceLink>
+              {endpoint(row.original) ? (
+                <span className='truncate text-xs text-foreground-muted'>{endpoint(row.original)}</span>
+              ) : null}
+            </div>
+          </ResourceNameCell>
         )
       },
       {

@@ -1,9 +1,9 @@
-import type { ReactNode } from 'react'
 import { IconShield, IconTextRecognition } from '@tabler/icons-react'
 import { isOptionalServiceVisible } from '@/shared/model/diagnostics/service-health'
 import type { ServiceHealth } from '@/shared/contracts/diagnostics'
 import type { FeatureFlagKey, FeatureFlagState } from '@/shared/contracts/feature-flags'
 import type { OptionalServicesUiSettings } from '@/shared/model/settings/orchestrator-ui-settings'
+import type { NavigationIcon } from '@/shared/navigation/area'
 import type { useTranslations } from 'next-intl'
 
 export type ServiceId = keyof OptionalServicesUiSettings
@@ -14,7 +14,7 @@ export const serviceMeta: Record<
   ServiceId,
   {
     page: '/admin/integrations/ocr' | '/admin/networking/firewall'
-    icon: ReactNode
+    Icon: NavigationIcon
     endpointPlaceholder: string
     featureKey: FeatureFlagKey
   }
@@ -22,13 +22,13 @@ export const serviceMeta: Record<
   ocr: {
     featureKey: 'feature.ocr',
     page: '/admin/integrations/ocr',
-    icon: <IconTextRecognition className='size-5' />,
+    Icon: IconTextRecognition,
     endpointPlaceholder: 'http://ocr-sidecar:4300'
   },
   firewall: {
     featureKey: 'feature.firewall',
     page: '/admin/networking/firewall',
-    icon: <IconShield className='size-5' />,
+    Icon: IconShield,
     endpointPlaceholder: '/run/rebroid-firewall/agent.sock'
   }
 }

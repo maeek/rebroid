@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import {
   IconBolt,
   IconCircleArrowUp,
@@ -27,7 +27,6 @@ import {
 import { Skeleton } from '@/components/ui/skeleton'
 import { canStartPlatformContainer } from '@/features/platform/components/runtime-containers-section-model'
 import { ContainerStateBadge } from '@/features/platform/components/runtime-containers-table-parts'
-import { useFormatters } from '@/lib/use-formatters'
 import { containerResourcePage, type ContainerResourceView } from '@/shared/model/container-resource-href'
 import { isContainerRunning } from '@/shared/model/platform/container-state'
 import { resourceMachineHref } from '@/shared/model/platform/resource-machine'
@@ -35,27 +34,10 @@ import { PageHeader } from '@/shared/ui/page/page-header'
 import { PageTitleSkeleton } from '@/shared/ui/page/page-title-skeleton'
 import { useContainerDetailContext, useContainerDetailControllerContext } from './container-detail-context'
 import { containerChanges, type ContainerInstantAction, type ContainerPendingAction } from './container-detail-utils'
+import { useUptime } from './use-uptime'
 import type { PlatformContainerDetails } from '@/shared/contracts/platform'
 
 type Container = PlatformContainerDetails['container']
-
-/**
- * Rendered after mount so the server and the first client paint agree; then ticks once a minute, so it shows whole
- * minutes only. Not the shared minute clock: that one is floored to wall-clock minutes, not to the container start.
- */
-const useUptime = (startedAt: string | null, running: boolean) => {
-  const formatters = useFormatters()
-  const [now, setNow] = useState<number | null>(null)
-  useEffect(() => {
-    if (!running || !startedAt) return
-    const tick = () => setNow(Date.now())
-    tick()
-    const timer = setInterval(tick, 60_000)
-    return () => clearInterval(timer)
-  }, [running, startedAt])
-  const started = startedAt ? Date.parse(startedAt) : Number.NaN
-  return running && now !== null && !Number.isNaN(started) ? formatters.uptime(now - started, 'minutes') : null
-}
 
 const ContainerPowerAction = ({
   container,

@@ -19,6 +19,7 @@ describe('orchestrator error catalog', () => {
       'application_removing',
       'application_state_changed',
       'clone_source_in_use',
+      'docker_change_failed',
       'egress_gateway_in_use',
       'egress_gateways_in_use',
       'external_adb_already_registered',

@@ -21,6 +21,13 @@
     "keepEditing": "Keep editing",
     "leave": "Leave page"
   },
+  "maskedValue": {
+    "show": "Show {label}",
+    "hide": "Hide {label}",
+    "covered": "Hidden",
+    "withheld": "Hidden by Rebroid",
+    "showSecrets": "Show secrets"
+  },
   "detailFields": {
     "copy": "Copy {label}",
     "notAvailable": "Not available"
@@ -456,7 +463,11 @@
       "label": "View",
       "table": "Table",
       "cards": "Cards",
-      "sortBy": "Sort by"
+      "sortBy": "Sort by",
+      "options": "View options",
+      "direction": "Direction",
+      "asc": "Ascending",
+      "desc": "Descending"
     },
     "resizeColumn": "Resize {column} column",
     "pixels": "{count, plural, one {# pixel} other {# pixels}}",

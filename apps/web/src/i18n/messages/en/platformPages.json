@@ -144,10 +144,10 @@
       "description": "Every container on your Docker hosts, with its state, project and ports."
     },
     "networks": {
-      "description": "Docker networks, including those that isolate devices from each other."
+      "description": "Networks on your Docker hosts, with their address ranges and containers."
     },
     "volumes": {
-      "description": "Docker volumes, including persistent device profiles. Sizes reflect the last measurement."
+      "description": "Volumes on your Docker hosts. Sizes reflect the last measurement."
     },
     "images": {
       "description": "Images stored on your Docker hosts."

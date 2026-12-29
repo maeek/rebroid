@@ -20,29 +20,32 @@ import { unwrapActionResult } from '@/shared/actions/action-result'
 import { networkHref } from '@/shared/model/container-resource-href'
 import { isLocalDockerHost } from '@/shared/model/platform/docker-host'
 import {
+  platformResourceSections,
   platformResourceViewHref,
   platformResourceViewPage,
   type PlatformResourceView
 } from '@/shared/model/platform/platform-resource-view'
 import { resourceMachineHref } from '@/shared/model/platform/resource-machine'
 import { pagePath } from '@/shared/navigation/path'
-import { DetailFields } from '@/shared/ui/detail-fields'
+import { DetailFields, type DetailField } from '@/shared/ui/detail-fields'
+import { OverviewFacts, OverviewFactsLoading } from '@/shared/ui/overview-facts'
 import { PageHeader } from '@/shared/ui/page/page-header'
 import { PageContent } from '@/shared/ui/page/page-layout'
 import { PageTitleSkeleton } from '@/shared/ui/page/page-title-skeleton'
 import { PlatformDetailPanel, PlatformDetailPanelsLoading } from '@/shared/ui/platform/platform-detail-panel'
 import { ResourceLink } from '@/shared/ui/resource-link'
-import { StateView } from '@/shared/ui/state-view'
-import { readNetworkInspect } from './inspect/docker-inspect'
+import { ResourceTile } from '@/shared/ui/resource-tile/resource-tile'
+import { readNetworkInspect, type NetworkInspect } from './inspect/docker-inspect'
 import { DockerInspectView } from './inspect/docker-inspect-view'
 import { InspectTabLink } from './inspect-tab-link'
 import { DetachNetworkDialog } from './network-detach/detach-network-dialog'
 import { NetworkTopology } from './network-topology/network-topology'
-import { buildNetworkTopology } from './network-topology/network-topology-model'
+import { buildNetworkTopology, noNetworking } from './network-topology/network-topology-model'
 import { PlatformResourceViewNavigation } from './platform-resource-view-navigation'
+import { DriverOptionsPanel } from './variables-panel'
 import type { NetworkDetachTarget } from './network-detach/network-detach-plan'
 import type { FirewallPolicyApplication } from '@/shared/contracts/application'
-import type { PlatformNetworkDetails } from '@/shared/contracts/platform'
+import type { PlatformNetwork, PlatformNetworkDetails } from '@/shared/contracts/platform'
 
 /** The network's page. It shows the section the address names and stays mounted while that changes. */
 export const RuntimeNetworkDetail = ({
@@ -60,7 +63,7 @@ export const RuntimeNetworkDetail = ({
 }) => {
   const t = useTranslations('platformDetails')
   const router = useRouter()
-  const view = useRouteSection(['inspect'])
+  const view = useRouteSection(platformResourceSections)
   const [removeDialogOpen, setRemoveDialogOpen] = useState(false)
   const { run, pending: isRemoving } = useAction()
   const network = details.network
@@ -130,24 +133,89 @@ const usableAddresses = (subnet: string) => {
   return prefix >= 31 ? 2 ** (32 - prefix) : 2 ** (32 - prefix) - 2
 }
 
-const NetworkOverview = ({
+const useNetworkFacts = ({
   hostId,
   details,
+  inspect
+}: {
+  hostId: string
+  details: PlatformNetworkDetails
+  inspect: NetworkInspect
+}): DetailField[] => {
+  const t = useTranslations('platformDetails.network')
+  const tFields = useTranslations('platformDetails.fields')
+  const tValues = useTranslations('platformDetails.values')
+  const tCommon = useTranslations('common.values')
+  const formatters = useFormatters()
+  const { network, relatedContainers } = details
+  // The label of a network on another host names a machine of the Rebroid there.
+  const applicationId = isLocalDockerHost(hostId) ? network.labels['com.rebroid.application-id'] : undefined
+  const optionCount = Object.keys(inspect.options).length
+  const outbound = !network.internal && !noNetworking(network)
+  const subnets = network.subnets.map(subnet => {
+    const usable = usableAddresses(subnet)
+    return usable === null ? subnet : t('subnetUsable', { subnet, usable: formatters.number(usable) })
+  })
+
+  return [
+    {
+      label: t('subnet'),
+      value: subnets.join('\n') || tCommon('none'),
+      copyValue: network.subnets.join('\n') || undefined
+    },
+    {
+      label: t('gateway'),
+      value: network.gateways.join('\n') || tCommon('none'),
+      copyValue: network.gateways.join('\n') || undefined,
+      code: network.gateways.length > 0
+    },
+    { label: t('outboundTraffic'), value: outbound ? tValues('allowed') : tValues('blocked') },
+    { label: t('ipv6'), value: inspect.enableIpv6 ? tValues('on') : tValues('off') },
+    ...(applicationId
+      ? [
+          {
+            label: tFields('device'),
+            value: (
+              <ResourceLink href={resourceMachineHref(network.labels, applicationId)}>
+                {relatedContainers.find(container => container.applicationId === applicationId)?.applicationName ??
+                  applicationId}
+              </ResourceLink>
+            )
+          }
+        ]
+      : []),
+    { label: tFields('created'), value: formatters.dateTime(network.createdAt) },
+    ...(optionCount
+      ? [
+          {
+            label: t('driverOptions'),
+            value: (
+              <ResourceLink href={platformResourceViewHref(networkHref({ hostId, id: network.id }), 'configuration')}>
+                {t('optionCount', { count: optionCount })}
+              </ResourceLink>
+            )
+          }
+        ]
+      : [])
+  ]
+}
+
+/** Who is in the network: drawn with the way out, and listed. */
+const NetworkContainers = ({
+  hostId,
+  details,
+  inspect,
   egress
 }: {
   hostId: string
   details: PlatformNetworkDetails
+  inspect: NetworkInspect
   egress: FirewallPolicyApplication | null
 }) => {
   const t = useTranslations('platformDetails')
-  const tCommon = useTranslations('common.values')
   const tTopology = useTranslations('platformDetails.topology')
-  const formatters = useFormatters()
   const { network, relatedContainers } = details
   const [detachTarget, setDetachTarget] = useState<NetworkDetachTarget | null>(null)
-  const inspect = useMemo(() => readNetworkInspect(details.inspect), [details.inspect])
-  // The label of a network on another host names a device of the Rebroid there.
-  const applicationId = isLocalDockerHost(hostId) ? network.labels['com.rebroid.application-id'] : undefined
   const addresses = useMemo(
     () =>
       Object.fromEntries(
@@ -158,7 +226,6 @@ const NetworkOverview = ({
       ),
     [inspect]
   )
-  const iccOption = inspect.options['com.docker.network.bridge.enable_icc']
   const topology = useMemo(
     () =>
       buildNetworkTopology({
@@ -174,39 +241,18 @@ const NetworkOverview = ({
     [addresses, egress, hostId, network, relatedContainers, tTopology]
   )
 
+  if (!relatedContainers.length)
+    return (
+      <PlatformDetailPanel title={t('network.attachedContainers')}>
+        <p className='text-sm text-foreground-muted'>{t('network.noContainers')}</p>
+      </PlatformDetailPanel>
+    )
+
   return (
     <>
       <PlatformDetailPanel
-        title={t('network.panel')}
-        summary={`${network.driver} · ${network.scope}`}
-      >
-        <DetailFields
-          fields={[
-            { label: t('network.name'), value: network.name, copyValue: network.name, fullWidth: true },
-            { label: t('network.driver'), value: network.driver },
-            { label: t('network.scope'), value: network.scope },
-            ...(applicationId
-              ? [
-                  {
-                    label: t('fields.device'),
-                    value: (
-                      <ResourceLink href={resourceMachineHref(network.labels, applicationId)}>
-                        {relatedContainers.find(container => container.applicationId === applicationId)
-                          ?.applicationName ?? applicationId}
-                      </ResourceLink>
-                    )
-                  }
-                ]
-              : []),
-            { label: t('fields.created'), value: formatters.dateTime(network.createdAt) },
-            { label: t('network.id'), value: network.id, copyValue: network.id, code: true, fullWidth: true }
-          ]}
-        />
-      </PlatformDetailPanel>
-
-      <PlatformDetailPanel
         title={t('network.connections')}
-        summary={network.internal ? t('network.noOutbound') : (network.gateways[0] ?? network.driver)}
+        summary={network.gateways[0] ?? network.driver}
       >
         <NetworkTopology
           topology={topology}
@@ -218,125 +264,28 @@ const NetworkOverview = ({
         title={t('network.attachedContainers')}
         summary={t('containerCount', { count: relatedContainers.length })}
       >
-        {relatedContainers.length ? (
-          <RelatedContainersGrid
-            hostId={hostId}
-            containers={relatedContainers}
-            relation='application'
-            addresses={addresses}
-            rowMenuItems={container => (
-              <ContextMenuItem
-                onSelect={() =>
-                  setDetachTarget({
-                    hostId,
-                    network,
-                    container,
-                    remainingOnNetwork: Math.max(network.containers.length - 1, 0)
-                  })
-                }
-              >
-                <IconPlugConnectedX className='size-4' />
-                {t('network.detach')}
-              </ContextMenuItem>
-            )}
-          />
-        ) : (
-          <StateView
-            kind='empty'
-            artwork='inventory'
-            title={t('network.noContainers')}
-          />
-        )}
-      </PlatformDetailPanel>
-
-      <PlatformDetailPanel
-        title={t('network.addressing')}
-        phoneOpen={false}
-        summary={network.subnets.join(', ') || t('network.noSubnet')}
-      >
-        <DetailFields
-          fields={[
-            ...(network.subnets.length
-              ? network.subnets.map((subnet, index) => {
-                  const usable = usableAddresses(subnet)
-                  return {
-                    label:
-                      network.subnets.length > 1
-                        ? t('network.subnetNumbered', { number: index + 1 })
-                        : t('network.subnet'),
-                    value:
-                      usable === null
-                        ? subnet
-                        : t('network.subnetUsable', { subnet, usable: formatters.number(usable) }),
-                    copyValue: subnet,
-                    code: true
-                  }
+        <RelatedContainersGrid
+          hostId={hostId}
+          containers={relatedContainers}
+          relation='application'
+          addresses={addresses}
+          rowMenuItems={container => (
+            <ContextMenuItem
+              onSelect={() =>
+                setDetachTarget({
+                  hostId,
+                  network,
+                  container,
+                  remainingOnNetwork: Math.max(network.containers.length - 1, 0)
                 })
-              : [{ label: t('network.subnet'), value: tCommon('none') }]),
-            {
-              label: t('network.gateway'),
-              value: network.gateways.join(', ') || tCommon('none'),
-              copyValue: network.gateways.join(', ') || undefined,
-              code: network.gateways.length > 0
-            },
-            {
-              label: t('network.ipRange'),
-              value: inspect.ipRanges.join(', ') || t('network.wholeSubnet'),
-              code: inspect.ipRanges.length > 0
-            },
-            { label: t('network.ipv6'), value: inspect.enableIpv6 ? t('values.on') : t('values.off') },
-            ...(inspect.ipamDriver ? [{ label: t('network.ipamDriver'), value: inspect.ipamDriver }] : [])
-          ]}
+              }
+            >
+              <IconPlugConnectedX className='size-4' />
+              {t('network.detach')}
+            </ContextMenuItem>
+          )}
         />
       </PlatformDetailPanel>
-
-      <PlatformDetailPanel
-        title={t('network.isolation')}
-        phoneOpen={false}
-        summary={network.internal ? t('network.internalSummary') : t('network.outboundAllowed')}
-      >
-        <DetailFields
-          fields={[
-            {
-              label: t('network.outboundTraffic'),
-              value: network.internal ? t('network.outboundBlocked') : t('network.outboundNotInternal')
-            },
-            { label: t('network.attachable'), value: network.attachable ? tCommon('yes') : tCommon('no') },
-            { label: t('network.ingress'), value: network.ingress ? tCommon('yes') : tCommon('no') },
-            ...(iccOption === undefined
-              ? []
-              : [
-                  {
-                    label: t('network.interContainer'),
-                    value: iccOption === 'false' ? t('values.blocked') : t('values.allowed')
-                  }
-                ])
-          ]}
-        />
-      </PlatformDetailPanel>
-
-      {Object.keys(inspect.options).length ? (
-        <PlatformDetailPanel
-          title={t('network.driverOptions')}
-          phoneOpen={false}
-          summary={t('network.optionCount', { count: Object.keys(inspect.options).length })}
-        >
-          <DetailFields
-            fields={Object.entries(inspect.options).map(([label, value]) => ({
-              label,
-              value,
-              copyValue: value,
-              code: true
-            }))}
-          />
-        </PlatformDetailPanel>
-      ) : null}
-
-      <PlatformLabelsSection
-        labels={network.labels}
-        resource='network'
-      />
-      <InspectTabLink href={platformResourceViewHref(networkHref({ hostId, id: network.id }), 'inspect')} />
       <DetachNetworkDialog
         target={detachTarget}
         onOpenChange={open => {
@@ -347,9 +296,107 @@ const NetworkOverview = ({
   )
 }
 
+const NetworkOverview = (props: {
+  hostId: string
+  details: PlatformNetworkDetails
+  inspect: NetworkInspect
+  egress: FirewallPolicyApplication | null
+}) => {
+  const t = useTranslations('platformDetails.resource')
+  const fields = useNetworkFacts(props)
+  return (
+    <>
+      <PlatformDetailPanel title={t('details')}>
+        <OverviewFacts
+          label={t('details')}
+          fields={fields}
+        />
+      </PlatformDetailPanel>
+      <NetworkContainers {...props} />
+    </>
+  )
+}
+
 const NetworkOverviewLoading = () => {
+  const t = useTranslations('platformDetails')
+  return (
+    <>
+      <PlatformDetailPanel title={t('resource.details')}>
+        <OverviewFactsLoading fields={5} />
+      </PlatformDetailPanel>
+      <PlatformDetailPanelsLoading titles={[t('network.attachedContainers')]} />
+    </>
+  )
+}
+
+const NetworkSettingsPanel = ({ network, inspect }: { network: PlatformNetwork; inspect: NetworkInspect }) => {
   const t = useTranslations('platformDetails.network')
-  return <PlatformDetailPanelsLoading titles={[t('panel'), t('attachedContainers')]} />
+  const tValues = useTranslations('platformDetails.values')
+  const tCommon = useTranslations('common.values')
+  const betweenContainers = inspect.options['com.docker.network.bridge.enable_icc']
+  return (
+    <PlatformDetailPanel
+      title={t('settings')}
+      summary={`${network.driver} · ${network.scope}`}
+    >
+      <DetailFields
+        fields={[
+          { label: t('driver'), value: network.driver },
+          { label: t('scope'), value: network.scope },
+          ...(network.subnets.length
+            ? [
+                {
+                  label: t('ipRange'),
+                  value: inspect.ipRanges.join(', ') || t('wholeSubnet'),
+                  code: inspect.ipRanges.length > 0
+                }
+              ]
+            : []),
+          ...(inspect.ipamDriver ? [{ label: t('ipamDriver'), value: inspect.ipamDriver }] : []),
+          { label: t('attachable'), value: network.attachable ? tCommon('yes') : tCommon('no') },
+          { label: t('ingress'), value: network.ingress ? tCommon('yes') : tCommon('no') },
+          ...(betweenContainers === undefined
+            ? []
+            : [
+                {
+                  label: t('interContainer'),
+                  value: betweenContainers === 'false' ? tValues('blocked') : tValues('allowed')
+                }
+              ]),
+          { label: t('id'), value: network.id, copyValue: network.id, code: true, fullWidth: true }
+        ]}
+      />
+    </PlatformDetailPanel>
+  )
+}
+
+/** How the network was created. */
+const NetworkConfiguration = ({
+  hostId,
+  network,
+  inspect
+}: {
+  hostId: string
+  network: PlatformNetwork
+  inspect: NetworkInspect
+}) => (
+  <>
+    <NetworkSettingsPanel
+      network={network}
+      inspect={inspect}
+    />
+    <DriverOptionsPanel options={inspect.options} />
+    <PlatformLabelsSection
+      labels={network.labels}
+      resource='network'
+    />
+    <InspectTabLink href={platformResourceViewHref(networkHref({ hostId, id: network.id }), 'inspect')} />
+  </>
+)
+
+const NetworkConfigurationLoading = () => {
+  const t = useTranslations('platformDetails')
+  return <PlatformDetailPanelsLoading titles={[t('network.settings'), t('labels.title')]} />
 }
 
 export const RuntimeNetworkPageContent = ({
@@ -372,11 +419,18 @@ export const RuntimeNetworkPageContent = ({
 }) => {
   const t = useTranslations('platformDetails')
   const network = details?.network
+  const inspect = useMemo(() => readNetworkInspect(details?.inspect), [details?.inspect])
   return (
     <>
       <PageHeader
         page={platformResourceViewPage('/admin/docker/networks/[hostId]/[id]', view)}
         title={network?.name ?? <PageTitleSkeleton />}
+        leading={
+          <ResourceTile
+            type='network'
+            size='page'
+          />
+        }
         resource={network && hostName ? `${network.name} · ${hostName}` : undefined}
         badges={
           <>
@@ -409,7 +463,7 @@ export const RuntimeNetworkPageContent = ({
       />
       <PageContent>
         <PlatformResourceViewNavigation
-          label={t('navigation.networkSections')}
+          resource='network'
           path={hostId && network ? networkHref({ hostId, id: network.id }) : undefined}
           view={view}
         />
@@ -424,10 +478,19 @@ export const RuntimeNetworkPageContent = ({
           <NetworkOverview
             hostId={hostId}
             details={details}
+            inspect={inspect}
             egress={egress}
           />
         ) : null}
         {view === 'overview' && (loading || !details) ? <NetworkOverviewLoading /> : null}
+        {view === 'configuration' && hostId && network && !loading ? (
+          <NetworkConfiguration
+            hostId={hostId}
+            network={network}
+            inspect={inspect}
+          />
+        ) : null}
+        {view === 'configuration' && (loading || !details) ? <NetworkConfigurationLoading /> : null}
       </PageContent>
     </>
   )

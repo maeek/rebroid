@@ -4,6 +4,7 @@ import { cn } from '@/lib/utils'
 import { networkHref } from '@/shared/model/container-resource-href'
 import { DataGridEmpty, DataGridId } from '@/shared/ui/data-grid/data-grid-cells'
 import { ResourceLink } from '@/shared/ui/resource-link'
+import { ResourceNameCell } from '@/shared/ui/resource-tile/resource-tile'
 import { createDockerHostColumn } from './docker-host-column'
 import { ResourceFlagPill } from './resource-flag-pill'
 import type { PlatformTranslator } from './platform-translator'
@@ -22,29 +23,31 @@ const NetworkNameCell = ({
   // The narrow list leaves the ID to the page of the resource.
   const flagged = (showManaged && network.managed) || network.internal
   return (
-    <div className='flex min-w-0 flex-col gap-1.5'>
-      <ResourceLink
-        href={networkHref(network)}
-        className='self-start truncate font-medium'
-      >
-        {network.name}
-      </ResourceLink>
-      <div className={cn('flex min-w-0 items-center gap-2', !flagged && styles.settingsWideOnly)}>
-        <span className={styles.settingsWideOnly}>
-          <DataGridId
-            value={network.id}
-            display={network.shortId}
-            label={t('networks.copyId')}
-          />
-        </span>
-        <Visible when={showManaged && network.managed}>
-          <ResourceFlagPill tone='primary'>{t('inventory.flags.managed')}</ResourceFlagPill>
-        </Visible>
-        <Visible when={network.internal}>
-          <ResourceFlagPill tone='neutral'>{t('inventory.flags.internal')}</ResourceFlagPill>
-        </Visible>
+    <ResourceNameCell type='network'>
+      <div className='flex min-w-0 flex-col gap-1.5'>
+        <ResourceLink
+          href={networkHref(network)}
+          className='self-start truncate font-medium'
+        >
+          {network.name}
+        </ResourceLink>
+        <div className={cn('flex min-w-0 items-center gap-2', !flagged && styles.settingsWideOnly)}>
+          <span className={styles.settingsWideOnly}>
+            <DataGridId
+              value={network.id}
+              display={network.shortId}
+              label={t('networks.copyId')}
+            />
+          </span>
+          <Visible when={showManaged && network.managed}>
+            <ResourceFlagPill tone='primary'>{t('inventory.flags.managed')}</ResourceFlagPill>
+          </Visible>
+          <Visible when={network.internal}>
+            <ResourceFlagPill tone='neutral'>{t('inventory.flags.internal')}</ResourceFlagPill>
+          </Visible>
+        </div>
       </div>
-    </div>
+    </ResourceNameCell>
   )
 }
 
@@ -68,7 +71,7 @@ export const createNetworkColumns = (
     accessorFn: network => network.name,
     header: t('networks.columns.network'),
     size: 352,
-    meta: { label: t('networks.columns.network'), mobile: 'title', skeleton: { kind: 'stacked' } },
+    meta: { label: t('networks.columns.network'), mobile: 'title', skeleton: { kind: 'stacked', tile: true } },
     cell: ({ row }) => (
       <NetworkNameCell
         network={row.original}

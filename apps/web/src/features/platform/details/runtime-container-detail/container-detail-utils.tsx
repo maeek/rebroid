@@ -25,6 +25,23 @@ export const formatContainerPort = (port: ContainerPort) =>
     ? `${port.ip ?? '*'}:${port.publicPort} → ${port.privatePort}/${port.type}`
     : `${port.privatePort}/${port.type}`
 
+const everyAddress = new Set(['', '0.0.0.0', '::'])
+
+/**
+ * The ports in short, each once: Docker lists a port for IPv4 and IPv6 separately. Those published on every address of
+ * the host come without one, and `exposed` are those that only other containers reach.
+ */
+export const summarizePorts = (ports: readonly ContainerPort[]) => {
+  const published = ports.flatMap(({ ip, publicPort, privatePort, type }) => {
+    if (!publicPort) return []
+    const host = ip?.includes(':') ? `[${ip}]` : ip
+    return `${everyAddress.has(ip ?? '') ? '' : `${host}:`}${publicPort} → ${privatePort}/${type}`
+  })
+  const open = new Set(ports.flatMap(port => (port.publicPort ? `${port.privatePort}/${port.type}` : [])))
+  const exposed = ports.map(port => `${port.privatePort}/${port.type}`).filter(port => !open.has(port))
+  return { published: [...new Set(published)], exposed: [...new Set(exposed)] }
+}
+
 /** Device runtimes restart through the device lifecycle, which owns their startup checks. */
 export const canRestartThroughDevice = (container: Omit<ContainerIdentity, 'managed'>) =>
   isContainerRunning(container) &&

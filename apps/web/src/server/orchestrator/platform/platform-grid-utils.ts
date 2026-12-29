@@ -1,9 +1,10 @@
 import { containerProject } from '@/shared/model/platform/container-status'
-import { dockerRowId } from '@/shared/model/platform/docker-host'
+import { dockerRowId, isLocalDockerHost } from '@/shared/model/platform/docker-host'
 import { parsePlatformInventorySort, type PlatformInventoryResource } from '@/shared/model/platform-inventory-sort'
+import { imageCreatedAt } from '@/shared/model/runtime-image/image-created-at'
 import { imageDisplayName } from '@/shared/model/runtime-image/image-display-name'
 import { imageUsage } from '@/shared/model/runtime-image/image-usage'
-import { resolvePlatformImageRuntimeMetadata } from '@/shared/model/runtime-image/runtime-image-metadata'
+import { androidImageRuntime } from '@/shared/model/runtime-image/runtime-image-metadata'
 import type {
   DockerHostsRead,
   OnDockerHost,
@@ -23,6 +24,17 @@ import type {
 
 /** The part of a grid that comes from its rows. The reader of the hosts adds the hosts. */
 type FromRows<Result extends DockerHostsRead> = Omit<Result, keyof DockerHostsRead>
+
+/**
+ * Puts the rows without a value for the first requested field after all the others, whichever way the rest is sorted.
+ * `isUnknown` is asked about that field.
+ */
+const unknownLast =
+  <T>(resource: PlatformInventoryResource, sort: string | undefined, isUnknown: (field: string, item: T) => boolean) =>
+  (left: T, right: T) => {
+    const field = parsePlatformInventorySort(resource, sort)[0]?.id ?? ''
+    return Number(isUnknown(field, left)) - Number(isUnknown(field, right))
+  }
 
 /** Sorts by the requested fields, then by `identity` so equal rows keep a stable order. */
 const sortInventory = <T>(
@@ -52,6 +64,13 @@ const uniqueValues = (values: Array<string | null | undefined>) =>
 
 const containerName = (container: PlatformContainer) => container.names[0] ?? container.shortId
 
+/** Some engines write the kind of the digest before an id only in some places. */
+const bareImageId = (id: string) => id.replace(/^sha256:/, '')
+
+/** What needs something done comes first. */
+const updateOrder = ['available', 'failed', null, 'current', 'local'] as const
+const updateRank = (update: PlatformInventoryImage['update'] | undefined) => updateOrder.indexOf(update ?? null)
+
 const compareContainers = (field: string, left: PlatformContainer, right: PlatformContainer) => {
   if (field === 'name') return containerName(left).localeCompare(containerName(right))
   if (field === 'state') return left.state.localeCompare(right.state)
@@ -63,7 +82,9 @@ const compareContainers = (field: string, left: PlatformContainer, right: Platfo
     return numericCollator.compare(leftProject, rightProject)
   }
   if (field === 'image') return left.image.localeCompare(right.image)
-  if (field === 'update') return (left.update ?? 'unknown').localeCompare(right.update ?? 'unknown')
+  if (field === 'update') return updateRank(left.update) - updateRank(right.update)
+  if (field === 'cpu') return (left.usage?.cpuPercent ?? 0) - (right.usage?.cpuPercent ?? 0)
+  if (field === 'memory') return (left.usage?.memoryBytes ?? 0) - (right.usage?.memoryBytes ?? 0)
   if (field === 'applicationId') {
     return (left.applicationName ?? left.applicationId ?? '').localeCompare(
       right.applicationName ?? right.applicationId ?? ''
@@ -72,8 +93,8 @@ const compareContainers = (field: string, left: PlatformContainer, right: Platfo
   return 0
 }
 
-const containerPriority = (left: PlatformContainer, right: PlatformContainer) =>
-  Number(right.orphaned) - Number(left.orphaned)
+const lacksContainerValue = (field: string, { usage }: PlatformContainer) =>
+  (field === 'cpu' && (usage?.cpuPercent ?? null) === null) || (field === 'memory' && !usage)
 
 export const platformContainersGridResult = (
   containers: OnDockerHost<PlatformContainer>[],
@@ -81,13 +102,15 @@ export const platformContainersGridResult = (
 ): FromRows<PlatformContainersGridResult> => {
   const search = query.q?.trim().toLowerCase()
   const orphanedCount = containers.filter(container => container.orphaned).length
+  const imageId = query.image && bareImageId(query.image)
+  const byUsage = unknownLast('containers', query.sort, lacksContainerValue)
   const filtered = containers.filter(container => {
     if (query.host && container.hostId !== query.host) return false
     if (query.ownership === 'managed' && !container.managed) return false
     if (query.state && container.state !== query.state) return false
     if (query.project && containerProject(container) !== query.project) return false
     if (query.application && container.applicationId !== query.application) return false
-    if (query.image && container.image !== query.image) return false
+    if (query.image && container.image !== query.image && bareImageId(container.imageId) !== imageId) return false
     if (query.network && !container.networks.includes(query.network)) return false
     if (query.update && container.update !== query.update) return false
     if (!search) return true
@@ -112,7 +135,14 @@ export const platformContainersGridResult = (
       .includes(search)
   })
   return {
-    items: sortInventory(filtered, query.sort, 'containers', compareContainers, containerPriority, dockerRowId),
+    items: sortInventory(
+      filtered,
+      query.sort,
+      'containers',
+      compareContainers,
+      (left, right) => Number(right.orphaned) - Number(left.orphaned) || byUsage(left, right),
+      dockerRowId
+    ),
     orphanedCount,
     facets: {
       states: uniqueValues(containers.map(container => container.state)),
@@ -134,10 +164,17 @@ export const platformContainersGridResult = (
 
 const compareImages = (field: string, left: PlatformInventoryImage, right: PlatformInventoryImage) => {
   if (field === 'name') return imageDisplayName(left).localeCompare(imageDisplayName(right))
+  if (field === 'status') return updateRank(left.update) - updateRank(right.update)
   if (field === 'sizeBytes') return left.sizeBytes - right.sizeBytes
   if (field === 'createdAt') return Date.parse(left.createdAt) - Date.parse(right.createdAt)
   if (field !== 'containers') return 0
   return left.applications.length - right.applications.length || left.containers - right.containers
+}
+
+/** An image nobody can pull again has no state, and is not one that somebody still has to check. */
+const imageStatus = ({ update, updateReference }: PlatformInventoryImage) => {
+  if (update) return update
+  return updateReference ? 'unchecked' : null
 }
 
 export const platformImagesGridResult = (
@@ -145,16 +182,22 @@ export const platformImagesGridResult = (
   query: PlatformImagesGridQuery = {}
 ): FromRows<PlatformImagesGridResult> => {
   const search = query.q?.trim().toLowerCase()
-  const imageDetails = images.map(image => ({ image, metadata: resolvePlatformImageRuntimeMetadata(image).metadata }))
+  const imageDetails = images.map(image => ({
+    image,
+    // Devices run on Rebroid's own host, so only there does it matter what Android an image holds.
+    android: isLocalDockerHost(image.hostId) ? (androidImageRuntime(image)?.metadata ?? null) : null
+  }))
   const scoped = query.ownership === 'managed' ? imageDetails.filter(({ image }) => image.managed) : imageDetails
   const structured = scoped
-    .filter(({ image, metadata }) => {
+    .filter(({ image, android }) => {
       if (query.host && image.hostId !== query.host) return false
       if (query.usage && query.usage !== 'all' && imageUsage(image) !== query.usage) return false
-      if (query.runtimeKind && query.runtimeKind !== 'all' && metadata.runtimeKind !== query.runtimeKind) return false
-      if (query.androidVersion && metadata.androidVersion !== query.androidVersion) return false
-      if (query.architecture && metadata.architecture !== query.architecture) return false
-      if (query.gmsMode && query.gmsMode !== 'all' && metadata.gmsMode !== query.gmsMode) return false
+      if (query.status && imageStatus(image) !== query.status) return false
+      if (query.runtimeKind && query.runtimeKind !== 'all' && (android?.runtimeKind ?? 'generic') !== query.runtimeKind)
+        return false
+      if (query.androidVersion && android?.androidVersion !== query.androidVersion) return false
+      if (query.architecture && android?.architecture !== query.architecture) return false
+      if (query.gmsMode && query.gmsMode !== 'all' && android?.gmsMode !== query.gmsMode) return false
       return true
     })
     .map(({ image }) => image)
@@ -176,10 +219,18 @@ export const platformImagesGridResult = (
       )
     : structured
   return {
-    items: sortInventory(filtered, query.sort, 'images', compareImages, undefined, dockerRowId),
+    items: sortInventory(
+      filtered,
+      query.sort,
+      'images',
+      compareImages,
+      unknownLast('images', query.sort, (field, image) => field === 'createdAt' && imageCreatedAt(image) === null),
+      dockerRowId
+    ),
     facets: {
-      androidVersions: uniqueValues(imageDetails.map(({ metadata }) => metadata.androidVersion)),
-      architectures: uniqueValues(imageDetails.map(({ metadata }) => metadata.architecture))
+      android: imageDetails.some(({ android }) => android !== null),
+      androidVersions: uniqueValues(imageDetails.map(({ android }) => android?.androidVersion)),
+      architectures: uniqueValues(imageDetails.map(({ android }) => android?.architecture))
     }
   }
 }
@@ -276,15 +327,14 @@ export const platformVolumesGridResult = (
       .toLowerCase()
       .includes(search)
   })
-  const sortsBySize = parsePlatformInventorySort('volumes', query.sort).some(({ id }) => id === 'sizeBytes')
   return {
     items: sortInventory(
       filtered,
       query.sort,
       'volumes',
       compareVolumes,
-      // Unmeasured volumes have no size to rank, so they follow the measured ones either way.
-      (left, right) => (sortsBySize ? Number(left.size.bytes === null) - Number(right.size.bytes === null) : 0),
+      // Unmeasured volumes have no size to rank.
+      unknownLast('volumes', query.sort, (field, volume) => field === 'sizeBytes' && volume.size.bytes === null),
       ({ hostId, name }) => dockerRowId({ hostId, id: name })
     ),
     summary: {

@@ -2,7 +2,8 @@
 
 import { useLocale, useTranslations } from 'next-intl'
 import { formatMemorySize } from '@/lib/format-bytes'
-import { DetailFieldRow, DetailFields, type DetailField } from '@/shared/ui/detail-fields'
+import { DetailFields, type DetailField } from '@/shared/ui/detail-fields'
+import { OverviewFacts } from '@/shared/ui/overview-facts'
 import { SettingsBlock, SettingsSection } from '@/shared/ui/settings/settings-layout'
 import type { DomainFacts } from './domain-facts'
 import type { VirtualMachineDetailRead } from '@/shared/contracts/virtual-machines'
@@ -94,36 +95,10 @@ export const MachineOverviewFacts = ({
     ...(machine.interfaces ? [{ label: t('networkInterfaces'), value: machine.interfaces.length }] : [])
   ]
   return (
-    <div className='@container grid min-w-0 gap-4'>
-      <dl
-        aria-label={t('resources')}
-        className='grid grid-cols-2 gap-4 @min-[34rem]:grid-cols-4'
-      >
-        {metrics.map(metric => (
-          <div
-            key={metric.label}
-            className='grid min-w-0 gap-1'
-          >
-            <dt className='text-xs font-medium text-foreground-muted'>{metric.label}</dt>
-            <dd className='text-2xl leading-tight font-medium tabular-nums'>{metric.value ?? '—'}</dd>
-          </div>
-        ))}
-      </dl>
-      {fields.length ? (
-        <dl className='grid min-w-0 grid-cols-2 gap-x-5 gap-y-3 border-t border-surface-border/45 pt-4 @min-[40rem]:grid-cols-4'>
-          {fields.map(field => (
-            <DetailFieldRow
-              key={field.label}
-              label={field.label}
-              fullWidth={field.fullWidth}
-              copyValue={field.copyValue}
-              code={field.code}
-            >
-              {field.value ?? '—'}
-            </DetailFieldRow>
-          ))}
-        </dl>
-      ) : null}
-    </div>
+    <OverviewFacts
+      label={t('resources')}
+      metrics={metrics}
+      fields={fields}
+    />
   )
 }

@@ -28,6 +28,7 @@ import { DataGridPagination } from '@/shared/ui/data-grid/data-grid-pagination'
 import { needsRefreshAfterBulk, runBulkAction } from '@/shared/ui/data-grid/run-bulk-action'
 import { useResourceGridController } from '@/shared/ui/data-grid/use-resource-grid-controller'
 import { ResourceLink } from '@/shared/ui/resource-link'
+import { ResourceNameCell } from '@/shared/ui/resource-tile/resource-tile'
 import { AutomationTags } from '../shared/automation-tag-badge'
 import { buildAutomationGridHref } from '../shared/grid-query-utils'
 import { WorkflowDevicePicker } from '../shared/run-workflow-on-device'
@@ -142,27 +143,29 @@ export function AutomationsTable({
         meta: {
           label: t('columns.workflow'),
           compactSlot: 'title',
-          skeleton: { kind: 'text', width: 'w-3/4' }
+          skeleton: { kind: 'text', width: 'w-3/4', tile: true }
         },
         cell: ({ row }) => {
           const href = pagePath('/automations/workflows/[id]', { id: row.original.id })
           return (
-            <div className='grid gap-1'>
-              <div className='flex items-center gap-2'>
-                <ResourceLink
-                  href={href}
-                  className={`truncate font-medium ${styles.settingsTouchTarget}`}
-                >
-                  {row.original.name}
-                </ResourceLink>
-                <AutomationTags tags={row.original.tags} />
+            <ResourceNameCell type='workflow'>
+              <div className='grid gap-1'>
+                <div className='flex items-center gap-2'>
+                  <ResourceLink
+                    href={href}
+                    className={`truncate font-medium ${styles.settingsTouchTarget}`}
+                  >
+                    {row.original.name}
+                  </ResourceLink>
+                  <AutomationTags tags={row.original.tags} />
+                </div>
+                {row.original.description ? (
+                  <span className={`truncate text-xs text-foreground-muted ${styles.settingsWideOnly}`}>
+                    {row.original.description}
+                  </span>
+                ) : null}
               </div>
-              {row.original.description ? (
-                <span className={`truncate text-xs text-foreground-muted ${styles.settingsWideOnly}`}>
-                  {row.original.description}
-                </span>
-              ) : null}
-            </div>
+            </ResourceNameCell>
           )
         }
       },

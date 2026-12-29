@@ -26,8 +26,9 @@ import { DataGridFilterSheetContent, DataGridFilterTrigger } from './data-grid-f
 import { DataGridFilterSummary } from './data-grid-filter-summary'
 import { DataGridSelectionBar, DataGridSelectionContext } from './data-grid-selection-bar'
 import { DataGridToolbar } from './data-grid-toolbar'
+import { DataGridViewOptionsButton } from './data-grid-view-options'
 import { DataGridViewSwitch } from './data-grid-view-switch'
-import { DataGridViewContext, useGridView } from './use-grid-view'
+import { DataGridViewContext, DataGridViewOptionsHost, useGridView } from './use-grid-view'
 import type { CardList } from '@/shared/model/settings/grid-view-preference'
 import styles from '@/shared/ui/page/page-toolbar.module.css'
 
@@ -202,6 +203,7 @@ export const DataGridWorkspace = ({
   } = selection
   const bodyRef = useRef<HTMLDivElement>(null)
   const { view, selectable: viewSelectable, choose: chooseView } = useGridView(cards, bodyRef)
+  const [viewOptionsHost, setViewOptionsHost] = useState<HTMLElement | null>(null)
   const barContent = bulkActions?.length ? <DataGridBulkButtons actions={bulkActions} /> : selectionControls
   const filterTriggerRef = useRef<HTMLButtonElement>(null)
   const [filtersOpen, setFiltersOpen] = useState(false)
@@ -249,7 +251,7 @@ export const DataGridWorkspace = ({
     <DataGridFilterTrigger
       label={filterButton?.label}
       filterCount={filterCount}
-      standalone={Boolean(sectionTitle)}
+      docked={!sectionTitle && (Boolean(filterHost) || headerPending)}
       disabled={disabled}
       triggerRef={filterTriggerRef}
     />
@@ -283,6 +285,15 @@ export const DataGridWorkspace = ({
           actions={
             viewSelectable ? (
               <>
+                {/* In front of the switch, which stays where it is as the options come and go. */}
+                {view === 'cards' ? (
+                  <span
+                    ref={setViewOptionsHost}
+                    className='inline-flex empty:hidden max-md:hidden'
+                  >
+                    {viewOptionsHost ? null : <DataGridViewOptionsButton />}
+                  </span>
+                ) : null}
                 <DataGridViewSwitch
                   value={view}
                   onChange={chooseView}
@@ -370,9 +381,11 @@ export const DataGridWorkspace = ({
                   </div>
                 ) : null}
                 <DataGridViewContext value={view}>
-                  <DataGridBulkActionsContext value={bulkActions ?? noBulkActions}>
-                    {children}
-                  </DataGridBulkActionsContext>
+                  <DataGridViewOptionsHost value={viewOptionsHost}>
+                    <DataGridBulkActionsContext value={bulkActions ?? noBulkActions}>
+                      {children}
+                    </DataGridBulkActionsContext>
+                  </DataGridViewOptionsHost>
                 </DataGridViewContext>
               </div>
             </SearchGridContext.Provider>

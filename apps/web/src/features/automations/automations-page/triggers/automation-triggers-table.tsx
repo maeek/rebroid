@@ -24,6 +24,7 @@ import { DataGrid } from '@/shared/ui/data-grid/data-grid'
 import { DataGridTime } from '@/shared/ui/data-grid/data-grid-cells'
 import { DataGridEmptyState } from '@/shared/ui/data-grid/data-grid-empty-state'
 import { ResourceLink } from '@/shared/ui/resource-link'
+import { ResourceNameCell } from '@/shared/ui/resource-tile/resource-tile'
 import { ScheduleValue } from '@/shared/ui/schedule/schedule-value'
 import { AutomationTags } from '../shared/automation-tag-badge'
 import { WorkflowRunResult } from '../shared/workflow-run-result'
@@ -159,35 +160,37 @@ export function AutomationTriggersTable({
         header: t('columns.name'),
         size: 352,
         enableHiding: false,
-        meta: { compactSlot: 'title', label: t('columns.name'), skeleton: { kind: 'stacked' } },
+        meta: { compactSlot: 'title', label: t('columns.name'), skeleton: { kind: 'stacked', tile: true } },
         cell: ({ row }) => {
           const trigger = row.original
           const automation = automationById.get(trigger.automationId)
           return (
-            <div className={`grid gap-1 ${styles.settingsStack}`}>
-              <button
-                type='button'
-                disabled={disabled}
-                data-grid-hint={trigger.description ? `${trigger.name}\n${trigger.description}` : undefined}
-                onClick={() => onEdit(trigger)}
-                className={cn(
-                  'justify-self-start truncate text-left font-medium text-primary hover:underline',
-                  'focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-50',
-                  styles.settingsTouchTarget
-                )}
-              >
-                {trigger.name}
-              </button>
-              <div className='flex items-center gap-2'>
-                <ResourceLink
-                  href={pagePath('/automations/workflows/[id]', { id: trigger.automationId })}
-                  className='truncate text-xs'
+            <ResourceNameCell type='schedule'>
+              <div className={`grid gap-1 ${styles.settingsStack}`}>
+                <button
+                  type='button'
+                  disabled={disabled}
+                  data-grid-hint={trigger.description ? `${trigger.name}\n${trigger.description}` : undefined}
+                  onClick={() => onEdit(trigger)}
+                  className={cn(
+                    'justify-self-start truncate text-left font-medium text-primary hover:underline',
+                    'focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-50',
+                    styles.settingsTouchTarget
+                  )}
                 >
-                  {automation?.name ?? trigger.automationId}
-                </ResourceLink>
-                <AutomationTags tags={trigger.tags} />
+                  {trigger.name}
+                </button>
+                <div className='flex items-center gap-2'>
+                  <ResourceLink
+                    href={pagePath('/automations/workflows/[id]', { id: trigger.automationId })}
+                    className='truncate text-xs'
+                  >
+                    {automation?.name ?? trigger.automationId}
+                  </ResourceLink>
+                  <AutomationTags tags={trigger.tags} />
+                </div>
               </div>
-            </div>
+            </ResourceNameCell>
           )
         }
       },

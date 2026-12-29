@@ -108,16 +108,16 @@
     },
     "images": {
       "title": "Filtruj obrazy",
-      "description": "Znajdź obrazy według właściciela, użycia i zgodności ze środowiskiem Androida.",
+      "description": "Znajdź obrazy według użycia, statusu i hosta.",
       "usage": "Użycie",
       "anyUsage": "Dowolne użycie",
       "inUse": "Używane",
       "unused": "Nieużywane",
       "unknownUsage": "Nieznane",
-      "runtimeKind": "Rodzaj środowiska",
-      "runtimeChip": "Środowisko",
-      "anyRuntime": "Dowolne środowisko",
-      "generic": "Ogólny",
+      "runtimeKind": "Obraz Androida",
+      "runtimeChip": "Obraz Androida",
+      "anyRuntime": "Dowolny obraz",
+      "generic": "Inny",
       "androidVersion": "Wersja Androida",
       "androidChip": "Android",
       "anyVersion": "Dowolna wersja",
@@ -125,7 +125,9 @@
       "anyArchitecture": "Dowolna architektura",
       "googleServices": "Usługi Google",
       "anyMode": "Dowolny tryb",
-      "noGoogleServices": "Brak"
+      "noGoogleServices": "Brak",
+      "status": "Status",
+      "anyStatus": "Dowolny status"
     },
     "networks": {
       "title": "Filtruj sieci",
@@ -279,12 +281,17 @@
       "lost": "Nie udało się śledzić aktualizacji „{name}”",
       "lostDescription": "Odśwież listę, aby zobaczyć jej wynik.",
       "updateSelected": "Aktualizuj",
-      "updateSelectedCount": "Aktualizuj zaznaczone ({count, number})"
+      "updateSelectedCount": "Aktualizuj zaznaczone ({count, number})",
+      "noneFound": "Nie znaleziono aktualizacji",
+      "notChecked": "Nie sprawdzono",
+      "updateNamed": "Zaktualizuj {name}",
+      "checkNotReached": "{count, plural, one {Został # obraz do sprawdzenia. Sprawdź ponownie.} few {Zostały # obrazy do sprawdzenia. Sprawdź ponownie.} many {Zostało # obrazów do sprawdzenia. Sprawdź ponownie.} other {Zostało # obrazu do sprawdzenia. Sprawdź ponownie.}}"
     }
   },
   "images": {
     "columns": {
       "image": "Obraz",
+      "status": "Status",
       "size": "Rozmiar",
       "created": "Utworzono",
       "usedBy": "Używany przez",
@@ -298,10 +305,8 @@
     "removeDescription": "Trwale usuwa dane obrazu z Dockera. Obrazy używane przez kontenery mogą wymagać dodatkowego sprzątania.",
     "removeDescriptionWithDevices": "Trwale usuwa dane obrazu z Dockera. Obrazy używane przez kontenery mogą wymagać dodatkowego sprzątania. Urządzenia skonfigurowane do uruchamiania tych obrazów muszą pobrać je ponownie przed startem.",
     "badges": {
-      "generic": "Ogólny",
       "android": "Android {version}",
       "spoofing": {
-        "not_applicable": "Spoofing nie dotyczy",
         "external_required": "Wymagany spoofing",
         "present_unverified": "Spoofing niezweryfikowany",
         "verified": "Spoofing zweryfikowany"
@@ -309,7 +314,23 @@
     },
     "usageDevices": "{count, plural, one {# urządzenie} few {# urządzenia} many {# urządzeń} other {# urządzenia}}",
     "usageContainers": "{count, plural, one {# kontener} few {# kontenery} many {# kontenerów} other {# kontenera}}",
-    "usageContainersUnknown": "Kontenery nieznane"
+    "usageContainersUnknown": "Kontenery nieznane",
+    "createdUnknown": "Obraz nie podaje, kiedy go zbudowano",
+    "updates": {
+      "checked": "{count, plural, =0 {Wszystkie obrazy są aktualne} one {# obraz ma aktualizację} few {# obrazy mają aktualizację} many {# obrazów ma aktualizację} other {# obrazu ma aktualizację}}",
+      "nothingToCheck": "Brak obrazów do sprawdzenia",
+      "available": "Dostępna aktualizacja",
+      "current": "Aktualny",
+      "failed": "Nie sprawdzono",
+      "failedHint": "Rejestr nie odpowiedział lub wymaga zalogowania.",
+      "local": "Tylko lokalny",
+      "localHint": "Żaden rejestr nie ma obrazu o tej nazwie.",
+      "notChecked": "Jeszcze niesprawdzony",
+      "noName": "Obraz nie ma nazwy, którą można pobrać",
+      "checkedAt": "Sprawdzono {time}.",
+      "pullNamed": "Pobierz ponownie {name}",
+      "phase": "{phase, select, submitting {Rozpoczynanie…} queued {Oczekiwanie…} registering {Zapisywanie…} other {Pobieranie…}}"
+    }
   },
   "imagePull": {
     "title": "Pobierz obraz",
@@ -319,12 +340,12 @@
     "dockerHub": "Docker Hub (anonimowo)",
     "customRegistry": "Inny rejestr (anonimowo)",
     "image": "Obraz",
-    "dockerHubPlaceholder": "redroid/redroid:latest",
+    "dockerHubPlaceholder": "nginx:latest",
     "customPlaceholder": "ghcr.io/owner/image:tag",
     "submit": "Pobierz obraz",
-    "pulled": "Obraz został pobrany",
-    "submitting": "Wysyłanie żądania pobrania…",
+    "pulled": "Pobrano „{name}”",
     "phase": {
+      "submitting": "Wysyłanie żądania pobrania…",
       "queued": "Oczekiwanie na Dockera…",
       "contacting-registry": "Łączenie z rejestrem…",
       "transferring-layers": "Pobieranie i rozpakowywanie warstw…",
@@ -337,7 +358,12 @@
     "unconfirmedTitle": "Nie udało się potwierdzić pobrania obrazu",
     "unconfirmedMessage": "Odśwież listę obrazów przed ponowną próbą. Pobieranie może nadal trwać.",
     "requestId": "Identyfikator żądania {id}",
-    "stale": "Nie udało się odświeżyć postępu. Ponawianie…"
+    "stale": "Nie udało się odświeżyć postępu. Ponawianie…",
+    "unchanged": "„{name}” to już najnowszy obraz",
+    "oldContainers": "{count, plural, one {# kontener nadal działa na starym obrazie.} few {# kontenery nadal działają na starym obrazie.} many {# kontenerów nadal działa na starym obrazie.} other {# kontenera nadal działa na starym obrazie.}}",
+    "showContainers": "Pokaż kontenery",
+    "dismiss": "Zamknij {name}",
+    "listLabel": "Pobierane obrazy"
   },
   "networks": {
     "columns": {
@@ -360,7 +386,6 @@
       "driver": "Sterownik",
       "created": "Utworzono"
     },
-    "untracked": "Nieśledzony",
     "profile": "Profil {name}",
     "defaultProfile": "Profil domyślny",
     "removedDevice": "Usunięta maszyna",

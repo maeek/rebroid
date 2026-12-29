@@ -33,9 +33,12 @@
     "views": {
       "overview": "Overview",
       "logs": "Logs",
+      "processes": "Processes",
       "terminal": "Terminal",
-      "inspect": "Inspect",
-      "processes": "Processes"
+      "networks": "Networks",
+      "storage": "Storage",
+      "configuration": "Configuration",
+      "inspect": "Inspect"
     },
     "networkSections": "Network sections",
     "imageSections": "Image sections",
@@ -129,81 +132,165 @@
       "update": "Update"
     },
     "overview": {
-      "state": {
-        "exited": "Exited with code {code, number, ::group-off}",
-        "neverStarted": "Created, never started"
-      },
+      "title": "Details",
+      "image": "Image",
+      "imageMissing": "No longer on this host",
+      "uptime": "Uptime",
+      "since": "Since {time}",
+      "started": "Started",
+      "created": "Created",
+      "finished": "Stopped",
+      "exitCode": "Exit code",
+      "outOfMemory": "Ran out of memory",
+      "machine": "Machine",
+      "address": "Address",
+      "hostAddress": "Same as the host",
+      "noAddress": "None",
+      "addressWhenRunning": "Assigned when running",
+      "ports": "Ports",
+      "noPorts": "None",
+      "notPublished": "Not published to the host",
+      "more": "+{count, number} more",
       "restartPolicy": {
-        "notSet": "Not set",
+        "label": "Restart policy",
         "no": "No restart",
-        "withRetries": "{name} ({count, plural, one {# retry} other {# retries}})"
+        "withRetries": "{name} ({count, plural, one {# retry} other {# retries}})",
+        "restarts": "{count, plural, one {Restarted once} other {Restarted # times}}"
       },
-      "container": {
-        "title": "Container",
-        "name": "Container name",
-        "state": "State",
-        "restartPolicy": "Restart policy",
-        "restartCount": "{count, plural, one {# restart} other {# restarts}}",
-        "created": "Created",
-        "finished": "Finished",
-        "started": "Started",
-        "never": "Never",
-        "lastError": "Last error",
-        "id": "Container ID"
+      "limits": "Limits",
+      "noLimits": "None",
+      "cpuLimit": "{cpus} CPUs",
+      "memoryLimit": "{memory} memory",
+      "networks": "Networks",
+      "networkCount": "{count, plural, =0 {No networks} one {# network} other {# networks}}",
+      "storage": "Storage",
+      "mountCount": "{count, plural, =0 {No mounts} one {# mount} other {# mounts}}",
+      "lastError": "Last error"
+    },
+    "health": {
+      "title": "Health",
+      "verdicts": {
+        "idle": {
+          "title": "Not checked now",
+          "description": "Docker checks a container only while it runs."
+        },
+        "unchecked": {
+          "title": "Not checked yet",
+          "description": "No check has finished since the container started."
+        },
+        "starting": {
+          "title": "Starting",
+          "description": "Docker waits for the first check that passes."
+        },
+        "healthy": {
+          "title": "Healthy",
+          "description": "The last check passed."
+        },
+        "failing": {
+          "title": "The last check failed",
+          "description": "The container still counts as healthy until {retries, plural, one {# check fails} other {# checks in a row fail}}."
+        },
+        "unhealthy": {
+          "title": "Unhealthy",
+          "description": "{count, plural, one {The last check failed.} other {The last # checks failed.}} Docker does not restart the container because of it."
+        }
       },
-      "runtime": {
-        "title": "Runtime",
-        "cpuLimit": "{cpus} CPUs",
-        "memoryLimit": "{memory} memory",
-        "device": "Machine",
-        "component": "Component",
-        "image": "Image",
-        "imageMissing": "{image} (no longer present locally)",
+      "settings": "Health check",
+      "failures": "Failures in a row",
+      "failuresOfAllowed": "{count, number} of {retries, number}",
+      "interval": "Checked every",
+      "timeout": "Time limit",
+      "startPeriod": "Time to start",
+      "test": "Check command",
+      "lastChecks": "Last checks",
+      "passed": "Passed",
+      "failed": "Failed",
+      "took": "took {duration}",
+      "exitCode": "exit code {code, number, ::group-off}",
+      "output": "Output",
+      "noOutput": "No output."
+    },
+    "networks": {
+      "connections": "Connections",
+      "noneAttached": "Not connected to a network.",
+      "connectionsLabel": "Network connections of {name}",
+      "sharedWith": "Uses the network of the container <link></link>.",
+      "detachFrom": "Detach from {network}",
+      "detach": "Detach",
+      "ipAddress": "IP address",
+      "fixed": "fixed",
+      "hostAddress": "Same as the host",
+      "notAssigned": "Not assigned",
+      "assignedWhenRunning": "Assigned when running",
+      "gateway": "Gateway",
+      "ipv6Address": "IPv6 address",
+      "ipv6Gateway": "IPv6 gateway",
+      "macAddress": "MAC address",
+      "aliases": "Other names on this network",
+      "ports": "Ports",
+      "notPublished": "Not published to the host. Only containers on the same network reach them.",
+      "noneExposed": "No ports."
+    },
+    "storage": {
+      "title": "Storage",
+      "mountCount": "{count, plural, =0 {No mounts} one {# mount} other {# mounts}}",
+      "empty": "No volumes or mounts.",
+      "destination": "In the container",
+      "source": "From",
+      "type": "Type",
+      "access": "Access",
+      "types": {
+        "volume": "Volume",
+        "bind": "Host folder",
+        "tmpfs": "Temporary"
+      },
+      "inMemory": "Memory",
+      "anonymous": "no name",
+      "readWrite": "Read and write",
+      "readOnly": "Read only"
+    },
+    "configuration": {
+      "command": {
+        "title": "Command",
+        "summary": "What the container runs",
+        "entrypoint": "Entrypoint",
+        "command": "Command",
+        "argumentCount": "{count, plural, one {# argument} other {# arguments}}",
         "user": "User",
         "workingDir": "Working directory",
-        "imageDefault": "Image default",
+        "hostname": "Host name",
+        "imageDefault": "Image default"
+      },
+      "rights": {
+        "title": "Privileges",
+        "ordinary": "Those of an ordinary container.",
         "privileged": "Privileged",
         "privilegedValue": "Yes, full host device access",
-        "limits": "Limits",
-        "entrypoint": "Entrypoint",
-        "command": "Container command",
-        "argumentCount": "{count, plural, one {# argument} other {# arguments}}"
-      },
-      "network": {
-        "title": "Network",
-        "noNetworks": "No networks",
-        "noneAttached": "No networks attached.",
-        "connectionsLabel": "Network connections of {name}",
-        "network": "Network",
-        "detachFrom": "Detach from {network}",
-        "detach": "Detach",
-        "ipAddress": "IP address",
-        "notAssigned": "Not assigned",
-        "assignedWhenRunning": "Assigned when running",
-        "gateway": "Gateway",
-        "macAddress": "MAC address",
-        "ports": "Ports",
-        "notPublished": "Not published to the host",
-        "noneExposed": "None exposed"
-      },
-      "storage": {
-        "title": "Storage",
-        "mountCount": "{count, plural, =0 {No mounts} one {# mount} other {# mounts}}",
-        "empty": "No volumes or mounts.",
-        "types": {
-          "volume": "Volume",
-          "bind": "Bind mount",
-          "tmpfs": "tmpfs"
+        "files": "Files",
+        "readOnlyFiles": "Read only, except for mounts",
+        "sharedWithHost": "Shared with the host",
+        "namespaces": {
+          "pid": "Processes",
+          "ipc": "Memory between processes",
+          "uts": "Host name",
+          "users": "User accounts"
         },
-        "anonymous": "Anonymous",
-        "mountedAt": "Mounted at",
-        "readWrite": "{destination} · read-write",
-        "readOnly": "{destination} · read-only"
+        "capabilitiesAdded": "Added capabilities",
+        "capabilitiesDropped": "Dropped capabilities",
+        "devices": "Devices",
+        "securityOptions": "Security options"
       },
       "environment": {
         "title": "Environment",
         "count": "{count, plural, one {# variable} other {# variables}}",
         "empty": "No environment variables."
+      },
+      "identity": {
+        "title": "Container",
+        "id": "Container ID",
+        "created": "Created",
+        "component": "Component",
+        "otherNames": "Other names"
       }
     },
     "logs": {
@@ -346,7 +433,8 @@
   "resource": {
     "remove": "Remove",
     "removing": "Removing…",
-    "removeTitle": "Remove “{name}”?"
+    "removeTitle": "Remove “{name}”?",
+    "details": "Details"
   },
   "network": {
     "removed": "Network removed",
@@ -354,33 +442,23 @@
     "removeBlocked": "{count, plural, one {Detach # container to remove this network} other {Detach # containers to remove this network}}",
     "removeConfirm": "Remove network",
     "removeDescription": "Permanently remove this network from Docker. Docker requires you to detach any containers first.",
-    "panel": "Network",
-    "name": "Network name",
+    "settings": "Settings",
     "driver": "Driver",
     "scope": "Scope",
     "id": "Network ID",
     "connections": "Connections",
-    "noOutbound": "No outbound traffic",
     "connectionsLabel": "Network connections of {name}",
     "attachedContainers": "Attached containers",
     "detach": "Detach from network",
-    "noContainers": "No local containers are attached to this network.",
-    "addressing": "Addressing",
-    "noSubnet": "No subnet",
+    "noContainers": "No containers are attached to this network.",
     "subnet": "Subnet",
-    "subnetNumbered": "Subnet {number, number, ::group-off}",
     "subnetUsable": "{subnet} · {usable} usable",
     "gateway": "Gateway",
     "ipRange": "IP range",
     "wholeSubnet": "Whole subnet",
     "ipv6": "IPv6",
     "ipamDriver": "IPAM driver",
-    "isolation": "Isolation",
-    "internalSummary": "Internal, no outbound traffic",
-    "outboundAllowed": "Outbound allowed",
     "outboundTraffic": "Outbound traffic",
-    "outboundBlocked": "Blocked · internal network",
-    "outboundNotInternal": "Allowed · not an internal network",
     "attachable": "Attachable",
     "ingress": "Ingress",
     "interContainer": "Inter-container traffic",
@@ -396,12 +474,14 @@
     "removeConfirm": "Remove image",
     "removeDescription": "Permanently remove this image from Docker. Images used by containers may require additional cleanup.",
     "removeDescriptionWithDevices": "Permanently remove this image from Docker. Images used by containers may require additional cleanup. {count, plural, one {# device is} other {# devices are}} configured to run it and must pull it again before starting.",
-    "panel": "Image",
-    "reference": "Reference",
-    "noReference": "No registry tag or digest",
     "size": "Size",
-    "sizeValue": "{size} · virtual {virtual} · {shared} shared",
-    "sizeValueUnshared": "{size} · virtual {virtual}",
+    "sizeShared": "{size} · {shared} shared with other images",
+    "createdUnknown": "Not stated by the image",
+    "portList": "{ports}{more, plural, =0 {} other { and # more}}",
+    "environment": "Environment",
+    "variableCount": "{count, plural, one {# variable} other {# variables}}",
+    "tagsLabel": "Tags",
+    "tagCount": "{count, plural, one {# tag} other {# tags}}",
     "platform": "Platform",
     "layers": "Layers",
     "id": "Image ID",
@@ -409,9 +489,9 @@
     "devices": "Devices",
     "devicesDescription": "Devices configured to use this image will use it the next time their containers are created.",
     "removeBlocked": "Remove is blocked until these containers are removed.",
-    "unused": "No device or local container uses this image.",
+    "unused": "Nothing uses this image.",
     "inUse": "In use · {summary}",
-    "references": "References",
+    "references": "Tags and digests",
     "referencesSummary": "{tags, plural, one {# tag} other {# tags}} · {digests, plural, one {# digest} other {# digests}}",
     "tags": "Tags · {count, number}",
     "digests": "Digests · {count, number}",
@@ -429,23 +509,17 @@
     "runtime": {
       "title": "Android runtime",
       "androidVersionValue": "Android {version}",
-      "runtime": "Runtime",
       "androidVersion": "Android version",
       "architecture": "Architecture",
       "gms": "Google services",
       "spoofing": "Signature spoofing",
       "source": "Source",
-      "kinds": {
-        "redroid": "ReDroid",
-        "generic": "Generic Android"
-      },
       "gmsModes": {
         "none": "None",
         "microg": "microG",
         "gapps": "Google apps"
       },
       "spoofingStates": {
-        "not_applicable": "Not applicable",
         "external_required": "Needs an external module",
         "present_unverified": "Present, not verified",
         "verified": "Verified"
@@ -470,14 +544,11 @@
     "removedDevice": "Removed machine · data kept",
     "profile": "Profile",
     "defaultProfile": "Default profile",
-    "panel": "Volume",
-    "name": "Volume name",
     "mountpoint": "Mountpoint",
     "notReported": "Not reported",
     "mountedBy": "Mounted by",
     "noContainers": "No container mounts this volume.",
     "deviceRemounts": "Its machine mounts it again when the machine starts.",
-    "sizeNotMeasured": "Size not measured",
     "mountingCount": "{count, plural, one {# container mounting it} other {# containers mounting it}}",
     "size": {
       "title": "Size",
@@ -487,7 +558,6 @@
       "notMeasured": "Not measured",
       "localOnly": "Sizes are measured only on the machine Rebroid runs on.",
       "measuring": "Measuring…",
-      "failedSummary": "Couldn't measure",
       "measure": "Measure",
       "measureAgain": "Measure again",
       "measuringTitle": "Measuring this volume",

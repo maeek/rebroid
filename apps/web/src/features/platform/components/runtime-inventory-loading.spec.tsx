@@ -52,17 +52,28 @@ describe('runtime inventory loading geometry', () => {
       </FeatureFlagsProvider>
     )
 
-    expectLoadingGrid(['Image', 'Size', 'Created', 'Used by', 'ID'])
+    expectLoadingGrid(['Image', 'Status', 'Size', 'Created', 'Used by', 'ID'])
     expect(screen.getByRole('navigation', { name: 'breadcrumb' })).toHaveTextContent('DockerImages')
-    expect(screen.getAllByRole('columnheader')).toHaveLength(8)
+    expect(screen.getAllByRole('columnheader')).toHaveLength(9)
   })
 
   it('uses the real container columns without a duplicate actions column', () => {
     render(<RuntimeContainersPageLoading />)
 
-    expectLoadingGrid(['Container', 'State', 'Image', 'CPU', 'Memory', 'Project', 'Ports', 'Machine', 'Networks'])
+    expectLoadingGrid([
+      'Container',
+      'State',
+      'Updates',
+      'Image',
+      'CPU',
+      'Memory',
+      'Project',
+      'Ports',
+      'Machine',
+      'Networks'
+    ])
     expect(screen.getByRole('navigation', { name: 'breadcrumb' })).toHaveTextContent('DockerContainers')
-    expect(screen.getAllByRole('columnheader')).toHaveLength(12)
+    expect(screen.getAllByRole('columnheader')).toHaveLength(13)
   })
 
   it('uses the real network columns', () => {

@@ -17,6 +17,7 @@ import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
 import { useLocalGridSearch } from '@/shared/ui/data-grid/use-local-grid-search'
 import { ServiceConnectionLinks } from '@/shared/ui/platform/service-connection-links'
 import { ResourceLink } from '@/shared/ui/resource-link'
+import { ResourceNameCell } from '@/shared/ui/resource-tile/resource-tile'
 import type { ServiceRow } from './service-row'
 import type { DataGridColumnDef } from '@/shared/ui/data-grid/data-grid-features'
 import styles from '@/shared/ui/data-grid/data-grid-table.module.css'
@@ -53,8 +54,11 @@ export const ServicesGrid = ({
           skeleton: {
             kind: 'custom',
             render: () => (
-              <div className='flex min-w-0 items-center gap-3'>
-                <Skeleton className='size-9 shrink-0 rounded-control' />
+              <div className='flex min-w-0 items-center gap-2'>
+                <Skeleton
+                  data-slot='machine-icon'
+                  className='size-6 shrink-0 rounded-[0.4rem]'
+                />
                 <div className={cn('grid min-w-0 flex-1 content-center gap-1', styles.settingsTouchTarget)}>
                   <Skeleton className='h-5 w-36 max-w-full' />
                   <Skeleton className={cn('h-4 w-2/3', styles.settingsWideOnly)} />
@@ -64,17 +68,11 @@ export const ServicesGrid = ({
           }
         },
         cell: ({ row: { original: service } }) => (
-          <div
-            id={service.id}
-            className='flex min-w-0 scroll-mt-[calc(var(--console-top-inset)+2rem)] items-center gap-3'
-          >
+          <ResourceNameCell icon={service.Icon}>
             <div
-              aria-hidden='true'
-              className='flex size-9 shrink-0 items-center justify-center rounded-control bg-primary/10 text-primary'
+              id={service.id}
+              className='grid min-w-0 scroll-mt-[calc(var(--console-top-inset)+2rem)] gap-1'
             >
-              {service.icon}
-            </div>
-            <div className='grid min-w-0 flex-1 gap-1'>
               <ResourceLink
                 href={service.href}
                 className={cn(
@@ -88,7 +86,7 @@ export const ServicesGrid = ({
                 {service.description}
               </span>
             </div>
-          </div>
+          </ResourceNameCell>
         )
       },
       {

@@ -1,5 +1,5 @@
-import { IconCalendarTime, IconHistory, IconSchema, IconWebhook } from '@tabler/icons-react'
 import { defineArea } from '../area'
+import { resourceIcons } from '../resource-icons'
 import type { ShellUser } from '@/shared/contracts/shell-user'
 
 const managesWorkflows = (user: ShellUser) => Boolean(user.canManageWorkflows)
@@ -12,7 +12,7 @@ export const automationsArea = defineArea({
       title: 'workflows',
       nav: true,
       bottomBar: true,
-      Icon: IconSchema,
+      Icon: resourceIcons.workflow,
       searchList: true
     },
     '/automations/workflows/new': { ...catalog, title: 'newWorkflow' },
@@ -23,16 +23,16 @@ export const automationsArea = defineArea({
       ...catalog,
       title: 'schedules',
       nav: true,
-      Icon: IconCalendarTime,
+      Icon: resourceIcons.schedule,
       searchList: true
     },
-    '/automations/webhooks': { ...catalog, title: 'webhooks', nav: true, Icon: IconWebhook },
+    '/automations/webhooks': { ...catalog, title: 'webhooks', nav: true, Icon: resourceIcons.webhook },
     '/automations/webhooks/[id]': { ...catalog, title: 'webhook' },
     '/automations/runs': {
       ...catalog,
       title: 'runs',
       nav: true,
-      Icon: IconHistory,
+      Icon: resourceIcons.run,
       searchList: true
     },
     '/automations/runs/active': {
@@ -40,7 +40,7 @@ export const automationsArea = defineArea({
       nav: true,
       navInsteadOf: '/automations/workflows',
       bottomBar: true,
-      Icon: IconSchema,
+      Icon: resourceIcons.workflow,
       access: user => Boolean(user.canInspectRuns)
     }
   }

@@ -108,16 +108,16 @@
     },
     "images": {
       "title": "筛选镜像",
-      "description": "按归属、使用情况和 Android 运行时兼容性查找镜像。",
+      "description": "按使用情况、状态和主机查找镜像。",
       "usage": "使用情况",
       "anyUsage": "任意使用情况",
       "inUse": "使用中",
       "unused": "未使用",
       "unknownUsage": "未知",
-      "runtimeKind": "运行时类型",
-      "runtimeChip": "运行时",
-      "anyRuntime": "任意运行时",
-      "generic": "通用",
+      "runtimeKind": "Android 镜像",
+      "runtimeChip": "Android 镜像",
+      "anyRuntime": "任意镜像",
+      "generic": "其他",
       "androidVersion": "Android 版本",
       "androidChip": "Android",
       "anyVersion": "任意版本",
@@ -125,7 +125,9 @@
       "anyArchitecture": "任意架构",
       "googleServices": "Google 服务",
       "anyMode": "任意模式",
-      "noGoogleServices": "无"
+      "noGoogleServices": "无",
+      "status": "状态",
+      "anyStatus": "任意状态"
     },
     "networks": {
       "title": "筛选网络",
@@ -279,12 +281,17 @@
       "lost": "无法跟踪“{name}”的更新",
       "lostDescription": "请刷新列表查看结果。",
       "updateSelected": "更新",
-      "updateSelectedCount": "更新所选（{count, number}）"
+      "updateSelectedCount": "更新所选（{count, number}）",
+      "noneFound": "未发现更新",
+      "notChecked": "未检查",
+      "updateNamed": "更新 {name}",
+      "checkNotReached": "{count, plural, other {还有 # 个镜像未检查。请再次检查。}}"
     }
   },
   "images": {
     "columns": {
       "image": "镜像",
+      "status": "状态",
       "size": "大小",
       "created": "创建时间",
       "usedBy": "使用者",
@@ -298,10 +305,8 @@
     "removeDescription": "从 Docker 中永久移除镜像数据。被容器使用的镜像可能需要额外清理。",
     "removeDescriptionWithDevices": "从 Docker 中永久移除镜像数据。被容器使用的镜像可能需要额外清理。配置为运行这些镜像的设备必须重新拉取镜像后才能启动。",
     "badges": {
-      "generic": "通用",
       "android": "Android {version}",
       "spoofing": {
-        "not_applicable": "伪装不适用",
         "external_required": "需要伪装",
         "present_unverified": "伪装未验证",
         "verified": "伪装已验证"
@@ -309,7 +314,23 @@
     },
     "usageDevices": "{count, plural, other {# 台设备}}",
     "usageContainers": "{count, plural, other {# 个容器}}",
-    "usageContainersUnknown": "容器未知"
+    "usageContainersUnknown": "容器未知",
+    "createdUnknown": "镜像未注明构建时间",
+    "updates": {
+      "checked": "{count, plural, =0 {所有镜像均为最新} other {# 个镜像有可用更新}}",
+      "nothingToCheck": "没有可检查的镜像",
+      "available": "有可用更新",
+      "current": "已是最新",
+      "failed": "无法检查",
+      "failedHint": "镜像仓库未响应或要求登录。",
+      "local": "仅本地",
+      "localHint": "没有镜像仓库提供此名称的镜像。",
+      "notChecked": "未检查",
+      "noName": "镜像没有可供拉取的名称",
+      "checkedAt": "检查时间：{time}。",
+      "pullNamed": "重新拉取 {name}",
+      "phase": "{phase, select, submitting {正在开始…} queued {正在等待…} registering {正在保存…} other {正在下载…}}"
+    }
   },
   "imagePull": {
     "title": "拉取镜像",
@@ -319,12 +340,12 @@
     "dockerHub": "Docker Hub（匿名）",
     "customRegistry": "其它镜像仓库（匿名）",
     "image": "镜像",
-    "dockerHubPlaceholder": "redroid/redroid:latest",
+    "dockerHubPlaceholder": "nginx:latest",
     "customPlaceholder": "ghcr.io/owner/image:tag",
     "submit": "拉取镜像",
-    "pulled": "镜像已拉取",
-    "submitting": "正在请求下载…",
+    "pulled": "已拉取“{name}”",
     "phase": {
+      "submitting": "正在请求下载…",
       "queued": "等待 Docker…",
       "contacting-registry": "正在连接镜像仓库…",
       "transferring-layers": "正在下载并解压层…",
@@ -337,7 +358,12 @@
     "unconfirmedTitle": "无法确认镜像拉取结果",
     "unconfirmedMessage": "重试前请刷新镜像列表。拉取可能仍在进行中。",
     "requestId": "请求 ID {id}",
-    "stale": "无法刷新进度。正在重试…"
+    "stale": "无法刷新进度。正在重试…",
+    "unchanged": "“{name}”已是最新镜像",
+    "oldContainers": "{count, plural, other {# 个容器仍在使用旧镜像。}}",
+    "showContainers": "显示容器",
+    "dismiss": "关闭 {name}",
+    "listLabel": "镜像拉取"
   },
   "networks": {
     "columns": {
@@ -360,7 +386,6 @@
       "driver": "驱动",
       "created": "创建时间"
     },
-    "untracked": "未跟踪",
     "profile": "配置 {name}",
     "defaultProfile": "默认配置",
     "removedDevice": "已移除的机器",

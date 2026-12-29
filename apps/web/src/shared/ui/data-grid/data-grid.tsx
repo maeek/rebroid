@@ -10,6 +10,7 @@ import { DataGridColumnVisibilityMenu } from './data-grid-column-visibility'
 import { DataGridSelectionSlot } from './data-grid-selection-bar'
 import { getCompactSlot } from './data-grid-slots'
 import { DataGridTable } from './data-grid-table'
+import styles from './data-grid-table.module.css'
 import { useDataGridTable } from './use-data-grid-table'
 import type { DataGridColumnDef, DataGridRow } from './data-grid-features'
 import type { DataGridLoadMore } from './data-grid-load-more'
@@ -39,7 +40,12 @@ declare module '@tanstack/react-table' {
 }
 
 export type DataGridCellSkeleton =
-  | { kind: 'text'; width?: string }
+  | {
+      kind: 'text'
+      width?: string
+      /** For a cell with an icon tile in front of its text. */
+      tile?: boolean
+    }
   | {
       kind: 'stacked'
       /** For a cell with an icon tile in front of its lines. */
@@ -186,6 +192,7 @@ export function DataGrid<TData extends RowData>({
     rowQuickAction,
     loadingState
   })
+  const settingsLayout = table.getAllLeafColumns().some(column => getCompactSlot(column.columnDef.meta) === 'title')
   const columnVisibilityMenu = showColumnVisibilityControl ? (
     <DataGridColumnVisibilityMenu
       table={table}
@@ -228,10 +235,11 @@ export function DataGrid<TData extends RowData>({
     <div
       data-slot='data-grid'
       aria-busy={Boolean(loading)}
-      className={cn('grid min-w-0 gap-3', className)}
+      className={cn('grid min-w-0 gap-3', settingsLayout && styles.settingsFrame, className)}
     >
       <DataGridTable
         table={table}
+        settingsLayout={settingsLayout}
         tableContainerRef={tableContainerRef}
         scrollStart={scrollStart}
         scrollEnd={scrollEnd}

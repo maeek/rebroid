@@ -1,13 +1,6 @@
-import {
-  IconArchive,
-  IconBellRinging,
-  IconCalendarTime,
-  IconLogs,
-  IconServer,
-  IconServerSpark,
-  IconToggleLeft
-} from '@tabler/icons-react'
+import { IconLogs, IconServer, IconServerSpark, IconToggleLeft } from '@tabler/icons-react'
 import { defineArea, forAdministrators } from '../area'
+import { resourceIcons } from '../resource-icons'
 
 export const systemArea = defineArea({
   group: 'system',
@@ -17,12 +10,12 @@ export const systemArea = defineArea({
   pages: {
     '/admin/system/health': { title: 'health', nav: true, Icon: IconServerSpark, healthId: 'system' },
     '/admin/system/health/orchestrator': { title: 'orchestrator' },
-    '/admin/system/alerts': { title: 'alerts', nav: true, Icon: IconBellRinging },
+    '/admin/system/alerts': { title: 'alerts', nav: true, Icon: resourceIcons.alert },
     '/admin/system/alerts/rules': { title: 'alertRules' },
     '/admin/system/alerts/destinations': { title: 'alertDestinations' },
     '/admin/system/features': { title: 'features', nav: true, Icon: IconToggleLeft },
-    '/admin/system/maintenance-tasks': { title: 'maintenanceTasks', nav: true, Icon: IconCalendarTime },
-    '/admin/system/backups': { title: 'backups', nav: true, Icon: IconArchive },
+    '/admin/system/maintenance-tasks': { title: 'maintenanceTasks', nav: true, Icon: resourceIcons.maintenanceTask },
+    '/admin/system/backups': { title: 'backups', nav: true, Icon: resourceIcons.backup },
     '/admin/system/logs': { title: 'logs', nav: true, Icon: IconLogs }
   }
 })

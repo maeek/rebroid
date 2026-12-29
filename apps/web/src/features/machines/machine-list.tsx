@@ -280,7 +280,7 @@ export function MachineList({
   const selectable = bulk.available || selection.active
   const selectionToggle = selectable && (
     <Button
-      variant='ghost'
+      variant='secondary'
       size='sm'
       className='px-3'
       aria-label={selection.active ? t('selection.done') : t('selection.selectMachines')}

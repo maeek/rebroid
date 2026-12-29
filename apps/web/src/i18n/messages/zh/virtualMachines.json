@@ -99,6 +99,7 @@
     "picker": "图标"
   },
   "admin": {
+    "autostartOf": "{name} 的自动启动",
     "machines": {
       "page": {
         "description": "所有主机上的全部 libvirt 机器，无论是否有所有者。",
@@ -395,8 +396,6 @@
           "active": "运行中",
           "inactive": "已停止"
         },
-        "yes": "是",
-        "no": "否",
         "rowOpen": "打开 {name}",
         "startSelected": "启动所选",
         "stopSelected": "停止所选",
@@ -855,9 +854,7 @@
           "degraded": "降级",
           "inaccessible": "无法访问",
           "inactive": "已停止"
-        },
-        "yes": "是",
-        "no": "否"
+        }
       },
       "actions": {
         "activate": "启动",

@@ -148,7 +148,9 @@ Some frontmatter names are descriptive and have no utility. In code, use `foregr
 
 **The User's Accent Rule.** The accent belongs to the user. Never hard-code a hue where `primary`, `accent` or `ring` belongs, and check every new accent-coloured element against all seven accents in all three themes.
 
-**The Own Color Rule.** The icon tile of a virtual machine, container, remote desktop or workspace never takes the accent. It has the color of the name's first letter, like the avatar of an account, or the one chosen for it from twelve: a pale tile with dark ink of the same hue, the same in every theme, with at least 4.5:1 between them. `MachineIconTile` and `WorkspaceIconTile` take `name` and `color`, and `machineColors` answers the two colors for anything else, such as the browser tab. Without a name the tile is neutral. The color says which machine it is, never what state it is in.
+**The Own Color Rule.** The icon tile of a virtual machine, container workspace, remote desktop or template never takes the accent. It has the color of the name's first letter, like the avatar of an account, or the one chosen for it from twelve: a pale tile with dark ink of the same hue, the same in every theme, with at least 4.5:1 between them. `MachineIconTile` and `WorkspaceIconTile` take `name` and `color`, and `machineColors` answers the two colors for anything else, such as the browser tab. Without a name the tile is neutral. The color says which machine it is, never what state it is in.
+
+**The Type Tile Rule.** Everything else that has a name, such as a Docker container, an image, a network, storage, a host or a workflow, has the icon of its type on a neutral tile: `ResourceTile`, 24px in a row and 56px beside a page title. The icon comes from `resourceIcons` (`shared/navigation/resource-icons.ts`), which the sidebar and the search results use too, so a type has one icon everywhere. Never guess an icon from a name, and never tint the tile.
 
 **The Visible Control Rule.** A small mark's edge, and whether any control is on, must reach 3:1 against what is behind it. A field has its fill, text and label to identify it, so its edge stays quiet. On and selected are a solid accent, never a tint alone.
 
@@ -287,6 +289,23 @@ Soft pills that only shout when they are the primary action.
 - **Neutral:** band grey at 65% with a soft border. Status badges tint in their tone at 12% with a 30% border, and lead with a small dot unless they have an icon.
 - **Not a control:** no hover, focus or shadow. A badge that does something is a button.
 
+### Overview facts
+
+- **Style:** `OverviewFacts`: up to four large figures, then the facts people look up most, in up to four columns and two on a phone. A missing value is a dash. It does not repeat the name, state or any other text of the heading.
+- **The rest has a tab.** An overview names how many there are of something long, such as mounts, and links to the tab that lists them.
+
+### Findings
+
+- **Style:** `Findings` says in words what is wrong with a resource, or that nothing is: an icon in its tone, a title and one line about it. `Messages` below shows what a program wrote, in monospace on a band. Where there are many, they fold away and only the one that explains the finding is open.
+
+### Secrets
+
+- **Style:** `MaskedValue`: eight dots, whatever the length, and an eye to show the value. The value is in the document only while it shows; it is never blurred text. `isSecretVariable` decides by name and shape.
+- **One switch per section.** `ShowSecretsSwitch` in the heading, only where the section has a secret.
+- Copying works while a value is covered. A search does not find a covered value. A value that the server keeps back reads "Hidden by Rebroid" and has no copy button.
+- **In a form:** a value that looks like a secret is a password field with the same eye inside it and the same switch, so that it can be typed while it is covered.
+- It hides a value from people who see the screen and is not protection, so never say that it is.
+
 ### Menus and Selectable Items
 
 - Items are `rounded-control`, highlight with `control-hover`, and show selection as the accent at 14% (22% when also highlighted).
@@ -298,7 +317,11 @@ Soft pills that only shout when they are the primary action.
 - **One line per value.** Text never wraps in a cell, on a phone either. What does not fit ends in an ellipsis, and the grid's own tooltip shows it in full: on hover, on a tap in a row that opens nothing, and with ← and → inside a row. Do not add a `title` that repeats the text; a hint that says more goes in `data-grid-hint`.
 - **At most two values in a cell,** a name and its detail, one below the other. Several values of a kind are `DataGridTags`, which shows the first ones and "+N". A missing value is `DataGridEmpty`.
 - **Width** left over goes to the columns with text, the name first. On a phone a row is a heading line and a line of facts, so mark no more than three facts. **Select** in its header starts selecting: from then on a tap anywhere on a row selects it and opens nothing, until **Done**.
-- **Cards** are the same rows and columns drawn another way, for lists whose items a person knows by name: the name, its state, then every other column with its label. A list opts in with `cards` on its `DataGridWorkspace`, and the browser remembers the choice for each list. Cards differ from the panel by tone alone. A list too narrow for a table has one view for both, and no switch.
+- **Cards** are the same rows and columns drawn another way, for lists whose items a person knows by name: the name, its state, then every other column with its label. A list opts in with `cards` on its `DataGridWorkspace`, and the browser remembers the choice for each list (`shared/model/settings/grid-view-preference.ts`). Each card is a panel of its own on the page: no panel around them and no header above them. The empty state keeps the panel. What the header offers, which is selecting all, sorting and the columns, moves to **View options** beside the view switch. A list too narrow for a table has one view for both, and no switch.
+- **Toolbar.** Every control brings its own fill or border, is 36px high and stands 8px from the next one. Nothing lies behind them, so a ghost button does not belong there. Only the header's search slot groups the filter and the search on one band.
+- **The first column** of a list of things that have a name starts with the tile of their type (`ResourceNameCell`), or with their own artwork: a machine's tile, an avatar, a file icon. Lists of events and of values, such as runs, sessions, processes and permissions, have none.
+- **A state that a click can change** is an `UpdateStateButton`, with a dot, the state, an icon and the action in its name, such as "Update available" that pulls the image. A state that offers nothing is a `DataGridStatus`. The two line up in one column.
+- **While loading,** a column whose cells start with an icon tile says so with `tile` in its `skeleton`, so nothing moves when the rows arrive. The tile is 24px with an 8px gap.
 
 ### Navigation
 

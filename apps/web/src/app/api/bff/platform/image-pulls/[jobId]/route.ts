@@ -1,12 +1,10 @@
-import { z } from 'zod'
-import { requireAdmin } from '@/server/auth/authorization'
 import { runRouteHandler } from '@/server/http/route-handler'
-import { parseRouteInput } from '@/server/http/route-input'
-import { orchestratorPlatformClient } from '@/server/orchestrator/platform/client'
+import { readImagePull } from '@/server/orchestrator/platform/image-pulls'
 
-export const GET = (_request: Request, context: { params: Promise<{ jobId: string }> }) =>
-  runRouteHandler(async () => {
-    await requireAdmin('api')
-    const { jobId } = await context.params
-    return orchestratorPlatformClient.getPlatformImagePull(parseRouteInput(z.uuid(), jobId))
-  })
+export const GET = (request: Request, context: { params: Promise<{ jobId: string }> }) =>
+  runRouteHandler(async () =>
+    readImagePull({
+      jobId: (await context.params).jobId,
+      replacesId: new URL(request.url).searchParams.get('replaces')
+    })
+  )

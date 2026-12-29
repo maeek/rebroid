@@ -4,10 +4,18 @@ import { runBulk } from '@/server/actions/run-bulk'
 import { runSafeAction } from '@/server/actions/safe-action'
 import { parseActionInput } from '@/server/actions/validated-action'
 import { requireAdmin } from '@/server/auth/authorization'
-import { containersGridQuery, platformRemoveInput, platformRenameInput, platformResourceTarget } from './action-input'
+import {
+  containersGridQuery,
+  platformAutomaticUpdateInput,
+  platformContainerCopyInput,
+  platformContainerEditInput,
+  platformRemoveInput,
+  platformRenameInput,
+  platformResourceTarget
+} from './action-input'
 import { orchestratorPlatformClient, type ContainerChange } from './client'
 import { resolveContainerApplicationNames } from './container-application-names'
-import { readDockerHosts } from './docker-hosts'
+import { askDockerHost, readDockerHosts } from './docker-hosts'
 import { runAuditedDockerHostAction } from './platform-audit'
 import { platformContainersGridResult } from './platform-grid-utils'
 import type {
@@ -15,6 +23,12 @@ import type {
   PlatformContainersGridResult,
   PlatformContainersGridQuery
 } from '@/shared/contracts/platform'
+import type {
+  ContainerChanges,
+  CopyContainer,
+  SetAutomaticUpdate,
+  StartContainerEdit
+} from '@rebroid/core/contracts/docker'
 
 export const listPlatformContainersGridAction = async (
   requestedQuery: PlatformContainersGridQuery = {}
@@ -112,7 +126,7 @@ export const renamePlatformContainerAction = async (container: DockerResourceRef
     { fallbackMessage: 'Could not rename container.', logLabel: 'renamePlatformContainerAction failed' }
   )
 
-export const startPlatformContainerUpdateAction = async (container: DockerResourceRef) =>
+const startPlatformContainerUpdateAction = async (container: DockerResourceRef) =>
   runSafeAction(
     () => {
       const { hostId, id } = parseActionInput(platformResourceTarget, container)
@@ -124,6 +138,77 @@ export const startPlatformContainerUpdateAction = async (container: DockerResour
       })
     },
     { fallbackMessage: 'Could not update container.', logLabel: 'startPlatformContainerUpdateAction failed' }
+  )
+
+/** Chooses whether the nightly task updates a container. */
+export const setContainerAutomaticUpdateAction = async (container: DockerResourceRef, requested: SetAutomaticUpdate) =>
+  runSafeAction(
+    () => {
+      const { hostId, id, ...settings } = parseActionInput(platformAutomaticUpdateInput, { ...requested, ...container })
+      return runAuditedDockerHostAction({
+        action: 'docker.container.automatic_updates',
+        details: settings,
+        operation: () => orchestratorPlatformClient.setContainerAutomaticUpdate(hostId, id, settings),
+        resourceType: 'docker_container',
+        target: { hostId, id }
+      })
+    },
+    { fallbackMessage: 'Could not change automatic updates.', logLabel: 'setContainerAutomaticUpdateAction failed' }
+  )
+
+/** Reads what an edit or a copy of a container starts from. */
+export const readPlatformContainerSettingsAction = async (container: DockerResourceRef) =>
+  runSafeAction(
+    async () => {
+      const { hostId, id } = parseActionInput(platformResourceTarget, container)
+      await requireAdmin()
+      return askDockerHost(hostId, () => orchestratorPlatformClient.getContainerSettings(hostId, id))
+    },
+    {
+      fallbackMessage: 'Could not read the container settings.',
+      logLabel: 'readPlatformContainerSettingsAction failed'
+    }
+  )
+
+/** Only names, because the values of variables are often secrets. */
+const changedNames = ({ env, ...others }: ContainerChanges) => ({
+  settings: Object.entries({ env, ...others }).flatMap(([name, change]) => (change === undefined ? [] : name)),
+  ...(env && { variables: Object.keys(env.set), removedVariables: env.remove })
+})
+
+/** Starts an edit, whose progress is read like that of an update. */
+export const editPlatformContainerAction = async (
+  container: DockerResourceRef,
+  requested: Omit<StartContainerEdit, 'containerId'>
+) =>
+  runSafeAction(
+    () => {
+      const { hostId, id, ...edit } = parseActionInput(platformContainerEditInput, { ...requested, ...container })
+      return runAuditedDockerHostAction({
+        action: 'docker.container.edit',
+        details: { ...changedNames(edit.changes), acceptNewImage: edit.acceptNewImage },
+        operation: () => orchestratorPlatformClient.startContainerEdit(hostId, { containerId: id, ...edit }),
+        resourceType: 'docker_container',
+        target: { hostId, id }
+      })
+    },
+    { fallbackMessage: 'Could not edit container.', logLabel: 'editPlatformContainerAction failed' }
+  )
+
+export const copyPlatformContainerAction = async (container: DockerResourceRef, requested: CopyContainer) =>
+  runSafeAction(
+    () => {
+      const { hostId, id, ...copy } = parseActionInput(platformContainerCopyInput, { ...requested, ...container })
+      const { name, start, changes, acceptNewImage } = copy
+      return runAuditedDockerHostAction({
+        action: 'docker.container.copy',
+        details: { name, start, ...changedNames(changes), acceptNewImage },
+        operation: () => orchestratorPlatformClient.copyContainer(hostId, id, copy),
+        resourceType: 'docker_container',
+        target: { hostId, id }
+      })
+    },
+    { fallbackMessage: 'Could not copy container.', logLabel: 'copyPlatformContainerAction failed' }
   )
 
 export const removePlatformContainerAction = async (container: DockerResourceRef, requestedForce = false) =>

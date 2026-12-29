@@ -12,18 +12,26 @@ export const unconfirmedImagePull: ActionError = {
   requestId: ''
 }
 
-export const RuntimeImagePullNotice = ({ failure }: { failure: ActionError }) => {
+/** Why a pull failed, in the active language. */
+export const useImagePullFailure = () => {
   const t = useTranslations('platform.imagePull')
   const tAll: ErrorTranslator = useTranslations()
-  // Only the local sentinel means the pull is unconfirmed; a real upstream failure shows its own message.
-  const unconfirmed = failure.messageKey === unconfirmedImagePull.messageKey
-  let description = failure.message
-  if (unconfirmed) description = t('unconfirmedMessage')
-  else if (failure.messageKey && tAll.has(failure.messageKey))
-    description = asDynamicTranslator(tAll)(failure.messageKey, failure.messageValues)
+  return (failure: ActionError) => {
+    // Only the local sentinel means the pull is unconfirmed; a real upstream failure shows its own message.
+    const unconfirmed = failure.messageKey === unconfirmedImagePull.messageKey
+    let description = failure.message
+    if (failure.messageKey && tAll.has(failure.messageKey))
+      description = asDynamicTranslator(tAll)(failure.messageKey, failure.messageValues)
+    return { unconfirmed, title: t(unconfirmed ? 'unconfirmedTitle' : 'failedTitle'), description }
+  }
+}
+
+export const RuntimeImagePullNotice = ({ failure }: { failure: ActionError }) => {
+  const t = useTranslations('platform.imagePull')
+  const { title, description } = useImagePullFailure()(failure)
   return (
     <Notice
-      title={unconfirmed ? t('unconfirmedTitle') : t('failedTitle')}
+      title={title}
       tone='danger'
       description={description}
     >

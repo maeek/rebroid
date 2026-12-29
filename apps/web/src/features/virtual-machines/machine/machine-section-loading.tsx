@@ -5,39 +5,12 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { MachineWorkflowsLoading } from '@/shared/ui/automation/machine-runs/machine-workflows-loading'
 import { DetailFields, loadingDetailFields } from '@/shared/ui/detail-fields'
 import { MachineFilesLoading } from '@/shared/ui/machine-files/machine-files-loading'
+import { OverviewFactsLoading } from '@/shared/ui/overview-facts'
 import { CodePanelSkeleton, TableSkeleton, TitleSkeleton } from '../loading/vm-skeletons'
 import { MachineHealthLoading } from './health/machine-health-section'
 import { MachineRecoveryLoading } from './recovery/machine-recovery-section'
 import { MachineSnapshotsLoading } from './recovery/machine-snapshots-section'
 import type { VirtualMachineView } from '@/shared/model/machines/virtual-machine-links'
-
-/** The overview's identity panel: four big figures, then the identity fields. */
-const MachineOverviewFactsSkeleton = ({ fields = 8 }: { fields?: number }) => (
-  <div className='@container grid min-w-0 gap-4'>
-    <div className='grid grid-cols-2 gap-4 @min-[34rem]:grid-cols-4'>
-      {Array.from({ length: 4 }, (_, index) => (
-        <div
-          key={index}
-          className='grid gap-2'
-        >
-          <Skeleton className='h-3 w-16' />
-          <Skeleton className='h-7 w-12' />
-        </div>
-      ))}
-    </div>
-    <div className='grid grid-cols-2 gap-x-5 gap-y-4 border-t border-surface-border/45 pt-4 @min-[40rem]:grid-cols-4'>
-      {Array.from({ length: fields }, (_, index) => (
-        <div
-          key={index}
-          className='grid gap-2'
-        >
-          <Skeleton className='h-3 w-20' />
-          <Skeleton className='h-4 w-3/4' />
-        </div>
-      ))}
-    </div>
-  </div>
-)
 
 const OverviewSkeleton = ({ technical }: { technical: boolean }) => (
   <>
@@ -46,7 +19,7 @@ const OverviewSkeleton = ({ technical }: { technical: boolean }) => (
       title={<TitleSkeleton width='w-24' />}
       actions={<Skeleton className='h-8 w-32' />}
     >
-      <MachineOverviewFactsSkeleton />
+      <OverviewFactsLoading metrics={4} />
     </Section>
     <Section
       surface='panel'

@@ -1,20 +1,15 @@
 'use client'
 
-import { useState } from 'react'
-import { IconDownload } from '@tabler/icons-react'
+import { useRef, useState, type RefObject } from 'react'
 import { useTranslations } from 'next-intl'
+import { DialogForm, FormDialog } from '@/components/ui/form-dialog'
 import { FormField } from '@/components/ui/form-field'
-import { FormLoadingBoundary } from '@/components/ui/form-loading-boundary'
 import { Input } from '@/components/ui/input'
-import { MutationButton } from '@/components/ui/mutation-button'
-import { Section } from '@/components/ui/section'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { Skeleton } from '@/components/ui/skeleton'
-import { useSaveFeedback } from '@/hooks/use-save-feedback'
-import { cn } from '@/lib/utils'
+import { useAction } from '@/hooks/use-action'
+import { ActionResultError } from '@/shared/actions/action-result'
 import { isLocalDockerHost, localDockerHostId } from '@/shared/model/platform/docker-host'
-import { RuntimeImagePullNotice, RuntimeImagePullStatus } from './runtime-image-pull-notice'
-import { useRuntimeImagePull } from './use-runtime-image-pull'
+import type { RuntimeImagePulls } from './use-runtime-image-pull'
 import type { DockerHostsRead } from '@/shared/contracts/platform'
 
 type Registry = 'docker-hub' | 'custom'
@@ -27,95 +22,51 @@ const pullHosts = ({ hosts, unavailableHosts }: DockerHostsRead, chosen: PullHos
   return { host, hosts: shown.some(({ id }) => id === host.id) ? shown : [...shown, host] }
 }
 
-const noHosts: DockerHostsRead = { hosts: [], unavailableHosts: [] }
-
-export const RuntimeImagePullForm = ({
-  loading = false,
-  grid = noHosts,
-  onPulled
+const PullForm = ({
+  grid,
+  onPull,
+  onStarted,
+  imageRef
 }: {
-  loading?: boolean
-  grid?: DockerHostsRead
-  onPulled?: () => void
+  grid: DockerHostsRead
+  onPull: RuntimeImagePulls['request']
+  onStarted: () => void
+  imageRef: RefObject<HTMLInputElement | null>
 }) => {
   const t = useTranslations('platform.imagePull')
+  const { run, pending, failure, clearFailure } = useAction()
   const [chosenHost, setChosenHost] = useState<PullHost | null>(null)
   const { host, hosts } = pullHosts(grid, chosenHost)
   const [registry, setRegistry] = useState<Registry>('docker-hub')
   const [image, setImage] = useState('')
-  const pullFeedback = useSaveFeedback(`${host.id}:${registry}:${image}`)
-  const { start, failure, pending, status, stale, clearFailure } = useRuntimeImagePull(() => {
-    setImage('')
-    pullFeedback.confirmSaved(`${host.id}:${registry}:`)
-    onPulled?.()
-  })
-  const imageError = failure?.fieldErrors?.image?.[0]
-  const customRegistry = registry === 'custom'
-  const disabled = loading || pending
-  const showHosts = hosts.length > 1
+  const imageError = failure?.details?.fieldErrors?.image?.[0]
 
-  const pull = () => {
-    if (disabled || !image.trim()) return
-    pullFeedback.resetSaveFeedback()
-    void start(registry, image, host.id)
-  }
-
-  const form = (
-    <form
-      aria-label={t('title')}
-      className='grid gap-4'
-      onSubmit={event => {
-        event.preventDefault()
-        pull()
-      }}
+  return (
+    <DialogForm
+      submitLabel={t('submit')}
+      pendingLabel={t('phase.submitting')}
+      pending={pending}
+      submitDisabled={!image.trim()}
+      failure={imageError ? null : failure}
+      failed={failure !== null}
+      failureTitle={t('failedTitle')}
+      onSubmit={() =>
+        void run(async () => {
+          const refused = await onPull({ registry, image: image.trim(), hostId: host.id })
+          if (refused) throw new ActionResultError(refused)
+          onStarted()
+        })
+      }
     >
-      {failure && !imageError ? <RuntimeImagePullNotice failure={failure} /> : null}
-      <div
-        className={cn(
-          'grid gap-x-form-column gap-y-4',
-          showHosts
-            ? 'md:grid-cols-[minmax(10rem,1fr)_minmax(13rem,1fr)_minmax(0,3fr)]'
-            : 'md:grid-cols-[minmax(13rem,1fr)_minmax(0,3fr)]'
-        )}
-      >
-        {showHosts ? (
-          <FormField
-            label={t('host')}
-            layout='vertical'
-          >
-            <Select
-              value={host.id}
-              disabled={disabled}
-              onValueChange={value => {
-                setChosenHost(hosts.find(({ id }) => id === value) ?? host)
-                clearFailure()
-              }}
-            >
-              <SelectTrigger className='w-full'>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {hosts.map(({ id, name }) => (
-                  <SelectItem
-                    key={id}
-                    value={id}
-                  >
-                    {name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </FormField>
-        ) : null}
+      {hosts.length > 1 ? (
         <FormField
-          label={t('registry')}
+          label={t('host')}
           layout='vertical'
         >
           <Select
-            value={registry}
-            disabled={disabled}
+            value={host.id}
             onValueChange={value => {
-              setRegistry(value)
+              setChosenHost(hosts.find(({ id }) => id === value) ?? host)
               clearFailure()
             }}
           >
@@ -123,63 +74,92 @@ export const RuntimeImagePullForm = ({
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value='docker-hub'>{t('dockerHub')}</SelectItem>
-              <SelectItem value='custom'>{t('customRegistry')}</SelectItem>
+              {hosts.map(({ id, name }) => (
+                <SelectItem
+                  key={id}
+                  value={id}
+                >
+                  {name}
+                </SelectItem>
+              ))}
             </SelectContent>
           </Select>
         </FormField>
-        <FormField
-          label={t('image')}
-          layout='vertical'
-          error={imageError}
+      ) : null}
+      <FormField
+        label={t('registry')}
+        layout='vertical'
+      >
+        <Select
+          value={registry}
+          onValueChange={value => {
+            setRegistry(value)
+            clearFailure()
+          }}
+        >
+          <SelectTrigger className='w-full'>
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value='docker-hub'>{t('dockerHub')}</SelectItem>
+            <SelectItem value='custom'>{t('customRegistry')}</SelectItem>
+          </SelectContent>
+        </Select>
+      </FormField>
+      <FormField
+        label={t('image')}
+        layout='vertical'
+        error={imageError}
+        required
+      >
+        <Input
+          ref={imageRef}
+          value={image}
+          placeholder={t(registry === 'custom' ? 'customPlaceholder' : 'dockerHubPlaceholder')}
+          autoCapitalize='none'
+          autoComplete='off'
+          spellCheck={false}
+          maxLength={512}
           required
-        >
-          <Input
-            value={image}
-            placeholder={customRegistry ? t('customPlaceholder') : t('dockerHubPlaceholder')}
-            autoCapitalize='none'
-            autoComplete='off'
-            spellCheck={false}
-            maxLength={512}
-            disabled={disabled}
-            required
-            onChange={event => {
-              setImage(event.target.value)
-              clearFailure()
-            }}
-          />
-        </FormField>
-      </div>
-      <div className='relative justify-self-start'>
-        <MutationButton
-          className={loading ? 'invisible' : undefined}
-          type='submit'
-          disabled={loading || !image.trim()}
-          pending={pending}
-          pendingLabel={status}
-          success={pullFeedback.saved}
-          successLabel={t('pulled')}
-        >
-          <IconDownload className='size-4' />
-          {t('submit')}
-        </MutationButton>
-        {loading ? <Skeleton className='absolute inset-0' /> : null}
-      </div>
-      <RuntimeImagePullStatus
-        pending={pending}
-        status={status}
-        stale={stale}
-      />
-    </form>
+          onChange={event => {
+            setImage(event.target.value)
+            clearFailure()
+          }}
+        />
+      </FormField>
+    </DialogForm>
   )
+}
 
+/** Asks for an image and closes once its pull has begun. The page follows the pull. */
+export const RuntimeImagePullDialog = ({
+  open,
+  grid,
+  onOpenChange,
+  onPull
+}: {
+  open: boolean
+  grid: DockerHostsRead
+  onOpenChange: (open: boolean) => void
+  onPull: RuntimeImagePulls['request']
+}) => {
+  const t = useTranslations('platform.imagePull')
+  const imageRef = useRef<HTMLInputElement>(null)
   return (
-    <Section
-      surface='panel'
+    <FormDialog
+      open={open}
+      size='md'
       title={t('title')}
       description={t('description')}
+      initialFocus={imageRef}
+      onOpenChange={onOpenChange}
     >
-      {loading ? <FormLoadingBoundary>{form}</FormLoadingBoundary> : form}
-    </Section>
+      <PullForm
+        grid={grid}
+        imageRef={imageRef}
+        onPull={onPull}
+        onStarted={() => onOpenChange(false)}
+      />
+    </FormDialog>
   )
 }

@@ -10,19 +10,18 @@ import { cn } from '@/lib/utils'
 import { containerResourceHref, networkHref } from '@/shared/model/container-resource-href'
 import { publishedPortHref, publishedPorts } from '@/shared/model/platform/container-ports'
 import { containerProject, readContainerStatus } from '@/shared/model/platform/container-status'
-import { dockerRowId, isLocalDockerHost } from '@/shared/model/platform/docker-host'
+import { isLocalDockerHost } from '@/shared/model/platform/docker-host'
 import { resourceMachineHref } from '@/shared/model/platform/resource-machine'
 import { DataGridEmpty, DataGridId, DataGridStatus, DataGridTags } from '@/shared/ui/data-grid/data-grid-cells'
 import { ResourceLink } from '@/shared/ui/resource-link'
+import { ResourceNameCell } from '@/shared/ui/resource-tile/resource-tile'
 import { ImageReference } from '@/shared/ui/runtime-image/image-reference'
-import { ContainerIcon } from './container-icon'
-import { ContainerUpdateStatus } from './container-update-status'
+import { ContainerUpdateCell } from './container-update-status'
 import { createDockerHostColumn } from './docker-host-column'
 import { ResourceFlagPill } from './resource-flag-pill'
 import { buildContainersGridHref } from './runtime-containers-section-model'
 import { imageHref } from './runtime-images-section-model'
 import type { PlatformTranslator } from './platform-translator'
-import type { ContainerUpdatePhase } from '../hooks/use-container-updates'
 import type { OnDockerHost, PlatformContainer } from '@/shared/contracts/platform'
 import type { DataGridColumnDef } from '@/shared/ui/data-grid/data-grid-features'
 import styles from '@/shared/ui/data-grid/data-grid-table.module.css'
@@ -38,12 +37,10 @@ const healthText = { healthy: 'text-success', unhealthy: 'text-danger', starting
 
 const ContainerNameCell = ({
   container,
-  showManaged,
-  className
+  showManaged
 }: {
   container: OnDockerHost<PlatformContainer>
   showManaged: boolean
-  className?: string
 }) => {
   const t = useTranslations('platform')
   const name = container.names[0] ?? container.shortId
@@ -51,11 +48,7 @@ const ContainerNameCell = ({
   // The narrow list leaves the ID to the page of the resource.
   const flagged = (showManaged && container.managed) || container.orphaned
   return (
-    <div className={cn('flex min-w-0 items-center gap-3', className)}>
-      <ContainerIcon
-        name={name}
-        image={container.image}
-      />
+    <ResourceNameCell type='container'>
       <div className='flex min-w-0 flex-col gap-1.5'>
         <ResourceLink
           href={containerResourceHref(container)}
@@ -79,7 +72,7 @@ const ContainerNameCell = ({
           </Visible>
         </div>
       </div>
-    </div>
+    </ResourceNameCell>
   )
 }
 
@@ -208,15 +201,10 @@ export const createContainerColumns = (
   t: PlatformTranslator,
   {
     showManaged = true,
-    showHost = false,
-    showUpdates = false,
-    updatePhases
+    showHost = false
   }: {
     showManaged?: boolean
     showHost?: boolean
-    showUpdates?: boolean
-    /** The running updates, by row. */
-    updatePhases?: ReadonlyMap<string, ContainerUpdatePhase>
   } = {}
 ): DataGridColumnDef<OnDockerHost<PlatformContainer>>[] => [
   {
@@ -241,23 +229,18 @@ export const createContainerColumns = (
     meta: { label: t('containers.columns.state'), mobile: 'trailing', skeleton: { kind: 'stacked' } },
     cell: ({ row }) => <ContainerStatusCell container={row.original} />
   },
-  ...(showUpdates
-    ? [
-        {
-          id: 'update',
-          accessorFn: container => container.update ?? '',
-          header: t('containers.columns.update'),
-          size: 176,
-          meta: { label: t('containers.columns.update'), mobile: 'hidden', skeleton: { kind: 'text' } },
-          cell: ({ row }) => (
-            <ContainerUpdateStatus
-              update={row.original.update}
-              phase={updatePhases?.get(dockerRowId(row.original))}
-            />
-          )
-        } satisfies DataGridColumnDef<OnDockerHost<PlatformContainer>>
-      ]
-    : []),
+  {
+    id: 'update',
+    accessorFn: container => container.update ?? '',
+    header: t('containers.columns.update'),
+    size: 224,
+    meta: {
+      label: t('containers.columns.update'),
+      mobile: 'subtitle',
+      skeleton: { kind: 'text', width: 'w-28' }
+    },
+    cell: ({ row }) => <ContainerUpdateCell container={row.original} />
+  },
   {
     id: 'image',
     accessorFn: container => container.image,

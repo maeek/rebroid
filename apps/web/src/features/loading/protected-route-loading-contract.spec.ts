@@ -9,11 +9,16 @@ const indexRoutes = ['(standard)/automations', '(standard)/registry']
 
 /** Pages that wait behind the loading state of the page above them, because they show the same frame or list. */
 const coveredRoutes = [
+  '(standard)/admin/(area)/docker/containers/[hostId]/[id]/(container)/configuration',
   '(standard)/admin/(area)/docker/containers/[hostId]/[id]/(container)/inspect',
   '(standard)/admin/(area)/docker/containers/[hostId]/[id]/(container)/logs',
+  '(standard)/admin/(area)/docker/containers/[hostId]/[id]/(container)/networks',
   '(standard)/admin/(area)/docker/containers/[hostId]/[id]/(container)/processes',
+  '(standard)/admin/(area)/docker/containers/[hostId]/[id]/(container)/storage',
   '(standard)/admin/(area)/docker/containers/[hostId]/[id]/(container)/terminal',
+  '(standard)/admin/(area)/docker/images/[hostId]/[id]/(image)/configuration',
   '(standard)/admin/(area)/docker/images/[hostId]/[id]/(image)/inspect',
+  '(standard)/admin/(area)/docker/networks/[hostId]/[id]/(network)/configuration',
   '(standard)/admin/(area)/docker/networks/[hostId]/[id]/(network)/inspect',
   '(standard)/admin/(area)/docker/volumes/[hostId]/[name]/(volume)/inspect',
   '(standard)/admin/(area)/hosts/[hostId]/(host)/settings',

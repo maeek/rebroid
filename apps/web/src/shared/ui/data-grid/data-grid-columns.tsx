@@ -1,8 +1,9 @@
-import { createContext, use, useMemo, type MouseEvent, type ReactNode, type RefObject } from 'react'
+import { createContext, use, type MouseEvent, type ReactNode, type RefObject } from 'react'
 import { IconDotsVertical } from '@tabler/icons-react'
 import { useTranslations } from 'next-intl'
 import { Checkbox } from '@/components/ui/checkbox'
 import { RowActions, RowActionButton } from '@/components/ui/row-actions'
+import { useSelectAll } from './use-select-all'
 import type { DataGridSelectionState } from './data-grid'
 import type { DataGridCellContext, DataGridColumnDef, DataGridHeaderContext, DataGridRow } from './data-grid-features'
 import type { RowData, TableFeatures } from '@tanstack/react-table'
@@ -36,37 +37,17 @@ const openContextMenuFromButton = (event: MouseEvent<HTMLButtonElement>) => {
 const SelectionHeader = <TData extends RowData>({ table }: DataGridHeaderContext<TData, unknown>) => {
   'use no memo'
 
-  const t = useTranslations('sharedUi.dataGrid')
-  const { selection, selectAllLabel } = table.options.meta?.gridSelection ?? {}
-  const rows = table.getRowModel().rows
-  const canSelectId = selection?.canSelectId
-  const selectedIds = selection?.selectedIds
-  const ids = useMemo(() => rows.map(row => row.id).filter(id => canSelectId?.(id) !== false), [rows, canSelectId])
-  const selectedCount = useMemo(() => {
-    if (!selectedIds?.size) return 0
-    return ids.reduce((count, id) => count + Number(selectedIds.has(id)), 0)
-  }, [ids, selectedIds])
-  if (!selection) return null
-  const selectAllLimit = selection.selectAllLimit ?? selection.maxSelected ?? Infinity
-  if (ids.length > selectAllLimit) return null
-  const allSelected = ids.length > 0 && selectedCount === ids.length
+  const selectAll = useSelectAll({ table })
+  if (!selectAll) return null
   return (
     <div className='flex min-h-5 items-center justify-center'>
       <Checkbox
         className='relative touch:after:absolute touch:after:-inset-3.5'
-        checked={allSelected}
-        indeterminate={!allSelected && selectedCount > 0}
-        disabled={selection.disabled || ids.length === 0}
-        aria-label={selectAllLabel ?? t('selectPage')}
-        onCheckedChange={checked => {
-          if (selection.disabled) return
-          const next = new Set(selection.selectedIds)
-          for (const id of ids) {
-            if (checked === true) next.add(id)
-            else next.delete(id)
-          }
-          selection.onSelectedIdsChange(next)
-        }}
+        checked={selectAll.checked}
+        indeterminate={selectAll.indeterminate}
+        disabled={selectAll.disabled}
+        aria-label={selectAll.label}
+        onCheckedChange={selectAll.onCheckedChange}
       />
     </div>
   )

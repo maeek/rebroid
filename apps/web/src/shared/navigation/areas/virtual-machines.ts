@@ -1,14 +1,14 @@
-import { IconDatabaseCog, IconDeviceDesktop, IconTemplate, IconTopologyStar3 } from '@tabler/icons-react'
 import { defineArea, forAdministrators } from '../area'
+import { resourceIcons } from '../resource-icons'
 
 export const virtualMachinesArea = defineArea({
   group: 'virtualMachines',
-  Icon: IconDeviceDesktop,
+  Icon: resourceIcons.virtualMachine,
   feature: 'feature.virtual-machines',
   access: forAdministrators,
   pages: {
-    '/admin/virtual-machines/machines': { title: 'machines', nav: true, Icon: IconDeviceDesktop },
-    '/admin/virtual-machines/networks': { title: 'networks', nav: true, Icon: IconTopologyStar3 },
+    '/admin/virtual-machines/machines': { title: 'machines', nav: true, Icon: resourceIcons.virtualMachine },
+    '/admin/virtual-machines/networks': { title: 'networks', nav: true, Icon: resourceIcons.virtualMachineNetwork },
     '/admin/virtual-machines/networks/[hostId]/[networkUuid]': { title: 'network' },
     '/admin/virtual-machines/networks/[hostId]/[networkUuid]/configuration': { title: 'configuration' },
     '/admin/virtual-machines/networks/[hostId]/[networkUuid]/leases': { title: 'leases' },
@@ -17,11 +17,11 @@ export const virtualMachinesArea = defineArea({
     '/admin/virtual-machines/storage-pools': {
       title: 'storagePools',
       nav: true,
-      Icon: IconDatabaseCog
+      Icon: resourceIcons.storagePool
     },
     '/admin/virtual-machines/storage-pools/[hostId]/[poolUuid]': { title: 'storagePool' },
     '/admin/virtual-machines/storage-pools/[hostId]/[poolUuid]/volumes': { title: 'volumes' },
-    '/admin/virtual-machines/templates': { title: 'templates', nav: true, Icon: IconTemplate },
+    '/admin/virtual-machines/templates': { title: 'templates', nav: true, Icon: resourceIcons.machineTemplate },
     '/admin/virtual-machines/templates/new': { title: 'newTemplate' },
     '/admin/virtual-machines/templates/[id]': { title: 'template' }
   }

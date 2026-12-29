@@ -29,9 +29,9 @@ import { PageLoadFailure } from '@/shared/ui/page/page-load-failure'
 import { PageTitleSkeleton } from '@/shared/ui/page/page-title-skeleton'
 import { ResourceLink } from '@/shared/ui/resource-link'
 import { ResourceNavigation } from '@/shared/ui/resource-navigation'
+import { ResourceTile } from '@/shared/ui/resource-tile/resource-tile'
 import { SettingsItem, SettingsSection } from '@/shared/ui/settings/settings-layout'
 import { XmlViewer } from '@/shared/ui/xml-viewer'
-import { VmResourceTile, vmResourceIcons } from '../grid/vm-grid-cells'
 import {
   BadgesSkeleton,
   CodePanelSkeleton,
@@ -431,8 +431,8 @@ const Content = ({ data, view }: { data: NetworkPageData; view: NetworkView }) =
       page={view === 'overview' ? networkPage : `${networkPage}/${view}`}
       title={network?.name ?? host.name}
       leading={
-        <VmResourceTile
-          icon={vmResourceIcons.network}
+        <ResourceTile
+          type='virtualMachineNetwork'
           size='page'
         />
       }
@@ -579,8 +579,8 @@ const NetworkLoading = () => {
         page={view === 'overview' ? networkPage : `${networkPage}/${view}`}
         title={<PageTitleSkeleton />}
         leading={
-          <VmResourceTile
-            icon={vmResourceIcons.network}
+          <ResourceTile
+            type='virtualMachineNetwork'
             size='page'
           />
         }
@@ -650,8 +650,8 @@ export const NetworkPageClient = ({
         page={view === 'overview' ? networkPage : `${networkPage}/${view}`}
         title={<PageTitleSkeleton />}
         leading={
-          <VmResourceTile
-            icon={vmResourceIcons.network}
+          <ResourceTile
+            type='virtualMachineNetwork'
             size='page'
           />
         }

@@ -14,6 +14,12 @@ export const answeredHosts = <List extends { host: HostReadStatus }>(reads: read
 export const failedHostNames = <List extends { host: HostReadStatus }>(reads: readonly HostRead<List>[]) =>
   reads.filter(read => read.list === null).map(read => read.name)
 
+/** Whether a host takes no changes now: it did not answer, or its list is only the last known one. */
+export const hostIsAway = (reads: readonly HostRead<{ host: HostReadStatus }>[], hostId: string) => {
+  const host = reads.find(read => read.hostId === hostId)?.list?.host
+  return !host || !host.available || host.stale
+}
+
 export const hostNameOf = (reads: readonly { hostId: string; name: string }[], hostId: string) =>
   reads.find(read => read.hostId === hostId)?.name ?? hostId
 

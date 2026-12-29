@@ -85,7 +85,7 @@ export const TemplatesGrid = ({
           mobile: 'title',
           label: t('columns.name'),
           cellContentClassName: vmGridPrimaryCell,
-          skeleton: { kind: 'text', width: 'w-32' }
+          skeleton: { kind: 'text', width: 'w-32', tile: true }
         },
         cell: ({ row }) => (
           <span className='flex min-w-0 items-center gap-2'>
@@ -197,6 +197,7 @@ export const TemplatesGrid = ({
       aria-label={t('title')}
     >
       <DataGridWorkspace
+        cards='vm-templates'
         search={{
           ...search,
           scope: 'resources',

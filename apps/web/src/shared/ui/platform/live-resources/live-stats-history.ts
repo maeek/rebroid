@@ -7,11 +7,13 @@ export const liveStatsHistoryLimit = 120
 
 export type LiveStatsPoint = {
   time: number
-  cpuPercent: number
+  /** Null for a first sample without a CPU value: Docker needs two readings to work one out. */
+  cpuPercent: number | null
   memoryBytes: number
   memoryLimitBytes: number | null
-  rxBytesPerSecond: number
-  txBytesPerSecond: number
+  /** Null for the first sample, which has nothing to compare its counters with. */
+  rxBytesPerSecond: number | null
+  txBytesPerSecond: number | null
 }
 
 export type LiveStatsHistory = {
@@ -43,11 +45,12 @@ export const appendLiveStatsSample = (
   const tx = previous ? counterDelta(stats.networkTxBytes, previous.networkTxBytes) : 0
   const point: LiveStatsPoint = {
     time,
-    cpuPercent: Math.max(0, stats.cpuUsagePercent),
+    // Docker answers 0 when it has no reading to compare with, which says nothing about the container.
+    cpuPercent: previous || stats.cpuUsagePercent > 0 ? Math.max(0, stats.cpuUsagePercent) : null,
     memoryBytes: Math.max(0, stats.memoryUsageBytes),
     memoryLimitBytes: stats.memoryLimitBytes,
-    rxBytesPerSecond: seconds > 0 ? rx / seconds : 0,
-    txBytesPerSecond: seconds > 0 ? tx / seconds : 0
+    rxBytesPerSecond: seconds > 0 ? rx / seconds : null,
+    txBytesPerSecond: seconds > 0 ? tx / seconds : null
   }
 
   return {
@@ -58,11 +61,12 @@ export const appendLiveStatsSample = (
   }
 }
 
+/** Average and peak of what was measured. */
 export const summarizeLiveStats = (points: LiveStatsPoint[]) => {
-  const cpu = points.map(point => point.cpuPercent)
+  const cpu = points.flatMap(point => point.cpuPercent ?? [])
   return {
-    cpuAverage: cpu.length ? cpu.reduce((sum, value) => sum + value, 0) / cpu.length : 0,
-    cpuPeak: Math.max(0, ...cpu),
+    cpuAverage: cpu.length ? cpu.reduce((sum, value) => sum + value, 0) / cpu.length : null,
+    cpuPeak: cpu.length ? Math.max(...cpu) : null,
     memoryPeak: Math.max(0, ...points.map(point => point.memoryBytes)),
     spanMs: points.length > 1 ? points[points.length - 1].time - points[0].time : 0
   }

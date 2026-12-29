@@ -10,6 +10,7 @@ import { pagePath } from '@/shared/navigation/path'
 import { PageHeader } from '@/shared/ui/page/page-header'
 import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
 import { ResourceNavigation } from '@/shared/ui/resource-navigation'
+import { ResourceTile } from '@/shared/ui/resource-tile/resource-tile'
 import { HostInventorySummary, type HostInventory } from './host-inventory-summary'
 import { isLocalHost } from './host-model'
 import { HostOffState } from './host-off-state'
@@ -191,6 +192,12 @@ export const HostPageClient = ({
       <PageHeader
         page={view === 'overview' ? hostPage : `${hostPage}/${view}`}
         title={host.name}
+        leading={
+          <ResourceTile
+            type='host'
+            size='page'
+          />
+        }
         badges={
           <>
             <HostStateBadge host={host} />

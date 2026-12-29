@@ -1,6 +1,6 @@
 'use client'
 
-import { IconAlertTriangle, IconCircleCheck, IconClockHour4, IconInfoCircle } from '@tabler/icons-react'
+import { IconClockHour4 } from '@tabler/icons-react'
 import { useTranslations } from 'next-intl'
 import { Badge } from '@/components/ui/badge'
 import { Meter, usageTone } from '@/components/ui/meter'
@@ -9,56 +9,25 @@ import { Section } from '@/components/ui/section'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useFailureText } from '@/hooks/use-failure-text'
 import { useFormatters } from '@/lib/use-formatters'
-import { cn } from '@/lib/utils'
 import { DetailFields, type DetailField } from '@/shared/ui/detail-fields'
+import { Findings, Messages } from '@/shared/ui/findings'
 import { useMachineHealth } from '../use-machine-insights'
 import { GuestAgentSection } from './guest-agent-section'
-import {
-  healthFindings,
-  hostDiskShare,
-  usableMemoryShare,
-  type HealthFinding,
-  type HealthTone
-} from './health-findings'
+import { healthFindings, hostDiskShare, usableMemoryShare, type HealthFinding } from './health-findings'
 import type { VirtualMachineHealth, VirtualMachineSummary } from '@/shared/contracts/virtual-machines'
 
-const findingIcons: Record<HealthTone, typeof IconInfoCircle> = {
-  danger: IconAlertTriangle,
-  warning: IconAlertTriangle,
-  info: IconInfoCircle,
-  success: IconCircleCheck
-}
-
-const findingClassName: Record<HealthTone, string> = {
-  danger: 'text-danger',
-  warning: 'text-warning',
-  info: 'text-info',
-  success: 'text-success'
-}
-
-const Findings = ({ findings }: { findings: readonly HealthFinding[] }) => {
+const HealthFindings = ({ findings }: { findings: readonly HealthFinding[] }) => {
   const t = useTranslations('virtualMachines.machine.health.findings')
   return (
-    <ul className='grid gap-3'>
-      {findings.map(finding => {
-        const Icon = finding.kind === 'pending' ? IconClockHour4 : findingIcons[finding.tone]
-        return (
-          <li
-            key={finding.id}
-            className='grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-0.5'
-          >
-            <Icon
-              aria-hidden
-              className={cn('mt-0.5 size-5', findingClassName[finding.tone])}
-            />
-            <p className='font-medium'>{t(`${finding.kind}.title` as never, finding.values as never)}</p>
-            <p className='col-start-2 text-sm text-foreground-muted'>
-              {t(`${finding.kind}.description` as never, finding.values as never)}
-            </p>
-          </li>
-        )
-      })}
-    </ul>
+    <Findings
+      findings={findings.map(({ id, kind, tone, values }) => ({
+        id,
+        tone,
+        title: t(`${kind}.title` as never, values as never),
+        description: t(`${kind}.description` as never, values as never),
+        Icon: kind === 'pending' ? IconClockHour4 : undefined
+      }))}
+    />
   )
 }
 
@@ -168,25 +137,17 @@ const Memory = ({ memory }: { memory: VirtualMachineHealth['memory'] }) => {
   )
 }
 
-const Messages = ({ messages }: { messages: VirtualMachineHealth['messages'] }) => {
+const HypervisorMessages = ({ messages }: { messages: VirtualMachineHealth['messages'] }) => {
   const t = useTranslations('virtualMachines.machine.health.messages')
   return (
-    <ul className='grid gap-2'>
-      {messages.map(message => (
-        <li
-          key={`${message.kind}:${message.text}`}
-          className='grid gap-1 rounded-control bg-surface-band/60 px-3 py-2'
-        >
-          <Badge
-            variant={message.kind === 'deprecation' ? 'neutral' : 'warning'}
-            className='w-fit'
-          >
-            {t(`kind.${message.kind}`)}
-          </Badge>
-          <p className='font-mono text-xs break-words whitespace-pre-wrap'>{message.text}</p>
-        </li>
-      ))}
-    </ul>
+    <Messages
+      messages={messages.map(({ kind, text }) => ({
+        id: `${kind}:${text}`,
+        label: t(`kind.${kind}`),
+        tone: kind === 'deprecation' ? 'neutral' : 'warning',
+        text
+      }))}
+    />
   )
 }
 
@@ -201,7 +162,7 @@ const HealthPanels = ({ findings, health }: { findings?: readonly HealthFinding[
         description={t('description')}
       >
         {findings ? (
-          <Findings findings={findings} />
+          <HealthFindings findings={findings} />
         ) : (
           <Skeleton
             aria-hidden='true'
@@ -275,7 +236,7 @@ export const MachineHealthSection = ({
           title={t('messages.title')}
           description={t('messages.description')}
         >
-          <Messages messages={health.messages} />
+          <HypervisorMessages messages={health.messages} />
         </Section>
       ) : null}
     </>

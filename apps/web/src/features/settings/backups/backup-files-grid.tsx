@@ -24,6 +24,7 @@ import {
 import { DataGridEmpty, DataGridTime } from '@/shared/ui/data-grid/data-grid-cells'
 import { DataGridEmptyState } from '@/shared/ui/data-grid/data-grid-empty-state'
 import { DataGridSelectionBar } from '@/shared/ui/data-grid/data-grid-selection-bar'
+import { ResourceNameCell } from '@/shared/ui/resource-tile/resource-tile'
 import type { Formatters } from '@/lib/formatters'
 import type { DataGridColumnDef } from '@/shared/ui/data-grid/data-grid-features'
 import type { SortingState } from '@tanstack/react-table'
@@ -150,6 +151,16 @@ const FailedJobCell = ({ job }: { job: BackupJob }) => {
   )
 }
 
+const JobCell = ({ job, now }: { job: BackupJob; now: number }) =>
+  job.status === 'failed' ? (
+    <FailedJobCell job={job} />
+  ) : (
+    <RunningJobCell
+      job={job}
+      now={now}
+    />
+  )
+
 const jobSizeCell = (t: GridTranslator, formatters: Formatters, job: BackupJob) =>
   job.status === 'failed' || job.bytesWritten <= 0 ? (
     emptyCell
@@ -174,24 +185,22 @@ const createBackupColumns = ({
     header: t('columns.backup'),
     size: 280,
     enableHiding: false,
-    meta: { label: t('columns.backup'), compactSlot: 'title', skeleton: { kind: 'stacked' } },
-    cell: ({ row: { original: row } }) => {
-      if (row.kind === 'file')
-        return (
+    meta: { label: t('columns.backup'), compactSlot: 'title', skeleton: { kind: 'stacked', tile: true } },
+    cell: ({ row: { original: row } }) => (
+      <ResourceNameCell type='backup'>
+        {row.kind === 'file' ? (
           <FileNameCell
             file={row.file}
             isNew={newFileNames.has(row.file.fileName)}
           />
-        )
-      return row.job.status === 'failed' ? (
-        <FailedJobCell job={row.job} />
-      ) : (
-        <RunningJobCell
-          job={row.job}
-          now={now}
-        />
-      )
-    }
+        ) : (
+          <JobCell
+            job={row.job}
+            now={now}
+          />
+        )}
+      </ResourceNameCell>
+    )
   },
   {
     id: 'createdAt',

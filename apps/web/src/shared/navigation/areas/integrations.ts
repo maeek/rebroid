@@ -1,6 +1,6 @@
 import { IconPuzzle, IconTextRecognition } from '@tabler/icons-react'
-import { GradientSparklesIcon } from '@/components/icons/gradient-sparkles-icon'
 import { defineArea, forAdministrators } from '../area'
+import { resourceIcons } from '../resource-icons'
 
 export const integrationsArea = defineArea({
   group: 'integrations',
@@ -10,7 +10,7 @@ export const integrationsArea = defineArea({
     '/admin/integrations/ai-providers': {
       title: 'aiProviders',
       nav: true,
-      Icon: GradientSparklesIcon,
+      Icon: resourceIcons.aiProvider,
       feature: 'feature.ai'
     },
     '/admin/integrations/ai-providers/[providerId]': { title: 'aiProvider', feature: 'feature.ai' },

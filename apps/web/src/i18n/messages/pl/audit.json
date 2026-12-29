@@ -177,7 +177,11 @@
         },
         "pause": "Wstrzymanie kontenera",
         "unpause": "Wznowienie kontenera",
-        "rename": "Zmiana nazwy kontenera"
+        "rename": "Zmiana nazwy kontenera",
+        "update": "Aktualizacja kontenera",
+        "edit": "Edycja kontenera",
+        "copy": "Skopiowanie kontenera",
+        "automatic_updates": "Zmiana automatycznych aktualizacji"
       },
       "image": {
         "pull": "Pobranie obrazu",
@@ -201,6 +205,7 @@
         }
       },
       "network": {
+        "connect": "Podłączenie sieci",
         "detach": "Odłączenie sieci",
         "remove": "Usunięcie sieci"
       },

@@ -63,6 +63,7 @@
       "customImageBuilder": "Custom image",
       "networks": "Networks",
       "network": "Network",
+      "containerStorage": "Storage",
       "volumes": "Volumes",
       "volume": "Volume",
       "hosts": "Hosts",

@@ -104,7 +104,7 @@ describe('RuntimeVolumesSection', () => {
       '/admin/docker/containers/local/container-1'
     )
     expect(screen.getByText('Measuring…')).toBeVisible()
-    expect(screen.getByText('Untracked')).toBeVisible()
+    expect(screen.queryByText('Untracked')).toBeNull()
     expect(screen.getByText('3.00 MB')).toBeVisible()
     expect(screen.getByText('Measured')).toBeVisible()
     expect(screen.getByRole('link', { name: 'scratch' })).toHaveAttribute('href', '/admin/docker/volumes/local/scratch')

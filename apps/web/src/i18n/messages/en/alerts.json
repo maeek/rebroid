@@ -17,6 +17,9 @@
     "restarting": "{name} keeps restarting",
     "exited": "{name} stopped with exit code {code, number}",
     "unhealthy": "{name} is unhealthy",
+    "rolledBack": "{name} did not work after its update, the old one is back",
+    "updateFailed": "The automatic update of {name} failed",
+    "updateUncertain": "The automatic update of {name} was cut short",
     "overPercent": "{host}, over {limit, number}% for {minutes, plural, one {# minute} other {# minutes}}",
     "overDegrees": "{host}, over {limit, number} °C for {minutes, plural, one {# minute} other {# minutes}}"
   },
@@ -89,6 +92,10 @@
         "unhealthy": {
           "label": "Unhealthy",
           "description": "The health check of a container keeps failing."
+        },
+        "update": {
+          "label": "Failed automatic update",
+          "description": "An automatic update of a container failed, was undone or was cut short."
         }
       }
     }

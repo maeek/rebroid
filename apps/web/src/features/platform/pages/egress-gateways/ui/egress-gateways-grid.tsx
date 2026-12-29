@@ -11,6 +11,7 @@ import { DataGridEmpty, DataGridStatus, DataGridTime } from '@/shared/ui/data-gr
 import { DataGridEmptyState } from '@/shared/ui/data-grid/data-grid-empty-state'
 import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
 import { useLocalGridSearch } from '@/shared/ui/data-grid/use-local-grid-search'
+import { ResourceNameCell } from '@/shared/ui/resource-tile/resource-tile'
 import { skippedDeleteTitle, skippedTestTitle } from '../egress-gateway-bulk-actions'
 import { egressStatePresentation, exitLocationText } from '../egress-gateway-text'
 import { BulkEgressGatewaysDialog } from './bulk-egress-gateways-dialog'
@@ -142,9 +143,14 @@ export const EgressGatewaysGrid = ({
           compactSlot: 'title',
           mobile: 'title',
           label: t('grid.columns.gateway'),
-          skeleton: { kind: 'text', width: 'w-32' }
+          skeleton: { kind: 'text', width: 'w-32', tile: true }
         },
-        cell: ({ row }) => <span className='truncate font-medium'>{row.original.name}</span>
+        cell: ({ row }) => (
+          <ResourceNameCell
+            type='egressGateway'
+            name={row.original.name}
+          />
+        )
       },
       {
         id: 'container',

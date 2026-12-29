@@ -54,6 +54,7 @@ const orchestratorErrors: Record<OrchestratorErrorCode, CatalogEntry> = {
     'Rebroid could not confirm whether the device received that control. Check the screen before retrying.',
   container_engine_unavailable:
     'The container engine is unavailable. Ask a platform administrator to check the Docker or Podman connection, then try again.',
+  docker_change_failed: passthrough,
   display_sidecar_unavailable:
     'The display service is unavailable. Ask a platform administrator to check the display sidecar, then try again.',
   display_sidecar_invalid_response:
@@ -138,7 +139,7 @@ const orchestratorErrors: Record<OrchestratorErrorCode, CatalogEntry> = {
   failed: 'The host could not complete that.',
   host_busy: 'The request waited for other work on the host and was not run.',
   host_key_unavailable: 'The encryption keyring is unavailable, so the host key cannot be read or stored.',
-  agent_outdated: 'The agent of this host is from an older version that cannot do this.',
+  agent_outdated: 'The agent of this host is too old for this. Update it first.',
   rdp_needs_full_access: 'Connecting needs permission to control the machine and use its clipboard.',
   rdp_blocked_by_workflow: 'A workflow is using this machine and blocks input.',
   rdp_workflow_active: 'A workflow is using this machine.',

@@ -1,8 +1,11 @@
 'use client'
 
+import { useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { Disclosure, DisclosureChevron, DisclosureSummary } from '@/components/ui/disclosure'
+import { isSecretVariable } from '@/shared/model/secret-values'
 import { DetailFields, loadingDetailFields } from '@/shared/ui/detail-fields'
+import { ShowSecretsSwitch, variableField } from '@/shared/ui/masked-value/masked-value'
 import { PlatformDetailPanel } from '@/shared/ui/platform/platform-detail-panel'
 
 const rebroidLabelPrefix = 'com.rebroid.'
@@ -17,6 +20,7 @@ export const PlatformLabelsSection = ({
   resource?: 'container' | 'image' | 'network' | 'volume' | 'resource'
 }) => {
   const t = useTranslations('platformDetails.labels')
+  const [secretsShown, setSecretsShown] = useState(false)
   const entries = Object.entries(labels)
   const own = entries.filter(([label]) => label.startsWith(rebroidLabelPrefix))
   const other = entries.filter(([label]) => !label.startsWith(rebroidLabelPrefix))
@@ -26,6 +30,14 @@ export const PlatformLabelsSection = ({
       title={t('title')}
       phoneOpen={false}
       summary={loading ? undefined : t('count', { count: entries.length })}
+      actions={
+        other.some(([label, value]) => isSecretVariable(label, value)) ? (
+          <ShowSecretsSwitch
+            shown={secretsShown}
+            onShownChange={setSecretsShown}
+          />
+        ) : undefined
+      }
     >
       {loading ? (
         <DetailFields
@@ -37,9 +49,9 @@ export const PlatformLabelsSection = ({
       {!loading && other.length ? (
         <DetailFields
           fields={other.map(([label, value]) => ({
-            label,
-            value: value || t('emptyValue'),
-            copyValue: value || undefined
+            ...variableField({ name: label, value, shown: secretsShown, empty: t('emptyValue') }),
+            code: false,
+            fullWidth: false
           }))}
         />
       ) : null}

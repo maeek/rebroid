@@ -10,13 +10,14 @@ import { dockerRowId } from '@/shared/model/platform/docker-host'
 import { imageDisplayName } from '@/shared/model/runtime-image/image-display-name'
 import { useRuntimeInventory } from '../hooks/use-runtime-inventory'
 import { useRuntimeRemoval } from '../hooks/use-runtime-removal'
+import { ImagePullsContext } from './image-update-status'
 import { RuntimeImageFilters } from './runtime-grid-filter-controls'
-import { RuntimeImagePullNotice, RuntimeImagePullStatus } from './runtime-image-pull-notice'
+import { RuntimeImagePullList } from './runtime-image-pull-list'
 import { buildImagesGridHref, imageHref } from './runtime-images-section-model'
 import { createImageColumns } from './runtime-images-table-parts'
 import { RuntimeInventoryGrid } from './runtime-inventory-grid'
 import { RuntimeRemovalDialog } from './runtime-removal-dialog'
-import { useRuntimeImagePull } from './use-runtime-image-pull'
+import { imagePullKey, type RuntimeImagePulls } from './use-runtime-image-pull'
 import type {
   OnDockerHost,
   PlatformImagesGridQuery,
@@ -26,10 +27,13 @@ import type {
 
 export const RuntimeImagesSection = ({
   grid,
-  gridQuery
+  gridQuery,
+  pulls
 }: {
   grid: PlatformImagesGridResult
   gridQuery: PlatformImagesGridQuery
+  /** The page follows the pulls, because its header starts some of them. */
+  pulls: RuntimeImagePulls
 }) => {
   const t = useTranslations('platform')
   const tCommon = useTranslations('common.actions')
@@ -38,6 +42,13 @@ export const RuntimeImagesSection = ({
     'in-use': t('filters.images.inUse'),
     unused: t('filters.images.unused'),
     unknown: t('filters.images.unknownUsage')
+  }
+  const statusLabels = {
+    available: t('images.updates.available'),
+    current: t('images.updates.current'),
+    failed: t('images.updates.failed'),
+    local: t('images.updates.local'),
+    unchecked: t('images.updates.notChecked')
   }
   const runtimeLabels = { redroid: 'Redroid', generic: t('filters.images.generic') }
   const gmsLabels = { none: t('filters.images.noGoogleServices'), microg: 'microG', gapps: 'Google Play' }
@@ -51,6 +62,11 @@ export const RuntimeImagesSection = ({
         label: t('filters.images.usage'),
         value: gridQuery.usage && gridQuery.usage !== 'all' ? usageLabels[gridQuery.usage] : undefined,
         reset: 'all'
+      },
+      {
+        id: 'status',
+        label: t('filters.images.status'),
+        value: gridQuery.status ? statusLabels[gridQuery.status] : undefined
       },
       {
         id: 'runtimeKind',
@@ -80,13 +96,14 @@ export const RuntimeImagesSection = ({
   })
   const { pendingRemove, setPendingRemove, busyId } = removal
 
-  const pull = useRuntimeImagePull(inventory.refresh)
+  const pullImage = ({ hostId }: OnDockerHost<PlatformInventoryImage>, image: string) =>
+    void pulls.pull({ registry: 'from-reference', image, hostId })
 
   const tUsage = useTranslations('platform.images')
   const columns = useMemo(() => createImageColumns(t, tUsage, { showHost }), [t, tUsage, showHost])
 
   return (
-    <>
+    <ImagePullsContext value={{ phases: pulls.phases, onPull: pullImage }}>
       <RuntimeInventoryGrid
         inventory={inventory}
         columns={columns}
@@ -115,7 +132,7 @@ export const RuntimeImagesSection = ({
           }
         ]}
         rowContextMenu={row => {
-          const pullReference = row.original.repoTags[0] ?? row.original.repoDigests[0]
+          const reference = row.original.updateReference ?? row.original.repoTags[0]
           return (
             <>
               <ContextMenuItem asChild>
@@ -125,10 +142,10 @@ export const RuntimeImagesSection = ({
                 </Link>
               </ContextMenuItem>
               <ContextMenuItem
-                disabled={pull.pending}
-                disabledReason={pullReference ? null : tDetails('image.noReferenceDescription')}
+                disabled={reference !== undefined && pulls.phases.has(imagePullKey(row.original.hostId, reference))}
+                disabledReason={reference ? null : t('images.updates.noName')}
                 onSelect={() => {
-                  if (pullReference) void pull.start('from-reference', pullReference, row.original.hostId)
+                  if (reference) pullImage(row.original, reference)
                 }}
               >
                 <IconDownload className='size-4' />
@@ -146,12 +163,10 @@ export const RuntimeImagesSection = ({
           )
         }}
       >
-        <RuntimeImagePullStatus
-          pending={pull.pending}
-          status={pull.status}
-          stale={pull.stale}
+        <RuntimeImagePullList
+          pulls={pulls}
+          hosts={grid.hosts}
         />
-        {pull.failure ? <RuntimeImagePullNotice failure={pull.failure} /> : null}
       </RuntimeInventoryGrid>
       <RuntimeRemovalDialog
         resource='image'
@@ -164,6 +179,6 @@ export const RuntimeImagesSection = ({
             : t('images.removeDescription')
         }
       />
-    </>
+    </ImagePullsContext>
   )
 }

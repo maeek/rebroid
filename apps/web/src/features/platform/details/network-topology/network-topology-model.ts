@@ -123,7 +123,8 @@ const containerDisplayName = (container: Pick<PlatformContainer, 'names' | 'shor
 
 const withoutPrefix = (address: string | null) => address?.split('/')[0] ?? null
 
-const noNetworking = (network: TopologyNetwork) => network.driver === 'null' || network.driver === 'none'
+export const noNetworking = (network: Pick<TopologyNetwork, 'driver'>) =>
+  network.driver === 'null' || network.driver === 'none'
 
 const networkDetail = (t: TopologyTranslator, network: TopologyNetwork) => {
   if (network.driver === 'host') return t('network.hostDriver')

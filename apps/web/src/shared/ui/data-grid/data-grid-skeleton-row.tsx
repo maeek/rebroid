@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { Skeleton } from '@/components/ui/skeleton'
 import { TableCell, TableRow } from '@/components/ui/table'
 import { cn } from '@/lib/utils'
@@ -7,6 +8,19 @@ import styles from './data-grid-table.module.css'
 import type { DataGridCellSkeleton } from './data-grid'
 import type { DataGridTable as ReactTable } from './data-grid-features'
 import type { RowData } from '@tanstack/react-table'
+
+/** The size of the icon tile in a row, and its slot, which the narrow list lines the other columns up with. */
+const withTile = (content: ReactNode) => (
+  <div className='flex min-w-0 items-center gap-2'>
+    <span
+      data-slot='machine-icon'
+      className='flex shrink-0'
+    >
+      <Skeleton className='size-6 rounded-[0.4rem]' />
+    </span>
+    <div className='min-w-0 grow'>{content}</div>
+  </div>
+)
 
 const renderLoadingCell = (skeleton: DataGridCellSkeleton | undefined, rowIndex: number, isTitle: boolean) => {
   if (skeleton?.kind === 'custom') return skeleton.render(rowIndex)
@@ -23,18 +37,13 @@ const renderLoadingCell = (skeleton: DataGridCellSkeleton | undefined, rowIndex:
         />
       </div>
     )
-    if (!skeleton.tile) return lines
-    return (
-      <div className='flex min-w-0 items-center gap-3'>
-        <Skeleton className='size-9 shrink-0 rounded-control' />
-        <div className='min-w-0 grow'>{lines}</div>
-      </div>
-    )
+    return skeleton.tile ? withTile(lines) : lines
   }
   if (skeleton?.kind === 'badge') {
     return <Skeleton className={cn('h-5 max-w-full rounded-full', skeleton.width ?? 'w-16')} />
   }
-  return <Skeleton className={cn('h-4 max-w-full', skeleton?.width ?? 'w-[70%]')} />
+  const line = <Skeleton className={cn('h-4 max-w-full', skeleton?.width ?? 'w-[70%]')} />
+  return skeleton?.tile ? withTile(line) : line
 }
 
 /** A placeholder row shaped like the visible columns, shown while rows load. */

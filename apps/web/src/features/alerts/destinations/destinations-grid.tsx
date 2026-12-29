@@ -13,6 +13,7 @@ import { DataGridTime } from '@/shared/ui/data-grid/data-grid-cells'
 import { DataGridEmptyState } from '@/shared/ui/data-grid/data-grid-empty-state'
 import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
 import { useLocalGridSearch } from '@/shared/ui/data-grid/use-local-grid-search'
+import { ResourceNameCell } from '@/shared/ui/resource-tile/resource-tile'
 import { useDeliveryProblem, useDestinationTypeName } from './destination-text'
 import type { AlertDestination } from '@/shared/contracts/alerts'
 import type { DataGridColumnDef } from '@/shared/ui/data-grid/data-grid-features'
@@ -81,9 +82,14 @@ export const DestinationsGrid = ({
           compactSlot: 'title',
           mobile: 'title',
           label: t('columns.name'),
-          skeleton: { kind: 'text', width: 'w-28' }
+          skeleton: { kind: 'text', width: 'w-28', tile: true }
         },
-        cell: ({ row: { original } }) => <span className='block truncate font-medium'>{original.name}</span>
+        cell: ({ row: { original } }) => (
+          <ResourceNameCell
+            type='alert'
+            name={original.name}
+          />
+        )
       },
       {
         id: 'type',

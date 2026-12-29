@@ -1,14 +1,17 @@
+import { useState } from 'react'
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import { renderToString } from 'react-dom/server'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { GridViewsProvider } from '@/shared/model/settings/grid-views-context'
 import { withIntl } from '@/test/intl-provider'
 import { adjacentCard } from './adjacent-card'
-import { DataGrid } from './data-grid'
+import { DataGrid, type DataGridProps } from './data-grid'
 import styles from './data-grid-table.module.css'
 import { DataGridWorkspace } from './data-grid-workspace'
 import type { DataGridColumnDef } from './data-grid-features'
 import type { CardList } from '@/shared/model/settings/grid-view-preference'
+
+/* eslint-disable testing-library/no-node-access -- The panel, the title of a card and the state of a row have no query. */
 
 const IntlProvider = withIntl('en')
 
@@ -19,7 +22,11 @@ const columns: DataGridColumnDef<Item>[] = [
   { id: 'id', accessorKey: 'id', header: 'ID', meta: { label: 'ID' } }
 ]
 
-const Grid = ({ cards = true, initial = [] }: { cards?: boolean; initial?: CardList[] }) => (
+const Grid = ({
+  cards = true,
+  initial = [],
+  ...grid
+}: { cards?: boolean; initial?: CardList[] } & Partial<DataGridProps<Item>>) => (
   <GridViewsProvider initial={initial}>
     <DataGridWorkspace
       cards={cards ? 'containers' : undefined}
@@ -32,6 +39,7 @@ const Grid = ({ cards = true, initial = [] }: { cards?: boolean; initial?: CardL
           { id: 'b', name: 'db' }
         ]}
         getRowId={item => item.id}
+        {...grid}
       />
     </DataGridWorkspace>
   </GridViewsProvider>
@@ -108,6 +116,128 @@ it('shows what a card cuts off before the arrow keys leave it', () => {
   expect(value).toHaveFocus()
   fireEvent.keyDown(value, { key: 'ArrowRight' })
   expect(second).toHaveFocus()
+})
+
+describe('the options of the cards', () => {
+  const options = () => screen.queryByRole('button', { name: 'View options' })
+  const names = () =>
+    screen.getAllByRole('row').flatMap(row => row.querySelector('[data-grid-title]')?.textContent ?? [])
+  const openOptions = () => fireEvent.click(options()!)
+
+  it('are there only while the cards are, and leave the header to the table', () => {
+    render(<Grid />)
+    expect(options()).not.toBeInTheDocument()
+    expect(within(screen.getByRole('table')).getByRole('button', { name: 'Toggle columns' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('radio', { name: 'Cards' }))
+    expect(screen.getAllByRole('button', { name: 'View options' })).toHaveLength(1)
+    fireEvent.click(screen.getByRole('radio', { name: 'Table' }))
+    expect(options()).not.toBeInTheDocument()
+  })
+
+  it('are in what the server sends, so that the toolbar does not move', () => {
+    const html = renderToString(
+      <IntlProvider>
+        <Grid initial={['containers']} />
+      </IntlProvider>
+    )
+    expect(html.match(/aria-label="View options"/g)).toHaveLength(1)
+  })
+
+  it('sort by a column and turn the order around', () => {
+    render(<Grid initial={['containers']} />)
+    expect(names()).toEqual(['web', 'db'])
+    openOptions()
+    expect(screen.getByRole('menuitemradio', { name: 'Ascending' })).toHaveAttribute('aria-disabled', 'true')
+    fireEvent.click(screen.getByRole('menuitemradio', { name: 'Name' }))
+    expect(names()).toEqual(['db', 'web'])
+    expect(screen.getByRole('menuitemradio', { name: 'Ascending' })).toBeChecked()
+    fireEvent.click(screen.getByRole('menuitemradio', { name: 'Descending' }))
+    expect(names()).toEqual(['web', 'db'])
+    expect(screen.getByRole('group', { name: 'Sort by' })).toBeInTheDocument()
+  })
+
+  it('tell a list that sorts on the server, such as containers grouped by project', () => {
+    const changed = vi.fn()
+    render(
+      <Grid
+        initial={['containers']}
+        sorting={[{ id: 'name', desc: false }]}
+        onSortingChange={changed}
+      />
+    )
+    openOptions()
+    expect(screen.getByRole('menuitemradio', { name: 'Name' })).toBeChecked()
+    fireEvent.click(screen.getByRole('menuitemradio', { name: 'Name' }))
+    expect(changed).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('menuitemradio', { name: 'ID' }))
+    expect(changed.mock.lastCall![0]([{ id: 'name', desc: false }])).toEqual([{ id: 'id', desc: false }])
+  })
+
+  it('hide a column', () => {
+    render(<Grid initial={['containers']} />)
+    openOptions()
+    fireEvent.click(screen.getByRole('menuitemcheckbox', { name: 'ID' }))
+    expect(screen.queryByRole('cell', { name: 'a' })).not.toBeInTheDocument()
+  })
+
+  it('select every row where rows can be selected', () => {
+    const Selectable = () => {
+      const [selectedIds, onSelectedIdsChange] = useState(new Set<string>())
+      return (
+        <Grid
+          initial={['containers']}
+          selection={{ selectedIds, onSelectedIdsChange }}
+        />
+      )
+    }
+    const { unmount } = render(<Selectable />)
+    openOptions()
+    const all = screen.getByRole('menuitemcheckbox', { name: 'Select current page' })
+    fireEvent.click(all)
+    expect(all).toBeChecked()
+    expect(document.querySelectorAll('tr[data-state="selected"]')).toHaveLength(2)
+    fireEvent.click(all)
+    expect(document.querySelectorAll('tr[data-state="selected"]')).toHaveLength(0)
+    unmount()
+
+    render(<Grid initial={['containers']} />)
+    openOptions()
+    expect(screen.queryByRole('menuitemcheckbox', { name: 'Select current page' })).not.toBeInTheDocument()
+  })
+
+  it('wait for the rows', () => {
+    render(
+      <Grid
+        initial={['containers']}
+        loading
+      />
+    )
+    expect(options()).toBeDisabled()
+  })
+})
+
+describe('the panel behind the cards', () => {
+  const panel = () => document.querySelector('[data-slot="data-grid-panel"]')
+
+  it('gives way to the cards, also while they load', () => {
+    const { rerender } = render(<Grid />)
+    expect(panel()).not.toHaveAttribute('data-cards')
+    fireEvent.click(screen.getByRole('radio', { name: 'Cards' }))
+    expect(panel()).toHaveAttribute('data-cards')
+    rerender(<Grid loading />)
+    expect(panel()).toHaveAttribute('data-cards')
+  })
+
+  it('stays around the empty state', () => {
+    render(
+      <Grid
+        initial={['containers']}
+        data={[]}
+      />
+    )
+    expect(screen.getByText('No items yet')).toBeInTheDocument()
+    expect(panel()).not.toHaveAttribute('data-cards')
+  })
 })
 
 describe('adjacentCard', () => {

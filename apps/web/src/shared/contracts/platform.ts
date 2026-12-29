@@ -59,8 +59,10 @@ export type PlatformContainer = DockerContainer & {
   applicationName?: string | null
   /** Told for the rows of a list. A container's own page has it in `access`. */
   ownService?: DockerListedContainer['ownService']
-  /** What the last check of the registries found, for the rows of a list. */
+  /** Whether the name of its image has a newer one, for the rows of a list. */
   update?: DockerContainerRow['update']
+  /** Whether Rebroid updates it by itself, for the rows of a list. */
+  automaticUpdate?: DockerContainerRow['automaticUpdate']
   /** What it used lately, in a list. */
   usage?: DockerContainerRow['usage']
 }
@@ -71,9 +73,26 @@ export type PlatformContainerLog = DockerContainerLog
 export type PlatformContainerProcesses = DockerContainerProcesses
 export type PlatformContainerStats = DockerContainerStats
 export type PlatformImagePull = ImagePull
+
+/** A pull that began, with the image that has the name until it is over. Missing when none has, or none is known. */
+export interface StartedImagePull extends ImagePull {
+  replacesId?: string
+}
+
+/** How a pull goes. */
+export interface ImagePullProgress extends ImagePull {
+  /** What became of the image that had the name before. Null until the pull is over, or when it is not known. */
+  replaced: {
+    /** Whether the name went to another image. If not, the host had the newest one already. */
+    newer: boolean
+    /** How many containers were made from the old image and stay on it. */
+    containers: number
+  } | null
+}
+
 export type PlatformContainerUpdate = ContainerUpdate
 
-/** What the registries of every connected host said together. */
+/** What the registries of every connected host said together, about its containers or its images. */
 export interface PlatformUpdateCheck extends ContainerUpdateCheck {
   /** The hosts that could not be asked. */
   unavailableHosts: DockerHostUnavailable[]
@@ -111,6 +130,8 @@ interface PlatformGridQuery {
 
 export interface PlatformImagesGridQuery extends PlatformGridQuery {
   usage?: PlatformUsageFilter
+  status?: NonNullable<PlatformInventoryImage['update']> | 'unchecked'
+  /** `generic` finds what is not made for a device. The filters below find only images with Android. */
   runtimeKind?: 'all' | 'redroid' | 'generic'
   androidVersion?: string
   architecture?: string
@@ -120,6 +141,8 @@ export interface PlatformImagesGridQuery extends PlatformGridQuery {
 export interface PlatformImagesGridResult extends DockerHostsRead {
   items: OnDockerHost<PlatformInventoryImage>[]
   facets: {
+    /** Whether any image holds Android. */
+    android: boolean
     androidVersions: string[]
     architectures: string[]
   }
@@ -130,6 +153,7 @@ export interface PlatformContainersGridQuery extends PlatformGridQuery {
   /** Name of a Compose project. */
   project?: string
   application?: string
+  /** The name of an image as the container shows it, or the id of one. */
   image?: string
   network?: string
   update?: NonNullable<PlatformContainer['update']>

@@ -1,5 +1,6 @@
-import { IconShield, IconWorld, IconWorldShare } from '@tabler/icons-react'
+import { IconShield, IconWorld } from '@tabler/icons-react'
 import { defineArea, forAdministrators } from '../area'
+import { resourceIcons } from '../resource-icons'
 
 export const networkingArea = defineArea({
   group: 'networking',
@@ -16,7 +17,7 @@ export const networkingArea = defineArea({
     '/admin/networking/egress-gateways': {
       title: 'egressGateways',
       nav: true,
-      Icon: IconWorldShare,
+      Icon: resourceIcons.egressGateway,
       feature: 'feature.egress-gateways'
     }
   }

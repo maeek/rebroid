@@ -63,6 +63,7 @@
       "customImageBuilder": "Własny obraz",
       "networks": "Sieci",
       "network": "Sieć",
+      "containerStorage": "Dane",
       "volumes": "Woluminy",
       "volume": "Wolumin",
       "hosts": "Hosty",

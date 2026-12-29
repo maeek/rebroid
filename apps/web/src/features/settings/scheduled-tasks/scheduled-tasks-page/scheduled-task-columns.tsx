@@ -6,6 +6,7 @@ import { MutationSwitch } from '@/components/ui/mutation-switch'
 import { Skeleton } from '@/components/ui/skeleton'
 import { cn } from '@/lib/utils'
 import { DataGridTime } from '@/shared/ui/data-grid/data-grid-cells'
+import { ResourceNameCell } from '@/shared/ui/resource-tile/resource-tile'
 import { ScheduleValue } from '@/shared/ui/schedule/schedule-value'
 import { actionKeepsHistory, actionNeedsMachine, defaultRetentionDaysFor, machineRefOf } from './schedule-utils'
 import { ScheduledTaskLastRun } from './scheduled-task-last-run'
@@ -118,22 +119,24 @@ export const scheduledTaskColumns = ({
     header: t('task'),
     size: 288,
     enableHiding: false,
-    meta: { label: t('task'), compactSlot: 'title', skeleton: { kind: 'stacked' } },
+    meta: { label: t('task'), compactSlot: 'title', skeleton: { kind: 'stacked', tile: true } },
     cell: ({ row: { original: task } }) => (
-      <div className={cn('grid min-w-0 gap-1', styles.settingsStack)}>
-        <Button
-          type='button'
-          variant='link'
-          className='block h-auto w-fit max-w-full truncate p-0 text-left font-medium text-foreground'
-          onClick={() => openEditForm(task)}
-        >
-          {task.name}
-        </Button>
-        <ScheduledTaskDetail
-          task={task}
-          action={actionLabel(task)}
-        />
-      </div>
+      <ResourceNameCell type='maintenanceTask'>
+        <div className={cn('grid min-w-0 gap-1', styles.settingsStack)}>
+          <Button
+            type='button'
+            variant='link'
+            className='block h-auto w-fit max-w-full truncate p-0 text-left font-medium text-foreground'
+            onClick={() => openEditForm(task)}
+          >
+            {task.name}
+          </Button>
+          <ScheduledTaskDetail
+            task={task}
+            action={actionLabel(task)}
+          />
+        </div>
+      </ResourceNameCell>
     )
   },
   {

@@ -32,7 +32,8 @@ const { details, route } = vi.hoisted(() => {
         labels: { component: 'runtime' }
       },
       access: null,
-      inspect: { Name: 'runtime' },
+      automaticUpdate: null,
+      inspect: { Name: 'runtime' } as Record<string, unknown>,
       relatedImage: {
         id: 'image-id',
         shortId: 'image',
@@ -99,6 +100,7 @@ vi.mock('@/hooks/use-toast', () => ({ toast: vi.fn() }))
 describe('container resource details', () => {
   beforeEach(() => {
     details.container.state = 'exited'
+    details.inspect = { Name: 'runtime' }
     route.refresh.mockClear()
     vi.mocked(getBff).mockReset()
     vi.mocked(getBff).mockReturnValue(new Promise(() => {}))
@@ -118,7 +120,7 @@ describe('container resource details', () => {
   }
 
   it('explains why a Rebroid-managed container cannot be detached from its network', () => {
-    page()
+    page('networks')
     fireEvent.click(screen.getByRole('button', { name: 'Detach from private-network' }))
     const dialog = screen.getByRole('dialog', { name: '“runtime” stays on “private-network”' })
     expect(dialog).toHaveTextContent('Rebroid manages this container and its networks')
@@ -126,31 +128,161 @@ describe('container resource details', () => {
     expect(within(dialog).getByRole('button', { name: 'Close' })).toBeEnabled()
   })
 
-  it('explains a stopped container and links related resources in their panels', () => {
+  it('explains a stopped container and links what belongs to it', () => {
+    details.inspect = { State: { FinishedAt: '2026-01-02T10:00:00Z', ExitCode: 137, OOMKilled: true } }
     page()
     expect(screen.queryByText('Live resources')).toBeNull()
     expect(screen.getByText('Container is exited')).toBeVisible()
     expect(screen.getByRole('button', { name: 'Start' })).toBeEnabled()
     expect(screen.queryByRole('button', { name: 'Stop' })).toBeNull()
     expect(screen.getByRole('button', { name: 'More container actions' })).toBeEnabled()
-    expect(
-      within(screen.getByRole('region', { name: 'Runtime' })).getByRole('link', { name: 'runtime:latest' })
-    ).toHaveAttribute('href', '/admin/docker/images/local/image-id')
-    expect(
-      within(screen.getByRole('region', { name: 'Network' })).getByRole('link', { name: 'private-network' })
-    ).toHaveAttribute('href', '/admin/docker/networks/local/network-id')
-    expect(within(screen.getByRole('region', { name: 'Labels' })).getByText('runtime')).toBeVisible()
-    expect(screen.queryByRole('textbox', { name: 'Filter keys and values' })).toBeNull()
-    expect(screen.getByRole('link', { name: /Full Docker JSON/ })).toHaveAttribute(
+    const facts = within(screen.getByRole('region', { name: 'Details' }))
+    expect(facts.getByText('137')).toBeVisible()
+    expect(facts.getByText('Ran out of memory')).toBeVisible()
+    expect(facts.getByRole('link', { name: 'runtime:latest' })).toHaveAttribute(
       'href',
-      '/admin/docker/containers/local/container-id/inspect'
+      '/admin/docker/images/local/image-id'
     )
+    expect(facts.getByRole('link', { name: '1 network' })).toHaveAttribute(
+      'href',
+      '/admin/docker/containers/local/container-id/networks'
+    )
+    expect(facts.getByRole('link', { name: 'No mounts' })).toHaveAttribute(
+      'href',
+      '/admin/docker/containers/local/container-id/storage'
+    )
+    expect(screen.queryByText('Component')).toBeNull()
+    expect(screen.queryByRole('region', { name: 'Health' })).toBeNull()
   })
 
-  it('offers to copy the container command and counts its arguments', () => {
-    page()
-    expect(screen.getByRole('button', { name: 'Copy Container command' })).toBeVisible()
-    expect(screen.getByText('Container command')).toHaveTextContent('0 arguments')
+  it('explains an unhealthy container with the output of its latest failed check', () => {
+    details.container.state = 'running'
+    details.inspect = {
+      State: {
+        Status: 'running',
+        Health: {
+          Status: 'unhealthy',
+          FailingStreak: 4,
+          Log: [
+            { Start: '2026-01-02T10:00:00Z', End: '2026-01-02T10:00:01Z', ExitCode: 1, Output: 'older failure' },
+            {
+              Start: '2026-01-02T10:01:00Z',
+              End: '2026-01-02T10:01:01Z',
+              ExitCode: 1,
+              Output: 'token: hunter2 refused'
+            }
+          ]
+        }
+      },
+      Config: { Healthcheck: { Test: ['CMD', 'check', '--password=hunter2'], Interval: 30e9, Retries: 3 } }
+    }
+    const { container } = page()
+    const health = within(screen.getByRole('region', { name: 'Health' }))
+    expect(health.getByText('Unhealthy')).toBeVisible()
+    expect(health.getByText(/The last 4 checks failed/)).toBeVisible()
+    expect(health.getByText('4 of 3')).toBeVisible()
+    expect(health.getByText(/refused/)).toBeVisible()
+    expect(health.getByText('older failure')).not.toBeVisible()
+    expect(container.innerHTML).not.toContain('hunter2')
+    fireEvent.click(health.getByRole('button', { name: 'Show Check command' }))
+    expect(health.getByText('check --password=hunter2')).toBeVisible()
+  })
+
+  it('lists the networks with their addresses and other names', () => {
+    details.inspect = {
+      NetworkSettings: {
+        Networks: {
+          'private-network': {
+            IPAddress: '10.0.0.4',
+            IPPrefixLen: 24,
+            GlobalIPv6Address: 'fd00::4',
+            GlobalIPv6PrefixLen: 64,
+            Aliases: ['web'],
+            IPAMConfig: { IPv4Address: '10.0.0.4' }
+          }
+        }
+      }
+    }
+    page('networks')
+    const connections = within(screen.getByRole('region', { name: 'Connections' }))
+    expect(connections.getByRole('heading', { name: 'private-network' })).toBeVisible()
+    expect(connections.getAllByText('10.0.0.4/24').length).toBeGreaterThan(0)
+    expect(connections.getByText('· fixed')).toBeVisible()
+    expect(connections.getByText('fd00::4/64')).toBeVisible()
+    expect(connections.getByText('web')).toBeVisible()
+  })
+
+  it('names the container whose network this one uses', () => {
+    const { relatedNetworks } = details
+    const { networks } = details.container
+    Object.assign(details, { relatedNetworks: [] })
+    Object.assign(details.container, { networks: [] })
+    details.inspect = { HostConfig: { NetworkMode: `container:${'b'.repeat(64)}` } }
+    try {
+      page('networks')
+      expect(screen.getByRole('link', { name: 'b'.repeat(12) })).toHaveAttribute(
+        'href',
+        `/admin/docker/containers/local/${'b'.repeat(64)}/networks`
+      )
+    } finally {
+      Object.assign(details, { relatedNetworks })
+      Object.assign(details.container, { networks })
+    }
+  })
+
+  it('lists the mounts and links the volumes', () => {
+    details.inspect = {
+      Mounts: [
+        { Type: 'volume', Name: 'media', Destination: '/media', Driver: 'local', RW: true },
+        { Type: 'bind', Source: '/etc/app', Destination: '/config', RW: false }
+      ],
+      HostConfig: { Tmpfs: { '/run': '' } }
+    }
+    page('storage', 'host-2', 'Server 2')
+    const storage = within(screen.getByRole('region', { name: 'Storage' }))
+    expect(storage.getByRole('link', { name: 'media' })).toHaveAttribute('href', '/admin/docker/volumes/host-2/media')
+    expect(storage.getByText('/etc/app')).toBeVisible()
+    expect(storage.getByText('Read only')).toBeVisible()
+    expect(storage.getByText('/run')).toBeVisible()
+  })
+
+  it('covers secrets of the configuration until they are asked for, and copies them all the same', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined)
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } })
+    details.inspect = {
+      Config: {
+        Cmd: ['serve', '--password=hunter2'],
+        Env: ['DB_PASSWORD=hunter2', 'API_KEY=second', 'SESSION_SECRET=(hidden)', 'TZ=UTC']
+      },
+      HostConfig: { CapAdd: ['NET_ADMIN'] }
+    }
+    const { container } = page('configuration')
+    expect(container.innerHTML).not.toContain('hunter2')
+    expect(screen.getByText('UTC')).toBeVisible()
+    expect(screen.getByText('NET_ADMIN')).toBeVisible()
+    const environment = within(screen.getByRole('region', { name: 'Environment' }))
+    expect(environment.getByText('Hidden by Rebroid')).toBeVisible()
+    expect(environment.queryByRole('button', { name: 'Copy SESSION_SECRET' })).toBeNull()
+    fireEvent.click(environment.getByRole('button', { name: 'Copy DB_PASSWORD' }))
+    await waitFor(() => expect(writeText).toHaveBeenCalledWith('hunter2'))
+
+    fireEvent.click(environment.getByRole('button', { name: 'Show DB_PASSWORD' }))
+    expect(environment.getByText('hunter2')).toBeVisible()
+    expect(environment.queryByText('second')).toBeNull()
+    fireEvent.click(environment.getByRole('switch', { name: 'Show secrets' }))
+    expect(environment.getByText('second')).toBeVisible()
+    fireEvent.click(environment.getByRole('switch', { name: 'Show secrets' }))
+    expect(environment.queryByText('hunter2')).toBeNull()
+    expect(environment.queryByText('second')).toBeNull()
+  })
+
+  it('offers to copy the command and counts its arguments', () => {
+    details.inspect = { Config: { Cmd: ['boot', '--fast'] } }
+    page('configuration')
+    expect(screen.getByRole('button', { name: 'Copy Command' })).toBeVisible()
+    expect(screen.getByText('· 1 argument', { normalizer: text => text.trim() })).toBeVisible()
+    expect(within(screen.getByRole('region', { name: 'Labels' })).getByText('runtime')).toBeVisible()
+    expect(screen.getByText('container-id')).toBeVisible()
   })
 
   it('shows the inspect fields on the Inspect tab and the unchanged JSON one switch away', () => {
@@ -347,12 +479,14 @@ describe('container resource details', () => {
       'href',
       '/admin/docker/containers/host-2/container-id/logs'
     )
-    expect(
-      within(screen.getByRole('region', { name: 'Runtime' })).getByRole('link', { name: 'runtime:latest' })
-    ).toHaveAttribute('href', '/admin/docker/images/host-2/image-id')
-    expect(
-      within(screen.getByRole('region', { name: 'Network' })).getByRole('link', { name: 'private-network' })
-    ).toHaveAttribute('href', '/admin/docker/networks/host-2/network-id')
+    expect(screen.getByRole('link', { name: 'runtime:latest' })).toHaveAttribute(
+      'href',
+      '/admin/docker/images/host-2/image-id'
+    )
+    expect(screen.getByRole('link', { name: '1 network' })).toHaveAttribute(
+      'href',
+      '/admin/docker/containers/host-2/container-id/networks'
+    )
     fireEvent.click(screen.getByRole('button', { name: 'Start' }))
     await waitFor(() =>
       expect(startPlatformContainerAction).toHaveBeenLastCalledWith({ hostId: 'host-2', id: 'container-id' })

@@ -27,6 +27,7 @@ vi.mock('./client', () => ({
     removeImageBuildContextFile: vi.fn(),
     startImageBuild: vi.fn(),
     startPlatformImagePull: vi.fn(),
+    getPlatformImage: vi.fn(),
     startGappsBuild: vi.fn(),
     clearGappsCache: vi.fn()
   }

@@ -6,11 +6,8 @@ import type { CardList } from '@/shared/model/settings/grid-view-preference'
 
 export type DataGridView = 'table' | 'cards'
 
-/**
- * Below 44rem the grid is one narrow list, whatever the view: see `settings-grid` in the grid's styles. The panel
- * around it takes a little more, so that the switch is never there without an effect.
- */
-const cardsMinWidthRem = 45
+/** Below this width the grid is one narrow list, whatever the view: see `settings-grid` in the grid's styles. */
+const cardsMinWidthRem = 44.5
 
 const remToPx = (rem: number) => rem * (parseFloat(getComputedStyle(document.documentElement).fontSize) || 16)
 
@@ -47,5 +44,8 @@ export const useGridView = (list: CardList | undefined, grid: RefObject<HTMLElem
 
 /** The view that the workspace around a grid shows it in. */
 export const DataGridViewContext = createContext<DataGridView>('table')
+
+/** Where the toolbar takes the options of the cards. The grid renders them, because it has the table. */
+export const DataGridViewOptionsHost = createContext<HTMLElement | null>(null)
 
 export const useCardsShown = () => useContext(DataGridViewContext) === 'cards'

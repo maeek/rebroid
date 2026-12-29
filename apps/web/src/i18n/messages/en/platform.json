@@ -108,16 +108,16 @@
     },
     "images": {
       "title": "Filter images",
-      "description": "Find images by ownership, usage, and Android runtime compatibility.",
+      "description": "Find images by usage, status and host.",
       "usage": "Usage",
       "anyUsage": "Any usage",
       "inUse": "In use",
       "unused": "Unused",
       "unknownUsage": "Unknown",
-      "runtimeKind": "Runtime kind",
-      "runtimeChip": "Runtime",
-      "anyRuntime": "Any runtime",
-      "generic": "Generic",
+      "runtimeKind": "Android image",
+      "runtimeChip": "Android image",
+      "anyRuntime": "Any image",
+      "generic": "Other",
       "androidVersion": "Android version",
       "androidChip": "Android",
       "anyVersion": "Any version",
@@ -125,7 +125,9 @@
       "anyArchitecture": "Any architecture",
       "googleServices": "Google services",
       "anyMode": "Any mode",
-      "noGoogleServices": "None"
+      "noGoogleServices": "None",
+      "status": "Status",
+      "anyStatus": "Any status"
     },
     "networks": {
       "title": "Filter networks",
@@ -279,12 +281,17 @@
       "lost": "The update of “{name}” could not be followed",
       "lostDescription": "Refresh the list to see what became of it.",
       "updateSelected": "Update",
-      "updateSelectedCount": "Update selected ({count, number})"
+      "updateSelectedCount": "Update selected ({count, number})",
+      "noneFound": "No update found",
+      "notChecked": "Not checked",
+      "updateNamed": "Update {name}",
+      "checkNotReached": "{count, plural, one {# image is left to check. Check again.} other {# images are left to check. Check again.}}"
     }
   },
   "images": {
     "columns": {
       "image": "Image",
+      "status": "Status",
       "size": "Size",
       "created": "Created",
       "usedBy": "Used by",
@@ -298,10 +305,8 @@
     "removeDescription": "Permanently remove image data from Docker. Images used by containers may require additional cleanup.",
     "removeDescriptionWithDevices": "Permanently remove image data from Docker. Images used by containers may require additional cleanup. Devices configured to run these images must pull them again before starting.",
     "badges": {
-      "generic": "Generic",
       "android": "Android {version}",
       "spoofing": {
-        "not_applicable": "Spoofing n/a",
         "external_required": "Spoofing required",
         "present_unverified": "Spoofing unverified",
         "verified": "Spoofing verified"
@@ -309,7 +314,23 @@
     },
     "usageDevices": "{count, plural, one {# device} other {# devices}}",
     "usageContainers": "{count, plural, one {# container} other {# containers}}",
-    "usageContainersUnknown": "Containers unknown"
+    "usageContainersUnknown": "Containers unknown",
+    "createdUnknown": "The image does not say when it was built",
+    "updates": {
+      "checked": "{count, plural, =0 {Every image is up to date} one {# image has an update} other {# images have an update}}",
+      "nothingToCheck": "No image to check",
+      "available": "Update available",
+      "current": "Up to date",
+      "failed": "Could not check",
+      "failedHint": "The registry did not answer or asked for a sign-in.",
+      "local": "Local only",
+      "localHint": "No registry has this image under its name.",
+      "notChecked": "Not checked",
+      "noName": "The image has no name to pull",
+      "checkedAt": "Checked {time}.",
+      "pullNamed": "Pull {name} again",
+      "phase": "{phase, select, submitting {Starting…} queued {Waiting…} registering {Saving…} other {Downloading…}}"
+    }
   },
   "imagePull": {
     "title": "Pull image",
@@ -319,12 +340,12 @@
     "dockerHub": "Docker Hub (anonymous)",
     "customRegistry": "Other registry (anonymous)",
     "image": "Image",
-    "dockerHubPlaceholder": "redroid/redroid:latest",
+    "dockerHubPlaceholder": "nginx:latest",
     "customPlaceholder": "ghcr.io/owner/image:tag",
     "submit": "Pull image",
-    "pulled": "Image pulled",
-    "submitting": "Requesting download…",
+    "pulled": "“{name}” pulled",
     "phase": {
+      "submitting": "Requesting download…",
       "queued": "Waiting for Docker…",
       "contacting-registry": "Contacting registry…",
       "transferring-layers": "Downloading and extracting layers…",
@@ -337,7 +358,12 @@
     "unconfirmedTitle": "Image pull could not be confirmed",
     "unconfirmedMessage": "Refresh the image list before retrying. The pull may still be running.",
     "requestId": "Request ID {id}",
-    "stale": "Progress could not be refreshed. Retrying…"
+    "stale": "Progress could not be refreshed. Retrying…",
+    "unchanged": "“{name}” is already the newest image",
+    "oldContainers": "{count, plural, one {# container still runs the old image.} other {# containers still run the old image.}}",
+    "showContainers": "Show containers",
+    "dismiss": "Dismiss {name}",
+    "listLabel": "Image pulls"
   },
   "networks": {
     "columns": {
@@ -360,7 +386,6 @@
       "driver": "Driver",
       "created": "Created"
     },
-    "untracked": "Untracked",
     "profile": "Profile {name}",
     "defaultProfile": "Default profile",
     "removedDevice": "Removed machine",

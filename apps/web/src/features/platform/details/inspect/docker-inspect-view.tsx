@@ -12,6 +12,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { editorSectionClassName, focusRingClassName } from '@/components/ui/surface'
 import { cn } from '@/lib/utils'
 import { JsonViewer } from '@/shared/ui/json-viewer'
+import { MaskedValue, ShowSecretsSwitch, WithheldValue } from '@/shared/ui/masked-value/masked-value'
 import { SearchField } from '@/shared/ui/search-field'
 import { StateView } from '@/shared/ui/state-view'
 import styles from './docker-inspect-view.module.css'
@@ -19,13 +20,22 @@ import {
   buildInspectTree,
   countInspectValues,
   filterInspectTree,
+  hasInspectSecrets,
   inspectGroups,
+  maskInspect,
   type InspectGroupNode,
   type InspectNode,
   type InspectValueNode
 } from './inspect-tree'
 
 type InspectView = 'fields' | 'json'
+/** What every row of the tree has to know. */
+type RowsState = {
+  query: string
+  secretsShown: boolean
+  isOpen: (path: string, depth: number) => boolean
+  onToggle: (path: string, open: boolean) => void
+}
 type Expansion = { base: 'default' | 'all' | 'none'; overrides: Record<string, boolean> }
 
 const rowClassName = 'rounded-control px-3 py-1.5 transition-colors duration-75 hover:bg-control-hover/60'
@@ -59,7 +69,25 @@ const Highlight = ({ text, query }: { text: string; query: string }) => {
   return parts
 }
 
-const ValueRow = ({ item, depth, query }: { item: InspectValueNode; depth: number; query: string }) => {
+const ValueText = ({ item, rows }: { item: InspectValueNode; rows: RowsState }) => {
+  if (item.withheld) return <WithheldValue />
+  if (item.secret)
+    return (
+      <MaskedValue
+        label={item.key}
+        value={item.text}
+        shown={rows.secretsShown}
+      />
+    )
+  return (
+    <Highlight
+      text={item.text}
+      query={rows.query}
+    />
+  )
+}
+
+const ValueRow = ({ item, depth, rows }: { item: InspectValueNode; depth: number; rows: RowsState }) => {
   const t = useTranslations('platformDetails.inspect')
 
   return (
@@ -71,7 +99,7 @@ const ValueRow = ({ item, depth, query }: { item: InspectValueNode; depth: numbe
       <dt className='min-w-0 text-sm leading-6 text-foreground-muted [overflow-wrap:anywhere]'>
         <Highlight
           text={item.key}
-          query={query}
+          query={rows.query}
         />
       </dt>
       <dd
@@ -80,9 +108,9 @@ const ValueRow = ({ item, depth, query }: { item: InspectValueNode; depth: numbe
           item.muted ? 'text-foreground-muted' : 'text-foreground'
         )}
       >
-        <Highlight
-          text={item.text}
-          query={query}
+        <ValueText
+          item={item}
+          rows={rows}
         />
       </dd>
       <div className='col-start-2 row-span-2 row-start-1 flex h-6 items-center sm:col-start-3 sm:row-span-1'>
@@ -101,21 +129,9 @@ const ValueRow = ({ item, depth, query }: { item: InspectValueNode; depth: numbe
   )
 }
 
-const GroupRow = ({
-  item,
-  depth,
-  query,
-  isOpen,
-  onToggle
-}: {
-  item: InspectGroupNode
-  depth: number
-  query: string
-  isOpen: (path: string, depth: number) => boolean
-  onToggle: (path: string, open: boolean) => void
-}) => {
+const GroupRow = ({ item, depth, rows }: { item: InspectGroupNode; depth: number; rows: RowsState }) => {
   const t = useTranslations('platformDetails.inspect')
-  const open = isOpen(item.path, depth)
+  const open = rows.isOpen(item.path, depth)
   return (
     <div className='min-w-0'>
       <dt
@@ -129,7 +145,7 @@ const GroupRow = ({
             'flex min-h-9 min-w-0 flex-1 items-center gap-2 rounded-control ps-3 text-left touch:min-h-11',
             focusRingClassName
           )}
-          onClick={() => onToggle(item.path, !open)}
+          onClick={() => rows.onToggle(item.path, !open)}
         >
           <DisclosureChevron
             direction='right'
@@ -139,7 +155,7 @@ const GroupRow = ({
           <span className='min-w-0 text-sm font-medium [overflow-wrap:anywhere]'>
             <Highlight
               text={item.key}
-              query={query}
+              query={rows.query}
             />
           </span>
           <span className='shrink-0 text-xs text-foreground-muted'>{item.summary}</span>
@@ -158,9 +174,7 @@ const GroupRow = ({
           <InspectRows
             nodes={item.children}
             depth={depth + 1}
-            query={query}
-            isOpen={isOpen}
-            onToggle={onToggle}
+            rows={rows}
           />
         </dd>
       ) : null}
@@ -168,19 +182,7 @@ const GroupRow = ({
   )
 }
 
-const InspectRows = ({
-  nodes,
-  depth,
-  query,
-  isOpen,
-  onToggle
-}: {
-  nodes: InspectNode[]
-  depth: number
-  query: string
-  isOpen: (path: string, depth: number) => boolean
-  onToggle: (path: string, open: boolean) => void
-}) => (
+const InspectRows = ({ nodes, depth, rows }: { nodes: InspectNode[]; depth: number; rows: RowsState }) => (
   <dl className='grid min-w-0 gap-0.5'>
     {nodes.map(item =>
       item.kind === 'value' ? (
@@ -188,31 +190,27 @@ const InspectRows = ({
           key={item.path}
           item={item}
           depth={depth}
-          query={query}
+          rows={rows}
         />
       ) : (
         <GroupRow
           key={item.path}
           item={item}
           depth={depth}
-          query={query}
-          isOpen={isOpen}
-          onToggle={onToggle}
+          rows={rows}
         />
       )
     )}
   </dl>
 )
 
-const InspectFields = ({ value }: { value: unknown }) => {
+const InspectFields = ({ tree, secretsShown }: { tree: InspectNode[]; secretsShown: boolean }) => {
   const t = useTranslations('platformDetails.inspect')
-  const tTree = useTranslations('platformDetails.inspect.tree')
-  const tree = useMemo(() => buildInspectTree(tTree, value), [tTree, value])
   const groups = useMemo(() => inspectGroups(tree), [tree])
   const [query, setQuery] = useState('')
   const appliedQuery = useDeferredValue(query)
   const filtering = appliedQuery.trim() !== ''
-  const visible = useMemo(() => filterInspectTree(tree, appliedQuery), [tree, appliedQuery])
+  const visible = useMemo(() => filterInspectTree(tree, appliedQuery, secretsShown), [tree, appliedQuery, secretsShown])
   const [expansion, setExpansion] = useState<Expansion>({ base: 'default', overrides: {} })
 
   // Top-level sections start open; deeper ones stay one click away. Filtering opens every match.
@@ -254,11 +252,13 @@ const InspectFields = ({ value }: { value: unknown }) => {
         <InspectRows
           nodes={visible}
           depth={0}
-          query={appliedQuery}
-          isOpen={isOpen}
-          onToggle={(path, open) =>
-            setExpansion(current => ({ ...current, overrides: { ...current.overrides, [path]: open } }))
-          }
+          rows={{
+            query: appliedQuery,
+            secretsShown,
+            isOpen,
+            onToggle: (path, open) =>
+              setExpansion(current => ({ ...current, overrides: { ...current.overrides, [path]: open } }))
+          }}
         />
       ) : (
         <StateView
@@ -298,7 +298,8 @@ const InspectFieldsLoading = () => {
 
 /**
  * Docker's inspect document for a container, image or network: a filterable tree of its fields,
- * with the unchanged JSON one switch away for copying or reading as Docker returned it.
+ * with the JSON one switch away for reading as Docker returned it. Secrets stay covered in both until asked for.
+ * Copying always takes the unchanged document.
  */
 export const DockerInspectView = ({
   value,
@@ -310,7 +311,11 @@ export const DockerInspectView = ({
   loading?: boolean
 }) => {
   const t = useTranslations('platformDetails.inspect')
+  const tTree = useTranslations('platformDetails.inspect.tree')
   const [view, setView] = useState<InspectView>('fields')
+  const [secretsShown, setSecretsShown] = useState(false)
+  const tree = useMemo(() => buildInspectTree(tTree, value), [tTree, value])
+  const hasSecrets = useMemo(() => hasInspectSecrets(tree), [tree])
   const title = t('title')
   const description = t('description', { resource })
   const viewOptions = [
@@ -318,13 +323,21 @@ export const DockerInspectView = ({
     { value: 'json', label: t('views.json') }
   ] as const
   const viewSwitch = (
-    <SegmentedControl
-      aria-label={t('viewLabel')}
-      value={view}
-      disabled={loading}
-      options={viewOptions}
-      onValueChange={setView}
-    />
+    <>
+      {hasSecrets ? (
+        <ShowSecretsSwitch
+          shown={secretsShown}
+          onShownChange={setSecretsShown}
+        />
+      ) : null}
+      <SegmentedControl
+        aria-label={t('viewLabel')}
+        value={view}
+        disabled={loading}
+        options={viewOptions}
+        onValueChange={setView}
+      />
+    </>
   )
 
   if (view === 'json')
@@ -332,7 +345,8 @@ export const DockerInspectView = ({
       <JsonViewer
         title={title}
         description={description}
-        value={value}
+        value={secretsShown ? value : maskInspect(value)}
+        copyValue={value}
         loading={loading}
         actions={viewSwitch}
         fullHeight
@@ -357,7 +371,14 @@ export const DockerInspectView = ({
         </>
       }
     >
-      {loading ? <InspectFieldsLoading /> : <InspectFields value={value} />}
+      {loading ? (
+        <InspectFieldsLoading />
+      ) : (
+        <InspectFields
+          tree={tree}
+          secretsShown={secretsShown}
+        />
+      )}
     </Section>
   )
 }

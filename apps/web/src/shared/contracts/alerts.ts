@@ -1,15 +1,8 @@
-import type {
-  AlertDeliveryProblem,
-  AlertDestinationType,
-  AlertKind,
-  AlertReason
-} from '@rebroid/core/contracts/alert-values'
+import type { AlertDestinationType, AlertKind } from '@rebroid/core/contracts/alert-values'
 import type {
   Alert,
   AlertDestination,
-  AlertDestinations,
   AlertRule,
-  AlertRules,
   Alerts,
   AlertTarget,
   OpenAlerts,
@@ -18,14 +11,10 @@ import type {
 
 export type {
   Alert,
-  AlertDeliveryProblem,
   AlertDestination,
-  AlertDestinations,
   AlertDestinationType,
   AlertKind,
-  AlertReason,
   AlertRule,
-  AlertRules,
   Alerts,
   AlertTarget,
   OpenAlerts,

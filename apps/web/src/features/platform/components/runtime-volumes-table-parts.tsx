@@ -8,6 +8,7 @@ import { resourceMachineHref } from '@/shared/model/platform/resource-machine'
 import { cellHintAttribute } from '@/shared/ui/data-grid/data-grid-cell-text'
 import { DataGridEmpty, DataGridTags, DataGridTime } from '@/shared/ui/data-grid/data-grid-cells'
 import { ResourceLink } from '@/shared/ui/resource-link'
+import { ResourceNameCell } from '@/shared/ui/resource-tile/resource-tile'
 import { createDockerHostColumn } from './docker-host-column'
 import { ResourceFlagPill } from './resource-flag-pill'
 import { volumeHref, volumeSizeSummary } from './runtime-volumes-section-model'
@@ -18,25 +19,27 @@ import type { DataGridColumnDef } from '@/shared/ui/data-grid/data-grid-features
 const VolumeNameCell = ({ volume, showManaged }: { volume: OnDockerHost<PlatformVolume>; showManaged: boolean }) => {
   const t = useTranslations('platform.inventory.flags')
   return (
-    <div className='flex min-w-0 flex-col gap-1.5'>
-      <ResourceLink
-        href={volumeHref(volume)}
-        className='self-start truncate font-medium'
-      >
-        {volume.name}
-      </ResourceLink>
-      <Visible when={showManaged && volume.managed}>
-        <div className='flex items-center'>
-          <ResourceFlagPill tone='primary'>{t('managed')}</ResourceFlagPill>
-        </div>
-      </Visible>
-    </div>
+    <ResourceNameCell type='volume'>
+      <div className='flex min-w-0 flex-col gap-1.5'>
+        <ResourceLink
+          href={volumeHref(volume)}
+          className='self-start truncate font-medium'
+        >
+          {volume.name}
+        </ResourceLink>
+        <Visible when={showManaged && volume.managed}>
+          <div className='flex items-center'>
+            <ResourceFlagPill tone='primary'>{t('managed')}</ResourceFlagPill>
+          </div>
+        </Visible>
+      </div>
+    </ResourceNameCell>
   )
 }
 
 const VolumeDeviceCell = ({ volume }: { volume: PlatformVolume }) => {
   const t = useTranslations('platform.volumes')
-  if (!volume.applicationId) return <span className='text-sm text-foreground-muted'>{t('untracked')}</span>
+  if (!volume.applicationId) return <DataGridEmpty />
   const profile = volume.profile ? t('profile', { name: volume.profile }) : t('defaultProfile')
   if (volume.orphaned) {
     return (
@@ -153,7 +156,7 @@ export const createVolumeColumns = (
     accessorFn: volume => volume.name,
     header: t('volumes.columns.volume'),
     size: 320,
-    meta: { label: t('volumes.columns.volume'), mobile: 'title', skeleton: { kind: 'stacked' } },
+    meta: { label: t('volumes.columns.volume'), mobile: 'title', skeleton: { kind: 'stacked', tile: true } },
     cell: ({ row }) => (
       <VolumeNameCell
         volume={row.original}

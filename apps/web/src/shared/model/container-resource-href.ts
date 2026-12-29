@@ -2,7 +2,15 @@ import { pagePath } from '@/shared/navigation/path'
 import type { DockerResourceRef } from '@/shared/contracts/platform'
 
 /** The sections of a container's page after the overview, as their address names them. */
-export const containerResourceSections = ['logs', 'processes', 'terminal', 'inspect'] as const
+export const containerResourceSections = [
+  'logs',
+  'processes',
+  'terminal',
+  'networks',
+  'storage',
+  'configuration',
+  'inspect'
+] as const
 
 export type ContainerResourceView = 'overview' | (typeof containerResourceSections)[number]
 

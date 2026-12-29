@@ -99,6 +99,7 @@
     "picker": "Icon"
   },
   "admin": {
+    "autostartOf": "Autostart of {name}",
     "machines": {
       "page": {
         "description": "Every libvirt machine on every host, owned or not.",
@@ -395,8 +396,6 @@
           "active": "Running",
           "inactive": "Stopped"
         },
-        "yes": "Yes",
-        "no": "No",
         "rowOpen": "Open {name}",
         "startSelected": "Start selected",
         "stopSelected": "Stop selected",
@@ -855,9 +854,7 @@
           "degraded": "Degraded",
           "inaccessible": "Inaccessible",
           "inactive": "Stopped"
-        },
-        "yes": "Yes",
-        "no": "No"
+        }
       },
       "actions": {
         "activate": "Start",

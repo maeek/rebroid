@@ -1,13 +1,16 @@
 import { useTranslations } from 'next-intl'
-import { Skeleton } from '@/components/ui/skeleton'
 import { useFormatters } from '@/lib/use-formatters'
 import { isLocalDockerHost } from '@/shared/model/platform/docker-host'
+import { imageCreatedAt } from '@/shared/model/runtime-image/image-created-at'
 import { imageDisplayName } from '@/shared/model/runtime-image/image-display-name'
 import { imageUsage, imageUsageSummary, type ImageUsageTranslator } from '@/shared/model/runtime-image/image-usage'
 import { DataGridId, DataGridTags, DataGridTime } from '@/shared/ui/data-grid/data-grid-cells'
 import { ResourceLink } from '@/shared/ui/resource-link'
+import { ResourceNameCell } from '@/shared/ui/resource-tile/resource-tile'
 import { ImageReference } from '@/shared/ui/runtime-image/image-reference'
 import { createDockerHostColumn } from './docker-host-column'
+import { ImageUpdateCell } from './image-update-status'
+import { buildContainersGridHref } from './runtime-containers-section-model'
 import { RuntimeImageBadges } from './runtime-image-badges'
 import { imageDeviceHref, imageHref } from './runtime-images-section-model'
 import type { PlatformTranslator } from './platform-translator'
@@ -18,35 +21,37 @@ const ImageNameCell = ({ image }: { image: OnDockerHost<PlatformInventoryImage> 
   const name = imageDisplayName(image)
 
   return (
-    <div className='flex min-w-0 flex-col gap-1'>
-      <DataGridTags
-        max={1}
-        items={[name, ...image.repoTags.slice(1)].map(reference => ({
-          key: reference,
-          label: reference,
-          node: (
-            <ResourceLink
-              href={imageHref(image)}
-              className='truncate font-medium'
-            >
-              <ImageReference reference={reference} />
-            </ResourceLink>
-          )
-        }))}
-      />
-      {/* The badges say what Android an image holds, which matters only where devices run. */}
-      {isLocalDockerHost(image.hostId) ? (
-        <RuntimeImageBadges
-          image={image}
-          max={2}
+    <ResourceNameCell type='image'>
+      <div className='flex min-w-0 flex-col gap-1'>
+        <DataGridTags
+          max={1}
+          items={[name, ...image.repoTags.slice(1)].map(reference => ({
+            key: reference,
+            label: reference,
+            node: (
+              <ResourceLink
+                href={imageHref(image)}
+                className='truncate font-medium'
+              >
+                <ImageReference reference={reference} />
+              </ResourceLink>
+            )
+          }))}
         />
-      ) : null}
-    </div>
+        {/* What Android an image holds matters only where devices run. */}
+        {isLocalDockerHost(image.hostId) ? (
+          <RuntimeImageBadges
+            image={image}
+            max={2}
+          />
+        ) : null}
+      </div>
+    </ResourceNameCell>
   )
 }
 
 /** The devices configured to run the image, then its containers. A removed container does not make it unused. */
-const ImageUsageCell = ({ image }: { image: PlatformInventoryImage }) => {
+const ImageUsageCell = ({ image, showHost }: { image: OnDockerHost<PlatformInventoryImage>; showHost: boolean }) => {
   const t = useTranslations('platform.images')
   const usage = imageUsage(image)
   if (usage === 'unused') return <span className='text-sm text-foreground-muted'>{t('notInUse')}</span>
@@ -69,9 +74,21 @@ const ImageUsageCell = ({ image }: { image: PlatformInventoryImage }) => {
           }))}
         />
       ) : null}
-      <span className='text-xs text-foreground-muted'>
-        {image.containers < 0 ? t('containerCountUnknown') : t('containerCount', { count: image.containers })}
-      </span>
+      {image.containers > 0 ? (
+        <ResourceLink
+          href={buildContainersGridHref({
+            gridQuery: {},
+            patch: { image: image.id, host: showHost ? image.hostId : undefined }
+          })}
+          className='justify-self-start truncate text-xs'
+        >
+          {t('containerCount', { count: image.containers })}
+        </ResourceLink>
+      ) : (
+        <span className='text-xs text-foreground-muted'>
+          {image.containers < 0 ? t('containerCountUnknown') : t('containerCount', { count: image.containers })}
+        </span>
+      )}
     </div>
   )
 }
@@ -95,22 +112,23 @@ export const createImageColumns = (
     meta: {
       label: t('images.columns.image'),
       mobile: 'title',
-      skeleton: {
-        kind: 'custom',
-        render: () => (
-          <div className='grid gap-1'>
-            <Skeleton className='h-5 w-[78%]' />
-            <div className='flex h-5 gap-1'>
-              <Skeleton className='h-5 w-16 rounded-full' />
-              <Skeleton className='h-5 w-20 rounded-full' />
-            </div>
-          </div>
-        )
-      }
+      skeleton: { kind: 'text', width: 'w-[78%]', tile: true }
     },
     cell: ({ row }) => <ImageNameCell image={row.original} />
   },
   ...(showHost ? [createDockerHostColumn<PlatformInventoryImage>(t)] : []),
+  {
+    id: 'status',
+    accessorFn: image => image.update ?? '',
+    header: t('images.columns.status'),
+    size: 224,
+    meta: {
+      label: t('images.columns.status'),
+      mobile: 'subtitle',
+      skeleton: { kind: 'text', width: 'w-28' }
+    },
+    cell: ({ row }) => <ImageUpdateCell image={row.original} />
+  },
   {
     id: 'sizeBytes',
     accessorFn: image => image.sizeBytes,
@@ -131,11 +149,15 @@ export const createImageColumns = (
     size: 144,
     meta: {
       label: t('images.columns.created'),
-      mobile: 'subtitle',
-      showCompactLabel: true,
+      mobile: 'hidden',
       skeleton: { kind: 'text', width: 'w-24' }
     },
-    cell: ({ row }) => <DataGridTime value={row.original.createdAt} />
+    cell: ({ row }) => (
+      <DataGridTime
+        value={imageCreatedAt(row.original)}
+        emptyLabel={t('images.createdUnknown')}
+      />
+    )
   },
   {
     id: 'containers',
@@ -145,10 +167,14 @@ export const createImageColumns = (
     meta: {
       label: t('images.columns.usedBy'),
       mobile: 'subtitle',
-      showCompactLabel: true,
       skeleton: { kind: 'stacked', primaryWidth: 'w-[60%]' }
     },
-    cell: ({ row }) => <ImageUsageCell image={row.original} />
+    cell: ({ row }) => (
+      <ImageUsageCell
+        image={row.original}
+        showHost={showHost}
+      />
+    )
   },
   {
     id: 'id',

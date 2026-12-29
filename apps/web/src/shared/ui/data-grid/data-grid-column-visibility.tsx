@@ -15,6 +15,31 @@ import { setGridDensity, useGridDensity } from './use-grid-density'
 import type { DataGridTable } from './data-grid-features'
 import type { RowData } from '@tanstack/react-table'
 
+/** A checkbox in a menu for each column that may be hidden. */
+export const DataGridVisibleColumns = <TData extends RowData>({ table }: { table: DataGridTable<TData> }) => {
+  'use no memo'
+
+  const t = useTranslations('sharedUi.dataGrid')
+  return (
+    <DropdownMenuGroup>
+      <DropdownMenuLabel className='text-foreground-muted'>{t('visibleColumns')}</DropdownMenuLabel>
+      {table
+        .getAllLeafColumns()
+        .filter(column => column.getCanHide())
+        .map(column => (
+          <DropdownMenuCheckboxItem
+            key={column.id}
+            className='min-h-8 touch:min-h-11'
+            checked={column.getIsVisible()}
+            onCheckedChange={visible => column.toggleVisibility(visible)}
+          >
+            {column.columnDef.meta?.label ?? column.id}
+          </DropdownMenuCheckboxItem>
+        ))}
+    </DropdownMenuGroup>
+  )
+}
+
 export const DataGridColumnVisibilityMenu = <TData extends RowData>({
   table,
   disabled = false
@@ -45,22 +70,7 @@ export const DataGridColumnVisibilityMenu = <TData extends RowData>({
         align='end'
         className='scrollbar-thin max-h-(--available-height) overflow-y-auto overscroll-contain bg-surface-elevated'
       >
-        <DropdownMenuGroup>
-          <DropdownMenuLabel className='text-foreground-muted'>{t('visibleColumns')}</DropdownMenuLabel>
-          {table
-            .getAllLeafColumns()
-            .filter(column => column.getCanHide())
-            .map(column => (
-              <DropdownMenuCheckboxItem
-                key={column.id}
-                className='min-h-8 touch:min-h-11'
-                checked={column.getIsVisible()}
-                onCheckedChange={visible => column.toggleVisibility(visible)}
-              >
-                {column.columnDef.meta?.label ?? column.id}
-              </DropdownMenuCheckboxItem>
-            ))}
-        </DropdownMenuGroup>
+        <DataGridVisibleColumns table={table} />
         <DropdownMenuSeparator className={styles.desktopOnly} />
         <DropdownMenuGroup className={styles.desktopOnly}>
           <DropdownMenuCheckboxItem

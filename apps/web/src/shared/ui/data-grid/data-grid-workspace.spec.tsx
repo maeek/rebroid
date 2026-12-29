@@ -34,6 +34,17 @@ const registeredScope = (
 }
 
 describe('DataGridWorkspace', () => {
+  it('gives the filter button a fill of its own while no header holds it', () => {
+    render(
+      <DataGridWorkspace
+        search={{ value: '', scope: 'resources', placeholder: 'Search', onChange: vi.fn(), onSubmit: vi.fn() }}
+      >
+        <div>Grid content</div>
+      </DataGridWorkspace>
+    )
+    expect(screen.getByRole('button', { name: 'Filters' })).toHaveClass('bg-surface-band')
+  })
+
   it('offers text filtering for a workspace without structured criteria', () => {
     render(
       <DataGridWorkspace

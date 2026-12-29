@@ -21,6 +21,13 @@
     "keepEditing": "继续编辑",
     "leave": "离开页面"
   },
+  "maskedValue": {
+    "show": "显示 {label}",
+    "hide": "隐藏 {label}",
+    "covered": "已隐藏",
+    "withheld": "已被 Rebroid 隐藏",
+    "showSecrets": "显示机密信息"
+  },
   "detailFields": {
     "copy": "复制 {label}",
     "notAvailable": "不可用"
@@ -456,7 +463,11 @@
       "label": "视图",
       "table": "表格",
       "cards": "卡片",
-      "sortBy": "排序方式"
+      "sortBy": "排序方式",
+      "options": "视图选项",
+      "direction": "方向",
+      "asc": "升序",
+      "desc": "降序"
     },
     "resizeColumn": "调整{column}列宽",
     "pixels": "{count, plural, other {# 像素}}",

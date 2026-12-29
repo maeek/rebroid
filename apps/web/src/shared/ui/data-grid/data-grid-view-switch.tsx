@@ -32,8 +32,9 @@ export const DataGridViewSwitch = ({
     <SegmentedControl
       size='sm'
       aria-label={t('label')}
+      // As tall as the other controls of the toolbar; on touch screens the hit area reaches past it, as theirs does.
       // An icon has no text to underline, so high contrast gets an outline instead.
-      className='flex-nowrap max-md:hidden [&_[role=radio]]:min-h-7.5 touch:[&_[role=radio]]:min-h-9.5 touch:[&_[role=radio]]:min-w-11 forced-colors:[&_[role=radio][data-checked]]:outline-2'
+      className="flex-nowrap max-md:hidden [&_[role=radio]]:min-h-7.5 touch:[&_[role=radio]]:relative touch:[&_[role=radio]]:min-w-11 touch:[&_[role=radio]]:after:absolute touch:[&_[role=radio]]:after:inset-x-0 touch:[&_[role=radio]]:after:-inset-y-[7px] touch:[&_[role=radio]]:after:content-[''] forced-colors:[&_[role=radio][data-checked]]:outline-2"
       value={value}
       disabled={disabled}
       options={[option('table', IconList), option('cards', IconLayoutGrid)]}

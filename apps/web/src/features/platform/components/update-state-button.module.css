@@ -1,0 +1,26 @@
+/* The button stands a little outside its grid cell, so that its dot lines up with those of other states. */
+td:has(> div > .button),
+td > div:has(> .button) {
+  overflow: visible;
+}
+
+/*
+ * In the narrow list the button is as tall as the facts beside it, so they share one line, and its touch target goes
+ * beyond that line.
+ */
+@container settings-grid (width < 44.5rem) {
+  .button {
+    block-size: 1.25rem;
+    min-block-size: 0;
+    margin-inline-start: 0;
+    padding-inline: 0;
+    border-color: transparent;
+    background: none;
+  }
+
+  .button::after {
+    position: absolute;
+    inset: -0.75rem -0.25rem;
+    content: '';
+  }
+}

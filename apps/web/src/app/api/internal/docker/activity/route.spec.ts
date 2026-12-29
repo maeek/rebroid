@@ -61,6 +61,32 @@ describe('what workflows did to containers', () => {
     ])
   })
 
+  it('is recorded as done by the scheduled task for an automatic update', async () => {
+    const { containerId, containerName, at } = activity
+    const update = { action: 'update', containerId, containerName, at, hostId: 'local', taskName: 'Nightly' }
+    await report({ ...update, outcome: 'succeeded', result: 'updated' })
+    await report({ ...update, outcome: 'failed', result: 'rolled-back' })
+    const event = {
+      actorUserId: null,
+      actorLabel: 'Nightly',
+      actorKind: 'scheduled_task',
+      occurredAt: at,
+      category: 'docker',
+      action: 'docker.container.update',
+      resourceType: 'docker_container',
+      resourceId: containerId,
+      resourceLabel: 'db',
+      outcome: 'success',
+      details: { hostId: 'local' }
+    }
+    expect(mocks.recordAuditEvent.mock.calls).toEqual([
+      [event],
+      [{ ...event, outcome: 'failure', details: { hostId: 'local', failure: 'rolled-back' } }]
+    ])
+    expect((await report({ ...update, outcome: 'failed', result: 'failed', message: 'x' })).status).toBe(400)
+    expect((await report({ ...update, outcome: 'failed', result: 'failed', hostId: 'x' })).status).toBe(400)
+  })
+
   it('is refused without the secret, and with anything it does not name', async () => {
     for (const body of [
       { ...activity, action: 'remove' },

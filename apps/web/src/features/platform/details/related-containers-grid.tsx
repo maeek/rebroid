@@ -19,6 +19,7 @@ import { DataGridEmptyState } from '@/shared/ui/data-grid/data-grid-empty-state'
 import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
 import { useLocalGridSearch } from '@/shared/ui/data-grid/use-local-grid-search'
 import { ResourceLink } from '@/shared/ui/resource-link'
+import { ResourceNameCell } from '@/shared/ui/resource-tile/resource-tile'
 import { ImageReference } from '@/shared/ui/runtime-image/image-reference'
 import { ContainerActionDialog } from './runtime-container-detail/container-action-dialog'
 import { RenameContainerDialog } from './runtime-container-detail/rename-container-dialog'
@@ -74,17 +75,19 @@ export const RelatedContainersGrid = ({
         header: t('columns.container'),
         size: 320,
         enableHiding: false,
-        meta: { compactSlot: 'title', label: t('columns.container'), skeleton: { kind: 'stacked' } },
+        meta: { compactSlot: 'title', label: t('columns.container'), skeleton: { kind: 'stacked', tile: true } },
         cell: ({ row }) => (
-          <div className={`grid gap-1 ${styles.settingsStack}`}>
-            <ResourceLink
-              className='justify-self-start truncate font-medium'
-              href={containerResourceHref({ hostId, id: row.original.id })}
-            >
-              {row.original.names[0] ?? row.original.shortId}
-            </ResourceLink>
-            <span className='truncate font-mono text-xs text-foreground-muted'>{row.original.shortId}</span>
-          </div>
+          <ResourceNameCell type='container'>
+            <div className={`grid gap-1 ${styles.settingsStack}`}>
+              <ResourceLink
+                className='justify-self-start truncate font-medium'
+                href={containerResourceHref({ hostId, id: row.original.id })}
+              >
+                {row.original.names[0] ?? row.original.shortId}
+              </ResourceLink>
+              <span className='truncate font-mono text-xs text-foreground-muted'>{row.original.shortId}</span>
+            </div>
+          </ResourceNameCell>
         )
       },
       {

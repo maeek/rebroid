@@ -40,7 +40,10 @@ vi.mock('@/server/orchestrator/platform/container-actions', () => ({
   stopPlatformContainerAction: vi.fn(),
   stopPlatformContainersAction: vi.fn()
 }))
-vi.mock('@/server/orchestrator/platform/image-actions', () => ({ removePlatformImagesAction: vi.fn() }))
+vi.mock('@/server/orchestrator/platform/image-actions', () => ({
+  pullPlatformImageAction: vi.fn(),
+  removePlatformImagesAction: vi.fn()
+}))
 vi.mock('@/server/orchestrator/platform/network-actions', () => ({ removePlatformNetworksAction: vi.fn() }))
 vi.mock('@/server/orchestrator/platform/volume-actions', () => ({
   cancelPlatformVolumeSizeMeasurementAction: vi.fn(),
@@ -92,7 +95,10 @@ const image: PlatformInventoryImage = {
   containers: 0,
   runtimeMetadata: null,
   runtimeMetadataSource: null,
-  applications: []
+  applications: [],
+  update: null,
+  updateReference: null,
+  updateCheckedAt: null
 }
 const network: PlatformNetwork = {
   id: 'shared',
@@ -133,7 +139,7 @@ const containersGrid = (read: DockerHostsRead) => ({
 const imagesGrid = (read: DockerHostsRead) => ({
   ...read,
   items: onEachHost(read, image),
-  facets: { androidVersions: [], architectures: [] }
+  facets: { android: false, androidVersions: [], architectures: [] }
 })
 const networksGrid = (read: DockerHostsRead) => ({
   ...read,
@@ -148,6 +154,7 @@ const volumesGrid = (read: DockerHostsRead) => ({
 })
 
 type Shown = { read: DockerHostsRead; host?: string; empty?: boolean }
+const noPulls = { pulls: [], phases: new Map(), request: vi.fn(), pull: vi.fn(), dismiss: vi.fn() }
 const rows = <Row,>(items: Row[], empty = false) => (empty ? [] : items)
 
 const lists = [
@@ -186,6 +193,7 @@ const lists = [
         <RuntimeImagesSection
           grid={{ ...grid, items: rows(grid.items, empty) }}
           gridQuery={{ ownership: 'all', host }}
+          pulls={noPulls}
         />
       )
     },

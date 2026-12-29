@@ -144,10 +144,10 @@
       "description": "Wszystkie kontenery na Twoich hostach Dockera, z ich stanem, projektem i portami."
     },
     "networks": {
-      "description": "Sieci Dockera, w tym te, które izolują urządzenia od siebie."
+      "description": "Sieci na Twoich hostach Dockera, z ich zakresami adresów i kontenerami."
     },
     "volumes": {
-      "description": "Woluminy Dockera, w tym trwałe profile urządzeń. Rozmiary pochodzą z ostatniego pomiaru."
+      "description": "Woluminy na Twoich hostach Dockera. Rozmiary pochodzą z ostatniego pomiaru."
     },
     "images": {
       "description": "Obrazy zapisane na Twoich hostach Dockera."

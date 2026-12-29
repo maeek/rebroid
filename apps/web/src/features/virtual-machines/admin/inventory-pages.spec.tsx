@@ -4,6 +4,7 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { toast } from '@/hooks/use-toast'
 import { actionError, actionOk } from '@/shared/actions/action-result'
+import { GridViewsProvider } from '@/shared/model/settings/grid-views-context'
 import { QueryClientWrapper } from '@/shared/testing/query-client-wrapper'
 import { previewEmptyVolumes, previewNetworkReads, previewPoolReads, previewVolumes } from './inventory-preview'
 import { NetworksPageClient } from './networks-page-client'
@@ -38,6 +39,15 @@ const poolActions = vi.hoisted(() => {
 })
 vi.mock('@/server/orchestrator/virtual-machines/actions/storage-pool-actions', () => poolActions)
 
+const networkActions = vi.hoisted(() => ({
+  removeVirtualMachineNetworksAction: vi.fn(),
+  restartVirtualMachineNetworksAction: vi.fn(),
+  setVirtualMachineNetworkAutostartAction: vi.fn(async () => ({ ok: true, data: {}, requestId: 'r' })),
+  startVirtualMachineNetworksAction: vi.fn(),
+  stopVirtualMachineNetworksAction: vi.fn()
+}))
+vi.mock('@/server/orchestrator/virtual-machines/actions/network-actions', () => networkActions)
+
 const row = (name: string) => {
   const found = screen
     .getAllByRole('row')
@@ -57,6 +67,68 @@ beforeEach(() => {
   vi.clearAllMocks()
   address.search = ''
   window.history.replaceState(null, '', '/')
+})
+
+describe('the networks and the storage as cards', () => {
+  it.each([
+    ['vm-networks', NetworksPageClient, previewNetworkReads, 'isolated-lab'],
+    ['vm-pools', StoragePoolsPageClient, previewPoolReads, 'fast']
+  ] as const)('remembers %s on its own, also while the page loads', (list, Page, reads, name) => {
+    const page = (props: object) => (
+      <GridViewsProvider initial={[list]}>
+        <Page {...props} />
+      </GridViewsProvider>
+    )
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 1000, 600))
+    const { unmount } = render(page({ loading: true }), wrap)
+    expect(screen.getByRole('radio', { name: 'Cards' })).toBeChecked()
+    unmount()
+
+    render(page({ reads }), wrap)
+    expect(row(name)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('radio', { name: 'Table' }))
+    expect(screen.getByRole('radio', { name: 'Table' })).toBeChecked()
+    fireEvent.click(screen.getByRole('radio', { name: 'Cards' }))
+    expect(document.cookie).toContain(`rebroid-cards-${list}=true`)
+    document.cookie = `rebroid-cards-${list}=; Path=/; Max-Age=0`
+    vi.restoreAllMocks()
+  })
+})
+
+describe('autostart in the list of networks and of storage', () => {
+  it('changes at once, without opening the row, and keeps the same switch', async () => {
+    render(<NetworksPageClient reads={previewNetworkReads} />, wrap)
+    const autostart = within(row('isolated-lab')).getByRole('switch', { name: 'Autostart of isolated-lab' })
+    expect(autostart).not.toBeChecked()
+    fireEvent.click(autostart)
+    expect(networkActions.setVirtualMachineNetworkAutostartAction).toHaveBeenCalledWith('local', 'n-2', true)
+    expect(autostart).toHaveAttribute('aria-disabled', 'true')
+    expect(autostart).toHaveAttribute('aria-busy', 'true')
+    await waitFor(() => expect(autostart).not.toHaveAttribute('aria-disabled', 'true'))
+    expect(autostart).toBeInTheDocument()
+    expect(push).not.toHaveBeenCalled()
+  })
+
+  it('changes a storage the same way', async () => {
+    render(<StoragePoolsPageClient reads={previewPoolReads} />, wrap)
+    const autostart = within(row('fast')).getByRole('switch', { name: 'Autostart of fast' })
+    const enabled = autostart.getAttribute('aria-checked') === 'true'
+    fireEvent.click(autostart)
+    expect(poolActions.setStoragePoolsAutostartAction).toHaveBeenCalledWith(
+      [{ hostId: 'local', poolUuid: '0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d' }],
+      !enabled
+    )
+    await waitFor(() => expect(autostart).not.toHaveAttribute('aria-disabled', 'true'))
+  })
+
+  it.each([
+    ['networks', NetworksPageClient, previewNetworkReads],
+    ['storage', StoragePoolsPageClient, previewPoolReads]
+  ] as const)('cannot change %s of a host that is away', (_, Page, reads) => {
+    const page = (props: object) => <Page {...props} />
+    render(page({ reads, host: 'lab-2' }), wrap)
+    expect(screen.getByRole('switch', { name: 'Autostart of default' })).toHaveAttribute('aria-disabled', 'true')
+  })
 })
 
 describe('NetworksPageClient', () => {

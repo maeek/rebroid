@@ -1,5 +1,14 @@
 /** The lists that can also be shown as cards. */
-export const cardLists = ['containers', 'hosts', 'images', 'networks', 'volumes'] as const
+export const cardLists = [
+  'containers',
+  'hosts',
+  'images',
+  'networks',
+  'vm-networks',
+  'vm-pools',
+  'vm-templates',
+  'volumes'
+] as const
 
 export type CardList = (typeof cardLists)[number]
 

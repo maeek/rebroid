@@ -21,8 +21,8 @@ import { PageLoadFailure } from '@/shared/ui/page/page-load-failure'
 import { PageTitleSkeleton } from '@/shared/ui/page/page-title-skeleton'
 import { ResourceLink } from '@/shared/ui/resource-link'
 import { ResourceNavigation } from '@/shared/ui/resource-navigation'
+import { ResourceTile } from '@/shared/ui/resource-tile/resource-tile'
 import { SettingsItem, SettingsSection } from '@/shared/ui/settings/settings-layout'
-import { VmResourceTile, vmResourceIcons } from '../grid/vm-grid-cells'
 import { BadgesSkeleton, BreadcrumbSkeleton, FieldsPanelSkeleton } from '../loading/vm-skeletons'
 import { CapacityBreakdown } from './capacity-bar'
 import { poolStateTone, poolViewHref, poolViews, type PoolView, poolPage } from './inventory-model'
@@ -225,8 +225,8 @@ export const VolumesPageClient = ({
         resource={placeholder ? <BreadcrumbSkeleton /> : name}
         title={placeholder?.title ?? name}
         leading={
-          <VmResourceTile
-            icon={vmResourceIcons.pool}
+          <ResourceTile
+            type='storagePool'
             size='page'
           />
         }

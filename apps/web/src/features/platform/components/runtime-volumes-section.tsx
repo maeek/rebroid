@@ -269,7 +269,7 @@ export const RuntimeVolumesSection = ({
         actions={
           <Button
             type='button'
-            variant='ghost'
+            variant='secondary'
             disabled={measureBusy || measurableShown.length === 0}
             aria-busy={measureBusy || undefined}
             title={progress ? t('volumes.measure.inProgressHint') : t('volumes.measure.measureShownHint')}

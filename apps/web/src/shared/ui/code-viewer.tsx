@@ -13,6 +13,7 @@ import { cn } from '@/lib/utils'
 
 export const CodeViewer = ({
   output,
+  copyOutput = output,
   title,
   headingLevel,
   formatLabel,
@@ -24,6 +25,8 @@ export const CodeViewer = ({
   loading = false
 }: {
   output: string
+  /** Copied instead of what shows, when some of it is covered. */
+  copyOutput?: string
   title: string
   headingLevel?: 2 | 3
   formatLabel: string
@@ -60,7 +63,7 @@ export const CodeViewer = ({
             <IconTextWrap className='size-4' /> {t('wrap')}
           </Button>
           <CopyButton
-            value={output}
+            value={copyOutput}
             disabled={loading}
           />
         </>

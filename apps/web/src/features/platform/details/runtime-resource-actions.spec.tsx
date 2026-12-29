@@ -45,7 +45,10 @@ const imageDetails: PlatformImageDetails & { hostId: string } = {
     containers: 0,
     runtimeMetadata: null,
     runtimeMetadataSource: null,
-    applications: []
+    applications: [],
+    update: null,
+    updateReference: null,
+    updateCheckedAt: null
   },
   relatedContainers: [],
   inspect: {}
@@ -89,21 +92,10 @@ describe('runtime resource header actions', () => {
   it('places image removal beside its heading and opens confirmation before mutating', () => {
     render(<RuntimeImageDetail details={imageDetails} />)
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('runtime:latest')
-    expect(within(screen.getByRole('region', { name: 'Image' })).queryByRole('button', { name: 'Remove' })).toBeNull()
+    expect(within(screen.getByRole('region', { name: 'Details' })).queryByRole('button', { name: 'Remove' })).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Remove' }))
     expect(screen.getByRole('dialog', { name: 'Remove “runtime:latest”?' })).toBeVisible()
     expect(removePlatformImageAction).not.toHaveBeenCalled()
-  })
-
-  it('leaves the shared size out while Docker has not worked it out', () => {
-    const { rerender } = render(<RuntimeImageDetail details={imageDetails} />)
-    const panel = screen.getByRole('region', { name: 'Image' })
-    expect(panel).toHaveTextContent(/virtual .+ · .+ shared/)
-    rerender(
-      <RuntimeImageDetail details={{ ...imageDetails, image: { ...imageDetails.image, sharedSizeBytes: -1 } }} />
-    )
-    expect(panel).toHaveTextContent(/virtual /)
-    expect(panel).not.toHaveTextContent(/shared|NaN/)
   })
 
   it.each([
@@ -188,7 +180,7 @@ describe('runtime resource header actions', () => {
     expect(screen.getByText('· In use · 1 device')).toBeVisible()
     const usedBy = screen.getByRole('region', { name: 'Used by' })
     expect(within(usedBy).getByRole('link', { name: /Signal/ })).toHaveAttribute('href', '/machines/android/app%201')
-    expect(within(usedBy).queryByText('No device or local container uses this image.')).toBeNull()
+    expect(within(usedBy).queryByText('Nothing uses this image.')).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Remove' }))
     expect(screen.getByRole('dialog')).toHaveTextContent('1 device is configured to run it')
   })
@@ -232,7 +224,7 @@ describe('runtime resource header actions', () => {
       />
     )
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Private network')
-    expect(within(screen.getByRole('region', { name: 'Network' })).queryByRole('button', { name: 'Remove' })).toBeNull()
+    expect(within(screen.getByRole('region', { name: 'Details' })).queryByRole('button', { name: 'Remove' })).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Remove' }))
     expect(screen.getByRole('dialog', { name: 'Remove “Private network”?' })).toBeVisible()
     expect(removePlatformNetworkAction).not.toHaveBeenCalled()

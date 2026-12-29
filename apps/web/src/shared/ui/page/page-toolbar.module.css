@@ -194,7 +194,8 @@
     inset-block-start: var(--page-header-top-inset);
     inset-inline-end: calc(var(--page-inline-gutter) + var(--breadcrumb-refresh-space) + var(--page-search-space));
     inline-size: max-content;
-    max-inline-size: calc(60% - var(--breadcrumb-refresh-space) - var(--page-search-space));
+    /* The trail gives way to the controls, which would otherwise run over the refresh button beside them. */
+    max-inline-size: calc(100% - 10rem - var(--breadcrumb-refresh-space) - var(--page-search-space));
     min-block-size: var(--page-header-control-size);
     z-index: 1;
   }
@@ -208,12 +209,11 @@
     gap: 0.5rem;
   }
 
+  /* Each control has a fill of its own, so nothing lies behind them. */
   .tools {
     display: flex;
     align-items: center;
-    gap: 0.125rem;
-    border-radius: 999px;
-    background: hsl(var(--surface-band));
+    gap: 0.5rem;
   }
 
   .actions:not(:empty) {
@@ -273,9 +273,7 @@
 .listBreadcrumbRow .tools {
   display: flex;
   align-items: center;
-  gap: 0.125rem;
-  border-radius: 999px;
-  background: hsl(var(--surface-band));
+  gap: 0.5rem;
 }
 
 .listBreadcrumbRow .searchControls,

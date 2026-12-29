@@ -1,10 +1,14 @@
 const inventorySorting = {
   containers: {
-    fields: ['name', 'state', 'project', 'image', 'applicationId'],
+    fields: ['name', 'state', 'update', 'project', 'image', 'cpu', 'memory', 'applicationId'],
     fallback: 'name:asc',
     direction: 'asc'
   },
-  images: { fields: ['name', 'sizeBytes', 'createdAt', 'containers'], fallback: 'createdAt:desc', direction: 'desc' },
+  images: {
+    fields: ['name', 'status', 'sizeBytes', 'createdAt', 'containers'],
+    fallback: 'createdAt:desc',
+    direction: 'desc'
+  },
   networks: { fields: ['name', 'driver', 'scope', 'containers'], fallback: 'name:asc', direction: 'asc' },
   volumes: {
     fields: ['name', 'driver', 'applicationId', 'containers', 'createdAt', 'sizeBytes'],

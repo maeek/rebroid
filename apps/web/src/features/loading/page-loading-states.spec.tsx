@@ -74,13 +74,13 @@ describe('feature-owned page loading states', () => {
   })
 
   it.each([
-    [RuntimeContainerDetailPageLoading, 'Container', 'More container actions'],
-    [RuntimeImageDetailPageLoading, 'Image', 'Remove'],
-    [RuntimeNetworkDetailPageLoading, 'Network', 'Remove']
+    [RuntimeContainerDetailPageLoading, 'Details', 'More container actions'],
+    [RuntimeImageDetailPageLoading, 'Used by', 'Remove'],
+    [RuntimeNetworkDetailPageLoading, 'Attached containers', 'Remove']
   ] as const)('retains resource panels without pretending resources are absent', (Component, panel, action) => {
     renderLoading(<Component />)
     expect(screen.getByRole('heading', { name: panel })).toBeVisible()
-    expect(screen.queryByText(/No local containers|No networks attached|Live resources/)).toBeNull()
+    expect(screen.queryByText(/No containers|Nothing uses|Live resources/)).toBeNull()
     expect(screen.getByRole('button', { name: action })).toBeDisabled()
   })
 

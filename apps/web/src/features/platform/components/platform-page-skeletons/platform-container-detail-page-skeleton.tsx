@@ -3,11 +3,14 @@
 import { usePathname } from 'next/navigation'
 import { readContainerResourceView, type ContainerResourceView } from '@/shared/model/container-resource-href'
 import { DockerInspectView } from '../../details/inspect/docker-inspect-view'
+import { ContainerConfigurationLoading } from '../../details/runtime-container-detail/container-configuration-section'
 import { ContainerDetailLayout } from '../../details/runtime-container-detail/container-detail-layout'
 import { ContainerLogsContent } from '../../details/runtime-container-detail/container-logs-section'
+import { ContainerNetworksLoading } from '../../details/runtime-container-detail/container-networks-section'
 import { ContainerOverviewLoading } from '../../details/runtime-container-detail/container-overview-section'
 import { ContainerProcessesContent } from '../../details/runtime-container-detail/container-processes-section'
 import { ContainerResourceHeading } from '../../details/runtime-container-detail/container-resource-header'
+import { ContainerStorageLoading } from '../../details/runtime-container-detail/container-storage-section'
 import { ContainerTerminalContent } from '../../details/runtime-container-detail/terminal/container-terminal-section'
 
 export const RuntimeContainerDetailPageLoading = ({ view: givenView }: { view?: ContainerResourceView }) => {
@@ -24,6 +27,9 @@ export const RuntimeContainerDetailPageLoading = ({ view: givenView }: { view?: 
       {view === 'logs' ? <ContainerLogsContent loading /> : null}
       {view === 'processes' ? <ContainerProcessesContent /> : null}
       {view === 'terminal' ? <ContainerTerminalContent loading /> : null}
+      {view === 'networks' ? <ContainerNetworksLoading /> : null}
+      {view === 'storage' ? <ContainerStorageLoading /> : null}
+      {view === 'configuration' ? <ContainerConfigurationLoading /> : null}
       {view === 'inspect' ? (
         <DockerInspectView
           resource='container'

@@ -63,6 +63,7 @@
       "customImageBuilder": "自定义镜像",
       "networks": "网络",
       "network": "网络",
+      "containerStorage": "存储",
       "volumes": "卷",
       "volume": "卷",
       "hosts": "主机",

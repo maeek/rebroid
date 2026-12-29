@@ -4,6 +4,7 @@ import { Badge } from '@/components/ui/badge'
 import { useFormatters } from '@/lib/use-formatters'
 import { cn } from '@/lib/utils'
 import { DataGridEmpty, DataGridStatus } from '@/shared/ui/data-grid/data-grid-cells'
+import { ResourceNameCell } from '@/shared/ui/resource-tile/resource-tile'
 import { entryLabel } from '../model/library-grid'
 import type { ApkLibraryEntry } from '@/shared/contracts/apk-library'
 import type { DataGridColumnDef } from '@/shared/ui/data-grid/data-grid-features'
@@ -20,34 +21,36 @@ export const useApkLibraryColumns = (): DataGridColumnDef<ApkLibraryEntry>[] => 
         header: t('apk'),
         size: 360,
         enableHiding: false,
-        meta: { compactSlot: 'title', label: t('apk'), skeleton: { kind: 'stacked' } },
+        meta: { compactSlot: 'title', label: t('apk'), skeleton: { kind: 'stacked', tile: true } },
         cell: ({ row: { original: entry } }) => (
-          <div className={`grid min-w-0 gap-1 ${styles.settingsStack}`}>
-            <div className='flex min-w-0 items-center gap-2'>
-              <span
-                translate='no'
-                className='truncate font-medium text-primary'
-              >
-                {entryLabel(entry)}
-              </span>
-              {entry.isShared ? (
-                <Badge
-                  variant='info'
-                  className='shrink-0'
+          <ResourceNameCell type='apk'>
+            <div className={`grid min-w-0 gap-1 ${styles.settingsStack}`}>
+              <div className='flex min-w-0 items-center gap-2'>
+                <span
+                  translate='no'
+                  className='truncate font-medium text-primary'
                 >
-                  {t('shared')}
-                </Badge>
+                  {entryLabel(entry)}
+                </span>
+                {entry.isShared ? (
+                  <Badge
+                    variant='info'
+                    className='shrink-0'
+                  >
+                    {t('shared')}
+                  </Badge>
+                ) : null}
+              </div>
+              {entry.packageName && entry.sha256 ? (
+                <span
+                  translate='no'
+                  className='truncate font-mono text-xs text-foreground-muted'
+                >
+                  {entry.packageName}
+                </span>
               ) : null}
             </div>
-            {entry.packageName && entry.sha256 ? (
-              <span
-                translate='no'
-                className='truncate font-mono text-xs text-foreground-muted'
-              >
-                {entry.packageName}
-              </span>
-            ) : null}
-          </div>
+          </ResourceNameCell>
         )
       },
       {

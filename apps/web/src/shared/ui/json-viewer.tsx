@@ -28,6 +28,7 @@ const JsonTokens = ({ output }: { output: string }) => (
 
 export const JsonViewer = ({
   value,
+  copyValue = value,
   title = 'JSON',
   description,
   actions,
@@ -36,6 +37,8 @@ export const JsonViewer = ({
   loading = false
 }: {
   value: unknown
+  /** Copied instead of what shows, when some of it is covered. */
+  copyValue?: unknown
   title?: string
   description?: ReactNode
   actions?: ReactNode
@@ -51,6 +54,7 @@ export const JsonViewer = ({
       title={title}
       formatLabel='JSON'
       output={output}
+      copyOutput={copyValue === value ? output : JSON.stringify(copyValue, null, 2)}
       description={description}
       actions={actions}
       fullHeight={fullHeight}

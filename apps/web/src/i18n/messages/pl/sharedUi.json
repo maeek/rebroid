@@ -21,6 +21,13 @@
     "keepEditing": "Kontynuuj edycję",
     "leave": "Opuść stronę"
   },
+  "maskedValue": {
+    "show": "Pokaż {label}",
+    "hide": "Ukryj {label}",
+    "covered": "Ukryte",
+    "withheld": "Ukryte przez Rebroid",
+    "showSecrets": "Pokaż sekrety"
+  },
   "detailFields": {
     "copy": "Kopiuj: {label}",
     "notAvailable": "Niedostępne"
@@ -456,7 +463,11 @@
       "label": "Widok",
       "table": "Tabela",
       "cards": "Karty",
-      "sortBy": "Sortuj według"
+      "sortBy": "Sortuj według",
+      "options": "Opcje widoku",
+      "direction": "Kierunek",
+      "asc": "Rosnąco",
+      "desc": "Malejąco"
     },
     "resizeColumn": "Zmień szerokość kolumny {column}",
     "pixels": "{count, plural, one {# piksel} few {# piksele} many {# pikseli} other {# piksela}}",

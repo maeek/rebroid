@@ -9,6 +9,7 @@ import { DataGridEmptyState } from '@/shared/ui/data-grid/data-grid-empty-state'
 import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
 import { useLocalGridSearch } from '@/shared/ui/data-grid/use-local-grid-search'
 import { ResourceLink } from '@/shared/ui/resource-link'
+import { ResourceNameCell } from '@/shared/ui/resource-tile/resource-tile'
 import { ProviderBillingIssueBadge } from './provider-billing-issue'
 import { ProviderHealthBadge } from './provider-health-badge'
 import { ProviderStatusBadge } from './provider-status-badge'
@@ -52,17 +53,19 @@ export const ProvidersGrid = ({
         header: t('columns.provider'),
         size: 260,
         enableHiding: false,
-        meta: { compactSlot: 'title', label: t('columns.provider'), skeleton: { kind: 'stacked' } },
+        meta: { compactSlot: 'title', label: t('columns.provider'), skeleton: { kind: 'stacked', tile: true } },
         cell: ({ row }) => (
-          <div className={`grid min-h-10 min-w-0 content-center ${styles.settingsStack}`}>
-            <ResourceLink
-              href={pagePath('/admin/integrations/ai-providers/[providerId]', { providerId: row.original.id })}
-              className='block truncate font-medium'
-            >
-              {row.original.label}
-            </ResourceLink>
-            <div className='truncate text-xs text-foreground-muted'>{row.original.id}</div>
-          </div>
+          <ResourceNameCell type='aiProvider'>
+            <div className={`grid min-h-10 min-w-0 content-center ${styles.settingsStack}`}>
+              <ResourceLink
+                href={pagePath('/admin/integrations/ai-providers/[providerId]', { providerId: row.original.id })}
+                className='block truncate font-medium'
+              >
+                {row.original.label}
+              </ResourceLink>
+              <div className='truncate text-xs text-foreground-muted'>{row.original.id}</div>
+            </div>
+          </ResourceNameCell>
         )
       },
       {

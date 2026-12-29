@@ -20,16 +20,19 @@ import { dataGridFilterChips, DataGridFilterSelect } from '@/shared/ui/data-grid
 import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
 import { useLocalGridSearch } from '@/shared/ui/data-grid/use-local-grid-search'
 import { useRowSelection } from '@/shared/ui/data-grid/use-row-selection'
-import {
-  vmGridPrimaryCell,
-  VmNameCell,
-  VmOpenMenuItem,
-  vmResourceIcons,
-  VmRowOpenAction,
-  VmStateStatus
-} from '../grid/vm-grid-cells'
+import { ResourceNameCell } from '@/shared/ui/resource-tile/resource-tile'
+import { vmGridPrimaryCell, VmOpenMenuItem, VmRowOpenAction, VmStateStatus } from '../grid/vm-grid-cells'
+import { AutostartContext, autostartColumn } from './autostart-cell'
 import { CapacityText } from './capacity-bar'
-import { allHosts, hostNameOf, poolAllocationShare, poolHref, poolStateTone, type HostRead } from './inventory-model'
+import {
+  allHosts,
+  hostIsAway,
+  hostNameOf,
+  poolAllocationShare,
+  poolHref,
+  poolStateTone,
+  type HostRead
+} from './inventory-model'
 import {
   DeactivatePoolsDialog,
   poolChangeApplies,
@@ -97,6 +100,11 @@ export const StoragePoolsGrid = ({
     else void change(list, kind).then(deselectChanged)
   }
 
+  const setAutostart = async (target: Pick<PoolRow, 'hostId' | 'uuid'>, enabled: boolean) => {
+    const pool = pools.find(item => poolKey(item) === poolKey(target))
+    if (pool) await change([pool], enabled ? 'autostartOn' : 'autostartOff')
+  }
+
   const columns = useMemo<DataGridColumnDef<PoolRow>[]>(
     () => [
       {
@@ -110,11 +118,11 @@ export const StoragePoolsGrid = ({
           mobile: 'title',
           label: t('columns.name'),
           cellContentClassName: vmGridPrimaryCell,
-          skeleton: { kind: 'text', width: 'w-28' }
+          skeleton: { kind: 'text', width: 'w-28', tile: true }
         },
         cell: ({ row }) => (
-          <VmNameCell
-            icon={vmResourceIcons.pool}
+          <ResourceNameCell
+            type='storagePool'
             href={poolHref(row.original)}
             name={row.original.name}
           />
@@ -133,7 +141,7 @@ export const StoragePoolsGrid = ({
         accessorFn: pool => pool.type ?? '',
         header: t('columns.type'),
         size: 100,
-        meta: { mobile: 'subtitle', label: t('columns.type'), skeleton: { kind: 'text', width: 'w-12' } },
+        meta: { mobile: 'hidden', label: t('columns.type'), skeleton: { kind: 'text', width: 'w-12' } },
         cell: ({ row }) => (row.original.type ? t(`type.${row.original.type}`) : <DataGridEmpty />)
       },
       {
@@ -156,8 +164,7 @@ export const StoragePoolsGrid = ({
         size: 110,
         meta: {
           kind: 'status',
-          compactSlot: 'status',
-          mobile: 'trailing',
+          mobile: 'subtitle',
           label: t('columns.state'),
           skeleton: { kind: 'badge' }
         },
@@ -168,18 +175,7 @@ export const StoragePoolsGrid = ({
           />
         )
       },
-      {
-        id: 'autostart',
-        accessorFn: pool => pool.autostart,
-        header: t('columns.autostart'),
-        size: 100,
-        meta: { mobile: 'hidden', label: t('columns.autostart'), skeleton: { kind: 'text', width: 'w-8' } },
-        cell: ({ row }) => (
-          <span className={row.original.autostart ? undefined : 'text-foreground-muted'}>
-            {t(row.original.autostart ? 'yes' : 'no')}
-          </span>
-        )
-      },
+      autostartColumn(t('columns.autostart')),
       {
         id: 'capacity',
         accessorFn: pool => poolAllocationShare(pool) ?? -1,
@@ -203,121 +199,126 @@ export const StoragePoolsGrid = ({
       surface='plain'
       aria-label={t('label')}
     >
-      <DataGridWorkspace
-        search={{
-          ...search,
-          scope: 'resources',
-          placeholder: t('searchPlaceholder')
-        }}
-        disabled={loading}
-        filter={{
-          title: t('filterTitle'),
-          content: (
-            <DataGridFilterSelect
-              label={t('filters.host')}
-              value={host}
-              onChange={setHost}
-              allLabel={t('filters.anyHost')}
-              options={reads.map(read => ({ value: read.hostId, label: read.name }))}
-            />
-          ),
-          active: dataGridFilterChips([
-            {
-              id: 'host',
-              label: t('filters.host'),
-              value: host,
-              valueLabel: hostNameOf(reads, host),
-              onClear: () => setHost(allHosts)
-            }
-          ]),
-          onReset: () => setHost(allHosts)
-        }}
-        selection={{
-          count: selected.length,
-          bulkActions: changes.map(kind => {
-            const count = applicable(selected, kind).length
-            return {
-              id: kind,
-              icon: changeIcons[kind],
-              label: tActions(kind),
-              menuLabel: tActions(`bulk.${kind}`, { count: String(count) }),
-              iconOnly: kind.startsWith('autostart'),
-              disabled: pending || count === 0,
-              onSelect: () => run(selected, kind)
-            }
-          })
-        }}
+      <AutostartContext
+        value={{ working: pending, isAway: hostId => hostIsAway(reads, hostId), onChange: setAutostart }}
       >
-        <DataGrid
-          loading={loading}
-          columns={columns}
-          data={rows}
-          fillPage
-          focusRow={focusRow}
-          getRowId={poolKey}
-          sorting={[{ id: 'name', desc: false }]}
-          minWidth='64rem'
-          rowActivation={{
-            getLabel: pool => t('rowOpen', { name: pool.name }),
-            onActivate: pool => router.push(poolHref(pool))
+        <DataGridWorkspace
+          cards='vm-pools'
+          search={{
+            ...search,
+            scope: 'resources',
+            placeholder: t('searchPlaceholder')
           }}
-          rowQuickAction={({ original: pool }) => (
-            <VmRowOpenAction
-              label={t('rowOpen', { name: pool.name })}
-              href={poolHref(pool)}
-            />
-          )}
-          selection={{ selectAllLimit: 1000, selectedIds, onSelectedIdsChange: setSelectedIds }}
-          rowContextMenu={({ original: pool }) => (
-            <>
-              <VmOpenMenuItem
+          disabled={loading}
+          filter={{
+            title: t('filterTitle'),
+            content: (
+              <DataGridFilterSelect
+                label={t('filters.host')}
+                value={host}
+                onChange={setHost}
+                allLabel={t('filters.anyHost')}
+                options={reads.map(read => ({ value: read.hostId, label: read.name }))}
+              />
+            ),
+            active: dataGridFilterChips([
+              {
+                id: 'host',
+                label: t('filters.host'),
+                value: host,
+                valueLabel: hostNameOf(reads, host),
+                onClear: () => setHost(allHosts)
+              }
+            ]),
+            onReset: () => setHost(allHosts)
+          }}
+          selection={{
+            count: selected.length,
+            bulkActions: changes.map(kind => {
+              const count = applicable(selected, kind).length
+              return {
+                id: kind,
+                icon: changeIcons[kind],
+                label: tActions(kind),
+                menuLabel: tActions(`bulk.${kind}`, { count: String(count) }),
+                iconOnly: kind.startsWith('autostart'),
+                disabled: pending || count === 0,
+                onSelect: () => run(selected, kind)
+              }
+            })
+          }}
+        >
+          <DataGrid
+            loading={loading}
+            columns={columns}
+            data={rows}
+            fillPage
+            focusRow={focusRow}
+            getRowId={poolKey}
+            sorting={[{ id: 'name', desc: false }]}
+            minWidth='64rem'
+            rowActivation={{
+              getLabel: pool => t('rowOpen', { name: pool.name }),
+              onActivate: pool => router.push(poolHref(pool))
+            }}
+            rowQuickAction={({ original: pool }) => (
+              <VmRowOpenAction
                 label={t('rowOpen', { name: pool.name })}
                 href={poolHref(pool)}
               />
-              {changes
-                .filter(kind => poolChangeApplies(pool, kind))
-                .map(kind => {
-                  const Icon = changeIcons[kind]
-                  return (
-                    <ContextMenuItem
-                      key={kind}
-                      disabled={pending}
-                      onSelect={() => run([pool], kind)}
-                    >
-                      <Icon className='size-4' />
-                      {tActions(kind)}
-                    </ContextMenuItem>
-                  )
-                })}
-              {pool.state === 'inactive' ? null : (
-                <ContextMenuItem onSelect={() => setUpload({ pool, open: true })}>
-                  <IconUpload className='size-4' />
-                  {tVolumes('upload')}
+            )}
+            selection={{ selectAllLimit: 1000, selectedIds, onSelectedIdsChange: setSelectedIds }}
+            rowContextMenu={({ original: pool }) => (
+              <>
+                <VmOpenMenuItem
+                  label={t('rowOpen', { name: pool.name })}
+                  href={poolHref(pool)}
+                />
+                {changes
+                  .filter(kind => poolChangeApplies(pool, kind))
+                  .map(kind => {
+                    const Icon = changeIcons[kind]
+                    return (
+                      <ContextMenuItem
+                        key={kind}
+                        disabled={pending || (kind.startsWith('autostart') && hostIsAway(reads, pool.hostId))}
+                        onSelect={() => run([pool], kind)}
+                      >
+                        <Icon className='size-4' />
+                        {tActions(kind)}
+                      </ContextMenuItem>
+                    )
+                  })}
+                {pool.state === 'inactive' ? null : (
+                  <ContextMenuItem onSelect={() => setUpload({ pool, open: true })}>
+                    <IconUpload className='size-4' />
+                    {tVolumes('upload')}
+                  </ContextMenuItem>
+                )}
+                <ContextMenuSeparator />
+                <ContextMenuItem
+                  variant='danger'
+                  disabled={pending}
+                  disabledReason={pool.state === 'inactive' ? null : tRemove('activeDescription')}
+                  onSelect={() => setRemoving(pool)}
+                >
+                  <IconTrash className='size-4' />
+                  {tActions('remove')}
                 </ContextMenuItem>
-              )}
-              <ContextMenuSeparator />
-              <ContextMenuItem
-                variant='danger'
-                disabled={pending}
-                disabledReason={pool.state === 'inactive' ? null : tRemove('activeDescription')}
-                onSelect={() => setRemoving(pool)}
-              >
-                <IconTrash className='size-4' />
-                {tActions('remove')}
-              </ContextMenuItem>
-            </>
-          )}
-          unfilteredCount={pools.length}
-          emptyState={
-            <DataGridEmptyState
-              artwork='inventory'
-              artworkSize='page'
-              title={t('emptyTitle')}
-              description={t('emptyDescription')}
-            />
-          }
-        />
-      </DataGridWorkspace>
+              </>
+            )}
+            unfilteredCount={pools.length}
+            emptyState={
+              <DataGridEmptyState
+                artwork='inventory'
+                artworkSize='page'
+                title={t('emptyTitle')}
+                description={t('emptyDescription')}
+              />
+            }
+          />
+        </DataGridWorkspace>
+      </AutostartContext>
       <DeactivatePoolsDialog
         pools={deactivating}
         onDeactivated={deselectChanged}

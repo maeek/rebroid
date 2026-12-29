@@ -33,9 +33,12 @@
     "views": {
       "overview": "概览",
       "logs": "日志",
+      "processes": "进程",
       "terminal": "终端",
-      "inspect": "检查",
-      "processes": "进程"
+      "networks": "网络",
+      "storage": "存储",
+      "configuration": "配置",
+      "inspect": "检查"
     },
     "networkSections": "网络分区",
     "imageSections": "镜像分区",
@@ -129,81 +132,165 @@
       "update": "更新"
     },
     "overview": {
-      "state": {
-        "exited": "已退出，退出码为 {code, number, ::group-off}",
-        "neverStarted": "已创建，从未启动"
-      },
+      "title": "详情",
+      "image": "镜像",
+      "imageMissing": "此主机上已不存在",
+      "uptime": "运行时长",
+      "since": "自 {time} 起",
+      "started": "启动时间",
+      "created": "创建时间",
+      "finished": "停止时间",
+      "exitCode": "退出码",
+      "outOfMemory": "内存不足",
+      "machine": "机器",
+      "address": "地址",
+      "hostAddress": "与主机相同",
+      "noAddress": "无",
+      "addressWhenRunning": "运行时分配",
+      "ports": "端口",
+      "noPorts": "无",
+      "notPublished": "未发布到主机",
+      "more": "另有 {count, number} 个",
       "restartPolicy": {
-        "notSet": "未设置",
+        "label": "重启策略",
         "no": "不重启",
-        "withRetries": "{name}（{count, plural, other {# 次重试}}）"
+        "withRetries": "{name}（{count, plural, other {# 次重试}}）",
+        "restarts": "{count, plural, other {已重启 # 次}}"
       },
-      "container": {
-        "title": "容器",
-        "name": "容器名称",
-        "state": "状态",
-        "restartPolicy": "重启策略",
-        "restartCount": "{count, plural, other {# 次重启}}",
-        "created": "创建时间",
-        "finished": "结束时间",
-        "started": "启动时间",
-        "never": "从未",
-        "lastError": "最近的错误",
-        "id": "容器 ID"
+      "limits": "限制",
+      "noLimits": "无",
+      "cpuLimit": "{cpus} 个 CPU",
+      "memoryLimit": "内存 {memory}",
+      "networks": "网络",
+      "networkCount": "{count, plural, =0 {没有网络} other {# 个网络}}",
+      "storage": "存储",
+      "mountCount": "{count, plural, =0 {无挂载} other {# 个挂载}}",
+      "lastError": "最近的错误"
+    },
+    "health": {
+      "title": "健康状况",
+      "verdicts": {
+        "idle": {
+          "title": "当前未检查",
+          "description": "Docker 只在容器运行时进行检查。"
+        },
+        "unchecked": {
+          "title": "尚未检查",
+          "description": "容器启动后还没有完成任何检查。"
+        },
+        "starting": {
+          "title": "正在启动",
+          "description": "Docker 正在等待首次通过的检查。"
+        },
+        "healthy": {
+          "title": "健康",
+          "description": "最近一次检查已通过。"
+        },
+        "failing": {
+          "title": "最近一次检查失败",
+          "description": "{retries, plural, other {连续 # 次检查失败之前，容器仍算健康。}}"
+        },
+        "unhealthy": {
+          "title": "不健康",
+          "description": "{count, plural, other {最近 # 次检查均失败。}}Docker 不会因此重启容器。"
+        }
       },
-      "runtime": {
-        "title": "运行时",
-        "cpuLimit": "{cpus} 个 CPU",
-        "memoryLimit": "内存 {memory}",
-        "device": "机器",
-        "component": "组件",
-        "image": "镜像",
-        "imageMissing": "{image}（本地已不存在）",
+      "settings": "健康检查",
+      "failures": "连续失败",
+      "failuresOfAllowed": "{count, number} / {retries, number}",
+      "interval": "检查间隔",
+      "timeout": "时间限制",
+      "startPeriod": "启动时间",
+      "test": "检查命令",
+      "lastChecks": "最近的检查",
+      "passed": "通过",
+      "failed": "失败",
+      "took": "用时 {duration}",
+      "exitCode": "退出码 {code, number, ::group-off}",
+      "output": "输出",
+      "noOutput": "没有输出。"
+    },
+    "networks": {
+      "connections": "连接",
+      "noneAttached": "未连接任何网络。",
+      "connectionsLabel": "{name} 的网络连接",
+      "sharedWith": "使用容器 <link></link> 的网络。",
+      "detachFrom": "从 {network} 分离",
+      "detach": "分离",
+      "ipAddress": "IP 地址",
+      "fixed": "固定",
+      "hostAddress": "与主机相同",
+      "notAssigned": "未分配",
+      "assignedWhenRunning": "运行时分配",
+      "gateway": "网关",
+      "ipv6Address": "IPv6 地址",
+      "ipv6Gateway": "IPv6 网关",
+      "macAddress": "MAC 地址",
+      "aliases": "在此网络中的其他名称",
+      "ports": "端口",
+      "notPublished": "未发布到主机。只有同一网络中的容器可以访问。",
+      "noneExposed": "没有端口。"
+    },
+    "storage": {
+      "title": "存储",
+      "mountCount": "{count, plural, =0 {无挂载} other {# 个挂载}}",
+      "empty": "没有卷或挂载。",
+      "destination": "容器内路径",
+      "source": "来源",
+      "type": "类型",
+      "access": "访问",
+      "types": {
+        "volume": "卷",
+        "bind": "主机文件夹",
+        "tmpfs": "临时"
+      },
+      "inMemory": "内存",
+      "anonymous": "无名称",
+      "readWrite": "读写",
+      "readOnly": "只读"
+    },
+    "configuration": {
+      "command": {
+        "title": "命令",
+        "summary": "容器运行的内容",
+        "entrypoint": "入口点",
+        "command": "命令",
+        "argumentCount": "{count, plural, other {# 个参数}}",
         "user": "用户",
         "workingDir": "工作目录",
-        "imageDefault": "镜像默认值",
+        "hostname": "主机名",
+        "imageDefault": "镜像默认值"
+      },
+      "rights": {
+        "title": "权限",
+        "ordinary": "与普通容器相同。",
         "privileged": "特权",
         "privilegedValue": "是，拥有主机设备的完整访问权限",
-        "limits": "限制",
-        "entrypoint": "入口点",
-        "command": "容器命令",
-        "argumentCount": "{count, plural, other {# 个参数}}"
-      },
-      "network": {
-        "title": "网络",
-        "noNetworks": "没有网络",
-        "noneAttached": "未连接任何网络。",
-        "connectionsLabel": "{name} 的网络连接",
-        "network": "网络",
-        "detachFrom": "从 {network} 分离",
-        "detach": "分离",
-        "ipAddress": "IP 地址",
-        "notAssigned": "未分配",
-        "assignedWhenRunning": "运行时分配",
-        "gateway": "网关",
-        "macAddress": "MAC 地址",
-        "ports": "端口",
-        "notPublished": "未发布到主机",
-        "noneExposed": "未暴露任何端口"
-      },
-      "storage": {
-        "title": "存储",
-        "mountCount": "{count, plural, =0 {无挂载} other {# 个挂载}}",
-        "empty": "没有卷或挂载。",
-        "types": {
-          "volume": "卷",
-          "bind": "绑定挂载",
-          "tmpfs": "tmpfs"
+        "files": "文件",
+        "readOnlyFiles": "只读，挂载除外",
+        "sharedWithHost": "与主机共享",
+        "namespaces": {
+          "pid": "进程",
+          "ipc": "进程间内存",
+          "uts": "主机名",
+          "users": "用户账户"
         },
-        "anonymous": "匿名",
-        "mountedAt": "挂载于",
-        "readWrite": "{destination} · 读写",
-        "readOnly": "{destination} · 只读"
+        "capabilitiesAdded": "增加的内核权限",
+        "capabilitiesDropped": "移除的内核权限",
+        "devices": "设备",
+        "securityOptions": "安全选项"
       },
       "environment": {
         "title": "环境变量",
         "count": "{count, plural, other {# 个变量}}",
         "empty": "没有环境变量。"
+      },
+      "identity": {
+        "title": "容器",
+        "id": "容器 ID",
+        "created": "创建时间",
+        "component": "组件",
+        "otherNames": "其他名称"
       }
     },
     "logs": {
@@ -346,7 +433,8 @@
   "resource": {
     "remove": "移除",
     "removing": "正在移除…",
-    "removeTitle": "移除“{name}”？"
+    "removeTitle": "移除“{name}”？",
+    "details": "详情"
   },
   "network": {
     "removed": "网络已移除",
@@ -354,33 +442,23 @@
     "removeBlocked": "{count, plural, other {分离 # 个容器即可移除此网络}}",
     "removeConfirm": "移除网络",
     "removeDescription": "从 Docker 中永久移除该网络。Docker 要求先分离所有容器。",
-    "panel": "网络",
-    "name": "网络名称",
+    "settings": "设置",
     "driver": "驱动",
     "scope": "范围",
     "id": "网络 ID",
     "connections": "连接",
-    "noOutbound": "无出站流量",
     "connectionsLabel": "{name} 的网络连接",
     "attachedContainers": "已连接的容器",
     "detach": "从网络分离",
-    "noContainers": "没有本地容器连接到此网络。",
-    "addressing": "地址",
-    "noSubnet": "没有子网",
+    "noContainers": "没有容器连接到此网络。",
     "subnet": "子网",
-    "subnetNumbered": "子网 {number, number, ::group-off}",
     "subnetUsable": "{subnet} · {usable} 个可用",
     "gateway": "网关",
     "ipRange": "IP 范围",
     "wholeSubnet": "整个子网",
     "ipv6": "IPv6",
     "ipamDriver": "IPAM 驱动",
-    "isolation": "隔离",
-    "internalSummary": "内部，无出站流量",
-    "outboundAllowed": "允许出站",
     "outboundTraffic": "出站流量",
-    "outboundBlocked": "已阻止 · 内部网络",
-    "outboundNotInternal": "已允许 · 不是内部网络",
     "attachable": "可附加",
     "ingress": "入口",
     "interContainer": "容器间流量",
@@ -396,12 +474,14 @@
     "removeConfirm": "移除镜像",
     "removeDescription": "从 Docker 中永久移除该镜像。被容器使用的镜像可能需要额外清理。",
     "removeDescriptionWithDevices": "从 Docker 中永久移除该镜像。被容器使用的镜像可能需要额外清理。有 {count, plural, other {# 台设备}}配置为运行它，启动前必须重新拉取。",
-    "panel": "镜像",
-    "reference": "引用",
-    "noReference": "没有镜像仓库标签或摘要",
     "size": "大小",
-    "sizeValue": "{size} · 虚拟 {virtual} · 共享 {shared}",
-    "sizeValueUnshared": "{size} · 虚拟 {virtual}",
+    "sizeShared": "{size} · 与其他镜像共享 {shared}",
+    "createdUnknown": "镜像未注明",
+    "portList": "{ports}{more, plural, =0 {} other { 等，另有 # 个}}",
+    "environment": "环境变量",
+    "variableCount": "{count, plural, other {# 个变量}}",
+    "tagsLabel": "标签",
+    "tagCount": "{count, plural, other {# 个标签}}",
     "platform": "平台",
     "layers": "层",
     "id": "镜像 ID",
@@ -409,9 +489,9 @@
     "devices": "设备",
     "devicesDescription": "配置为使用此镜像的设备会在下次创建容器时使用它。",
     "removeBlocked": "这些容器被移除之前无法移除。",
-    "unused": "没有设备或本地容器使用此镜像。",
+    "unused": "此镜像未被使用。",
     "inUse": "使用中 · {summary}",
-    "references": "引用",
+    "references": "标签和摘要",
     "referencesSummary": "{tags, plural, other {# 个标签}} · {digests, plural, other {# 个摘要}}",
     "tags": "标签 · {count, number}",
     "digests": "摘要 · {count, number}",
@@ -429,23 +509,17 @@
     "runtime": {
       "title": "Android 运行时",
       "androidVersionValue": "Android {version}",
-      "runtime": "运行时",
       "androidVersion": "Android 版本",
       "architecture": "架构",
       "gms": "Google 服务",
       "spoofing": "签名伪造",
       "source": "来源",
-      "kinds": {
-        "redroid": "ReDroid",
-        "generic": "通用 Android"
-      },
       "gmsModes": {
         "none": "无",
         "microg": "microG",
         "gapps": "Google 应用"
       },
       "spoofingStates": {
-        "not_applicable": "不适用",
         "external_required": "需要外部模块",
         "present_unverified": "存在，未验证",
         "verified": "已验证"
@@ -470,14 +544,11 @@
     "removedDevice": "已移除的机器 · 数据已保留",
     "profile": "配置",
     "defaultProfile": "默认配置",
-    "panel": "卷",
-    "name": "卷名称",
     "mountpoint": "挂载点",
     "notReported": "未报告",
     "mountedBy": "挂载者",
     "noContainers": "没有容器挂载此卷。",
     "deviceRemounts": "机器启动时会再次挂载它。",
-    "sizeNotMeasured": "未测量大小",
     "mountingCount": "{count, plural, other {# 个容器挂载了它}}",
     "size": {
       "title": "大小",
@@ -487,7 +558,6 @@
       "notMeasured": "未测量",
       "localOnly": "仅测量运行 Rebroid 的机器上的卷大小。",
       "measuring": "正在测量…",
-      "failedSummary": "无法测量",
       "measure": "测量",
       "measureAgain": "再次测量",
       "measuringTitle": "正在测量此卷",

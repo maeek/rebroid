@@ -1,3 +1,11 @@
+import {
+  followsSecretOption,
+  isSecretVariable,
+  maskSecrets,
+  maskVariable,
+  secretMask,
+  withheldValue
+} from '@/shared/model/secret-values'
 import type { useTranslations } from 'next-intl'
 
 /** Translates the tree's placeholders and summaries; `platformDetails.inspect.tree`. */
@@ -12,6 +20,10 @@ export type InspectValueNode = {
   /** Placeholder values (null, empty strings and empty collections) read as muted. */
   muted: boolean
   copyValue?: string
+  /** Stays covered until someone asks for it. */
+  secret: boolean
+  /** Rebroid did not hand out this value. */
+  withheld: boolean
 }
 
 export type InspectGroupNode = {
@@ -41,16 +53,41 @@ const itemLabel = (t: InspectTreeTranslator, value: unknown, index: number) => {
   return t('item', { number: index + 1 })
 }
 
-const valueNode = (t: InspectTreeTranslator, path: string, key: string, value: unknown): InspectValueNode => {
-  if (value === null || value === undefined) return { kind: 'value', path, key, text: 'null', muted: true }
-  if (typeof value === 'string')
-    return value
-      ? { kind: 'value', path, key, text: value, muted: false, copyValue: value }
-      : { kind: 'value', path, key, text: t('empty'), muted: true }
-  if (Array.isArray(value)) return { kind: 'value', path, key, text: t('none'), muted: true }
-  if (isRecord(value)) return { kind: 'value', path, key, text: t('none'), muted: true }
-  const text = typeof value === 'number' || typeof value === 'boolean' || typeof value === 'bigint' ? String(value) : ''
-  return { kind: 'value', path, key, text, muted: false, copyValue: text }
+const valueText = (t: InspectTreeTranslator, value: unknown) => {
+  if (value === null || value === undefined) return { text: 'null', muted: true }
+  if (typeof value === 'string') return value ? { text: value, muted: false } : { text: t('empty'), muted: true }
+  if (Array.isArray(value) || isRecord(value)) return { text: t('none'), muted: true }
+  const known = typeof value === 'number' || typeof value === 'boolean' || typeof value === 'bigint'
+  return { text: known ? String(value) : '', muted: false }
+}
+
+const valueNode = (
+  t: InspectTreeTranslator,
+  path: string,
+  key: string,
+  value: unknown,
+  secret = typeof value === 'string' && isSecretVariable(key, value)
+): InspectValueNode => {
+  const { text, muted } = valueText(t, value)
+  const withheld = value === withheldValue
+  return {
+    kind: 'value',
+    path,
+    key,
+    text,
+    muted,
+    ...(muted || withheld ? {} : { copyValue: text }),
+    secret,
+    withheld
+  }
+}
+
+/** Whether an entry of a list is a secret: by its own text, or as the value of the option before it. */
+const isSecretItem = (items: unknown[], index: number) => {
+  const item = items[index]
+  if (typeof item !== 'string') return false
+  const previous = items[index - 1]
+  return isSecretVariable('', item) || followsSecretOption(typeof previous === 'string' ? previous : undefined, item)
 }
 
 const childNodes = (
@@ -70,12 +107,9 @@ const childNodes = (
       return valueNode(t, `${path}[${index}]`, key ?? String(index), assigned)
     })
   return value.map((item, index) =>
-    node(
-      t,
-      `${path}[${index}]`,
-      isRecord(item) || Array.isArray(item) ? itemLabel(t, item, index) : String(index),
-      item
-    )
+    isRecord(item) || Array.isArray(item)
+      ? node(t, `${path}[${index}]`, itemLabel(t, item, index), item)
+      : valueNode(t, `${path}[${index}]`, String(index), item, isSecretItem(value, index))
   )
 }
 
@@ -103,16 +137,37 @@ export const buildInspectTree = (t: InspectTreeTranslator, value: unknown): Insp
   return [valueNode(t, '$', t('value'), value)]
 }
 
-/** Keeps rows whose key or value contains the query, with the groups that lead to them. */
-export const filterInspectTree = (nodes: InspectNode[], query: string): InspectNode[] => {
+/** Keeps rows whose key or value contains the query, with the groups that lead to them. A covered value never matches. */
+export const filterInspectTree = (nodes: InspectNode[], query: string, secretsShown = false): InspectNode[] => {
   const needle = query.trim().toLocaleLowerCase()
   if (!needle) return nodes
   return nodes.flatMap(item => {
     if (item.key.toLocaleLowerCase().includes(needle)) return [item]
-    if (item.kind === 'value') return item.text.toLocaleLowerCase().includes(needle) ? [item] : []
-    const children = filterInspectTree(item.children, needle)
+    if (item.kind === 'value') {
+      const searchable = !item.withheld && (secretsShown || !item.secret)
+      return searchable && item.text.toLocaleLowerCase().includes(needle) ? [item] : []
+    }
+    const children = filterInspectTree(item.children, needle, secretsShown)
     return children.length ? [{ ...item, children }] : []
   })
+}
+
+export const hasInspectSecrets = (nodes: InspectNode[]): boolean =>
+  nodes.some(item => (item.kind === 'value' ? item.secret : hasInspectSecrets(item.children)))
+
+/** The document with a mask in place of its secrets, for showing it as JSON. */
+export const maskInspect = (value: unknown, key = ''): unknown => {
+  if (typeof value === 'string') return maskVariable(key, value)
+  if (Array.isArray(value))
+    return value.map((item: unknown, index) => {
+      if (typeof item !== 'string') return maskInspect(item)
+      const previous: unknown = value[index - 1]
+      if (typeof previous === 'string' && followsSecretOption(previous, item)) return secretMask
+      const [, name, assigned] = assignment.exec(item) ?? []
+      return name && assigned ? `${name}=${maskVariable(name, assigned)}` : maskSecrets(item)
+    })
+  if (!isRecord(value)) return value
+  return Object.fromEntries(Object.entries(value).map(([name, child]) => [name, maskInspect(child, name)]))
 }
 
 export const countInspectValues = (nodes: InspectNode[]): number =>

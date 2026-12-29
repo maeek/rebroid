@@ -12,6 +12,7 @@ import { DataGrid } from '@/shared/ui/data-grid/data-grid'
 import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
 import { useLocalGridSearch } from '@/shared/ui/data-grid/use-local-grid-search'
 import { useRowSelection } from '@/shared/ui/data-grid/use-row-selection'
+import { ResourceNameCell } from '@/shared/ui/resource-tile/resource-tile'
 import type { WorkspaceRegistries, WorkspaceRegistry } from '@/shared/contracts/container-workspaces'
 import type { DataGridColumnDef } from '@/shared/ui/data-grid/data-grid-features'
 
@@ -82,9 +83,14 @@ export const RegistriesGrid = ({
           compactSlot: 'title',
           mobile: 'title',
           label: t('columns.name'),
-          skeleton: { kind: 'text', width: 'w-28' }
+          skeleton: { kind: 'text', width: 'w-28', tile: true }
         },
-        cell: ({ row: { original } }) => <span className='block truncate font-medium'>{original.name}</span>
+        cell: ({ row: { original } }) => (
+          <ResourceNameCell
+            type='imageRegistry'
+            name={original.name}
+          />
+        )
       },
       {
         id: 'source',

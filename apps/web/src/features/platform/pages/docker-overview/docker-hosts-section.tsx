@@ -6,7 +6,7 @@ import { Section } from '@/components/ui/section'
 import { pagePath } from '@/shared/navigation/path'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
 import { DataGridEmpty, DataGridStatus } from '@/shared/ui/data-grid/data-grid-cells'
-import { ResourceLink } from '@/shared/ui/resource-link'
+import { ResourceNameCell } from '@/shared/ui/resource-tile/resource-tile'
 import type { BadgeTone } from '@/components/ui/badge'
 import type { DockerHost } from '@/shared/contracts/platform'
 import type { DataGridColumnDef } from '@/shared/ui/data-grid/data-grid-features'
@@ -29,18 +29,14 @@ export const DockerHostsSection = ({ hosts }: { hosts: DockerHost[] }) => {
         header: t('columns.name'),
         size: 256,
         enableSorting: false,
-        meta: { label: t('columns.name'), mobile: 'title' },
-        cell: ({ row: { original: host } }) =>
-          host.isLocal ? (
-            <span className='truncate font-medium'>{host.name}</span>
-          ) : (
-            <ResourceLink
-              href={pagePath('/admin/hosts/[hostId]', { hostId: host.id })}
-              className='truncate font-medium'
-            >
-              {host.name}
-            </ResourceLink>
-          )
+        meta: { label: t('columns.name'), mobile: 'title', skeleton: { kind: 'text', tile: true } },
+        cell: ({ row: { original: host } }) => (
+          <ResourceNameCell
+            type='host'
+            name={host.name}
+            href={host.isLocal ? undefined : pagePath('/admin/hosts/[hostId]', { hostId: host.id })}
+          />
+        )
       },
       {
         id: 'state',

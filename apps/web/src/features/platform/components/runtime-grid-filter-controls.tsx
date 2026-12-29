@@ -4,6 +4,7 @@ import { useTranslations } from 'next-intl'
 import { FormField } from '@/components/ui/form-field'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { SingleSelectCombobox } from '@/components/ui/single-select-combobox'
+import { shortImageReference } from '@/shared/model/runtime-image/image-display-name'
 import type {
   DockerHostsRead,
   PlatformContainersGridResult,
@@ -141,7 +142,11 @@ export const RuntimeContainerFilters = ({
         label={t('image')}
         searchable
         value={query.image}
-        options={page.facets.images.map(value => ({ value }))}
+        options={[
+          ...page.facets.images,
+          // Another page may ask for the containers of an image by its id.
+          ...(query.image && !page.facets.images.includes(query.image) ? [query.image] : [])
+        ].map(value => ({ value, label: shortImageReference(value) }))}
         allLabel={t('anyImage')}
         onValueChange={image => onUpdate({ image })}
       />
@@ -153,7 +158,7 @@ export const RuntimeContainerFilters = ({
         allLabel={t('anyNetwork')}
         onValueChange={network => onUpdate({ network })}
       />
-      {page.facets.updates.length > 0 ? (
+      {page.facets.updates.length > 0 || query.update ? (
         <FilterSelect
           label={t('update')}
           value={query.update}
@@ -179,6 +184,12 @@ export const RuntimeImageFilters = ({
   onUpdate: (patch: Partial<PlatformImagesGridQuery>) => void
 }) => {
   const t = useTranslations('platform.filters.images')
+  const tStates = useTranslations('platform.images.updates')
+  // Most lists have no such image, and one filter that is on has to stay in reach.
+  const showAndroid =
+    page.facets.android ||
+    Boolean(query.androidVersion || query.architecture) ||
+    [query.runtimeKind, query.gmsMode].some(value => value && value !== 'all')
   return (
     <>
       <HostFilter
@@ -197,6 +208,43 @@ export const RuntimeImageFilters = ({
         allLabel={t('anyUsage')}
         onValueChange={usage => onUpdate({ usage: (usage as PlatformImagesGridQuery['usage']) ?? 'all' })}
       />
+      <FilterSelect
+        label={t('status')}
+        value={query.status}
+        options={[
+          { value: 'available', label: tStates('available') },
+          { value: 'current', label: tStates('current') },
+          { value: 'failed', label: tStates('failed') },
+          { value: 'unchecked', label: tStates('notChecked') },
+          { value: 'local', label: tStates('local') }
+        ]}
+        allLabel={t('anyStatus')}
+        onValueChange={status => onUpdate({ status: status as PlatformImagesGridQuery['status'] })}
+      />
+      {showAndroid ? (
+        <AndroidImageFilters
+          page={page}
+          query={query}
+          onUpdate={onUpdate}
+        />
+      ) : null}
+    </>
+  )
+}
+
+/** What Android an image holds. */
+const AndroidImageFilters = ({
+  page,
+  query,
+  onUpdate
+}: {
+  page: PlatformImagesGridResult
+  query: PlatformImagesGridQuery
+  onUpdate: (patch: Partial<PlatformImagesGridQuery>) => void
+}) => {
+  const t = useTranslations('platform.filters.images')
+  return (
+    <>
       <FilterSelect
         label={t('runtimeKind')}
         value={query.runtimeKind === 'all' ? undefined : query.runtimeKind}

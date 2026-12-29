@@ -11,6 +11,7 @@ import {
   type RefObject
 } from 'react'
 import { useTranslations } from 'next-intl'
+import { createPortal } from 'react-dom'
 import { ContextMenu, ContextMenuContent, ContextMenuTrigger } from '@/components/ui/context-menu'
 import { panelSurfaceClassName } from '@/components/ui/surface'
 import { Table, TableBody, TableHead, TableRow } from '@/components/ui/table'
@@ -36,9 +37,10 @@ import { getCompactSlot } from './data-grid-slots'
 import { DataGridTableHeader } from './data-grid-table-header'
 import styles from './data-grid-table.module.css'
 import { DataGridTouchSelection } from './data-grid-touch-selection'
+import { DataGridViewOptions } from './data-grid-view-options'
 import { useGridDensity } from './use-grid-density'
 import { useGridLoadMore } from './use-grid-load-more'
-import { useCardsShown } from './use-grid-view'
+import { DataGridViewOptionsHost, useCardsShown } from './use-grid-view'
 import type {
   DataGridLoadingState,
   DataGridProps,
@@ -54,6 +56,8 @@ type DataGridTableProps<TData extends RowData> = {
   unfilteredCount?: number
   loadMore?: DataGridLoadMore
   table: ReactTable<TData>
+  /** Whether a column is the title, which the narrow list and the cards need. */
+  settingsLayout: boolean
   tableContainerRef: RefObject<HTMLDivElement | null>
   scrollStart: boolean
   scrollEnd: boolean
@@ -78,6 +82,7 @@ const estimateRowHeight = () => 64
 
 export const DataGridTable = <TData extends RowData>({
   table,
+  settingsLayout,
   tableContainerRef,
   scrollStart,
   scrollEnd,
@@ -114,8 +119,8 @@ export const DataGridTable = <TData extends RowData>({
   const density = useGridDensity()
   // Group headers and rows share one flat list, so grouped grids can be windowed like flat ones.
   const entries = useMemo(() => flattenRowGroups(rows, getRowGroupLabel), [rows, getRowGroupLabel])
-  const settingsLayout = table.getAllLeafColumns().some(column => getCompactSlot(column.columnDef.meta) === 'title')
   const cards = useCardsShown() && settingsLayout
+  const viewOptionsHost = useContext(DataGridViewOptionsHost)
   // Cards stand side by side, which the window of rows cannot measure. The browser skips drawing those out of view.
   const windowed = Boolean(virtualized && !loading && !cards && entries.list.length > 32)
   const headerRef = useRef<HTMLTableSectionElement>(null)
@@ -507,11 +512,13 @@ export const DataGridTable = <TData extends RowData>({
       data-slot='data-grid-panel'
       data-selecting={selecting || undefined}
       data-touch-select={touchSelection || touchSelectionPlaceholder ? '' : undefined}
-      data-density={density}
+      // Cards stand on the page, each on a tone of its own. The empty state keeps the panel.
+      data-cards={(cards && !isEmpty) || undefined}
+      data-density={cards ? undefined : density}
       className={cn(panelSurfaceClassName, styles.panel, 'grid min-w-0 p-1')}
     >
       <div
-        className={cn(styles.scrollFrame, settingsLayout && styles.settingsFrame)}
+        className={styles.scrollFrame}
         data-scroll-start={scrollStart || undefined}
         data-scroll-end={scrollEnd || undefined}
       >
@@ -626,5 +633,18 @@ export const DataGridTable = <TData extends RowData>({
       ) : null}
     </div>
   )
-  return <DataGridCellContext value>{panel}</DataGridCellContext>
+  return (
+    <DataGridCellContext value>
+      {panel}
+      {cards && viewOptionsHost
+        ? createPortal(
+            <DataGridViewOptions
+              table={table}
+              disabled={Boolean(loading)}
+            />,
+            viewOptionsHost
+          )
+        : null}
+    </DataGridCellContext>
+  )
 }

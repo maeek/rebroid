@@ -1,14 +1,11 @@
-import { resolveRuntimeImageMetadata, type RuntimeImageKind } from '@rebroid/core/android/redroid-runtime'
+import {
+  resolveRuntimeImageMetadata,
+  type RuntimeImageKind,
+  type RuntimeImageResolution
+} from '@rebroid/core/android/redroid-runtime'
 import { imageDisplayName } from './image-display-name'
+import { fullImageReference } from './image-reference'
 import type { PlatformImage } from '@/shared/contracts/platform'
-
-/** Spells a Docker Hub reference in full, so `redroid/redroid:14` and `docker.io/redroid/redroid:14` compare equal. */
-const dockerHubReference = (reference: string) => {
-  const [first = '', ...rest] = reference.split('/')
-  const hasRegistry = rest.length > 0 && (first.includes('.') || first.includes(':') || first === 'localhost')
-  if (hasRegistry) return reference
-  return rest.length === 0 ? `docker.io/library/${reference}` : `docker.io/${reference}`
-}
 
 export const findPlatformImageByReference = (images: PlatformImage[], reference: string) => {
   const normalized = reference.trim()
@@ -22,10 +19,10 @@ export const findPlatformImageByReference = (images: PlatformImage[], reference:
       image.repoDigests.includes(normalized)
   )
   if (exact) return exact
-  const qualified = dockerHubReference(normalized)
+  const qualified = fullImageReference(normalized)
   return (
     images.find(image =>
-      [...image.repoTags, ...image.repoDigests].some(candidate => dockerHubReference(candidate) === qualified)
+      [...image.repoTags, ...image.repoDigests].some(candidate => fullImageReference(candidate) === qualified)
     ) ?? null
   )
 }
@@ -48,4 +45,16 @@ export const runtimeKindForImageReference = (
   }
 
   return resolveRuntimeImageMetadata({ image: reference }).metadata.runtimeKind ?? fallback
+}
+
+/**
+ * What Android an image holds and where that is known from, or null for an image that has nothing to do with Android.
+ * The orchestrator answers with such facts for every image of its own host, so having them says nothing by itself.
+ */
+export const androidImageRuntime = (image: PlatformImage): RuntimeImageResolution | null => {
+  const { metadata, source: resolvedFrom } = resolvePlatformImageRuntimeMetadata(image)
+  const source = image.runtimeMetadataSource ?? resolvedFrom
+  const hasAndroidFact =
+    Boolean(metadata.androidVersion) || metadata.gmsMode !== 'none' || metadata.signatureSpoofing !== 'not_applicable'
+  return metadata.runtimeKind === 'redroid' || (source === 'stored' && hasAndroidFact) ? { metadata, source } : null
 }

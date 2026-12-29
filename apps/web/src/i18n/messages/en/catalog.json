@@ -231,7 +231,8 @@
     "start_virtual_machine": "Start virtual machine",
     "shut_down_virtual_machine": "Shut down virtual machine",
     "clean_workspace_images": "Clean old container images",
-    "download_workspace_images": "Download container images"
+    "download_workspace_images": "Download container images",
+    "update_containers": "Update containers"
   },
   "maintenanceActionDescription": {
     "clean_orphaned_apk_files": "Remove incomplete transfers and APK files without upload records.",
@@ -249,7 +250,8 @@
     "start_virtual_machine": "Start a chosen virtual machine. The run fails when the machine is missing, its host is not connected or the owner has reached the open-machine limit.",
     "shut_down_virtual_machine": "Ask a chosen virtual machine to shut down. The run fails when the machine is missing or its host is not connected.",
     "clean_workspace_images": "Remove images of the built-in apps and desktops that an earlier release of Rebroid downloaded and no container or workspace uses. Images from added registries and of your own are kept.",
-    "download_workspace_images": "Download the images of the offered workspaces that this server does not have yet, so that the first start does not wait for them. Each can take a few GB of the disk. An image that is already here is not updated."
+    "download_workspace_images": "Download the images of the offered workspaces that this server does not have yet, so that the first start does not wait for them. Each can take a few GB of the disk. An image that is already here is not updated.",
+    "update_containers": "Update the containers with automatic updates turned on, one after the other on each host. A container that does not work with its new image gets the old one back."
   },
   "maintenanceTask": {
     "clean-orphaned-apk-files": "Clean orphaned APK files",
@@ -265,6 +267,7 @@
     "measure-docker-volume-sizes": "Measure Docker volume sizes",
     "clean-orphaned-vm-metadata": "Virtual machine record cleanup",
     "clean-old-workspace-images": "Clean old container images",
-    "download-workspace-images": "Download container images"
+    "download-workspace-images": "Download container images",
+    "update-containers": "Update containers"
   }
 }

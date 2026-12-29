@@ -1,7 +1,8 @@
 'use client'
 
-import { StandardPage } from '@/shared/ui/page/page-layout'
-import { RuntimeContainerDetail } from '../runtime-container-detail/runtime-container-detail'
+import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
+import { readContainerInspect } from '../inspect/docker-inspect'
+import { ContainerNetworksSection } from '../runtime-container-detail/container-networks-section'
 import { RuntimeNetworkDetail } from '../runtime-network-detail'
 import type { PlatformContainer, PlatformNetwork } from '@/shared/contracts/platform'
 
@@ -81,29 +82,35 @@ const endpoints = {
 export const NetworkDetachPreview = ({ state }: { state: NetworkDetachPreviewState }) =>
   state === 'container' ? (
     <StandardPage className='gap-2'>
-      <RuntimeContainerDetail
-        hostId='local'
-        details={{
-          access: null,
-          container: jellyfin,
-          inspect: {
-            Name: '/media-jellyfin-1',
-            State: { Status: 'running', StartedAt: '2026-12-10T08:00:00Z' },
+      <PageContent>
+        <ContainerNetworksSection
+          hostId='local'
+          details={{
+            access: null,
+            automaticUpdate: null,
+            container: jellyfin,
+            inspect: {},
+            relatedImage: null,
+            relatedNetworks: [network]
+          }}
+          inspect={readContainerInspect({
             NetworkSettings: {
               Networks: {
                 'media-stack': {
                   NetworkID: networkId,
                   IPAddress: '172.24.0.2',
+                  IPPrefixLen: 16,
                   Gateway: '172.24.0.1',
-                  MacAddress: '02:42:ac:18:00:02'
+                  MacAddress: '02:42:ac:18:00:02',
+                  Aliases: ['jellyfin']
                 }
               }
             }
-          },
-          relatedImage: null,
-          relatedNetworks: [network]
-        }}
-      />
+          })}
+          networks={[]}
+          egress={null}
+        />
+      </PageContent>
     </StandardPage>
   ) : (
     <StandardPage className='gap-2'>

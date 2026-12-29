@@ -5,7 +5,8 @@ import {
   canRestartThroughDevice,
   containerChanges,
   formatContainerPort,
-  getActionButtonLabel
+  getActionButtonLabel,
+  summarizePorts
 } from './container-detail-utils'
 
 const t = createTranslator({
@@ -18,6 +19,22 @@ describe('orchestrator container detail utilities', () => {
   it('formats published and unpublished ports', () => {
     expect(formatContainerPort({ ip: null, publicPort: 8080, privatePort: 80, type: 'tcp' })).toBe('*:8080 → 80/tcp')
     expect(formatContainerPort({ ip: null, publicPort: null, privatePort: 5555, type: 'tcp' })).toBe('5555/tcp')
+  })
+
+  it('names each port once, and an address only where a port is not open on all of them', () => {
+    const port = { publicPort: 8080, privatePort: 80, type: 'tcp' }
+    expect(
+      summarizePorts([
+        { ...port, ip: '0.0.0.0' },
+        { ...port, ip: '::' },
+        { ...port, ip: '127.0.0.1', publicPort: 9000, privatePort: 9000 },
+        { ...port, ip: '::1', publicPort: 9000, privatePort: 9000 },
+        { ip: null, publicPort: null, privatePort: 443, type: 'tcp' }
+      ])
+    ).toEqual({
+      published: ['8080 → 80/tcp', '127.0.0.1:9000 → 9000/tcp', '[::1]:9000 → 9000/tcp'],
+      exposed: ['443/tcp']
+    })
   })
 
   it('labels remove actions with force state', () => {

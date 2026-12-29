@@ -14,6 +14,7 @@ import { useLocalGridSearch } from '@/shared/ui/data-grid/use-local-grid-search'
 import { CompactPageHeader } from '@/shared/ui/page/page-header'
 import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
 import { ResourceLink } from '@/shared/ui/resource-link'
+import { ResourceNameCell } from '@/shared/ui/resource-tile/resource-tile'
 import { WorkflowListRefresh } from '../../automations-page/shared/workflow-list-refresh'
 import { CreateWebhookDialog } from './endpoint-actions'
 import { useWebhookActions } from './use-webhook-actions'
@@ -37,16 +38,18 @@ const webhookColumns = (now: number, { t, stateLabel }: ColumnText): DataGridCol
     meta: {
       label: t('columns.webhook'),
       compactSlot: 'title',
-      skeleton: { kind: 'text', width: 'w-3/4' }
+      skeleton: { kind: 'text', width: 'w-3/4', tile: true }
     },
     cell: ({ row: { original } }) => (
-      <ResourceLink
-        href={pagePath('/automations/webhooks/[id]', { id: original.id })}
-        prefetch={false}
-        className={`truncate font-medium ${styles.settingsTouchTarget}`}
-      >
-        {original.name}
-      </ResourceLink>
+      <ResourceNameCell type='webhook'>
+        <ResourceLink
+          href={pagePath('/automations/webhooks/[id]', { id: original.id })}
+          prefetch={false}
+          className={`truncate font-medium ${styles.settingsTouchTarget}`}
+        >
+          {original.name}
+        </ResourceLink>
+      </ResourceNameCell>
     )
   },
   {

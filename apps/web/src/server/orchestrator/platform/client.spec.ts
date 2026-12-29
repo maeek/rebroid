@@ -72,6 +72,7 @@ describe('orchestrator platform client', () => {
       networks: [],
       ownService: false,
       update: null,
+      automaticUpdate: false,
       usage: { cpuPercent: null, memoryBytes: 1024 }
     }
     const fetchMock = global.fetch as MockedFunction<typeof fetch>
@@ -90,6 +91,56 @@ describe('orchestrator platform client', () => {
     const [url, init] = lastFetch()
     expect(urlString(url)).toContain('/api/v1/platform/container-images/pulls')
     expect(JSON.parse(init.body as string)).toEqual({ hostId: remoteHostId, image: job.image })
+  })
+
+  it('connects a container to a network of its own host', async () => {
+    const connected = { networkId: 'n1', containerId: 'c1', connected: true }
+    vi.mocked(global.fetch).mockResolvedValueOnce(okResponse(connected))
+    const input = { containerId: 'web', ipv4Address: '172.20.0.9', aliases: ['store'] }
+    await expect(
+      orchestratorPlatformClient.connectPlatformNetworkContainer(remoteHostId, 'shop', input)
+    ).resolves.toEqual(connected)
+
+    const [url, init] = lastFetch()
+    expect(urlString(url)).toContain(`/api/v1/platform/docker/hosts/${remoteHostId}/networks/shop/containers`)
+    expect(init.method).toBe('POST')
+    expect(JSON.parse(init.body as string)).toEqual(input)
+  })
+
+  it('sets the automatic updates of a container', async () => {
+    const settings = { enabled: true, delayDays: 3 }
+    const update = { ...settings, checkedAt: null, result: null, message: null }
+    vi.mocked(global.fetch).mockResolvedValueOnce(okResponse(update))
+    await expect(
+      orchestratorPlatformClient.setContainerAutomaticUpdate(remoteHostId, 'a/b', settings)
+    ).resolves.toEqual(update)
+    const [url, init] = lastFetch()
+    expect(urlString(url)).toContain(`/hosts/${remoteHostId}/containers/a%2Fb/automatic-updates`)
+    expect(init.method).toBe('PUT')
+    expect(JSON.parse(init.body as string)).toEqual(settings)
+  })
+
+  it('edits and copies a container, whose values travel only in the body', async () => {
+    const changes = { env: { set: { PASSWORD: 'hunter2' }, remove: [] } }
+    const edit = { containerId: 'db', changes, acceptNewImage: false }
+    const copy = { name: 'db-2', start: true, changes, acceptNewImage: false }
+    vi.mocked(global.fetch).mockResolvedValueOnce(okResponse({ id: 'job' }))
+    await expect(orchestratorPlatformClient.startContainerEdit(remoteHostId, edit)).resolves.toEqual({ id: 'job' })
+    vi.mocked(global.fetch).mockResolvedValueOnce(okResponse({ id: 'new', leftOut: [] }))
+    await orchestratorPlatformClient.copyContainer(remoteHostId, 'db', copy)
+    vi.mocked(global.fetch).mockResolvedValueOnce(okResponse({ editRefusal: 'No.', copyRefusal: 'No.', values: null }))
+    await orchestratorPlatformClient.getContainerSettings(remoteHostId, 'db')
+
+    const sent = vi.mocked(global.fetch).mock.calls.map(([url, init]) => ({
+      path: urlString(url).split(`/hosts/${remoteHostId}/`)[1],
+      method: init?.method,
+      body: typeof init?.body === 'string' ? (JSON.parse(init.body) as unknown) : undefined
+    }))
+    expect(sent).toEqual([
+      { path: 'container-edits', method: 'POST', body: edit },
+      { path: 'containers/db/copies', method: 'POST', body: copy },
+      expect.objectContaining({ path: 'containers/db/settings', body: undefined })
+    ])
   })
 
   it('measures volumes only on the host Rebroid runs on', async () => {

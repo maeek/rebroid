@@ -18,11 +18,13 @@ import { containerResourceHref } from '@/shared/model/container-resource-href'
 import { isContainerRunning } from '@/shared/model/platform/container-state'
 import { containerProject } from '@/shared/model/platform/container-status'
 import { dockerRowId, withHostName } from '@/shared/model/platform/docker-host'
+import { shortImageReference } from '@/shared/model/runtime-image/image-display-name'
 import { ContainerActionDialog } from '../details/runtime-container-detail/container-action-dialog'
 import { RenameContainerDialog } from '../details/runtime-container-detail/rename-container-dialog'
 import { useContainerUpdates } from '../hooks/use-container-updates'
 import { useRuntimeContainerActions } from '../hooks/use-runtime-container-actions'
 import { useRuntimeInventory } from '../hooks/use-runtime-inventory'
+import { ContainerUpdatesContext } from './container-update-status'
 import { ContainerMenu } from './runtime-container-menu'
 import {
   buildContainersGridHref,
@@ -92,7 +94,11 @@ export const RuntimeContainersSection = ({
           : undefined
       },
       { id: 'project', label: t('filters.containers.project'), value: gridQuery.project || undefined },
-      { id: 'image', label: t('filters.containers.image'), value: gridQuery.image || undefined },
+      {
+        id: 'image',
+        label: t('filters.containers.image'),
+        value: gridQuery.image ? shortImageReference(gridQuery.image) : undefined
+      },
       { id: 'network', label: t('filters.containers.network'), value: gridQuery.network || undefined },
       {
         id: 'update',
@@ -140,16 +146,15 @@ export const RuntimeContainersSection = ({
 
   // Sorted by project, the list shows each project as a group.
   const byProject = inventory.sorting[0]?.id === 'project'
-  // Nothing is known, and so nothing shown, until somebody asks the registries.
-  const showUpdates = grid.facets.updates.length > 0 || phases.size > 0
   const columns = useMemo(
-    () =>
-      createContainerColumns(t, { showManaged: ownership !== 'managed', showHost, showUpdates, updatePhases: phases }),
-    [t, ownership, showHost, showUpdates, phases]
+    () => createContainerColumns(t, { showManaged: ownership !== 'managed', showHost }),
+    [t, ownership, showHost]
   )
 
   return (
-    <>
+    <ContainerUpdatesContext
+      value={{ phases, busy: busyId !== null, onUpdate: container => askContainerAction('update', container) }}
+    >
       <RuntimeInventoryGrid
         inventory={inventory}
         columns={columns}
@@ -302,6 +307,6 @@ export const RuntimeContainersSection = ({
           if (pendingBulkAction) void runBulkContainerAction(pendingBulkAction)
         }}
       />
-    </>
+    </ContainerUpdatesContext>
   )
 }

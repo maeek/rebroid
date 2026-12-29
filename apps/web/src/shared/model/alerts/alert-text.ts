@@ -8,7 +8,7 @@ import { pagePath } from '@/shared/navigation/path'
 import type { Alert, AlertKind } from '@/shared/contracts/alerts'
 import type { Route } from 'next'
 
-export type AlertTone = 'danger' | 'warning'
+type AlertTone = 'danger' | 'warning'
 
 export type AlertText = {
   title: string
@@ -30,7 +30,19 @@ const tones: Record<AlertKind, AlertTone> = {
   'host.temperature': 'warning',
   'host.away': 'danger',
   'container.failed': 'danger',
-  'container.unhealthy': 'warning'
+  'container.unhealthy': 'warning',
+  'container.update': 'warning'
+}
+
+const updateTitleOf = (name: string, reason: Alert['reason'], t: AlertTranslator) => {
+  switch (reason) {
+    case 'rolled-back':
+      return t('text.rolledBack', { name })
+    case 'uncertain':
+      return t('text.updateUncertain', { name })
+    default:
+      return t('text.updateFailed', { name })
+  }
 }
 
 const titleOf = ({ kind, target, reason, value }: Alert, t: AlertTranslator) => {
@@ -51,6 +63,8 @@ const titleOf = ({ kind, target, reason, value }: Alert, t: AlertTranslator) => 
       return reason === 'restarting' ? t('text.restarting', { name }) : t('text.exited', { name, code: measured })
     case 'container.unhealthy':
       return t('text.unhealthy', { name })
+    case 'container.update':
+      return updateTitleOf(name, reason, t)
   }
 }
 

@@ -1,4 +1,13 @@
-import { IconActivity, IconBraces, IconFileText, IconLayoutDashboard, IconTerminal2 } from '@tabler/icons-react'
+import {
+  IconActivity,
+  IconAdjustments,
+  IconBraces,
+  IconDatabase,
+  IconFileText,
+  IconLayoutDashboard,
+  IconNetwork,
+  IconTerminal2
+} from '@tabler/icons-react'
 import { useTranslations } from 'next-intl'
 import { containerResourceHref, type ContainerResourceView } from '@/shared/model/container-resource-href'
 import { isLocalDockerHost } from '@/shared/model/platform/docker-host'
@@ -9,6 +18,9 @@ const sections = [
   { id: 'logs', Icon: IconFileText },
   { id: 'processes', Icon: IconActivity },
   { id: 'terminal', Icon: IconTerminal2 },
+  { id: 'networks', Icon: IconNetwork },
+  { id: 'storage', Icon: IconDatabase },
+  { id: 'configuration', Icon: IconAdjustments },
   { id: 'inspect', Icon: IconBraces }
 ] as const
 

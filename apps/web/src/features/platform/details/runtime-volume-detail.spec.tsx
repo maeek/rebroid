@@ -94,7 +94,7 @@ describe('RuntimeVolumePageContent', () => {
     expect(screen.getByText('/var/lib/docker/volumes/rebroid-app-1-data/_data')).toBeVisible()
     expect(screen.getByText(/Measuring scans every file/)).toHaveTextContent('Measure Docker volume sizes')
     expect(screen.getByRole('button', { name: 'Measure' })).toBeEnabled()
-    expect(screen.getByText('No container mounts this volume.')).toBeVisible()
+    expect(screen.getByText(/No container mounts this volume\./)).toBeVisible()
     expect(measurePlatformVolumeSizesAction).not.toHaveBeenCalled()
   })
 
@@ -162,7 +162,7 @@ describe('RuntimeVolumePageContent', () => {
     expect(screen.getByText('Sizes are measured only on the machine Rebroid runs on.')).toBeVisible()
     expect(screen.queryByRole('button', { name: /Measure/ })).toBeNull()
     expect(screen.queryByText('Volume sizes are unavailable')).toBeNull()
-    expect(screen.queryByText('Size not measured')).toBeNull()
+    expect(screen.queryByText('Not measured')).toBeNull()
     expect(screen.queryByText('Device')).toBeNull()
     for (const link of screen.getAllByRole('link', { name: 'immich' }))
       expect(link).toHaveAttribute('href', `/admin/docker/containers/${hostId}/c1`)
@@ -190,6 +190,23 @@ describe('RuntimeVolumePageContent', () => {
     await waitFor(() => expect(toast).toHaveBeenCalledWith(expect.objectContaining({ variant: 'danger' })))
     expect(within(dialog).getByRole('button', { name: 'Remove volume' })).toBeEnabled()
     expect(router.push).not.toHaveBeenCalled()
+  })
+
+  it('leaves out panels that have nothing to show and covers a password in the driver options', () => {
+    const { rerender } = render(<RuntimeVolumePageContent details={{ ...details({}, { labels: {} }), inspect: {} }} />)
+    expect(screen.queryByRole('region', { name: 'Labels' })).toBeNull()
+    expect(screen.queryByRole('region', { name: 'Driver options' })).toBeNull()
+
+    rerender(
+      <RuntimeVolumePageContent
+        details={{ ...details(), inspect: { Options: { type: 'cifs', password: 'swordfish' } } }}
+      />
+    )
+    const options = screen.getByRole('region', { name: 'Driver options' })
+    expect(options).toHaveTextContent('cifs')
+    expect(options).not.toHaveTextContent('swordfish')
+    fireEvent.click(within(options).getByRole('button', { name: 'Show password' }))
+    expect(options).toHaveTextContent('swordfish')
   })
 
   it('shows the raw inspect output on the Inspect tab', () => {

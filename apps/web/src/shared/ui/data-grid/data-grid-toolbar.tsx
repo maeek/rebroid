@@ -24,11 +24,7 @@ export function DataGridToolbar({
   return (
     <div
       aria-busy={disabled || undefined}
-      className={cn(
-        styles.controls,
-        'flex flex-wrap items-end gap-x-4 gap-y-2',
-        layout === 'spread' && 'justify-between'
-      )}
+      className={cn(styles.controls, 'flex flex-wrap items-end gap-2', layout === 'spread' && 'justify-between')}
     >
       <fieldset
         className='contents'
@@ -43,7 +39,7 @@ export function DataGridToolbar({
             className={cn(
               styles.actions,
               layout === 'spread' && 'ms-auto',
-              'flex max-w-full shrink-0 flex-wrap items-center gap-2 empty:hidden sm:justify-end sm:gap-3'
+              'flex max-w-full shrink-0 flex-wrap items-center gap-2 empty:hidden sm:justify-end'
             )}
           >
             {actions}

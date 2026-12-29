@@ -231,7 +231,8 @@
     "start_virtual_machine": "Uruchom maszynę wirtualną",
     "shut_down_virtual_machine": "Zamknij maszynę wirtualną",
     "clean_workspace_images": "Usuń stare obrazy kontenerów",
-    "download_workspace_images": "Pobierz obrazy kontenerów"
+    "download_workspace_images": "Pobierz obrazy kontenerów",
+    "update_containers": "Zaktualizuj kontenery"
   },
   "maintenanceActionDescription": {
     "clean_orphaned_apk_files": "Usuwa niedokończone przesyłania i pliki APK bez wpisu o przesłaniu.",
@@ -249,7 +250,8 @@
     "start_virtual_machine": "Uruchamia wybraną maszynę wirtualną. Nie powiedzie się, gdy maszyny nie ma, jej host nie jest połączony albo właściciel osiągnął limit otwartych maszyn.",
     "shut_down_virtual_machine": "Prosi wybraną maszynę wirtualną o zamknięcie. Nie powiedzie się, gdy maszyny nie ma lub jej host nie jest połączony.",
     "clean_workspace_images": "Usuwa obrazy wbudowanych aplikacji i pulpitów, które pobrało wcześniejsze wydanie Rebroid i których nie używa żaden kontener ani środowisko. Obrazy z dodanych rejestrów i własne zostają.",
-    "download_workspace_images": "Pobiera obrazy oferowanych środowisk, których serwer jeszcze nie ma, aby pierwsze uruchomienie na nie nie czekało. Każdy może zająć kilka GB dysku. Obraz, który już tu jest, nie jest aktualizowany."
+    "download_workspace_images": "Pobiera obrazy oferowanych środowisk, których serwer jeszcze nie ma, aby pierwsze uruchomienie na nie nie czekało. Każdy może zająć kilka GB dysku. Obraz, który już tu jest, nie jest aktualizowany.",
+    "update_containers": "Aktualizuje kontenery z włączonymi automatycznymi aktualizacjami, na każdym hoście jeden po drugim. Kontener, który nie działa z nowym obrazem, wraca do starego."
   },
   "maintenanceTask": {
     "clean-orphaned-apk-files": "Usuwanie osieroconych plików APK",
@@ -265,6 +267,7 @@
     "measure-docker-volume-sizes": "Zmierz rozmiary woluminów Docker",
     "clean-orphaned-vm-metadata": "Usuwanie osieroconych wpisów maszyn wirtualnych",
     "clean-old-workspace-images": "Usuwanie starych obrazów kontenerów",
-    "download-workspace-images": "Pobieranie obrazów kontenerów"
+    "download-workspace-images": "Pobieranie obrazów kontenerów",
+    "update-containers": "Aktualizowanie kontenerów"
   }
 }

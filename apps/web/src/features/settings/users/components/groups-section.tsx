@@ -19,6 +19,7 @@ import { runBulkAction } from '@/shared/ui/data-grid/run-bulk-action'
 import { useLocalGridSearch } from '@/shared/ui/data-grid/use-local-grid-search'
 import { useRowSelection } from '@/shared/ui/data-grid/use-row-selection'
 import { ResourceLink } from '@/shared/ui/resource-link'
+import { ResourceNameCell } from '@/shared/ui/resource-tile/resource-tile'
 import type { UserGroup } from '@/shared/contracts/auth-user'
 import type { DataGridColumnDef } from '@/shared/ui/data-grid/data-grid-features'
 
@@ -51,19 +52,21 @@ export const GroupsSection = ({
       header: t('group'),
       size: 480,
       enableHiding: false,
-      meta: { compactSlot: 'title', label: t('group'), skeleton: { kind: 'stacked' } },
+      meta: { compactSlot: 'title', label: t('group'), skeleton: { kind: 'stacked', tile: true } },
       cell: ({ row }) => (
-        <div className='grid min-w-0 gap-0.5'>
-          <ResourceLink
-            href={pagePath('/admin/security/groups/[id]', { id: row.original.id })}
-            className='justify-self-start truncate font-medium'
-          >
-            {row.original.name}
-          </ResourceLink>
-          {row.original.description ? (
-            <span className='truncate text-xs text-foreground-muted'>{row.original.description}</span>
-          ) : null}
-        </div>
+        <ResourceNameCell type='group'>
+          <div className='grid min-w-0 gap-0.5'>
+            <ResourceLink
+              href={pagePath('/admin/security/groups/[id]', { id: row.original.id })}
+              className='justify-self-start truncate font-medium'
+            >
+              {row.original.name}
+            </ResourceLink>
+            {row.original.description ? (
+              <span className='truncate text-xs text-foreground-muted'>{row.original.description}</span>
+            ) : null}
+          </div>
+        </ResourceNameCell>
       )
     }
   ]

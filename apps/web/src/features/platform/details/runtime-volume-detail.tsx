@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, type ReactNode } from 'react'
+import { useState } from 'react'
 import { IconLoader2, IconRuler2, IconTrash } from '@tabler/icons-react'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
@@ -33,21 +33,24 @@ import { isLocalDockerHost } from '@/shared/model/platform/docker-host'
 import {
   platformResourceViewHref,
   platformResourceViewPage,
-  type PlatformResourceView
+  volumeResourceSections,
+  type VolumeResourceView
 } from '@/shared/model/platform/platform-resource-view'
 import { pagePath } from '@/shared/navigation/path'
 import { DataGridTime } from '@/shared/ui/data-grid/data-grid-cells'
-import { DetailFields } from '@/shared/ui/detail-fields'
+import { OverviewFacts, OverviewFactsLoading } from '@/shared/ui/overview-facts'
 import { PageHeader } from '@/shared/ui/page/page-header'
 import { PageContent } from '@/shared/ui/page/page-layout'
 import { PageTitleSkeleton } from '@/shared/ui/page/page-title-skeleton'
 import { PlatformDetailPanel, PlatformDetailPanelsLoading } from '@/shared/ui/platform/platform-detail-panel'
 import { ResourceLink } from '@/shared/ui/resource-link'
-import { StateView } from '@/shared/ui/state-view'
+import { ResourceTile } from '@/shared/ui/resource-tile/resource-tile'
 import { DockerInspectView } from './inspect/docker-inspect-view'
 import { InspectTabLink } from './inspect-tab-link'
 import { PlatformResourceViewNavigation } from './platform-resource-view-navigation'
+import { DriverOptionsPanel } from './variables-panel'
 import type { PlatformVolume, PlatformVolumeDetails } from '@/shared/contracts/platform'
+import type { DetailField } from '@/shared/ui/detail-fields'
 
 type VolumeOnHost = PlatformVolumeDetails & { hostId: string }
 
@@ -102,82 +105,90 @@ const useVolumeMeasurement = (volume: PlatformVolume) => {
   return { measure, busy: requesting || requested || measuring, measuring: measuring || requested }
 }
 
-const VolumeSizePanel = ({ volume }: { volume: PlatformVolume }) => {
+const MeasureButton = ({
+  measured,
+  busy,
+  disabled,
+  onMeasure
+}: {
+  measured: boolean
+  busy: boolean
+  disabled: boolean
+  onMeasure: () => void
+}) => {
+  const t = useTranslations('platformDetails.volume.size')
+  return (
+    <Button
+      type='button'
+      variant='outline'
+      disabled={busy || disabled}
+      aria-busy={busy || undefined}
+      onClick={onMeasure}
+    >
+      {busy ? <IconLoader2 className='size-4 motion-safe:animate-spin' /> : <IconRuler2 className='size-4' />}
+      {measured ? t('measureAgain') : t('measure')}
+    </Button>
+  )
+}
+
+/** Why there is no size, or no new one. */
+const VolumeSizeNotice = ({ size, measuring }: { size: PlatformVolume['size']; measuring: boolean }) => {
+  const t = useTranslations('platformDetails.volume.size')
+  const { status, failureReason } = volumeSizeSummary(size)
+  if (measuring)
+    return (
+      <Notice
+        icon={<IconLoader2 className='size-5 motion-safe:animate-spin' />}
+        title={t('measuringTitle')}
+        description={t('measuringDescription')}
+        live='polite'
+      />
+    )
+  if (status === 'failed')
+    return (
+      <Notice
+        tone='warning'
+        title={t('failedTitle')}
+        description={t('failedDescription', { reason: failureReason ?? t('failedReasonFallback') })}
+        live='polite'
+      />
+    )
+  if (status === 'unavailable')
+    return (
+      <Notice
+        tone='warning'
+        title={t('unavailableTitle')}
+        description={t('unavailableDescription')}
+      />
+    )
+  if (status !== 'unmeasured') return null
+  return (
+    <p className='text-sm text-foreground-muted'>
+      {t.rich('unmeasured', {
+        task: chunks => <strong className='font-medium'>{chunks}</strong>,
+        link: chunks => <ResourceLink href={pagePath('/admin/system/maintenance-tasks')}>{chunks}</ResourceLink>
+      })}
+    </p>
+  )
+}
+
+const useSizeFields = ({ size }: PlatformVolume, measuring: boolean): DetailField[] => {
   const t = useTranslations('platformDetails.volume.size')
   const { locale } = useFormatters()
-  const { measure, busy, measuring } = useVolumeMeasurement(volume)
-  const { value, status, measuredAt, failureReason } = volumeSizeSummary(volume.size, locale)
-  const failed = status === 'failed'
-  let summary = value ?? t('notMeasured')
-  if (measuring) summary = t('measuring')
-  else if (failed) summary = t('failedSummary')
-
-  return (
-    <PlatformDetailPanel
-      title={t('title')}
-      summary={summary}
-      actions={
-        <Button
-          type='button'
-          variant='outline'
-          disabled={busy || volume.size.state === 'unavailable'}
-          aria-busy={busy || undefined}
-          onClick={() => void measure()}
-        >
-          {busy ? <IconLoader2 className='size-4 motion-safe:animate-spin' /> : <IconRuler2 className='size-4' />}
-          {value === null ? t('measure') : t('measureAgain')}
-        </Button>
-      }
-    >
-      {measuring ? (
-        <Notice
-          icon={<IconLoader2 className='size-5 motion-safe:animate-spin' />}
-          title={t('measuringTitle')}
-          description={t('measuringDescription')}
-          live='polite'
+  const { value, status, measuredAt } = volumeSizeSummary(size, locale)
+  if (value === null) return [{ label: t('title'), value: measuring ? t('measuring') : t('notMeasured') }]
+  return [
+    { label: status === 'failed' ? t('lastMeasured') : t('title'), value },
+    {
+      label: t('measured'),
+      value: (
+        <DataGridTime
+          value={measuredAt}
+          emptyLabel={t('notMeasured')}
         />
-      ) : null}
-      {!measuring && failed ? (
-        <Notice
-          tone='warning'
-          title={t('failedTitle')}
-          description={t('failedDescription', { reason: failureReason ?? t('failedReasonFallback') })}
-          live='polite'
-        />
-      ) : null}
-      {!measuring && status === 'unavailable' ? (
-        <Notice
-          tone='warning'
-          title={t('unavailableTitle')}
-          description={t('unavailableDescription')}
-        />
-      ) : null}
-      {!measuring && status === 'unmeasured' ? (
-        <p className='text-sm text-foreground-muted'>
-          {t.rich('unmeasured', {
-            task: chunks => <strong className='font-medium'>{chunks}</strong>,
-            link: chunks => <ResourceLink href={pagePath('/admin/system/maintenance-tasks')}>{chunks}</ResourceLink>
-          })}
-        </p>
-      ) : null}
-      {value === null ? null : (
-        <DetailFields
-          fields={[
-            { label: failed ? t('lastMeasured') : t('title'), value },
-            {
-              label: t('measured'),
-              value: (
-                <DataGridTime
-                  value={measuredAt}
-                  emptyLabel={t('notMeasured')}
-                />
-              )
-            }
-          ]}
-        />
-      )}
-    </PlatformDetailPanel>
-  )
+      )
+    }
+  ]
 }
 
 /** Removes the volume after confirmation, or says why it can't be removed. */
@@ -240,60 +251,90 @@ const RemoveVolumeAction = ({ hostId, volume }: { hostId: string; volume: Platfo
   )
 }
 
-const deviceField = (
-  t: ReturnType<typeof useTranslations<'platformDetails'>>,
-  volume: PlatformVolume
-): { label: string; value: ReactNode }[] => {
-  if (!volume.applicationId) return []
+const useVolumeFacts = ({ volume, inspect }: VolumeOnHost): DetailField[] => {
+  const t = useTranslations('platformDetails')
+  const formatters = useFormatters()
+  const { mountpoint } = readVolumeInspect(inspect)
   const href = volumeDeviceHref(volume)
-  const name = volume.applicationName || volume.applicationId
   return [
+    ...(volume.applicationId
+      ? [
+          {
+            label: t('fields.device'),
+            value: href ? (
+              <ResourceLink href={href}>{volume.applicationName || volume.applicationId}</ResourceLink>
+            ) : (
+              <span className='text-warning'>{t('volume.removedDevice')}</span>
+            )
+          },
+          { label: t('volume.profile'), value: volume.profile || t('volume.defaultProfile') }
+        ]
+      : []),
+    { label: t('fields.created'), value: formatters.dateTime(volume.createdAt) },
+    // Every ordinary volume is local.
+    ...(volume.scope === 'local' ? [] : [{ label: t('network.scope'), value: volume.scope }]),
     {
-      label: t('fields.device'),
-      value: href ? (
-        <ResourceLink href={href}>{name}</ResourceLink>
-      ) : (
-        <span className='text-warning'>{t('volume.removedDevice')}</span>
-      )
-    },
-    { label: t('volume.profile'), value: volume.profile ? volume.profile : t('volume.defaultProfile') }
+      label: t('volume.mountpoint'),
+      value: mountpoint ?? t('volume.notReported'),
+      copyValue: mountpoint ?? undefined,
+      code: mountpoint !== null,
+      fullWidth: true
+    }
   ]
+}
+
+const LocalVolumeFacts = ({ details }: { details: VolumeOnHost }) => {
+  const t = useTranslations('platformDetails.resource')
+  const { volume } = details
+  const { measure, busy, measuring } = useVolumeMeasurement(volume)
+  const sizeFields = useSizeFields(volume, measuring)
+  const fields = useVolumeFacts(details)
+  return (
+    <PlatformDetailPanel
+      title={t('details')}
+      actions={
+        <MeasureButton
+          measured={volume.size.bytes !== null}
+          busy={busy}
+          disabled={volume.size.state === 'unavailable'}
+          onMeasure={() => void measure()}
+        />
+      }
+    >
+      <VolumeSizeNotice
+        size={volume.size}
+        measuring={measuring}
+      />
+      <OverviewFacts
+        label={t('details')}
+        fields={[...sizeFields, ...fields]}
+      />
+    </PlatformDetailPanel>
+  )
+}
+
+/** Only Rebroid's own host measures its volumes. */
+const RemoteVolumeFacts = ({ details }: { details: VolumeOnHost }) => {
+  const t = useTranslations('platformDetails')
+  const fields = useVolumeFacts(details)
+  return (
+    <PlatformDetailPanel title={t('resource.details')}>
+      <OverviewFacts
+        label={t('resource.details')}
+        fields={[...fields, { label: t('volume.size.title'), value: t('volume.size.localOnly'), fullWidth: true }]}
+      />
+    </PlatformDetailPanel>
+  )
 }
 
 const VolumeOverview = ({ details }: { details: VolumeOnHost }) => {
   const t = useTranslations('platformDetails')
-  const formatters = useFormatters()
   const { hostId, volume, relatedContainers } = details
-  const isLocal = isLocalDockerHost(hostId)
   const inspect = readVolumeInspect(details.inspect)
-  const optionCount = Object.keys(inspect.options).length
 
   return (
     <>
-      <PlatformDetailPanel
-        title={t('volume.panel')}
-        summary={`${volume.driver} · ${volume.scope}`}
-      >
-        <DetailFields
-          fields={[
-            { label: t('volume.name'), value: volume.name, copyValue: volume.name, fullWidth: true },
-            { label: t('network.driver'), value: volume.driver },
-            { label: t('network.scope'), value: volume.scope },
-            ...deviceField(t, volume),
-            { label: t('fields.created'), value: formatters.dateTime(volume.createdAt) },
-            {
-              label: t('volume.mountpoint'),
-              value: inspect.mountpoint ?? t('volume.notReported'),
-              copyValue: inspect.mountpoint ?? undefined,
-              code: inspect.mountpoint !== null,
-              fullWidth: true
-            },
-            ...(isLocal ? [] : [{ label: t('volume.size.title'), value: t('volume.size.localOnly'), fullWidth: true }])
-          ]}
-        />
-      </PlatformDetailPanel>
-
-      {isLocal ? <VolumeSizePanel volume={volume} /> : null}
+      {isLocalDockerHost(hostId) ? <LocalVolumeFacts details={details} /> : <RemoteVolumeFacts details={details} />}
 
       <PlatformDetailPanel
         title={t('volume.mountedBy')}
@@ -306,51 +347,42 @@ const VolumeOverview = ({ details }: { details: VolumeOnHost }) => {
             relation='application'
           />
         ) : (
-          <StateView
-            kind='empty'
-            artwork='inventory'
-            title={t('volume.noContainers')}
-            description={volumeDeviceHref(volume) ? t('volume.deviceRemounts') : undefined}
-          />
+          <p className='text-sm text-foreground-muted'>
+            {t('volume.noContainers')}
+            {volumeDeviceHref(volume) ? ` ${t('volume.deviceRemounts')}` : null}
+          </p>
         )}
       </PlatformDetailPanel>
 
-      {optionCount ? (
-        <PlatformDetailPanel
-          title={t('network.driverOptions')}
-          phoneOpen={false}
-          summary={t('network.optionCount', { count: optionCount })}
-        >
-          <DetailFields
-            fields={Object.entries(inspect.options).map(([label, value]) => ({
-              label,
-              value,
-              copyValue: value,
-              code: true
-            }))}
-          />
-        </PlatformDetailPanel>
+      <DriverOptionsPanel options={inspect.options} />
+      {Object.keys(volume.labels).length ? (
+        <PlatformLabelsSection
+          labels={volume.labels}
+          resource='volume'
+        />
       ) : null}
-
-      <PlatformLabelsSection
-        labels={volume.labels}
-        resource='volume'
-      />
       <InspectTabLink href={platformResourceViewHref(volumeHref({ hostId, name: volume.name }), 'inspect')} />
     </>
   )
 }
 
 const VolumeOverviewLoading = () => {
-  const t = useTranslations('platformDetails.volume')
-  return <PlatformDetailPanelsLoading titles={[t('panel'), t('size.title'), t('mountedBy')]} />
+  const t = useTranslations('platformDetails')
+  return (
+    <>
+      <PlatformDetailPanel title={t('resource.details')}>
+        <OverviewFactsLoading fields={5} />
+      </PlatformDetailPanel>
+      <PlatformDetailPanelsLoading titles={[t('volume.mountedBy')]} />
+    </>
+  )
 }
 
 /** The volume's page. It shows the section the address names and stays mounted while that changes. */
 export const RuntimeVolumeDetail = (props: { details: VolumeOnHost; hostName?: string | null }) => (
   <RuntimeVolumePageContent
     {...props}
-    view={useRouteSection<'inspect'>(['inspect'])}
+    view={useRouteSection(volumeResourceSections)}
   />
 )
 
@@ -363,18 +395,22 @@ export const RuntimeVolumePageContent = ({
   details?: VolumeOnHost
   /** Named only when there is more than one Docker host. */
   hostName?: string | null
-  view?: PlatformResourceView
+  view?: VolumeResourceView
   loading?: boolean
 }) => {
   const t = useTranslations('platformDetails')
-  const { locale } = useFormatters()
   const volume = details?.volume
-  const isLocal = details && isLocalDockerHost(details.hostId)
   return (
     <>
       <PageHeader
         page={platformResourceViewPage('/admin/docker/volumes/[hostId]/[name]', view)}
         title={volume?.name ?? <PageTitleSkeleton />}
+        leading={
+          <ResourceTile
+            type='volume'
+            size='page'
+          />
+        }
         resource={volume && hostName ? `${volume.name} · ${hostName}` : undefined}
         actions={
           details && !loading ? (
@@ -392,23 +428,11 @@ export const RuntimeVolumePageContent = ({
             {volume ? <Badge variant='neutral'>{volume.driver}</Badge> : null}
           </>
         }
-        meta={
-          volume ? (
-            <span className='inline-flex flex-wrap gap-x-2'>
-              {isLocal ? (
-                <span>{volumeSizeSummary(volume.size, locale).value ?? t('volume.sizeNotMeasured')}</span>
-              ) : null}
-              <span>
-                {isLocal ? '· ' : null}
-                {t('volume.mountingCount', { count: volume.containers.length })}
-              </span>
-            </span>
-          ) : undefined
-        }
+        meta={volume ? <span>{t('volume.mountingCount', { count: volume.containers.length })}</span> : undefined}
       />
       <PageContent>
         <PlatformResourceViewNavigation
-          label={t('navigation.volumeSections')}
+          resource='volume'
           path={details && volumeHref({ hostId: details.hostId, name: details.volume.name })}
           view={view}
         />

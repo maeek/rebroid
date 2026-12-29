@@ -177,7 +177,11 @@
         },
         "pause": "暂停容器",
         "unpause": "恢复容器",
-        "rename": "重命名容器"
+        "rename": "重命名容器",
+        "update": "更新容器",
+        "edit": "编辑容器",
+        "copy": "复制容器",
+        "automatic_updates": "更改自动更新"
       },
       "image": {
         "pull": "拉取镜像",
@@ -201,6 +205,7 @@
         }
       },
       "network": {
+        "connect": "连接网络",
         "detach": "分离网络",
         "remove": "移除网络"
       },

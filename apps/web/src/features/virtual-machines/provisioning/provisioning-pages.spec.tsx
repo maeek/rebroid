@@ -8,9 +8,11 @@ import {
   saveVirtualMachineTemplateAction
 } from '@/server/orchestrator/virtual-machines/actions/provisioning-actions'
 import { actionError } from '@/shared/actions/action-result'
+import { GridViewsProvider } from '@/shared/model/settings/grid-views-context'
 import { QueryClientWrapper } from '@/shared/testing/query-client-wrapper'
 import { NewMachinePage } from './new-machine-page'
 import { initialDraft, recipeOf } from './recipe-draft'
+import { RegistryTemplatesLoading } from './registry-templates-page'
 import { TemplateEditorPage } from './template-editor-page'
 import { useCreationOptions } from './use-creation-options'
 import type { VirtualMachineCreationOptions, VirtualMachineTemplate } from '@/shared/contracts/virtual-machines'
@@ -234,4 +236,17 @@ describe('a machine template', () => {
     expect(bar()).toBeNull()
     expect(screen.getByRole('button', { name: 'Save template' })).toBeEnabled()
   })
+})
+
+it('remembers the cards of the templates, also while the page loads', () => {
+  const measured = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect')
+  measured.mockReturnValue(new DOMRect(0, 0, 1000, 600))
+  render(
+    <GridViewsProvider initial={['vm-templates']}>
+      <RegistryTemplatesLoading />
+    </GridViewsProvider>,
+    { wrapper: QueryClientWrapper }
+  )
+  expect(screen.getByRole('radio', { name: 'Cards' })).toBeChecked()
+  measured.mockRestore()
 })

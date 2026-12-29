@@ -262,7 +262,7 @@ export const FileBrowserList = ({
                   <Button
                     type='button'
                     size='sm'
-                    variant='ghost'
+                    variant='secondary'
                     aria-label={t('sortLabel', { field: t(`columns.${sort}`), direction: sortDirection })}
                   >
                     <IconArrowsSort className='size-4' />
@@ -284,7 +284,6 @@ export const FileBrowserList = ({
             ) : null}
             <PlatformPageRefreshButton
               showLabel
-              variant='ghost'
               disabled={loading}
               isRefreshing={refreshing}
               pendingLabel={t('refreshing')}

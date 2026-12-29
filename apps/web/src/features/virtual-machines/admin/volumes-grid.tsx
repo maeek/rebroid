@@ -16,6 +16,7 @@ import { dataGridFilterChips, DataGridFilterSelect } from '@/shared/ui/data-grid
 import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
 import { useLocalGridSearch } from '@/shared/ui/data-grid/use-local-grid-search'
 import { useRowSelection } from '@/shared/ui/data-grid/use-row-selection'
+import { ResourceNameCell } from '@/shared/ui/resource-tile/resource-tile'
 import { vmGridPrimaryCell } from '../grid/vm-grid-cells'
 import { UploadVolumeDialog } from './upload-volume-dialog'
 import { DeleteVolumesDialog, useCopyVolumePath, type VolumePool, type VolumeUsers } from './volume-actions'
@@ -101,9 +102,14 @@ export const VolumesGrid = ({
           mobile: 'title',
           label: t('columns.name'),
           cellContentClassName: vmGridPrimaryCell,
-          skeleton: { kind: 'text', width: 'w-40' }
+          skeleton: { kind: 'text', width: 'w-40', tile: true }
         },
-        cell: ({ row }) => <span className='truncate font-medium'>{row.original.name}</span>
+        cell: ({ row }) => (
+          <ResourceNameCell
+            type='volume'
+            name={row.original.name}
+          />
+        )
       },
       {
         id: 'format',

@@ -44,6 +44,17 @@ describe('platformGridQueryFromSearchParams', () => {
     expect(platformGridQueryFromSearchParams({ host: ' ' }).host).toBeUndefined()
   })
 
+  it('reads the update filter of containers and the status filter of images', () => {
+    expect(platformGridQueryFromSearchParams({ update: 'available', status: 'local' })).toMatchObject({
+      update: 'available',
+      status: 'local'
+    })
+    expect(platformGridQueryFromSearchParams({ update: 'local', status: 'gone' })).toMatchObject({
+      update: undefined,
+      status: undefined
+    })
+  })
+
   it('reads the removed-device volume filter and ignores other values', () => {
     expect(platformGridQueryFromSearchParams({ deviceStatus: 'removed' }).deviceStatus).toBe('removed')
     expect(platformGridQueryFromSearchParams({ deviceStatus: 'gone' }).deviceStatus).toBe('all')

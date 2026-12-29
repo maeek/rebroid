@@ -41,9 +41,9 @@ test('the network page sends a device container to its device instead of detachi
   await expect(dialog.getByRole('button', { name: 'Detach' })).toBeDisabled()
 })
 
-test('the container page offers Detach beside each network', async ({ page }) => {
+test('the Networks tab of a container offers Detach beside each network', async ({ page }) => {
   await openPreview(page, 'container')
-  await expect(page.getByRole('heading', { level: 1, name: 'media-jellyfin-1' })).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Connections' }).getByText('jellyfin', { exact: true })).toBeVisible()
 
   await page.getByRole('button', { name: 'Detach from media-stack' }).click()
   const dialog = page.getByRole('dialog', { name: 'Detach “media-jellyfin-1” from “media-stack”?' })

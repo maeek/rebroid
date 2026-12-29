@@ -22,8 +22,10 @@ import { dataGridFilterChips, DataGridFilterSelect } from '@/shared/ui/data-grid
 import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
 import { useLocalGridSearch } from '@/shared/ui/data-grid/use-local-grid-search'
 import { useRowSelection } from '@/shared/ui/data-grid/use-row-selection'
-import { vmGridPrimaryCell, VmNameCell, VmOpenMenuItem, vmResourceIcons, VmStateStatus } from '../grid/vm-grid-cells'
-import { allHosts, hostNameOf, type HostRead } from './inventory-model'
+import { ResourceNameCell } from '@/shared/ui/resource-tile/resource-tile'
+import { vmGridPrimaryCell, VmOpenMenuItem, VmStateStatus } from '../grid/vm-grid-cells'
+import { AutostartContext, autostartColumn } from './autostart-cell'
+import { allHosts, hostIsAway, hostNameOf, type HostRead } from './inventory-model'
 import { DeleteNetworksDialog } from './network-delete-dialog'
 import {
   networkBulkTargets,
@@ -107,6 +109,11 @@ export const NetworksGrid = ({
     })
   }
 
+  const setAutostart = async (target: Pick<NetworkRow, 'hostId' | 'uuid'>, enabled: boolean) => {
+    const network = networks.find(item => networkKey(item) === networkKey(target))
+    if (network) await actions.setAutostart(network, enabled)
+  }
+
   const confirmDelete = () => {
     if (!pendingDelete) return
     void actions.remove(pendingDelete).then(removed => {
@@ -128,11 +135,11 @@ export const NetworksGrid = ({
           mobile: 'title',
           label: t('columns.name'),
           cellContentClassName: vmGridPrimaryCell,
-          skeleton: { kind: 'text', width: 'w-28' }
+          skeleton: { kind: 'text', width: 'w-28', tile: true }
         },
         cell: ({ row }) => (
-          <VmNameCell
-            icon={vmResourceIcons.network}
+          <ResourceNameCell
+            type='virtualMachineNetwork'
             href={networkHref(row.original)}
             name={row.original.name}
           />
@@ -187,8 +194,7 @@ export const NetworksGrid = ({
         size: 110,
         meta: {
           kind: 'status',
-          compactSlot: 'status',
-          mobile: 'trailing',
+          mobile: 'subtitle',
           label: t('columns.state'),
           skeleton: { kind: 'badge' }
         },
@@ -199,18 +205,7 @@ export const NetworksGrid = ({
           />
         )
       },
-      {
-        id: 'autostart',
-        accessorFn: network => network.autostart,
-        header: t('columns.autostart'),
-        size: 120,
-        meta: { mobile: 'hidden', label: t('columns.autostart'), skeleton: { kind: 'text', width: 'w-8' } },
-        cell: ({ row }) => (
-          <span className={row.original.autostart ? undefined : 'text-foreground-muted'}>
-            {t(row.original.autostart ? 'yes' : 'no')}
-          </span>
-        )
-      }
+      autostartColumn(t('columns.autostart'))
     ],
     [reads, t]
   )
@@ -221,152 +216,163 @@ export const NetworksGrid = ({
         surface='plain'
         aria-label={t('label')}
       >
-        <DataGridWorkspace
-          search={{
-            ...search,
-            scope: 'resources',
-            placeholder: t('searchPlaceholder')
-          }}
-          disabled={loading}
-          selection={{
-            count: selected.length,
-            bulkActions: [
-              {
-                id: 'start',
-                icon: IconPlayerPlayFilled,
-                label: t('startSelected'),
-                menuLabel: t('startSelectedCount', { count: bulk.start.length }),
-                disabled: working || bulk.start.length === 0,
-                onSelect: () => start(bulk.start)
-              },
-              {
-                id: 'stop',
-                icon: IconPlayerStopFilled,
-                label: t('stopSelected'),
-                menuLabel: t('stopSelectedCount', { count: bulk.stop.length }),
-                disabled: working || bulk.stop.length === 0,
-                onSelect: () => setPendingStop(bulk.stop)
-              },
-              {
-                id: 'delete',
-                icon: IconTrash,
-                label: t('deleteSelected'),
-                menuLabel: t('deleteSelectedCount', { count: bulk.delete.length }),
-                tone: 'danger',
-                disabled: working || bulk.delete.length === 0,
-                onSelect: () => setPendingDelete(bulk.delete)
-              }
-            ]
-          }}
-          filter={{
-            title: t('filterTitle'),
-            content: (
-              <DataGridFilterSelect
-                label={t('filters.host')}
-                value={host}
-                onChange={setHost}
-                allLabel={t('filters.anyHost')}
-                options={reads.map(read => ({ value: read.hostId, label: read.name }))}
-              />
-            ),
-            active: dataGridFilterChips([
-              {
-                id: 'host',
-                label: t('filters.host'),
-                value: host,
-                valueLabel: hostNameOf(reads, host),
-                onClear: () => setHost(allHosts)
-              }
-            ]),
-            onReset: () => setHost(allHosts)
-          }}
-        >
-          <DataGrid
-            loading={loading}
-            columns={columns}
-            data={rows}
-            fillPage
-            focusRow={focusRow}
-            getRowId={network => `${network.hostId}/${network.uuid}`}
-            sorting={[{ id: 'name', desc: false }]}
-            minWidth='62rem'
+        <AutostartContext value={{ working, isAway: hostId => hostIsAway(reads, hostId), onChange: setAutostart }}>
+          <DataGridWorkspace
+            cards='vm-networks'
+            search={{
+              ...search,
+              scope: 'resources',
+              placeholder: t('searchPlaceholder')
+            }}
+            disabled={loading}
             selection={{
-              selectAllLimit: 100,
-              selectedIds: selection.selectedIds,
-              onSelectedIdsChange: selection.setSelectedIds
+              count: selected.length,
+              bulkActions: [
+                {
+                  id: 'start',
+                  icon: IconPlayerPlayFilled,
+                  label: t('startSelected'),
+                  menuLabel: t('startSelectedCount', { count: bulk.start.length }),
+                  disabled: working || bulk.start.length === 0,
+                  onSelect: () => start(bulk.start)
+                },
+                {
+                  id: 'stop',
+                  icon: IconPlayerStopFilled,
+                  label: t('stopSelected'),
+                  menuLabel: t('stopSelectedCount', { count: bulk.stop.length }),
+                  disabled: working || bulk.stop.length === 0,
+                  onSelect: () => setPendingStop(bulk.stop)
+                },
+                {
+                  id: 'delete',
+                  icon: IconTrash,
+                  label: t('deleteSelected'),
+                  menuLabel: t('deleteSelectedCount', { count: bulk.delete.length }),
+                  tone: 'danger',
+                  disabled: working || bulk.delete.length === 0,
+                  onSelect: () => setPendingDelete(bulk.delete)
+                }
+              ]
             }}
-            rowActivation={{
-              getLabel: network => t('rowOpen', { name: network.name }),
-              onActivate: network => router.push(networkHref(network))
+            filter={{
+              title: t('filterTitle'),
+              content: (
+                <DataGridFilterSelect
+                  label={t('filters.host')}
+                  value={host}
+                  onChange={setHost}
+                  allLabel={t('filters.anyHost')}
+                  options={reads.map(read => ({ value: read.hostId, label: read.name }))}
+                />
+              ),
+              active: dataGridFilterChips([
+                {
+                  id: 'host',
+                  label: t('filters.host'),
+                  value: host,
+                  valueLabel: hostNameOf(reads, host),
+                  onClear: () => setHost(allHosts)
+                }
+              ]),
+              onReset: () => setHost(allHosts)
             }}
-            rowQuickAction={({ original: network }) => {
-              const stopping = networkPowerAction(network) === 'stop'
-              return (
-                <RowActionButton
-                  label={t(stopping ? 'stopNetwork' : 'startNetwork', { name: network.name })}
-                  disabled={working}
-                  onClick={() => (stopping ? setPendingStop([network]) : start([network]))}
-                >
-                  {stopping ? <IconPlayerStopFilled className='size-4' /> : <IconPlayerPlayFilled className='size-4' />}
-                </RowActionButton>
-              )
-            }}
-            rowContextMenu={({ original: network }) => {
-              const stopping = networkPowerAction(network) === 'stop'
-              return (
-                <>
-                  <VmOpenMenuItem
-                    label={t('rowOpen', { name: network.name })}
-                    href={networkHref(network)}
-                  />
-                  <ContextMenuItem
+          >
+            <DataGrid
+              loading={loading}
+              columns={columns}
+              data={rows}
+              fillPage
+              focusRow={focusRow}
+              getRowId={network => `${network.hostId}/${network.uuid}`}
+              sorting={[{ id: 'name', desc: false }]}
+              minWidth='62rem'
+              selection={{
+                selectAllLimit: 100,
+                selectedIds: selection.selectedIds,
+                onSelectedIdsChange: selection.setSelectedIds
+              }}
+              rowActivation={{
+                getLabel: network => t('rowOpen', { name: network.name }),
+                onActivate: network => router.push(networkHref(network))
+              }}
+              rowQuickAction={({ original: network }) => {
+                const stopping = networkPowerAction(network) === 'stop'
+                return (
+                  <RowActionButton
+                    label={t(stopping ? 'stopNetwork' : 'startNetwork', { name: network.name })}
                     disabled={working}
-                    onSelect={() => (stopping ? setPendingStop([network]) : start([network]))}
+                    onClick={() => (stopping ? setPendingStop([network]) : start([network]))}
                   >
                     {stopping ? (
                       <IconPlayerStopFilled className='size-4' />
                     ) : (
                       <IconPlayerPlayFilled className='size-4' />
                     )}
-                    {t(stopping ? 'stop' : 'start')}
-                  </ContextMenuItem>
-                  <ContextMenuItem
-                    disabled={working}
-                    onSelect={() => void actions.setAutostart(network, !network.autostart)}
-                  >
-                    {network.autostart ? <IconToggleLeft className='size-4' /> : <IconToggleRight className='size-4' />}
-                    {t(network.autostart ? 'autostartOff' : 'autostartOn')}
-                  </ContextMenuItem>
-                  <ContextMenuItem asChild>
-                    <Link href={networkViewHref(network, 'configuration')}>
-                      <IconPencil className='size-4' />
-                      {t('edit')}
-                    </Link>
-                  </ContextMenuItem>
-                  <ContextMenuSeparator />
-                  <ContextMenuItem
-                    variant='danger'
-                    disabled={working}
-                    disabledReason={network.state === 'inactive' ? null : tDelete('stopFirst')}
-                    onSelect={() => setPendingDelete([network])}
-                  >
-                    <IconTrash className='size-4' />
-                    {t('delete')}
-                  </ContextMenuItem>
-                </>
-              )
-            }}
-            unfilteredCount={networks.length}
-            emptyState={
-              <DataGridEmptyState
-                artwork='inventory'
-                artworkSize='page'
-                title={t('emptyTitle')}
-                description={t('emptyDescription')}
-              />
-            }
-          />
-        </DataGridWorkspace>
+                  </RowActionButton>
+                )
+              }}
+              rowContextMenu={({ original: network }) => {
+                const stopping = networkPowerAction(network) === 'stop'
+                return (
+                  <>
+                    <VmOpenMenuItem
+                      label={t('rowOpen', { name: network.name })}
+                      href={networkHref(network)}
+                    />
+                    <ContextMenuItem
+                      disabled={working}
+                      onSelect={() => (stopping ? setPendingStop([network]) : start([network]))}
+                    >
+                      {stopping ? (
+                        <IconPlayerStopFilled className='size-4' />
+                      ) : (
+                        <IconPlayerPlayFilled className='size-4' />
+                      )}
+                      {t(stopping ? 'stop' : 'start')}
+                    </ContextMenuItem>
+                    <ContextMenuItem
+                      disabled={working || hostIsAway(reads, network.hostId)}
+                      onSelect={() => void actions.setAutostart(network, !network.autostart)}
+                    >
+                      {network.autostart ? (
+                        <IconToggleLeft className='size-4' />
+                      ) : (
+                        <IconToggleRight className='size-4' />
+                      )}
+                      {t(network.autostart ? 'autostartOff' : 'autostartOn')}
+                    </ContextMenuItem>
+                    <ContextMenuItem asChild>
+                      <Link href={networkViewHref(network, 'configuration')}>
+                        <IconPencil className='size-4' />
+                        {t('edit')}
+                      </Link>
+                    </ContextMenuItem>
+                    <ContextMenuSeparator />
+                    <ContextMenuItem
+                      variant='danger'
+                      disabled={working}
+                      disabledReason={network.state === 'inactive' ? null : tDelete('stopFirst')}
+                      onSelect={() => setPendingDelete([network])}
+                    >
+                      <IconTrash className='size-4' />
+                      {t('delete')}
+                    </ContextMenuItem>
+                  </>
+                )
+              }}
+              unfilteredCount={networks.length}
+              emptyState={
+                <DataGridEmptyState
+                  artwork='inventory'
+                  artworkSize='page'
+                  title={t('emptyTitle')}
+                  description={t('emptyDescription')}
+                />
+              }
+            />
+          </DataGridWorkspace>
+        </AutostartContext>
       </Section>
       <StopNetworksDialog
         networks={pendingStop}

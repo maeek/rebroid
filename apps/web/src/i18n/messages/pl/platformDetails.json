@@ -33,9 +33,12 @@
     "views": {
       "overview": "Przegląd",
       "logs": "Logi",
+      "processes": "Procesy",
       "terminal": "Terminal",
-      "inspect": "Inspekcja",
-      "processes": "Procesy"
+      "networks": "Sieci",
+      "storage": "Dane",
+      "configuration": "Konfiguracja",
+      "inspect": "Inspekcja"
     },
     "networkSections": "Sekcje sieci",
     "imageSections": "Sekcje obrazu",
@@ -129,81 +132,165 @@
       "update": "Aktualizuj"
     },
     "overview": {
-      "state": {
-        "exited": "Zakończony z kodem {code, number, ::group-off}",
-        "neverStarted": "Utworzony, nigdy nie uruchomiony"
-      },
+      "title": "Szczegóły",
+      "image": "Obraz",
+      "imageMissing": "Nie ma go już na tym hoście",
+      "uptime": "Czas działania",
+      "since": "Od {time}",
+      "started": "Uruchomiono",
+      "created": "Utworzono",
+      "finished": "Zatrzymano",
+      "exitCode": "Kod wyjścia",
+      "outOfMemory": "Zabrakło pamięci",
+      "machine": "Maszyna",
+      "address": "Adres",
+      "hostAddress": "Taki jak hosta",
+      "noAddress": "Brak",
+      "addressWhenRunning": "Przydzielany po uruchomieniu",
+      "ports": "Porty",
+      "noPorts": "Brak",
+      "notPublished": "Nieopublikowane na hoście",
+      "more": "+{count, number} więcej",
       "restartPolicy": {
-        "notSet": "Nie ustawiono",
+        "label": "Ponowne uruchamianie",
         "no": "Bez ponownego uruchamiania",
-        "withRetries": "{name} ({count, plural, one {# próba} few {# próby} many {# prób} other {# próby}})"
+        "withRetries": "{name} ({count, plural, one {# próba} few {# próby} many {# prób} other {# próby}})",
+        "restarts": "{count, plural, one {Uruchomiono ponownie raz} other {Uruchomiono ponownie # razy}}"
       },
-      "container": {
-        "title": "Kontener",
-        "name": "Nazwa kontenera",
-        "state": "Stan",
-        "restartPolicy": "Zasada ponownego uruchamiania",
-        "restartCount": "{count, plural, one {# ponowne uruchomienie} few {# ponowne uruchomienia} many {# ponownych uruchomień} other {# ponownego uruchomienia}}",
-        "created": "Utworzono",
-        "finished": "Zakończono",
-        "started": "Uruchomiono",
-        "never": "Nigdy",
-        "lastError": "Ostatni błąd",
-        "id": "ID kontenera"
+      "limits": "Limity",
+      "noLimits": "Brak",
+      "cpuLimit": "CPU: {cpus}",
+      "memoryLimit": "pamięć: {memory}",
+      "networks": "Sieci",
+      "networkCount": "{count, plural, =0 {Brak sieci} one {# sieć} few {# sieci} many {# sieci} other {# sieci}}",
+      "storage": "Dane",
+      "mountCount": "{count, plural, =0 {Brak montowań} one {# montowanie} few {# montowania} many {# montowań} other {# montowania}}",
+      "lastError": "Ostatni błąd"
+    },
+    "health": {
+      "title": "Stan zdrowia",
+      "verdicts": {
+        "idle": {
+          "title": "Teraz niesprawdzany",
+          "description": "Docker sprawdza kontener tylko wtedy, gdy działa."
+        },
+        "unchecked": {
+          "title": "Jeszcze niesprawdzony",
+          "description": "Od uruchomienia kontenera nie zakończyło się żadne sprawdzenie."
+        },
+        "starting": {
+          "title": "Uruchamia się",
+          "description": "Docker czeka na pierwsze udane sprawdzenie."
+        },
+        "healthy": {
+          "title": "Działa poprawnie",
+          "description": "Ostatnie sprawdzenie się powiodło."
+        },
+        "failing": {
+          "title": "Ostatnie sprawdzenie się nie powiodło",
+          "description": "Kontener uchodzi za sprawny, dopóki nie {retries, plural, one {zawiedzie # sprawdzenie} few {zawiodą # sprawdzenia z rzędu} many {zawiedzie # sprawdzeń z rzędu} other {zawiedzie # sprawdzenia z rzędu}}."
+        },
+        "unhealthy": {
+          "title": "Nie działa poprawnie",
+          "description": "{count, plural, one {Ostatnie sprawdzenie się nie powiodło.} few {Ostatnie # sprawdzenia się nie powiodły.} many {Ostatnie # sprawdzeń się nie powiodło.} other {Ostatnie # sprawdzenia się nie powiodły.}} Docker nie uruchamia z tego powodu kontenera ponownie."
+        }
       },
-      "runtime": {
-        "title": "Środowisko uruchomieniowe",
-        "cpuLimit": "CPU: {cpus}",
-        "memoryLimit": "pamięć: {memory}",
-        "device": "Maszyna",
-        "component": "Komponent",
-        "image": "Obraz",
-        "imageMissing": "{image} (nie ma go już lokalnie)",
+      "settings": "Sprawdzanie stanu",
+      "failures": "Błędy z rzędu",
+      "failuresOfAllowed": "{count, number} z {retries, number}",
+      "interval": "Sprawdzany co",
+      "timeout": "Limit czasu",
+      "startPeriod": "Czas na uruchomienie",
+      "test": "Polecenie sprawdzające",
+      "lastChecks": "Ostatnie sprawdzenia",
+      "passed": "Udane",
+      "failed": "Nieudane",
+      "took": "trwało {duration}",
+      "exitCode": "kod wyjścia {code, number, ::group-off}",
+      "output": "Wynik",
+      "noOutput": "Brak wyniku."
+    },
+    "networks": {
+      "connections": "Połączenia",
+      "noneAttached": "Niepodłączony do żadnej sieci.",
+      "connectionsLabel": "Połączenia sieciowe {name}",
+      "sharedWith": "Używa sieci kontenera <link></link>.",
+      "detachFrom": "Odłącz od {network}",
+      "detach": "Odłącz",
+      "ipAddress": "Adres IP",
+      "fixed": "stały",
+      "hostAddress": "Taki jak hosta",
+      "notAssigned": "Nieprzydzielony",
+      "assignedWhenRunning": "Przydzielany po uruchomieniu",
+      "gateway": "Brama",
+      "ipv6Address": "Adres IPv6",
+      "ipv6Gateway": "Brama IPv6",
+      "macAddress": "Adres MAC",
+      "aliases": "Inne nazwy w tej sieci",
+      "ports": "Porty",
+      "notPublished": "Nieopublikowane na hoście. Dostępne tylko dla kontenerów w tej samej sieci.",
+      "noneExposed": "Brak portów."
+    },
+    "storage": {
+      "title": "Dane",
+      "mountCount": "{count, plural, =0 {Brak montowań} one {# montowanie} few {# montowania} many {# montowań} other {# montowania}}",
+      "empty": "Brak woluminów i montowań.",
+      "destination": "W kontenerze",
+      "source": "Skąd",
+      "type": "Typ",
+      "access": "Dostęp",
+      "types": {
+        "volume": "Wolumin",
+        "bind": "Folder hosta",
+        "tmpfs": "Tymczasowe"
+      },
+      "inMemory": "Pamięć",
+      "anonymous": "bez nazwy",
+      "readWrite": "Odczyt i zapis",
+      "readOnly": "Tylko odczyt"
+    },
+    "configuration": {
+      "command": {
+        "title": "Polecenie",
+        "summary": "Co uruchamia kontener",
+        "entrypoint": "Punkt wejścia",
+        "command": "Polecenie",
+        "argumentCount": "{count, plural, one {# argument} few {# argumenty} many {# argumentów} other {# argumentu}}",
         "user": "Użytkownik",
         "workingDir": "Katalog roboczy",
-        "imageDefault": "Domyślny z obrazu",
+        "hostname": "Nazwa hosta",
+        "imageDefault": "Domyślny z obrazu"
+      },
+      "rights": {
+        "title": "Uprawnienia",
+        "ordinary": "Takie jak zwykłego kontenera.",
         "privileged": "Uprzywilejowany",
         "privilegedValue": "Tak, pełny dostęp do urządzeń hosta",
-        "limits": "Limity",
-        "entrypoint": "Punkt wejścia",
-        "command": "Polecenie kontenera",
-        "argumentCount": "{count, plural, one {# argument} few {# argumenty} many {# argumentów} other {# argumentu}}"
-      },
-      "network": {
-        "title": "Sieć",
-        "noNetworks": "Brak sieci",
-        "noneAttached": "Brak podłączonych sieci.",
-        "connectionsLabel": "Połączenia sieciowe {name}",
-        "network": "Sieć",
-        "detachFrom": "Odłącz od {network}",
-        "detach": "Odłącz",
-        "ipAddress": "Adres IP",
-        "notAssigned": "Nieprzydzielony",
-        "assignedWhenRunning": "Przydzielany po uruchomieniu",
-        "gateway": "Brama",
-        "macAddress": "Adres MAC",
-        "ports": "Porty",
-        "notPublished": "Nieopublikowane na hoście",
-        "noneExposed": "Brak udostępnionych"
-      },
-      "storage": {
-        "title": "Magazyn",
-        "mountCount": "{count, plural, =0 {Brak montowań} one {# montowanie} few {# montowania} many {# montowań} other {# montowania}}",
-        "empty": "Brak woluminów i montowań.",
-        "types": {
-          "volume": "Wolumin",
-          "bind": "Montowanie bind",
-          "tmpfs": "tmpfs"
+        "files": "Pliki",
+        "readOnlyFiles": "Tylko odczyt, oprócz montowań",
+        "sharedWithHost": "Współdzielone z hostem",
+        "namespaces": {
+          "pid": "Procesy",
+          "ipc": "Pamięć między procesami",
+          "uts": "Nazwa hosta",
+          "users": "Konta użytkowników"
         },
-        "anonymous": "Anonimowy",
-        "mountedAt": "Zamontowano w",
-        "readWrite": "{destination} · odczyt i zapis",
-        "readOnly": "{destination} · tylko odczyt"
+        "capabilitiesAdded": "Dodane uprawnienia jądra",
+        "capabilitiesDropped": "Odebrane uprawnienia jądra",
+        "devices": "Urządzenia",
+        "securityOptions": "Opcje bezpieczeństwa"
       },
       "environment": {
         "title": "Środowisko",
         "count": "{count, plural, one {# zmienna} few {# zmienne} many {# zmiennych} other {# zmiennej}}",
         "empty": "Brak zmiennych środowiskowych."
+      },
+      "identity": {
+        "title": "Kontener",
+        "id": "ID kontenera",
+        "created": "Utworzono",
+        "component": "Komponent",
+        "otherNames": "Inne nazwy"
       }
     },
     "logs": {
@@ -346,7 +433,8 @@
   "resource": {
     "remove": "Usuń",
     "removing": "Usuwanie…",
-    "removeTitle": "Usunąć „{name}”?"
+    "removeTitle": "Usunąć „{name}”?",
+    "details": "Szczegóły"
   },
   "network": {
     "removed": "Sieć usunięta",
@@ -354,33 +442,23 @@
     "removeBlocked": "{count, plural, one {Odłącz # kontener, aby usunąć tę sieć} few {Odłącz # kontenery, aby usunąć tę sieć} many {Odłącz # kontenerów, aby usunąć tę sieć} other {Odłącz # kontenera, aby usunąć tę sieć}}",
     "removeConfirm": "Usuń sieć",
     "removeDescription": "Trwale usuń tę sieć z Dockera. Docker wymaga wcześniejszego odłączenia wszystkich kontenerów.",
-    "panel": "Sieć",
-    "name": "Nazwa sieci",
+    "settings": "Ustawienia",
     "driver": "Sterownik",
     "scope": "Zakres",
     "id": "ID sieci",
     "connections": "Połączenia",
-    "noOutbound": "Brak ruchu wychodzącego",
     "connectionsLabel": "Połączenia sieciowe {name}",
     "attachedContainers": "Podłączone kontenery",
     "detach": "Odłącz od sieci",
-    "noContainers": "Do tej sieci nie jest podłączony żaden lokalny kontener.",
-    "addressing": "Adresowanie",
-    "noSubnet": "Brak podsieci",
+    "noContainers": "Do tej sieci nie jest podłączony żaden kontener.",
     "subnet": "Podsieć",
-    "subnetNumbered": "Podsieć {number, number, ::group-off}",
     "subnetUsable": "{subnet} · dostępne adresy: {usable}",
     "gateway": "Brama",
     "ipRange": "Zakres IP",
     "wholeSubnet": "Cała podsieć",
     "ipv6": "IPv6",
     "ipamDriver": "Sterownik IPAM",
-    "isolation": "Izolacja",
-    "internalSummary": "Wewnętrzna, bez ruchu wychodzącego",
-    "outboundAllowed": "Ruch wychodzący dozwolony",
     "outboundTraffic": "Ruch wychodzący",
-    "outboundBlocked": "Zablokowany · sieć wewnętrzna",
-    "outboundNotInternal": "Dozwolony · sieć nie jest wewnętrzna",
     "attachable": "Dołączalna",
     "ingress": "Ingress",
     "interContainer": "Ruch między kontenerami",
@@ -396,12 +474,14 @@
     "removeConfirm": "Usuń obraz",
     "removeDescription": "Trwale usuń ten obraz z Dockera. Obrazy używane przez kontenery mogą wymagać dodatkowego sprzątania.",
     "removeDescriptionWithDevices": "Trwale usuń ten obraz z Dockera. Obrazy używane przez kontenery mogą wymagać dodatkowego sprzątania. {count, plural, one {# urządzenie jest skonfigurowane} few {# urządzenia są skonfigurowane} many {# urządzeń jest skonfigurowanych} other {# urządzenia jest skonfigurowane}} do jego uruchamiania i przed startem musi pobrać go ponownie.",
-    "panel": "Obraz",
-    "reference": "Odwołanie",
-    "noReference": "Brak tagu i skrótu z rejestru",
     "size": "Rozmiar",
-    "sizeValue": "{size} · wirtualnie {virtual} · współdzielone {shared}",
-    "sizeValueUnshared": "{size} · wirtualnie {virtual}",
+    "sizeShared": "{size} · {shared} wspólne z innymi obrazami",
+    "createdUnknown": "Obraz nie podaje daty",
+    "portList": "{ports}{more, plural, =0 {} one { i jeszcze #} few { i jeszcze #} many { i jeszcze #} other { i jeszcze #}}",
+    "environment": "Środowisko",
+    "variableCount": "{count, plural, one {# zmienna} few {# zmienne} many {# zmiennych} other {# zmiennej}}",
+    "tagsLabel": "Tagi",
+    "tagCount": "{count, plural, one {# tag} few {# tagi} many {# tagów} other {# tagu}}",
     "platform": "Platforma",
     "layers": "Warstwy",
     "id": "ID obrazu",
@@ -409,9 +489,9 @@
     "devices": "Urządzenia",
     "devicesDescription": "Urządzenia korzystające z tego obrazu użyją go przy kolejnym tworzeniu kontenerów.",
     "removeBlocked": "Usunięcie jest zablokowane, dopóki te kontenery nie zostaną usunięte.",
-    "unused": "Żadne urządzenie ani lokalny kontener nie używa tego obrazu.",
+    "unused": "Nic nie używa tego obrazu.",
     "inUse": "W użyciu · {summary}",
-    "references": "Odwołania",
+    "references": "Tagi i skróty",
     "referencesSummary": "{tags, plural, one {# tag} few {# tagi} many {# tagów} other {# tagu}} · {digests, plural, one {# skrót} few {# skróty} many {# skrótów} other {# skrótu}}",
     "tags": "Tagi · {count, number}",
     "digests": "Skróty · {count, number}",
@@ -429,23 +509,17 @@
     "runtime": {
       "title": "Środowisko Androida",
       "androidVersionValue": "Android {version}",
-      "runtime": "Środowisko",
       "androidVersion": "Wersja Androida",
       "architecture": "Architektura",
       "gms": "Usługi Google",
       "spoofing": "Podszywanie podpisu",
       "source": "Źródło",
-      "kinds": {
-        "redroid": "ReDroid",
-        "generic": "Ogólny Android"
-      },
       "gmsModes": {
         "none": "Brak",
         "microg": "microG",
         "gapps": "Aplikacje Google"
       },
       "spoofingStates": {
-        "not_applicable": "Nie dotyczy",
         "external_required": "Wymaga zewnętrznego modułu",
         "present_unverified": "Obecne, niezweryfikowane",
         "verified": "Zweryfikowane"
@@ -470,14 +544,11 @@
     "removedDevice": "Usunięta maszyna · dane zachowane",
     "profile": "Profil",
     "defaultProfile": "Profil domyślny",
-    "panel": "Wolumin",
-    "name": "Nazwa woluminu",
     "mountpoint": "Punkt montowania",
     "notReported": "Nie zgłoszono",
     "mountedBy": "Montowany przez",
     "noContainers": "Żaden kontener nie montuje tego woluminu.",
     "deviceRemounts": "Jego maszyna zamontuje go ponownie przy starcie.",
-    "sizeNotMeasured": "Rozmiar niezmierzony",
     "mountingCount": "{count, plural, one {montuje go # kontener} few {montują go # kontenery} many {montuje go # kontenerów} other {montuje go # kontenera}}",
     "size": {
       "title": "Rozmiar",
@@ -487,7 +558,6 @@
       "notMeasured": "Niezmierzony",
       "localOnly": "Rozmiary są mierzone tylko na maszynie, na której działa Rebroid.",
       "measuring": "Mierzenie…",
-      "failedSummary": "Pomiar nieudany",
       "measure": "Zmierz",
       "measureAgain": "Zmierz ponownie",
       "measuringTitle": "Mierzenie tego woluminu",

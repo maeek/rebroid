@@ -1,6 +1,6 @@
 'use client'
 
-import type { ReactNode } from 'react'
+import { useMemo, type ReactNode } from 'react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
@@ -14,6 +14,7 @@ import { useMarkIdentity } from '@/shared/ui/document-identity'
 import { readContainerInspect } from '../inspect/docker-inspect'
 import { DockerInspectView } from '../inspect/docker-inspect-view'
 import { ContainerActionDialog } from './container-action-dialog'
+import { ContainerConfigurationSection } from './container-configuration-section'
 import {
   ContainerDetailProvider,
   useContainerDetailContext,
@@ -21,9 +22,11 @@ import {
 } from './container-detail-context'
 import { ContainerDetailLayout } from './container-detail-layout'
 import { ContainerLogsSection } from './container-logs-section'
+import { ContainerNetworksSection } from './container-networks-section'
 import { ContainerOverviewContent } from './container-overview-section'
 import { ContainerProcessesSection } from './container-processes-section'
 import { ContainerResourceHeader } from './container-resource-header'
+import { ContainerStorageSection } from './container-storage-section'
 import { ContainerUsageSection } from './container-usage-section'
 import { RenameContainerDialog } from './rename-container-dialog'
 import { ContainerTerminalSection } from './terminal/container-terminal-section'
@@ -133,7 +136,8 @@ export const RuntimeContainerDetail = ({
   children?: ReactNode
 }) => {
   const { container } = details
-  const { startedAt } = readContainerInspect(details.inspect)
+  const inspect = useMemo(() => readContainerInspect(details.inspect), [details.inspect])
+  const { startedAt } = inspect
   const view = useRouteSection(containerResourceSections)
   const running = isContainerRunning(container)
   const resource = { hostId, id: container.id }
@@ -194,10 +198,30 @@ export const RuntimeContainerDetail = ({
             <ContainerOverviewContent
               hostId={hostId}
               details={details}
-              networks={networks}
-              egress={egress}
+              inspect={inspect}
             />
           </>
+        ) : null}
+        {view === 'networks' ? (
+          <ContainerNetworksSection
+            hostId={hostId}
+            details={details}
+            inspect={inspect}
+            networks={networks}
+            egress={egress}
+          />
+        ) : null}
+        {view === 'storage' ? (
+          <ContainerStorageSection
+            hostId={hostId}
+            inspect={inspect}
+          />
+        ) : null}
+        {view === 'configuration' ? (
+          <ContainerConfigurationSection
+            container={container}
+            inspect={inspect}
+          />
         ) : null}
         {view === 'inspect' ? (
           <DockerInspectView

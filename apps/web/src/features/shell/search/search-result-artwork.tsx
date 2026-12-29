@@ -3,29 +3,21 @@
 import {
   IconActivity,
   IconAdjustments,
-  IconAppWindow,
-  IconBox,
-  IconPackage,
   IconBrandAndroid,
-  IconStack2,
-  IconCalendarTime,
-  IconDeviceDesktop,
   IconDevices,
   IconDevicesPc,
   IconFile,
   IconFolder,
-  IconHistory,
   IconLayoutDashboard,
   IconNetwork,
   IconPlugConnected,
-  IconSchema,
   IconSection,
   IconStethoscope,
-  IconUser,
-  IconUsers
+  IconUser
 } from '@tabler/icons-react'
 import { GradientSparklesIcon } from '@/components/icons/gradient-sparkles-icon'
 import { cn } from '@/lib/utils'
+import { resourceIcons } from '@/shared/navigation/resource-icons'
 import { AppIcon } from '@/shared/ui/app-icon/app-icon'
 import { ExternalDeviceArtwork } from '@/shared/ui/app-icon/external-device-artwork'
 import { MachineIconTile } from '@/shared/ui/machine-icon/machine-icon'
@@ -39,9 +31,9 @@ import {
 
 const icons: Readonly<Partial<Record<SearchCategory, NonNullable<LocalSearchItem['Icon']>>>> = {
   devices: IconDevices,
-  virtualMachines: IconDeviceDesktop,
+  virtualMachines: resourceIcons.virtualMachine,
   overview: IconLayoutDashboard,
-  workflows: IconSchema,
+  workflows: resourceIcons.workflow,
   aiAgent: GradientSparklesIcon,
   files: IconFolder,
   activity: IconActivity,
@@ -50,17 +42,18 @@ const icons: Readonly<Partial<Record<SearchCategory, NonNullable<LocalSearchItem
   network: IconNetwork,
   connection: IconPlugConnected,
   profiles: IconUser,
-  apkLibrary: IconPackage,
-  schedules: IconCalendarTime,
-  runs: IconHistory,
-  runHistory: IconHistory,
-  containers: IconBox,
-  containerWorkspaces: IconAppWindow,
+  apkLibrary: resourceIcons.apk,
+  schedules: resourceIcons.schedule,
+  runs: resourceIcons.run,
+  runHistory: resourceIcons.run,
+  containers: resourceIcons.container,
+  containerWorkspaces: resourceIcons.workspace,
   remoteDesktops: IconDevicesPc,
-  images: IconStack2,
-  networks: IconNetwork,
-  users: IconUser,
-  groups: IconUsers
+  images: resourceIcons.image,
+  networks: resourceIcons.network,
+  users: resourceIcons.user,
+  volumes: resourceIcons.volume,
+  groups: resourceIcons.group
 }
 
 export function SearchResultArtwork({

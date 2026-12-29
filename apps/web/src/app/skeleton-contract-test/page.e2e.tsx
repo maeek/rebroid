@@ -107,7 +107,7 @@ import { appResourceViews } from '@/shared/model/applications/app-resource-links
 import { readContainerResourceView } from '@/shared/model/container-resource-href'
 import { FeatureFlagsProvider } from '@/shared/model/features/feature-flags-context'
 import { machineKinds, type MachineKindId } from '@/shared/model/machines/machine-kinds'
-import { readPlatformResourceView } from '@/shared/model/platform/platform-resource-view'
+import { readVolumeResourceView } from '@/shared/model/platform/platform-resource-view'
 import { defaultOrchestratorUiSettings } from '@/shared/model/settings/orchestrator-ui-settings'
 import {
   parseSidebarCollapsed,
@@ -477,7 +477,7 @@ export default async function SkeletonContractPage({
       <ConsoleShellPreview>
         <RuntimeVolumeDetailPreview
           state={(params.view as RuntimeVolumeDetailPreviewState | undefined) ?? 'measured'}
-          view={readPlatformResourceView(params.tab)}
+          view={readVolumeResourceView(params.tab)}
         />
       </ConsoleShellPreview>
     )

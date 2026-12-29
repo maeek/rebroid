@@ -1,6 +1,12 @@
 import { runtimeImageGmsModes, runtimeImageKinds } from '@rebroid/core/android/redroid-runtime'
 import { createImageBuildRecipeSchema, startImageBuildSchema } from '@rebroid/core/contracts/container-images'
-import { renameDockerContainerSchema } from '@rebroid/core/contracts/docker'
+import {
+  connectNetworkContainerSchema,
+  copyContainerSchema,
+  renameDockerContainerSchema,
+  setAutomaticUpdateSchema,
+  startContainerEditSchema
+} from '@rebroid/core/contracts/docker'
 import 'server-only'
 import { z } from 'zod'
 import { actionId } from '@/server/actions/validated-action'
@@ -24,7 +30,16 @@ export const platformResourceTarget = z.object({
 }) satisfies z.ZodType<DockerResourceRef>
 export const platformRemoveInput = platformResourceTarget.extend({ force: z.boolean() })
 export const platformRenameInput = platformResourceTarget.extend(renameDockerContainerSchema.shape)
+export const platformAutomaticUpdateInput = platformResourceTarget.extend(setAutomaticUpdateSchema.shape)
+export const platformContainerEditInput = platformResourceTarget.extend(
+  startContainerEditSchema.omit({ containerId: true }).shape
+)
+export const platformContainerCopyInput = platformResourceTarget.extend(copyContainerSchema.shape)
 export const platformNetworkDetachInput = platformResourceTarget.extend({ containerId: actionId })
+export const platformNetworkConnectInput = platformResourceTarget.extend({
+  ...connectNetworkContainerSchema.shape,
+  containerId: actionId
+})
 
 export const buildContextFileTarget = z.object({ id: actionId })
 
@@ -50,6 +65,7 @@ export const containersGridQuery = z.object({
 export const imagesGridQuery = z.object({
   ...gridQuery,
   usage: z.enum(['all', 'in-use', 'unused', 'unknown']).optional(),
+  status: z.enum(['available', 'current', 'failed', 'local', 'unchecked']).optional(),
   runtimeKind: z.enum(['all', ...runtimeImageKinds]).optional(),
   androidVersion: gridText,
   architecture: gridText,

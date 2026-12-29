@@ -1,6 +1,5 @@
 import type { VirtualMachineHealth, VirtualMachineSummary } from '@/shared/contracts/virtual-machines'
-
-export type HealthTone = 'danger' | 'warning' | 'info' | 'success'
+import type { FindingTone } from '@/shared/ui/findings'
 
 /** The kinds of finding the health view explains, each with its own message. */
 type HealthFindingKind =
@@ -19,7 +18,7 @@ type HealthFindingKind =
 export type HealthFinding = {
   id: string
   kind: HealthFindingKind
-  tone: HealthTone
+  tone: FindingTone
   /** Values for the message: a disk target or a percentage as text, a count as a number for its plural. */
   values: Record<string, string | number>
 }
@@ -27,7 +26,7 @@ export type HealthFinding = {
 /** Below this share of the guest's memory left usable, the health view warns. */
 const lowMemoryShare = 0.1
 
-const toneOrder: HealthTone[] = ['danger', 'warning', 'info', 'success']
+const toneOrder: FindingTone[] = ['danger', 'warning', 'info', 'success']
 
 /** The share of its memory the guest can still use, or null when it does not report both figures. */
 export const usableMemoryShare = (memory: VirtualMachineHealth['memory']) => {
