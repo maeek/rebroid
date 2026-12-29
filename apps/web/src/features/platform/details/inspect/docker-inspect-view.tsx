@@ -335,6 +335,7 @@ export const DockerInspectView = ({
         value={value}
         loading={loading}
         actions={viewSwitch}
+        fullHeight
       />
     )
 

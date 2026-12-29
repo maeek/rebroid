@@ -32,6 +32,7 @@ export const JsonViewer = ({
   description,
   actions,
   className,
+  fullHeight,
   loading = false
 }: {
   value: unknown
@@ -39,6 +40,8 @@ export const JsonViewer = ({
   description?: ReactNode
   actions?: ReactNode
   className?: string
+  /** Shows the whole document instead of a box that scrolls. */
+  fullHeight?: boolean
   loading?: boolean
 }) => {
   const output = JSON.stringify(value, null, 2) ?? 'null'
@@ -50,6 +53,7 @@ export const JsonViewer = ({
       output={output}
       description={description}
       actions={actions}
+      fullHeight={fullHeight}
       loading={loading}
       className={cn(editorSectionClassName, className)}
     >

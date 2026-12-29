@@ -20,6 +20,7 @@ export const CodeViewer = ({
   children,
   className,
   actions,
+  fullHeight = false,
   loading = false
 }: {
   output: string
@@ -31,6 +32,8 @@ export const CodeViewer = ({
   className?: string
   /** Shown before Wrap and Copy. */
   actions?: ReactNode
+  /** For a page that is about this text: all of it shows and the page scrolls, not a box inside it. */
+  fullHeight?: boolean
   loading?: boolean
 }) => {
   const t = useTranslations('sharedUi.codeViewer')
@@ -67,7 +70,10 @@ export const CodeViewer = ({
         tabIndex={0}
         role='region'
         aria-label={`${title} ${formatLabel}`}
-        className='max-h-[40rem] min-w-0 overflow-auto transform-gpu rounded-control focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
+        className={cn(
+          'min-w-0 overflow-auto transform-gpu rounded-control focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+          !fullHeight && 'max-h-[40rem]'
+        )}
       >
         <pre
           className={cn(
