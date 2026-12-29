@@ -73,6 +73,8 @@ export const localEngineOf = async (
 ): Promise<{
   service: AgentService;
   containers: ContainerSource;
+  /** Waits for a container that is being replaced, but no longer than this. */
+  drain(timeoutMs: number): Promise<void>;
   stop(): void;
 } | null> => {
   if (!(await isSocket(dockerSocketPath))) {
@@ -122,6 +124,7 @@ export const localEngineOf = async (
       list: () => ports.containers.list(hostId),
       measure: () => ports.containers.usage(hostId),
     },
+    drain: (timeoutMs) => engine.drain(timeoutMs),
     stop: () => engine.stop(),
   };
 };

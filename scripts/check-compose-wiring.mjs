@@ -1322,6 +1322,7 @@ for (const line of [
         "container_name",
         "init",
         "restart",
+        "stop_grace_period",
         "network_mode",
         "cap_drop",
         "cap_add",
@@ -1389,6 +1390,7 @@ for (const line of [
     assert.equal(agent.image, "ghcr.io/maeek/rebroid/host-agent:latest");
     assert.equal(agent.container_name, "rebroid-host-agent");
     assert.equal(agent.restart, "unless-stopped");
+    assert.equal(agent.stop_grace_period, "1m30s");
     assert.equal(agent.network_mode, "host");
     assert.deepEqual(Object.keys(agent.environment), ["REBROID_AGENT_TOKEN"]);
     assert.deepEqual(mountsOf(agent), [

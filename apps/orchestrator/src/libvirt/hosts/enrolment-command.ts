@@ -16,7 +16,7 @@ export const enrolmentCommand = (
   token: string,
   { docker }: AgentCommandOptions,
 ): AgentCommand => ({
-  command: `docker run -d --name rebroid-host-agent --restart unless-stopped \\
+  command: `docker run -d --name rebroid-host-agent --restart unless-stopped --stop-timeout 90 \\
   --network host \\
   -v rebroid-host-agent:/var/lib/rebroid-agent \\
   -v /var/run/libvirt:/var/run/libvirt \\
@@ -28,6 +28,7 @@ ${docker ? `  -v ${dockerSocket} \\\n` : ''}  -e REBROID_AGENT_TOKEN=${token} \\
     image: ${image}
     container_name: rebroid-host-agent
     restart: unless-stopped
+    stop_grace_period: 90s
     network_mode: host
     environment:
       REBROID_AGENT_TOKEN: ${token}

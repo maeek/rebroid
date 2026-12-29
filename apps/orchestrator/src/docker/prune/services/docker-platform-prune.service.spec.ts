@@ -181,6 +181,19 @@ describe('containers', () => {
     expect(removed).toEqual(['joined']);
   });
 
+  it('keeps what an update left when it could not end', async () => {
+    const { prune, removed } = setup({
+      containers: [
+        { id: 'db-before-0a1b2c3d' },
+        { id: 'db', state: 'created' },
+        { id: 'shop-update-0a1b2c3d' },
+        { id: 'web' },
+      ],
+    });
+    await prune.pruneContainers();
+    expect(removed).toEqual(['web']);
+  });
+
   it('goes on after a refusal, and logs only the unexpected', async () => {
     const { prune } = setup({
       containers: [

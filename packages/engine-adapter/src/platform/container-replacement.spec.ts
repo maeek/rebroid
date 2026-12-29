@@ -82,6 +82,25 @@ describe(replacementOf.name, () => {
     });
   });
 
+  it.each([null, []])(
+    'keeps a container without the entrypoint of its image: %j',
+    (Entrypoint) => {
+      expect(configOf({ config: { Entrypoint } })).toMatchObject({
+        Entrypoint: [''],
+        Cmd: ['serve'],
+      });
+    },
+  );
+
+  it('tells one limit of the processors only once', () => {
+    const { HostConfig } = configOf({
+      host: { NanoCpus: 1e9, CpuPeriod: 100_000, CpuQuota: 100_000 },
+    });
+    expect(HostConfig).toMatchObject({ NanoCpus: 1e9 });
+    expect(HostConfig).not.toHaveProperty('CpuPeriod');
+    expect(HostConfig).not.toHaveProperty('CpuQuota');
+  });
+
   it('keeps everything when the old image is gone', () => {
     expect(replaced({}, null).create).toMatchObject({
       Env: image.Env,

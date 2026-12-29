@@ -317,6 +317,12 @@ export class FakeEngineState {
     container.Name = `/${name}`;
   }
 
+  update(reference: string, changes: object) {
+    const container = this.container(reference);
+    container.HostConfig = { ...container.HostConfig, ...changes };
+    return { Warnings: [] };
+  }
+
   /** Its volumes without a name go along when that is asked for. */
   removeContainer(reference: string, force: boolean, withVolumes = false) {
     const container = this.container(reference);

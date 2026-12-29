@@ -1,5 +1,8 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
-import { resourceLabels } from '@rebroid/engine-adapter/contracts';
+import {
+  resourceLabels,
+  unfinishedReplacements,
+} from '@rebroid/engine-adapter/contracts';
 import { RequestRejectedError } from '../../../common/errors/request-rejected.error';
 import { dockerStatusOf } from '../../containers/utils/workload-container-failure';
 import { DockerRebroidIdentityService } from '../../containers/services/docker-rebroid-identity.service';
@@ -89,9 +92,16 @@ export class DockerPlatformPruneService implements DockerPlatformPrunePort {
           this.engine.docker.listContainers({ all: true, abortSignal }),
         'List containers for clean-up',
       );
+      const namesOf = ({ Names }: { Names?: string[] }) =>
+        (Names ?? []).map((name) => name.replace(/^\//, ''));
+      const unfinished = unfinishedReplacements(containers.flatMap(namesOf));
       const removed: string[] = [];
       for (const container of containers) {
-        if (!stoppedStates.has(container.State)) continue;
+        if (
+          !stoppedStates.has(container.State) ||
+          namesOf(container).some((name) => unfinished.has(name))
+        )
+          continue;
         await this.attempt(`container ${container.Id}`, async () => {
           const handle = this.engine.docker.getContainer(container.Id);
           const { Config } = await this.engine.read(

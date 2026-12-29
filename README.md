@@ -76,6 +76,7 @@ services:
   rebroid:
     image: ghcr.io/maeek/rebroid/app:latest
     restart: unless-stopped
+    stop_grace_period: 70s
     env_file: [{ path: .env, required: false }]
     sysctls: [net.ipv4.ip_forward=0]
     environment:
@@ -190,6 +191,7 @@ services:
     image: ghcr.io/maeek/rebroid/host-agent:latest
     container_name: rebroid-host-agent
     restart: unless-stopped
+    stop_grace_period: 90s
     network_mode: host
     environment:
       # From "Add host" in Rebroid

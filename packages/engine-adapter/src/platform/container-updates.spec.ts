@@ -33,7 +33,7 @@ describe('the update of a container', () => {
       hostId,
       engine: fake.engine,
       guard: fakeEngineGuard,
-      updateChecks: { pollMs: 2, steadyMs: 6, healthyWithinMs: 40 },
+      updateChecks: { pollMs: 2, steadyMs: 6, healthyWithinMs: 40, retryMs: 1 },
     }).containers;
 
   const update = async (container = 'db') => {
@@ -251,21 +251,221 @@ describe('the update of a container', () => {
     });
   });
 
-  it('refuses a container whose network others use', async () => {
+  it.each([
+    ['network', 'NetworkMode', fakeId('db')],
+    ['processes', 'PidMode', 'db'],
+    ['shared memory', 'IpcMode', fakeId('db')],
+  ])(
+    'refuses a container whose %s others use',
+    async (_what, mode, reference) => {
+      Object.assign(fake.state.container('web').HostConfig, {
+        [mode]: `container:${reference}`,
+      });
+      await expect(update()).rejects.toMatchObject({
+        kind: 'conflict',
+        message: expect.stringContaining('web') as string,
+      });
+      expect(fake.changes()).toEqual([]);
+    },
+  );
+
+  it('looks once more for containers that joined it during the pull', async () => {
     const { state } = fake;
-    const rows = state.containerRows.bind(state);
-    state.containerRows = (containers) =>
-      rows(containers).map((row) =>
-        row.Names[0] === '/web'
-          ? {
-              ...row,
-              HostConfig: { NetworkMode: `container:${fakeId('db')}` },
-            }
-          : row,
-      );
-    await expect(update()).rejects.toMatchObject({
-      kind: 'conflict',
-      message: expect.stringContaining('web') as string,
+    fake.on(/^POST \/images\/create$/, (_request, response) => {
+      state.images.push(fakeImage('postgres:17'));
+      state.container('web').HostConfig.PidMode = 'container:db';
+      response.end('{"status":"done"}\n');
     });
+    await expect(update()).resolves.toMatchObject({ phase: 'failed' });
+    expectOldOneBack();
+    expect(fake.changes()).toEqual(['POST /images/create']);
+  });
+
+  const always = { Name: 'always' };
+
+  it('keeps the old one from starting with the engine beside the new one', async () => {
+    const { state } = fake;
+    state.container('db').HostConfig.RestartPolicy = always;
+    let ofOld: unknown;
+    whenStarted(
+      () => (ofOld = state.container(fakeId('db')).HostConfig.RestartPolicy),
+    );
+    await expect(update()).resolves.toMatchObject({ phase: 'updated' });
+    expect(ofOld).toEqual({ Name: 'no' });
+    expect(state.container('db').HostConfig.RestartPolicy).toEqual(always);
+  });
+
+  it('gives the old one its restart policy back', async () => {
+    const { state } = fake;
+    state.container('db').HostConfig.RestartPolicy = always;
+    whenStarted((container) =>
+      Object.assign(container, { State: { Running: false } }),
+    );
+    await expect(update()).resolves.toMatchObject({ phase: 'restored' });
+    expectOldOneBack();
+    expect(state.container('db').HostConfig.RestartPolicy).toEqual(always);
+  });
+
+  it('lets a new one that does not work stop before the old one starts', async () => {
+    whenStarted((container) =>
+      Object.assign(container, {
+        State: { Running: true, Health: { Status: 'unhealthy' } },
+      }),
+    );
+    await expect(update()).resolves.toMatchObject({ phase: 'restored' });
+    const steps = fake
+      .changes()
+      .map((call) => call.replace(fakeId('db'), 'old').split('/').slice(2));
+    const isNew = ([one]: string[]) => one !== 'old';
+    const stopsNew = steps.findIndex(
+      (step) => isNew(step) && step[1] === 'stop',
+    );
+    const startsOld = steps.findIndex(
+      ([one, did]) => one === 'old' && did === 'start',
+    );
+    expect(stopsNew).toBeGreaterThan(-1);
+    expect(startsOld).toBeGreaterThan(stopsNew);
+  });
+
+  it('gives a container all the time that it asks for to stop', async () => {
+    Object.assign(fake.state.container('db').Config, { StopTimeout: 300 });
+    await expect(update()).resolves.toMatchObject({ phase: 'updated' });
+    expect(fake.addresses.filter((one) => one.includes('/stop'))).toEqual([
+      `/containers/${fakeId('db')}/stop?t=300`,
+    ]);
+  });
+
+  it('puts no variable into an address, which engines and proxies log', async () => {
+    fake.state.container('db').Config.Env = ['PASSWORD=open-sesame'];
+    await expect(update()).resolves.toMatchObject({ phase: 'updated' });
+    expect(fake.state.container('db').Config.Env).toEqual([
+      'PASSWORD=open-sesame',
+    ]);
+    expect(fake.addresses.join()).not.toContain('sesame');
+  });
+
+  it('does not trust one that has only failed its check so far', async () => {
+    whenStarted((container) =>
+      Object.assign(container, {
+        State: {
+          Running: true,
+          Health: { Status: 'starting', FailingStreak: 1 },
+        },
+      }),
+    );
+    await expect(update()).resolves.toMatchObject({
+      phase: 'restored',
+      message: 'The new container kept failing its own health check.',
+    });
+    expectOldOneBack();
+  });
+
+  it.each(['start', 'rename', 'removeContainer'] as const)(
+    'tries again when the engine does not %s once while it is undone',
+    async (method) => {
+      const { state } = fake;
+      whenStarted((container) => {
+        Object.assign(container, { State: { Running: false } });
+        const original = state[method].bind(state) as (
+          ...args: unknown[]
+        ) => void;
+        let hasFailed = false;
+        Object.assign(state, {
+          [method]: (...args: unknown[]) => {
+            if (hasFailed) return original(...args);
+            hasFailed = true;
+            throw new Error('not now');
+          },
+        });
+      });
+      await expect(update()).resolves.toMatchObject({ phase: 'restored' });
+      expectOldOneBack();
+    },
+  );
+
+  it('starts the old one also when the new one cannot be removed', async () => {
+    const { state } = fake;
+    const remove = state.removeContainer.bind(state);
+    state.removeContainer = (reference, ...rest) => {
+      if (state.container(reference).Id !== fakeId('db')) throw new Error('no');
+      remove(reference, ...rest);
+    };
+    state.container('db').HostConfig.RestartPolicy = always;
+    whenStarted((container) =>
+      Object.assign(container, {
+        State: { Running: true, Health: { Status: 'unhealthy' } },
+      }),
+    );
+    const { phase, message } = await update();
+    expect(phase).toBe('restored');
+    const name = /It is called (db-update-[0-9a-f]{8})\.$/.exec(message ?? '');
+    expect(state.container(name?.[1] ?? '')).toMatchObject({
+      State: { Running: false },
+      HostConfig: { RestartPolicy: { Name: 'no' } },
+    });
+    expect(state.container('db')).toMatchObject({
+      Id: fakeId('db'),
+      State: { Running: true },
+    });
+  });
+
+  it.each(['create', 'stop', 'update', 'rename', 'start'])(
+    'leaves one running container when the answer to a %s is lost',
+    async (step) => {
+      fake.state.container('db').HostConfig.RestartPolicy = always;
+      fake.loseAnswer(new RegExp(`^POST /containers/.*${step}$`));
+      const { phase } = await update();
+      expect(['updated', 'restored']).toContain(phase);
+      expect(fake.state.containers).toHaveLength(4);
+      expect(fake.state.container('db')).toMatchObject({
+        State: { Running: true },
+        HostConfig: { RestartPolicy: always },
+      });
+    },
+  );
+
+  it('refuses an image for another kind of processor', async () => {
+    const { state } = fake;
+    Object.assign(state.image(oldImage), {
+      Os: 'linux',
+      Architecture: 'arm64',
+    });
+    fake.on(/^POST \/images\/create$/, (_request, response) => {
+      const image = fakeImage('postgres:17');
+      state.images.push(
+        Object.assign(image, { Os: 'linux', Architecture: 'amd64' }),
+      );
+      response.end('{"status":"done"}\n');
+    });
+    await expect(update()).resolves.toMatchObject({
+      phase: 'failed',
+      message: expect.stringContaining('linux/arm64') as string,
+    });
+    expectOldOneBack();
+  });
+
+  it('is not left in the middle when the process ends', async () => {
+    const ports = portsOf();
+    const stop = fake.state.stop.bind(fake.state);
+    let drained = false;
+    let draining: Promise<void> | undefined;
+    fake.state.stop = (reference) => {
+      stop(reference);
+      draining ??= fake.engine.drain(5_000).then(() => void (drained = true));
+    };
+    const { id } = await ports.startUpdate({ hostId, id: 'db' });
+    while (!draining) await delay(1);
+    expect(drained).toBe(false);
+    await draining;
+    expect(fake.state.container('db')).toMatchObject({
+      Image: newImage,
+      State: { Running: true },
+    });
+    await expect(ports.updateProgress({ hostId, id })).resolves.toMatchObject({
+      phase: 'updated',
+    });
+    await expect(ports.startUpdate({ hostId, id: 'web' })).rejects.toThrow(
+      'Rebroid is stopping on this host',
+    );
   });
 });

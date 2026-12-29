@@ -21,6 +21,7 @@ import { platformNetworkOf } from '../mapping/platform-network';
 import { inventoryVolumesFromSummary } from '../mapping/platform-volume';
 import {
   containerSettingsOf,
+  isPartnerOf,
   plannedCopy,
   plannedEdit,
 } from '../platform/container-recreation';
@@ -126,6 +127,9 @@ export const fakeEnginePorts = ({
       oldImage: find(Image)?.Config ?? null,
       image: image ? { id: image.Id, config: image.Config } : null,
       containers: state.containerRows(),
+      partners: state.containers
+        .filter((other) => isPartnerOf(other, inspect))
+        .map(({ Name }) => Name.slice(1)),
       cpus: state.info.NCPU as number,
       memoryBytes: state.info.MemTotal as number,
     };

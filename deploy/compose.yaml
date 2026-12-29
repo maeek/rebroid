@@ -43,6 +43,8 @@ services:
     image: ghcr.io/maeek/rebroid/app:${REBROID_IMAGE_TAG:-latest}
     build: { context: .., dockerfile: deploy/app/Dockerfile }
     restart: unless-stopped
+    # A container that is being updated is put back or finished before the end.
+    stop_grace_period: 70s
     sysctls: *no-forwarding
     env_file: [{ path: .env, required: false }]
     environment:

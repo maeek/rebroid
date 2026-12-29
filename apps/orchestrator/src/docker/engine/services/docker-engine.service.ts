@@ -8,6 +8,9 @@ import type { EnginePageReadsPort } from '../../contracts/engine-page-reads.port
 import type { DockerEnginePort } from '../docker-engine.port';
 import { DockerMetricsObserver } from './docker-metrics-observer.service';
 
+/** Shorter than what the supervisor gives the orchestrator to end. */
+const drainMs = 45_000;
+
 /** The engine of the host Rebroid runs on. */
 @Injectable()
 export class DockerEngineService
@@ -41,7 +44,9 @@ export class DockerEngineService
     });
   }
 
-  onModuleDestroy() {
+  async onModuleDestroy() {
+    // A container that is being replaced may be off right now.
+    await this.drain(drainMs);
     this.stop();
   }
 }

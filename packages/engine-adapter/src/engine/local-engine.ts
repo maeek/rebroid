@@ -1,3 +1,4 @@
+import { setTimeout as delay } from 'node:timers/promises';
 import Dockerode from 'dockerode';
 import type { DockerOperationLimits } from '../contracts/docker-operation-limits';
 import type {
@@ -48,6 +49,7 @@ export class LocalEngine {
   private readonly errors = new DockerErrorClassifier();
   private readonly executor: DockerOperationExecutor;
   private inventoryRevision = 0;
+  private readonly unfinished = new Set<() => Promise<void>>();
   // Dockerode forwards abortSignal but its published ping options omit it.
   private readonly pageReads = new EnginePageReads((abortSignal) =>
     (
@@ -84,6 +86,23 @@ export class LocalEngine {
     this.executor = new DockerOperationExecutor(this.errors, observer);
     this.operationLimits = limits;
     this.setOperationLimits(limits);
+  }
+
+  /** Names work that must not be left in the middle when the process ends. */
+  finishBeforeExit(work: () => Promise<void>) {
+    this.unfinished.add(work);
+  }
+
+  /** Waits for that work, but no longer than this. */
+  async drain(timeoutMs: number) {
+    const patience = new AbortController();
+    await Promise.race([
+      Promise.all([...this.unfinished].map((work) => work())),
+      delay(timeoutMs, undefined, { signal: patience.signal }).catch(
+        () => undefined,
+      ),
+    ]);
+    patience.abort();
   }
 
   /** Stops asking a silent engine whether it answers again. */

@@ -23,6 +23,7 @@ const hostId = LOCAL_ENGINE_HOST;
 const db = { hostId, id: 'db' };
 const cache = fakeId('volume /cache');
 const secret = 'hunter2';
+const ownId = fakeId('rebroid');
 const changes: ContainerChanges = {
   env: { set: { PASSWORD: secret }, remove: [] },
 };
@@ -42,7 +43,7 @@ beforeEach(async () => {
     hostId,
     engine: fake.engine,
     guard: fakeEngineGuard,
-    updateChecks: { pollMs: 2, steadyMs: 6, healthyWithinMs: 40 },
+    updateChecks: { pollMs: 2, steadyMs: 6, healthyWithinMs: 40, retryMs: 1 },
   }).containers;
 
   const container = state.container('db');
@@ -296,13 +297,7 @@ describe('the edit of a container', () => {
   );
 
   it('is refused while others use its network', async () => {
-    const rows = state.containerRows.bind(state);
-    state.containerRows = (all) =>
-      rows(all).map((row) =>
-        row.Names[0] === '/web'
-          ? { ...row, HostConfig: { NetworkMode: `container:${fakeId('db')}` } }
-          : row,
-      );
+    state.container('web').HostConfig.NetworkMode = `container:${fakeId('db')}`;
     await expect(edit()).rejects.toMatchObject({
       message: expect.stringContaining('web') as string,
     });
@@ -311,6 +306,36 @@ describe('the edit of a container', () => {
       copyRefusal: null,
       values: { name: 'db' },
     });
+  });
+
+  it.each([
+    { type: 'volume' as const, source: 'rebroid_keys' },
+    { type: 'bind' as const, source: '/engine/rebroid_keys/_data/keyring' },
+  ])('never mounts what Rebroid keeps for itself: $type', async (mount) => {
+    const own = fakeContainer({ name: 'rebroid', id: ownId });
+    own.Mounts.push({
+      Type: 'volume',
+      Name: 'rebroid_keys',
+      Source: '/engine/rebroid_keys/_data',
+      Destination: '/keys',
+      RW: true,
+    } as (typeof own.Mounts)[number]);
+    state.containers.push(own);
+    ({ containers } = localEnginePorts({
+      hostId,
+      engine: fake.engine,
+      guard: {
+        ...fakeEngineGuard,
+        container: ({ Id }) => (Id === ownId ? 'own' : null),
+      },
+    }));
+    await expect(
+      edit({ mounts: [{ ...mount, target: '/mnt', readOnly: true }] }),
+    ).rejects.toMatchObject({
+      kind: 'refused',
+      message: expect.stringContaining('rebroid_keys') as string,
+    });
+    expect(fake.changes()).toEqual([]);
   });
 
   it('never joins or is joined by another change of the same container', async () => {

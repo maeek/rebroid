@@ -13,6 +13,8 @@ import { createLog } from "./log";
 
 /** Docker kills after 10 s, unless it is told to wait, as when updating. */
 const STOP_GRACE_MS = 25_000;
+/** For a container that is being replaced. The rest is quick when nothing else runs. */
+const DRAIN_MS = 60_000;
 /** EX_CONFIG: a restart does not help. */
 const NOT_CONFIGURED = 78;
 
@@ -73,6 +75,8 @@ const main = async (): Promise<void> => {
   });
   await new Promise((resolve) => signal.addEventListener("abort", resolve));
   log.info("Stopping");
+  // First, because a container that is being replaced may be off right now.
+  await engine?.drain(DRAIN_MS);
   await agent.stop(STOP_GRACE_MS);
   metrics.stop();
   engine?.stop();

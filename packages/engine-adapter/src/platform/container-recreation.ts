@@ -35,6 +35,8 @@ export interface RecreationFacts {
   image: { id: string; config: ImageDefaults | null } | null;
   /** All containers of the host. */
   containers: Dockerode.ContainerInfo[];
+  /** Names of those that live in a namespace of this one. */
+  partners: string[];
   cpus: number | null;
   memoryBytes: number | null;
 }
@@ -74,21 +76,28 @@ export const replacementRefusal = (
   return null;
 };
 
-/** The containers in its network would lose it, because they name this container by its id. */
-export const partnersRefusal = (
+/** Whether a container uses the network, the processes or the memory of another one. */
+export const isPartnerOf = (
+  { HostConfig }: Pick<Inspect, 'HostConfig'>,
   { Id, Name }: Pick<Inspect, 'Id' | 'Name'>,
-  containers: Dockerode.ContainerInfo[],
-  kind: 'update' | 'edit',
 ) => {
   const references = [Id, Name.replace(/^\//, '')].map(
     (one) => `container:${one}`,
   );
-  const partners = containers
-    .filter(({ HostConfig }) => references.includes(HostConfig?.NetworkMode))
-    .map(({ Id: id, Names }) => Names[0]?.slice(1) ?? id.slice(0, 12));
+  const { NetworkMode, PidMode, IpcMode } = HostConfig ?? {};
+  return [NetworkMode, PidMode, IpcMode].some(
+    (mode) => mode !== undefined && references.includes(mode),
+  );
+};
+
+/** Its partners would lose it, because they name this container by its id. */
+export const partnersRefusal = (
+  partners: readonly string[],
+  kind: 'update' | 'edit',
+) => {
   if (partners.length === 0) return null;
   const verb = kind === 'edit' ? 'Change' : 'Update';
-  return `Other containers use the network of this one: ${partners.join(', ')}. ${verb} them together, with the tool that created them.`;
+  return `Other containers use the network or processes of this one: ${partners.join(', ')}. ${verb} them together, with the tool that created them.`;
 };
 
 const missingImage = ({ Config }: Inspect) =>
@@ -99,7 +108,7 @@ const missingImageRefusal = ({ image, inspect }: RecreationFacts) =>
 
 const editRefusalOf = (facts: RecreationFacts) =>
   replacementRefusal(facts.inspect, 'edit') ??
-  partnersRefusal(facts.inspect, facts.containers, 'edit') ??
+  partnersRefusal(facts.partners, 'edit') ??
   missingImageRefusal(facts);
 
 const copyRefusalOf = (facts: RecreationFacts) =>

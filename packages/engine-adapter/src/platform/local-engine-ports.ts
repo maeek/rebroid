@@ -47,6 +47,8 @@ const removalRetryMs = 1_000;
 const engineStopSeconds = 10;
 /** Longer than this, nobody waits for an answer: an operation has 90 s. */
 const maxStopSeconds = 60;
+/** Nobody waits for a replacement, so a database may take its time. */
+const maxReplacedStopSeconds = 30 * 60;
 const stopAnswerMarginMs = 15_000;
 
 const missingContainer = 'This container no longer exists.';
@@ -106,12 +108,15 @@ const isAttached = (
   namesNetwork(container, { id: network.Id, name: network.Name });
 
 /** What Rebroid manages saves nothing when it stops. Anything else gets its own time. */
-const stopSecondsOf = ({ Config }: Dockerode.ContainerInspectInfo) => {
+const stopSecondsOf = (
+  { Config }: Dockerode.ContainerInspectInfo,
+  longest = maxStopSeconds,
+) => {
   if (managedOwnerOf(Config?.Labels)) return 0;
   // The engine sends it, and dockerode's types leave it out.
   const { StopTimeout } = (Config ?? {}) as { StopTimeout?: number };
   const seconds = StopTimeout ?? engineStopSeconds;
-  return seconds < 0 ? maxStopSeconds : Math.min(seconds, maxStopSeconds);
+  return seconds < 0 ? longest : Math.min(seconds, longest);
 };
 
 const refuse = (refusal: string | null) => {
@@ -136,7 +141,7 @@ export const localEnginePorts = ({
     listVolumes: () => source.volumes(),
   };
   const pulls = new ImagePulls(engine);
-  const edits = new ContainerEdits(engine);
+  const edits = new ContainerEdits(engine, guard);
   const updates = new ContainerUpdates(engine, pulls, edits, updateChecks);
   const usage = new ContainerUsageSampler(engine);
 
@@ -556,7 +561,11 @@ export const localEnginePorts = ({
       async startUpdate(ref, signal) {
         const inspect = await changeableContainer(ref, signal);
         return read(ref.hostId, missingContainer, signal, () =>
-          updates.start(inspect, stopSecondsOf(inspect), signal),
+          updates.start(
+            inspect,
+            stopSecondsOf(inspect, maxReplacedStopSeconds),
+            signal,
+          ),
         );
       },
 
@@ -579,7 +588,12 @@ export const localEnginePorts = ({
       async startEdit(ref, edit, signal) {
         const inspect = await changeableContainer(ref, signal);
         return read(ref.hostId, missingContainer, signal, () =>
-          updates.startEdit(inspect, edit, stopSecondsOf(inspect), signal),
+          updates.startEdit(
+            inspect,
+            edit,
+            stopSecondsOf(inspect, maxReplacedStopSeconds),
+            signal,
+          ),
         );
       },
 

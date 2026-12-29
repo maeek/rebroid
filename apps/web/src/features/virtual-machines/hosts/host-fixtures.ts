@@ -44,7 +44,7 @@ export const agentHost = (
 })
 
 const agentCommandWith = (token: string, docker = false): VirtualMachineAgentCommand => ({
-  command: `docker run -d --name rebroid-host-agent --restart unless-stopped \\
+  command: `docker run -d --name rebroid-host-agent --restart unless-stopped --stop-timeout 90 \\
   --network host \\
   -v rebroid-host-agent:/var/lib/rebroid-agent \\
   -v /var/run/libvirt:/var/run/libvirt \\
@@ -56,6 +56,7 @@ ${docker ? '  -v /var/run/docker.sock:/var/run/docker.sock \\\n' : ''}  -e REBRO
     image: ghcr.io/maeek/rebroid/host-agent:latest
     container_name: rebroid-host-agent
     restart: unless-stopped
+    stop_grace_period: 90s
     network_mode: host
     environment:
       REBROID_AGENT_TOKEN: ${token}

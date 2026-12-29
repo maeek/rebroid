@@ -78,6 +78,9 @@ const ownConfig = (inspect: Inspect, image: ImageDefaults) => {
     delete config.Entrypoint;
     if (same(config.Cmd, defaults.Cmd)) delete (config as ImageDefaults).Cmd;
   }
+  // Without one the engine would add the image's. An empty text is how to ask for none.
+  if (isEmpty(inspect.Config.Entrypoint) && !isEmpty(defaults.Entrypoint))
+    config.Entrypoint = [''];
   const broughtEnv = new Set(defaults.Env ?? []);
   config.Env = (config.Env ?? []).filter((entry) => !broughtEnv.has(entry));
   config.Labels = ownEntries(config.Labels, defaults.Labels);
@@ -102,6 +105,11 @@ const isMountedAt = (path: string, destination: string) =>
 /** Keeps volumes that nobody named: the new container would get empty ones. */
 const withVolumes = (inspect: Inspect): Dockerode.HostConfig => {
   const { HostConfig } = inspect;
+  // Podman tells one CPU limit in two ways, and takes only one of them.
+  const twice = HostConfig.NanoCpus ? ['CpuPeriod', 'CpuQuota'] : [];
+  const limits = Object.fromEntries(
+    Object.entries(HostConfig).filter(([key]) => !twice.includes(key)),
+  );
   // One that is only a path stands for a volume without a name.
   const binds = (HostConfig.Binds ?? []).filter((bind) => bind.includes(':'));
   const volumes = ((inspect.Mounts ?? []) as VolumeMount[]).filter(
@@ -128,7 +136,7 @@ const withVolumes = (inspect: Inspect): Dockerode.HostConfig => {
         `${Name}:${Destination}:${RW === false ? 'ro' : 'rw'}`,
     );
   return {
-    ...HostConfig,
+    ...limits,
     ...(mounts.length > 0 && { Mounts: mounts }),
     Binds: [...binds, ...unnamed],
     ...(HostConfig.Links && { Links: HostConfig.Links.map(linkOf) }),

@@ -58,6 +58,7 @@ export {
 } from './resource-labels';
 export { namesNetwork } from './attached-networks';
 export { isPinnedReference, taggedReference } from './image-reference';
+export { unfinishedReplacements } from './replacement-names';
 export {
   lastingUpdateRefusal,
   pinnedImageRefusal,

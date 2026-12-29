@@ -5,6 +5,7 @@ import type {
   CopyContainer,
 } from '@rebroid/core/contracts/docker';
 import type Dockerode from 'dockerode';
+import { posix } from 'node:path';
 import { EngineError } from '../contracts/engine-error';
 import { resourceLabels } from '../contracts/resource-labels';
 import { DockerErrorClassifier } from '../engine/docker-error-classifier';
@@ -13,8 +14,11 @@ import { getErrorMessage } from '../engine/error-message';
 import type { LocalEngine } from '../engine/local-engine';
 import { engineLogger } from '../log';
 import { hasChanges } from './container-changes';
+import { composeProjectLabel } from './container-copy';
 import {
+  containerNameOf,
   containerSettingsOf,
+  isPartnerOf,
   isSameImage,
   plannedCopy,
   plannedEdit,
@@ -23,7 +27,9 @@ import {
   type RecreationFacts,
 } from './container-recreation';
 import type { ImageDefaults } from './container-replacement';
+import { createContainer } from './create-container';
 import { engineFailure } from './engine-failure';
+import type { EngineGuard } from './engine-guard';
 
 type Inspect = Dockerode.ContainerInspectInfo;
 type Labels = Readonly<Record<string, string>> | undefined;
@@ -68,6 +74,10 @@ const movedImageFailure = () =>
     'The image of this container was changed in the meantime. Nothing was changed, so try again.',
   );
 
+/** Whether a path of the host is this folder or lies in it. */
+const isWithin = (path: string, folder: string) =>
+  Boolean(folder) && `${posix.normalize(path)}/`.startsWith(`${folder}/`);
+
 const isManaged = (labels: Labels) =>
   labels?.[resourceLabels.managed] === 'true';
 
@@ -75,7 +85,10 @@ const isManaged = (labels: Labels) =>
 export class ContainerEdits {
   private readonly logger = engineLogger(ContainerEdits.name);
 
-  constructor(private readonly engine: LocalEngine) {}
+  constructor(
+    private readonly engine: LocalEngine,
+    private readonly guard: Pick<EngineGuard, 'container'>,
+  ) {}
 
   async settings(
     inspect: Inspect,
@@ -131,11 +144,11 @@ export class ContainerEdits {
 
   private async create(plan: PlannedCopy, start: boolean) {
     const { docker } = this.engine;
-    const created = await docker
-      .createContainer(plan.create)
-      .catch((error: unknown) => {
+    const created = await createContainer(docker, plan.create).catch(
+      (error: unknown) => {
         throw recreationFailure(error, { changes: true });
-      });
+      },
+    );
     try {
       await this.expectImage(created, plan.imageId);
       for (const { network, endpoint } of plan.connect)
@@ -170,12 +183,45 @@ export class ContainerEdits {
   /** What the engine has for an image, or null when it has none. */
   async image(reference: string, signal?: AbortSignal) {
     try {
-      const { Id, Config } = await this.engine.read(
+      const { Id, Config, Os, Architecture } = await this.engine.read(
         () => this.engine.docker.getImage(reference).inspect(),
         `Inspect image ${reference}`,
         { signal },
       );
-      return { id: Id, config: (Config ?? null) as ImageDefaults | null };
+      return {
+        id: Id,
+        config: (Config ?? null) as ImageDefaults | null,
+        platform: Os && Architecture ? `${Os}/${Architecture}` : null,
+      };
+    } catch (error) {
+      if (this.engine.isDockerNotFound(error)) return null;
+      throw error;
+    }
+  }
+
+  /** Names of the containers that live in a namespace of this one. A list does not say it. */
+  async partners(
+    inspect: Inspect,
+    containers: readonly Dockerode.ContainerInfo[],
+    signal?: AbortSignal,
+  ) {
+    const others = await Promise.all(
+      containers
+        .filter(({ Id }) => Id !== inspect.Id)
+        .map(({ Id }) => this.inspectOther(Id, signal)),
+    );
+    return others.flatMap((other) =>
+      other && isPartnerOf(other, inspect) ? containerNameOf(other) : [],
+    );
+  }
+
+  private async inspectOther(id: string, signal?: AbortSignal) {
+    try {
+      return await this.engine.read(
+        () => this.engine.docker.getContainer(id).inspect(),
+        `Inspect container ${id} beside one that is created again`,
+        { signal },
+      );
     } catch (error) {
       if (this.engine.isDockerNotFound(error)) return null;
       throw error;
@@ -195,10 +241,12 @@ export class ContainerEdits {
     inspect: Inspect,
     signal?: AbortSignal,
   ): Promise<RecreationFacts> {
-    const [old, image, containers, info] = await Promise.all([
+    const listed = this.containers(signal);
+    const [old, image, containers, partners, info] = await Promise.all([
       this.image(inspect.Image, signal),
       this.image(inspect.Config.Image, signal),
-      this.containers(signal),
+      listed,
+      listed.then((all) => this.partners(inspect, all, signal)),
       this.engine.info({ signal }) as Promise<{
         NCPU?: number;
         MemTotal?: number;
@@ -209,6 +257,7 @@ export class ContainerEdits {
       oldImage: old?.config ?? null,
       image,
       containers,
+      partners,
       cpus: info.NCPU || null,
       memoryBytes: info.MemTotal || null,
     };
@@ -229,7 +278,10 @@ export class ContainerEdits {
     return new Set(names.filter((_, index) => isClosed[index]));
   }
 
-  /** The volumes of a machine hold its data, which only the machine may change. */
+  /**
+   * The volumes of a machine hold its data, which only the machine may change.
+   * Those of Rebroid's own services hold its keys and secrets.
+   */
   private async refuseManagedVolumes(
     { Mounts }: Inspect,
     { mounts = [] }: ContainerChanges,
@@ -238,8 +290,22 @@ export class ContainerEdits {
     const present = new Set(
       (Mounts as { Name?: string }[] | undefined)?.map(({ Name }) => Name),
     );
-    for (const { type, source } of mounts) {
-      if (type !== 'volume' || source === null || present.has(source)) continue;
+    const wanted = mounts.filter(
+      ({ source }) => source !== null && !present.has(source),
+    );
+    if (wanted.length === 0) return;
+    const own = await this.ownVolumes(signal);
+    for (const { type, source } of wanted) {
+      if (source === null) continue;
+      const ownVolume = own.find(({ name, path }) =>
+        type === 'volume' ? name === source : isWithin(source, path),
+      );
+      if (ownVolume)
+        throw new EngineError(
+          'refused',
+          `Rebroid keeps its own data in the volume ${ownVolume.name}, so it cannot be mounted here.`,
+        );
+      if (type !== 'volume') continue;
       const labels = await this.labelsOf(
         () => this.engine.docker.getVolume(source).inspect(),
         `Inspect volume ${source}`,
@@ -251,6 +317,28 @@ export class ContainerEdits {
           `Rebroid manages the volume ${source}, so it cannot be mounted here.`,
         );
     }
+  }
+
+  /** The volumes of this process's own container and of what Compose started with it. */
+  private async ownVolumes(signal?: AbortSignal) {
+    const containers = await this.containers(signal);
+    const own = containers.find(
+      ({ Id }) =>
+        this.guard.container({ Id } as Dockerode.ContainerInspectInfo) !== null,
+    );
+    if (!own) return [];
+    const project = own.Labels?.[composeProjectLabel];
+    return containers
+      .filter(
+        ({ Id, Labels }) =>
+          Id === own.Id ||
+          (project && Labels?.[composeProjectLabel] === project),
+      )
+      .flatMap(({ Mounts }) =>
+        (Mounts ?? []).flatMap(({ Type, Name, Source }) =>
+          Type === 'volume' && Name ? { name: Name, path: Source } : [],
+        ),
+      );
   }
 
   /** The labels of a network or volume, or null when it does not exist. */

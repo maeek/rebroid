@@ -54,6 +54,9 @@ export const openFakeEngine = async (state = seededEngineState()) => {
   const socketPath = join(tmpdir(), `rebroid-${randomUUID().slice(0, 8)}.sock`);
   /** Method and path of every request, without the query. */
   const calls: string[] = [];
+  /** The addresses of the requests with their queries, as an access log has them. */
+  const addresses: string[] = [];
+  const lostAnswers: RegExp[] = [];
   const overrides: { matches: RegExp; handle: Handler }[] = [];
 
   /** The answer to a request, or `undefined` for one the engine does not know. */
@@ -80,7 +83,7 @@ export const openFakeEngine = async (state = seededEngineState()) => {
       }
     }
     const [, kind, reference, action] =
-      /^\/(containers|images)\/(.+)\/(json|top|start|stop|restart|kill|pause|unpause|rename|stats)$/.exec(
+      /^\/(containers|images)\/(.+)\/(json|top|start|stop|restart|kill|pause|unpause|rename|stats|update)$/.exec(
         path,
       ) ??
       /^\/(networks)\/([^/]+)\/(connect|disconnect)$/.exec(path) ??
@@ -122,6 +125,8 @@ export const openFakeEngine = async (state = seededEngineState()) => {
         return state.pause(reference, false);
       case 'POST containers rename':
         return state.rename(reference, query.get('name') ?? '');
+      case 'POST containers update':
+        return state.update(reference, JSON.parse(body) as object);
       case 'DELETE containers ':
         return state.removeContainer(
           reference,
@@ -179,6 +184,7 @@ export const openFakeEngine = async (state = seededEngineState()) => {
       const path = decodeURIComponent(url.pathname);
       const call = `${request.method} ${path}`;
       calls.push(call);
+      addresses.push(decodeURIComponent(request.url ?? ''));
       const body = Buffer.concat(chunks).toString();
       const override = overrides.find(({ matches }) => matches.test(call));
       if (override) return void override.handle(request, response, body);
@@ -188,6 +194,11 @@ export const openFakeEngine = async (state = seededEngineState()) => {
         if (/^GET \/containers\/[^/]+\/logs$/.test(call))
           return response.end(sendLogs(path, url.searchParams));
         const answer = answerTo(call, url.searchParams, body);
+        const lost = lostAnswers.findIndex((matches) => matches.test(call));
+        if (lost >= 0) {
+          lostAnswers.splice(lost, 1);
+          return void request.socket.destroy();
+        }
         // A detachment is answered with 200 and nothing in it.
         const empty = /\/(?:dis)?connect$/.test(path) ? 200 : 204;
         response.writeHead(answer === undefined ? empty : 200, {
@@ -226,11 +237,14 @@ export const openFakeEngine = async (state = seededEngineState()) => {
     engine,
     state,
     calls,
+    addresses,
     /** The requests that change something. */
     changes: () => calls.filter((call) => !call.startsWith('GET ')),
     /** Takes over the requests whose `METHOD /path` it matches. */
     on: (matches: RegExp, handle: Handler) =>
       overrides.unshift({ matches, handle }),
+    /** Does the next request that matches, and says nothing about it. */
+    loseAnswer: (matches: RegExp) => void lostAnswers.push(matches),
     close: () => {
       engine.stop();
       server.closeAllConnections();

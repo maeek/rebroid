@@ -345,8 +345,8 @@ A host's page shows the version of its agent. Update Rebroid first: it works wit
 ```bash
 IMAGE=ghcr.io/maeek/rebroid/host-agent:vX.Y.Z
 docker pull $IMAGE
-docker stop -t 30 rebroid-host-agent && docker rm rebroid-host-agent
-docker run -d --name rebroid-host-agent --restart unless-stopped \
+docker stop -t 90 rebroid-host-agent && docker rm rebroid-host-agent
+docker run -d --name rebroid-host-agent --restart unless-stopped --stop-timeout 90 \
   --network host \
   -v rebroid-host-agent:/var/lib/rebroid-agent \
   -v /var/run/libvirt:/var/run/libvirt \
