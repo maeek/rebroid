@@ -137,6 +137,13 @@ export class DockerHostsService
     return [local, ...others.map((record) => this.summaryOf(record))];
   }
 
+  isKnown(hostId: string): boolean {
+    return (
+      hostId === LOCAL_ENGINE_HOST ||
+      this.agents.hosts().some(({ id }) => id === hostId)
+    );
+  }
+
   remote(hostId: string): RemoteDockerHost {
     const host = this.hosts.get(hostId);
     if (!host) {

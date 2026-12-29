@@ -76,6 +76,9 @@ export const engineOperations = {
     remove: change([ref, args.removal], nothing),
     startUpdate: change([ref], results.startedUpdate),
     updateProgress: read([ref], results.containerUpdate),
+    settings: read([ref], results.containerSettings),
+    startEdit: change([ref, args.containerEdit], results.startedUpdate),
+    copy: change([ref, args.containerCopy], results.containerCopied),
   },
   images: {
     list: read([hostId], listOf(results.image)),
@@ -89,7 +92,11 @@ export const engineOperations = {
     list: read([hostId], listOf(results.network)),
     inspect: read([ref], results.networkDetails),
     remove: change([ref], nothing),
-    detach: change([ref, args.id], results.networkDetachment),
+    detach: change([ref, args.id], results.networkMembership),
+    connect: change(
+      [ref, args.id, args.networkConnection],
+      results.networkMembership,
+    ),
   },
   volumes: {
     list: read([hostId], listOf(results.volume)),

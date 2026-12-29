@@ -9,6 +9,7 @@ import {
 import { RequestRejectedError } from '../../common/errors/request-rejected.error';
 import type { DockerHostsPort } from '../../docker/contracts/docker-hosts.port';
 import type { DockerImageRuntimePort } from '../../docker/contracts/docker-image-runtime.port';
+import type { ImageRegistryService } from '../../docker-maintenance/registry/image-registry.service';
 import {
   diskLowRefusal,
   FakeHostDisk,
@@ -53,6 +54,7 @@ const setup = () => {
   >();
   const admission = new InstanceAdmissionService();
   const disk = new FakeHostDisk();
+  const notePull = jest.fn(() => Promise.resolve());
   const service = new ContainerImagePullService(
     { pullImage } as unknown as DockerImageRuntimePort,
     {
@@ -61,13 +63,14 @@ const setup = () => {
     admission,
     { remote } as unknown as DockerHostsPort,
     disk,
+    { notePull } as unknown as ImageRegistryService,
   );
-  return { service, admission, disk, pullImage, remote };
+  return { service, admission, disk, pullImage, remote, notePull };
 };
 
 describe('a pull on the host Rebroid runs on', () => {
   it('is shared while active and reports the last Docker phase until registration finishes', async () => {
-    const { service, admission, pullImage, remote } = setup();
+    const { service, admission, pullImage, remote, notePull } = setup();
     let finish!: () => void;
     pullImage.mockReturnValue(
       new Promise<void>((resolve) => {
@@ -103,6 +106,7 @@ describe('a pull on the host Rebroid runs on', () => {
       hostId: 'local',
       phase: 'pulled',
     });
+    expect(notePull).toHaveBeenCalledWith('local', image);
     expect(remote).not.toHaveBeenCalled();
   });
 

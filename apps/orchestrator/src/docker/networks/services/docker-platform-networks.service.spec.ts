@@ -1,8 +1,11 @@
 import type { ConfigService } from '@nestjs/config';
-import { isRequestRejection } from '../../../common/errors/request-rejected.error';
+import {
+  isRequestRejection,
+  RequestRejectedError,
+} from '../../../common/errors/request-rejected.error';
 import { DockerEngineService } from '../../engine/services/docker-engine.service';
 import { DockerErrorClassifier } from '@rebroid/engine-adapter';
-import { fakeEnginePorts } from '@rebroid/engine-adapter/testing';
+import { fakeEnginePorts, fakeId } from '@rebroid/engine-adapter/testing';
 import type { DockerInventoryService } from '../../inventory/docker-inventory.service';
 import { createLocalEnginePorts } from '../../hosts/local-engine-ports';
 import { DockerPlatformNetworksService } from './docker-platform-networks.service';
@@ -83,6 +86,7 @@ const setup = ({
   const service = new DockerPlatformNetworksService(
     engine,
     createLocalEnginePorts(engine, {} as DockerInventoryService, config),
+    { ordinaryContainer: jest.fn() },
   );
   return { service, engine, network };
 };
@@ -202,7 +206,9 @@ describe('DockerPlatformNetworksService.detachPlatformNetworkContainer', () => {
 describe('DockerPlatformNetworksService.removePlatformNetwork', () => {
   const service = () => {
     const { ports } = fakeEnginePorts();
-    return new DockerPlatformNetworksService({} as DockerEngineService, ports);
+    return new DockerPlatformNetworksService({} as DockerEngineService, ports, {
+      ordinaryContainer: jest.fn(),
+    });
   };
 
   it('answers with the network it was asked for', async () => {
@@ -219,5 +225,62 @@ describe('DockerPlatformNetworksService.removePlatformNetwork', () => {
     await expect(
       service().removePlatformNetwork(network),
     ).rejects.toMatchObject({ rejection });
+  });
+});
+
+describe('DockerPlatformNetworksService.connectPlatformNetworkContainer', () => {
+  const connection = {
+    ipv4Address: '172.20.0.9',
+    ipv6Address: null,
+    aliases: ['store'],
+  };
+  const open = (ordinaryContainer: (id: string) => Promise<string>) => {
+    const { ports, calls } = fakeEnginePorts();
+    const service = new DockerPlatformNetworksService(
+      {} as DockerEngineService,
+      ports,
+      { ordinaryContainer },
+    );
+    return { service, calls };
+  };
+
+  it('attaches the ordinary container it found, as asked', async () => {
+    const { service, calls } = open(async () => fakeId('db'));
+    await expect(
+      service.connectPlatformNetworkContainer('empty', 'db', connection),
+    ).resolves.toEqual({
+      networkId: fakeId('network empty'),
+      containerId: fakeId('db'),
+      connected: true,
+    });
+    expect(calls).toEqual([
+      {
+        method: 'networks.connect',
+        args: [{ hostId: 'local', id: 'empty' }, fakeId('db'), connection],
+      },
+    ]);
+  });
+
+  it('asks the engine nothing about a container of a machine or of Rebroid', async () => {
+    const refusal = new RequestRejectedError('conflict', 'Part of Rebroid.');
+    const { service, calls } = open(() => Promise.reject(refusal));
+    await expect(
+      service.connectPlatformNetworkContainer('empty', 'db', connection),
+    ).rejects.toBe(refusal);
+    expect(calls).toEqual([]);
+  });
+
+  it.each([
+    ['managed', 'guarded', connection],
+    [
+      'with another subnet',
+      'empty',
+      { ...connection, ipv4Address: '10.0.0.9' },
+    ],
+  ])('refuses a network %s', async (_, network, wanted) => {
+    const { service } = open(async () => fakeId('db'));
+    await expect(
+      service.connectPlatformNetworkContainer(network, 'db', wanted),
+    ).rejects.toMatchObject({ rejection: 'conflict' });
   });
 });

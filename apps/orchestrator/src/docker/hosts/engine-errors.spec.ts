@@ -1,3 +1,4 @@
+import { AgentLinkError } from '@rebroid/agent-protocol';
 import {
   EngineError,
   isEngineUnavailable,
@@ -7,6 +8,7 @@ import {
 import { RequestRejectedError } from '../../common/errors/request-rejected.error';
 import {
   engineRejection,
+  explainedChange,
   fromLocalEngine,
   localEngineFailure,
 } from './engine-errors';
@@ -63,4 +65,52 @@ it('keeps the mark of an engine that cannot be reached', async () => {
   );
   await expect(failed).rejects.toBe(cause);
   expect(isEngineUnavailable(cause)).toBe(true);
+});
+
+describe(explainedChange.name, () => {
+  const missing = new AgentLinkError('unsupported');
+
+  it.each([
+    ['a refusal', new EngineError('refused', 'Why.'), 'docker_change_failed'],
+    ['a conflict', new EngineError('conflict', 'Why.'), 'docker_change_failed'],
+    [
+      'an answer that was lost',
+      new EngineError('connection-lost', 'It may have run.'),
+      'docker_change_failed',
+    ],
+    [
+      'an operation the agent does not know',
+      new EngineError('unsupported', undefined, { cause: missing }),
+      'agent_outdated',
+    ],
+    [
+      'a host without an engine',
+      new EngineError('unsupported', 'It serves no engine.'),
+      'docker_change_failed',
+    ],
+    [
+      'an engine that is down',
+      new EngineError('unavailable'),
+      'container_engine_unavailable',
+    ],
+    ['a missing container', new EngineError('not-found'), undefined],
+  ])('lets the console explain %s', async (_, failure, code) => {
+    const rejected = engineRejection(failure);
+    const error: unknown = await explainedChange(
+      Promise.reject(rejected),
+    ).catch((caught: unknown) => caught);
+    expect(error).toMatchObject({
+      rejection: rejected.rejection,
+      message: failure.message,
+      cause: failure,
+    });
+    expect((error as RequestRejectedError).code).toBe(code);
+    expect(isEngineUnavailable(error)).toBe(failure.kind === 'unavailable');
+  });
+
+  it('leaves answers and other errors alone', async () => {
+    await expect(explainedChange(Promise.resolve(1))).resolves.toBe(1);
+    const other = new Error('other');
+    await expect(explainedChange(Promise.reject(other))).rejects.toBe(other);
+  });
 });

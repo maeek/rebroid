@@ -17,7 +17,36 @@ export interface FakeContainerFields {
   labels?: Record<string, string>;
   /** The names of its volumes. */
   volumes?: string[];
+  /** The port of the host that its port 5432 is published on. */
+  hostPort?: number;
 }
+
+/** What the engine says of the mounts it was asked for. It names what nobody did. */
+const mountsOf = (
+  { Binds, Mounts }: Dockerode.HostConfig = {},
+  unnamed: string[] = [],
+) => [
+  ...(Binds ?? []).map((bind) => {
+    const [source, Destination, options = 'rw'] = bind.split(':');
+    const mount = { Destination, RW: options !== 'ro' };
+    return source.startsWith('/')
+      ? { ...mount, Type: 'bind', Source: source }
+      : { ...mount, Type: 'volume', Name: source };
+  }),
+  ...(Mounts ?? []).map(({ Type, Source, Target, ReadOnly }) => ({
+    Type,
+    Destination: Target,
+    RW: !ReadOnly,
+    ...(Type === 'volume' && { Name: Source || fakeId(`volume ${Target}`) }),
+    ...(Type === 'bind' && { Source }),
+  })),
+  ...unnamed.map((Destination) => ({
+    Type: 'volume',
+    Destination,
+    RW: true,
+    Name: fakeId(`volume ${Destination}`),
+  })),
+];
 
 export const fakeContainer = ({
   name,
@@ -28,6 +57,7 @@ export const fakeContainer = ({
   hostname = id.slice(0, 12),
   labels = {},
   volumes = [],
+  hostPort,
 }: FakeContainerFields) =>
   ({
     Id: id,
@@ -42,8 +72,18 @@ export const fakeContainer = ({
       StartedAt: createdAt,
     },
     Config: { Hostname: hostname, Image: image, Labels: labels },
-    HostConfig: { NetworkMode: 'bridge' },
-    Mounts: volumes.map((volume) => ({ Type: 'volume', Name: volume })),
+    HostConfig: {
+      NetworkMode: 'bridge',
+      Binds: volumes.map((volume) => `${volume}:/${volume}`),
+      ...(hostPort !== undefined && {
+        PortBindings: {
+          '5432/tcp': [{ HostIp: '127.0.0.1', HostPort: String(hostPort) }],
+        },
+      }),
+    },
+    Mounts: mountsOf({
+      Binds: volumes.map((volume) => `${volume}:/${volume}`),
+    }),
     NetworkSettings: {
       Ports: { '5432/tcp': [{ HostIp: '127.0.0.1', HostPort: '15432' }] },
       Networks: {} as Record<string, { NetworkID: string }>,
@@ -106,7 +146,7 @@ export class FakeEngineAnswer extends Error {
 
 type FakeCreateRequest = Pick<
   Dockerode.ContainerCreateOptions,
-  'HostConfig' | 'NetworkingConfig' | 'Labels'
+  'HostConfig' | 'NetworkingConfig' | 'Labels' | 'Volumes'
 > & { Image: string };
 
 const noSuch = (what: string) => new FakeEngineAnswer(404, `No such ${what}`);
@@ -132,12 +172,14 @@ export class FakeEngineState {
   attach(
     network: Dockerode.NetworkInspectInfo,
     container: Dockerode.ContainerInspectInfo,
+    endpoint: object = {},
   ) {
     network.Containers = {
       ...network.Containers,
       [container.Id]: { Name: container.Name.slice(1) },
     } as unknown as Dockerode.NetworkInspectInfo['Containers'];
     container.NetworkSettings.Networks[network.Name] = {
+      ...endpoint,
       NetworkID: network.Id,
     } as Dockerode.ContainerInspectInfo['NetworkSettings']['Networks'][string];
   }
@@ -192,13 +234,26 @@ export class FakeEngineState {
     const image = this.image(config.Image);
     const id = fakeId(`${name} of ${image.Id}`);
     const container = fakeContainer({ name, id, running: false });
-    Object.assign(container, { Image: image.Id, HostConfig });
+    const wanted = Object.keys(config.Volumes ?? {});
+    Object.assign(container, {
+      Image: image.Id,
+      HostConfig,
+      Mounts: mountsOf(HostConfig, wanted),
+    });
     Object.assign(container.Config, { Hostname: id.slice(0, 12) }, config);
     if (this.containers.some(({ Name }) => Name === `/${name}`))
       throw new FakeEngineAnswer(409, 'name is already in use');
+    // The mode decides the first network only when no endpoint is asked for.
+    const mode = HostConfig?.NetworkMode ?? 'default';
+    const endpoints = Object.entries(NetworkingConfig?.EndpointsConfig ?? {});
+    if (endpoints.length === 0 && !/^(?:host|none|container:.*)$/.test(mode))
+      endpoints.push([mode === 'default' ? 'bridge' : mode, {}]);
+    const joined = endpoints.map(
+      ([network, endpoint]) => [this.network(network), endpoint] as const,
+    );
     this.containers.push(container);
-    for (const network of Object.keys(NetworkingConfig?.EndpointsConfig ?? {}))
-      this.attach(this.network(network), container);
+    for (const [network, endpoint] of joined)
+      this.attach(network, container, endpoint);
     return { Id: id, Warnings: [] };
   }
 
@@ -260,13 +315,20 @@ export class FakeEngineState {
     container.Name = `/${name}`;
   }
 
-  removeContainer(reference: string, force: boolean) {
+  /** Its volumes without a name go along when that is asked for. */
+  removeContainer(reference: string, force: boolean, withVolumes = false) {
     const container = this.container(reference);
     if (container.State.Running && !force)
       throw new FakeEngineAnswer(409, 'container is running');
     this.containers = this.containers.filter((one) => one !== container);
     for (const network of this.networks)
       delete network.Containers?.[container.Id];
+    if (withVolumes)
+      this.volumes = this.volumes.filter(
+        ({ Name }) =>
+          !/^[0-9a-f]{64}$/.test(Name) ||
+          !container.Mounts.some((mount) => mount.Name === Name),
+      );
   }
 
   removeImage(reference: string, force: boolean) {
@@ -281,6 +343,30 @@ export class FakeEngineState {
     if (Object.keys(network.Containers ?? {}).length > 0)
       throw new FakeEngineAnswer(403, 'network has active endpoints');
     this.networks = this.networks.filter((one) => one !== network);
+  }
+
+  connect(
+    networkReference: string,
+    containerReference: string,
+    endpoint: Partial<Dockerode.EndpointSettings> = {},
+  ) {
+    const network = this.network(networkReference);
+    const container = this.container(containerReference);
+    if (network.Containers?.[container.Id])
+      throw new FakeEngineAnswer(
+        403,
+        `endpoint with name ${container.Name.slice(1)} already exists in network ${network.Name}`,
+      );
+    // A container gets its addresses when it starts.
+    const address = container.State.Running && endpoint.IPAMConfig?.IPv4Address;
+    const isTaken = this.containers.some(
+      ({ State, NetworkSettings: { Networks } }) =>
+        address &&
+        State.Running &&
+        Networks[network.Name]?.IPAMConfig?.IPv4Address === address,
+    );
+    if (isTaken) throw new FakeEngineAnswer(403, 'Address already in use');
+    this.attach(network, container, endpoint);
   }
 
   detach(networkReference: string, containerReference: string) {
@@ -311,14 +397,19 @@ export class FakeEngineState {
       ImageID: container.Image,
       Command: [container.Path, ...container.Args].join(' '),
       Created: Date.parse(container.Created) / 1000,
-      Ports: [
-        {
-          PrivatePort: 5432,
-          PublicPort: 15432,
-          Type: 'tcp',
-          IP: '127.0.0.1',
-        },
-      ],
+      Ports: Object.entries(
+        (container.HostConfig.PortBindings ?? {}) as Record<
+          string,
+          { HostIp: string; HostPort: string }[]
+        >,
+      ).flatMap(([port, bindings]) =>
+        bindings.map(({ HostIp, HostPort }) => ({
+          PrivatePort: Number(port.split('/')[0]),
+          PublicPort: Number(HostPort),
+          Type: port.split('/')[1],
+          IP: HostIp,
+        })),
+      ),
       Labels: container.Config.Labels,
       State: container.State.Status,
       Status: container.State.Status,
@@ -355,7 +446,7 @@ export const seededEngineState = () => {
   const state = new FakeEngineState();
   const machine = labelsOf('lab-machine', 'm1');
   const guarded = labelsOf('guarded', 'g1');
-  const db = fakeContainer({ name: 'db', volumes: ['data'] });
+  const db = fakeContainer({ name: 'db', volumes: ['data'], hostPort: 15432 });
   state.containers = [
     db,
     fakeContainer({ name: 'web', image: 'web:1', running: false }),

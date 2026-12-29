@@ -11,6 +11,18 @@ const nginx = { hostId, id: `sha256:${fakeId('nginx:1')}` };
 const lab = { hostId, id: fakeId('network lab') };
 const force = { force: true };
 
+const changes = {
+  env: { set: { TZ: 'UTC' }, remove: ['OLD'] },
+  ports: [
+    { containerPort: 5432, protocol: 'tcp', hostIp: null, hostPort: 25432 },
+  ],
+  mounts: [
+    { type: 'volume', source: 'data', target: '/data', readOnly: false },
+  ],
+  limits: { memoryBytes: 64 * 1024 * 1024, nanoCpus: null },
+  restartPolicy: { name: 'on-failure', maximumRetries: 3 },
+};
+
 const samples: {
   [Port in keyof typeof engineOperations]: Record<
     keyof (typeof engineOperations)[Port],
@@ -36,6 +48,9 @@ const samples: {
     remove: [db, force],
     startUpdate: [db],
     updateProgress: [{ hostId, id: '6b3f0d2a-4c1e-4f7a-9a51-0c2d7e1f8a01' }],
+    settings: [db],
+    startEdit: [db, { changes, acceptNewImage: false }],
+    copy: [db, { name: 'db-2', start: true, changes, acceptNewImage: false }],
   },
   images: {
     list: [hostId],
@@ -50,6 +65,11 @@ const samples: {
     inspect: [lab],
     remove: [{ hostId, id: 'empty' }],
     detach: [lab, db.id],
+    connect: [
+      { hostId, id: 'empty' },
+      db.id,
+      { ipv4Address: '172.20.0.9', ipv6Address: null, aliases: ['store'] },
+    ],
   },
   volumes: {
     list: [hostId],
@@ -130,15 +150,20 @@ it('changes with 90 seconds, reads with 30, and streams only logs', () => {
     'engine.containers.rename',
     'engine.containers.remove',
     'engine.containers.startUpdate',
+    'engine.containers.startEdit',
+    'engine.containers.copy',
     'engine.images.remove',
     'engine.images.startPull',
     'engine.networks.remove',
     'engine.networks.detach',
+    'engine.networks.connect',
     'engine.volumes.remove',
   ]);
   expect(names('duplex', 30_000)).toEqual(['engine.containers.openLogs']);
   expect(names('read', 30_000)).toHaveLength(table.length - changes.length - 1);
 });
+
+const plainConnection = { ipv4Address: null, ipv6Address: null, aliases: [] };
 
 describe('what may become part of a request path', () => {
   const takes = {
@@ -150,7 +175,13 @@ describe('what may become part of a request path', () => {
       ]) &&
       accepts(containers.remove, [{ hostId, id }, force]) &&
       accepts(containers.startUpdate, [{ hostId, id }]) &&
+      accepts(containers.settings, [{ hostId, id }]) &&
+      accepts(containers.startEdit, [
+        { hostId, id },
+        { changes: {}, acceptNewImage: false },
+      ]) &&
       accepts(networks.detach, [lab, id]) &&
+      accepts(networks.connect, [{ hostId, id }, id, plainConnection]) &&
       accepts(networks.remove, [{ hostId, id }]) &&
       accepts(volumes.remove, [{ hostId, id }]),
     image: (id: string) =>
@@ -225,6 +256,70 @@ it('bounds what a log request may ask for', () => {
     expect(takes(tail, null)).toBe(false);
   for (const since of [0, 1.5, 31_536_001, '1', undefined])
     expect(takes(1, since)).toBe(false);
+});
+
+it('takes only whole addresses and names for a connection', () => {
+  const takes = (connection: object) =>
+    accepts(networks.connect, [
+      lab,
+      db.id,
+      { ...plainConnection, ...connection },
+    ]);
+  expect(takes({ ipv6Address: 'fd00::9', aliases: ['db.internal'] })).toBe(
+    true,
+  );
+  for (const wrong of [
+    { ipv4Address: '' },
+    { ipv4Address: 'fd00::9' },
+    { ipv4Address: '172.20.0.9/16' },
+    { ipv6Address: '172.20.0.9' },
+    { ipv6Address: 'fd00::9%eth0' },
+    { aliases: ['a b'] },
+    { aliases: ['../db'] },
+    { aliases: Array(33).fill('db') },
+  ])
+    expect(takes(wrong)).toBe(false);
+});
+
+describe('what an edit and a copy may ask for', () => {
+  const takes = (asked: object) => {
+    const edit = accepts(containers.startEdit, [
+      db,
+      { changes: asked, acceptNewImage: false },
+    ]);
+    const copy = accepts(containers.copy, [
+      db,
+      { name: 'db-2', start: false, changes: asked, acceptNewImage: false },
+    ]);
+    expect(copy).toBe(edit);
+    return edit;
+  };
+
+  it('takes nothing but the settings of the form', () => {
+    expect(takes(changes)).toBe(true);
+    for (const wrong of [
+      { privileged: true },
+      { hostConfig: { Binds: ['/:/host'] } },
+      { env: { ...changes.env, file: '/etc/passwd' } },
+      { ports: [{ ...changes.ports[0], name: 'x' }] },
+      { mounts: [{ ...changes.mounts[0], options: 'Z' }] },
+    ])
+      expect(takes(wrong)).toBe(false);
+  });
+
+  it.each(['../info', 'a/b', 'a:b', '..', 'a?b', '', '-a'])(
+    'takes no volume or copy called %j',
+    (name) => {
+      const [mount] = changes.mounts;
+      expect(takes({ mounts: [{ ...mount, source: name }] })).toBe(false);
+      expect(
+        accepts(containers.copy, [
+          db,
+          { name, start: false, changes: {}, acceptNewImage: false },
+        ]),
+      ).toBe(false);
+    },
+  );
 });
 
 it('drops what a newer agent adds to a result', () => {

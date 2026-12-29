@@ -17587,6 +17587,55 @@
         ]
       }
     },
+    "/api/v1/platform/docker/hosts/{hostId}/containers/{id}/automatic-updates": {
+      "put": {
+        "operationId": "DockerMaintenanceContainersController_setAutomaticUpdates",
+        "parameters": [
+          {
+            "name": "hostId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetAutomaticUpdateDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DockerAutomaticUpdateDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Choose whether an ordinary Docker container is updated every night, and how long a new image has to wait.",
+        "tags": [
+          "platform-docker"
+        ]
+      }
+    },
     "/api/v1/platform/docker/hosts/{hostId}/container-updates/check": {
       "post": {
         "operationId": "DockerContainerUpdatesController_checkForUpdates",
@@ -17698,6 +17747,135 @@
         ]
       }
     },
+    "/api/v1/platform/docker/hosts/{hostId}/containers/{id}/settings": {
+      "get": {
+        "operationId": "DockerContainerEditsController_getSettings",
+        "parameters": [
+          {
+            "name": "hostId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DockerContainerSettingsDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Read what an edit or a copy of an ordinary container starts from, with the values of its environment.",
+        "tags": [
+          "platform-docker"
+        ]
+      }
+    },
+    "/api/v1/platform/docker/hosts/{hostId}/container-edits": {
+      "post": {
+        "operationId": "DockerContainerEditsController_startEdit",
+        "parameters": [
+          {
+            "name": "hostId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StartContainerEditDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DockerContainerUpdateStartDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Replace an ordinary container by one with other settings, or bring it back when the new one fails. Its progress is that of a container update.",
+        "tags": [
+          "platform-docker"
+        ]
+      }
+    },
+    "/api/v1/platform/docker/hosts/{hostId}/containers/{id}/copies": {
+      "post": {
+        "operationId": "DockerContainerEditsController_copyContainer",
+        "parameters": [
+          {
+            "name": "hostId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CopyContainerDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DockerContainerCopyDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Create a container like an ordinary one, which stays as it is.",
+        "tags": [
+          "platform-docker"
+        ]
+      }
+    },
     "/api/v1/platform/docker/hosts/{hostId}/containers/{id}/metrics": {
       "get": {
         "operationId": "ContainerMetricsController_read",
@@ -17798,6 +17976,32 @@
         ]
       }
     },
+    "/api/v1/platform/docker/workflow-containers": {
+      "get": {
+        "description": "Containers that belong to Rebroid are left out.",
+        "operationId": "WorkflowContainersController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/WorkflowContainerDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "List the containers that workflows can run on.",
+        "tags": [
+          "platform-docker"
+        ]
+      }
+    },
     "/api/v1/platform/docker/hosts": {
       "get": {
         "operationId": "DockerHostsController_listHosts",
@@ -17852,6 +18056,37 @@
           }
         },
         "summary": "List Docker images visible to the platform with the devices configured to run them.",
+        "tags": [
+          "platform-docker"
+        ]
+      }
+    },
+    "/api/v1/platform/docker/hosts/{hostId}/images/check": {
+      "post": {
+        "operationId": "DockerMaintenanceImagesController_checkForUpdates",
+        "parameters": [
+          {
+            "name": "hostId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DockerImageUpdateCheckDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Ask the registries for newer versions of the images of a host.",
         "tags": [
           "platform-docker"
         ]
@@ -18046,6 +18281,55 @@
           }
         },
         "summary": "Remove a Docker network by id.",
+        "tags": [
+          "platform-docker"
+        ]
+      }
+    },
+    "/api/v1/platform/docker/hosts/{hostId}/networks/{id}/containers": {
+      "post": {
+        "operationId": "DockerMaintenanceNetworksController_connectContainer",
+        "parameters": [
+          {
+            "name": "hostId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConnectNetworkContainerDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DockerPlatformNetworkConnectResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Connect a container to a Docker network, with fixed addresses or other names if wanted. Refuses networks that Rebroid manages, its own services and the containers of its machines.",
         "tags": [
           "platform-docker"
         ]
@@ -18275,32 +18559,6 @@
           }
         },
         "summary": "Remove a Docker volume and its data. Refuses a volume that holds an existing machine's data, that a container mounts, or whose size is being measured.",
-        "tags": [
-          "platform-docker"
-        ]
-      }
-    },
-    "/api/v1/platform/docker/workflow-containers": {
-      "get": {
-        "description": "Containers that belong to Rebroid are left out.",
-        "operationId": "WorkflowContainersController_list",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/WorkflowContainerDto"
-                  }
-                }
-              }
-            }
-          }
-        },
-        "summary": "List the containers that workflows can run on.",
         "tags": [
           "platform-docker"
         ]
@@ -41675,12 +41933,16 @@
           },
           "update": {
             "nullable": true,
-            "description": "What the last check of the registry found for its image, or null when that is not known.",
+            "description": "Whether the name of its image has a newer one, on the host or in the registry when it was last asked. Null when that is not known.",
             "type": "string",
             "enum": [
               "available",
               "current"
             ]
+          },
+          "automaticUpdate": {
+            "type": "boolean",
+            "description": "Whether Rebroid updates it by itself."
           },
           "usage": {
             "nullable": true,
@@ -41720,6 +41982,7 @@
           "networks",
           "ownService",
           "update",
+          "automaticUpdate",
           "usage"
         ]
       },
@@ -41780,6 +42043,15 @@
                 "$ref": "#/components/schemas/DockerPlatformContainerAccessDto"
               }
             ]
+          },
+          "automaticUpdate": {
+            "nullable": true,
+            "description": "Null when automatic updates were never turned on for it.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DockerAutomaticUpdateDto"
+              }
+            ]
           }
         },
         "required": [
@@ -41787,7 +42059,8 @@
           "inspect",
           "relatedImage",
           "relatedNetworks",
-          "access"
+          "access",
+          "automaticUpdate"
         ]
       },
       "DockerPlatformContainerDto": {
@@ -42105,6 +42378,51 @@
           "hostAccess"
         ]
       },
+      "DockerAutomaticUpdateDto": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "delayDays": {
+            "type": "number"
+          },
+          "checkedAt": {
+            "nullable": true,
+            "description": "When automatic updates last looked at the container. Null before the first time.",
+            "type": "string",
+            "format": "date-time"
+          },
+          "result": {
+            "nullable": true,
+            "description": "What came out of it. After `rolled-back`, `failed` or `uncertain` the same image is not tried again, except where a failure changed nothing.",
+            "type": "string",
+            "enum": [
+              "current",
+              "waiting",
+              "updating",
+              "updated",
+              "rolled-back",
+              "failed",
+              "uncertain",
+              "unchecked",
+              "skipped"
+            ]
+          },
+          "message": {
+            "nullable": true,
+            "description": "Why, where there is more to say than the result does.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "enabled",
+          "delayDays",
+          "checkedAt",
+          "result",
+          "message"
+        ]
+      },
       "DockerPlatformContainerSummaryDto": {
         "type": "object",
         "properties": {
@@ -42341,6 +42659,25 @@
         ],
         "additionalProperties": false
       },
+      "SetAutomaticUpdateDto": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "delayDays": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 30,
+            "description": "How many days to wait after Rebroid first saw a new image. Another new image in between starts the time again."
+          }
+        },
+        "required": [
+          "enabled",
+          "delayDays"
+        ],
+        "additionalProperties": false
+      },
       "DockerPlatformRemovalResponseDto": {
         "type": "object",
         "properties": {
@@ -42361,21 +42698,26 @@
         "properties": {
           "checked": {
             "type": "number",
-            "description": "How many images were checked."
+            "description": "How many image names were checked, with those whose answer was still new and those that failed."
+          },
+          "failed": {
+            "type": "number",
+            "description": "How many image names no registry answered for."
+          },
+          "notReached": {
+            "type": "number",
+            "description": "How many image names were left when the time of the check was over. The next check goes on with them."
           },
           "available": {
             "type": "number",
             "description": "How many containers have a newer image."
-          },
-          "failed": {
-            "type": "number",
-            "description": "How many images no registry answered for."
           }
         },
         "required": [
           "checked",
-          "available",
-          "failed"
+          "failed",
+          "notReached",
+          "available"
         ]
       },
       "StartContainerUpdateDto": {
@@ -42445,6 +42787,602 @@
           "image",
           "phase",
           "message"
+        ]
+      },
+      "DockerContainerSettingsDto": {
+        "type": "object",
+        "properties": {
+          "editRefusal": {
+            "nullable": true,
+            "description": "Why the container cannot be edited now.",
+            "type": "string"
+          },
+          "copyRefusal": {
+            "nullable": true,
+            "description": "Why the container cannot be copied now.",
+            "type": "string"
+          },
+          "values": {
+            "nullable": true,
+            "description": "What an edit or a copy starts from. Null when neither is possible.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DockerContainerSettingValuesDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "editRefusal",
+          "copyRefusal",
+          "values"
+        ]
+      },
+      "DockerContainerSettingValuesDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "running": {
+            "type": "boolean"
+          },
+          "composeProject": {
+            "nullable": true,
+            "description": "Set for a container of Docker Compose, which does not know of an edit and may undo it.",
+            "type": "string"
+          },
+          "image": {
+            "$ref": "#/components/schemas/DockerContainerSettingsImageDto"
+          },
+          "env": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DockerContainerVariableDto"
+            }
+          },
+          "ports": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DockerContainerPortSettingDto"
+            }
+          },
+          "keptPorts": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Published ranges, which cannot be changed here and stay as they are."
+          },
+          "publishesAllPorts": {
+            "type": "boolean",
+            "description": "Every exposed port also gets a free port of the host."
+          },
+          "portsRefusal": {
+            "nullable": true,
+            "description": "Why the container can publish no ports.",
+            "type": "string"
+          },
+          "mounts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DockerContainerMountSettingDto"
+            }
+          },
+          "keptMounts": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Targets of mounts of other types, which cannot be changed here and stay as they are."
+          },
+          "mountsRefusal": {
+            "nullable": true,
+            "description": "Why the mounts cannot be changed.",
+            "type": "string"
+          },
+          "limits": {
+            "$ref": "#/components/schemas/DockerContainerLimitsDto"
+          },
+          "restartPolicy": {
+            "$ref": "#/components/schemas/DockerContainerRestartPolicyDto"
+          },
+          "host": {
+            "$ref": "#/components/schemas/DockerContainerHostSizeDto"
+          }
+        },
+        "required": [
+          "name",
+          "running",
+          "composeProject",
+          "image",
+          "env",
+          "ports",
+          "keptPorts",
+          "publishesAllPorts",
+          "portsRefusal",
+          "mounts",
+          "keptMounts",
+          "mountsRefusal",
+          "limits",
+          "restartPolicy",
+          "host"
+        ]
+      },
+      "DockerContainerSettingsImageDto": {
+        "type": "object",
+        "properties": {
+          "reference": {
+            "type": "string"
+          },
+          "hasMoved": {
+            "type": "boolean",
+            "description": "The name belongs to another image by now, which an edit or a copy would get."
+          },
+          "ports": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Ports the image exposes, such as `80/tcp`."
+          },
+          "labels": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Names of the labels that the image sets."
+          },
+          "volumes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Targets where the image wants a volume. Their mount can be changed and not removed."
+          }
+        },
+        "required": [
+          "reference",
+          "hasMoved",
+          "ports",
+          "labels",
+          "volumes"
+        ]
+      },
+      "DockerContainerVariableDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "value": {
+            "type": "string"
+          },
+          "imageValue": {
+            "nullable": true,
+            "description": "What the image sets. Such a variable can be changed and not removed. Null when only the container has it.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "value",
+          "imageValue"
+        ]
+      },
+      "DockerContainerPortSettingDto": {
+        "type": "object",
+        "properties": {
+          "containerPort": {
+            "type": "number"
+          },
+          "protocol": {
+            "type": "string",
+            "enum": [
+              "tcp",
+              "udp",
+              "sctp"
+            ]
+          },
+          "hostIp": {
+            "nullable": true,
+            "type": "string"
+          },
+          "hostPort": {
+            "nullable": true,
+            "type": "number"
+          }
+        },
+        "required": [
+          "containerPort",
+          "protocol",
+          "hostIp",
+          "hostPort"
+        ]
+      },
+      "DockerContainerMountSettingDto": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "volume",
+              "bind",
+              "tmpfs"
+            ]
+          },
+          "source": {
+            "nullable": true,
+            "description": "Null for `tmpfs` and for a volume without a name.",
+            "type": "string"
+          },
+          "target": {
+            "type": "string"
+          },
+          "readOnly": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "type",
+          "source",
+          "target",
+          "readOnly"
+        ]
+      },
+      "DockerContainerLimitsDto": {
+        "type": "object",
+        "properties": {
+          "memoryBytes": {
+            "nullable": true,
+            "type": "number"
+          },
+          "nanoCpus": {
+            "nullable": true,
+            "type": "number"
+          }
+        },
+        "required": [
+          "memoryBytes",
+          "nanoCpus"
+        ]
+      },
+      "DockerContainerRestartPolicyDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "enum": [
+              "no",
+              "always",
+              "unless-stopped",
+              "on-failure"
+            ]
+          },
+          "maximumRetries": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "name",
+          "maximumRetries"
+        ]
+      },
+      "DockerContainerHostSizeDto": {
+        "type": "object",
+        "properties": {
+          "cpus": {
+            "nullable": true,
+            "type": "number"
+          },
+          "memoryBytes": {
+            "nullable": true,
+            "type": "number"
+          }
+        },
+        "required": [
+          "cpus",
+          "memoryBytes"
+        ]
+      },
+      "StartContainerEditDto": {
+        "type": "object",
+        "properties": {
+          "containerId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255
+          },
+          "changes": {
+            "$ref": "#/components/schemas/ContainerChangesDto"
+          },
+          "acceptNewImage": {
+            "type": "boolean",
+            "description": "Whether the container may get the image that has the name of its own now. Without it, such a change is refused."
+          }
+        },
+        "required": [
+          "containerId",
+          "changes",
+          "acceptNewImage"
+        ],
+        "additionalProperties": false
+      },
+      "ContainerChangesDto": {
+        "type": "object",
+        "properties": {
+          "env": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ContainerEnvironmentChangesDto"
+              }
+            ]
+          },
+          "ports": {
+            "description": "All published ports, except those that `keptPorts` of the settings names. They stay.",
+            "maxItems": 1000,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ContainerPortInputDto"
+            }
+          },
+          "mounts": {
+            "description": "All mounts, except those that `keptMounts` of the settings names. They stay.",
+            "maxItems": 1000,
+            "type": "array",
+            "items": {
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/ContainerMountInputDto"
+                }
+              ]
+            }
+          },
+          "limits": {
+            "description": "Null takes a limit away.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ContainerLimitsInputDto"
+              }
+            ]
+          },
+          "restartPolicy": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ContainerRestartPolicyInputDto"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "ContainerEnvironmentChangesDto": {
+        "type": "object",
+        "properties": {
+          "set": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string",
+              "maxLength": 100000
+            }
+          },
+          "remove": {
+            "maxItems": 1000,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[!-<>-~]{1,255}$"
+            },
+            "description": "Variables to take away. One that replaces a value of the image goes back to that value, and one that only the image sets is refused."
+          }
+        },
+        "required": [
+          "set",
+          "remove"
+        ],
+        "additionalProperties": false
+      },
+      "ContainerPortInputDto": {
+        "type": "object",
+        "properties": {
+          "containerPort": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 65535
+          },
+          "protocol": {
+            "type": "string",
+            "enum": [
+              "tcp",
+              "udp",
+              "sctp"
+            ]
+          },
+          "hostIp": {
+            "nullable": true,
+            "description": "Null for all addresses of the host.",
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "ipv4",
+                "pattern": "^(?:(?:25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9][0-9]|[0-9])\\.){3}(?:25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9][0-9]|[0-9])$"
+              },
+              {
+                "type": "string",
+                "format": "ipv6",
+                "pattern": "^(([0-9a-fA-F]{1,4}:){7}[0-9a-fA-F]{1,4}|([0-9a-fA-F]{1,4}:){1,7}:|([0-9a-fA-F]{1,4}:){1,6}:[0-9a-fA-F]{1,4}|([0-9a-fA-F]{1,4}:){1,5}(:[0-9a-fA-F]{1,4}){1,2}|([0-9a-fA-F]{1,4}:){1,4}(:[0-9a-fA-F]{1,4}){1,3}|([0-9a-fA-F]{1,4}:){1,3}(:[0-9a-fA-F]{1,4}){1,4}|([0-9a-fA-F]{1,4}:){1,2}(:[0-9a-fA-F]{1,4}){1,5}|[0-9a-fA-F]{1,4}:((:[0-9a-fA-F]{1,4}){1,6})|:((:[0-9a-fA-F]{1,4}){1,7}|:))$"
+              }
+            ]
+          },
+          "hostPort": {
+            "nullable": true,
+            "description": "Null lets Docker choose a free one.",
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 65535
+          }
+        },
+        "required": [
+          "containerPort",
+          "protocol",
+          "hostIp",
+          "hostPort"
+        ],
+        "additionalProperties": false
+      },
+      "ContainerMountInputDto": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "volume",
+              "bind",
+              "tmpfs"
+            ]
+          },
+          "source": {
+            "nullable": true,
+            "description": "A path of the host for `bind`, the name of a volume for `volume`, and null for `tmpfs`. A volume without a name is null too: an edit keeps the one it has at this target, and a copy starts with an empty one.",
+            "type": "string",
+            "maxLength": 4096
+          },
+          "target": {
+            "type": "string",
+            "maxLength": 4096,
+            "pattern": "^(?:\\/(?!\\.{1,2}(?:\\/|$))[^/:\\p{Cc}]+)+\\/?$"
+          },
+          "readOnly": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "type",
+          "source",
+          "target",
+          "readOnly"
+        ],
+        "additionalProperties": false
+      },
+      "ContainerLimitsInputDto": {
+        "type": "object",
+        "properties": {
+          "memoryBytes": {
+            "nullable": true,
+            "type": "integer",
+            "minimum": 6291456
+          },
+          "nanoCpus": {
+            "nullable": true,
+            "description": "Billionths of a CPU.",
+            "type": "integer",
+            "minimum": 10000000
+          }
+        },
+        "required": [
+          "memoryBytes",
+          "nanoCpus"
+        ],
+        "additionalProperties": false
+      },
+      "ContainerRestartPolicyInputDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "enum": [
+              "no",
+              "always",
+              "unless-stopped",
+              "on-failure"
+            ]
+          },
+          "maximumRetries": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000000,
+            "description": "Counts only for `on-failure`, where 0 means no end."
+          }
+        },
+        "required": [
+          "name",
+          "maximumRetries"
+        ],
+        "additionalProperties": false
+      },
+      "CopyContainerDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{1,127}$"
+          },
+          "start": {
+            "type": "boolean"
+          },
+          "changes": {
+            "$ref": "#/components/schemas/ContainerChangesDto"
+          },
+          "acceptNewImage": {
+            "type": "boolean",
+            "description": "Whether the container may get the image that has the name of its own now. Without it, such a change is refused."
+          }
+        },
+        "required": [
+          "name",
+          "start",
+          "changes",
+          "acceptNewImage"
+        ],
+        "additionalProperties": false
+      },
+      "DockerContainerCopyDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "leftOut": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DockerContainerCopyOmissionDto"
+            },
+            "description": "What the copy did not take over. `network` is one that Rebroid manages or that is gone, and `volume` a target whose volume has no name, so the copy has an empty one there."
+          }
+        },
+        "required": [
+          "id",
+          "leftOut"
+        ]
+      },
+      "DockerContainerCopyOmissionDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "network",
+              "address",
+              "mac-address",
+              "alias",
+              "hostname",
+              "volume",
+              "compose-project"
+            ]
+          },
+          "value": {
+            "type": "string"
+          },
+          "network": {
+            "nullable": true,
+            "description": "The network of an address or alias.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "value",
+          "network"
         ]
       },
       "ContainerMetricsDto": {
@@ -42906,6 +43844,30 @@
           "gpuCelsius"
         ]
       },
+      "WorkflowContainerDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "image": {
+            "type": "string"
+          },
+          "composeProject": {
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "image",
+          "composeProject"
+        ]
+      },
       "DockerHostDto": {
         "type": "object",
         "properties": {
@@ -43044,6 +44006,28 @@
               "name"
             ]
           },
+          "update": {
+            "nullable": true,
+            "description": "What the registry last said about the names of the image. `available` when one of them has a newer image there, `failed` when no registry answered for one yet, `current` when all are up to date, `local` when no name came from a registry, and null when a name was not checked or the image has none.",
+            "type": "string",
+            "enum": [
+              "available",
+              "current",
+              "failed",
+              "local"
+            ]
+          },
+          "updateReference": {
+            "nullable": true,
+            "description": "The name that `update` is about, which a pull should fetch. Null for `local` and for an image without a name.",
+            "type": "string"
+          },
+          "updateCheckedAt": {
+            "nullable": true,
+            "description": "When the registry said so, or when it did not answer for `failed`. A later read that fails changes neither this nor the state.",
+            "type": "string",
+            "format": "date-time"
+          },
           "applications": {
             "type": "array",
             "items": {
@@ -43066,6 +44050,9 @@
           "containers",
           "runtimeMetadata",
           "runtimeMetadataSource",
+          "update",
+          "updateReference",
+          "updateCheckedAt",
           "applications"
         ]
       },
@@ -43082,6 +44069,33 @@
         "required": [
           "id",
           "name"
+        ]
+      },
+      "DockerImageUpdateCheckDto": {
+        "type": "object",
+        "properties": {
+          "checked": {
+            "type": "number",
+            "description": "How many image names were checked, with those whose answer was still new and those that failed."
+          },
+          "failed": {
+            "type": "number",
+            "description": "How many image names no registry answered for."
+          },
+          "notReached": {
+            "type": "number",
+            "description": "How many image names were left when the time of the check was over. The next check goes on with them."
+          },
+          "available": {
+            "type": "number",
+            "description": "How many images have a newer version."
+          }
+        },
+        "required": [
+          "checked",
+          "failed",
+          "notReached",
+          "available"
         ]
       },
       "DockerPlatformImageDetailsDto": {
@@ -43219,6 +44233,60 @@
           "network",
           "inspect",
           "relatedContainers"
+        ]
+      },
+      "ConnectNetworkContainerDto": {
+        "type": "object",
+        "properties": {
+          "containerId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255
+          },
+          "ipv4Address": {
+            "description": "A fixed address inside an IPv4 subnet of the network. Left out, Docker chooses one.",
+            "type": "string",
+            "format": "ipv4",
+            "pattern": "^(?:(?:25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9][0-9]|[0-9])\\.){3}(?:25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9][0-9]|[0-9])$"
+          },
+          "ipv6Address": {
+            "description": "A fixed address inside an IPv6 subnet of the network. Left out, Docker chooses one when the network has IPv6.",
+            "type": "string",
+            "format": "ipv6",
+            "pattern": "^(([0-9a-fA-F]{1,4}:){7}[0-9a-fA-F]{1,4}|([0-9a-fA-F]{1,4}:){1,7}:|([0-9a-fA-F]{1,4}:){1,6}:[0-9a-fA-F]{1,4}|([0-9a-fA-F]{1,4}:){1,5}(:[0-9a-fA-F]{1,4}){1,2}|([0-9a-fA-F]{1,4}:){1,4}(:[0-9a-fA-F]{1,4}){1,3}|([0-9a-fA-F]{1,4}:){1,3}(:[0-9a-fA-F]{1,4}){1,4}|([0-9a-fA-F]{1,4}:){1,2}(:[0-9a-fA-F]{1,4}){1,5}|[0-9a-fA-F]{1,4}:((:[0-9a-fA-F]{1,4}){1,6})|:((:[0-9a-fA-F]{1,4}){1,7}|:))$"
+          },
+          "aliases": {
+            "description": "Other names under which containers on this network find it. The default bridge has none.",
+            "maxItems": 32,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,252}$"
+            }
+          }
+        },
+        "required": [
+          "containerId"
+        ],
+        "additionalProperties": false
+      },
+      "DockerPlatformNetworkConnectResponseDto": {
+        "type": "object",
+        "properties": {
+          "networkId": {
+            "type": "string"
+          },
+          "containerId": {
+            "type": "string"
+          },
+          "connected": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "networkId",
+          "containerId",
+          "connected"
         ]
       },
       "DockerPlatformNetworkDetachResponseDto": {
@@ -43451,30 +44519,6 @@
           "volume",
           "inspect",
           "relatedContainers"
-        ]
-      },
-      "WorkflowContainerDto": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string"
-          },
-          "name": {
-            "type": "string"
-          },
-          "image": {
-            "type": "string"
-          },
-          "composeProject": {
-            "nullable": true,
-            "type": "string"
-          }
-        },
-        "required": [
-          "id",
-          "name",
-          "image",
-          "composeProject"
         ]
       },
       "SchedulePreviewDto": {
@@ -43802,7 +44846,8 @@
               "host.temperature",
               "host.away",
               "container.failed",
-              "container.unhealthy"
+              "container.unhealthy",
+              "container.update"
             ]
           },
           "hostId": {
@@ -43826,11 +44871,14 @@
           },
           "reason": {
             "nullable": true,
-            "description": "How a container failed.",
+            "description": "How a container or its automatic update failed.",
             "type": "string",
             "enum": [
               "exited",
-              "restarting"
+              "restarting",
+              "rolled-back",
+              "failed",
+              "uncertain"
             ]
           },
           "value": {
@@ -43913,7 +44961,8 @@
               "host.temperature",
               "host.away",
               "container.failed",
-              "container.unhealthy"
+              "container.unhealthy",
+              "container.update"
             ]
           },
           "enabled": {
@@ -43942,7 +44991,7 @@
         "properties": {
           "rules": {
             "minItems": 1,
-            "maxItems": 7,
+            "maxItems": 8,
             "type": "array",
             "items": {
               "allOf": [
@@ -43971,7 +45020,8 @@
               "host.temperature",
               "host.away",
               "container.failed",
-              "container.unhealthy"
+              "container.unhealthy",
+              "container.update"
             ]
           },
           "enabled": {
@@ -44637,6 +45687,7 @@
               "control_not_dispatched",
               "control_outcome_unknown",
               "container_engine_unavailable",
+              "docker_change_failed",
               "display_sidecar_unavailable",
               "display_sidecar_invalid_response",
               "volume_helper_unavailable",

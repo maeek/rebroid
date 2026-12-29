@@ -30,6 +30,7 @@
   },
   "dependencies": {
     "@rebroid/agent-protocol": "workspace:*",
+    "@rebroid/core": "workspace:*",
     "dockerode": "catalog:",
     "zod": "catalog:"
   },

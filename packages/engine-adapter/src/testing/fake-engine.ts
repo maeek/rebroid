@@ -102,11 +102,11 @@ export const openFakeEngine = async (state = seededEngineState()) => {
       case 'GET distribution json':
         return state.distribution(reference);
       case 'POST networks connect': {
-        const { Container } = JSON.parse(body) as { Container: string };
-        return state.attach(
-          state.network(reference),
-          state.container(Container),
-        );
+        const { Container, EndpointConfig } = JSON.parse(body) as {
+          Container: string;
+          EndpointConfig?: object;
+        };
+        return state.connect(reference, Container, EndpointConfig);
       }
       case 'POST containers start':
         return state.start(reference);
@@ -123,7 +123,11 @@ export const openFakeEngine = async (state = seededEngineState()) => {
       case 'POST containers rename':
         return state.rename(reference, query.get('name') ?? '');
       case 'DELETE containers ':
-        return state.removeContainer(reference, force);
+        return state.removeContainer(
+          reference,
+          force,
+          query.get('v') === 'true',
+        );
       case 'GET images json':
         return state.image(reference);
       case 'DELETE images ':

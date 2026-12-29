@@ -84,6 +84,7 @@ const remoteDesktopErrorCodes = [
 /** Container engine and platform services. */
 const platformErrorCodes = [
   "container_engine_unavailable",
+  "docker_change_failed",
   "display_sidecar_unavailable",
   "display_sidecar_invalid_response",
   "volume_helper_unavailable",

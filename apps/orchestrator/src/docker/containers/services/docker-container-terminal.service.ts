@@ -30,7 +30,7 @@ const deviceShell = ['timeout', '-k', '5s', `${maxShellSeconds}s`, 'sh', '-i'];
  * otherwise. BusyBox's does not know that option and does not need it. An
  * image without a usable one gets a shell that only the cleanup ends.
  */
-export const ordinaryShellScript = `
+const ordinaryShellScript = `
 shell=sh
 command -v bash >/dev/null 2>&1 && shell=bash
 if timeout --foreground -k 1 1 true >/dev/null 2>&1; then

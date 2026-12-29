@@ -170,6 +170,14 @@ describe(DockerHostsService.name, () => {
     expect([...agents.followed.keys()]).toEqual(['shed']);
   });
 
+  it('knows a host also while it is off', () => {
+    const { service, agents } = setup();
+    agents.change(host('attic', { enabled: false }));
+    expect(service.isKnown(LOCAL_ENGINE_HOST)).toBe(true);
+    expect(service.isKnown('attic')).toBe(true);
+    expect(service.isKnown('cellar')).toBe(false);
+  });
+
   it('ends the link before it stops the hosts, and follows nothing after that', async () => {
     const { service, agents, setFeature } = setup();
     agents.records = [host('attic')];

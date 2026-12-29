@@ -9,6 +9,8 @@ const labelled = { "com.rebroid.managed": "true" };
 const answers: Record<string, unknown> = {
   "/info": { Name: "docker-host", ServerVersion: "29.1.0" },
   "/networks/lab": { Id: "lab", Name: "lab", Containers: {} },
+  "/networks/spare": { Id: "spare", Name: "spare", Containers: {} },
+  "/networks/devices": { Id: "devices", Name: "devices", Labels: labelled },
   "/volumes/data": { Name: "data", Driver: "local", Labels: null },
 };
 for (const [name, digit, labels] of [

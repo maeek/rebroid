@@ -55,6 +55,7 @@ export const openRemoteHost = () => {
   >(async () => [{ stream: 'stdout', timestamp: null, text: 'Ready.' }]);
   const hosts: DockerHostsPort = {
     list: async () => [],
+    isKnown: (hostId) => hostId === farHostId,
     remote: (hostId) => {
       if (hostId !== farHostId)
         throw new RequestRejectedError(

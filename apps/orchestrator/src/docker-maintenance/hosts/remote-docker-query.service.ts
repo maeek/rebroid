@@ -7,7 +7,6 @@ import type {
   DockerContainerStats,
   DockerContainerSummary,
   DockerImageDetails,
-  DockerInventoryImage,
   DockerNetwork,
   DockerNetworkDetails,
   DockerVolume,
@@ -28,6 +27,7 @@ import {
   remoteImage,
   remoteInventoryImage,
   remoteVolume,
+  type ListedInventoryImage,
 } from './remote-rows';
 
 // The same as for Rebroid's own host.
@@ -63,7 +63,7 @@ export class RemoteDockerQueryService {
   async getContainer(
     hostId: string,
     id: string,
-  ): Promise<DockerContainerDetails> {
+  ): Promise<Omit<DockerContainerDetails, 'automaticUpdate'>> {
     const { ports, inventory } = this.hosts.remote(hostId);
     const [{ container: live, inspect }, containers, images, networks] =
       await remoteRead(
@@ -170,13 +170,18 @@ export class RemoteDockerQueryService {
     return remoteRead(ports.containers.processes({ hostId, id }));
   }
 
-  async listImages(hostId: string): Promise<DockerInventoryImage[]> {
+  async listImages(hostId: string): Promise<ListedInventoryImage[]> {
     const { inventory } = this.hosts.remote(hostId);
     const images = await remoteRead(inventory.listImages());
     return images.map(remoteInventoryImage);
   }
 
-  async getImage(hostId: string, id: string): Promise<DockerImageDetails> {
+  async getImage(
+    hostId: string,
+    id: string,
+  ): Promise<
+    Omit<DockerImageDetails, 'image'> & { image: ListedInventoryImage }
+  > {
     const { ports, inventory } = this.hosts.remote(hostId);
     const [{ image: live, inspect }, images, containers] = await remoteRead(
       Promise.all([

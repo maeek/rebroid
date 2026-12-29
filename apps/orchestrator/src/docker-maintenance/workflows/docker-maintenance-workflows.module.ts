@@ -11,5 +11,6 @@ import { WorkflowContainersController } from './workflow-containers.controller';
   imports: [DockerModule, FeatureFlagsModule, WorkflowTargetsModule],
   controllers: [WorkflowContainersController],
   providers: [ContainerWorkflowTargetProvider, ContainerActivityService],
+  exports: [ContainerActivityService],
 })
 export class DockerMaintenanceWorkflowsModule {}

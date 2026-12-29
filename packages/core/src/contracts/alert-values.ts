@@ -9,6 +9,7 @@ export const alertKinds = [
   "host.away",
   "container.failed",
   "container.unhealthy",
+  "container.update",
 ] as const;
 export type AlertKind = (typeof alertKinds)[number];
 
@@ -44,10 +45,17 @@ export const alertRuleDefinitions: Readonly<
   "host.away": { minutes: { default: 5, min: 1, max: 1_440 } },
   "container.failed": {},
   "container.unhealthy": { minutes: { default: 2, min: 1, max: 1_440 } },
+  "container.update": {},
 };
 
-/** How a container failed. */
-export const alertReasons = ["exited", "restarting"] as const;
+/** How a container failed, or its automatic update. */
+export const alertReasons = [
+  "exited",
+  "restarting",
+  "rolled-back",
+  "failed",
+  "uncertain",
+] as const;
 export type AlertReason = (typeof alertReasons)[number];
 
 export const alertDestinationTypes = [

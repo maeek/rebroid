@@ -1,6 +1,20 @@
 import { schemaOf } from '@rebroid/agent-protocol';
+import {
+  containerChangesSchema,
+  copyContainerSchema,
+  type CopyContainer,
+} from '@rebroid/core/contracts/docker';
+import {
+  maxNetworkAliases,
+  networkAliasPattern,
+} from '@rebroid/core/contracts/docker-values';
 import { z } from 'zod';
-import type { ContainerLogRequest, EngineRef } from '../contracts/engine-ports';
+import type {
+  ContainerEdit,
+  ContainerLogRequest,
+  EngineRef,
+  NetworkConnection,
+} from '../contracts/engine-ports';
 
 // What an agent accepts from the orchestrator. Dockerode puts ids and image
 // names into the paths of its requests without encoding them. These patterns
@@ -34,3 +48,24 @@ export const logRequest = schemaOf<ContainerLogRequest>()(
     sinceSeconds: z.number().int().min(1).max(31_536_000).nullable(),
   }),
 );
+
+export const networkConnection = schemaOf<NetworkConnection>()(
+  z.strictObject({
+    ipv4Address: z.ipv4().nullable(),
+    ipv6Address: z.ipv6().nullable(),
+    aliases: z
+      .array(z.string().regex(networkAliasPattern))
+      .max(maxNetworkAliases),
+  }),
+);
+
+// Their names of volumes keep to the same characters as an id.
+
+export const containerEdit = schemaOf<ContainerEdit>()(
+  z.strictObject({
+    changes: containerChangesSchema,
+    acceptNewImage: z.boolean(),
+  }),
+);
+
+export const containerCopy = schemaOf<CopyContainer>()(copyContainerSchema);

@@ -13,6 +13,14 @@ import { memoryLog } from "./testing/orchestrator";
 const hostId = "host-1";
 const force = { force: true };
 const ref = (id: string) => ({ hostId, id });
+const edit = {
+  changes: { env: { set: { TZ: "UTC" }, remove: [] } },
+  acceptNewImage: false,
+};
+const copy = { ...edit, name: "db-2", start: true };
+const anywhere = { ipv4Address: null, ipv6Address: null, aliases: [] };
+const managedRefusal =
+  "A Rebroid manages this resource, so it cannot be changed through the host's agent.";
 const directory = () => mkdtemp(join(tmpdir(), "rebroid-agent-"));
 
 const onTheHost = { inContainer: () => false, mountInfo: () => "" };
@@ -127,11 +135,13 @@ describe("the served engine", () => {
     await run(service, "engine.containers.stop", ref("db"));
     await run(service, "engine.containers.remove", ref("db"), force);
     await run(service, "engine.networks.detach", ref("lab"), "db");
+    await run(service, "engine.networks.connect", ref("spare"), "db", anywhere);
     await run(service, "engine.networks.remove", ref("lab"));
     assert.deepEqual(docker.changes, [
       `POST /containers/${containerId("b")}/stop`,
       `DELETE /containers/${containerId("b")}`,
       "POST /networks/lab/disconnect",
+      "POST /networks/spare/connect",
       "DELETE /networks/lab",
     ]);
   });
@@ -141,7 +151,10 @@ describe("the served engine", () => {
     for (const [name, ...args] of [
       ["engine.containers.stop", ref("agent")],
       ["engine.containers.remove", ref("agent"), force],
+      ["engine.containers.startEdit", ref("agent"), edit],
+      ["engine.containers.copy", ref("agent"), copy],
       ["engine.networks.detach", ref("lab"), "agent"],
+      ["engine.networks.connect", ref("spare"), "agent", anywhere],
     ] as const)
       isRefused(await run(service, name, ...args), /its own container/);
     assert.deepEqual(docker.changes, []);
@@ -153,7 +166,11 @@ describe("the served engine", () => {
       ["engine.containers.start", ref("managed")],
       ["engine.containers.stop", ref("managed")],
       ["engine.containers.remove", ref("managed"), force],
+      ["engine.containers.startEdit", ref("managed"), edit],
+      ["engine.containers.copy", ref("managed"), copy],
       ["engine.networks.detach", ref("lab"), "managed"],
+      ["engine.networks.connect", ref("spare"), "managed", anywhere],
+      ["engine.networks.connect", ref("devices"), "db", anywhere],
     ] as const)
       isRefused(await run(service, name, ...args), /manages this resource/);
     assert.deepEqual(docker.changes, []);
@@ -167,6 +184,14 @@ describe("the served engine", () => {
     const managed = await inspected("managed");
     assert.match(managed, /PASSWORD=\(hidden\)/);
     assert.doesNotMatch(managed, /hunter2/);
+    assert.deepEqual(
+      await run(service, "engine.containers.settings", ref("managed")),
+      {
+        editRefusal: managedRefusal,
+        copyRefusal: managedRefusal,
+        values: null,
+      },
+    );
   });
 
   it("changes no containers and networks when it cannot find itself", async () => {
@@ -175,7 +200,10 @@ describe("the served engine", () => {
       ["engine.containers.start", ref("db")],
       ["engine.containers.stop", ref("db")],
       ["engine.containers.remove", ref("db"), force],
+      ["engine.containers.startEdit", ref("db"), edit],
+      ["engine.containers.copy", ref("db"), copy],
       ["engine.networks.detach", ref("lab"), "db"],
+      ["engine.networks.connect", ref("spare"), "db", anywhere],
       ["engine.networks.remove", ref("lab")],
     ] as const)
       isRefused(await run(service, name, ...args), /cannot tell/);

@@ -7,13 +7,15 @@ import type {
   StartedContainerUpdate,
 } from '@rebroid/core/contracts/docker';
 import {
-  EngineError,
   isPinnedReference,
+  managedOwnerOf,
+  pinnedImageRefusal,
   taggedReference,
   type PlatformContainer,
 } from '@rebroid/engine-adapter/contracts';
 import { setTimeout as delay } from 'node:timers/promises';
-import { mapWithConcurrency } from '../../../common/map-with-concurrency';
+import pLimit from 'p-limit';
+import { abortable } from '../../../common/abortable';
 import {
   DOCKER_CONTAINER_ACCESS,
   type DockerContainerAccessPort,
@@ -40,45 +42,64 @@ import {
 } from '../../../instance-admission/contracts/instance-admission.port';
 import { isLocalHost } from '../../hosts/docker-host-id';
 import { remoteChange, remoteRead } from '../../hosts/remote-answers';
+import { ImageRegistryService } from '../../registry/image-registry.service';
+import {
+  containerUpdateOf,
+  HostImages,
+  type NamedImage,
+  type RegistryQuestion,
+} from '../../registry/image-update-state';
 
 /** Few at once, because they share the engine's reads with every open page. */
-const checksAtOnce = 3;
-const checkTimeoutMs = 90_000;
+const lookupsAtOnce = 3;
+/** A list waits no longer than this for the states, and comes without them. */
+const listPatienceMs = 2_000;
 const pollMs = 1_000;
 
-type UpdateState = NonNullable<DockerContainerRow['update']>;
-
-/** What a check asks one host. */
+/** Where the containers of one host and their images are read. */
 interface UpdateSource {
-  /** The containers an update may be offered for. */
   containers(): Promise<PlatformContainer[]>;
-  images(): Promise<{ id: string; repoDigests: string[] }[]>;
+  images(): Promise<readonly NamedImage[]>;
   inspect(containerId: string): Promise<unknown>;
-  registryDigest(reference: string, signal: AbortSignal): Promise<string>;
 }
 
-const hasEnded = ({ phase }: Pick<ContainerUpdate, 'phase'>) =>
+/** What an update without anybody watching needs to know about a container. */
+export type NewestImage =
+  | { state: 'current' | 'unanswered' }
+  /** The digests of the newest image, by which it is known again. */
+  | { state: 'newer'; digests: readonly string[] }
+  | { state: 'no-updates'; reason: string };
+
+const notOrdinary =
+  'This container is part of Rebroid or belongs to a machine, so it is not updated.';
+const notPulled =
+  'The image of this container did not come from a registry, so there is nothing newer for it.';
+
+export const hasEnded = ({ phase }: Pick<ContainerUpdate, 'phase'>) =>
   ['updated', 'unchanged', 'restored', 'failed'].includes(phase);
 
-const digestOf = (repoDigest: string) =>
-  repoDigest.slice(repoDigest.lastIndexOf('@') + 1);
-
-/** An agent that is older than updates. Every further answer would be the same. */
-const isUnsupported = (error: unknown) =>
-  error instanceof Error &&
-  error.cause instanceof EngineError &&
-  error.cause.kind === 'unsupported';
+/** Machines and Rebroid's own services are updated in other ways. */
+const canBeUpdated = ({
+  labels,
+  ownService,
+}: Pick<DockerListedContainer, 'labels' | 'ownService'>) =>
+  !ownService && managedOwnerOf(labels) === null;
 
 /**
- * Finds containers whose image has a newer version in its registry, and
- * updates them. A registry is asked only when an administrator wants to know,
- * and what it said is kept until Rebroid restarts.
+ * Finds containers whose image has a newer version, on the host or in its
+ * registry, and updates them.
  */
 @Injectable()
 export class DockerContainerUpdateService implements OnModuleDestroy {
-  /** By host, then by the id of the container, whose image never changes. */
-  private readonly states = new Map<string, Map<string, UpdateState>>();
+  /**
+   * The image names of containers by id, for each host, where a list shows only
+   * the id of an image whose name another has taken. They never change.
+   */
+  private readonly names = new Map<string, Map<string, Promise<string>>>();
   private readonly checks = new Map<string, Promise<ContainerUpdateCheck>>();
+  /** The jobs that pull. Their end says what the registry has. */
+  private readonly pulling = new Set<string>();
+  private readonly limitLookups = pLimit(lookupsAtOnce);
   private readonly stopping = new AbortController();
 
   constructor(
@@ -92,6 +113,7 @@ export class DockerContainerUpdateService implements OnModuleDestroy {
     @Inject(INSTANCE_ADMISSION)
     private readonly admission: InstanceAdmissionPort,
     @Inject(HOST_DISK) private readonly disk: HostDiskPort,
+    private readonly registry: ImageRegistryService,
   ) {}
 
   onModuleDestroy() {
@@ -99,19 +121,16 @@ export class DockerContainerUpdateService implements OnModuleDestroy {
   }
 
   /** Adds what is known to all the containers of a host. */
-  withUpdates(
+  async withUpdates(
     hostId: string,
     rows: DockerListedContainer[],
-  ): Omit<DockerContainerRow, 'usage'>[] {
-    const states = this.states.get(hostId);
-    if (states) {
-      const present = new Set(rows.map(({ id }) => id));
-      for (const id of states.keys()) if (!present.has(id)) states.delete(id);
-    }
-    return rows.map((row) => ({ ...row, update: states?.get(row.id) ?? null }));
+  ): Promise<Omit<DockerContainerRow, 'usage' | 'automaticUpdate'>[]> {
+    this.forgetOthers(hostId, rows);
+    const states = await this.knownStates(hostId, rows.filter(canBeUpdated));
+    return rows.map((row) => ({ ...row, update: states.get(row.id) ?? null }));
   }
 
-  /** Asks the registries about every image of a host, or joins a running check. */
+  /** Asks the registries about the images of a host's containers, or joins a running check. */
   check(hostId: string): Promise<ContainerUpdateCheck> {
     const running = this.checks.get(hostId);
     if (running) return running;
@@ -122,30 +141,85 @@ export class DockerContainerUpdateService implements OnModuleDestroy {
     return check;
   }
 
+  /** Asks the registries about some of the containers of a host. */
+  async newestImages(
+    hostId: string,
+    containerIds: readonly string[],
+  ): Promise<Map<string, NewestImage>> {
+    const source = this.sourceOf(hostId);
+    const [containers, rows] = await Promise.all([
+      source.containers(),
+      source.images(),
+    ]);
+    const images = new HostImages(rows);
+    const asked = await Promise.all(
+      containerIds.map(async (id) => {
+        const container = containers.find((one) => one.id === id);
+        if (!container) return { id, reason: notOrdinary };
+        const reference = await this.referenceOf(
+          hostId,
+          container,
+          source,
+        ).catch(() => undefined);
+        if (reference === undefined) return { id };
+        if (reference === null) return { id, reason: pinnedImageRefusal };
+        const question = images.updateQuestionOf(container, reference);
+        return question
+          ? { id, imageId: container.imageId, question }
+          : { id, reason: notPulled };
+      }),
+    );
+    await this.registry.ask(hostId, [
+      asked.flatMap(({ question }) => question ?? []),
+    ]);
+    const answerOf = ({
+      reason,
+      imageId,
+      question,
+    }: (typeof asked)[number]): NewestImage => {
+      if (reason) return { state: 'no-updates', reason };
+      const digests =
+        question && this.registry.newestDigestsOf(hostId, question.reference);
+      if (!digests) return { state: 'unanswered' };
+      return images.isOneOf(imageId, digests)
+        ? { state: 'current' }
+        : { state: 'newer', digests };
+    };
+    return new Map(asked.map((each) => [each.id, answerOf(each)]));
+  }
+
   async start(
     hostId: string,
     containerId: string,
   ): Promise<StartedContainerUpdate> {
     if (!isLocalHost(hostId)) {
       const { ports } = this.hosts.remote(hostId);
-      return remoteChange(
+      const started = await remoteChange(
         ports.containers.startUpdate({ hostId, id: containerId }),
       );
+      this.pulling.add(started.id);
+      return started;
     }
     return this.admission.admit('upload', async () => {
       await this.disk.assertRoom();
       const { id } =
         await this.containers.startPlatformContainerUpdate(containerId);
-      // A restore waits for it, and does not stop it halfway.
-      this.admission.track(
-        'upload',
-        `container update ${id}`,
-        this.untilEnded(id),
-      );
+      this.pulling.add(id);
+      this.trackUntilEnded(id);
       return { id };
     });
   }
 
+  /** Makes a restore wait for an update or edit on Rebroid's own host, so that it does not stop it halfway. */
+  trackUntilEnded(id: string) {
+    this.admission.track(
+      'upload',
+      `container update ${id}`,
+      this.untilEnded(id),
+    );
+  }
+
+  /** Of an update or an edit. Only an update says what the registry has. */
   async progress(hostId: string, id: string): Promise<ContainerUpdate> {
     const update = isLocalHost(hostId)
       ? await this.containers.getPlatformContainerUpdate(id)
@@ -154,15 +228,13 @@ export class DockerContainerUpdateService implements OnModuleDestroy {
             .remote(hostId)
             .ports.containers.updateProgress({ hostId, id }),
         );
-    if (update.phase === 'updated' || update.phase === 'unchanged')
-      this.statesOf(hostId).set(update.containerId, 'current');
+    if (
+      hasEnded(update) &&
+      this.pulling.delete(id) &&
+      update.phase !== 'failed'
+    )
+      await this.registry.notePull(hostId, update.image);
     return update;
-  }
-
-  private statesOf(hostId: string) {
-    const states = this.states.get(hostId) ?? new Map<string, UpdateState>();
-    this.states.set(hostId, states);
-    return states;
   }
 
   private async untilEnded(id: string) {
@@ -183,104 +255,123 @@ export class DockerContainerUpdateService implements OnModuleDestroy {
           (await remoteRead(inventory.listContainers())).filter(
             ({ kind }) => kind === null,
           ),
-        images: () => remoteRead(ports.images.list(hostId)),
+        images: () => remoteRead(inventory.listImages()),
         inspect: async (id) =>
           (await remoteRead(ports.containers.inspect({ hostId, id }))).inspect,
-        registryDigest: (reference, signal) =>
-          remoteRead(ports.images.registryDigest(hostId, reference, signal)),
       };
     }
     return {
       containers: async () => {
         const rows = await this.containers.listPlatformContainers();
-        return (await this.access.markOwnServices(rows)).filter(
-          ({ kind, ownService }) => kind === null && !ownService,
-        );
+        return (await this.access.markOwnServices(rows)).filter(canBeUpdated);
       },
       images: () => this.images.listPlatformImages(),
       inspect: async (id) =>
         (await this.containers.getPlatformContainerDetails(id)).inspect,
-      registryDigest: (reference, signal) =>
-        this.images.readRegistryDigest(reference, signal),
     };
+  }
+
+  /** What is known without a registry. A host that is slow costs a list its states, not its rows. */
+  private async knownStates(
+    hostId: string,
+    containers: readonly DockerListedContainer[],
+  ): Promise<Map<string, DockerContainerRow['update']>> {
+    if (containers.length === 0) return new Map();
+    const patience = AbortSignal.timeout(listPatienceMs);
+    try {
+      const source = this.sourceOf(hostId);
+      const images = new HostImages(await abortable(source.images(), patience));
+      const recordOf = this.registry.recordsOf(hostId);
+      return new Map(
+        await Promise.all(
+          containers.map(async (container) => {
+            const reference = await abortable(
+              this.referenceOf(hostId, container, source),
+              patience,
+            ).catch(() => null);
+            return [
+              container.id,
+              reference === null
+                ? null
+                : containerUpdateOf(
+                    images.questionOf(container, reference),
+                    recordOf,
+                  ),
+            ] as const;
+          }),
+        ),
+      );
+    } catch {
+      return new Map();
+    }
   }
 
   private async runCheck(hostId: string): Promise<ContainerUpdateCheck> {
     const source = this.sourceOf(hostId);
-    const signal = AbortSignal.any([
-      this.stopping.signal,
-      AbortSignal.timeout(checkTimeoutMs),
-    ]);
-    const [containers, images] = await Promise.all([
+    const [containers, rows] = await Promise.all([
       source.containers(),
       source.images(),
     ]);
-    const digests = new Map(
-      images.map(({ id, repoDigests }) => [id, repoDigests.map(digestOf)]),
-    );
-    // One built on the host has no digest, and the registry's may be another image.
-    const candidates = (
-      await mapWithConcurrency(
-        containers.filter(({ imageId }) => digests.get(imageId)?.length),
-        checksAtOnce,
-        async (container) => ({
-          id: container.id,
-          digests: digests.get(container.imageId) ?? [],
-          reference: await this.referenceOf(container, source),
-        }),
-      )
-    ).filter(({ reference }) => !isPinnedReference(reference));
-
-    const references = [
-      ...new Set(candidates.map(({ reference }) => reference)),
-    ];
-    const newest = new Map(
-      await mapWithConcurrency(references, checksAtOnce, async (reference) => {
-        try {
-          return [
-            reference,
-            await source.registryDigest(reference, signal),
-          ] as const;
-        } catch (error) {
-          if (isUnsupported(error)) throw error;
-          return [reference, null] as const;
-        }
+    const images = new HostImages(rows);
+    const questions = await Promise.all(
+      containers.map(async (container) => {
+        const reference = await this.referenceOf(
+          hostId,
+          container,
+          source,
+        ).catch(() => null);
+        return reference === null
+          ? null
+          : images.questionOf(container, reference);
       }),
     );
-
-    const states = this.statesOf(hostId);
-    for (const { id } of containers) states.delete(id);
-    let available = 0;
-    for (const { id, digests: own, reference } of candidates) {
-      const digest = newest.get(reference);
-      if (!digest) continue;
-      const isCurrent = own.includes(digest);
-      states.set(id, isCurrent ? 'current' : 'available');
-      if (!isCurrent) available += 1;
-    }
-    return {
-      checked: references.length,
-      available,
-      failed: [...newest.values()].filter((digest) => digest === null).length,
-    };
+    const report = await this.registry.ask(hostId, [
+      questions.filter(
+        (question): question is RegistryQuestion =>
+          question !== null && question !== 'replaced',
+      ),
+    ]);
+    const recordOf = this.registry.recordsOf(hostId);
+    const available = questions.filter(
+      (question) => containerUpdateOf(question, recordOf) === 'available',
+    ).length;
+    return { ...report, available };
   }
 
-  /** A list shows the id of an image whose name another image has taken since. */
+  /** The name a container was created with, or null when it names one exact image. */
   private async referenceOf(
-    { id, image }: PlatformContainer,
+    hostId: string,
+    { id, image }: Pick<PlatformContainer, 'id' | 'image'>,
     source: UpdateSource,
   ) {
-    if (image.includes('@')) return image;
-    if (!isPinnedReference(image)) return taggedReference(image);
-    try {
+    const name =
+      isPinnedReference(image) && !image.includes('@')
+        ? await this.nameOf(hostId, id, source)
+        : image;
+    return isPinnedReference(name) ? null : taggedReference(name);
+  }
+
+  private nameOf(hostId: string, id: string, source: UpdateSource) {
+    const names = this.names.get(hostId) ?? new Map<string, Promise<string>>();
+    this.names.set(hostId, names);
+    const known = names.get(id);
+    if (known) return known;
+    const name = this.limitLookups(async () => {
       const { Config } = (await source.inspect(id)) as {
-        Config?: { Image?: string };
+        Config: { Image: string };
       };
-      const name = Config?.Image ?? image;
-      return isPinnedReference(name) ? name : taggedReference(name);
-    } catch {
-      // It was removed in the meantime.
-      return image;
-    }
+      return Config.Image;
+    });
+    names.set(id, name);
+    // It is asked for again. The container may be gone, or its host away.
+    name.catch(() => names.delete(id));
+    return name;
+  }
+
+  private forgetOthers(hostId: string, rows: readonly { id: string }[]) {
+    const names = this.names.get(hostId);
+    if (!names) return;
+    const present = new Set(rows.map(({ id }) => id));
+    for (const id of names.keys()) if (!present.has(id)) names.delete(id);
   }
 }

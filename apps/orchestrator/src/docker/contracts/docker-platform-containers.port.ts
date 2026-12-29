@@ -1,4 +1,10 @@
 import type {
+  ContainerCopy,
+  ContainerSettings,
+  CopyContainer,
+} from '@rebroid/core/contracts/docker';
+import type {
+  ContainerEdit,
   ContainerProcesses,
   EngineContainerUpdate,
 } from '@rebroid/engine-adapter/contracts';
@@ -56,6 +62,11 @@ export interface DockerPlatformContainersPort {
   startPlatformContainer(
     containerId: string,
   ): Promise<{ id: string; started: boolean }>;
+  /**
+   * The full id of a container that may be changed here. Refuses one of a
+   * machine or of Rebroid itself.
+   */
+  ordinaryContainer(containerId: string): Promise<string>;
   changePlatformContainer(
     containerId: string,
     action: PlatformContainerAction,
@@ -66,7 +77,19 @@ export interface DockerPlatformContainersPort {
   ): Promise<{ id: string; changed: boolean }>;
   /** Starts the update of an ordinary container, or joins the running one. */
   startPlatformContainerUpdate(containerId: string): Promise<{ id: string }>;
+  /** Of an update or an edit. */
   getPlatformContainerUpdate(updateId: string): Promise<EngineContainerUpdate>;
+  /** What an edit or a copy starts from. Shows nothing of a machine or of Rebroid itself. */
+  getPlatformContainerSettings(containerId: string): Promise<ContainerSettings>;
+  /** Replaces an ordinary container by one with other settings. Joins nothing. */
+  startPlatformContainerEdit(
+    containerId: string,
+    edit: ContainerEdit,
+  ): Promise<{ id: string }>;
+  copyPlatformContainer(
+    containerId: string,
+    copy: CopyContainer,
+  ): Promise<ContainerCopy>;
   stopPlatformContainer(
     containerId: string,
     admit: AdmitPlatformContainerChange,

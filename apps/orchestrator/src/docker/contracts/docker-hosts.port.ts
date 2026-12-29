@@ -8,7 +8,7 @@ import type {
 } from '@rebroid/engine-adapter/contracts';
 
 /** What a failure of a remote host's ports means for a request. */
-export { engineRejection } from '../hosts/engine-errors';
+export { engineRejection, explainedChange } from '../hosts/engine-errors';
 
 export const DOCKER_HOSTS = Symbol('DOCKER_HOSTS');
 
@@ -24,6 +24,8 @@ export interface RemoteDockerHost {
 export interface DockerHostsPort {
   /** Rebroid's own host first, then by name the hosts whose agent serves an engine, also while they are away. */
   list(): Promise<DockerHostSummary[]>;
+  /** Whether there is such a host, also while it is off or away. */
+  isKnown(hostId: string): boolean;
   /** Refuses a host that is unknown or not connected. */
   remote(hostId: string): RemoteDockerHost;
   /** Reads a whole log of a remote host. Fails as `too-large` past `maxBytes`. */

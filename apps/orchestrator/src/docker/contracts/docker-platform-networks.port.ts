@@ -1,3 +1,4 @@
+import type { NetworkConnection } from '@rebroid/engine-adapter/contracts';
 import type { PlatformNetwork, PlatformNetworkDetails } from '../docker.types';
 
 export const DOCKER_PLATFORM_NETWORKS = Symbol('DOCKER_PLATFORM_NETWORKS');
@@ -13,4 +14,10 @@ export interface DockerPlatformNetworksPort {
     networkId: string,
     containerId: string,
   ): Promise<{ networkId: string; containerId: string; detached: boolean }>;
+  /** Refuses networks and containers that belong to Rebroid or its machines. */
+  connectPlatformNetworkContainer(
+    networkId: string,
+    containerId: string,
+    connection: NetworkConnection,
+  ): Promise<{ networkId: string; containerId: string; connected: boolean }>;
 }

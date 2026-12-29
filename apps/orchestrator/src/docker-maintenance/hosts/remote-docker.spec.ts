@@ -33,6 +33,19 @@ const setup = () => {
 const expectShape = (schema: z.ZodType, value: unknown) =>
   expect(schema.parse(value)).toEqual(value);
 
+const readDetailsSchema = dockerContainerDetailsSchema.omit({
+  automaticUpdate: true,
+});
+
+/** What a registry said is added after the list was read. */
+const listedImageSchema = dockerInventoryImageSchema.omit({
+  update: true,
+  updateReference: true,
+  updateCheckedAt: true,
+});
+
+const anywhere = { ipv4Address: null, ipv6Address: null, aliases: [] };
+
 const lost =
   'The host did not answer, so the change may have been made. Refresh to see the current state.';
 
@@ -66,7 +79,7 @@ describe(RemoteDockerQueryService.name, () => {
   it('joins a container with the image and networks of its own host', async () => {
     const { queries } = setup();
     const details = await queries.getContainer(farHostId, 'db');
-    expectShape(dockerContainerDetailsSchema, details);
+    expectShape(readDetailsSchema, details);
     expect(details).toMatchObject({
       container: { id: fakeId('db'), networks: ['lab'], applicationId: null },
       inspect: { Id: fakeId('db') },
@@ -94,7 +107,7 @@ describe(RemoteDockerQueryService.name, () => {
   it('names no device and no Android of an image', async () => {
     const { queries } = setup();
     const images = await queries.listImages(farHostId);
-    expectShape(z.array(dockerInventoryImageSchema), images);
+    expectShape(z.array(listedImageSchema), images);
     for (const image of images)
       expect(image).toMatchObject({
         applications: [],
@@ -102,7 +115,10 @@ describe(RemoteDockerQueryService.name, () => {
         runtimeMetadataSource: null,
       });
     const details = await queries.getImage(farHostId, 'postgres:17');
-    expectShape(dockerImageDetailsSchema, details);
+    expectShape(
+      dockerImageDetailsSchema.extend({ image: listedImageSchema }),
+      details,
+    );
     expect(details.relatedContainers).toEqual([
       expect.objectContaining({ names: ['db'], applicationId: null }),
     ]);
@@ -247,6 +263,13 @@ describe(RemoteDockerCommandService.name, () => {
       containerId: fakeId('db'),
       detached: true,
     });
+    await expect(
+      commands.connectContainer(farHostId, 'lab', 'db', anywhere),
+    ).resolves.toEqual({
+      networkId: fakeId('network lab'),
+      containerId: fakeId('db'),
+      connected: true,
+    });
     await expect(commands.removeNetwork(farHostId, 'empty')).resolves.toEqual({
       id: 'empty',
       removed: true,
@@ -289,6 +312,11 @@ describe(RemoteDockerCommandService.name, () => {
         commands.detachContainer(farHostId, 'lab', 'db'),
     ],
     [
+      'networks.connect',
+      (commands: RemoteDockerCommandService) =>
+        commands.connectContainer(farHostId, 'empty', 'db', anywhere),
+    ],
+    [
       'networks.remove',
       (commands: RemoteDockerCommandService) =>
         commands.removeNetwork(farHostId, 'empty'),
@@ -314,6 +342,17 @@ describe(RemoteDockerCommandService.name, () => {
       }
     },
   );
+
+  it('says that an agent is too old for a change', async () => {
+    const { commands, engine } = setup();
+    engine.fail('networks.connect', new EngineError('unsupported'));
+    await expect(
+      commands.connectContainer(farHostId, 'empty', 'db', anywhere),
+    ).rejects.toMatchObject({
+      rejection: 'unavailable',
+      message: 'The agent of this host is too old for this. Update it first.',
+    });
+  });
 
   it('passes on what refused a change, and what was never sent', async () => {
     const { commands, engine } = setup();

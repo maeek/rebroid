@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { ContainerAlertsModule } from './alerts/container-alerts.module';
+import { AutomaticUpdatesModule } from './automatic-updates/automatic-updates.module';
 import { DockerMaintenanceContainersModule } from './containers/docker-maintenance-containers.module';
 import { DockerMaintenanceHostsModule } from './hosts/docker-maintenance-hosts.module';
 import { DockerMaintenanceImagesModule } from './images/docker-maintenance-images.module';
@@ -11,6 +12,7 @@ import { DockerMaintenanceWorkflowsModule } from './workflows/docker-maintenance
 
 @Module({
   imports: [
+    AutomaticUpdatesModule,
     ContainerAlertsModule,
     DockerMaintenanceContainersModule,
     DockerMaintenanceHostsModule,

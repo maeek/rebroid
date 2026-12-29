@@ -2,6 +2,9 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { z } from "zod";
 import {
+  connectNetworkContainerSchema,
+  containerChangesSchema,
+  copyContainerSchema,
   dockerContainerDetailsSchema,
   dockerContainerLogSchema,
   dockerContainerSchema,
@@ -13,6 +16,8 @@ import {
   dockerVolumeSchema,
   measureVolumeSizesSchema,
   renameDockerContainerSchema,
+  setAutomaticUpdateSchema,
+  startContainerEditSchema,
 } from "./docker";
 
 const at = "2026-12-01T10:00:00.000Z";
@@ -198,6 +203,13 @@ test("unknown fields are dropped, but not from what Docker answered", () => {
       relatedImage: image,
       relatedNetworks: [network],
       access: { ownService: false, hostAccess: "privileged" },
+      automaticUpdate: {
+        enabled: true,
+        delayDays: 3,
+        checkedAt: at,
+        result: "a later one",
+        message: null,
+      },
     },
     {
       container,
@@ -205,6 +217,7 @@ test("unknown fields are dropped, but not from what Docker answered", () => {
       relatedImage: null,
       relatedNetworks: [],
       access: null,
+      automaticUpdate: null,
     },
   ]);
   refuses(dockerContainerDetailsSchema, [
@@ -214,6 +227,7 @@ test("unknown fields are dropped, but not from what Docker answered", () => {
       relatedImage: null,
       relatedNetworks: [],
       access: null,
+      automaticUpdate: null,
     },
     { container, inspect: {}, relatedImage: null, relatedNetworks: [] },
   ]);
@@ -223,6 +237,9 @@ test("an image of the inventory names the devices that run it", () => {
   const inventoryImage = {
     ...image,
     applications: [{ id: "device-1", name: "Pixel 9" }],
+    update: "available",
+    updateReference: "redroid/redroid:14.0.0-latest",
+    updateCheckedAt: at,
   };
   accepts(dockerInventoryImageSchema, [
     inventoryImage,
@@ -230,6 +247,9 @@ test("an image of the inventory names the devices that run it", () => {
       ...inventoryImage,
       runtimeMetadata: null,
       runtimeMetadataSource: null,
+      update: null,
+      updateReference: null,
+      updateCheckedAt: null,
     },
   ]);
   accepts(dockerImageDetailsSchema, [
@@ -239,7 +259,10 @@ test("an image of the inventory names the devices that run it", () => {
       relatedContainers: [{ ...container, ownService: false }],
     },
   ]);
-  refuses(dockerInventoryImageSchema, [image]);
+  refuses(dockerInventoryImageSchema, [
+    image,
+    { ...inventoryImage, update: "old" },
+  ]);
 });
 
 test("a measurement takes up to 1,000 names or every volume", () => {
@@ -275,5 +298,122 @@ test("a container takes only a name that Docker accepts", () => {
     { name: "-web" },
     { name: "web/old" },
     { name: "a".repeat(129) },
+  ]);
+});
+
+test("a container joins a network with addresses and names of the right form", () => {
+  accepts(connectNetworkContainerSchema, [
+    { containerId: "web" },
+    { containerId: "web", ipv4Address: "172.20.0.9", ipv6Address: "fd00::9" },
+    { containerId: "web", aliases: ["db", "db.internal"] },
+  ]);
+  refuses(connectNetworkContainerSchema, [
+    {},
+    { containerId: "" },
+    { containerId: "web", ipv4Address: "" },
+    { containerId: "web", ipv4Address: "fd00::9" },
+    { containerId: "web", ipv4Address: "172.20.0.9/16" },
+    { containerId: "web", ipv6Address: "172.20.0.9" },
+    { containerId: "web", aliases: ["a b"] },
+    { containerId: "web", aliases: [""] },
+    { containerId: "web", aliases: Array(33).fill("db") },
+    { containerId: "web", force: true },
+  ]);
+});
+
+const published = {
+  containerPort: 80,
+  protocol: "tcp",
+  hostIp: null,
+  hostPort: 8080,
+};
+const mount = {
+  type: "volume",
+  source: "data",
+  target: "/data",
+  readOnly: false,
+};
+
+test("an edit names only what is different", () => {
+  accepts(containerChangesSchema, [
+    {},
+    { env: { set: { TZ: "", "my.var": "a=b\nc" }, remove: ["OLD"] } },
+    { ports: [] },
+    { ports: [published, { ...published, hostIp: "::", hostPort: null }] },
+    {
+      mounts: [
+        mount,
+        { ...mount, source: null },
+        { ...mount, type: "bind", source: "/" },
+        { ...mount, type: "bind", source: "/srv/my data" },
+        { ...mount, type: "tmpfs", source: null, target: "/a/..b/" },
+      ],
+    },
+    { limits: { memoryBytes: null, nanoCpus: null } },
+    { limits: { memoryBytes: 6_291_456, nanoCpus: 10_000_000 } },
+    { restartPolicy: { name: "on-failure", maximumRetries: 3 } },
+  ]);
+  refuses(containerChangesSchema, [
+    { privileged: true },
+    { env: { set: {} } },
+    { env: { set: { "": "a" }, remove: [] } },
+    { env: { set: { "A=B": "a" }, remove: [] } },
+    { env: { set: { "A B": "a" }, remove: [] } },
+    { env: { set: { A: "a\0b" }, remove: [] } },
+    { env: { set: { A: 1 }, remove: [] } },
+    { ports: [{ ...published, containerPort: 0 }] },
+    { ports: [{ ...published, containerPort: "80-90" }] },
+    { ports: [{ ...published, hostPort: 65_536 }] },
+    { ports: [{ ...published, hostIp: "" }] },
+    { ports: [{ ...published, protocol: "icmp" }] },
+    { mounts: [{ ...mount, target: "/" }] },
+    { mounts: [{ ...mount, target: "data" }] },
+    { mounts: [{ ...mount, target: "/data/../etc" }] },
+    { mounts: [{ ...mount, target: "/a:/b" }] },
+    { mounts: [{ ...mount, source: "../data" }] },
+    { mounts: [{ ...mount, source: "/srv" }] },
+    { mounts: [{ ...mount, type: "bind", source: "srv" }] },
+    { mounts: [{ ...mount, type: "bind", source: null }] },
+    { mounts: [{ ...mount, type: "bind", source: "/srv:/x" }] },
+    { mounts: [{ ...mount, type: "tmpfs", source: "data" }] },
+    { limits: { memoryBytes: 6_291_455, nanoCpus: null } },
+    { limits: { memoryBytes: null, nanoCpus: 9_999_999 } },
+    { limits: { memoryBytes: null } },
+    { restartPolicy: { name: "sometimes", maximumRetries: 0 } },
+  ]);
+});
+
+test("a new image waits for whole days, a month at most", () => {
+  accepts(setAutomaticUpdateSchema, [
+    { enabled: true, delayDays: 0 },
+    { enabled: false, delayDays: 30 },
+  ]);
+  refuses(setAutomaticUpdateSchema, [
+    { enabled: true },
+    { enabled: true, delayDays: -1 },
+    { enabled: true, delayDays: 31 },
+    { enabled: true, delayDays: 0.5 },
+  ]);
+});
+
+test("a refused variable is named without its value", () => {
+  const { error } = containerChangesSchema.safeParse({
+    env: { set: { PASSWORD: "hunter2\0" }, remove: [] },
+  });
+  assert.match(JSON.stringify(error?.issues), /PASSWORD/);
+  assert.doesNotMatch(JSON.stringify(error?.issues), /hunter2/);
+});
+
+test("an edit and a copy say whether a newer image is welcome", () => {
+  const rest = { changes: {}, acceptNewImage: false };
+  accepts(startContainerEditSchema, [{ containerId: "web", ...rest }]);
+  accepts(copyContainerSchema, [{ name: "web-2", start: true, ...rest }]);
+  refuses(startContainerEditSchema, [
+    { containerId: "web", changes: {} },
+    { containerId: "", ...rest },
+  ]);
+  refuses(copyContainerSchema, [
+    { name: "../web", start: true, ...rest },
+    { name: "web-2", ...rest },
   ]);
 });

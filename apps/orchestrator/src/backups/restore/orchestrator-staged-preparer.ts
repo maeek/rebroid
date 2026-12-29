@@ -292,6 +292,10 @@ const clearHostLocalState = async (manager: EntityManager) => {
   await manager.query('DELETE FROM docker_volume_sizes');
   await manager.query('DELETE FROM container_image_runtime_metadata');
   await manager.query('DELETE FROM backup_jobs');
+  // Another host may have an unrelated container of the same name.
+  await manager.query(
+    `DELETE FROM container_automatic_updates WHERE hostId = 'local'`,
+  );
   // Claims follow the machines seen running; one of a host that stays out of reach would count for ever.
   await manager.query('DELETE FROM virtual_machine_claims');
   // Their containers stayed behind. A home volume of this host is found again by its name.

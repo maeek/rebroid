@@ -1,6 +1,7 @@
 import type {
   DockerContainer,
   DockerImage,
+  DockerImageUpdateState,
   DockerInventoryImage,
   DockerListedContainer,
   DockerVolume,
@@ -31,9 +32,15 @@ export const remoteImage = (image: PlatformImage): DockerImage => ({
   runtimeMetadataSource: null,
 });
 
+/** An image as its host lists it. What a registry said is added afterwards. */
+export type ListedInventoryImage = Omit<
+  DockerInventoryImage,
+  keyof DockerImageUpdateState
+>;
+
 export const remoteInventoryImage = (
   image: PlatformImage,
-): DockerInventoryImage => ({ ...remoteImage(image), applications: [] });
+): ListedInventoryImage => ({ ...remoteImage(image), applications: [] });
 
 /** Sizes are only measured on Rebroid's own host. */
 export const remoteVolume = (row: InventoryVolume): DockerVolume => {

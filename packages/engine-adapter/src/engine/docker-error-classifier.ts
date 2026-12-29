@@ -33,6 +33,52 @@ export class DockerErrorClassifier {
     );
   }
 
+  /** Another container or process has a port of the host that this one publishes. */
+  isHostPortInUse(error: unknown) {
+    const message = this.errorMessage(error).toLowerCase();
+    return (
+      message.includes('port is already allocated') ||
+      message.includes('ports are not available') ||
+      message.includes('failed to bind host port') ||
+      message.includes('bind: address already in use')
+    );
+  }
+
+  /** Something on the network has the fixed address already. */
+  isNetworkAddressInUse(error: unknown) {
+    const message = this.errorMessage(error).toLowerCase();
+    return (
+      !this.isHostPortInUse(error) &&
+      (message.includes('address already in use') ||
+        /\baddress \S+ is already allocated/.test(message))
+    );
+  }
+
+  /** The engine chose the subnet, so it gives no fixed address out of it. */
+  isSubnetNotConfigured(error: unknown) {
+    return this.errorMessage(error)
+      .toLowerCase()
+      .includes('networks with user configured subnets');
+  }
+
+  /** The fixed address is in no subnet, or outside the range for containers. */
+  isAddressOutsideSubnets(error: unknown) {
+    const message = this.errorMessage(error).toLowerCase();
+    return (
+      /no configured subnet(?: or ip range)? contain/.test(message) ||
+      /requested static ip \S+ not in any subnet/.test(message)
+    );
+  }
+
+  /** A path of the host that a container mounts is not there. */
+  isBindSourceMissing(error: unknown) {
+    const message = this.errorMessage(error).toLowerCase();
+    return (
+      message.includes('bind source path does not exist') ||
+      /\bstatfs .+: no such file or directory/.test(message)
+    );
+  }
+
   isContainerAlreadyDisconnectedFromNetwork(error: unknown) {
     const message = this.errorMessage(error).toLowerCase();
     return (

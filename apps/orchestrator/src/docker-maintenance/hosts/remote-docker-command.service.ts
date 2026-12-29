@@ -3,9 +3,11 @@ import type {
   DockerContainerChange,
   DockerContainerStart,
   DockerContainerStop,
+  DockerNetworkConnect,
   DockerNetworkDetach,
   DockerRemoval,
 } from '@rebroid/core/contracts/docker';
+import type { NetworkConnection } from '@rebroid/engine-adapter/contracts';
 import {
   DOCKER_HOSTS,
   type DockerHostsPort,
@@ -90,6 +92,23 @@ export class RemoteDockerCommandService {
       ports.networks.detach({ hostId, id: networkId }, containerId),
     );
     return { ...detached, detached: true };
+  }
+
+  async connectContainer(
+    hostId: string,
+    networkId: string,
+    containerId: string,
+    connection: NetworkConnection,
+  ): Promise<DockerNetworkConnect> {
+    const { ports } = this.hosts.remote(hostId);
+    const joined = await remoteChange(
+      ports.networks.connect(
+        { hostId, id: networkId },
+        containerId,
+        connection,
+      ),
+    );
+    return { ...joined, connected: true };
   }
 
   async removeNetwork(hostId: string, id: string): Promise<DockerRemoval> {

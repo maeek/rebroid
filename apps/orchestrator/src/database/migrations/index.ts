@@ -28,6 +28,7 @@ import { AddMachineColors1800000035000 } from './1800000035000-add-machine-color
 import { AddWorkflowRunHistoryIndex1800000036000 } from './1800000036000-add-workflow-run-history-index';
 import { AddMetricSamples1800000037000 } from './1800000037000-add-metric-samples';
 import { AddAlerts1800000038000 } from './1800000038000-add-alerts';
+import { AddContainerAutomaticUpdates1800000039000 } from './1800000039000-add-container-automatic-updates';
 
 /**
  * Every orchestrator migration in the order it runs. Released migrations never change:
@@ -64,6 +65,7 @@ export const orchestratorMigrations = [
   AddWorkflowRunHistoryIndex1800000036000,
   AddMetricSamples1800000037000,
   AddAlerts1800000038000,
+  AddContainerAutomaticUpdates1800000039000,
 ];
 
 /** The names TypeORM records in the `migrations` table for this release. */

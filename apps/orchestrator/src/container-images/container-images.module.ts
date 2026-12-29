@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { DockerModule } from '../docker/docker.module';
+import { ImageRegistryModule } from '../docker-maintenance/registry/image-registry.module';
 import { ApkModule } from '../apk/apk.module';
 import { ScheduledTaskActionsModule } from '../scheduled-tasks/scheduled-task-actions.module';
 import { SettingsModule } from '../settings/settings.module';
@@ -29,6 +30,7 @@ import { FeatureFlagsModule } from '../feature-flags/feature-flags.module';
 @Module({
   imports: [
     DockerModule,
+    ImageRegistryModule,
     ApkModule,
     SettingsModule,
     FeatureFlagsModule,

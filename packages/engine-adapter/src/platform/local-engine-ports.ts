@@ -21,6 +21,8 @@ import { platformImageFromInspect } from '../mapping/platform-image';
 import { platformNetworkOf } from '../mapping/platform-network';
 import { inventoryVolumesFromSummary } from '../mapping/platform-volume';
 import { logDuplex } from './container-log';
+import { ContainerEdits } from './container-edits';
+import { containerNameOf } from './container-recreation';
 import { ContainerUpdates, type UpdateChecks } from './container-updates';
 import {
   ContainerUsageSampler,
@@ -29,6 +31,13 @@ import {
 import { engineFailure } from './engine-failure';
 import type { EngineGuard } from './engine-guard';
 import { ImagePulls } from './image-pulls';
+import {
+  alreadyAttached,
+  connectFailure,
+  connectionRefusal,
+  endpointSettingsOf,
+  networkConnectRefusal,
+} from './network-connect';
 
 const removalAttempts = 5;
 const removalRetryMs = 1_000;
@@ -88,9 +97,6 @@ const textOrNull = (value: unknown) =>
 const numberOrNull = (value: unknown) =>
   typeof value === 'number' ? value : null;
 
-const containerNameOf = (inspect: Dockerode.ContainerInspectInfo) =>
-  inspect.Name?.replace(/^\//, '') || inspect.Id;
-
 const isAttached = (
   network: Dockerode.NetworkInspectInfo,
   container: Dockerode.ContainerInspectInfo,
@@ -133,7 +139,8 @@ export const localEnginePorts = ({
     listVolumes: () => source.volumes(),
   };
   const pulls = new ImagePulls(engine);
-  const updates = new ContainerUpdates(engine, pulls, updateChecks);
+  const edits = new ContainerEdits(engine);
+  const updates = new ContainerUpdates(engine, pulls, edits, updateChecks);
   const usage = new ContainerUsageSampler(engine);
 
   const own = (hostId: string) => {
@@ -560,6 +567,32 @@ export const localEnginePorts = ({
         own(hostId);
         return updates.progress(id);
       },
+
+      async settings(ref, signal) {
+        const inspect = await inspectContainer(ref, signal);
+        const refusal =
+          containerRefusal(inspect) ?? updates.busyRefusal(inspect.Id);
+        if (refusal !== null)
+          return { editRefusal: refusal, copyRefusal: refusal, values: null };
+        return read(ref.hostId, missingContainer, signal, () =>
+          edits.settings(inspect, signal),
+        );
+      },
+
+      async startEdit(ref, edit, signal) {
+        const inspect = await changeableContainer(ref, signal);
+        return read(ref.hostId, missingContainer, signal, () =>
+          updates.startEdit(inspect, edit, stopSecondsOf(inspect), signal),
+        );
+      },
+
+      async copy(ref, copy, signal) {
+        const inspect = await changeableContainer(ref, signal);
+        updates.refuseWhileBusy(inspect.Id);
+        return read(ref.hostId, missingContainer, signal, () =>
+          edits.copy(inspect, copy, signal),
+        );
+      },
     },
 
     images: {
@@ -695,6 +728,50 @@ export const localEnginePorts = ({
             ],
             missing: `${name} or ${network.Name} no longer exists.`,
             refused: `Docker refused to detach ${name} from ${network.Name}.`,
+            signal,
+          },
+        );
+        return { networkId: network.Id, containerId: container.Id };
+      },
+
+      async connect(ref, containerId, connection, signal) {
+        const network = await inspectNetwork(ref, signal);
+        const container = await changeableContainer(
+          { hostId: ref.hostId, id: containerId },
+          signal,
+        );
+        const name = containerNameOf(container);
+        refuse(guard.labelled(network.Labels ?? {}));
+        refuse(networkConnectRefusal(network, { name, inspect: container }));
+        if (isAttached(network, container))
+          throw new EngineError(
+            'conflict',
+            alreadyAttached(name, network.Name),
+          );
+        refuse(connectionRefusal(network, connection));
+        await change(
+          async () => {
+            try {
+              await engine.docker.getNetwork(network.Id).connect({
+                Container: container.Id,
+                EndpointConfig: endpointSettingsOf(connection),
+              });
+            } catch (error) {
+              throw connectFailure(error, {
+                container: name,
+                network: network.Name,
+              });
+            }
+          },
+          `Attach platform container ${container.Id} to network ${network.Name}`,
+          {
+            resources: [
+              dockerResource.network(network.Name),
+              dockerResource.network(network.Id),
+              dockerResource.container(container.Id),
+            ],
+            missing: `${name} or ${network.Name} no longer exists.`,
+            refused: `Docker refused to attach ${name} to ${network.Name}.`,
             signal,
           },
         );

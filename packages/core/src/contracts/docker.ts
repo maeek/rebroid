@@ -5,7 +5,22 @@ import {
   runtimeImageSignatureSpoofingStates,
   type RuntimeImageMetadataSource,
 } from "../android/redroid-runtime";
-import { containerNamePattern } from "./docker-values";
+import {
+  automaticUpdateResults,
+  containerMountTypes,
+  containerNamePattern,
+  environmentNamePattern,
+  isMountSource,
+  maxAutomaticUpdateDelayDays,
+  maxEnvironmentValueLength,
+  maxNetworkAliases,
+  minContainerMemoryBytes,
+  minContainerNanoCpus,
+  mountTargetPattern,
+  networkAliasPattern,
+  portProtocols,
+  restartPolicyNames,
+} from "./docker-values";
 import { isoDateTimeField } from "./fields";
 import { named, openEnum, request } from "./schema";
 
@@ -97,7 +112,10 @@ export const dockerContainerRowSchema = named("DockerPlatformContainerRowDto", {
   ...dockerListedContainerSchema.shape,
   update: z.enum(["available", "current"]).nullable().meta({
     description:
-      "What the last check of the registry found for its image, or null when that is not known.",
+      "Whether the name of its image has a newer one, on the host or in the registry when it was last asked. Null when that is not known.",
+  }),
+  automaticUpdate: z.boolean().meta({
+    description: "Whether Rebroid updates it by itself.",
   }),
   usage: z
     .object({
@@ -150,19 +168,58 @@ export const containerUpdateSchema = named("DockerContainerUpdateDto", {
 });
 export type ContainerUpdate = z.output<typeof containerUpdateSchema>;
 
+const updateCheckFields = {
+  checked: z.number().meta({
+    description:
+      "How many image names were checked, with those whose answer was still new and those that failed.",
+  }),
+  failed: z.number().meta({
+    description: "How many image names no registry answered for.",
+  }),
+  notReached: z.number().meta({
+    description:
+      "How many image names were left when the time of the check was over. The next check goes on with them.",
+  }),
+};
+
 export const containerUpdateCheckSchema = named(
   "DockerContainerUpdateCheckDto",
   {
-    checked: z.number().meta({ description: "How many images were checked." }),
+    ...updateCheckFields,
     available: z.number().meta({
       description: "How many containers have a newer image.",
-    }),
-    failed: z.number().meta({
-      description: "How many images no registry answered for.",
     }),
   },
 );
 export type ContainerUpdateCheck = z.output<typeof containerUpdateCheckSchema>;
+
+// Automatic updates
+
+export const setAutomaticUpdateSchema = request("SetAutomaticUpdateDto", {
+  enabled: z.boolean(),
+  delayDays: z.int().min(0).max(maxAutomaticUpdateDelayDays).meta({
+    description:
+      "How many days to wait after Rebroid first saw a new image. Another new image in between starts the time again.",
+  }),
+});
+export type SetAutomaticUpdate = z.output<typeof setAutomaticUpdateSchema>;
+
+export const automaticUpdateSchema = named("DockerAutomaticUpdateDto", {
+  enabled: z.boolean(),
+  delayDays: z.number(),
+  checkedAt: isoDateTimeField.nullable().meta({
+    description:
+      "When automatic updates last looked at the container. Null before the first time.",
+  }),
+  result: openEnum(automaticUpdateResults).nullable().meta({
+    description:
+      "What came out of it. After `rolled-back`, `failed` or `uncertain` the same image is not tried again, except where a failure changed nothing.",
+  }),
+  message: z.string().nullable().meta({
+    description: "Why, where there is more to say than the result does.",
+  }),
+});
+export type AutomaticUpdate = z.output<typeof automaticUpdateSchema>;
 
 /** The known ways from inside a container to its host or to Rebroid's data. */
 export const containerHostAccessKinds = [
@@ -268,6 +325,238 @@ export type RenameDockerContainer = z.output<
   typeof renameDockerContainerSchema
 >;
 
+// Editing and copying a container
+
+const portField = z.int().min(1).max(65_535);
+
+/**
+ * What is different about a container that takes the place of another one, or
+ * that is a copy of it. What is left out stays as it is.
+ */
+export const containerChangesSchema = request("ContainerChangesDto", {
+  env: request("ContainerEnvironmentChangesDto", {
+    set: z.record(
+      z.string().regex(environmentNamePattern),
+      z
+        .string()
+        .max(maxEnvironmentValueLength)
+        .refine((value) => !value.includes("\0")),
+    ),
+    remove: z.array(z.string().regex(environmentNamePattern)).max(1_000).meta({
+      description:
+        "Variables to take away. One that replaces a value of the image goes back to that value, and one that only the image sets is refused.",
+    }),
+  }).optional(),
+  ports: z
+    .array(
+      request("ContainerPortInputDto", {
+        containerPort: portField,
+        protocol: z.enum(portProtocols),
+        hostIp: z.union([z.ipv4(), z.ipv6()]).nullable().meta({
+          description: "Null for all addresses of the host.",
+        }),
+        hostPort: portField.nullable().meta({
+          description: "Null lets Docker choose a free one.",
+        }),
+      }),
+    )
+    .max(1_000)
+    .optional()
+    .meta({
+      description:
+        "All published ports, except those that `keptPorts` of the settings names. They stay.",
+    }),
+  mounts: z
+    .array(
+      request("ContainerMountInputDto", {
+        type: z.enum(containerMountTypes),
+        source: z.string().max(4_096).nullable().meta({
+          description:
+            "A path of the host for `bind`, the name of a volume for `volume`, and null for `tmpfs`. A volume without a name is null too: an edit keeps the one it has at this target, and a copy starts with an empty one.",
+        }),
+        target: z.string().max(4_096).regex(mountTargetPattern),
+        readOnly: z.boolean(),
+      }).refine(({ type, source }) => isMountSource(type, source), {
+        path: ["source"],
+      }),
+    )
+    .max(1_000)
+    .optional()
+    .meta({
+      description:
+        "All mounts, except those that `keptMounts` of the settings names. They stay.",
+    }),
+  limits: request("ContainerLimitsInputDto", {
+    memoryBytes: z.int().min(minContainerMemoryBytes).nullable(),
+    nanoCpus: z.int().min(minContainerNanoCpus).nullable().meta({
+      description: "Billionths of a CPU.",
+    }),
+  })
+    .optional()
+    .meta({ description: "Null takes a limit away." }),
+  restartPolicy: request("ContainerRestartPolicyInputDto", {
+    name: z.enum(restartPolicyNames),
+    maximumRetries: z.int().min(0).max(1_000_000).meta({
+      description: "Counts only for `on-failure`, where 0 means no end.",
+    }),
+  }).optional(),
+});
+export type ContainerChanges = z.output<typeof containerChangesSchema>;
+export type ContainerPortInput = NonNullable<ContainerChanges["ports"]>[number];
+export type ContainerMountInput = NonNullable<
+  ContainerChanges["mounts"]
+>[number];
+
+const acceptNewImageField = z.boolean().meta({
+  description:
+    "Whether the container may get the image that has the name of its own now. Without it, such a change is refused.",
+});
+
+const containerEditFields = {
+  changes: containerChangesSchema,
+  acceptNewImage: acceptNewImageField,
+};
+export const startContainerEditSchema = request("StartContainerEditDto", {
+  containerId: z.string().min(1).max(255),
+  ...containerEditFields,
+});
+export type StartContainerEdit = z.output<typeof startContainerEditSchema>;
+
+export const copyContainerSchema = request("CopyContainerDto", {
+  name: z.string().trim().regex(containerNamePattern),
+  start: z.boolean(),
+  ...containerEditFields,
+});
+export type CopyContainer = z.output<typeof copyContainerSchema>;
+
+/** What a copy does not take from its original. */
+const copyOmissionKinds = [
+  "network",
+  "address",
+  "mac-address",
+  "alias",
+  "hostname",
+  "volume",
+  "compose-project",
+] as const;
+
+export const containerCopySchema = named("DockerContainerCopyDto", {
+  id: z.string(),
+  leftOut: z
+    .array(
+      named("DockerContainerCopyOmissionDto", {
+        kind: openEnum(copyOmissionKinds),
+        value: z.string(),
+        network: z.string().nullable().meta({
+          description: "The network of an address or alias.",
+        }),
+      }),
+    )
+    .meta({
+      description:
+        "What the copy did not take over. `network` is one that Rebroid manages or that is gone, and `volume` a target whose volume has no name, so the copy has an empty one there.",
+    }),
+});
+export type ContainerCopy = z.output<typeof containerCopySchema>;
+
+const containerSettingValuesSchema = named("DockerContainerSettingValuesDto", {
+  name: z.string(),
+  running: z.boolean(),
+  composeProject: z.string().nullable().meta({
+    description:
+      "Set for a container of Docker Compose, which does not know of an edit and may undo it.",
+  }),
+  image: named("DockerContainerSettingsImageDto", {
+    reference: z.string(),
+    hasMoved: z.boolean().meta({
+      description:
+        "The name belongs to another image by now, which an edit or a copy would get.",
+    }),
+    ports: z.array(z.string()).meta({
+      description: "Ports the image exposes, such as `80/tcp`.",
+    }),
+    labels: z.array(z.string()).meta({
+      description: "Names of the labels that the image sets.",
+    }),
+    volumes: z.array(z.string()).meta({
+      description:
+        "Targets where the image wants a volume. Their mount can be changed and not removed.",
+    }),
+  }),
+  env: z.array(
+    named("DockerContainerVariableDto", {
+      name: z.string(),
+      value: z.string(),
+      imageValue: z.string().nullable().meta({
+        description:
+          "What the image sets. Such a variable can be changed and not removed. Null when only the container has it.",
+      }),
+    }),
+  ),
+  ports: z.array(
+    named("DockerContainerPortSettingDto", {
+      containerPort: z.number(),
+      protocol: openEnum(portProtocols),
+      hostIp: z.string().nullable(),
+      hostPort: z.number().nullable(),
+    }),
+  ),
+  keptPorts: z.array(z.string()).meta({
+    description:
+      "Published ranges, which cannot be changed here and stay as they are.",
+  }),
+  publishesAllPorts: z.boolean().meta({
+    description: "Every exposed port also gets a free port of the host.",
+  }),
+  portsRefusal: z.string().nullable().meta({
+    description: "Why the container can publish no ports.",
+  }),
+  mounts: z.array(
+    named("DockerContainerMountSettingDto", {
+      type: openEnum(containerMountTypes),
+      source: z.string().nullable().meta({
+        description: "Null for `tmpfs` and for a volume without a name.",
+      }),
+      target: z.string(),
+      readOnly: z.boolean(),
+    }),
+  ),
+  keptMounts: z.array(z.string()).meta({
+    description:
+      "Targets of mounts of other types, which cannot be changed here and stay as they are.",
+  }),
+  mountsRefusal: z.string().nullable().meta({
+    description: "Why the mounts cannot be changed.",
+  }),
+  limits: named("DockerContainerLimitsDto", {
+    memoryBytes: z.number().nullable(),
+    nanoCpus: z.number().nullable(),
+  }),
+  restartPolicy: named("DockerContainerRestartPolicyDto", {
+    name: openEnum(restartPolicyNames),
+    maximumRetries: z.number(),
+  }),
+  host: named("DockerContainerHostSizeDto", {
+    cpus: z.number().nullable(),
+    memoryBytes: z.number().nullable(),
+  }),
+});
+
+export const containerSettingsSchema = named("DockerContainerSettingsDto", {
+  editRefusal: z.string().nullable().meta({
+    description: "Why the container cannot be edited now.",
+  }),
+  copyRefusal: z.string().nullable().meta({
+    description: "Why the container cannot be copied now.",
+  }),
+  values: containerSettingValuesSchema.nullable().meta({
+    description:
+      "What an edit or a copy starts from. Null when neither is possible.",
+  }),
+});
+export type ContainerSettings = z.output<typeof containerSettingsSchema>;
+export type ContainerSettingValues = NonNullable<ContainerSettings["values"]>;
+
 export const workflowContainerSchema = named("WorkflowContainerDto", {
   id: z.string(),
   name: z.string(),
@@ -316,10 +605,26 @@ const imageApplicationSchema = named("DockerPlatformImageApplicationDto", {
   name: z.string(),
 });
 
+const imageUpdateFields = {
+  update: z.enum(["available", "current", "failed", "local"]).nullable().meta({
+    description:
+      "What the registry last said about the names of the image. `available` when one of them has a newer image there, `failed` when no registry answered for one yet, `current` when all are up to date, `local` when no name came from a registry, and null when a name was not checked or the image has none.",
+  }),
+  updateReference: z.string().nullable().meta({
+    description:
+      "The name that `update` is about, which a pull should fetch. Null for `local` and for an image without a name.",
+  }),
+  updateCheckedAt: isoDateTimeField.nullable().meta({
+    description:
+      "When the registry said so, or when it did not answer for `failed`. A later read that fails changes neither this nor the state.",
+  }),
+};
+
 export const dockerInventoryImageSchema = named(
   "DockerPlatformInventoryImageDto",
   {
     ...imageFields,
+    ...imageUpdateFields,
     applications: z.array(imageApplicationSchema).meta({
       description:
         "Devices configured to run this image, including devices whose container is removed.",
@@ -327,6 +632,18 @@ export const dockerInventoryImageSchema = named(
   },
 );
 export type DockerInventoryImage = z.output<typeof dockerInventoryImageSchema>;
+export type DockerImageUpdateState = Pick<
+  DockerInventoryImage,
+  keyof typeof imageUpdateFields
+>;
+
+export const imageUpdateCheckSchema = named("DockerImageUpdateCheckDto", {
+  ...updateCheckFields,
+  available: z.number().meta({
+    description: "How many images have a newer version.",
+  }),
+});
+export type ImageUpdateCheck = z.output<typeof imageUpdateCheckSchema>;
 
 export const dockerImageDetailsSchema = named("DockerPlatformImageDetailsDto", {
   image: dockerInventoryImageSchema,
@@ -371,6 +688,38 @@ export const dockerNetworkDetachSchema = named(
 );
 export type DockerNetworkDetach = z.output<typeof dockerNetworkDetachSchema>;
 
+export const connectNetworkContainerSchema = request(
+  "ConnectNetworkContainerDto",
+  {
+    containerId: z.string().min(1).max(255),
+    ipv4Address: z.ipv4().optional().meta({
+      description:
+        "A fixed address inside an IPv4 subnet of the network. Left out, Docker chooses one.",
+    }),
+    ipv6Address: z.ipv6().optional().meta({
+      description:
+        "A fixed address inside an IPv6 subnet of the network. Left out, Docker chooses one when the network has IPv6.",
+    }),
+    aliases: z
+      .array(z.string().regex(networkAliasPattern))
+      .max(maxNetworkAliases)
+      .optional()
+      .meta({
+        description:
+          "Other names under which containers on this network find it. The default bridge has none.",
+      }),
+  },
+);
+export type ConnectNetworkContainer = z.output<
+  typeof connectNetworkContainerSchema
+>;
+
+export const dockerNetworkConnectSchema = named(
+  "DockerPlatformNetworkConnectResponseDto",
+  { networkId: z.string(), containerId: z.string(), connected: z.boolean() },
+);
+export type DockerNetworkConnect = z.output<typeof dockerNetworkConnectSchema>;
+
 export const dockerContainerDetailsSchema = named(
   "DockerPlatformContainerDetailsDto",
   {
@@ -381,6 +730,9 @@ export const dockerContainerDetailsSchema = named(
     access: containerAccessSchema.nullable().meta({
       description:
         "Null for a container of another host, and while Rebroid cannot tell which containers are its own.",
+    }),
+    automaticUpdate: automaticUpdateSchema.nullable().meta({
+      description: "Null when automatic updates were never turned on for it.",
     }),
   },
 );

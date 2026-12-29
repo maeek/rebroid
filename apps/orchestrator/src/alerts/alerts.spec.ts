@@ -65,7 +65,7 @@ describe('Alerts', () => {
 
   const build = () => {
     const source: AlertSource = {
-      kinds: ['host.disk', 'container.failed'],
+      kinds: ['host.disk', 'container.failed', 'container.update'],
       check: () => check(),
     };
     const rows = new AlertsRepository(
@@ -202,6 +202,27 @@ describe('Alerts', () => {
     expect(received[0].body.message).toContain(
       'nas: Container jellyfin stopped with exit code 1',
     );
+  });
+
+  it('says what became of an automatic update', async () => {
+    await add({ type: 'ntfy', server: url, topic: 'home', token: '' });
+    const reasons = ['rolled-back', 'failed', 'uncertain'] as const;
+    finds(
+      reasons.map((reason) => ({
+        kind: 'container.update',
+        hostId: 'nas',
+        hostName: 'nas',
+        target: reason,
+        reason,
+      })),
+    );
+    await look(minute(0));
+    for (const line of [
+      'Container rolled-back did not work after its automatic update, so the old one is back',
+      'The automatic update of container failed failed',
+      'Nobody knows how the automatic update of container uncertain ended',
+    ])
+      expect(received[0].body.message).toContain(line);
   });
 
   it('tries again later and gives up in the end', async () => {

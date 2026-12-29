@@ -252,6 +252,125 @@ export const engineContract = (
         expect(world.state.container('db').State.Running).toBe(true);
       });
 
+      const finished = async (id: string) => {
+        const { updateProgress } = world.ports.containers;
+        let progress = await updateProgress(ref(id));
+        while (['queued', 'replacing', 'checking'].includes(progress.phase)) {
+          await delay(5);
+          progress = await updateProgress(ref(id));
+        }
+        return progress;
+      };
+
+      it('says what an edit starts from', async () => {
+        const settings = await world.ports.containers.settings(ref('db'));
+        expect(settings).toEqual({
+          editRefusal: null,
+          copyRefusal: null,
+          values: {
+            name: 'db',
+            running: true,
+            composeProject: null,
+            image: {
+              reference: 'postgres:17',
+              hasMoved: false,
+              ports: [],
+              labels: [],
+              volumes: [],
+            },
+            env: [],
+            ports: [
+              {
+                containerPort: 5432,
+                protocol: 'tcp',
+                hostIp: '127.0.0.1',
+                hostPort: 15432,
+              },
+            ],
+            keptPorts: [],
+            publishesAllPorts: false,
+            portsRefusal: null,
+            mounts: [
+              {
+                type: 'volume',
+                source: 'data',
+                target: '/data',
+                readOnly: false,
+              },
+            ],
+            keptMounts: [],
+            mountsRefusal: null,
+            limits: { memoryBytes: null, nanoCpus: null },
+            restartPolicy: { name: 'no', maximumRetries: 0 },
+            host: { cpus: 8, memoryBytes: 16_000_000_000 },
+          },
+        });
+      });
+
+      it('gives no values of a container that the guard keeps', async () => {
+        await expect(
+          world.ports.containers.settings(ref('guarded')),
+        ).resolves.toEqual({
+          editRefusal: guardedRefusal,
+          copyRefusal: guardedRefusal,
+          values: null,
+        });
+      });
+
+      it('edits a container that is off, and changes nothing else about it', async () => {
+        await world.ports.containers.stop(ref('db'));
+        const { id } = await world.ports.containers.startEdit(ref('db'), {
+          changes: { env: { set: { TZ: 'UTC' }, remove: [] } },
+          acceptNewImage: false,
+        });
+        const { phase, containerId } = await finished(id);
+        expect(phase).toBe('updated');
+        const now = world.state.container('db');
+        expect(now.Id).toBe(containerId);
+        expect(containerId).not.toBe(fakeId('db'));
+        expect(now.Config.Env).toEqual(['TZ=UTC']);
+        expect(now.State.Running).toBe(false);
+        expect(now.Mounts).toEqual([
+          expect.objectContaining({ Name: 'data', Destination: '/data' }),
+        ]);
+        expect(world.state.containers).toHaveLength(4);
+      });
+
+      it('copies a container and leaves the original alone', async () => {
+        const before = structuredClone(world.state.container('db'));
+        const { id, leftOut } = await world.ports.containers.copy(ref('db'), {
+          name: 'db-2',
+          start: false,
+          changes: {},
+          acceptNewImage: false,
+        });
+        expect(leftOut).toEqual([]);
+        expect(world.state.container('db-2')).toMatchObject({
+          Id: id,
+          State: { Running: false },
+        });
+        expect(world.state.container('db')).toEqual(before);
+      });
+
+      it('refuses an edit and a copy that cannot work', async () => {
+        const { startEdit, copy } = world.ports.containers;
+        const request = { start: false, changes: {}, acceptNewImage: false };
+        await failsAs(copy(ref('db'), { ...request, name: 'web' }), 'conflict');
+        // Its image is not on the host.
+        await failsAs(
+          copy(ref('web'), { ...request, name: 'web-2' }),
+          'conflict',
+        );
+        await failsAs(
+          startEdit(ref('db'), {
+            changes: { limits: { memoryBytes: null, nanoCpus: 9e9 } },
+            acceptNewImage: false,
+          }),
+          'refused',
+        );
+        expect(world.state.containers).toHaveLength(4);
+      });
+
       it('changes nothing the guard refuses', async () => {
         const { containers } = world.ports;
         const { start, stop, remove } = containers;
@@ -263,6 +382,19 @@ export const engineContract = (
         await refused(containers.unpause(ref('guarded')));
         await refused(containers.rename(ref('guarded'), 'free'));
         await refused(containers.startUpdate(ref('guarded')));
+        const edit = {
+          changes: { restartPolicy: { name: 'no', maximumRetries: 0 } },
+          acceptNewImage: false,
+        } as const;
+        await refused(containers.startEdit(ref('guarded'), edit));
+        await refused(
+          containers.copy(ref('guarded'), {
+            ...edit,
+            name: 'free',
+            start: true,
+          }),
+        );
+        expect(world.state.containers).toHaveLength(4);
         await refused(remove(ref('guarded'), { force: true }));
         expect(world.state.container('guarded').State.Running).toBe(true);
       });
@@ -287,6 +419,16 @@ export const engineContract = (
           () => containers.remove(gone, { force: true }),
           () => containers.startUpdate(gone),
           () => containers.updateProgress(gone),
+          () => containers.settings(gone),
+          () =>
+            containers.startEdit(gone, { changes: {}, acceptNewImage: false }),
+          () =>
+            containers.copy(gone, {
+              name: 'free',
+              start: false,
+              changes: {},
+              acceptNewImage: false,
+            }),
         ])
           await failsAs(action(), 'not-found');
       });
@@ -387,6 +529,45 @@ export const engineContract = (
         await failsAs(detach(ref('lab'), 'gone'), 'not-found');
         await failsAs(detach(ref('gone'), 'db'), 'not-found');
         await refused(detach(ref('lab'), 'guarded'));
+      });
+
+      it('attaches a container with the address and names it was given', async () => {
+        const { connect } = world.ports.networks;
+        await expect(
+          connect(ref('empty'), 'db', {
+            ipv4Address: '172.20.0.9',
+            ipv6Address: null,
+            aliases: ['store'],
+          }),
+        ).resolves.toEqual({
+          networkId: fakeId('network empty'),
+          containerId: fakeId('db'),
+        });
+        const { Networks } = world.state.container('db').NetworkSettings;
+        expect(Object.keys(Networks)).toEqual(['lab', 'empty']);
+        expect(Networks.empty).toMatchObject({
+          IPAMConfig: { IPv4Address: '172.20.0.9' },
+          Aliases: ['store'],
+        });
+      });
+
+      it('attaches nothing twice, to nothing that is gone, and no address of another subnet', async () => {
+        const { connect } = world.ports.networks;
+        const anywhere = { ipv4Address: null, ipv6Address: null, aliases: [] };
+        await connect(ref('lab'), 'web', anywhere);
+        await failsAs(connect(ref('lab'), 'web', anywhere), 'conflict');
+        await failsAs(connect(ref('lab'), 'gone', anywhere), 'not-found');
+        await failsAs(connect(ref('gone'), 'web', anywhere), 'not-found');
+        await refused(connect(ref('empty'), 'guarded', anywhere));
+        await refused(connect(ref('guarded'), 'web', anywhere));
+        await failsAs(
+          connect(ref('empty'), 'web', {
+            ...anywhere,
+            ipv4Address: '10.0.0.9',
+          }),
+          'refused',
+        );
+        expect(world.state.network('empty').Containers).toEqual({});
       });
     });
 

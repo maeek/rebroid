@@ -22,7 +22,7 @@ const defaultMessages: Record<EngineErrorKind, string> = {
   refused: 'This change is not allowed.',
   'too-large': 'The answer of the container engine is too large.',
   unavailable: 'The container engine is unavailable.',
-  unsupported: 'This host does not support the operation.',
+  unsupported: 'The agent of this host is too old for this. Update it first.',
   timeout: 'The container engine did not answer in time.',
   'connection-lost': 'The connection to the container engine was lost.',
   failed: 'The container engine could not complete the operation.',

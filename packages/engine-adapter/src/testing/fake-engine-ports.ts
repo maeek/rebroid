@@ -1,3 +1,4 @@
+import type Dockerode from 'dockerode';
 import { Duplex, Readable } from 'node:stream';
 import { EngineError } from '../contracts/engine-error';
 import {
@@ -18,7 +19,18 @@ import {
 } from '../mapping/platform-image';
 import { platformNetworkOf } from '../mapping/platform-network';
 import { inventoryVolumesFromSummary } from '../mapping/platform-volume';
+import {
+  containerSettingsOf,
+  plannedCopy,
+  plannedEdit,
+} from '../platform/container-recreation';
+import type { ContainerReplacement } from '../platform/container-replacement';
 import type { EngineGuard } from '../platform/engine-guard';
+import {
+  connectionRefusal,
+  endpointSettingsOf,
+  networkConnectRefusal,
+} from '../platform/network-connect';
 import { logFrame } from './fake-engine';
 import {
   FakeEngineAnswer,
@@ -100,6 +112,35 @@ export const fakeEnginePorts = ({
     const container = state.container(id);
     refuse(container.Config.Labels);
     return container.Id;
+  };
+
+  const factsOf = (inspect: Dockerode.ContainerInspectInfo) => {
+    const { Image, Config } = inspect;
+    const find = (reference: string) =>
+      state.images.find(
+        ({ Id, RepoTags }) => Id === reference || RepoTags.includes(reference),
+      );
+    const image = find(Config.Image);
+    return {
+      inspect,
+      oldImage: find(Image)?.Config ?? null,
+      image: image ? { id: image.Id, config: image.Config } : null,
+      containers: state.containerRows(),
+      cpus: state.info.NCPU as number,
+      memoryBytes: state.info.MemTotal as number,
+    };
+  };
+  const createAs = (
+    name: string,
+    { create, connect }: ContainerReplacement,
+  ) => {
+    const { Id } = state.create(
+      name,
+      create as Parameters<typeof state.create>[1],
+    );
+    for (const { network, endpoint } of connect)
+      state.connect(network, Id, endpoint);
+    return Id;
   };
 
   const ports: EnginePorts = {
@@ -203,6 +244,50 @@ export const fakeEnginePorts = ({
         container.Image = newest;
         return { id };
       }),
+      settings: method('containers.settings', ({ id }) => {
+        const inspect = state.container(id);
+        const refusal = refusalOf(inspect.Config.Labels);
+        return refusal === null
+          ? containerSettingsOf(factsOf(inspect))
+          : { editRefusal: refusal, copyRefusal: refusal, values: null };
+      }),
+      /** Done at once. */
+      startEdit: method(
+        'containers.startEdit',
+        ({ id: reference }, { changes, acceptNewImage }) => {
+          const inspect = state.container(changeableContainer(reference));
+          const name = inspect.Name.slice(1);
+          const plan = plannedEdit(factsOf(inspect), changes, acceptNewImage);
+          const containerId = createAs(
+            `${name}-update`,
+            plan.build(inspect, `${name}-update`),
+          );
+          if (inspect.State.Running) state.start(containerId);
+          state.removeContainer(inspect.Id, true);
+          state.rename(containerId, name);
+          const id = fakeId(`update ${updates.size}`);
+          updates.set(id, {
+            id,
+            containerId,
+            name,
+            image: inspect.Config.Image,
+            phase: 'updated',
+            message: null,
+          });
+          return { id };
+        },
+      ),
+      copy: method('containers.copy', ({ id: reference }, request) => {
+        const inspect = state.container(changeableContainer(reference));
+        const plan = plannedCopy(
+          factsOf(inspect),
+          request,
+          (network) => !managedOwnerOf(state.network(network).Labels),
+        );
+        const id = createAs(request.name, plan);
+        if (request.start) state.start(id);
+        return { id, leftOut: plan.leftOut };
+      }),
       updateProgress: method('containers.updateProgress', ({ id }) => {
         const update = updates.get(id);
         if (!update) throw new EngineError('not-found');
@@ -272,6 +357,19 @@ export const fakeEnginePorts = ({
         refuse(container.Config.Labels);
         state.detach(network.Id, container.Id);
         return { networkId: network.Id, containerId: container.Id };
+      }),
+      connect: method('networks.connect', ({ id }, containerId, connection) => {
+        const network = state.network(id);
+        const inspect = state.container(containerId);
+        const name = inspect.Name.slice(1);
+        refuse(inspect.Config.Labels);
+        refuse(network.Labels);
+        const refusal =
+          networkConnectRefusal(network, { name, inspect }) ??
+          connectionRefusal(network, connection);
+        if (refusal !== null) throw new EngineError('refused', refusal);
+        state.connect(network.Id, inspect.Id, endpointSettingsOf(connection));
+        return { networkId: network.Id, containerId: inspect.Id };
       }),
     },
 

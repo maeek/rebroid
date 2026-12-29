@@ -123,7 +123,11 @@ function fixture() {
     ports,
     metadata as never,
   );
-  const networks = new DockerPlatformNetworksService(engine, ports);
+  const networks = new DockerPlatformNetworksService(
+    engine,
+    ports,
+    {} as never,
+  );
   return {
     engine,
     inventory,

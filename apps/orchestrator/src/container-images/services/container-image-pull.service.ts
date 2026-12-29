@@ -26,6 +26,7 @@ import {
   DOCKER_IMAGE_RUNTIME,
   type DockerImageRuntimePort,
 } from '../../docker/contracts/docker-image-runtime.port';
+import { ImageRegistryService } from '../../docker-maintenance/registry/image-registry.service';
 import {
   HOST_DISK,
   type HostDiskPort,
@@ -71,6 +72,7 @@ export class ContainerImagePullService implements OnModuleDestroy {
     @Inject(DOCKER_HOSTS)
     private readonly hosts: DockerHostsPort,
     @Inject(HOST_DISK) private readonly disk: HostDiskPort,
+    private readonly registry: ImageRegistryService,
   ) {}
 
   onModuleDestroy() {
@@ -162,6 +164,8 @@ export class ContainerImagePullService implements OnModuleDestroy {
   private async run(job: ImagePull, pull: () => Promise<void>) {
     try {
       await pull();
+      // Before the end is told, so that a list read after it knows the new state.
+      await this.registry.notePull(job.hostId, job.image);
       job.phase = 'pulled';
     } catch (error) {
       job.phase = 'failed';

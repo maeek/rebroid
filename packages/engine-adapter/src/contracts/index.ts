@@ -15,6 +15,7 @@ export {
   LOCAL_ENGINE_HOST,
   containerUpdatePhases,
   type ContainerChangeTarget,
+  type ContainerEdit,
   type ContainerLogRequest,
   type EngineContainerUpdate,
   type EngineImagePull,
@@ -22,7 +23,8 @@ export {
   type EngineInspect,
   type EnginePorts,
   type EngineRef,
-  type NetworkDetachment,
+  type NetworkConnection,
+  type NetworkMembership,
   type OpenedContainerLogs,
 } from './engine-ports';
 export {
@@ -55,3 +57,8 @@ export {
   type ManagedOwner,
 } from './resource-labels';
 export { isPinnedReference, taggedReference } from './image-reference';
+export {
+  lastingUpdateRefusal,
+  pinnedImageRefusal,
+  type UpdatableContainer,
+} from './update-refusal';

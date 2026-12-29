@@ -250,6 +250,9 @@ describe('a change of an ordinary container', () => {
     expect(changes()).toEqual([[`containers.${action}`, fakeId('alias')]]);
   });
 
+  const edit = { changes: {}, acceptNewImage: false };
+  const copy = { name: 'shop', start: false };
+
   it('renames it', async () => {
     const { docker, target } = createService();
     await docker.renamePlatformContainer('alias', 'shop');
@@ -278,12 +281,28 @@ describe('a change of an ordinary container', () => {
       ),
       () => docker.renamePlatformContainer('alias', 'shop'),
       () => docker.startPlatformContainerUpdate('alias'),
+      () => docker.startPlatformContainerEdit('alias', edit),
+      () => docker.copyPlatformContainer('alias', { ...edit, ...copy }),
     ])
       await expect(change()).rejects.toMatchObject({
         rejection: 'conflict',
         message: expect.stringMatching(message),
       });
+    await expect(docker.getPlatformContainerSettings('alias')).resolves.toEqual(
+      {
+        editRefusal: expect.stringMatching(message),
+        copyRefusal: expect.stringMatching(message),
+        values: null,
+      },
+    );
     expect(changes()).toEqual([]);
+  });
+
+  it('knows no settings of one that is gone', async () => {
+    const { docker } = createService();
+    await expect(
+      docker.getPlatformContainerSettings('gone'),
+    ).rejects.toMatchObject({ rejection: 'not_found' });
   });
 });
 

@@ -1,11 +1,28 @@
-import { Inject, Controller, Delete, Get, Param } from '@nestjs/common';
-import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  Inject,
+  Param,
+  Post,
+} from '@nestjs/common';
+import {
+  ApiCreatedResponse,
+  ApiOkResponse,
+  ApiOperation,
+  ApiTags,
+} from '@nestjs/swagger';
+import {
+  connectNetworkContainerSchema,
+  dockerNetworkConnectSchema,
   dockerNetworkDetachSchema,
   dockerNetworkDetailsSchema,
   dockerNetworkSchema,
   dockerRemovalSchema,
+  type ConnectNetworkContainer,
   type DockerNetwork,
+  type DockerNetworkConnect,
   type DockerNetworkDetach,
   type DockerRemoval,
 } from '@rebroid/core/contracts/docker';
@@ -14,6 +31,7 @@ import {
   DOCKER_CONTAINER_ACCESS,
   type DockerContainerAccessPort,
 } from '../../../docker/contracts/docker-container-access.port';
+import { explainedChange } from '../../../docker/contracts/docker-hosts.port';
 import {
   DOCKER_PLATFORM_NETWORKS,
   type DockerPlatformNetworksPort,
@@ -61,6 +79,44 @@ export class DockerMaintenanceNetworksController {
         details.relatedContainers,
       ),
     };
+  }
+
+  @Post(':id/containers')
+  @ApiOperation({
+    summary:
+      'Connect a container to a Docker network, with fixed addresses or other names if wanted. Refuses networks that Rebroid manages, its own services and the containers of its machines.',
+  })
+  @ApiCreatedResponse({ standardSchema: dockerNetworkConnectSchema })
+  connectContainer(
+    @Param('hostId', DockerHostIdPipe) hostId: string,
+    @Param('id') id: string,
+    @Body({ schema: connectNetworkContainerSchema })
+    {
+      containerId,
+      ipv4Address,
+      ipv6Address,
+      aliases = [],
+    }: ConnectNetworkContainer,
+  ): Promise<DockerNetworkConnect> {
+    const connection = {
+      ipv4Address: ipv4Address ?? null,
+      ipv6Address: ipv6Address ?? null,
+      aliases,
+    };
+    return explainedChange(
+      isLocalHost(hostId)
+        ? this.networks.connectPlatformNetworkContainer(
+            id,
+            containerId,
+            connection,
+          )
+        : this.remoteCommands.connectContainer(
+            hostId,
+            id,
+            containerId,
+            connection,
+          ),
+    );
   }
 
   @Delete(':id/containers/:containerId')

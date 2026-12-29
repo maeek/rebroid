@@ -14,17 +14,23 @@ import { describeFeatureGuardSweep } from '../../feature-flags/testing/feature-g
 import { HttpErrorEnvelopeFilter } from '../../platform/http-error-envelope.filter';
 import { HOST_DISK } from '../../host-disk/contracts/host-disk.port';
 import { INSTANCE_ADMISSION } from '../../instance-admission/contracts/instance-admission.port';
+import { AutomaticUpdateSettingsService } from '../automatic-updates/automatic-update-settings.service';
+import { AutomaticUpdatesRepository } from '../automatic-updates/automatic-updates.repository';
+import { DockerContainerEditsController } from '../containers/controllers/docker-container-edits.controller';
 import { DockerContainerUpdatesController } from '../containers/controllers/docker-container-updates.controller';
+import { DockerContainerEditService } from '../containers/services/docker-container-edit.service';
 import { DockerContainerUpdateService } from '../containers/services/docker-container-update.service';
 import { DockerMaintenanceContainersController } from '../containers/controllers/docker-maintenance-containers.controller';
 import { DockerMaintenanceContainerCommandService } from '../containers/services/docker-maintenance-container-command.service';
 import { DockerMaintenanceContainerQueryService } from '../containers/services/docker-maintenance-container-query.service';
 import { ContainerMetricsService } from '../metrics/container-metrics.service';
 import { DockerMaintenanceImagesController } from '../images/controllers/docker-maintenance-images.controller';
+import { DockerImageUpdateService } from '../images/services/docker-image-update.service';
 import { DockerMaintenanceImageQueryService } from '../images/services/docker-maintenance-image-query.service';
 import { DockerMaintenanceNetworksController } from '../networks/controllers/docker-maintenance-networks.controller';
 import { DockerMaintenanceVolumesController } from '../volumes/controllers/docker-maintenance-volumes.controller';
 import { DockerMaintenanceVolumeQueryService } from '../volumes/services/docker-maintenance-volume-query.service';
+import { ImageRegistryService } from '../registry/image-registry.service';
 import { DockerHostsController } from './docker-hosts.controller';
 import { RemoteDockerCommandService } from './remote-docker-command.service';
 import { RemoteDockerQueryService } from './remote-docker-query.service';
@@ -42,6 +48,13 @@ const localPort = (...methods: string[]) =>
       jest.fn(async (...args: unknown[]) => ({ method, args })),
     ]),
   );
+
+const changes = {
+  ports: [],
+  env: { set: { PASSWORD: 'hunter2' }, remove: [] },
+};
+const edit = { containerId: 'db', changes, acceptNewImage: false };
+const copy = { name: 'db-2', start: false, changes, acceptNewImage: false };
 
 const openRoutes = async () => {
   const far = openRemoteHost();
@@ -63,24 +76,40 @@ const openRoutes = async () => {
       'renamePlatformContainer',
       'startPlatformContainerUpdate',
       'getPlatformContainerUpdate',
+      'getPlatformContainerSettings',
+      'startPlatformContainerEdit',
+      'copyPlatformContainer',
     ),
     listPlatformContainers: jest.fn(async () => []),
+    ordinaryContainer: jest.fn(async (id: string) => id),
+    getPlatformContainerDetails: jest.fn(async (id: string) => ({
+      container: { id, names: [id] },
+      inspect: { Config: { Image: 'postgres:17' }, HostConfig: {} },
+    })),
     stopPlatformContainer: jest.fn(admitted('stop')),
     removePlatformContainer: jest.fn(admitted('remove')),
   };
   const containerQueries = {
-    ...localPort('getContainer', 'getContainerSummary'),
+    ...localPort('getContainerSummary'),
     listContainers: jest.fn(async () => []),
+    getContainer: jest.fn(async (id: string) => ({
+      container: { id, names: [id] },
+    })),
   };
   const images = {
     ...localPort('removePlatformImage'),
     listPlatformImages: jest.fn(async () => []),
   };
-  const imageQueries = localPort('listImages', 'getImage');
+  const localImage = { id: 'sha256:local', repoTags: [], repoDigests: [] };
+  const imageQueries = {
+    listImages: jest.fn(async () => [localImage]),
+    getImage: jest.fn(async () => ({ image: localImage })),
+  };
   const networks = localPort(
     'listPlatformNetworks',
     'getPlatformNetworkDetails',
     'detachPlatformNetworkContainer',
+    'connectPlatformNetworkContainer',
     'removePlatformNetwork',
   );
   const volumeQueries = localPort('listVolumes', 'getVolume', 'removeVolume');
@@ -88,6 +117,14 @@ const openRoutes = async () => {
     'requestVolumeSizeMeasurement',
     'cancelVolumeSizeMeasurement',
   );
+  /** Belongs to every host, so its calls are not those of the local one. */
+  const automatic = {
+    ofHost: async () => [],
+    set: async () => undefined,
+    find: async () => ({ enabled: true, delayDays: 3, checkedAt: null }),
+    resultOf: () => null,
+    forget: async () => undefined,
+  };
   const android = {
     applyPlatformContainerChange: jest.fn(
       (_deviceId: string, _containerId: string, change: () => Promise<void>) =>
@@ -99,6 +136,7 @@ const openRoutes = async () => {
       DockerHostsController,
       DockerMaintenanceContainersController,
       DockerContainerUpdatesController,
+      DockerContainerEditsController,
       DockerMaintenanceImagesController,
       DockerMaintenanceNetworksController,
       DockerMaintenanceVolumesController,
@@ -108,6 +146,11 @@ const openRoutes = async () => {
       RemoteDockerCommandService,
       DockerMaintenanceContainerCommandService,
       DockerContainerUpdateService,
+      DockerContainerEditService,
+      DockerImageUpdateService,
+      ImageRegistryService,
+      AutomaticUpdateSettingsService,
+      { provide: AutomaticUpdatesRepository, useValue: automatic },
       {
         provide: ContainerMetricsService,
         useValue: {
@@ -145,13 +188,22 @@ const openRoutes = async () => {
       app.useGlobalFilters(new HttpErrorEnvelopeFilter());
     },
   });
-  const send = async (method: 'GET' | 'POST' | 'DELETE', path: string) => {
+  const send = async (
+    method: 'GET' | 'POST' | 'PUT' | 'DELETE',
+    path: string,
+  ) => {
     const { statusCode, body } = await app.inject({
       method,
       url: `/platform/docker/${path}`,
       ...(path.endsWith('/rename') && { payload: { name: 'shop' } }),
-      ...(path.endsWith('/container-updates') && {
+      ...((path.endsWith('/container-updates') ||
+        path.endsWith('/networks/empty/containers')) && {
         payload: { containerId: 'db' },
+      }),
+      ...(path.endsWith('/container-edits') && { payload: edit }),
+      ...(path.endsWith('/copies') && { payload: copy }),
+      ...(path.endsWith('/automatic-updates') && {
+        payload: { enabled: true, delayDays: 3 },
       }),
     });
     return { statusCode, body: JSON.parse(body) as unknown };
@@ -191,11 +243,17 @@ const shared = [
   ['DELETE', 'containers/device?force=true'],
   ['POST', 'container-updates/check'],
   ['POST', 'container-updates'],
+  ['GET', 'containers/db/settings'],
+  ['POST', 'container-edits'],
+  ['POST', 'containers/db/copies'],
+  ['PUT', 'containers/db/automatic-updates'],
   ['GET', 'images'],
+  ['POST', 'images/check'],
   ['GET', `images/${image}`],
   ['DELETE', `images/${image}?force=true`],
   ['GET', 'networks'],
   ['GET', 'networks/lab'],
+  ['POST', 'networks/empty/containers'],
   ['DELETE', 'networks/lab/containers/db'],
   ['DELETE', 'networks/empty'],
   ['GET', 'volumes'],
@@ -323,6 +381,26 @@ describe('the routes of Docker resources by host', () => {
     expect(far.callsOf('containers.stop')).toBe(1);
   });
 
+  it('takes a number of days that can be waited', async () => {
+    const { app, localCalls, far } = routes;
+    for (const host of ['local', farHostId])
+      for (const payload of [
+        { enabled: true },
+        { enabled: true, delayDays: -1 },
+        { enabled: true, delayDays: 1.5 },
+        { enabled: true, delayDays: 31 },
+      ])
+        await expect(
+          app.inject({
+            method: 'PUT',
+            url: `/platform/docker/hosts/${host}/containers/db/automatic-updates`,
+            payload,
+          }),
+        ).resolves.toMatchObject({ statusCode: 400 });
+    expect(localCalls()).toBe(0);
+    expect(far.engine.calls).toEqual([]);
+  });
+
   it('refuses a name that Docker would not allow', async () => {
     const { app, localCalls, far } = routes;
     for (const host of ['local', farHostId])
@@ -336,6 +414,109 @@ describe('the routes of Docker resources by host', () => {
         ).resolves.toMatchObject({ statusCode: 400 });
     expect(localCalls()).toBe(0);
     expect(far.engine.calls).toEqual([]);
+  });
+
+  it('connects a container with what was asked for, and nothing malformed', async () => {
+    const { app, localCalls, far } = routes;
+    const connect = (host: string, payload: object) =>
+      app.inject({
+        method: 'POST',
+        url: `/platform/docker/hosts/${host}/networks/empty/containers`,
+        payload: { containerId: 'db', ...payload },
+      });
+    for (const host of ['local', farHostId])
+      for (const wrong of [
+        { ipv4Address: '172.20.0' },
+        { ipv6Address: '172.20.0.9' },
+        { aliases: ['a b'] },
+        { force: true },
+      ])
+        await expect(connect(host, wrong)).resolves.toMatchObject({
+          statusCode: 400,
+        });
+    expect(localCalls()).toBe(0);
+    expect(far.engine.calls).toEqual([]);
+
+    const wanted = { ipv4Address: '172.20.0.9', aliases: ['store'] };
+    const answer = await connect('local', wanted);
+    expect(JSON.parse(answer.body)).toMatchObject({
+      args: ['empty', 'db', { ...wanted, ipv6Address: null }],
+    });
+    await connect(farHostId, wanted);
+    expect(far.engine.calls).toEqual([
+      {
+        method: 'networks.connect',
+        args: [
+          { hostId: farHostId, id: 'empty' },
+          'db',
+          { ...wanted, ipv6Address: null },
+        ],
+      },
+    ]);
+  });
+
+  it('answers why a container could not be connected', async () => {
+    const { app, far } = routes;
+    const message = '172.20.0.9 is the gateway of lab.';
+    far.engine.fail('networks.connect', new EngineError('refused', message));
+    const answer = await app.inject({
+      method: 'POST',
+      url: `/platform/docker/hosts/${farHostId}/networks/empty/containers`,
+      payload: { containerId: 'db', ipv4Address: '172.20.0.9' },
+    });
+    expect(answer.statusCode).toBe(409);
+    expect(JSON.parse(answer.body)).toMatchObject({
+      code: 'docker_change_failed',
+      message,
+    });
+  });
+
+  it('passes an edit and a copy on, and names no value it refuses', async () => {
+    const { app, send, localCalls, far } = routes;
+    const post = (host: string, path: string, payload: object) =>
+      app.inject({
+        method: 'POST',
+        url: `/platform/docker/hosts/${host}/${path}`,
+        payload,
+      });
+    const wrong = {
+      ...changes,
+      env: { set: { PASSWORD: 'hunter2\0' }, remove: [] },
+    };
+    for (const host of ['local', farHostId])
+      for (const [path, payload] of [
+        ['container-edits', { ...edit, changes: wrong }],
+        ['container-edits', { ...edit, changes: { privileged: true } }],
+        ['containers/db/copies', { ...copy, changes: wrong }],
+        ['containers/db/copies', { ...copy, name: '../db' }],
+      ] as const) {
+        const { statusCode, body } = await post(host, path, payload);
+        expect(statusCode).toBe(400);
+        expect(body).not.toContain('hunter2');
+      }
+    expect(localCalls()).toBe(0);
+    expect(far.engine.calls).toEqual([]);
+
+    await expect(
+      send('POST', 'hosts/local/container-edits'),
+    ).resolves.toMatchObject({
+      body: { args: ['db', { changes, acceptNewImage: false }] },
+    });
+    await send('POST', `hosts/${farHostId}/container-edits`);
+    await send('POST', `hosts/${farHostId}/containers/web/copies`);
+    expect(far.engine.calls).toEqual([
+      {
+        method: 'containers.startEdit',
+        args: [
+          { hostId: farHostId, id: 'db' },
+          { changes, acceptNewImage: false },
+        ],
+      },
+      {
+        method: 'containers.copy',
+        args: [{ hostId: farHostId, id: 'web' }, copy],
+      },
+    ]);
   });
 
   it('refuses a bad log query for every host', async () => {

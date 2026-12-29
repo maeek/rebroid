@@ -1,4 +1,10 @@
 import { schemaOf } from '@rebroid/agent-protocol';
+import {
+  containerCopySchema,
+  containerSettingsSchema,
+  type ContainerCopy,
+  type ContainerSettings,
+} from '@rebroid/core/contracts/docker';
 import { z } from 'zod';
 import {
   containerUpdatePhases,
@@ -8,7 +14,7 @@ import {
   type EngineImagePull,
   type EngineInfo,
   type EngineInspect,
-  type NetworkDetachment,
+  type NetworkMembership,
 } from '../contracts/engine-ports';
 import type {
   ContainerProcesses,
@@ -133,6 +139,11 @@ export const containerUpdate = schemaOf<EngineContainerUpdate>()(
   }),
 );
 
+export const containerSettings = schemaOf<ContainerSettings>()(
+  containerSettingsSchema,
+);
+export const containerCopied = schemaOf<ContainerCopy>()(containerCopySchema);
+
 export const imagePull = schemaOf<EngineImagePull>()(
   z.object({
     id: text,
@@ -161,7 +172,7 @@ export const network = schemaOf<PlatformNetwork>()(
   }),
 );
 export const networkDetails = z.object({ network, inspect });
-export const networkDetachment = schemaOf<NetworkDetachment>()(
+export const networkMembership = schemaOf<NetworkMembership>()(
   z.object({ networkId: text, containerId: text }),
 );
 

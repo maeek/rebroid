@@ -1,8 +1,13 @@
 import { Inject, Injectable } from '@nestjs/common';
+import type {
+  ContainerSettings,
+  CopyContainer,
+} from '@rebroid/core/contracts/docker';
 import {
   LOCAL_ENGINE_HOST,
   EngineError,
   type ContainerChangeTarget,
+  type ContainerEdit,
   type EngineInspect,
   type EnginePorts,
 } from '@rebroid/engine-adapter/contracts';
@@ -269,8 +274,33 @@ export class DockerPlatformContainersService implements DockerPlatformContainers
     );
   }
 
+  async getPlatformContainerSettings(
+    containerId: string,
+  ): Promise<ContainerSettings> {
+    try {
+      const id = await this.ordinaryContainer(containerId);
+      return await fromLocalEngine(
+        this.ports.containers.settings(localRef(id)),
+      );
+    } catch (error) {
+      if (!isRequestRejection(error, 'conflict')) throw error;
+      const { message } = error;
+      return { editRefusal: message, copyRefusal: message, values: null };
+    }
+  }
+
+  async startPlatformContainerEdit(containerId: string, edit: ContainerEdit) {
+    const id = await this.ordinaryContainer(containerId);
+    return fromLocalEngine(this.ports.containers.startEdit(localRef(id), edit));
+  }
+
+  async copyPlatformContainer(containerId: string, copy: CopyContainer) {
+    const id = await this.ordinaryContainer(containerId);
+    return fromLocalEngine(this.ports.containers.copy(localRef(id), copy));
+  }
+
   /** The full id of a container that is neither a machine's nor Rebroid's own. */
-  private async ordinaryContainer(containerId: string) {
+  async ordinaryContainer(containerId: string) {
     const target = await this.resolvePlatformChangeTarget(containerId);
     if (target.kind === androidKind)
       throw new RequestRejectedError(

@@ -5,6 +5,7 @@ import {
   fakeEngineGuard,
   fakeId,
   fakeImage,
+  fakeNetwork,
   openFakeEngine,
   type FakeEngine,
 } from '../testing';
@@ -82,6 +83,43 @@ describe('the update of a container', () => {
     expect(now.Id).not.toBe(fakeId('db'));
     expect(now).toMatchObject({ Image: newImage, State: { Running: true } });
     expect(state.containers).toHaveLength(4);
+  });
+
+  const networksOf = (container: string) =>
+    Object.keys(
+      fake.state.container(container).NetworkSettings.Networks,
+    ).sort();
+
+  it('keeps it on the networks it is on, and off the one it was detached from', async () => {
+    const { state } = fake;
+    const { networks } = localEnginePorts({
+      hostId,
+      engine: fake.engine,
+      guard: fakeEngineGuard,
+    });
+    state.networks.push(fakeNetwork('shop'));
+    state.container('db').HostConfig.NetworkMode = 'shop';
+    await networks.connect({ hostId, id: 'empty' }, 'db', {
+      ipv4Address: '172.20.0.9',
+      ipv6Address: null,
+      aliases: ['store'],
+    });
+
+    await expect(update()).resolves.toMatchObject({ phase: 'updated' });
+    expect(networksOf('db')).toEqual(['empty', 'lab']);
+    expect(state.container('db').NetworkSettings.Networks.empty).toMatchObject({
+      IPAMConfig: { IPv4Address: '172.20.0.9' },
+      Aliases: ['store'],
+    });
+  });
+
+  it('does not put a container back on the only network it was detached from', async () => {
+    const { state } = fake;
+    state.container('db').HostConfig.NetworkMode = 'lab';
+    state.detach('lab', 'db');
+    await expect(update()).resolves.toMatchObject({ phase: 'updated' });
+    expect(networksOf('db')).toEqual([]);
+    expect(state.container('db').HostConfig.NetworkMode).toBe('none');
   });
 
   it('leaves a container that was off as it was, off', async () => {

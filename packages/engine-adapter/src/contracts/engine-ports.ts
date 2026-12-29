@@ -1,3 +1,9 @@
+import type {
+  ContainerCopy,
+  ContainerSettings,
+  CopyContainer,
+  StartContainerEdit,
+} from '@rebroid/core/contracts/docker';
 import type { Duplex } from 'node:stream';
 import type {
   ContainerProcesses,
@@ -57,10 +63,20 @@ export interface OpenedContainerLogs {
   transport: 'local' | 'agent';
 }
 
-export interface NetworkDetachment {
+/** A container that was attached to a network, or detached from it. */
+export interface NetworkMembership {
   /** The full ids. */
   networkId: string;
   containerId: string;
+}
+
+/** What a container wants on a network that it joins. */
+export interface NetworkConnection {
+  /** Null lets the engine choose. */
+  ipv4Address: string | null;
+  ipv6Address: string | null;
+  /** Other names under which containers on this network find it. */
+  aliases: string[];
 }
 
 export const imagePullPhases = [
@@ -103,6 +119,9 @@ export interface EngineContainerUpdate {
   /** Why it was restored or failed, or what is left to do after it. */
   message: string | null;
 }
+
+/** What an edit changes. Neither it nor a copy may be logged: they hold secrets. */
+export type ContainerEdit = Omit<StartContainerEdit, 'containerId'>;
 
 /**
  * Administration of the engines of several hosts. Every method takes its host
@@ -168,10 +187,29 @@ export interface EnginePorts {
      * the same settings in its place. Joins a running update of the same one.
      */
     startUpdate(ref: EngineRef, signal?: AbortSignal): Promise<{ id: string }>;
+    /** Of an update or an edit, by the id that its start answered. */
     updateProgress(
       ref: EngineRef,
       signal?: AbortSignal,
     ): Promise<EngineContainerUpdate>;
+    /** What an edit or a copy starts from, and why neither is possible. */
+    settings(ref: EngineRef, signal?: AbortSignal): Promise<ContainerSettings>;
+    /**
+     * Puts a container with other settings in the place of this one, or brings
+     * it back when the new one does not work. A conflict while an update or
+     * another edit of it runs.
+     */
+    startEdit(
+      ref: EngineRef,
+      edit: ContainerEdit,
+      signal?: AbortSignal,
+    ): Promise<{ id: string }>;
+    /** Creates a container like this one, and says what it did not take over. */
+    copy(
+      ref: EngineRef,
+      copy: CopyContainer,
+      signal?: AbortSignal,
+    ): Promise<ContainerCopy>;
   };
   images: {
     list(hostId: string, signal?: AbortSignal): Promise<PlatformImage[]>;
@@ -213,7 +251,17 @@ export interface EnginePorts {
       ref: EngineRef,
       containerId: string,
       signal?: AbortSignal,
-    ): Promise<NetworkDetachment>;
+    ): Promise<NetworkMembership>;
+    /**
+     * Attaches an ordinary container as well. Refuses every network that a
+     * Rebroid manages, and an address the network cannot give.
+     */
+    connect(
+      ref: EngineRef,
+      containerId: string,
+      connection: NetworkConnection,
+      signal?: AbortSignal,
+    ): Promise<NetworkMembership>;
   };
   volumes: {
     list(hostId: string, signal?: AbortSignal): Promise<InventoryVolume[]>;

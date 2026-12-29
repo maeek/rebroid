@@ -15,6 +15,7 @@ import {
 
 const hostId = LOCAL_ENGINE_HOST;
 const ref = (id: string) => ({ hostId, id });
+const anywhere = { ipv4Address: null, ipv6Address: null, aliases: [] };
 
 const portsOf = (
   { engine }: FakeEngine,
@@ -48,6 +49,7 @@ describe(localEnginePorts.name, () => {
       () => ports.images.startPull('other', 'redis:8'),
       () => ports.images.pullProgress(other),
       () => ports.networks.detach(other, 'db'),
+      () => ports.networks.connect(other, 'db', anywhere),
       () => ports.volumes.remove(other),
       () => ports.system.info('other'),
     ])
@@ -60,12 +62,14 @@ describe(localEnginePorts.name, () => {
     await ports.containers.start(ref('web'));
     await ports.containers.remove(ref('web'), { force: true });
     await ports.networks.detach(ref('lab'), 'db');
+    await ports.networks.connect(ref('lab'), 'db', anywhere);
     await ports.networks.remove(ref('empty'));
     await ports.images.remove(ref('nginx:1'), { force: false });
     expect(fake.changes()).toEqual([
       `POST /containers/${fakeId('web')}/start`,
       `DELETE /containers/${fakeId('web')}`,
       `POST /networks/${fakeId('network lab')}/disconnect`,
+      `POST /networks/${fakeId('network lab')}/connect`,
       `DELETE /networks/${fakeId('network empty')}`,
       `DELETE /images/sha256:${fakeId('nginx:1')}`,
     ]);
@@ -143,6 +147,10 @@ describe(localEnginePorts.name, () => {
           'This is me.',
         ],
         [() => ports.networks.detach(ref('lab'), 'db'), '/db stays on lab.'],
+        [
+          () => ports.networks.connect(ref('empty'), 'db', anywhere),
+          'This is me.',
+        ],
       ] as const;
       for (const [change, message] of refusals)
         await expect(change()).rejects.toMatchObject({
@@ -162,10 +170,49 @@ describe(localEnginePorts.name, () => {
         () => ports.images.remove(ref('guarded:1'), { force: true }),
         () => ports.networks.remove(ref('guarded')),
         () => ports.networks.detach(ref('lab'), 'guarded'),
+        () => ports.networks.connect(ref('empty'), 'guarded', anywhere),
+        () => ports.networks.connect(ref('guarded'), 'web', anywhere),
         () => ports.volumes.remove(ref('guarded')),
       ])
         await expect(change()).rejects.toMatchObject({ kind: 'refused' });
       expect(fake.changes()).toEqual([]);
+    });
+  });
+
+  describe('a container that joins a network', () => {
+    it('never gets onto a managed network, even when no guard minds', async () => {
+      const ports = portsOf(fake, {
+        guard: { ...fakeEngineGuard, labelled: () => null },
+      });
+      await expect(
+        ports.networks.connect(ref('guarded'), 'web', anywhere),
+      ).rejects.toMatchObject({ kind: 'refused' });
+      expect(fake.changes()).toEqual([]);
+    });
+
+    it('is told when its address is taken', async () => {
+      const { networks } = portsOf(fake);
+      const chosen = { ...anywhere, ipv4Address: '172.20.0.9' };
+      await networks.connect(ref('empty'), 'db', chosen);
+      await expect(
+        networks.connect(ref('empty'), 'machine', chosen),
+      ).rejects.toMatchObject({
+        kind: 'conflict',
+        message: 'This address is already in use on empty. Choose another one.',
+      });
+    });
+
+    it('hears nothing of what the engine says about any other refusal', async () => {
+      fake.on(/\/connect$/, (_request, response) => {
+        response.writeHead(403, { 'Content-Type': 'application/json' });
+        response.end(JSON.stringify({ message: 'driver detail /var/run' }));
+      });
+      await expect(
+        portsOf(fake).networks.connect(ref('empty'), 'web', anywhere),
+      ).rejects.toMatchObject({
+        kind: 'conflict',
+        message: 'Docker refused to attach web to empty.',
+      });
     });
   });
 

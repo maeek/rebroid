@@ -1,7 +1,9 @@
 import type Dockerode from 'dockerode';
+import { posix } from 'node:path';
 
 type Inspect = Dockerode.ContainerInspectInfo;
-type Defaults = Partial<Inspect['Config']>;
+/** What an image brings to the containers created from it. */
+export type ImageDefaults = Partial<Inspect['Config']>;
 
 /** What an inspect also holds and dockerode's types leave out. */
 interface Endpoint {
@@ -29,6 +31,8 @@ export interface ContainerReplacement {
 
 const composeImageLabel = 'com.docker.compose.image';
 const defaultBridge = 'bridge';
+/** The last two are Podman's, for a container without root. */
+const modesWithoutNetworks = /^(?:host|none|pasta|slirp4netns)(?::|$)/;
 
 const same = (one: unknown, other: unknown) =>
   JSON.stringify(one ?? null) === JSON.stringify(other ?? null);
@@ -63,16 +67,16 @@ const plainDefaults = [
  * The container's own configuration. An inspect mixes it with what the image
  * brought, which must come from the new image and not be kept from the old.
  */
-const ownConfig = (inspect: Inspect, image: Defaults) => {
+const ownConfig = (inspect: Inspect, image: ImageDefaults) => {
   const config = { ...inspect.Config } as Record<string, unknown> &
     Inspect['Config'];
-  const defaults = image as Record<string, unknown> & Defaults;
+  const defaults = image as Record<string, unknown> & ImageDefaults;
   for (const key of plainDefaults)
     if (same(config[key], defaults[key])) delete config[key];
   // An own entrypoint makes the engine leave the image's command out.
   if (same(config.Entrypoint, defaults.Entrypoint)) {
     delete config.Entrypoint;
-    if (same(config.Cmd, defaults.Cmd)) delete (config as Defaults).Cmd;
+    if (same(config.Cmd, defaults.Cmd)) delete (config as ImageDefaults).Cmd;
   }
   const broughtEnv = new Set(defaults.Env ?? []);
   config.Env = (config.Env ?? []).filter((entry) => !broughtEnv.has(entry));
@@ -81,7 +85,7 @@ const ownConfig = (inspect: Inspect, image: Defaults) => {
   config.Volumes = ownEntries(config.Volumes, defaults.Volumes);
   // Docker names a container's host after its id unless told otherwise.
   if (inspect.Id.startsWith(config.Hostname))
-    delete (config as Defaults).Hostname;
+    delete (config as ImageDefaults).Hostname;
   return config;
 };
 
@@ -91,25 +95,34 @@ const linkOf = (link: string) => {
   return `${target.replace(/^\//, '')}:${alias.split('/').at(-1)}`;
 };
 
+/** The engine writes a mounted path without what is needless in it. */
+const isMountedAt = (path: string, destination: string) =>
+  posix.join(path, '/') === posix.join(destination, '/');
+
 /** Keeps volumes that nobody named: the new container would get empty ones. */
 const withVolumes = (inspect: Inspect): Dockerode.HostConfig => {
   const { HostConfig } = inspect;
+  // One that is only a path stands for a volume without a name.
+  const binds = (HostConfig.Binds ?? []).filter((bind) => bind.includes(':'));
   const volumes = ((inspect.Mounts ?? []) as VolumeMount[]).filter(
     ({ Type, Name }) => Type === 'volume' && Name,
   );
   const mounts = (HostConfig.Mounts ?? []).map((mount) => {
     if (mount.Type !== 'volume' || mount.Source) return mount;
-    const volume = volumes.find(
-      ({ Destination }) => Destination === mount.Target,
+    const volume = volumes.find(({ Destination }) =>
+      isMountedAt(mount.Target, Destination),
     );
     return volume?.Name ? { ...mount, Source: volume.Name } : mount;
   });
-  const named = new Set([
-    ...(HostConfig.Binds ?? []).map((bind) => bind.split(':')[1]),
+  const named = [
+    ...binds.map((bind) => bind.split(':')[1]),
     ...mounts.map(({ Target }) => Target),
-  ]);
+  ];
   const unnamed = volumes
-    .filter(({ Destination }) => !named.has(Destination))
+    .filter(
+      ({ Destination }) =>
+        !named.some((path) => isMountedAt(path, Destination)),
+    )
     .map(
       ({ Name, Destination, RW }) =>
         `${Name}:${Destination}:${RW === false ? 'ro' : 'rw'}`,
@@ -117,7 +130,7 @@ const withVolumes = (inspect: Inspect): Dockerode.HostConfig => {
   return {
     ...HostConfig,
     ...(mounts.length > 0 && { Mounts: mounts }),
-    Binds: [...(HostConfig.Binds ?? []), ...unnamed],
+    Binds: [...binds, ...unnamed],
     ...(HostConfig.Links && { Links: HostConfig.Links.map(linkOf) }),
   };
 };
@@ -151,7 +164,7 @@ const endpointOf = (
 export const replacementOf = (
   inspect: Inspect,
   /** What the old image brings, or null when the engine no longer has it. */
-  oldImage: Defaults | null,
+  oldImage: ImageDefaults | null,
   newImageId: string,
   name: string,
 ): ContainerReplacement => {
@@ -174,7 +187,7 @@ export const replacementOf = (
 
   const primary = mode === 'default' ? defaultBridge : mode;
   const endpoints =
-    joined || mode === 'host' || mode === 'none'
+    joined || modesWithoutNetworks.test(mode)
       ? []
       : Object.entries(
           (inspect.NetworkSettings?.Networks ?? {}) as Record<string, Endpoint>,
@@ -183,12 +196,19 @@ export const replacementOf = (
           isPrimary: network === primary || endpoint.NetworkID === primary,
           endpoint: endpointOf(inspect, network, endpoint),
         }));
-  const first = endpoints.find(({ isPrimary }) => isPrimary);
+  // The engine names the first network only at creation. A container that was
+  // detached from it since must not come back to it.
+  const first = endpoints.find(({ isPrimary }) => isPrimary) ?? endpoints[0];
+  const isDetached =
+    !joined && !modesWithoutNetworks.test(mode) && !first?.isPrimary;
   return {
     create: {
       ...config,
       name,
-      HostConfig: host,
+      HostConfig: {
+        ...host,
+        ...(isDetached && { NetworkMode: first?.network ?? 'none' }),
+      },
       ...(first && {
         NetworkingConfig: {
           EndpointsConfig: { [first.network]: first.endpoint },

@@ -743,6 +743,9 @@ importers:
       '@rebroid/agent-protocol':
         specifier: workspace:*
         version: link:../agent-protocol
+      '@rebroid/core':
+        specifier: workspace:*
+        version: link:../core
       dockerode:
         specifier: 'catalog:'
         version: 5.0.1

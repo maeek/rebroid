@@ -6,10 +6,12 @@ import {
   Get,
   Param,
   Post,
+  Put,
   Query,
 } from '@nestjs/common';
 import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 import {
+  automaticUpdateSchema,
   dockerContainerChangeSchema,
   dockerContainerDetailsSchema,
   dockerContainerLogSchema,
@@ -21,6 +23,8 @@ import {
   dockerContainerSummarySchema,
   dockerRemovalSchema,
   renameDockerContainerSchema,
+  setAutomaticUpdateSchema,
+  type AutomaticUpdate,
   type DockerContainerRow,
   type DockerContainerChange,
   type DockerContainerLog,
@@ -31,6 +35,7 @@ import {
   type DockerContainerSummary,
   type DockerRemoval,
   type RenameDockerContainer,
+  type SetAutomaticUpdate,
 } from '@rebroid/core/contracts/docker';
 import { z } from 'zod';
 import {
@@ -43,6 +48,7 @@ import {
   parsePlatformLogWindow,
 } from '../utils/platform-log-query';
 import { DockerMaintenanceContainerQueryService } from '../services/docker-maintenance-container-query.service';
+import { AutomaticUpdateSettingsService } from '../../automatic-updates/automatic-update-settings.service';
 import { ContainerMetricsService } from '../../metrics/container-metrics.service';
 import { DockerContainerUpdateService } from '../services/docker-container-update.service';
 import { DockerMaintenanceContainerCommandService } from '../services/docker-maintenance-container-command.service';
@@ -64,6 +70,7 @@ export class DockerMaintenanceContainersController {
     private readonly remoteCommands: RemoteDockerCommandService,
     private readonly updates: DockerContainerUpdateService,
     private readonly metrics: ContainerMetricsService,
+    private readonly automatic: AutomaticUpdateSettingsService,
   ) {}
 
   @Get()
@@ -73,11 +80,14 @@ export class DockerMaintenanceContainersController {
     @Param('hostId', DockerHostIdPipe) hostId: string,
   ): Promise<DockerContainerRow[]> {
     const list = async () =>
-      this.updates.withUpdates(
+      this.automatic.withAutomatic(
         hostId,
-        isLocalHost(hostId)
-          ? await this.queries.listContainers()
-          : await this.remoteQueries.listContainers(hostId),
+        await this.updates.withUpdates(
+          hostId,
+          isLocalHost(hostId)
+            ? await this.queries.listContainers()
+            : await this.remoteQueries.listContainers(hostId),
+        ),
       );
     return this.metrics.withUsage(hostId, list());
   }
@@ -89,9 +99,12 @@ export class DockerMaintenanceContainersController {
     @Param('hostId', DockerHostIdPipe) hostId: string,
     @Param('id') id: string,
   ) {
-    if (!isLocalHost(hostId))
-      return this.remoteQueries.getContainer(hostId, id);
-    return this.queries.getContainer(id);
+    return this.automatic.withSetting(
+      hostId,
+      isLocalHost(hostId)
+        ? await this.queries.getContainer(id)
+        : await this.remoteQueries.getContainer(hostId, id),
+    );
   }
 
   @Get(':id/summary')
@@ -234,9 +247,25 @@ export class DockerMaintenanceContainersController {
     @Body({ schema: renameDockerContainerSchema })
     { name }: RenameDockerContainer,
   ): Promise<DockerContainerChange> {
-    if (!isLocalHost(hostId))
-      return this.remoteCommands.renameContainer(hostId, id, name);
-    return this.commands.rename(id, name);
+    return this.automatic.whileRenaming(hostId, id, name, () =>
+      isLocalHost(hostId)
+        ? this.commands.rename(id, name)
+        : this.remoteCommands.renameContainer(hostId, id, name),
+    );
+  }
+
+  @Put(':id/automatic-updates')
+  @ApiOperation({
+    summary:
+      'Choose whether an ordinary Docker container is updated every night, and how long a new image has to wait.',
+  })
+  @ApiOkResponse({ standardSchema: automaticUpdateSchema })
+  setAutomaticUpdates(
+    @Param('hostId', DockerHostIdPipe) hostId: string,
+    @Param('id') id: string,
+    @Body({ schema: setAutomaticUpdateSchema }) settings: SetAutomaticUpdate,
+  ): Promise<AutomaticUpdate> {
+    return this.automatic.set(hostId, id, settings);
   }
 
   @Delete(':id')
@@ -247,9 +276,11 @@ export class DockerMaintenanceContainersController {
     @Param('id') id: string,
     @Query('force') force?: string,
   ): Promise<DockerRemoval> {
-    if (!isLocalHost(hostId))
-      return this.remoteCommands.removeContainer(hostId, id, force === 'true');
-    return this.commands.remove(id, force === 'true');
+    return this.automatic.whileRemoving(hostId, id, () =>
+      isLocalHost(hostId)
+        ? this.commands.remove(id, force === 'true')
+        : this.remoteCommands.removeContainer(hostId, id, force === 'true'),
+    );
   }
 
   private change(hostId: string, id: string, action: PlatformContainerAction) {
