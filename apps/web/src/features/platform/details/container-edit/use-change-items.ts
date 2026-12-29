@@ -12,10 +12,10 @@ import {
   type Difference
 } from './container-draft'
 import { useMountTypeName, useRestartPolicyName } from './use-setting-names'
-import type { ChangeListField, ChangeListItem } from '@/shared/ui/change-list/change-list'
+import type { ChangeListField, ChangeListItem, ChangeStatus } from '@/shared/ui/change-list/change-list'
 import type { ContainerMountInput, ContainerPortInput, ContainerSettingValues } from '@rebroid/core/contracts/docker'
 
-const statusOf = (before: unknown, after: unknown) => {
+const statusOf = (before: unknown, after: unknown): ChangeStatus => {
   if (before === null) return 'add'
   return after === null ? 'remove' : 'update'
 }
@@ -74,7 +74,7 @@ export const useChangeItems = () => {
       text: ({ nanoCpus }) => (nanoCpus === null ? t('changes.noLimit') : formatters.number(nanoCpus / nanoCpusPerCpu))
     }
   ]
-  const restartTexts: FieldTexts<ContainerSettingValues['restartPolicy']> = [
+  const restartTexts: FieldTexts<{ name: string; maximumRetries: number }> = [
     { id: 'policy', label: t('limits.policy'), text: ({ name }) => policyName(name) },
     {
       id: 'retries',

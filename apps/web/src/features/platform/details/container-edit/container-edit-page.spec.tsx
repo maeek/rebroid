@@ -114,6 +114,13 @@ it('says what is missing only when somebody wants to go on', () => {
   expect(screen.getByLabelText('Port in the container, row 2')).toBeInvalid()
 })
 
+it('says which limits the host allows', () => {
+  open()
+  fireEvent.click(screen.getByRole('switch', { name: 'Limit CPUs' }))
+  type('CPUs', '9')
+  expect(screen.getByText('Enter a number from 0.01 to 8.')).toBeInTheDocument()
+})
+
 it('asks before the container gets another image', async () => {
   open({ image: { ...settingValues().image, hasMoved: true } })
   type('Port on the host, row 1', '9090')
@@ -125,7 +132,7 @@ it('asks before the container gets another image', async () => {
 })
 
 it('asks about the image when it moved while the form was open', async () => {
-  edit.mockResolvedValue(actionError('The name means another image now.'))
+  edit.mockResolvedValue(actionError({ message: 'The name means another image now.' }))
   vi.mocked(readPlatformContainerSettingsAction).mockResolvedValue(
     actionOk(settingsOf(settingValues({ image: { ...settingValues().image, hasMoved: true } })))
   )

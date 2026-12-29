@@ -12,7 +12,7 @@ import { SettingsBlock, SettingsSection } from '@/shared/ui/settings/settings-la
 import { cleanTarget, newMount, type MountDraft } from './container-draft'
 import { choicesWith, patchRow, withoutRow, type ContainerForm } from './container-form'
 import { KeptAsTheyAre } from './kept-as-they-are'
-import { useMountTypeName } from './use-setting-names'
+import { useMountTypeName, useProblemText } from './use-setting-names'
 
 /** Paths, the same in every language. */
 const examplePath = { host: '/srv/data', container: '/data' }
@@ -20,6 +20,7 @@ const pathMaxLength = 4_096
 
 const MountRow = ({ mount, number, form }: { mount: MountDraft; number: number; form: ContainerForm }) => {
   const t = useTranslations('platformContainerEdit')
+  const problemText = useProblemText()
   const typeName = useMountTypeName()
   const { values, draft, problems, update } = form
   const { id, type, source, target, readOnly, saved } = mount
@@ -65,7 +66,7 @@ const MountRow = ({ mount, number, form }: { mount: MountDraft; number: number; 
       </EditableCell>
       <EditableCell
         label={t('mounts.source')}
-        error={sourceProblem ? t(`problems.${sourceProblem}`) : undefined}
+        error={problemText(sourceProblem)}
       >
         <Input
           className='font-mono placeholder:font-sans'
@@ -83,7 +84,7 @@ const MountRow = ({ mount, number, form }: { mount: MountDraft; number: number; 
       </EditableCell>
       <EditableCell
         label={t('mounts.target')}
-        error={targetProblem ? t(`problems.${targetProblem}`) : undefined}
+        error={problemText(targetProblem)}
       >
         <Input
           className='font-mono'

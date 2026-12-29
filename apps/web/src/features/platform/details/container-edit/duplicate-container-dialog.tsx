@@ -23,6 +23,7 @@ import { containerResourceHref } from '@/shared/model/container-resource-href'
 import { portDraftOf, portInputs, portProblems, type PortDraft } from './container-draft'
 import { patchRow } from './container-form'
 import { MovedImageQuestion } from './moved-image-question'
+import { useProblemText } from './use-setting-names'
 import type { DockerResourceRef } from '@/shared/contracts/platform'
 import type { ContainerCopy, ContainerSettingValues } from '@rebroid/core/contracts/docker'
 
@@ -48,6 +49,7 @@ const copyPorts = ({ ports, portsRefusal }: ContainerSettingValues) =>
 
 const HostPorts = ({ ports, onChange }: { ports: readonly PortDraft[]; onChange: (ports: PortDraft[]) => void }) => {
   const t = useTranslations('platformContainerEdit')
+  const problemText = useProblemText()
   const problems = portProblems(ports)
   return (
     <section
@@ -83,7 +85,7 @@ const HostPorts = ({ ports, onChange }: { ports: readonly PortDraft[]; onChange:
                   value={port.hostPort}
                   onChange={event => onChange(patchRow(ports, port.id, { hostPort: event.target.value }))}
                 />
-                {problem ? <span className='text-xs text-danger'>{t(`problems.${problem}`)}</span> : null}
+                {problem ? <span className='text-xs text-danger'>{problemText(problem)}</span> : null}
               </div>
             </li>
           )

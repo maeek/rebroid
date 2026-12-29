@@ -11,11 +11,13 @@ import { SettingsBlock, SettingsSection } from '@/shared/ui/settings/settings-la
 import { newPort, type PortDraft } from './container-draft'
 import { choicesWith, patchRow, withoutRow, type ContainerForm } from './container-form'
 import { KeptAsTheyAre } from './kept-as-they-are'
+import { useProblemText } from './use-setting-names'
 
 const addressMaxLength = 45
 
 const PortRow = ({ port, number, form }: { port: PortDraft; number: number; form: ContainerForm }) => {
   const t = useTranslations('platformContainerEdit')
+  const problemText = useProblemText()
   const { draft, problems, update } = form
   const setPort = (patch: Partial<PortDraft>) => update({ ports: patchRow(draft.ports, port.id, patch) })
   const cell = (field: 'hostIp' | 'hostPort' | 'containerPort', placeholder?: string) => {
@@ -24,7 +26,7 @@ const PortRow = ({ port, number, form }: { port: PortDraft; number: number; form
     return (
       <EditableCell
         label={label}
-        error={problem ? t(`problems.${problem}`) : undefined}
+        error={problemText(problem)}
       >
         <Input
           className='font-mono placeholder:font-sans'

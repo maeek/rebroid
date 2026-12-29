@@ -13,6 +13,7 @@ import { SettingsBlock, SettingsSection } from '@/shared/ui/settings/settings-la
 import { useShownSecrets, VariableRow } from '@/shared/ui/variables/variable-row'
 import { newVariable, type VariableDraft } from './container-draft'
 import { patchRow, withoutRow, type ContainerForm } from './container-form'
+import { useProblemText } from './use-setting-names'
 
 /** Whether the container had only what its image sets. Such a row keeps its place while it is edited. */
 const wasOfImage = ({ saved }: VariableDraft) => saved !== null && saved.imageValue === saved.value
@@ -21,6 +22,7 @@ const variableLimits = { name: 255, value: maxEnvironmentValueLength }
 
 export const VariablesSection = ({ form }: { form: ContainerForm }) => {
   const t = useTranslations('platformContainerEdit')
+  const problemText = useProblemText()
   const secrets = useShownSecrets()
   const [imageOpen, setImageOpen] = useState(false)
   const { draft, problems, update, nextId } = form
@@ -40,7 +42,7 @@ export const VariablesSection = ({ form }: { form: ContainerForm }) => {
         limits={variableLimits}
         nameFixed={imageValue !== null}
         note={replaced ? t('variables.replaced') : undefined}
-        error={problem ? t(`problems.${problem}`) : undefined}
+        error={problemText(problem)}
         shown={secrets.isShown(name)}
         action={
           replaced ? (

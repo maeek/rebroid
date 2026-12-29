@@ -126,7 +126,7 @@ const usedMounts = (draft: ContainerDraft) => draft.mounts.filter(row => !isBlan
 
 // What is wrong with it
 
-type DraftProblem =
+export type DraftProblem =
   /** Has to be filled in. It is shown once somebody wanted to go on without it. */
   | 'missing'
   | 'variableName'

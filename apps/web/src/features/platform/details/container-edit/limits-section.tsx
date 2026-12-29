@@ -9,10 +9,11 @@ import { useFormatters } from '@/lib/use-formatters'
 import { SettingsField, SettingsSection } from '@/shared/ui/settings/settings-layout'
 import { cpuLimit, maxRetries, memoryLimitMib, type LimitsDraft, type RestartDraft } from './container-draft'
 import { choicesWith, type ContainerForm } from './container-form'
-import { useRestartPolicyName } from './use-setting-names'
+import { useProblemText, useRestartPolicyName } from './use-setting-names'
 
 export const LimitsSection = ({ form }: { form: ContainerForm }) => {
   const t = useTranslations('platformContainerEdit')
+  const problemText = useProblemText()
   const formatters = useFormatters()
   const policyName = useRestartPolicyName()
   const { values, draft, problems, update } = form
@@ -20,7 +21,6 @@ export const LimitsSection = ({ form }: { form: ContainerForm }) => {
   const { host } = values
   const setLimits = (patch: Partial<LimitsDraft>) => update({ limits: { ...limits, ...patch } })
   const setRestart = (patch: Partial<RestartDraft>) => update({ restart: { ...restart, ...patch } })
-  const amounts = { min: cpuLimit.min, max: host.cpus ?? cpuLimit.max }
   return (
     <SettingsSection title={t('limits.title')}>
       <SettingsField
@@ -39,7 +39,7 @@ export const LimitsSection = ({ form }: { form: ContainerForm }) => {
       {limits.hasMemory ? (
         <SettingsField
           label={t('limits.memory')}
-          error={problems.memoryMib ? t(`problems.${problems.memoryMib}`, { min: memoryLimitMib.min }) : undefined}
+          error={problemText(problems.memoryMib)}
         >
           <NumberInput
             unit='MiB'
@@ -63,14 +63,14 @@ export const LimitsSection = ({ form }: { form: ContainerForm }) => {
       {limits.hasCpus ? (
         <SettingsField
           label={t('limits.cpus')}
-          error={problems.cpus ? t(`problems.${problems.cpus}`, amounts) : undefined}
+          error={problemText(problems.cpus, host.cpus)}
         >
           <NumberInput
             step='any'
             buttonStep={0.5}
             buttonMin={0.5}
-            min={amounts.min}
-            max={amounts.max}
+            min={cpuLimit.min}
+            max={host.cpus ?? cpuLimit.max}
             value={limits.cpus}
             onChange={event => setLimits({ cpus: event.target.value })}
           />
@@ -110,7 +110,7 @@ export const LimitsSection = ({ form }: { form: ContainerForm }) => {
       {restart.policy === 'on-failure' && restart.hasRetries ? (
         <SettingsField
           label={t('limits.retries')}
-          error={problems.retries ? t(`problems.${problems.retries}`) : undefined}
+          error={problemText(problems.retries)}
         >
           <NumberInput
             step={1}
