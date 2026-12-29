@@ -432,7 +432,7 @@ const Content = ({ data, view }: { data: NetworkPageData; view: NetworkView }) =
       title={network?.name ?? host.name}
       leading={
         <ResourceTile
-          type='virtualMachineNetwork'
+          type='network'
           size='page'
         />
       }
@@ -580,7 +580,7 @@ const NetworkLoading = () => {
         title={<PageTitleSkeleton />}
         leading={
           <ResourceTile
-            type='virtualMachineNetwork'
+            type='network'
             size='page'
           />
         }
@@ -651,7 +651,7 @@ export const NetworkPageClient = ({
         title={<PageTitleSkeleton />}
         leading={
           <ResourceTile
-            type='virtualMachineNetwork'
+            type='network'
             size='page'
           />
         }

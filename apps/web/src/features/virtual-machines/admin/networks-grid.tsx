@@ -139,7 +139,7 @@ export const NetworksGrid = ({
         },
         cell: ({ row }) => (
           <ResourceNameCell
-            type='virtualMachineNetwork'
+            type='network'
             href={networkHref(row.original)}
             name={row.original.name}
           />
