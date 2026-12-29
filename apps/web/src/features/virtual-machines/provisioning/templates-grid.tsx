@@ -20,6 +20,7 @@ import { vmGridPrimaryCell, VmStateStatus } from '../grid/vm-grid-cells'
 import { CreateFromTemplateDialog, useTemplateSpec } from './template-gallery'
 import type { VirtualMachineTemplate } from '@/shared/contracts/virtual-machines'
 import type { DataGridColumnDef } from '@/shared/ui/data-grid/data-grid-features'
+import styles from '@/shared/ui/data-grid/data-grid-table.module.css'
 
 const templateEditHref = (template: Pick<VirtualMachineTemplate, 'id'>) =>
   pagePath('/admin/virtual-machines/templates/[id]', { id: template.id })
@@ -88,9 +89,9 @@ export const TemplatesGrid = ({
           skeleton: { kind: 'text', width: 'w-32', tile: true }
         },
         cell: ({ row }) => (
-          <span className='flex min-w-0 items-center gap-2'>
+          <span className='flex min-w-0 items-center gap-3'>
             <MachineIconTile
-              compact
+              className={styles.rowIcon}
               icon={machineIconFor(row.original.summary.osPreset)}
               name={row.original.name}
             />

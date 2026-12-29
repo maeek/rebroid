@@ -133,7 +133,8 @@ export function useRemoteDesktopInventory({
             icon={null}
             name={item.name}
             color={item.desktop.color}
-            compact
+            className='size-9'
+            glyphClassName='size-6'
           />
         }
         device={item}

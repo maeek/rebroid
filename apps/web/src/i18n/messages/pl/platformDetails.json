@@ -396,8 +396,7 @@
       "moreOnNetwork": "{count, plural, one {jeszcze # w tej sieci} few {jeszcze # w tej sieci} many {jeszcze # w tej sieci} other {jeszcze # w tej sieci}}"
     },
     "address": {
-      "none": "Brak adresu",
-      "whenRunning": "Przydzielany po uruchomieniu"
+      "none": "Brak adresu"
     },
     "deviceNetworkSettings": "Ustawienia sieci urządzenia",
     "running": "Działa:",

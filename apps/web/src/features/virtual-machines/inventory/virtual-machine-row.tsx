@@ -39,7 +39,8 @@ export function VirtualMachineInventoryRow({
           icon={machine.icon ?? machine.osIcon}
           name={item.name}
           color={machine.color}
-          compact
+          className='size-9'
+          glyphClassName='size-6'
         />
       }
       extra={

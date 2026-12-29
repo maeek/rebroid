@@ -46,6 +46,7 @@ import {
 import type { HostReadStatus, VirtualMachineSummary } from '@/shared/contracts/virtual-machines'
 import type { VirtualMachineAccount } from '@/shared/contracts/virtual-machines-admin'
 import type { DataGridColumnDef } from '@/shared/ui/data-grid/data-grid-features'
+import styles from '@/shared/ui/data-grid/data-grid-table.module.css'
 
 // Only administrators open this page, and they may do everything.
 const abilities = virtualMachineAbilities({}, true)
@@ -164,15 +165,15 @@ export const RawMachinesGrid = ({
           mobile: 'title',
           label: tGrid('columns.name'),
           cellContentClassName: vmGridPrimaryCell,
-          skeleton: { kind: 'text', width: 'w-32' }
+          skeleton: { kind: 'text', width: 'w-32', tile: true }
         },
         cell: ({ row }) => (
-          <span className='flex min-w-0 items-center gap-2'>
+          <span className='flex min-w-0 items-center gap-3'>
             <MachineIconTile
               icon={row.original.icon ?? row.original.osIcon}
               name={virtualMachineName(row.original)}
               color={row.original.color}
-              className='size-6 rounded-[0.4rem]'
+              className={styles.rowIcon}
             />
             <ResourceLink
               href={virtualMachineHref(row.original.hostId, row.original.uuid)}

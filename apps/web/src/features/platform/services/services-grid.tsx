@@ -54,10 +54,10 @@ export const ServicesGrid = ({
           skeleton: {
             kind: 'custom',
             render: () => (
-              <div className='flex min-w-0 items-center gap-2'>
+              <div className='flex min-w-0 items-center gap-3'>
                 <Skeleton
                   data-slot='machine-icon'
-                  className='size-6 shrink-0 rounded-[0.4rem]'
+                  className={cn('shrink-0 rounded-control', styles.rowIcon)}
                 />
                 <div className={cn('grid min-w-0 flex-1 content-center gap-1', styles.settingsTouchTarget)}>
                   <Skeleton className='h-5 w-36 max-w-full' />

@@ -11,12 +11,12 @@ import type { RowData } from '@tanstack/react-table'
 
 /** The size of the icon tile in a row, and its slot, which the narrow list lines the other columns up with. */
 const withTile = (content: ReactNode) => (
-  <div className='flex min-w-0 items-center gap-2'>
+  <div className='flex min-w-0 items-center gap-3'>
     <span
       data-slot='machine-icon'
       className='flex shrink-0'
     >
-      <Skeleton className='size-6 rounded-[0.4rem]' />
+      <Skeleton className={cn('rounded-control', styles.rowIcon)} />
     </span>
     <div className='min-w-0 grow'>{content}</div>
   </div>

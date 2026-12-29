@@ -24,6 +24,7 @@ import type { UserGroupOption } from '@/shared/contracts/auth-user'
 import type { WorkspaceTemplate } from '@/shared/contracts/container-workspaces'
 import type { DataGridBulkAction } from '@/shared/ui/data-grid/data-grid-bulk-actions'
 import type { DataGridCellContext, DataGridColumnDef } from '@/shared/ui/data-grid/data-grid-features'
+import styles from '@/shared/ui/data-grid/data-grid-table.module.css'
 
 const firstOrder = [{ id: 'name', desc: false }]
 
@@ -118,15 +119,15 @@ export const TemplatesGrid = ({
           mobile: 'title',
           label: t('columns.name'),
           cellContentClassName: 'grid grid-cols-[minmax(0,1fr)]',
-          skeleton: { kind: 'text', width: 'w-32' }
+          skeleton: { kind: 'stacked', tile: true }
         },
         cell: ({ row: { original: template } }) => {
           const unreadable = template.management?.settings === null
           const detail = unreadable ? t('unreadable') : template.description
           return (
-            <span className='flex min-w-0 items-center gap-2'>
+            <span className='flex min-w-0 items-center gap-3'>
               <WorkspaceIconTile
-                compact
+                className={styles.rowIcon}
                 imageId={template.image.id ?? ''}
                 name={template.name}
                 color={template.color}

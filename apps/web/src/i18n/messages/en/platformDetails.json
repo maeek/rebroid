@@ -396,8 +396,7 @@
       "moreOnNetwork": "{count, plural, other {# more on this network}}"
     },
     "address": {
-      "none": "No address",
-      "whenRunning": "Assigned when running"
+      "none": "No address"
     },
     "deviceNetworkSettings": "Device network settings",
     "running": "Running:",

@@ -132,7 +132,7 @@ describe('container network topology', () => {
     expect(centre(topology, 'outbound')).toBe(centre(topology, 'gateway:net-1'))
   })
 
-  it('says when a stopped container has no address yet', () => {
+  it('draws a dashed line without words to the network of a stopped container', () => {
     const topology = buildContainerTopology(
       containerInput({
         container: { ...container, state: 'exited' },
@@ -140,8 +140,22 @@ describe('container network topology', () => {
       })
     )
 
-    expect(topology?.edges[0].label).toBe('Assigned when running')
+    expect(topology?.edges[0]).toMatchObject({ label: null, tone: 'muted', dashed: true, arrow: false })
     expect(topology && links(topology)).toContain('network:net-1->gateway:net-1')
+  })
+
+  it('puts the way out beside a network without a gateway', () => {
+    const direct = buildContainerTopology(
+      containerInput({
+        endpoints: [{ network: 'rebroid-net-1', ipAddress: '172.22.0.3/16', gateway: null }],
+        networks: [{ ...network, gateways: [] }]
+      })
+    )
+    const routed = buildContainerTopology(containerInput())
+    if (!direct || !routed) throw new Error('Expected a topology')
+
+    expect(links(direct)).toContain('network:net-1->outbound')
+    expect(node(direct, 'outbound').x).toBe(node(routed, 'gateway:net-1').x)
   })
 
   it("shows the device's outbound policy and whether it is enforced", () => {

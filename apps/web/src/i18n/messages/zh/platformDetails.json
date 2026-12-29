@@ -396,8 +396,7 @@
       "moreOnNetwork": "{count, plural, other {此网络上另有 # 个}}"
     },
     "address": {
-      "none": "无地址",
-      "whenRunning": "运行时分配"
+      "none": "无地址"
     },
     "deviceNetworkSettings": "设备网络设置",
     "running": "运行中：",

@@ -183,7 +183,8 @@ export function useContainerWorkspaceInventory({
             imageId={item.workspace.image.id}
             name={item.name}
             color={item.workspace.color}
-            compact
+            className='size-9'
+            glyphClassName='size-6'
           />
         }
         device={item}

@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { pagePath } from '@/shared/navigation/path'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
 import { ResourceNameCell, ResourceTile } from './resource-tile'
+import styles from '@/shared/ui/data-grid/data-grid-table.module.css'
 
 const tile = (container: HTMLElement) => {
   // eslint-disable-next-line testing-library/no-node-access -- The decorative tile is hidden from assistive technology.
@@ -15,7 +16,7 @@ describe('ResourceTile', () => {
   it('is neutral and shows the icon of its type', () => {
     const { container } = render(<ResourceTile type='image' />)
     expect(tile(container)).toHaveAttribute('data-machine-icon', 'image')
-    expect(tile(container)).toHaveClass('bg-surface-band', 'text-foreground-muted', 'size-6')
+    expect(tile(container)).toHaveClass('bg-surface-band', 'text-foreground', styles.rowIcon)
     expect(tile(container)).not.toHaveAttribute('style')
     expect(tile(container).innerHTML).toContain('tabler-icon-stack-2')
   })
@@ -28,7 +29,7 @@ describe('ResourceTile', () => {
       />
     )
     expect(tile(container)).toHaveClass('size-14')
-    expect(tile(container)).not.toHaveClass('size-6', 'rounded-control')
+    expect(tile(container)).not.toHaveClass(styles.rowIcon, 'rounded-control')
   })
 })
 
@@ -84,8 +85,8 @@ describe('ResourceNameCell', () => {
     )
     const loading = render(grid(true))
     // eslint-disable-next-line testing-library/no-node-access -- The placeholder is hidden from assistive technology.
-    expect(tile(loading.container).firstElementChild).toHaveClass('size-6')
+    expect(tile(loading.container).firstElementChild).toHaveClass(styles.rowIcon)
     loading.unmount()
-    expect(tile(render(grid(false)).container)).toHaveClass('size-6')
+    expect(tile(render(grid(false)).container)).toHaveClass(styles.rowIcon)
   })
 })

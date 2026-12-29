@@ -50,7 +50,7 @@ export function ManagedDeviceRow({
         <AppIcon
           appName={device.name}
           icon={device.icon}
-          className='size-6 text-3xs'
+          className='size-9'
         />
       }
       quickAction={quickAction}

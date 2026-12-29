@@ -114,7 +114,7 @@ export function useExternalInventory({
       return (
         <InventoryRow
           key={device.id}
-          leading={<ExternalDeviceArtwork />}
+          leading={<ExternalDeviceArtwork className='size-9' />}
           device={device}
           href={externalDeviceModel.href(device)}
           facts={`${t('source.external')} · ${device.transport.toUpperCase()}`}

@@ -83,7 +83,7 @@ export function InventoryRow({
       </div>
       {extra}
       {/* On a phone the state and actions drop under the name, in line with it. */}
-      <div className='flex min-w-0 items-center gap-3 max-sm:basis-full max-sm:pl-9'>
+      <div className='flex min-w-0 items-center gap-3 max-sm:basis-full max-sm:pl-12'>
         <span className='min-w-0 text-xs text-foreground-muted max-sm:mr-auto'>{status}</span>
         <div className='flex shrink-0 items-center gap-1'>
           {quickAction && !selection ? (

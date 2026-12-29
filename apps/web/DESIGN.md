@@ -150,7 +150,7 @@ Some frontmatter names are descriptive and have no utility. In code, use `foregr
 
 **The Own Color Rule.** The icon tile of a virtual machine, container workspace, remote desktop or template never takes the accent. It has the color of the name's first letter, like the avatar of an account, or the one chosen for it from twelve: a pale tile with dark ink of the same hue, the same in every theme, with at least 4.5:1 between them. `MachineIconTile` and `WorkspaceIconTile` take `name` and `color`, and `machineColors` answers the two colors for anything else, such as the browser tab. Without a name the tile is neutral. The color says which machine it is, never what state it is in.
 
-**The Type Tile Rule.** Everything else that has a name, such as a Docker container, an image, a network, storage, a host or a workflow, has the icon of its type on a neutral tile: `ResourceTile`, 24px in a row and 56px beside a page title. The icon comes from `resourceIcons` (`shared/navigation/resource-icons.ts`), which the sidebar and the search results use too, so a type has one icon everywhere. Never guess an icon from a name, and never tint the tile.
+**The Type Tile Rule.** Everything else that has a name, such as a Docker container, an image, a network, storage, a host or a workflow, has the icon of its type on a neutral tile: `ResourceTile`, a 36px square with a 24px icon in a row (28px in compact rows) and 56px beside a page title. The tiles of machines have the same size in their lists. The icon comes from `resourceIcons` (`shared/navigation/resource-icons.ts`), which the sidebar and the search results use too, so a type has one icon everywhere. Never guess an icon from a name, and never tint the tile.
 
 **The Visible Control Rule.** A small mark's edge, and whether any control is on, must reach 3:1 against what is behind it. A field has its fill, text and label to identify it, so its edge stays quiet. On and selected are a solid accent, never a tint alone.
 
@@ -321,7 +321,7 @@ Soft pills that only shout when they are the primary action.
 - **Toolbar.** Every control brings its own fill or border, is 36px high and stands 8px from the next one. Nothing lies behind them, so a ghost button does not belong there. Only the header's search slot groups the filter and the search on one band.
 - **The first column** of a list of things that have a name starts with the tile of their type (`ResourceNameCell`), or with their own artwork: a machine's tile, an avatar, a file icon. Lists of events and of values, such as runs, sessions, processes and permissions, have none.
 - **A state that a click can change** is an `UpdateStateButton`, with a dot, the state, an icon and the action in its name, such as "Update available" that pulls the image. A state that offers nothing is a `DataGridStatus`. The two line up in one column.
-- **While loading,** a column whose cells start with an icon tile says so with `tile` in its `skeleton`, so nothing moves when the rows arrive. The tile is 24px with an 8px gap.
+- **While loading,** a column whose cells start with an icon tile says so with `tile` in its `skeleton`, so nothing moves when the rows arrive. The tile takes its size from `rowIcon`, with a 12px gap.
 
 ### Navigation
 

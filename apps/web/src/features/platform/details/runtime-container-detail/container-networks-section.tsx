@@ -37,12 +37,14 @@ const endpointsOf = ({ container }: PlatformContainerDetails, inspect: Container
 
 const Connection = ({
   hostId,
+  containerId,
   endpoint,
   network,
   running,
   onDetach
 }: {
   hostId: string
+  containerId: string
   endpoint: ContainerInspectEndpoint
   network?: PlatformNetwork
   running: boolean
@@ -55,6 +57,8 @@ const Connection = ({
     return running ? t('notAssigned') : t('assignedWhenRunning')
   }
   const fixed = endpoint.fixedAddress ? t('fixed') : null
+  // The engine adds the container's own id to its names, which tells nobody anything.
+  const aliases = endpoint.aliases.filter(alias => !containerId.startsWith(alias))
 
   return (
     <li className='grid gap-3 border-t border-surface-border/45 pt-4 first:border-t-0 first:pt-0'>
@@ -112,9 +116,7 @@ const Connection = ({
           ...(endpoint.macAddress
             ? [{ label: t('macAddress'), value: endpoint.macAddress, copyValue: endpoint.macAddress, code: true }]
             : []),
-          ...(endpoint.aliases.length
-            ? [{ label: t('aliases'), value: endpoint.aliases.join(', '), code: true, fullWidth: true }]
-            : [])
+          ...(aliases.length ? [{ label: t('aliases'), value: aliases.join(', '), code: true }] : [])
         ]}
       />
     </li>
@@ -202,6 +204,7 @@ export const ContainerNetworksSection = ({
               <Connection
                 key={endpoint.network}
                 hostId={hostId}
+                containerId={container.id}
                 endpoint={endpoint}
                 network={relatedNetworks.find(network => network.name === endpoint.network)}
                 running={isContainerRunning(container)}

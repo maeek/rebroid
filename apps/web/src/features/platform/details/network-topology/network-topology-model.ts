@@ -247,7 +247,10 @@ const layoutRoutes = (
   policy: TopologyPolicy | null
 ) => {
   const gatewayX = networkX + size.network.width + columnGap
-  const outboundX = gatewayX + size.gateway.width + columnGap
+  const exits = routes.map(({ network, gateway }) => exitRoute(t, network, gateway))
+  // Without anything between a network and the way out, the two stand side by side.
+  const isDirect = exits.every(exit => exit.kind === 'outbound' && !exit.gateway)
+  const outboundX = isDirect ? gatewayX : gatewayX + size.gateway.width + columnGap
   const nodes: TopologyNode[] = []
   const edges: TopologyEdge[] = []
   const networkCentres: number[] = []
@@ -255,7 +258,7 @@ const layoutRoutes = (
   const vias = new Set<string>()
   let top = 0
 
-  for (const { network, gateway, members, focused } of routes) {
+  for (const [index, { network, members, focused }] of routes.entries()) {
     const networkId = `network:${network.id}`
     const networkNode: TopologyNode = {
       id: networkId,
@@ -274,7 +277,7 @@ const layoutRoutes = (
     const centre = centreY(networkNode)
     networkCentres.push(centre)
 
-    const route = exitRoute(t, network, gateway)
+    const route = exits[index]
     if (route.kind === 'blocked') {
       const blockedId = `blocked:${network.id}`
       nodes.push(
@@ -423,10 +426,14 @@ export const buildContainerTopology = ({
     )
   )
   for (const { endpoint, network } of routes) {
+    // A stopped container has no address yet, and its line says so without words over it.
+    const waiting = !endpoint.ipAddress && !isContainerRunning(container)
     leadingEdges.push(
-      edge('container', `network:${network.id}`, {
-        label: endpoint.ipAddress ?? (isContainerRunning(container) ? t('address.none') : t('address.whenRunning'))
-      })
+      edge(
+        'container',
+        `network:${network.id}`,
+        waiting ? { tone: 'muted', dashed: true, arrow: false } : { label: endpoint.ipAddress ?? t('address.none') }
+      )
     )
   }
 
