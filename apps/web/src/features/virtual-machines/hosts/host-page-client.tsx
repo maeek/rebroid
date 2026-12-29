@@ -13,9 +13,10 @@ import { PageHeader } from '@/shared/ui/page/page-header'
 import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
 import { ResourceNavigation } from '@/shared/ui/resource-navigation'
 import { ResourceTile } from '@/shared/ui/resource-tile/resource-tile'
+import { HostDockerSection } from './host-docker-section'
 import { HostHeaderActions } from './host-header-actions'
 import { HostInventorySummary, type HostInventory } from './host-inventory-summary'
-import { isLocalHost } from './host-model'
+import { hostServes, isLocalHost } from './host-model'
 import { HostOffState } from './host-off-state'
 import {
   AgentConnectionProblem,
@@ -40,9 +41,7 @@ import type { HostMetrics } from '@/shared/contracts/metrics'
 import type { HostConsoleStates } from '@/shared/contracts/virtual-machine-host-console'
 import type { VirtualMachineHost, VirtualMachineHostEnrolment } from '@/shared/contracts/virtual-machines'
 
-export type HostView = 'overview' | 'settings'
-
-const hostViews: readonly HostView[] = ['overview', 'settings']
+export type HostView = 'overview' | 'docker' | 'settings'
 
 const hostPage = '/admin/hosts/[hostId]'
 
@@ -115,6 +114,9 @@ export const HostPageClient = ({
     router.refresh()
   }
   const local = isLocalHost(host)
+  const servesDocker = dockerEnabled && (hostServes(host, dockerEnabled)?.docker ?? false)
+  const views: HostView[] =
+    servesDocker || view === 'docker' ? ['overview', 'docker', 'settings'] : ['overview', 'settings']
   const ssh = host.kind === 'ssh'
   // Deployment configuration decides about the local host, so this page cannot enable it.
   const off = !local && !host.enabled
@@ -155,6 +157,14 @@ export const HostPageClient = ({
         />
       ) : null}
     </>
+  )
+  const docker = off ? (
+    <HostOffState host={host} />
+  ) : (
+    <HostDockerSection
+      key={host.id}
+      host={host}
+    />
   )
   const settings = local ? (
     <HostConnectionSection
@@ -229,14 +239,16 @@ export const HostPageClient = ({
       <PageContent>
         <ResourceNavigation
           label={t('sections')}
-          items={hostViews.map(item => ({
+          items={views.map(item => ({
             id: item,
             label: t(`views.${item}`),
             href: hostViewHref(host.id, item),
             current: view === item
           }))}
         />
-        {view === 'overview' ? overview : settings}
+        {view === 'overview' ? overview : null}
+        {view === 'docker' ? docker : null}
+        {view === 'settings' ? settings : null}
       </PageContent>
       {/* Outside the sections, so it still shows the agent it brought in after the host is no longer an SSH host. */}
       {local ? null : (

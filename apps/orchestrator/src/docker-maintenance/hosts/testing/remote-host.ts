@@ -68,6 +68,18 @@ export const openRemoteHost = () => {
       };
     },
     readRemoteLogs,
+    engine: async (hostId) => {
+      const { ports: found } = hosts.remote(hostId);
+      const { name, details, dataRoot, storageDriver, ...info } =
+        await found.system.info(hostId);
+      return {
+        ...info,
+        hostname: name,
+        dataRoot: dataRoot ?? null,
+        storageDriver: storageDriver ?? null,
+        details: details ?? null,
+      };
+    },
   };
   /** How often a method of the ports was called. */
   const callsOf = (name: string) =>

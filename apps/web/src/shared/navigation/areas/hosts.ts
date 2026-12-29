@@ -11,6 +11,7 @@ export const hostsArea = defineArea({
   pages: {
     '/admin/hosts': { title: 'hosts', nav: true, Icon: resourceIcons.host },
     '/admin/hosts/[hostId]': { title: 'host' },
+    '/admin/hosts/[hostId]/docker': { title: 'docker' },
     '/admin/hosts/[hostId]/settings': { title: 'settings' }
   }
 })

@@ -203,5 +203,27 @@ export const engineInfo = schemaOf<EngineInfo>()(
     memoryBytes: maybeNumber,
     dataRoot: maybeText.optional(),
     storageDriver: maybeText.optional(),
+    details: z
+      .object({
+        containers: z.object({
+          total: maybeNumber,
+          running: maybeNumber,
+          paused: maybeNumber,
+          stopped: maybeNumber,
+        }),
+        images: maybeNumber,
+        loggingDriver: maybeText,
+        cgroupDriver: maybeText,
+        cgroupVersion: maybeText,
+        defaultRuntime: maybeText,
+        runtimes: texts,
+        liveRestore: flag.nullable(),
+        securityOptions: texts,
+        registryMirrors: texts,
+        insecureRegistries: texts,
+        usesProxy: flag,
+        warnings: texts,
+      })
+      .optional(),
   }),
 );

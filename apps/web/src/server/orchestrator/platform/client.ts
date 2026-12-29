@@ -21,6 +21,7 @@ import {
   dockerContainerStartSchema,
   dockerContainerStatsSchema,
   dockerContainerStopSchema,
+  dockerEngineSchema,
   dockerHostSchema,
   dockerImageDetailsSchema,
   dockerInventoryImageSchema,
@@ -108,6 +109,11 @@ export const orchestratorPlatformClient = {
   /** The hosts with a container engine, Rebroid's own first, also while one is away. */
   listDockerHosts(signal?: AbortSignal) {
     return emptyRequest('/platform/docker/hosts', z.array(dockerHostSchema), { signal })
+  },
+
+  /** How the engine of a host is set up and what it holds, asked now. */
+  getDockerEngine(hostId: string, signal?: AbortSignal) {
+    return dockerHostRequest(hostId, 'engine', dockerEngineSchema, { signal })
   },
 
   listPlatformContainers(hostId: string, signal?: AbortSignal) {

@@ -31,6 +31,7 @@ import {
 } from './container-usage-sampler';
 import { getErrorMessage } from '../engine/error-message';
 import { readRegistryDigest } from './registry-digest';
+import { engineDetailsOf } from './engine-details';
 import { engineFailure } from './engine-failure';
 import type { EngineGuard } from './engine-guard';
 import { ImagePulls } from './image-pulls';
@@ -862,6 +863,7 @@ export const localEnginePorts = ({
             memoryBytes: numberOrNull(info.MemTotal),
             dataRoot: textOrNull(info.DockerRootDir),
             storageDriver: textOrNull(info.Driver),
+            details: engineDetailsOf(info),
           };
         }),
     },

@@ -19,6 +19,7 @@ import type {
   DockerContainerProcesses,
   DockerContainerRow,
   DockerContainerStats,
+  DockerEngine,
   DockerHost,
   DockerImage,
   DockerImageDetails,
@@ -31,7 +32,7 @@ import type {
   DockerVolumeSize
 } from '@rebroid/core/contracts/docker'
 
-export type { DockerHost }
+export type { DockerEngine, DockerHost }
 
 /** A container, image or network by its id, or a volume by its name, on one Docker host. */
 export interface DockerResourceRef {

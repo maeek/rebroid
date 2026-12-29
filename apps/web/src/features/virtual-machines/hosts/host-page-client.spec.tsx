@@ -12,6 +12,7 @@ import { renderWithLocale } from '@/test/i18n'
 import { agentHost, connectedState, hostEnrolment, localHost } from './host-fixtures'
 import { HostPageClient, type HostView } from './host-page-client'
 import type { HostInventory } from './host-inventory-summary'
+import type { DockerEngine } from '@/shared/contracts/platform'
 import type { VirtualMachineHost } from '@/shared/contracts/virtual-machines'
 
 const replace = vi.fn()
@@ -606,5 +607,85 @@ describe('a host while only Docker is on', () => {
     fireEvent.click(screen.getByRole('button', { name: 'New enrolment command' }))
     fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'New enrolment command' }))
     await waitFor(() => expect(enrolHostAction).toHaveBeenCalledWith('lab-1', 'rebroid.example.com', true))
+  })
+})
+
+describe('Docker of an agent', () => {
+  const engine: DockerEngine = {
+    hostname: 'attic',
+    serverVersion: '29.1.0',
+    operatingSystem: 'Debian 13',
+    architecture: 'x86_64',
+    kernelVersion: '6.12.0',
+    cpus: 8,
+    memoryBytes: 16 * 1024 ** 3,
+    dataRoot: '/var/lib/docker',
+    storageDriver: 'overlay2',
+    details: {
+      containers: { total: 24, running: 20, paused: 1, stopped: 3 },
+      images: 61,
+      loggingDriver: 'json-file',
+      cgroupDriver: 'systemd',
+      cgroupVersion: '2',
+      defaultRuntime: 'runc',
+      runtimes: ['nvidia', 'runc'],
+      liveRestore: false,
+      securityOptions: ['apparmor', 'seccomp'],
+      registryMirrors: [],
+      insecureRegistries: ['lab:5000'],
+      usesProxy: false,
+      warnings: ['No swap limit support']
+    }
+  }
+  const docked = agentHost('lab-1', connectedState, {
+    agent: { version: '0.9.0', address: '192.0.2.10', services: ['libvirt', 'engine'] }
+  })
+  const answer = (value: Promise<DockerEngine>) =>
+    vi
+      .mocked(getBff)
+      .mockImplementation((url: string) =>
+        url.endsWith('/engine') ? value : Promise.resolve(url.endsWith('/hosts') ? served : { hosts: [], machines: [] })
+      )
+
+  it('has a section only when the agent serves Docker', () => {
+    renderOverview(docked)
+    expect(screen.getByRole('link', { name: 'Docker engine' })).toHaveAttribute('href', '/admin/hosts/lab-1/docker')
+  })
+
+  it('has none for an agent without it, or while Docker is off', () => {
+    renderOverview(agentHost('lab-1', connectedState)).unmount()
+    renderHost(docked, true, 'overview', undefined, false)
+    expect(screen.queryByRole('link', { name: 'Docker engine' })).toBeNull()
+  })
+
+  it('shows what the engine holds and how it is set up', async () => {
+    answer(Promise.resolve(engine))
+    renderHost(docked, true, 'docker')
+    expect(await screen.findByRole('link', { name: '20' })).toHaveAttribute(
+      'href',
+      '/admin/docker/containers?host=lab-1'
+    )
+    expect(sections()).toEqual(['Engine', 'How containers run', 'Security and registries'])
+    expect(screen.getByText('Docker warns')).toBeVisible()
+    expect(screen.getByText('No swap limit support')).toBeVisible()
+    const security = screen.getByRole('region', { name: 'Security and registries' })
+    expect(security).toHaveTextContent('apparmorseccomp')
+    expect(security).toHaveTextContent('Unchecked registrieslab:5000')
+    expect(security).toHaveTextContent('Registry mirrorsNone')
+    expect(screen.getByRole('region', { name: 'How containers run' })).toHaveTextContent('Cgroupsv2, systemd')
+  })
+
+  it('says that an older agent sends less', async () => {
+    answer(Promise.resolve({ ...engine, details: null }))
+    renderHost(docked, true, 'docker')
+    expect(await screen.findByText('This agent sends less')).toBeVisible()
+    expect(sections()).toEqual(['Engine'])
+    expect(screen.getByText('overlay2')).toBeVisible()
+  })
+
+  it('says why Docker could not be read', async () => {
+    answer(Promise.reject(new Error('gone')))
+    renderHost(docked, true, 'docker')
+    expect(await screen.findByRole('alert')).toHaveTextContent('Could not read Docker')
   })
 })

@@ -20,6 +20,7 @@ import {
   type EnginePorts,
   type EngineRef,
 } from '@rebroid/engine-adapter/contracts';
+import type { DockerEngine } from '@rebroid/core/contracts/docker';
 import { RequestRejectedError } from '../../common/errors/request-rejected.error';
 import { DOCKER_FEATURE } from '../../feature-flags/feature-flag.registry';
 import { FeatureFlagsService } from '../../feature-flags/feature-flags.service';
@@ -50,6 +51,22 @@ const engineOf = ({
   operatingSystem,
   architecture,
 }: EngineInfo) => ({ serverVersion, operatingSystem, architecture });
+
+const engineDto = ({
+  name,
+  dataRoot = null,
+  storageDriver = null,
+  details = null,
+  ...info
+}: Omit<EngineInfo, 'details'> & {
+  details?: EngineInfo['details'] | null;
+}): DockerEngine => ({
+  ...info,
+  hostname: name,
+  dataRoot,
+  storageDriver,
+  details,
+});
 
 type RemoteSummary = Pick<
   DockerHostSummary,
@@ -137,6 +154,16 @@ export class DockerHostsService
     return [local, ...others.map((record) => this.summaryOf(record))];
   }
 
+  async engine(hostId: string): Promise<DockerEngine> {
+    if (hostId === LOCAL_ENGINE_HOST) return engineDto(await this.localInfo());
+    const { ports } = this.remote(hostId);
+    try {
+      return engineDto(await ports.system.info(hostId));
+    } catch (error) {
+      throw error instanceof EngineError ? engineRejection(error) : error;
+    }
+  }
+
   isKnown(hostId: string): boolean {
     return (
       hostId === LOCAL_ENGINE_HOST ||
@@ -215,6 +242,12 @@ export class DockerHostsService
     }
   }
 
+  private localInfo() {
+    return this.pageReads.readForPage(() =>
+      fromLocalEngine(this.local.system.info(LOCAL_ENGINE_HOST)),
+    );
+  }
+
   private summaryOf({ id, name }: AgentHostRecord): DockerHostSummary {
     const state = this.hosts.get(id)?.state() ?? { state: 'disabled' };
     return { id, name, isLocal: false, ...summaryOfState(state) };
@@ -229,9 +262,7 @@ export class DockerHostsService
       since: null,
     };
     try {
-      const info = await this.pageReads.readForPage(() =>
-        fromLocalEngine(this.local.system.info(LOCAL_ENGINE_HOST)),
-      );
+      const info = await this.localInfo();
       return {
         ...host,
         state: 'connected',

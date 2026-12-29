@@ -322,6 +322,20 @@ describe('the routes of Docker resources by host', () => {
     expect(far.engine.calls).toEqual([]);
   });
 
+  it('describes the engine of a host', async () => {
+    const { send } = routes;
+    await expect(send('GET', `hosts/${farHostId}/engine`)).resolves.toEqual({
+      statusCode: 200,
+      body: expect.objectContaining({
+        hostname: 'engine-host',
+        details: expect.objectContaining({ securityOptions: ['seccomp'] }),
+      }),
+    });
+    await expect(send('GET', 'hosts/attic/engine')).resolves.toMatchObject({
+      statusCode: 404,
+    });
+  });
+
   it.each(['LOCAL', 'attic', `${farHostId}x`, '..%2Flocal', '%20'])(
     'knows no host %s and asks nobody',
     async (hostId) => {

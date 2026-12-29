@@ -26,6 +26,7 @@ import {
   plannedEdit,
 } from '../platform/container-recreation';
 import type { ContainerReplacement } from '../platform/container-replacement';
+import { engineDetailsOf } from '../platform/engine-details';
 import type { EngineGuard } from '../platform/engine-guard';
 import {
   connectionRefusal,
@@ -406,6 +407,7 @@ export const fakeEnginePorts = ({
         memoryBytes: state.info.MemTotal as number,
         dataRoot: state.info.DockerRootDir as string,
         storageDriver: state.info.Driver as string,
+        details: engineDetailsOf(state.info),
       })),
     },
   };

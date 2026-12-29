@@ -39,6 +39,35 @@ export interface EngineInfo {
   dataRoot?: string | null;
   /** An older agent does not send it. */
   storageDriver?: string | null;
+  /** How the engine is set up and what it holds. An older agent does not send it. */
+  details?: EngineDetails;
+}
+
+/** Nothing here names an address with a password in it. */
+export interface EngineDetails {
+  containers: {
+    total: number | null;
+    running: number | null;
+    paused: number | null;
+    stopped: number | null;
+  };
+  images: number | null;
+  loggingDriver: string | null;
+  cgroupDriver: string | null;
+  cgroupVersion: string | null;
+  defaultRuntime: string | null;
+  runtimes: string[];
+  /** Whether containers keep running while the engine restarts. */
+  liveRestore: boolean | null;
+  /** Such as `seccomp`, `apparmor` and `rootless`. */
+  securityOptions: string[];
+  registryMirrors: string[];
+  /** The registries that the engine talks to without checking who they are. */
+  insecureRegistries: string[];
+  /** Whether the engine reaches registries through a proxy. */
+  usesProxy: boolean;
+  /** What the engine itself warns about. */
+  warnings: string[];
 }
 
 export interface ContainerChangeTarget {

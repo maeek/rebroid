@@ -1,5 +1,6 @@
 'use client'
 
+import type { ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
 import { FormField } from '@/components/ui/form-field'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
@@ -20,21 +21,17 @@ import type {
 
 const all = 'all'
 
-const FilterSelect = ({
-  label,
-  value,
-  options,
-  allLabel,
-  onValueChange,
-  searchable = false
-}: {
-  searchable?: boolean
+type FilterSelectProps = {
   label: string
   value?: string
-  options: Array<{ value: string; label?: string }>
   allLabel: string
   onValueChange: (value: string | undefined) => void
-}) => (
+} & (
+  | { searchable?: false; options: Array<{ value: string; label?: ReactNode }> }
+  | { searchable: true; options: Array<{ value: string; label?: string }> }
+)
+
+const FilterSelect = ({ label, value, options, allLabel, onValueChange, searchable }: FilterSelectProps) => (
   <FormField
     label={label}
     layout='vertical'

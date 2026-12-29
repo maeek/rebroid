@@ -10,7 +10,7 @@ export const HostPageFrame = ({
   children,
   ...props
 }: Omit<ComponentProps<typeof HostPageClient>, 'view'> & { children: ReactNode }) => {
-  const view = useRouteSection<'settings'>(['settings'])
+  const view = useRouteSection<'docker' | 'settings'>(['docker', 'settings'])
   useSectionRefresh(view)
   return (
     <>

@@ -284,6 +284,50 @@ describe(DockerHostsService.name, () => {
     });
   });
 
+  describe('engine', () => {
+    it("describes Rebroid's own engine", async () => {
+      const { service } = setup();
+      await expect(service.engine(LOCAL_ENGINE_HOST)).resolves.toMatchObject({
+        hostname: 'engine-host',
+        storageDriver: 'overlayfs',
+        details: { securityOptions: ['seccomp'], usesProxy: false },
+      });
+    });
+
+    it('asks the agent now, and says when it is too old for the details', async () => {
+      const { service, agents } = setup();
+      agents.records = [host('attic')];
+      service.onApplicationBootstrap();
+      const session = agents.connect('attic');
+      session.call.mockResolvedValue({
+        result: { ...info, serverVersion: '29.2.0' },
+        offsetMs: 0,
+      });
+      await expect(service.engine('attic')).resolves.toEqual({
+        hostname: 'attic',
+        serverVersion: '29.2.0',
+        operatingSystem: 'Ubuntu 26.04 LTS',
+        architecture: 'aarch64',
+        kernelVersion: null,
+        cpus: 4,
+        memoryBytes: null,
+        dataRoot: null,
+        storageDriver: null,
+        details: null,
+      });
+    });
+
+    it('refuses a host that is away', async () => {
+      const { service, agents } = setup();
+      agents.records = [host('attic')];
+      service.onApplicationBootstrap();
+      agents.tell('attic', { status: 'disconnected' });
+      await expect(service.engine('attic')).rejects.toMatchObject({
+        rejection: 'unavailable',
+      });
+    });
+  });
+
   describe('remote', () => {
     it('refuses a host that is unknown', () => {
       const { service } = setup();

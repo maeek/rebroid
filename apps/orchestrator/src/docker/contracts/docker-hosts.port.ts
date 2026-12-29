@@ -1,4 +1,4 @@
-import type { DockerHost } from '@rebroid/core/contracts/docker';
+import type { DockerEngine, DockerHost } from '@rebroid/core/contracts/docker';
 import type { EngineInventory } from '@rebroid/engine-adapter';
 import type {
   ContainerLogEntry,
@@ -24,6 +24,8 @@ export interface RemoteDockerHost {
 export interface DockerHostsPort {
   /** Rebroid's own host first, then by name the hosts whose agent serves an engine, also while they are away. */
   list(): Promise<DockerHostSummary[]>;
+  /** What the engine of a host says about itself now. Refuses a host that is unknown or not connected. */
+  engine(hostId: string): Promise<DockerEngine>;
   /** Whether there is such a host, also while it is off or away. */
   isKnown(hostId: string): boolean;
   /** Refuses a host that is unknown or not connected. */

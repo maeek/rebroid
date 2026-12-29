@@ -616,6 +616,11 @@ export const engineContract = (
         memoryBytes: 16_000_000_000,
         dataRoot: '/var/lib/docker',
         storageDriver: 'overlayfs',
+        details: expect.objectContaining({
+          containers: { total: 3, running: 2, paused: 0, stopped: 1 },
+          loggingDriver: 'json-file',
+          securityOptions: ['seccomp'],
+        }),
       });
     });
   });

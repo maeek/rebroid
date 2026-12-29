@@ -169,6 +169,12 @@ export class FakeEngineState {
     MemTotal: 16_000_000_000,
     DockerRootDir: '/var/lib/docker',
     Driver: 'overlayfs',
+    Containers: 3,
+    ContainersRunning: 2,
+    ContainersPaused: 0,
+    ContainersStopped: 1,
+    LoggingDriver: 'json-file',
+    SecurityOptions: ['name=seccomp,profile=builtin'],
   };
 
   attach(

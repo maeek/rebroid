@@ -18004,6 +18004,37 @@
         ]
       }
     },
+    "/api/v1/platform/docker/hosts/{hostId}/engine": {
+      "get": {
+        "operationId": "DockerHostsController_readEngine",
+        "parameters": [
+          {
+            "name": "hostId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DockerEngineDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Read how the engine of a host is set up and what it holds.",
+        "tags": [
+          "platform-docker"
+        ]
+      }
+    },
     "/api/v1/platform/docker/hosts/{hostId}/images": {
       "get": {
         "operationId": "DockerMaintenanceImagesController_listImages",
@@ -44063,6 +44094,176 @@
           "architecture"
         ]
       },
+      "DockerEngineDto": {
+        "type": "object",
+        "properties": {
+          "hostname": {
+            "type": "string"
+          },
+          "serverVersion": {
+            "nullable": true,
+            "type": "string"
+          },
+          "operatingSystem": {
+            "nullable": true,
+            "type": "string"
+          },
+          "architecture": {
+            "nullable": true,
+            "type": "string"
+          },
+          "kernelVersion": {
+            "nullable": true,
+            "type": "string"
+          },
+          "cpus": {
+            "nullable": true,
+            "type": "number"
+          },
+          "memoryBytes": {
+            "nullable": true,
+            "type": "number"
+          },
+          "dataRoot": {
+            "nullable": true,
+            "type": "string"
+          },
+          "storageDriver": {
+            "nullable": true,
+            "type": "string"
+          },
+          "details": {
+            "nullable": true,
+            "description": "Null when the agent is too old to send it.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DockerEngineDetailsDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "hostname",
+          "serverVersion",
+          "operatingSystem",
+          "architecture",
+          "kernelVersion",
+          "cpus",
+          "memoryBytes",
+          "dataRoot",
+          "storageDriver",
+          "details"
+        ]
+      },
+      "DockerEngineDetailsDto": {
+        "type": "object",
+        "properties": {
+          "containers": {
+            "$ref": "#/components/schemas/DockerEngineContainersDto"
+          },
+          "images": {
+            "nullable": true,
+            "type": "number"
+          },
+          "loggingDriver": {
+            "nullable": true,
+            "type": "string"
+          },
+          "cgroupDriver": {
+            "nullable": true,
+            "type": "string"
+          },
+          "cgroupVersion": {
+            "nullable": true,
+            "type": "string"
+          },
+          "defaultRuntime": {
+            "nullable": true,
+            "type": "string"
+          },
+          "runtimes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "liveRestore": {
+            "nullable": true,
+            "description": "Whether containers keep running while the engine restarts.",
+            "type": "boolean"
+          },
+          "securityOptions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "registryMirrors": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "insecureRegistries": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "usesProxy": {
+            "type": "boolean"
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "What the engine itself warns about."
+          }
+        },
+        "required": [
+          "containers",
+          "images",
+          "loggingDriver",
+          "cgroupDriver",
+          "cgroupVersion",
+          "defaultRuntime",
+          "runtimes",
+          "liveRestore",
+          "securityOptions",
+          "registryMirrors",
+          "insecureRegistries",
+          "usesProxy",
+          "warnings"
+        ]
+      },
+      "DockerEngineContainersDto": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "nullable": true,
+            "type": "number"
+          },
+          "running": {
+            "nullable": true,
+            "type": "number"
+          },
+          "paused": {
+            "nullable": true,
+            "type": "number"
+          },
+          "stopped": {
+            "nullable": true,
+            "type": "number"
+          }
+        },
+        "required": [
+          "total",
+          "running",
+          "paused",
+          "stopped"
+        ]
+      },
       "DockerPlatformInventoryImageDto": {
         "type": "object",
         "properties": {
@@ -45422,11 +45623,6 @@
         ],
         "additionalProperties": false
       },
-      "SystemResourceCapacityDto": {
-        "type": "object",
-        "properties": {
-          "unavailable": {
-            "type": "string",
       "StorageStateDto": {
         "type": "object",
         "properties": {
@@ -45771,6 +45967,11 @@
         ],
         "additionalProperties": false
       },
+      "SystemResourceCapacityDto": {
+        "type": "object",
+        "properties": {
+          "unavailable": {
+            "type": "string",
             "enum": [
               "feature_unsupported",
               "container_engine_unavailable"

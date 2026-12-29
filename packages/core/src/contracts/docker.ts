@@ -59,6 +59,47 @@ export const dockerHostSchema = named("DockerHostDto", {
 });
 export type DockerHost = z.output<typeof dockerHostSchema>;
 
+const maybeCount = z.number().nullable();
+
+export const dockerEngineSchema = named("DockerEngineDto", {
+  hostname: z.string(),
+  serverVersion: z.string().nullable(),
+  operatingSystem: z.string().nullable(),
+  architecture: z.string().nullable(),
+  kernelVersion: z.string().nullable(),
+  cpus: maybeCount,
+  memoryBytes: maybeCount,
+  dataRoot: z.string().nullable(),
+  storageDriver: z.string().nullable(),
+  details: named("DockerEngineDetailsDto", {
+    containers: named("DockerEngineContainersDto", {
+      total: maybeCount,
+      running: maybeCount,
+      paused: maybeCount,
+      stopped: maybeCount,
+    }),
+    images: maybeCount,
+    loggingDriver: z.string().nullable(),
+    cgroupDriver: z.string().nullable(),
+    cgroupVersion: z.string().nullable(),
+    defaultRuntime: z.string().nullable(),
+    runtimes: z.array(z.string()),
+    liveRestore: z.boolean().nullable().meta({
+      description: "Whether containers keep running while the engine restarts.",
+    }),
+    securityOptions: z.array(z.string()),
+    registryMirrors: z.array(z.string()),
+    insecureRegistries: z.array(z.string()),
+    usesProxy: z.boolean(),
+    warnings: z.array(z.string()).meta({
+      description: "What the engine itself warns about.",
+    }),
+  })
+    .nullable()
+    .meta({ description: "Null when the agent is too old to send it." }),
+});
+export type DockerEngine = z.output<typeof dockerEngineSchema>;
+
 // Containers
 
 const containerPortSchema = named("DockerPlatformContainerPortDto", {
