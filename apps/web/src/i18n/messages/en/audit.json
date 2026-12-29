@@ -180,8 +180,7 @@
         "rename": "Rename container",
         "update": "Update container",
         "edit": "Edit container",
-        "copy": "Copy container",
-        "automatic_updates": "Change automatic updates"
+        "copy": "Copy container"
       },
       "image": {
         "pull": "Pull image",

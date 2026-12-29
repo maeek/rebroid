@@ -83,23 +83,6 @@ export class HostImages {
     }
   }
 
-  /** What a registry has to be asked before a container is updated, or null when it cannot be. */
-  updateQuestionOf(
-    container: Pick<PlatformContainer, 'image' | 'imageId'>,
-    reference: string,
-  ): RegistryQuestion | null {
-    const question = this.questionOf(container, reference);
-    if (question !== 'replaced') return question;
-    const image = this.byName.get(normalizeImageReference(reference));
-    return image ? { reference, image, isNamed: true } : null;
-  }
-
-  /** Whether an image is one of those that a registry named. */
-  isOneOf(imageId: string, digests: readonly string[]): boolean {
-    const image = this.byId.get(bareId(imageId));
-    return !!image?.repoDigests.some((one) => digests.includes(digestOf(one)));
-  }
-
   /** Whether the name of a container stands for an image that no registry gave. */
   private isLocal(
     { imageId }: Pick<PlatformContainer, 'imageId'>,

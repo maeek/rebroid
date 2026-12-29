@@ -48,27 +48,6 @@ export const isMountSource = (
   return source !== null && (source === "/" || mountTargetPattern.test(source));
 };
 
-export const maxAutomaticUpdateDelayDays = 30;
-
-/** What became of a container the last time automatic updates looked at it. */
-export const automaticUpdateResults = [
-  "current",
-  /** There is a newer image, which is not old enough yet. */
-  "waiting",
-  "updating",
-  "updated",
-  /** The new container did not work, and the old one is back. */
-  "rolled-back",
-  "failed",
-  /** The answer was lost, so nobody knows whether it was updated. */
-  "uncertain",
-  /** No registry answered. */
-  "unchecked",
-  /** It could not be updated as it was, and nothing was changed. */
-  "skipped",
-] as const;
-export type AutomaticUpdateResult = (typeof automaticUpdateResults)[number];
-
 /** A place on the host where something listens. */
 export interface HostPort {
   protocol: string;

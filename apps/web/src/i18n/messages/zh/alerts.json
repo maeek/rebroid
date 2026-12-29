@@ -17,9 +17,6 @@
     "restarting": "{name} 不断重启",
     "exited": "{name} 已停止，退出代码 {code, number}",
     "unhealthy": "{name} 运行状况不佳",
-    "rolledBack": "{name} 更新后无法正常运行，已恢复原来的容器",
-    "updateFailed": "{name} 的自动更新失败",
-    "updateUncertain": "{name} 的自动更新中断",
     "overPercent": "{host}，超过 {limit, number}% 已持续 {minutes, number} 分钟",
     "overDegrees": "{host}，超过 {limit, number} °C 已持续 {minutes, number} 分钟"
   },
@@ -92,10 +89,6 @@
         "unhealthy": {
           "label": "运行状况不佳",
           "description": "容器的健康检查持续失败。"
-        },
-        "update": {
-          "label": "自动更新失败",
-          "description": "容器的自动更新失败、被撤销或中断。"
         }
       }
     }

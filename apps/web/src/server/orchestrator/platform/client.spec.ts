@@ -74,7 +74,6 @@ describe('orchestrator platform client', () => {
       update: null,
       updateReference: 'postgres:19',
       updateCheckedAt: null,
-      automaticUpdate: false,
       usage: { cpuPercent: null, memoryBytes: 1024 }
     }
     const fetchMock = global.fetch as MockedFunction<typeof fetch>
@@ -107,19 +106,6 @@ describe('orchestrator platform client', () => {
     expect(urlString(url)).toContain(`/api/v1/platform/docker/hosts/${remoteHostId}/networks/shop/containers`)
     expect(init.method).toBe('POST')
     expect(JSON.parse(init.body as string)).toEqual(input)
-  })
-
-  it('sets the automatic updates of a container', async () => {
-    const settings = { enabled: true, delayDays: 3 }
-    const update = { ...settings, checkedAt: null, result: null, message: null }
-    vi.mocked(global.fetch).mockResolvedValueOnce(okResponse(update))
-    await expect(
-      orchestratorPlatformClient.setContainerAutomaticUpdate(remoteHostId, 'a/b', settings)
-    ).resolves.toEqual(update)
-    const [url, init] = lastFetch()
-    expect(urlString(url)).toContain(`/hosts/${remoteHostId}/containers/a%2Fb/automatic-updates`)
-    expect(init.method).toBe('PUT')
-    expect(JSON.parse(init.body as string)).toEqual(settings)
   })
 
   it('edits and copies a container, whose values travel only in the body', async () => {

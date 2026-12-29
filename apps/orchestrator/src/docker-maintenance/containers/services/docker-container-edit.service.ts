@@ -19,7 +19,6 @@ import {
   INSTANCE_ADMISSION,
   type InstanceAdmissionPort,
 } from '../../../instance-admission/contracts/instance-admission.port';
-import { AutomaticUpdateSettingsService } from '../../automatic-updates/automatic-update-settings.service';
 import { isLocalHost } from '../../hosts/docker-host-id';
 import { remoteChange, remoteRead } from '../../hosts/remote-answers';
 import { DockerContainerUpdateService } from './docker-container-update.service';
@@ -37,7 +36,6 @@ export class DockerContainerEditService {
     @Inject(INSTANCE_ADMISSION)
     private readonly admission: InstanceAdmissionPort,
     private readonly updates: DockerContainerUpdateService,
-    private readonly automatic: AutomaticUpdateSettingsService,
   ) {}
 
   async settings(hostId: string, id: string): Promise<ContainerSettings> {
@@ -79,7 +77,7 @@ export class DockerContainerEditService {
     id: string,
     copy: CopyContainer,
   ): Promise<ContainerCopy> {
-    const copied = await explainedChange(
+    return explainedChange(
       isLocalHost(hostId)
         ? this.admission.admit('upload', () =>
             this.containers.copyPlatformContainer(id, copy),
@@ -88,8 +86,6 @@ export class DockerContainerEditService {
             this.remoteContainers(hostId).copy({ hostId, id }, copy),
           ),
     );
-    await this.automatic.forget(hostId, copy.name);
-    return copied;
   }
 
   private remoteContainers(hostId: string) {

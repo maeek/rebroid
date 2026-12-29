@@ -20,6 +20,7 @@ import { AddSavedSignIns1800000033000 } from './1800000033000-add-saved-sign-ins
 import { AddWorkspaceRegistries1800000034000 } from './1800000034000-add-workspace-registries';
 import { AddMachineColors1800000035000 } from './1800000035000-add-machine-colors';
 import { AddWorkflowRunHistoryIndex1800000036000 } from './1800000036000-add-workflow-run-history-index';
+import { RemoveContainerAutomaticUpdates1800000040000 } from './1800000040000-remove-container-automatic-updates';
 import { AddContainerWorkspaces1800000027000 } from './1800000027000-add-container-workspaces';
 import { AutomationRunEgressRestore } from '../../automations/entities/automation-run-egress-restore.entity';
 import { EgressGateway } from '../../egress-gateways/persistence/egress-gateway.entity';
@@ -1285,6 +1286,52 @@ describe('orchestrator migrations', () => {
           'SELECT keepHome, cleanRun, ownIdleMinutes FROM container_workspaces',
         ),
       ).toEqual([{ keepHome: 0, cleanRun: 0, ownIdleMinutes: null }]);
+      await migrated.undoLastMigration();
+      expect(await tableSql(migrated)).toEqual(tablesBefore);
+    } finally {
+      await migrated.destroy();
+    }
+  });
+
+  it('forgets the task that updated containers by itself, with its alerts', async () => {
+    const file = join(directory, 'automatic-updates.sqlite');
+    const migration = RemoveContainerAutomaticUpdates1800000040000;
+    const db = await open(file, true, migrationsBefore(migration));
+    await db.query(
+      `INSERT INTO scheduled_tasks (id, name, enabled, kind, predefinedKey, cronExpression, actionType)
+       VALUES ('update', 'Update containers', 1, 'predefined', 'update-containers', '30 1 * * *', 'update_containers'),
+              ('own', 'Mine', 1, 'custom', NULL, '30 1 * * *', 'update_containers'),
+              ('prune', 'Prune', 1, 'custom', NULL, '30 1 * * *', 'prune_images')`,
+    );
+    await db.query(
+      `INSERT INTO alerts (id, kind, hostId, target, startedAt)
+       VALUES ('update', 'container.update', 'local', 'db', datetime('now')),
+              ('failed', 'container.failed', 'local', 'db', datetime('now'))`,
+    );
+    await db.query(
+      `INSERT INTO alert_rules (kind, enabled)
+       VALUES ('container.update', 0), ('container.failed', 0)`,
+    );
+    const tablesBefore = await tableSql(db);
+    await db.destroy();
+
+    const migrated = await open(file, true, [
+      ...migrationsBefore(migration),
+      migration,
+    ]);
+    try {
+      expect(await migrated.query('SELECT id FROM scheduled_tasks')).toEqual([
+        { id: 'prune' },
+      ]);
+      expect(await migrated.query('SELECT id FROM alerts')).toEqual([
+        { id: 'failed' },
+      ]);
+      expect(await migrated.query('SELECT kind FROM alert_rules')).toEqual([
+        { kind: 'container.failed' },
+      ]);
+      expect(await tableNames(migrated)).not.toContain(
+        'container_automatic_updates',
+      );
       await migrated.undoLastMigration();
       expect(await tableSql(migrated)).toEqual(tablesBefore);
     } finally {

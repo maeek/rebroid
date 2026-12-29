@@ -38,7 +38,7 @@ export const alertSchema = named("AlertDto", {
     description: "The id that the container had when the alert began.",
   }),
   reason: openEnum(alertReasons).nullable().meta({
-    description: "How a container or its automatic update failed.",
+    description: "How a container failed.",
   }),
   value: z.number().nullable().meta({
     description:

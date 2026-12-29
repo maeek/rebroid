@@ -64,8 +64,6 @@ export type PlatformContainer = DockerContainer & {
   /** The name of its image to pull, for the rows of a list. */
   updateReference?: DockerContainerRow['updateReference']
   updateCheckedAt?: DockerContainerRow['updateCheckedAt']
-  /** Whether Rebroid updates it by itself, for the rows of a list. */
-  automaticUpdate?: DockerContainerRow['automaticUpdate']
   /** What it used lately, in a list. */
   usage?: DockerContainerRow['usage']
 }

@@ -328,7 +328,24 @@
       "noName": "镜像没有可供拉取的名称",
       "checkedAt": "检查时间：{time}。",
       "pullNamed": "重新拉取 {name}",
-      "phase": "{phase, select, submitting {正在开始…} queued {正在等待…} registering {正在保存…} other {正在下载…}}"
+      "phase": "{phase, select, submitting {正在开始…} queued {正在等待…} registering {正在保存…} other {正在下载…}}",
+      "automatic": {
+        "open": "自动检查",
+        "label": "自动检查更新",
+        "description": "向镜像仓库查询每台主机上的每个镜像。不会下载任何内容，也不会停止、重启或更新任何容器。",
+        "schedule": "检查频率",
+        "schedules": {
+          "hourly": "每小时",
+          "sixHours": "每 6 小时",
+          "twelveHours": "每 12 小时",
+          "daily": "每天 3:00",
+          "custom": "自定义计划（{schedule}）"
+        },
+        "next": "下次检查：{time}。",
+        "allTasks": "所有维护任务",
+        "loadFailed": "无法加载此设置。请关闭后重试。",
+        "saveFailed": "无法保存自动检查设置"
+      }
     }
   },
   "imagePull": {

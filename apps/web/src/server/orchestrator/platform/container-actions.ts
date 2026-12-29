@@ -6,7 +6,6 @@ import { parseActionInput } from '@/server/actions/validated-action'
 import { requireAdmin } from '@/server/auth/authorization'
 import {
   containersGridQuery,
-  platformAutomaticUpdateInput,
   platformContainerCopyInput,
   platformContainerEditInput,
   platformRemoveInput,
@@ -23,12 +22,7 @@ import type {
   PlatformContainersGridResult,
   PlatformContainersGridQuery
 } from '@/shared/contracts/platform'
-import type {
-  ContainerChanges,
-  CopyContainer,
-  SetAutomaticUpdate,
-  StartContainerEdit
-} from '@rebroid/core/contracts/docker'
+import type { ContainerChanges, CopyContainer, StartContainerEdit } from '@rebroid/core/contracts/docker'
 
 export const listPlatformContainersGridAction = async (
   requestedQuery: PlatformContainersGridQuery = {}
@@ -138,22 +132,6 @@ const startPlatformContainerUpdateAction = async (container: DockerResourceRef) 
       })
     },
     { fallbackMessage: 'Could not update container.', logLabel: 'startPlatformContainerUpdateAction failed' }
-  )
-
-/** Chooses whether the nightly task updates a container. */
-export const setContainerAutomaticUpdateAction = async (container: DockerResourceRef, requested: SetAutomaticUpdate) =>
-  runSafeAction(
-    () => {
-      const { hostId, id, ...settings } = parseActionInput(platformAutomaticUpdateInput, { ...requested, ...container })
-      return runAuditedDockerHostAction({
-        action: 'docker.container.automatic_updates',
-        details: settings,
-        operation: () => orchestratorPlatformClient.setContainerAutomaticUpdate(hostId, id, settings),
-        resourceType: 'docker_container',
-        target: { hostId, id }
-      })
-    },
-    { fallbackMessage: 'Could not change automatic updates.', logLabel: 'setContainerAutomaticUpdateAction failed' }
   )
 
 /** Reads what an edit or a copy of a container starts from. */

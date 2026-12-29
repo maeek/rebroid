@@ -3,6 +3,7 @@ import type {
   DockerImageUpdateState,
   ImageUpdateCheck,
 } from '@rebroid/core/contracts/docker';
+import { RequestRejectedError } from '../../../common/errors/request-rejected.error';
 import {
   DOCKER_HOSTS,
   type DockerHostsPort,
@@ -17,7 +18,10 @@ import {
 } from '../../../docker/contracts/docker-platform-images.port';
 import { isLocalHost } from '../../hosts/docker-host-id';
 import { remoteRead } from '../../hosts/remote-answers';
-import { ImageRegistryService } from '../../registry/image-registry.service';
+import {
+  ImageRegistryService,
+  isUnsupported,
+} from '../../registry/image-registry.service';
 import {
   imageUpdateOf,
   questionsOf,
@@ -59,6 +63,38 @@ export class DockerImageUpdateService {
     );
     this.checks.set(hostId, check);
     return check;
+  }
+
+  /**
+   * Checks every host that is connected, one after the other, until each image
+   * had its turn. A host that fails does not keep the others from theirs.
+   */
+  async checkEverywhere(): Promise<void> {
+    const failed: string[] = [];
+    for (const { id, name, state } of await this.hosts.list()) {
+      if (state !== 'connected') continue;
+      try {
+        await this.checkFully(id);
+      } catch (error) {
+        // Its agent is older than update checks, which its page says already.
+        if (!isUnsupported(error)) failed.push(name);
+      }
+    }
+    if (failed.length > 0)
+      throw new RequestRejectedError(
+        'unavailable',
+        `Could not check the images of: ${failed.join(', ')}.`,
+      );
+  }
+
+  /** A check ends after a while and the next one goes on from there. */
+  private async checkFully(hostId: string) {
+    let left = Infinity;
+    for (;;) {
+      const { notReached } = await this.check(hostId);
+      if (notReached === 0 || notReached >= left) return;
+      left = notReached;
+    }
   }
 
   private async runCheck(hostId: string): Promise<ImageUpdateCheck> {

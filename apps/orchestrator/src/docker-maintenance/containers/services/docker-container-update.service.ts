@@ -10,7 +10,6 @@ import type {
 import {
   isPinnedReference,
   managedOwnerOf,
-  pinnedImageRefusal,
   taggedReference,
   type PlatformContainer,
 } from '@rebroid/engine-adapter/contracts';
@@ -64,25 +63,13 @@ interface UpdateSource {
   inspect(containerId: string): Promise<unknown>;
 }
 
-/** What an update without anybody watching needs to know about a container. */
-export type NewestImage =
-  | { state: 'current' | 'unanswered' }
-  /** The digests of the newest image, by which it is known again. */
-  | { state: 'newer'; digests: readonly string[] }
-  | { state: 'no-updates'; reason: string };
-
-const notOrdinary =
-  'This container is part of Rebroid or belongs to a machine, so it is not updated.';
-const notPulled =
-  'The image of this container did not come from a registry, so there is nothing newer for it.';
-
 const nothingKnown: DockerImageUpdateState = {
   update: null,
   updateReference: null,
   updateCheckedAt: null,
 };
 
-export const hasEnded = ({ phase }: Pick<ContainerUpdate, 'phase'>) =>
+const hasEnded = ({ phase }: Pick<ContainerUpdate, 'phase'>) =>
   ['updated', 'unchanged', 'restored', 'failed'].includes(phase);
 
 /** Machines and Rebroid's own services are updated in other ways. */
@@ -131,7 +118,7 @@ export class DockerContainerUpdateService implements OnModuleDestroy {
   async withUpdates(
     hostId: string,
     rows: DockerListedContainer[],
-  ): Promise<Omit<DockerContainerRow, 'usage' | 'automaticUpdate'>[]> {
+  ): Promise<Omit<DockerContainerRow, 'usage'>[]> {
     this.forgetOthers(hostId, rows);
     const states = await this.knownStates(hostId, rows.filter(canBeUpdated));
     return rows.map((row) => ({
@@ -149,53 +136,6 @@ export class DockerContainerUpdateService implements OnModuleDestroy {
     );
     this.checks.set(hostId, check);
     return check;
-  }
-
-  /** Asks the registries about some of the containers of a host. */
-  async newestImages(
-    hostId: string,
-    containerIds: readonly string[],
-  ): Promise<Map<string, NewestImage>> {
-    const source = this.sourceOf(hostId);
-    const [containers, rows] = await Promise.all([
-      source.containers(),
-      source.images(),
-    ]);
-    const images = new HostImages(rows);
-    const asked = await Promise.all(
-      containerIds.map(async (id) => {
-        const container = containers.find((one) => one.id === id);
-        if (!container) return { id, reason: notOrdinary };
-        const reference = await this.referenceOf(
-          hostId,
-          container,
-          source,
-        ).catch(() => undefined);
-        if (reference === undefined) return { id };
-        if (reference === null) return { id, reason: pinnedImageRefusal };
-        const question = images.updateQuestionOf(container, reference);
-        return question
-          ? { id, imageId: container.imageId, question }
-          : { id, reason: notPulled };
-      }),
-    );
-    await this.registry.ask(hostId, [
-      asked.flatMap(({ question }) => question ?? []),
-    ]);
-    const answerOf = ({
-      reason,
-      imageId,
-      question,
-    }: (typeof asked)[number]): NewestImage => {
-      if (reason) return { state: 'no-updates', reason };
-      const digests =
-        question && this.registry.newestDigestsOf(hostId, question.reference);
-      if (!digests) return { state: 'unanswered' };
-      return images.isOneOf(imageId, digests)
-        ? { state: 'current' }
-        : { state: 'newer', digests };
-    };
-    return new Map(asked.map((each) => [each.id, answerOf(each)]));
   }
 
   async start(

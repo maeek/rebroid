@@ -180,8 +180,7 @@
         "rename": "Zmiana nazwy kontenera",
         "update": "Aktualizacja kontenera",
         "edit": "Edycja kontenera",
-        "copy": "Skopiowanie kontenera",
-        "automatic_updates": "Zmiana automatycznych aktualizacji"
+        "copy": "Skopiowanie kontenera"
       },
       "image": {
         "pull": "Pobranie obrazu",

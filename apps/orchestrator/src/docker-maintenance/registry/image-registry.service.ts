@@ -84,16 +84,6 @@ export class ImageRegistryService implements OnModuleDestroy {
     return (reference) => records?.get(normalizeImageReference(reference));
   }
 
-  /** What a check that has just ended learned about a name, or null when no registry answered. */
-  newestDigestsOf(hostId: string, reference: string): readonly string[] | null {
-    const { answer, failedAt } = this.recordsOf(hostId)(reference) ?? {};
-    const isNew =
-      answer &&
-      failedAt === null &&
-      Date.now() - answer.at < freshMs + checkTimeoutMs;
-    return isNew && answer.digests.length > 0 ? answer.digests : null;
-  }
-
   /**
    * Asks about each name once, one group after the other. In a group the names
    * nobody asked about yet come first and then the oldest answers, so that a

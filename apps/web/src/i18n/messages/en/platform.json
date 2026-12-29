@@ -328,7 +328,24 @@
       "noName": "The image has no name to pull",
       "checkedAt": "Checked {time}.",
       "pullNamed": "Pull {name} again",
-      "phase": "{phase, select, submitting {Starting…} queued {Waiting…} registering {Saving…} other {Downloading…}}"
+      "phase": "{phase, select, submitting {Starting…} queued {Waiting…} registering {Saving…} other {Downloading…}}",
+      "automatic": {
+        "open": "Automatic checks",
+        "label": "Check automatically",
+        "description": "Asks the registries of every image on every host. Nothing is downloaded, and no container is stopped, restarted or updated.",
+        "schedule": "How often",
+        "schedules": {
+          "hourly": "Every hour",
+          "sixHours": "Every 6 hours",
+          "twelveHours": "Every 12 hours",
+          "daily": "Every day at 3:00",
+          "custom": "Own schedule ({schedule})"
+        },
+        "next": "Next check {time}.",
+        "allTasks": "All maintenance tasks",
+        "loadFailed": "Could not load this setting. Close it and try again.",
+        "saveFailed": "Could not save automatic checks"
+      }
     }
   },
   "imagePull": {

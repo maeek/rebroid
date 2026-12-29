@@ -9,7 +9,6 @@ import {
   latestImageBuildSchema
 } from '@rebroid/core/contracts/container-images'
 import {
-  automaticUpdateSchema,
   containerCopySchema,
   containerSettingsSchema,
   containerUpdateCheckSchema,
@@ -56,7 +55,6 @@ import type {
   CopyContainer,
   MeasureVolumeSizes,
   RenameDockerContainer,
-  SetAutomaticUpdate,
   StartContainerEdit,
   StartContainerUpdate
 } from '@rebroid/core/contracts/docker'
@@ -425,18 +423,6 @@ export const orchestratorPlatformClient = {
         copy,
         containerCopySchema,
         { timeoutMs: containerCopyTimeoutMs }
-      )
-    )
-  },
-
-  setContainerAutomaticUpdate(hostId: string, id: string, settings: SetAutomaticUpdate) {
-    return fromDockerHost(
-      hostId,
-      jsonRequest(
-        `/platform/docker/hosts/${encodePathSegment(hostId)}/containers/${encodePathSegment(id)}/automatic-updates`,
-        'PUT',
-        settings,
-        automaticUpdateSchema
       )
     )
   },

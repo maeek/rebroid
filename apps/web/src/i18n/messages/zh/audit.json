@@ -180,8 +180,7 @@
         "rename": "重命名容器",
         "update": "更新容器",
         "edit": "编辑容器",
-        "copy": "复制容器",
-        "automatic_updates": "更改自动更新"
+        "copy": "复制容器"
       },
       "image": {
         "pull": "拉取镜像",

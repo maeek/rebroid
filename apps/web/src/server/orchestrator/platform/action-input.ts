@@ -4,7 +4,6 @@ import {
   connectNetworkContainerSchema,
   copyContainerSchema,
   renameDockerContainerSchema,
-  setAutomaticUpdateSchema,
   startContainerEditSchema
 } from '@rebroid/core/contracts/docker'
 import 'server-only'
@@ -30,7 +29,6 @@ export const platformResourceTarget = z.object({
 }) satisfies z.ZodType<DockerResourceRef>
 export const platformRemoveInput = platformResourceTarget.extend({ force: z.boolean() })
 export const platformRenameInput = platformResourceTarget.extend(renameDockerContainerSchema.shape)
-export const platformAutomaticUpdateInput = platformResourceTarget.extend(setAutomaticUpdateSchema.shape)
 export const platformContainerEditInput = platformResourceTarget.extend(
   startContainerEditSchema.omit({ containerId: true }).shape
 )

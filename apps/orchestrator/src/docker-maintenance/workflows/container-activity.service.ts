@@ -3,37 +3,21 @@ import { ConfigService } from '@nestjs/config';
 import { getErrorMessage } from '../../common/error-message';
 import { reportToWeb } from '../../common/report-to-web';
 
-interface ContainerEvent {
+/** What a workflow did to a container. It never holds a command's arguments or output. */
+export interface ContainerActivity {
+  action: 'start' | 'stop' | 'restart' | 'kill' | 'exec';
   outcome: 'succeeded' | 'failed' | 'uncertain';
+  exitCode?: number;
   containerId: string;
   containerName: string;
-  at: string;
-}
-
-/** What a workflow did to a container. It never holds a command's arguments or output. */
-export interface WorkflowContainerActivity extends ContainerEvent {
-  action: 'start' | 'stop' | 'restart' | 'kill' | 'exec';
-  exitCode?: number;
   /** Who the workflow belongs to, and so who did it. */
   userId: string;
   workflowName: string;
   runId: string;
+  at: string;
 }
 
-/** An update that nobody asked for at that moment. */
-interface AutomaticUpdateActivity extends ContainerEvent {
-  action: 'update';
-  hostId: string;
-  /** The scheduled task that did it. */
-  taskName: string;
-  /** Whether the old container is back. */
-  result: 'updated' | 'rolled-back' | 'failed' | 'uncertain';
-}
-
-export type ContainerActivity =
-  WorkflowContainerActivity | AutomaticUpdateActivity;
-
-/** Tells web what workflows and scheduled tasks did to containers, for its activity log. Best effort: nobody waits for it. */
+/** Tells web what workflows did to containers, for its activity log. Best effort: no step waits for it. */
 @Injectable()
 export class ContainerActivityService {
   private readonly logger = new Logger(ContainerActivityService.name);

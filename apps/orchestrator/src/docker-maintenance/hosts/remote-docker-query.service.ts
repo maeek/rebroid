@@ -50,7 +50,7 @@ export class RemoteDockerQueryService {
   async getContainer(
     hostId: string,
     id: string,
-  ): Promise<Omit<DockerContainerDetails, 'automaticUpdate'>> {
+  ): Promise<DockerContainerDetails> {
     const { ports, inventory } = this.hosts.remote(hostId);
     const [{ container: live, inspect }, containers, images, networks] =
       await remoteRead(

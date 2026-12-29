@@ -92,6 +92,11 @@ export class ScheduledTaskActionsService implements ScheduledTaskActionRegistryP
     return action.run(payload, { taskName });
   }
 
+  /** Whether what the action found is gone after a restart. */
+  runsAfterStart(type: string) {
+    return this.actions.get(type)?.runAfterStart === true;
+  }
+
   predefinedTasks(): PredefinedScheduledTask[] {
     return [...this.actions.values()].flatMap((action) =>
       (action.predefined ?? []).map((task) => ({

@@ -226,54 +226,6 @@ describe(DockerContainerUpdateService.name, () => {
     },
   );
 
-  it.each([local, remote])(
-    'tells what each chosen container on %s could be updated to',
-    async (hostId) => {
-      const exact = `web@sha256:${'0'.repeat(64)}`;
-      const { service, digestFor } = setup(
-        [
-          row('behind', 'web'),
-          row('current', 'db:17'),
-          row('silent', 'web:3'),
-          row('exact', exact),
-          row('built', 'built:1'),
-          row('device', 'web', { kind: 'android', labels: deviceLabels }),
-          row('other', 'db:16'),
-        ],
-        { 'web:latest': 'sha256:new', 'db:17': 'sha256:old' },
-      );
-      const chosen = [
-        'behind',
-        'current',
-        'silent',
-        'exact',
-        'built',
-        'device',
-      ];
-      const newest = await service.newestImages(hostId, chosen);
-      expect(Object.fromEntries(newest)).toEqual({
-        behind: { state: 'newer', digests: ['sha256:new'] },
-        current: { state: 'current' },
-        silent: { state: 'unanswered' },
-        exact: { state: 'no-updates', reason: expect.any(String) as string },
-        built: { state: 'no-updates', reason: expect.any(String) as string },
-        device: { state: 'no-updates', reason: expect.any(String) as string },
-      });
-      expect(digestFor).toHaveBeenCalledTimes(3);
-    },
-  );
-
-  it('asks the registry also when the host has a newer image already', async () => {
-    const { service } = setup(
-      [row('a', `sha256:${'0f'.repeat(32)}`)],
-      { 'web:latest': 'sha256:newest' },
-      [pulled('image of the name', 'new', 'web:latest')],
-    );
-    await expect(service.newestImages(local, ['a'])).resolves.toEqual(
-      new Map([['a', { state: 'newer', digests: ['sha256:newest'] }]]),
-    );
-  });
-
   it('says nothing about devices and services of Rebroid', async () => {
     const { listImages, list } = setup([
       row('device', 'redroid:14', { labels: deviceLabels }),

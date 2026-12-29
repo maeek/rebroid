@@ -10,7 +10,6 @@ import { fakeId } from '@rebroid/engine-adapter/testing';
 import { RequestRejectedError } from '../../../common/errors/request-rejected.error';
 import type { DockerPlatformContainersPort } from '../../../docker/contracts/docker-platform-containers.port';
 import type { InstanceAdmissionPort } from '../../../instance-admission/contracts/instance-admission.port';
-import type { AutomaticUpdateSettingsService } from '../../automatic-updates/automatic-update-settings.service';
 import { farHostId, openRemoteHost } from '../../hosts/testing/remote-host';
 import { DockerContainerEditService } from './docker-container-edit.service';
 import type { DockerContainerUpdateService } from './docker-container-update.service';
@@ -32,15 +31,13 @@ const setup = () => {
     ),
   };
   const trackUntilEnded = jest.fn();
-  const forget = jest.fn();
   const service = new DockerContainerEditService(
     containers as unknown as DockerPlatformContainersPort,
     far.hosts,
     admission as unknown as InstanceAdmissionPort,
     { trackUntilEnded } as unknown as DockerContainerUpdateService,
-    { forget } as unknown as AutomaticUpdateSettingsService,
   );
-  return { ...far, containers, admission, trackUntilEnded, forget, service };
+  return { ...far, containers, admission, trackUntilEnded, service };
 };
 
 describe(DockerContainerEditService.name, () => {
@@ -68,17 +65,6 @@ describe(DockerContainerEditService.name, () => {
     );
     expect(containers.startPlatformContainerEdit).not.toHaveBeenCalled();
     expect(containers.copyPlatformContainer).not.toHaveBeenCalled();
-  });
-
-  it('does not update a copy because an earlier container of its name was', async () => {
-    const { service, forget } = setup();
-    await service.copy(local, 'db', copy);
-    expect(forget).toHaveBeenCalledWith(local, 'db-2');
-    forget.mockClear();
-    await expect(
-      service.copy(farHostId, 'db', { ...copy, name: 'web' }),
-    ).rejects.toThrow();
-    expect(forget).not.toHaveBeenCalled();
   });
 
   it('asks the agent of another host, in the shapes of the contract', async () => {

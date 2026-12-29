@@ -435,12 +435,6 @@ describe('prepareStagedOrchestratorDatabase', () => {
       `INSERT INTO virtual_machine_claims (hostId, uuid, origin)
        VALUES ('nas', 'a0000000-0000-4000-8000-000000000001', 'observed')`,
     );
-    await query(
-      staged,
-      `INSERT INTO container_automatic_updates
-         (hostId, containerName, containerId, enabled, delayDays)
-       VALUES ('local', 'db', '1', 1, 3), ('nas', 'db', '2', 1, 3)`,
-    );
 
     const summary = await prepareStagedOrchestratorDatabase(staged, {
       resourcePrefix: 'rebroid',
@@ -456,10 +450,6 @@ describe('prepareStagedOrchestratorDatabase', () => {
     ]) {
       expect(await query(staged, `SELECT * FROM ${table}`)).toEqual([]);
     }
-    // The containers of the other hosts are still the same.
-    expect(
-      await query(staged, 'SELECT hostId FROM container_automatic_updates'),
-    ).toEqual([{ hostId: 'nas' }]);
     expect(
       await query(
         staged,

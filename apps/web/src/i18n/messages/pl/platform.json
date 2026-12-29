@@ -328,7 +328,24 @@
       "noName": "Obraz nie ma nazwy, którą można pobrać",
       "checkedAt": "Sprawdzono {time}.",
       "pullNamed": "Pobierz ponownie {name}",
-      "phase": "{phase, select, submitting {Rozpoczynanie…} queued {Oczekiwanie…} registering {Zapisywanie…} other {Pobieranie…}}"
+      "phase": "{phase, select, submitting {Rozpoczynanie…} queued {Oczekiwanie…} registering {Zapisywanie…} other {Pobieranie…}}",
+      "automatic": {
+        "open": "Automatyczne sprawdzanie",
+        "label": "Sprawdzaj automatycznie",
+        "description": "Pyta rejestry o każdy obraz na każdym hoście. Niczego nie pobiera i nie zatrzymuje, nie uruchamia ponownie ani nie aktualizuje żadnego kontenera.",
+        "schedule": "Jak często",
+        "schedules": {
+          "hourly": "Co godzinę",
+          "sixHours": "Co 6 godzin",
+          "twelveHours": "Co 12 godzin",
+          "daily": "Codziennie o 3:00",
+          "custom": "Własny harmonogram ({schedule})"
+        },
+        "next": "Następne sprawdzenie: {time}.",
+        "allTasks": "Wszystkie zadania konserwacyjne",
+        "loadFailed": "Nie udało się wczytać tego ustawienia. Zamknij je i spróbuj ponownie.",
+        "saveFailed": "Nie udało się zapisać automatycznego sprawdzania"
+      }
     }
   },
   "imagePull": {

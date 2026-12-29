@@ -6,8 +6,7 @@ import { orchestratorPlatformClient } from './client'
 import {
   copyPlatformContainerAction,
   editPlatformContainerAction,
-  readPlatformContainerSettingsAction,
-  setContainerAutomaticUpdateAction
+  readPlatformContainerSettingsAction
 } from './container-actions'
 
 vi.mock('@/server/audit/events', () => ({ recordAuditEvent: vi.fn() }))
@@ -17,13 +16,11 @@ vi.mock('./client', () => ({
   orchestratorPlatformClient: {
     startContainerEdit: vi.fn(),
     copyContainer: vi.fn(),
-    getContainerSettings: vi.fn(),
-    setContainerAutomaticUpdate: vi.fn()
+    getContainerSettings: vi.fn()
   }
 }))
 
-const { startContainerEdit, copyContainer, getContainerSettings, setContainerAutomaticUpdate } =
-  vi.mocked(orchestratorPlatformClient)
+const { startContainerEdit, copyContainer, getContainerSettings } = vi.mocked(orchestratorPlatformClient)
 const container = { hostId: 'local', id: 'db' }
 const changes = {
   env: { set: { PASSWORD: 'hunter2' }, remove: ['OLD'] },
@@ -111,35 +108,4 @@ it('shows settings to administrators only, and says when an agent is too old', a
   await expect(readPlatformContainerSettingsAction(container)).resolves.toMatchObject({ ok: false })
   expect(getContainerSettings).toHaveBeenCalledTimes(1)
   expect(recordAuditEvent).not.toHaveBeenCalled()
-})
-
-it('audits who turned automatic updates on, and says why it was refused', async () => {
-  const settings = { enabled: true, delayDays: 3 }
-  const update = { ...settings, checkedAt: null, result: null, message: null }
-  setContainerAutomaticUpdate.mockResolvedValueOnce(update)
-  await expect(setContainerAutomaticUpdateAction(container, settings)).resolves.toMatchObject({
-    ok: true,
-    data: update
-  })
-  expect(setContainerAutomaticUpdate).toHaveBeenCalledWith('local', 'db', settings)
-  expect(recordAuditEvent).toHaveBeenCalledExactlyOnceWith(
-    expect.objectContaining({
-      action: 'docker.container.automatic_updates',
-      resourceId: 'db',
-      details: { ...settings, hostId: 'local' }
-    })
-  )
-  const message = 'Docker Swarm runs this container. Update its service instead.'
-  setContainerAutomaticUpdate.mockRejectedValueOnce(
-    new OrchestratorRequestError(message, 409, 'request-1', { code: 'docker_change_failed' })
-  )
-  await expect(setContainerAutomaticUpdateAction(container, settings)).resolves.toMatchObject({
-    ok: false,
-    error: { message }
-  })
-  await expect(setContainerAutomaticUpdateAction(container, { enabled: true, delayDays: 31 })).resolves.toMatchObject({
-    ok: false,
-    error: { code: 'validation' }
-  })
-  expect(setContainerAutomaticUpdate).toHaveBeenCalledTimes(2)
 })

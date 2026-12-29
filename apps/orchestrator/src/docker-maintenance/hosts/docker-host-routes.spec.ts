@@ -14,8 +14,6 @@ import { describeFeatureGuardSweep } from '../../feature-flags/testing/feature-g
 import { HttpErrorEnvelopeFilter } from '../../platform/http-error-envelope.filter';
 import { HOST_DISK } from '../../host-disk/contracts/host-disk.port';
 import { INSTANCE_ADMISSION } from '../../instance-admission/contracts/instance-admission.port';
-import { AutomaticUpdateSettingsService } from '../automatic-updates/automatic-update-settings.service';
-import { AutomaticUpdatesRepository } from '../automatic-updates/automatic-updates.repository';
 import { DockerContainerEditsController } from '../containers/controllers/docker-container-edits.controller';
 import { DockerContainerUpdatesController } from '../containers/controllers/docker-container-updates.controller';
 import { DockerContainerEditService } from '../containers/services/docker-container-edit.service';
@@ -118,13 +116,6 @@ const openRoutes = async () => {
     'cancelVolumeSizeMeasurement',
   );
   /** Belongs to every host, so its calls are not those of the local one. */
-  const automatic = {
-    ofHost: async () => [],
-    set: async () => undefined,
-    find: async () => ({ enabled: true, delayDays: 3, checkedAt: null }),
-    resultOf: () => null,
-    forget: async () => undefined,
-  };
   const android = {
     applyPlatformContainerChange: jest.fn(
       (_deviceId: string, _containerId: string, change: () => Promise<void>) =>
@@ -149,8 +140,6 @@ const openRoutes = async () => {
       DockerContainerEditService,
       DockerImageUpdateService,
       ImageRegistryService,
-      AutomaticUpdateSettingsService,
-      { provide: AutomaticUpdatesRepository, useValue: automatic },
       {
         provide: ContainerMetricsService,
         useValue: {
@@ -202,9 +191,6 @@ const openRoutes = async () => {
       }),
       ...(path.endsWith('/container-edits') && { payload: edit }),
       ...(path.endsWith('/copies') && { payload: copy }),
-      ...(path.endsWith('/automatic-updates') && {
-        payload: { enabled: true, delayDays: 3 },
-      }),
     });
     return { statusCode, body: JSON.parse(body) as unknown };
   };
@@ -246,7 +232,6 @@ const shared = [
   ['GET', 'containers/db/settings'],
   ['POST', 'container-edits'],
   ['POST', 'containers/db/copies'],
-  ['PUT', 'containers/db/automatic-updates'],
   ['GET', 'images'],
   ['POST', 'images/check'],
   ['GET', `images/${image}`],
@@ -379,26 +364,6 @@ describe('the routes of Docker resources by host', () => {
       },
     });
     expect(far.callsOf('containers.stop')).toBe(1);
-  });
-
-  it('takes a number of days that can be waited', async () => {
-    const { app, localCalls, far } = routes;
-    for (const host of ['local', farHostId])
-      for (const payload of [
-        { enabled: true },
-        { enabled: true, delayDays: -1 },
-        { enabled: true, delayDays: 1.5 },
-        { enabled: true, delayDays: 31 },
-      ])
-        await expect(
-          app.inject({
-            method: 'PUT',
-            url: `/platform/docker/hosts/${host}/containers/db/automatic-updates`,
-            payload,
-          }),
-        ).resolves.toMatchObject({ statusCode: 400 });
-    expect(localCalls()).toBe(0);
-    expect(far.engine.calls).toEqual([]);
   });
 
   it('refuses a name that Docker would not allow', async () => {

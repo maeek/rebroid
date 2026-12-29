@@ -40,7 +40,7 @@ import {
 } from '../../workflow-targets/contracts/workflow-targets.port';
 import {
   ContainerActivityService,
-  type WorkflowContainerActivity,
+  type ContainerActivity,
 } from './container-activity.service';
 import {
   containerOperationFailure,
@@ -56,7 +56,7 @@ const maxReportedNameLength = 200;
 interface HeldContainer {
   ref: WorkloadContainerRef;
   removedWhenOff: boolean;
-  work: Pick<WorkflowContainerActivity, 'userId' | 'workflowName' | 'runId'>;
+  work: Pick<ContainerActivity, 'userId' | 'workflowName' | 'runId'>;
 }
 
 const outcomeOf = (error: unknown) =>
@@ -293,7 +293,7 @@ export class ContainerWorkflowTargetProvider implements WorkflowTargetProvider<C
    */
   private reported<T>(
     { ref, work }: HeldContainer,
-    action: WorkflowContainerActivity['action'],
+    action: ContainerActivity['action'],
     operation: (onSent: () => void) => Promise<T>,
     {
       signal,
@@ -302,15 +302,11 @@ export class ContainerWorkflowTargetProvider implements WorkflowTargetProvider<C
     }: {
       signal?: AbortSignal;
       left: (timeoutMs: number) => string;
-      endOf?: (
-        result: T,
-      ) => Pick<WorkflowContainerActivity, 'outcome' | 'exitCode'>;
+      endOf?: (result: T) => Pick<ContainerActivity, 'outcome' | 'exitCode'>;
     },
   ): Promise<T> {
     let sent = false;
-    const report = (
-      end: Pick<WorkflowContainerActivity, 'outcome' | 'exitCode'>,
-    ) => {
+    const report = (end: Pick<ContainerActivity, 'outcome' | 'exitCode'>) => {
       if (!sent) return;
       this.activity.report({
         action,

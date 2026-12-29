@@ -23,17 +23,6 @@ const minutesText = (minutes: number | null) => {
   return minutes === 1 ? ' for 1 minute' : ` for ${minutes} minutes`;
 };
 
-const updateProblem = ({ target, reason }: Alert) => {
-  switch (reason) {
-    case 'rolled-back':
-      return `Container ${target} did not work after its automatic update, so the old one is back`;
-    case 'uncertain':
-      return `Nobody knows how the automatic update of container ${target} ended`;
-    default:
-      return `The automatic update of container ${target} failed`;
-  }
-};
-
 const problemText = (alert: Alert): string => {
   const { kind, target, reason, minutes } = alert;
   const value = alert.value === null ? '' : Math.round(alert.value);
@@ -54,8 +43,6 @@ const problemText = (alert: Alert): string => {
         : `Container ${target} stopped with exit code ${value}`;
     case 'container.unhealthy':
       return `Container ${target} is unhealthy`;
-    case 'container.update':
-      return updateProblem(alert);
   }
 };
 
@@ -75,8 +62,6 @@ const recoveryText = ({ kind, target }: Alert): string => {
       return `Container ${target} is running again`;
     case 'container.unhealthy':
       return `Container ${target} is healthy again`;
-    case 'container.update':
-      return `Container ${target} is up to date again`;
   }
 };
 

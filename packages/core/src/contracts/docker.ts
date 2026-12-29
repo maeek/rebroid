@@ -6,12 +6,10 @@ import {
   type RuntimeImageMetadataSource,
 } from "../android/redroid-runtime";
 import {
-  automaticUpdateResults,
   containerMountTypes,
   containerNamePattern,
   environmentNamePattern,
   isMountSource,
-  maxAutomaticUpdateDelayDays,
   maxEnvironmentValueLength,
   maxNetworkAliases,
   minContainerMemoryBytes,
@@ -134,9 +132,6 @@ export const dockerContainerRowSchema = named("DockerPlatformContainerRowDto", {
     description:
       "The name of its image, which a pull should fetch. Null for `local`, for a container that names one exact image, and for a machine or service of Rebroid.",
   }),
-  automaticUpdate: z.boolean().meta({
-    description: "Whether Rebroid updates it by itself.",
-  }),
   usage: z
     .object({
       cpuPercent: z.number().nullable(),
@@ -212,34 +207,6 @@ export const containerUpdateCheckSchema = named(
   },
 );
 export type ContainerUpdateCheck = z.output<typeof containerUpdateCheckSchema>;
-
-// Automatic updates
-
-export const setAutomaticUpdateSchema = request("SetAutomaticUpdateDto", {
-  enabled: z.boolean(),
-  delayDays: z.int().min(0).max(maxAutomaticUpdateDelayDays).meta({
-    description:
-      "How many days to wait after Rebroid first saw a new image. Another new image in between starts the time again.",
-  }),
-});
-export type SetAutomaticUpdate = z.output<typeof setAutomaticUpdateSchema>;
-
-export const automaticUpdateSchema = named("DockerAutomaticUpdateDto", {
-  enabled: z.boolean(),
-  delayDays: z.number(),
-  checkedAt: isoDateTimeField.nullable().meta({
-    description:
-      "When automatic updates last looked at the container. Null before the first time.",
-  }),
-  result: openEnum(automaticUpdateResults).nullable().meta({
-    description:
-      "What came out of it. After `rolled-back`, `failed` or `uncertain` the same image is not tried again, except where a failure changed nothing.",
-  }),
-  message: z.string().nullable().meta({
-    description: "Why, where there is more to say than the result does.",
-  }),
-});
-export type AutomaticUpdate = z.output<typeof automaticUpdateSchema>;
 
 /** The known ways from inside a container to its host or to Rebroid's data. */
 export const containerHostAccessKinds = [
@@ -735,9 +702,6 @@ export const dockerContainerDetailsSchema = named(
     access: containerAccessSchema.nullable().meta({
       description:
         "Null for a container of another host, and while Rebroid cannot tell which containers are its own.",
-    }),
-    automaticUpdate: automaticUpdateSchema.nullable().meta({
-      description: "Null when automatic updates were never turned on for it.",
     }),
   },
 );

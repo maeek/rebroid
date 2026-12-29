@@ -232,7 +232,7 @@
     "shut_down_virtual_machine": "关闭虚拟机",
     "clean_workspace_images": "清理旧的容器镜像",
     "download_workspace_images": "下载容器镜像",
-    "update_containers": "更新容器"
+    "check_image_updates": "检查镜像更新"
   },
   "maintenanceActionDescription": {
     "clean_orphaned_apk_files": "移除未完成的传输和没有上传记录的 APK 文件。",
@@ -251,7 +251,7 @@
     "shut_down_virtual_machine": "请求选定的虚拟机关机。如果虚拟机不存在或其主机未连接，则运行失败。",
     "clean_workspace_images": "移除由 Rebroid 早期版本下载、且没有容器或工作区使用的内置应用和桌面镜像。来自已添加镜像仓库的镜像和你自己的镜像会保留。",
     "download_workspace_images": "下载已设为可用的工作区中此服务器尚没有的镜像，这样首次启动时无需等待下载。每个镜像可能占用数 GB 磁盘空间。已有的镜像不会更新。",
-    "update_containers": "更新已开启自动更新的容器，在每台主机上逐个进行。如果容器使用新镜像后无法正常运行，会恢复原来的容器。"
+    "check_image_updates": "向镜像仓库查询每台 Docker 主机上的每个镜像是否有新版本。不会下载任何内容，也不会停止、重启或更新任何容器。"
   },
   "maintenanceTask": {
     "clean-orphaned-apk-files": "清理孤立的 APK 文件",
@@ -268,6 +268,6 @@
     "clean-orphaned-vm-metadata": "虚拟机记录清理",
     "clean-old-workspace-images": "清理旧的容器镜像",
     "download-workspace-images": "下载容器镜像",
-    "update-containers": "更新容器"
+    "check-image-updates": "检查镜像更新"
   }
 }

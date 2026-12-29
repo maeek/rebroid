@@ -17,9 +17,6 @@
     "restarting": "{name} ciągle uruchamia się ponownie",
     "exited": "Kontener {name} zatrzymał się z kodem {code, number}",
     "unhealthy": "{name} nie działa prawidłowo",
-    "rolledBack": "{name} nie działa po aktualizacji, przywrócono stary kontener",
-    "updateFailed": "Automatyczna aktualizacja {name} nie powiodła się",
-    "updateUncertain": "Automatyczna aktualizacja {name} została przerwana",
     "overPercent": "{host}, powyżej {limit, number}% przez {minutes, plural, one {# minutę} few {# minuty} many {# minut} other {# minuty}}",
     "overDegrees": "{host}, powyżej {limit, number} °C przez {minutes, plural, one {# minutę} few {# minuty} many {# minut} other {# minuty}}"
   },
@@ -92,10 +89,6 @@
         "unhealthy": {
           "label": "Nieprawidłowe działanie",
           "description": "Kontrola stanu kontenera ciągle się nie udaje."
-        },
-        "update": {
-          "label": "Nieudana automatyczna aktualizacja",
-          "description": "Automatyczna aktualizacja kontenera nie powiodła się, została cofnięta lub przerwana."
         }
       }
     }

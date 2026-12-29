@@ -8,7 +8,6 @@ import {
   type RawRoutes,
 } from '../../raw-routes/contracts/raw-routes.port';
 import { RawRoutesModule } from '../../raw-routes/raw-routes.module';
-import { AutomaticUpdateSettingsModule } from '../automatic-updates/automatic-update-settings.module';
 import { DockerMaintenanceMetricsModule } from '../metrics/docker-maintenance-metrics.module';
 import { ImageRegistryModule } from '../registry/image-registry.module';
 import { DockerContainerEditsController } from './controllers/docker-container-edits.controller';
@@ -26,7 +25,6 @@ import { DockerTerminalSessionService } from './services/docker-terminal-session
 @Module({
   imports: [
     DockerModule,
-    AutomaticUpdateSettingsModule,
     DockerMaintenanceMetricsModule,
     ManagedRuntimesModule,
     ImageRegistryModule,

@@ -430,7 +430,9 @@ Values that look like passwords, tokens or keys are covered until you choose the
 
 **CPU** and **Memory** on the containers list are the last measurement of each running container. A container's page shows its live use, and what it used over the last hour up to the last 7 days. The history belongs to the name of the container, so it goes on after an update.
 
-**Check for updates** on the containers list asks the registries whether there is a newer image under the name each container uses. On the images list it asks about every image that came from a registry, those in use first. Rebroid asks a registry only when you choose it, and every night for the containers with [automatic updates](#automatic-updates-of-containers). The host itself asks, without a sign-in, and an answer is used again for five minutes. A check ends after about a minute and a half; run it again when it did not reach every image. When a registry does not answer, the last answer stays.
+**Check for updates** on the containers list asks the registries whether there is a newer image under the name each container uses. On the images list it asks about every image that came from a registry, those in use first. Rebroid asks a registry only when you choose it, or when automatic checks are on. The host itself asks, without a sign-in, and an answer is used again for five minutes. A check ends after about a minute and a half; run it again when it did not reach every image. When a registry does not answer, the last answer stays.
+
+To have Rebroid check by itself, choose the calendar beside **Check for updates**, turn on **Check automatically** and choose how often. It then asks about every image on every connected host, and once more a minute after Rebroid starts. This is off until you turn it on. It only looks: nothing is downloaded, and no container is stopped or restarted. A container is updated only when you choose **Update**. The same setting is the task **Check for image updates** under **Administration → System → Maintenance tasks**.
 
 **Updates** on the containers list says what is known about the image of each container. Choose **Update available** to update the container. Choose any other state to pull the image again: the container keeps running on the one it has, and the list then shows whether there is something newer to update it to.
 
@@ -439,18 +441,6 @@ Values that look like passwords, tokens or keys are covered until you choose the
 Pulling an image again does not change the containers that run the old one. Rebroid says how many there are, and they show that an update is available. Choose **Update available** in the containers list, or **Update** in the menu of a container. After you confirm, Rebroid downloads the image and replaces the container, with the same settings, networks and volumes. Files saved inside the container but outside its volumes are lost. When the new container stops or fails its health check, Rebroid puts the old one back. Registries that need a sign-in, images built on the host and images named by digest cannot be checked. On some hosts Docker cannot tell a built image from a pulled one; the check then fails for it.
 
 Update, restart, pause, rename and force off are for containers that do not belong to a machine of Rebroid: restart a device or a workspace on its own page. Rebroid's own services cannot be changed here.
-
-### Automatic updates of containers
-
-Rebroid can update a container by itself. This is off until you turn it on for a container. The task **Update containers** under **Administration → System → Maintenance tasks** then looks for a newer image every night at 1:30 and updates one container after the other on each host. When no container has automatic updates, it does nothing.
-
-- You choose how many days a new image has to wait, so that others find its faults first. The days count from when Rebroid first saw the image. When a newer one comes out in the meantime, they start again.
-- When the new container does not work, the old one comes back, you get an [alert](operations.md#alerts), and that image is not tried again. The next one is. To try the same image once more, update the container yourself.
-- When the answer of a host was lost during an update, Rebroid does not start it again. Look at the container and its logs. An old container called `<name>-before-…` can be left over. Rebroid does not delete it.
-- A host that is not connected is left alone until the next night.
-- The choice belongs to the name of the container on its host. It stays when you edit the container, rename it in Rebroid or create it again under the same name with Compose. It goes away when you remove the container.
-
-Containers of Docker Swarm, containers that are removed when they stop, containers that use one exact image, those of machines and Rebroid's own services cannot have automatic updates. After you restore a backup, turn them on again for the containers of Rebroid's own host.
 
 ## Container terminal
 

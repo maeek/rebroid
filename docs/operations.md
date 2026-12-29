@@ -27,19 +27,16 @@ Rebroid checks its own host, every host with an [agent](deployment.md#add-a-host
 
 Under **Rules** you choose what counts as an alert:
 
-| Alert                   | Default                              |
-| ----------------------- | ------------------------------------ |
-| CPU, Memory             | Over 90% for 10 minutes              |
-| Disk                    | Over 90%, for each disk              |
-| Temperature             | CPU over 85 °C for 5 minutes         |
-| Lost connection         | An agent is away for 5 minutes       |
-| Stopped or restarting   | At once                              |
-| Unhealthy               | The health check fails for 2 minutes |
-| Failed automatic update | At once                              |
+| Alert                 | Default                              |
+| --------------------- | ------------------------------------ |
+| CPU, Memory           | Over 90% for 10 minutes              |
+| Disk                  | Over 90%, for each disk              |
+| Temperature           | CPU over 85 °C for 5 minutes         |
+| Lost connection       | An agent is away for 5 minutes       |
+| Stopped or restarting | At once                              |
+| Unhealthy             | The health check fails for 2 minutes |
 
 An alert ends when a value is 5 points below its limit, or when the host or container is fine again. Containers of devices and workspaces are left out. So is a container that ended with code 0, 130, 137 or 143, because that is how one ends that somebody stopped. Docker also uses 137 when a container ran out of memory, so that is an alert only if the container keeps restarting.
-
-**Failed automatic update** tells you when Rebroid could not [update a container by itself](user-guide.md#automatic-updates-of-containers), put the old one back, or does not know how the update ended. The alert ends once a nightly check finds the container up to date, or when you turn its automatic updates off.
 
 ### Send alerts
 
@@ -232,14 +229,14 @@ Android data is in one volume per device and profile. `docker volume ls --filter
 
 **Administration → System → Maintenance tasks** lists the scheduled work of each feature. Each built-in task has a schedule that you can change, a switch and **Run now**. Add your own with **New task**.
 
-| Feature          | On from the start                                                                                                                                      | Off until you turn it on                                                                                                                 |
-| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| Docker           | Remove unnamed images that nothing uses. [Update the containers](user-guide.md#automatic-updates-of-containers) that have automatic updates turned on. | Remove stopped containers, unused networks or unused unnamed volumes that are not Rebroid's, or all of it at once. Measure volume sizes. |
-| Android          | Remove leftover APK files and old logs.                                                                                                                |                                                                                                                                          |
-| Workflows        | Remove the history of old runs.                                                                                                                        |                                                                                                                                          |
-| Virtual machines | Remove the owner, tags, note and linked remote desktops of machines that no host has shown for a while.                                                |                                                                                                                                          |
-| Containers       | Remove images of the built-in apps and desktops that an earlier release downloaded and nothing uses.                                                   | Download the images of your workspaces ahead of the first start. Each can take a few GB.                                                 |
-| Image builder    | Remove leftovers of interrupted builds and old build history.                                                                                          |                                                                                                                                          |
+| Feature          | On from the start                                                                                       | Off until you turn it on                                                                                                                                                                        |
+| ---------------- | ------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Docker           | Remove unnamed images that nothing uses.                                                                | Remove stopped containers, unused networks or unused unnamed volumes that are not Rebroid's, or all of it at once. Measure volume sizes. [Check for image updates](user-guide.md#docker-hosts). |
+| Android          | Remove leftover APK files and old logs.                                                                 |                                                                                                                                                                                                 |
+| Workflows        | Remove the history of old runs.                                                                         |                                                                                                                                                                                                 |
+| Virtual machines | Remove the owner, tags, note and linked remote desktops of machines that no host has shown for a while. |                                                                                                                                                                                                 |
+| Containers       | Remove images of the built-in apps and desktops that an earlier release downloaded and nothing uses.    | Download the images of your workspaces ahead of the first start. Each can take a few GB.                                                                                                        |
+| Image builder    | Remove leftovers of interrupted builds and old build history.                                           |                                                                                                                                                                                                 |
 
 To start or shut down a virtual machine on a schedule, add a task with that action and choose the machine. No built-in task removes the saved files of a container, takes a snapshot or changes a virtual machine host. Remote desktops leave nothing behind and have no task.
 

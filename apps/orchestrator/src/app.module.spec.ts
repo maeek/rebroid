@@ -773,7 +773,7 @@ describe('AppModule', () => {
     ).toEqual({
       'clean-orphaned-apk-files': 'clean_orphaned_apk_files',
       'prune-docker-images': 'prune_images',
-      'update-containers': 'update_containers',
+      'check-image-updates': 'check_image_updates',
       'clean-runtime-logs': 'clean_runtime_logs',
       'clean-workflow-history': 'clean_workflow_history',
       'clean-interrupted-image-builds': 'clean_interrupted_image_builds',
@@ -798,7 +798,7 @@ describe('AppModule', () => {
       [
         'clean_orphaned_apk_files',
         'prune_images',
-        'update_containers',
+        'check_image_updates',
         'prune_containers',
         'prune_networks',
         'prune_volumes',

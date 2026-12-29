@@ -87,7 +87,6 @@ export const NetworkDetachPreview = ({ state }: { state: NetworkDetachPreviewSta
           hostId='local'
           details={{
             access: null,
-            automaticUpdate: null,
             container: jellyfin,
             inspect: {},
             relatedImage: null,

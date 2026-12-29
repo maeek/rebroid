@@ -32,7 +32,6 @@ const { details, route } = vi.hoisted(() => {
         labels: { component: 'runtime' }
       },
       access: null,
-      automaticUpdate: null,
       inspect: { Name: 'runtime' } as Record<string, unknown>,
       relatedImage: {
         id: 'image-id',

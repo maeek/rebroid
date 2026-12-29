@@ -49,6 +49,11 @@ export interface ScheduledTaskActionContribution {
     context: ScheduledTaskRunContext,
   ) => Promise<unknown>;
   predefined?: readonly PredefinedScheduledTaskContribution[];
+  /**
+   * Runs the enabled tasks of this action a minute after Rebroid started as
+   * well, for an action that fills what is only kept in memory.
+   */
+  runAfterStart?: boolean;
 }
 
 /**

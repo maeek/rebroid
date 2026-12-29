@@ -1,11 +1,14 @@
 import 'server-only'
 import { z } from 'zod'
 import { requireAdmin } from '@/server/auth/authorization'
+import { PublicActionError } from '@/server/errors/public-action-error'
 import { parseRouteInput } from '@/server/http/route-input'
+import { orchestratorScheduledTasksClient } from '../scheduled-tasks/client'
 import { dockerHostId } from './action-input'
 import { orchestratorPlatformClient } from './client'
 import { askDockerHost, checkEveryDockerHost } from './docker-hosts'
 import type { PlatformContainerUpdate, PlatformUpdateCheck } from '@/shared/contracts/platform'
+import type { ScheduledTask } from '@/shared/contracts/scheduled-task'
 
 /** Asks the registries about every connected host, and adds up what they said. */
 const checkEveryHost = async (
@@ -31,6 +34,16 @@ export const checkContainerUpdates = (signal?: AbortSignal) =>
 /** Looks for newer versions of all images. */
 export const checkImageUpdates = (signal?: AbortSignal) =>
   checkEveryHost(hostId => orchestratorPlatformClient.checkImageUpdates(hostId, signal))
+
+/** The maintenance task that looks for newer versions of all images by itself. */
+export const readAutomaticUpdateCheck = async (): Promise<ScheduledTask> => {
+  await requireAdmin('api')
+  const task = (await orchestratorScheduledTasksClient.list()).find(
+    ({ predefinedKey }) => predefinedKey === 'check-image-updates'
+  )
+  if (!task) throw new PublicActionError('Automatic checks are unavailable.', { code: 'not_found', status: 404 })
+  return task
+}
 
 const updateInput = z.object({ hostId: dockerHostId, jobId: z.uuid() })
 

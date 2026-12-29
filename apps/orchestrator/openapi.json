@@ -17587,55 +17587,6 @@
         ]
       }
     },
-    "/api/v1/platform/docker/hosts/{hostId}/containers/{id}/automatic-updates": {
-      "put": {
-        "operationId": "DockerMaintenanceContainersController_setAutomaticUpdates",
-        "parameters": [
-          {
-            "name": "hostId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/SetAutomaticUpdateDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/DockerAutomaticUpdateDto"
-                }
-              }
-            }
-          }
-        },
-        "summary": "Choose whether an ordinary Docker container is updated every night, and how long a new image has to wait.",
-        "tags": [
-          "platform-docker"
-        ]
-      }
-    },
     "/api/v1/platform/docker/hosts/{hostId}/container-updates/check": {
       "post": {
         "operationId": "DockerContainerUpdatesController_checkForUpdates",
@@ -17973,32 +17924,6 @@
         "summary": "Read what a host uses now and used before. `local` is the host Rebroid runs on.",
         "tags": [
           "platform-hosts"
-        ]
-      }
-    },
-    "/api/v1/platform/docker/workflow-containers": {
-      "get": {
-        "description": "Containers that belong to Rebroid are left out.",
-        "operationId": "WorkflowContainersController_list",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/WorkflowContainerDto"
-                  }
-                }
-              }
-            }
-          }
-        },
-        "summary": "List the containers that workflows can run on.",
-        "tags": [
-          "platform-docker"
         ]
       }
     },
@@ -18559,6 +18484,32 @@
           }
         },
         "summary": "Remove a Docker volume and its data. Refuses a volume that holds an existing machine's data, that a container mounts, or whose size is being measured.",
+        "tags": [
+          "platform-docker"
+        ]
+      }
+    },
+    "/api/v1/platform/docker/workflow-containers": {
+      "get": {
+        "description": "Containers that belong to Rebroid are left out.",
+        "operationId": "WorkflowContainersController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/WorkflowContainerDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "List the containers that workflows can run on.",
         "tags": [
           "platform-docker"
         ]
@@ -31540,6 +31491,10 @@
             "type": "boolean",
             "description": "False for a transient machine."
           },
+          "restartNeeded": {
+            "type": "boolean",
+            "description": "True while the machine runs with other settings than its next start has. False when that is not known."
+          },
           "ownerUserId": {
             "nullable": true,
             "description": "The owning user; null for a machine nobody owns.",
@@ -31639,6 +31594,7 @@
           "firmware",
           "autostart",
           "persistent",
+          "restartNeeded",
           "ownerUserId",
           "tags",
           "note",
@@ -31846,6 +31802,10 @@
             "type": "boolean",
             "description": "False for a transient machine."
           },
+          "restartNeeded": {
+            "type": "boolean",
+            "description": "True while the machine runs with other settings than its next start has. False when that is not known."
+          },
           "ownerUserId": {
             "nullable": true,
             "description": "The owning user; null for a machine nobody owns.",
@@ -31963,6 +31923,7 @@
           "firmware",
           "autostart",
           "persistent",
+          "restartNeeded",
           "ownerUserId",
           "tags",
           "note",
@@ -41953,10 +41914,6 @@
             "type": "string",
             "format": "date-time"
           },
-          "automaticUpdate": {
-            "type": "boolean",
-            "description": "Whether Rebroid updates it by itself."
-          },
           "usage": {
             "nullable": true,
             "description": "What it used when it was last measured, within the last minute and a half. CPU is of all CPUs together.",
@@ -41997,7 +41954,6 @@
           "update",
           "updateReference",
           "updateCheckedAt",
-          "automaticUpdate",
           "usage"
         ]
       },
@@ -42058,15 +42014,6 @@
                 "$ref": "#/components/schemas/DockerPlatformContainerAccessDto"
               }
             ]
-          },
-          "automaticUpdate": {
-            "nullable": true,
-            "description": "Null when automatic updates were never turned on for it.",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/DockerAutomaticUpdateDto"
-              }
-            ]
           }
         },
         "required": [
@@ -42074,8 +42021,7 @@
           "inspect",
           "relatedImage",
           "relatedNetworks",
-          "access",
-          "automaticUpdate"
+          "access"
         ]
       },
       "DockerPlatformContainerDto": {
@@ -42393,51 +42339,6 @@
           "hostAccess"
         ]
       },
-      "DockerAutomaticUpdateDto": {
-        "type": "object",
-        "properties": {
-          "enabled": {
-            "type": "boolean"
-          },
-          "delayDays": {
-            "type": "number"
-          },
-          "checkedAt": {
-            "nullable": true,
-            "description": "When automatic updates last looked at the container. Null before the first time.",
-            "type": "string",
-            "format": "date-time"
-          },
-          "result": {
-            "nullable": true,
-            "description": "What came out of it. After `rolled-back`, `failed` or `uncertain` the same image is not tried again, except where a failure changed nothing.",
-            "type": "string",
-            "enum": [
-              "current",
-              "waiting",
-              "updating",
-              "updated",
-              "rolled-back",
-              "failed",
-              "uncertain",
-              "unchecked",
-              "skipped"
-            ]
-          },
-          "message": {
-            "nullable": true,
-            "description": "Why, where there is more to say than the result does.",
-            "type": "string"
-          }
-        },
-        "required": [
-          "enabled",
-          "delayDays",
-          "checkedAt",
-          "result",
-          "message"
-        ]
-      },
       "DockerPlatformContainerSummaryDto": {
         "type": "object",
         "properties": {
@@ -42671,25 +42572,6 @@
         },
         "required": [
           "name"
-        ],
-        "additionalProperties": false
-      },
-      "SetAutomaticUpdateDto": {
-        "type": "object",
-        "properties": {
-          "enabled": {
-            "type": "boolean"
-          },
-          "delayDays": {
-            "type": "integer",
-            "minimum": 0,
-            "maximum": 30,
-            "description": "How many days to wait after Rebroid first saw a new image. Another new image in between starts the time again."
-          }
-        },
-        "required": [
-          "enabled",
-          "delayDays"
         ],
         "additionalProperties": false
       },
@@ -43859,30 +43741,6 @@
           "gpuCelsius"
         ]
       },
-      "WorkflowContainerDto": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string"
-          },
-          "name": {
-            "type": "string"
-          },
-          "image": {
-            "type": "string"
-          },
-          "composeProject": {
-            "nullable": true,
-            "type": "string"
-          }
-        },
-        "required": [
-          "id",
-          "name",
-          "image",
-          "composeProject"
-        ]
-      },
       "DockerHostDto": {
         "type": "object",
         "properties": {
@@ -44536,6 +44394,30 @@
           "relatedContainers"
         ]
       },
+      "WorkflowContainerDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "image": {
+            "type": "string"
+          },
+          "composeProject": {
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "image",
+          "composeProject"
+        ]
+      },
       "SchedulePreviewDto": {
         "type": "object",
         "properties": {
@@ -44861,8 +44743,7 @@
               "host.temperature",
               "host.away",
               "container.failed",
-              "container.unhealthy",
-              "container.update"
+              "container.unhealthy"
             ]
           },
           "hostId": {
@@ -44886,14 +44767,11 @@
           },
           "reason": {
             "nullable": true,
-            "description": "How a container or its automatic update failed.",
+            "description": "How a container failed.",
             "type": "string",
             "enum": [
               "exited",
-              "restarting",
-              "rolled-back",
-              "failed",
-              "uncertain"
+              "restarting"
             ]
           },
           "value": {
@@ -44976,8 +44854,7 @@
               "host.temperature",
               "host.away",
               "container.failed",
-              "container.unhealthy",
-              "container.update"
+              "container.unhealthy"
             ]
           },
           "enabled": {
@@ -45006,7 +44883,7 @@
         "properties": {
           "rules": {
             "minItems": 1,
-            "maxItems": 8,
+            "maxItems": 7,
             "type": "array",
             "items": {
               "allOf": [
@@ -45035,8 +44912,7 @@
               "host.temperature",
               "host.away",
               "container.failed",
-              "container.unhealthy",
-              "container.update"
+              "container.unhealthy"
             ]
           },
           "enabled": {

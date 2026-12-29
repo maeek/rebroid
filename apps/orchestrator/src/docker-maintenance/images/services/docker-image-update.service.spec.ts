@@ -15,7 +15,11 @@ const image = (name: string, digest = 'old'): NamedImage => ({
   repoDigests: [`${name}@sha256:${digest}`],
 });
 
-const setup = (images: NamedImage[], usedIds: string[] = []) => {
+const setup = (
+  images: NamedImage[],
+  usedIds: string[] = [],
+  hostList: unknown[] = [],
+) => {
   const containers = usedIds.map((imageId) => ({ imageId }));
   const readDigest = jest.fn((reference: string) =>
     reference.startsWith('private')
@@ -27,6 +31,7 @@ const setup = (images: NamedImage[], usedIds: string[] = []) => {
     readRegistryDigest: readDigest,
   } as unknown as DockerPlatformImagesPort;
   const hosts = {
+    list: () => Promise.resolve(hostList),
     remote: () => ({
       ports: {
         images: {
@@ -94,5 +99,35 @@ describe(DockerImageUpdateService.name, () => {
     ]);
     expect(one).toBe(other);
     expect(asked()).toHaveLength(1);
+  });
+
+  it('checks every connected host by itself and names one that fails', async () => {
+    const host = (id: string, name: string, state = 'connected') => ({
+      id,
+      name,
+      state,
+    });
+    const { service } = setup(
+      [],
+      [],
+      [
+        host(local, 'This host'),
+        host('away', 'attic', 'unreachable'),
+        host(remote, 'cellar'),
+      ],
+    );
+    const nothing = { checked: 0, available: 0, failed: 0, notReached: 0 };
+    const check = jest
+      .spyOn(service, 'check')
+      .mockRejectedValueOnce(new Error('gone'))
+      .mockResolvedValueOnce({ ...nothing, notReached: 5 })
+      .mockResolvedValueOnce({ ...nothing, notReached: 2 })
+      .mockResolvedValueOnce({ ...nothing, notReached: 2 });
+
+    await expect(service.checkEverywhere()).rejects.toThrow(
+      'Could not check the images of: This host.',
+    );
+    // It goes on while a check reaches more, and gives up when it does not.
+    expect(check.mock.calls).toEqual([[local], [remote], [remote], [remote]]);
   });
 });

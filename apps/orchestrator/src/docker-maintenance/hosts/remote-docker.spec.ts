@@ -33,10 +33,6 @@ const setup = () => {
 const expectShape = (schema: z.ZodType, value: unknown) =>
   expect(schema.parse(value)).toEqual(value);
 
-const readDetailsSchema = dockerContainerDetailsSchema.omit({
-  automaticUpdate: true,
-});
-
 /** What a registry said is added after the list was read. */
 const listedImageSchema = dockerInventoryImageSchema.omit({
   update: true,
@@ -79,7 +75,7 @@ describe(RemoteDockerQueryService.name, () => {
   it('joins a container with the image and networks of its own host', async () => {
     const { queries } = setup();
     const details = await queries.getContainer(farHostId, 'db');
-    expectShape(readDetailsSchema, details);
+    expectShape(dockerContainerDetailsSchema, details);
     expect(details).toMatchObject({
       container: { id: fakeId('db'), networks: ['lab'], applicationId: null },
       inspect: { Id: fakeId('db') },

@@ -4,6 +4,8 @@ import {
   Injectable,
   Logger,
   NotFoundException,
+  type OnApplicationBootstrap,
+  type OnModuleDestroy,
   OnModuleInit,
 } from '@nestjs/common';
 import type {
@@ -34,9 +36,15 @@ import { getErrorMessage } from '../../common/error-message';
 const toIso = (value: Date | string | null | undefined) =>
   value ? new Date(value).toISOString() : null;
 
+/** By then the hosts with an agent have connected. */
+const afterStartMs = 60_000;
+
 @Injectable()
-export class ScheduledTasksService implements OnModuleInit {
+export class ScheduledTasksService
+  implements OnModuleInit, OnApplicationBootstrap, OnModuleDestroy
+{
   private readonly logger = new Logger(ScheduledTasksService.name);
+  private afterStart?: NodeJS.Timeout;
 
   constructor(
     private readonly tasks: ScheduledTasksRepository,
@@ -51,6 +59,31 @@ export class ScheduledTasksService implements OnModuleInit {
     for (const task of await this.tasks.findAll()) {
       this.registerTask(task);
     }
+  }
+
+  onApplicationBootstrap() {
+    this.afterStart = setTimeout(() => {
+      this.runAfterStart().catch((error: unknown) =>
+        this.logger.warn(
+          `The tasks that follow a start could not run: ${getErrorMessage(error)}`,
+        ),
+      );
+    }, afterStartMs);
+    this.afterStart.unref();
+  }
+
+  onModuleDestroy() {
+    clearTimeout(this.afterStart);
+  }
+
+  /** As if their time had come, so one that is off or whose feature is off stays quiet. */
+  private async runAfterStart() {
+    for (const { id, actionType, cronExpression } of await this.tasks.findAll())
+      if (this.actions.runsAfterStart(actionType))
+        await this.runner.runTask(id, {
+          cronExpression,
+          isCurrent: () => true,
+        });
   }
 
   listActions() {

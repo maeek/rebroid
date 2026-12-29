@@ -16,7 +16,6 @@ import {
   dockerVolumeSchema,
   measureVolumeSizesSchema,
   renameDockerContainerSchema,
-  setAutomaticUpdateSchema,
   startContainerEditSchema,
 } from "./docker";
 
@@ -203,13 +202,6 @@ test("unknown fields are dropped, but not from what Docker answered", () => {
       relatedImage: image,
       relatedNetworks: [network],
       access: { ownService: false, hostAccess: "privileged" },
-      automaticUpdate: {
-        enabled: true,
-        delayDays: 3,
-        checkedAt: at,
-        result: "a later one",
-        message: null,
-      },
     },
     {
       container,
@@ -217,7 +209,6 @@ test("unknown fields are dropped, but not from what Docker answered", () => {
       relatedImage: null,
       relatedNetworks: [],
       access: null,
-      automaticUpdate: null,
     },
   ]);
   refuses(dockerContainerDetailsSchema, [
@@ -227,7 +218,6 @@ test("unknown fields are dropped, but not from what Docker answered", () => {
       relatedImage: null,
       relatedNetworks: [],
       access: null,
-      automaticUpdate: null,
     },
     { container, inspect: {}, relatedImage: null, relatedNetworks: [] },
   ]);
@@ -380,19 +370,6 @@ test("an edit names only what is different", () => {
     { limits: { memoryBytes: null, nanoCpus: 9_999_999 } },
     { limits: { memoryBytes: null } },
     { restartPolicy: { name: "sometimes", maximumRetries: 0 } },
-  ]);
-});
-
-test("a new image waits for whole days, a month at most", () => {
-  accepts(setAutomaticUpdateSchema, [
-    { enabled: true, delayDays: 0 },
-    { enabled: false, delayDays: 30 },
-  ]);
-  refuses(setAutomaticUpdateSchema, [
-    { enabled: true },
-    { enabled: true, delayDays: -1 },
-    { enabled: true, delayDays: 31 },
-    { enabled: true, delayDays: 0.5 },
   ]);
 });
 
