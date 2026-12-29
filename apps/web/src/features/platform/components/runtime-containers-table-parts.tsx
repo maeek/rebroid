@@ -128,7 +128,7 @@ const ContainerStatusCell = ({ container }: { container: PlatformContainer }) =>
         {stateLabel(container.state)}
       </DataGridStatus>
       {detail || health ? (
-        <span className='flex min-w-0 gap-1.5 truncate text-xs text-foreground-muted'>
+        <span className='flex min-w-0 gap-1.5 truncate ps-4 text-xs text-foreground-muted'>
           {detail ? <span className='truncate tabular-nums'>{detail}</span> : null}
           {health ? <span className={healthText[health]}>{t(`health.${health}`)}</span> : null}
         </span>

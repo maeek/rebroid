@@ -85,7 +85,7 @@ beforeEach(() => vi.clearAllMocks())
 
 it('says a stale host is unreachable, mutes its states and offers no actions on its machines', () => {
   gallery()
-  expect(screen.getByText(/^Host lab-2 is unreachable\. States are from \d\d:\d\d\.$/)).toBeVisible()
+  expect(screen.getByText(/^Agent lab-2 is unreachable\. States are from \d\d:\d\d\.$/)).toBeVisible()
   expect(screen.getByRole('link', { name: 'Open Lab desktop' })).toHaveAccessibleDescription('Running · Stale')
   expect(screen.queryByRole('button', { name: 'Shut down — Lab desktop' })).toBeNull()
   expect(screen.getByRole('button', { name: 'Shut down — Build server' })).toBeInTheDocument()

@@ -30,7 +30,7 @@ import { useRowSelection } from '@/shared/ui/data-grid/use-row-selection'
 import { HostName } from '@/shared/ui/host-name'
 import { MachineIconTile } from '@/shared/ui/machine-icon/machine-icon'
 import { MachinePulse } from '@/shared/ui/machine-pulse/machine-pulse'
-import { RestartNeededBadge } from '@/shared/ui/machine-state/restart-needed-badge'
+import { RestartNeeded } from '@/shared/ui/machine-state/restart-needed'
 import { useVirtualMachineStateText } from '@/shared/ui/machine-state/virtual-machine-state-badge'
 import { ResourceLink } from '@/shared/ui/resource-link'
 import { ConfirmVirtualMachineActionDialog } from '@/shared/ui/virtual-machine-actions/confirm-virtual-machine-action-dialog'
@@ -58,13 +58,20 @@ const abilities = virtualMachineAbilities({}, true)
 
 const stateIds = ['running', 'paused', 'stopped', 'crashed', 'suspended', 'shuttingDown', 'unknown'] as const
 
-const MachineStateCell = ({ state }: { state: VirtualMachineState }) => {
-  const text = useVirtualMachineStateText()
+/** The state, and below it what else there is to know: why the machine is paused, how old this is, or what it waits for. */
+const MachineStateCell = ({ state, restartNeeded }: { state: VirtualMachineState; restartNeeded: boolean }) => {
+  const t = useTranslations('machines.machineState')
+  const { label, reason } = useVirtualMachineStateText()(state)
+  const notes = [reason, state.stale ? t('stale') : null].filter(Boolean).join(' · ')
   return (
-    <VmStateStatus
-      tone={state.tone}
-      label={text(state).text}
-    />
+    <div className='grid min-w-0 gap-1'>
+      <VmStateStatus
+        tone={state.tone}
+        label={label}
+      />
+      {notes ? <span className='truncate ps-4 text-xs text-foreground-muted'>{notes}</span> : null}
+      {restartNeeded ? <RestartNeeded /> : null}
+    </div>
   )
 }
 
@@ -233,15 +240,13 @@ export const RawMachinesGrid = ({
           skeleton: { kind: 'badge' }
         },
         cell: ({ row }) => (
-          <span className='flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1'>
-            <MachineStateCell
-              state={virtualMachineState(row.original, {
-                inFlightShutdown: runner.shutdownInFlight(row.original),
-                stale: hostIsStale(hosts, row.original.hostId)
-              })}
-            />
-            {row.original.restartNeeded && <RestartNeededBadge />}
-          </span>
+          <MachineStateCell
+            state={virtualMachineState(row.original, {
+              inFlightShutdown: runner.shutdownInFlight(row.original),
+              stale: hostIsStale(hosts, row.original.hostId)
+            })}
+            restartNeeded={row.original.restartNeeded}
+          />
         )
       },
       {
