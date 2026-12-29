@@ -15,7 +15,7 @@ import { unwrapActionResult } from '@/shared/actions/action-result'
 import { apiTokenExpiryDays, type ApiTokenScope } from '@/shared/contracts/api-token'
 import { scopesOfAccess } from '@/shared/model/settings/token-access'
 import { SecretReveal } from '@/shared/ui/secret-reveal'
-import { accessOfPreset, ApiTokenAccessFields, type TokenPresetChoice } from './api-token-access'
+import { accessOfPreset, ApiTokenAccessFields, offeredGroups, type TokenPresetChoice } from './api-token-access'
 
 const tokenExpiryChoices = (maxExpiryDays: number) => apiTokenExpiryDays.filter(days => days <= maxExpiryDays)
 
@@ -62,19 +62,45 @@ function GenerateTokenForm({
       failure={failure}
       onSubmit={() => void generate()}
     >
-      <FormField
-        label={t('name')}
-        layout='vertical'
-      >
-        <Input
-          name='name'
-          maxLength={100}
-          required
-          autoComplete='off'
-          value={name}
-          onChange={event => setName(event.target.value)}
-        />
-      </FormField>
+      <div className='grid min-w-0 gap-4 sm:grid-cols-[minmax(0,1fr)_12rem]'>
+        <FormField
+          label={t('name')}
+          layout='vertical'
+        >
+          <Input
+            name='name'
+            maxLength={100}
+            required
+            autoComplete='off'
+            value={name}
+            onChange={event => setName(event.target.value)}
+          />
+        </FormField>
+        <FormField
+          label={t('expiry')}
+          layout='vertical'
+        >
+          <Select
+            name='expiry'
+            value={expiry}
+            onValueChange={setExpiry}
+          >
+            <SelectTrigger className='w-full'>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {expiryChoices.map(days => (
+                <SelectItem
+                  key={days}
+                  value={String(days)}
+                >
+                  {t('expiryDays', { days })}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </FormField>
+      </div>
       <fieldset
         disabled={pending}
         className='min-w-0'
@@ -89,36 +115,7 @@ function GenerateTokenForm({
             setAccess(nextAccess)
           }}
         />
-        {scopes.length > 0 && (
-          <p className='mt-3 text-sm text-foreground-muted'>
-            {t.rich('scopes', { scopes: () => <span className='font-mono break-words'>{scopes.join(', ')}</span> })}
-          </p>
-        )}
       </fieldset>
-      <FormField
-        label={t('expiry')}
-        layout='vertical'
-      >
-        <Select
-          name='expiry'
-          value={expiry}
-          onValueChange={setExpiry}
-        >
-          <SelectTrigger className='w-full'>
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {expiryChoices.map(days => (
-              <SelectItem
-                key={days}
-                value={String(days)}
-              >
-                {t('expiryDays', { days })}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </FormField>
     </DialogForm>
   )
 }
@@ -143,6 +140,8 @@ export function GenerateTokenDialog({
   const trigger = useRef<HTMLButtonElement>(null)
   const [open, setOpen] = useState(false)
   const [credential, setCredential] = useState('')
+  // A column for each group of areas. Only administrators have the third.
+  const formSize = offeredGroups(scopes).length > 2 ? '7xl' : '5xl'
   return (
     <>
       <Button
@@ -163,8 +162,8 @@ export function GenerateTokenDialog({
         onOpenChange={setOpen}
         onClosed={() => setCredential('')}
         title={credential ? t('credentialTitle') : t('title')}
-        description={credential ? t('credentialDescription') : t('description')}
-        size='xl'
+        description={credential ? t('credentialDescription') : undefined}
+        size={credential ? 'xl' : formSize}
         finalFocus={trigger}
       >
         {credential ? (

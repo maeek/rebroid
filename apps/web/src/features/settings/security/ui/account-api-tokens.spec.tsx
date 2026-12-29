@@ -62,8 +62,12 @@ describe('personal token controls', () => {
     expect(screen.getByText(/machines:control/)).not.toHaveTextContent('machines:shell')
     await choose('AI assistant', 'Control and shell')
     expect(screen.getByText(/machines:control/)).toHaveTextContent('machines:shell')
-    expect(screen.getByRole('radio', { name: 'Nothing' })).toBeChecked()
+    expect(screen.getByRole('radio', { name: 'Custom' })).toBeChecked()
     expect(screen.queryByRole('combobox', { name: 'Docker containers' })).toBeNull()
+    fireEvent.click(screen.getByRole('radio', { name: 'View only' }))
+    expect(screen.getByRole('combobox', { name: 'AI assistant' })).toHaveTextContent('No access')
+    fireEvent.click(screen.getByRole('radio', { name: 'Custom' }))
+    expect(screen.getByRole('combobox', { name: 'Virtual machines' })).toHaveTextContent('View')
   })
   it('says what a token may do in words, and names what an older form gave besides', () => {
     render(

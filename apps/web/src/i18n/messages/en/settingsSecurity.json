@@ -51,14 +51,12 @@
     "generate": {
       "trigger": "Generate token",
       "title": "Generate API token",
-      "description": "Choose the operations your integration needs.",
       "credentialTitle": "Copy your API token",
       "credentialDescription": "Save this token in your integration now. Closing this dialog hides the token permanently.",
       "copy": "Copy token",
       "done": "Done",
       "name": "Name",
       "access": "Access",
-      "scopes": "Scopes: <scopes></scopes>",
       "expiry": "Expires after",
       "expiryDays": "{days, plural, one {# day} other {# days}}",
       "pending": "Generating…",
@@ -69,12 +67,12 @@
       "summary": "{area}: {level}",
       "presets": {
         "custom": {
-          "name": "Nothing",
-          "description": "Choose below what the token may do."
+          "name": "Custom",
+          "description": "Set the access to each area yourself."
         },
         "assistant": {
           "name": "AI assistant",
-          "description": "See and use your machines, and make and run workflows. Shell commands stay off."
+          "description": "Use your machines, make and run workflows. No shell commands."
         },
         "automation": {
           "name": "CI pipeline",
@@ -95,15 +93,15 @@
         "view": "View",
         "edit": "View and change",
         "use": "Use",
-        "run": "View, start and cancel",
+        "run": "View and run",
         "control": "Control",
         "shell": "Control and shell",
-        "full": "Also administrators"
+        "full": "Also admins"
       },
       "areas": {
         "assistant": {
           "name": "AI assistant",
-          "description": "See the screen and use a machine step by step, over MCP."
+          "description": "Step by step, over MCP."
         },
         "android": {
           "name": "Android devices",
@@ -111,19 +109,19 @@
         },
         "external": {
           "name": "External devices",
-          "description": "Phones and tablets connected to Rebroid."
+          "description": "Connected phones and tablets."
         },
         "virtualMachines": {
           "name": "Virtual machines",
-          "description": "“Use” lets the token run workflows on them."
+          "description": "“Use” runs workflows on them."
         },
         "workspaces": {
           "name": "Apps and desktops",
-          "description": "“Use” lets the token run workflows on them."
+          "description": "“Use” runs workflows on them."
         },
         "containers": {
           "name": "Docker containers",
-          "description": "Works only while the API access page allows it."
+          "description": "Only if API access allows it."
         },
         "workflows": {
           "name": "Workflows",
@@ -131,7 +129,7 @@
         },
         "runs": {
           "name": "Runs",
-          "description": "Results, logs and starting workflows."
+          "description": "Results, logs and canceling."
         },
         "webhooks": {
           "name": "Webhooks",
@@ -143,7 +141,7 @@
         },
         "users": {
           "name": "Users",
-          "description": "Accounts, passwords and sessions."
+          "description": "Accounts, passwords, sessions."
         },
         "groups": {
           "name": "Groups",
@@ -155,9 +153,10 @@
         },
         "platform": {
           "name": "Platform",
-          "description": "Settings, services and diagnostics."
+          "description": "Settings and services."
         }
-      }
+      },
+      "scopes": "Scopes: <scopes></scopes>"
     }
   },
   "sessions": {
@@ -253,10 +252,15 @@
         "codex": "Codex",
         "other": "Other"
       },
-      "hints": {
-        "claudeCode": "Run this command in a terminal.",
-        "codex": "Add this to ~/.codex/config.toml.",
-        "other": "Add this to the MCP settings of the tool. Some tools name the keys differently."
+      "details": {
+        "claudeCode": "One command in the terminal.",
+        "codex": "A few lines in its settings file.",
+        "other": "Any other tool with MCP. Some name the keys differently."
+      },
+      "places": {
+        "claudeCode": "Terminal",
+        "codex": "~/.codex/config.toml",
+        "other": "MCP settings of the tool"
       },
       "copy": "Copy setup"
     }

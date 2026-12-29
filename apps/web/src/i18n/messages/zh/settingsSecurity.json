@@ -51,14 +51,12 @@
     "generate": {
       "trigger": "生成令牌",
       "title": "生成 API 令牌",
-      "description": "选择你的集成所需的操作。",
       "credentialTitle": "复制你的 API 令牌",
       "credentialDescription": "请立即将此令牌保存到你的集成中。关闭此对话框后，令牌将永久隐藏。",
       "copy": "复制令牌",
       "done": "完成",
       "name": "名称",
       "access": "访问权限",
-      "scopes": "权限范围：<scopes></scopes>",
       "expiry": "有效期",
       "expiryDays": "{days, plural, other {# 天}}",
       "pending": "生成中…",
@@ -69,12 +67,12 @@
       "summary": "{area}：{level}",
       "presets": {
         "custom": {
-          "name": "空白",
-          "description": "在下方选择令牌可以执行的操作。"
+          "name": "自定义",
+          "description": "自行设置每个区域的权限。"
         },
         "assistant": {
           "name": "AI 助手",
-          "description": "查看和使用你的机器，创建并运行工作流。Shell 命令保持关闭。"
+          "description": "使用你的机器，创建并运行工作流。不含 Shell 命令。"
         },
         "automation": {
           "name": "CI 流水线",
@@ -95,7 +93,7 @@
         "view": "查看",
         "edit": "查看和更改",
         "use": "使用",
-        "run": "查看、启动和取消",
+        "run": "查看和运行",
         "control": "控制",
         "shell": "控制和 Shell",
         "full": "包括管理员"
@@ -103,7 +101,7 @@
       "areas": {
         "assistant": {
           "name": "AI 助手",
-          "description": "通过 MCP 查看屏幕并逐步操作机器。"
+          "description": "通过 MCP 逐步操作。"
         },
         "android": {
           "name": "Android 设备",
@@ -111,19 +109,19 @@
         },
         "external": {
           "name": "外部设备",
-          "description": "连接到 Rebroid 的手机和平板电脑。"
+          "description": "已连接的手机和平板。"
         },
         "virtualMachines": {
           "name": "虚拟机",
-          "description": "“使用”允许令牌在其上运行工作流。"
+          "description": "“使用”可在其上运行工作流。"
         },
         "workspaces": {
           "name": "应用和桌面",
-          "description": "“使用”允许令牌在其上运行工作流。"
+          "description": "“使用”可在其上运行工作流。"
         },
         "containers": {
           "name": "Docker 容器",
-          "description": "仅在“API 访问”页面允许时有效。"
+          "description": "仅在 API 访问页面允许时有效。"
         },
         "workflows": {
           "name": "工作流",
@@ -131,7 +129,7 @@
         },
         "runs": {
           "name": "运行记录",
-          "description": "结果、日志以及启动工作流。"
+          "description": "结果、日志和取消。"
         },
         "webhooks": {
           "name": "Webhook",
@@ -155,9 +153,10 @@
         },
         "platform": {
           "name": "平台",
-          "description": "设置、服务和诊断。"
+          "description": "设置和服务。"
         }
-      }
+      },
+      "scopes": "权限范围：<scopes></scopes>"
     }
   },
   "sessions": {
@@ -253,10 +252,15 @@
         "codex": "Codex",
         "other": "其他"
       },
-      "hints": {
-        "claudeCode": "在终端中运行此命令。",
-        "codex": "将以下内容添加到 ~/.codex/config.toml。",
-        "other": "将以下内容添加到工具的 MCP 设置中。部分工具使用不同的键名。"
+      "details": {
+        "claudeCode": "在终端中运行一条命令。",
+        "codex": "在其设置文件中添加几行。",
+        "other": "任何其他支持 MCP 的工具。部分工具使用不同的键名。"
+      },
+      "places": {
+        "claudeCode": "终端",
+        "codex": "~/.codex/config.toml",
+        "other": "工具的 MCP 设置"
       },
       "copy": "复制配置"
     }

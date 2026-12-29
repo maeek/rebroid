@@ -16,7 +16,15 @@ import type { ActionFailure } from '@/hooks/use-action'
 
 const HoldOpenContext = createContext<(hold: boolean) => void>(() => undefined)
 
-const widths = { md: 'sm:max-w-md', lg: 'sm:max-w-lg', xl: 'sm:max-w-xl', '2xl': 'sm:max-w-2xl' }
+const widths = {
+  md: 'sm:max-w-md',
+  lg: 'sm:max-w-lg',
+  xl: 'sm:max-w-xl',
+  '2xl': 'sm:max-w-2xl',
+  // For a form in columns.
+  '5xl': 'sm:max-w-5xl',
+  '7xl': 'sm:max-w-7xl'
+}
 
 /**
  * The frame of a dialog with one form: the title and the `DialogForm` in it, as a dialog or, on phones, a drawer.

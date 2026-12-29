@@ -271,6 +271,7 @@ Soft pills that only shout when they are the primary action.
 - **Style:** `ChoiceTiles`: control fill, quiet edge, and a round mark at the end that fills with a check. The chosen card has an accent edge and a 10% tint.
 - **Text:** the name, then up to two lines about it. Names wrap; nothing is cut off. The description is on the card, never in a strip under the group.
 - **Icon:** a bare glyph before the text, in the accent color once chosen. Only a picture of the choice itself, such as a system's logo, gets a tile.
+- **Picture:** `preview` draws what the choice does, above the text. It shows the choice too: on the MCP page, the cable of the chosen tool is plugged in.
 
 ### Settings sections
 
@@ -436,6 +437,7 @@ A value that means "off" or "never" gets its own switch. Never ask for `-1` or `
 - A page that edits something saved uses `UnsavedChanges`: a bar that appears with the first change and holds Discard and Save, and a question before leaving.
 - A page that creates something uses `CreateSummary`: a card beside the form when there is room, otherwise a bar at the bottom that opens the same details.
 - A row with nothing to choose and no limit to report is left out.
+- A dialog with many rows grows wide, not tall: `FormDialog` with `5xl` or `7xl`, and a column for each group. Its buttons stay in view on a laptop.
 - A dialog has its own Cancel and Save. A switch that applies at once uses `MutationSwitch`.
 
 ## Do's and Don'ts

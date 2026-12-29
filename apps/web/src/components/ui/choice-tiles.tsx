@@ -40,10 +40,12 @@ const ChoiceMark = () => (
 
 const Tile = <Value extends string>({
   tile: { value, title, detail, badge, leading, preview, extra, disabled },
-  className
+  className,
+  previewClassName
 }: {
   tile: ChoiceTile<Value>
   className?: string
+  previewClassName?: string
 }) => {
   const id = useId()
   const describedBy = [badge && 'badge', detail && 'detail', extra && 'extra']
@@ -70,7 +72,10 @@ const Tile = <Value extends string>({
       {preview ? (
         <span
           aria-hidden='true'
-          className='block h-26 overflow-hidden rounded-[calc(var(--radius-control)-0.375rem)] inset-ring inset-ring-control-border/35'
+          className={cn(
+            'block h-26 overflow-hidden rounded-[calc(var(--radius-control)-0.375rem)] inset-ring inset-ring-control-border/35',
+            previewClassName
+          )}
         >
           {preview}
         </span>
@@ -125,6 +130,7 @@ export const ChoiceTiles = <Value extends string>({
   options,
   disabled,
   className,
+  previewClassName,
   'aria-labelledby': labelledBy,
   'aria-describedby': describedBy
 }: {
@@ -137,6 +143,8 @@ export const ChoiceTiles = <Value extends string>({
   options: readonly ChoiceTile<Value>[]
   disabled?: boolean
   className?: string
+  /** For pictures that need another height or ground than the usual one. */
+  previewClassName?: string
 }) => (
   <RadioGroup
     aria-label={label}
@@ -151,6 +159,7 @@ export const ChoiceTiles = <Value extends string>({
       <Tile
         key={option.value}
         tile={option}
+        previewClassName={previewClassName}
       />
     ))}
   </RadioGroup>

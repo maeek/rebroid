@@ -51,14 +51,12 @@
     "generate": {
       "trigger": "Wygeneruj token",
       "title": "Generowanie tokenu API",
-      "description": "Wybierz operacje, których potrzebuje integracja.",
       "credentialTitle": "Skopiuj token API",
       "credentialDescription": "Zapisz teraz ten token w integracji. Po zamknięciu tego okna token zostanie trwale ukryty.",
       "copy": "Kopiuj token",
       "done": "Gotowe",
       "name": "Nazwa",
       "access": "Dostęp",
-      "scopes": "Zakresy: <scopes></scopes>",
       "expiry": "Wygasa po",
       "expiryDays": "{days, plural, one {# dniu} few {# dniach} many {# dniach} other {# dnia}}",
       "pending": "Generowanie…",
@@ -69,12 +67,12 @@
       "summary": "{area}: {level}",
       "presets": {
         "custom": {
-          "name": "Niczego",
-          "description": "Wybierz poniżej, co może robić token."
+          "name": "Własne",
+          "description": "Samodzielnie ustaw dostęp do obszarów."
         },
         "assistant": {
           "name": "Asystent AI",
-          "description": "Widzi i obsługuje Twoje maszyny oraz tworzy i uruchamia przepływy pracy. Polecenia powłoki są wyłączone."
+          "description": "Używa maszyn i przepływów pracy. Bez poleceń powłoki."
         },
         "automation": {
           "name": "Proces CI",
@@ -82,7 +80,7 @@
         },
         "monitoring": {
           "name": "Tylko podgląd",
-          "description": "Widzi maszyny, przepływy pracy i uruchomienia, ale niczego nie zmienia."
+          "description": "Widzi maszyny i przepływy pracy, nic nie zmienia."
         }
       },
       "groups": {
@@ -95,35 +93,35 @@
         "view": "Podgląd",
         "edit": "Podgląd i zmiany",
         "use": "Używanie",
-        "run": "Podgląd, start i anulowanie",
+        "run": "Podgląd i start",
         "control": "Sterowanie",
-        "shell": "Sterowanie i powłoka",
-        "full": "Także administratorzy"
+        "shell": "Także powłoka",
+        "full": "Także admini"
       },
       "areas": {
         "assistant": {
           "name": "Asystent AI",
-          "description": "Widzi ekran i obsługuje maszynę krok po kroku przez MCP."
+          "description": "Krok po kroku, przez MCP."
         },
         "android": {
           "name": "Urządzenia z Androidem",
-          "description": "Urządzenia, które uruchamia Rebroid."
+          "description": "Uruchamiane przez Rebroid."
         },
         "external": {
           "name": "Urządzenia zewnętrzne",
-          "description": "Telefony i tablety podłączone do Rebroid."
+          "description": "Podłączone telefony i tablety."
         },
         "virtualMachines": {
           "name": "Maszyny wirtualne",
-          "description": "„Używanie” pozwala uruchamiać na nich przepływy pracy."
+          "description": "„Używanie” uruchamia przepływy."
         },
         "workspaces": {
           "name": "Aplikacje i pulpity",
-          "description": "„Używanie” pozwala uruchamiać na nich przepływy pracy."
+          "description": "„Używanie” uruchamia przepływy."
         },
         "containers": {
           "name": "Kontenery Dockera",
-          "description": "Działa tylko, gdy zezwala na to strona Dostęp przez API."
+          "description": "Jeśli zezwala „Dostęp przez API”."
         },
         "workflows": {
           "name": "Przepływy pracy",
@@ -131,15 +129,15 @@
         },
         "runs": {
           "name": "Uruchomienia",
-          "description": "Wyniki, dzienniki i uruchamianie przepływów pracy."
+          "description": "Wyniki, dzienniki i anulowanie."
         },
         "webhooks": {
           "name": "Webhooki",
-          "description": "Adresy URL, które uruchamiają przepływy pracy."
+          "description": "Adresy uruchamiające przepływy."
         },
         "apks": {
           "name": "Pliki APK",
-          "description": "Pliki do instalacji na urządzeniach."
+          "description": "Do instalacji na urządzeniach."
         },
         "users": {
           "name": "Użytkownicy",
@@ -155,9 +153,10 @@
         },
         "platform": {
           "name": "Platforma",
-          "description": "Ustawienia, usługi i diagnostyka."
+          "description": "Ustawienia i usługi."
         }
-      }
+      },
+      "scopes": "Zakresy: <scopes></scopes>"
     }
   },
   "sessions": {
@@ -214,7 +213,7 @@
     },
     "shell": {
       "title": "Polecenia powłoki asystentów AI",
-      "description": "Dotyczy każdego tokenu z dostępem dla asystentów AI, także w uruchamianych przez niego przepływach pracy. Sam token musi mieć poziom „Sterowanie i powłoka”.",
+      "description": "Dotyczy każdego tokenu z dostępem dla asystentów AI, także w uruchamianych przez niego przepływach pracy. Sam token musi mieć poziom „Także powłoka”.",
       "allowed": "Dozwolone polecenia",
       "options": {
         "off": "Żadne",
@@ -253,10 +252,15 @@
         "codex": "Codex",
         "other": "Inne"
       },
-      "hints": {
-        "claudeCode": "Uruchom to polecenie w terminalu.",
-        "codex": "Dodaj to do pliku ~/.codex/config.toml.",
-        "other": "Dodaj to do ustawień MCP w swoim narzędziu. Niektóre narzędzia inaczej nazywają klucze."
+      "details": {
+        "claudeCode": "Jedno polecenie w terminalu.",
+        "codex": "Kilka linii w pliku ustawień.",
+        "other": "Każde inne narzędzie z MCP. Niektóre inaczej nazywają klucze."
+      },
+      "places": {
+        "claudeCode": "Terminal",
+        "codex": "~/.codex/config.toml",
+        "other": "Ustawienia MCP narzędzia"
       },
       "copy": "Kopiuj konfigurację"
     }
