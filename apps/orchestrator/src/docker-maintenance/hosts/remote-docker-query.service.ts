@@ -12,10 +12,7 @@ import type {
   DockerVolume,
   DockerVolumeDetails,
 } from '@rebroid/core/contracts/docker';
-import {
-  EngineError,
-  type EngineInspect,
-} from '@rebroid/engine-adapter/contracts';
+import { EngineError, namesNetwork } from '@rebroid/engine-adapter/contracts';
 import {
   DOCKER_HOSTS,
   type DockerHostsPort,
@@ -35,16 +32,6 @@ const defaultLogLines = 500;
 const maxLogLines = 1_000;
 const maxLogBytes = 2 * 1024 * 1024;
 const fallbackLogLines = 20;
-
-/** The networks of a container by name, with their ids where Docker says them. */
-const connectedNetworksOf = (inspect: EngineInspect) => {
-  const { NetworkSettings: settings } = inspect as {
-    NetworkSettings?: {
-      Networks?: Record<string, { NetworkID?: string } | null> | null;
-    } | null;
-  };
-  return new Map(Object.entries(settings?.Networks ?? {}));
-};
 
 /**
  * Answers for other hosts in the shapes of Rebroid's own. Related rows come
@@ -78,7 +65,6 @@ export class RemoteDockerQueryService {
     const image =
       images.find((item) => item.id === live.imageId) ??
       images.find(({ repoTags }) => repoTags.includes(live.image));
-    const connectedNetworks = connectedNetworksOf(inspect);
     return {
       container: {
         ...remoteContainer(listItem ?? live),
@@ -88,13 +74,9 @@ export class RemoteDockerQueryService {
       },
       inspect,
       relatedImage: image ? remoteImage(image) : null,
-      relatedNetworks: networks.filter((network) => {
-        const connected = connectedNetworks.get(network.name);
-        return (
-          connected &&
-          (!connected.NetworkID || connected.NetworkID === network.id)
-        );
-      }),
+      relatedNetworks: networks.filter((network) =>
+        namesNetwork(inspect, network),
+      ),
       access: null,
     };
   }

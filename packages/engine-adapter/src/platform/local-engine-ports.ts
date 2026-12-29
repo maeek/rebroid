@@ -1,5 +1,6 @@
 import type Dockerode from 'dockerode';
 import { setTimeout as delay } from 'node:timers/promises';
+import { namesNetwork } from '../contracts/attached-networks';
 import { EngineError } from '../contracts/engine-error';
 import type {
   EngineInspect,
@@ -102,11 +103,7 @@ const isAttached = (
   container: Dockerode.ContainerInspectInfo,
 ) =>
   Object.hasOwn(network.Containers ?? {}, container.Id) ||
-  Object.entries(container.NetworkSettings?.Networks ?? {}).some(
-    ([name, endpoint]) =>
-      endpoint?.NetworkID === network.Id ||
-      (!endpoint?.NetworkID && name === network.Name),
-  );
+  namesNetwork(container, { id: network.Id, name: network.Name });
 
 /** What Rebroid manages saves nothing when it stops. Anything else gets its own time. */
 const stopSecondsOf = ({ Config }: Dockerode.ContainerInspectInfo) => {

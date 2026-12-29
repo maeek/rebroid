@@ -6,6 +6,7 @@ import type {
 import {
   LOCAL_ENGINE_HOST,
   EngineError,
+  namesNetwork,
   type ContainerChangeTarget,
   type ContainerEdit,
   type EngineInspect,
@@ -107,9 +108,6 @@ export class DockerPlatformContainersService implements DockerPlatformContainers
     const relatedImage = inventoryImage
       ? await this.imageMetadata.enrichPlatformImage(inventoryImage, live.image)
       : null;
-    const { NetworkSettings: settings } =
-      inspect as unknown as Dockerode.ContainerInspectInfo;
-    const connectedNetworks = new Map(Object.entries(settings?.Networks ?? {}));
 
     return {
       container: {
@@ -120,13 +118,9 @@ export class DockerPlatformContainersService implements DockerPlatformContainers
       },
       inspect: withoutSecrets(inspect, live.kind),
       relatedImage,
-      relatedNetworks: networks.filter((network) => {
-        const connected = connectedNetworks.get(network.name);
-        return (
-          connected &&
-          (!connected.NetworkID || connected.NetworkID === network.id)
-        );
-      }),
+      relatedNetworks: networks.filter((network) =>
+        namesNetwork(inspect, network),
+      ),
       access,
     };
   }

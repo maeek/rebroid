@@ -56,6 +56,7 @@ export {
   resourceLabels,
   type ManagedOwner,
 } from './resource-labels';
+export { namesNetwork } from './attached-networks';
 export { isPinnedReference, taggedReference } from './image-reference';
 export {
   lastingUpdateRefusal,
