@@ -213,6 +213,8 @@
     "networks": {
       "connections": "Connections",
       "noneAttached": "Not connected to a network.",
+      "hostMode": "It uses the network of its host directly, so it cannot join another one.",
+      "noneMode": "It was created without a network, so it cannot join one.",
       "connectionsLabel": "Network connections of {name}",
       "sharedWith": "Uses the network of the container <link></link>.",
       "detachFrom": "Detach from {network}",
@@ -344,6 +346,45 @@
     "showLess": "Show less",
     "copy": "Copy {label}"
   },
+  "networkConnect": {
+    "options": "Fixed address and other names",
+    "ipv4Address": "IPv4 address",
+    "ipv6Address": "IPv6 address",
+    "addressHint": "Inside {subnets}. Leave it empty and Docker chooses one.",
+    "problems": {
+      "not-an-address": "This is not a complete address.",
+      "no-subnet": "This network has no such addresses.",
+      "outside-subnets": "This address is outside the subnet.",
+      "reserved": "The first and last address of a subnet are reserved.",
+      "gateway": "This is the address of the gateway."
+    },
+    "aliases": "Other names",
+    "aliasesHint": "Containers on this network can also reach it by these names.",
+    "aliasesInvalid": "Up to 32 names of letters, digits, dots, dashes and underscores. Each starts with a letter or digit.",
+    "defaultBridge": "Docker chooses the address on this network, and its containers do not find each other by name.",
+    "submit": "Connect",
+    "pending": "Connecting…",
+    "done": "Connected {container} to {network}",
+    "errorTitle": "Could not connect the container",
+    "network": {
+      "title": "Connect to a network",
+      "description": "The container keeps its other networks and does not restart.",
+      "label": "Network",
+      "choose": "Choose a network",
+      "loading": "Loading networks…",
+      "empty": "There is no other network that this container can join.",
+      "failed": "Could not load the networks"
+    },
+    "container": {
+      "title": "Connect a container",
+      "description": "The container keeps its other networks and does not restart.",
+      "label": "Container",
+      "choose": "Choose a container",
+      "loading": "Loading containers…",
+      "empty": "There is no other container that can join this network.",
+      "failed": "Could not load the containers"
+    }
+  },
   "networkDetach": {
     "title": {
       "empty": "Detach container",
@@ -470,7 +511,8 @@
     "pulling": "Pulling…",
     "removed": "Image removed",
     "removeError": "Could not remove image",
-    "noReferenceDescription": "This image has no registry tag or digest.",
+    "noTagDescription": "This image has no tag, so there is nothing to pull again.",
+    "localDescription": "No registry has this image under its name, so it cannot be pulled again.",
     "removeConfirm": "Remove image",
     "removeDescription": "Permanently remove this image from Docker. Images used by containers may require additional cleanup.",
     "removeDescriptionWithDevices": "Permanently remove this image from Docker. Images used by containers may require additional cleanup. {count, plural, one {# device is} other {# devices are}} configured to run it and must pull it again before starting.",

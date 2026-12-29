@@ -1,5 +1,4 @@
 import { useTranslations } from 'next-intl'
-import { Notice } from '@/components/ui/notice'
 import { asDynamicTranslator } from '@/i18n/dynamic-translator'
 import type { ErrorTranslator } from '@/lib/error-utils'
 import type { ActionError } from '@/shared/actions/action-result'
@@ -24,40 +23,4 @@ export const useImagePullFailure = () => {
       description = asDynamicTranslator(tAll)(failure.messageKey, failure.messageValues)
     return { unconfirmed, title: t(unconfirmed ? 'unconfirmedTitle' : 'failedTitle'), description }
   }
-}
-
-export const RuntimeImagePullNotice = ({ failure }: { failure: ActionError }) => {
-  const t = useTranslations('platform.imagePull')
-  const { title, description } = useImagePullFailure()(failure)
-  return (
-    <Notice
-      title={title}
-      tone='danger'
-      description={description}
-    >
-      {failure.requestId ? <p>{t('requestId', { id: failure.requestId })}</p> : null}
-    </Notice>
-  )
-}
-
-export const RuntimeImagePullStatus = ({
-  pending,
-  status,
-  stale
-}: {
-  pending: boolean
-  status: string
-  stale: boolean
-}) => {
-  const t = useTranslations('platform.imagePull')
-  return (
-    <div
-      role='status'
-      aria-atomic='true'
-      className={stale ? 'text-sm text-foreground-muted' : 'sr-only'}
-    >
-      {pending ? status : null}
-      {stale ? ` ${t('stale')}` : null}
-    </div>
-  )
 }

@@ -442,7 +442,7 @@ The lists show everything on the host. The choice beside the filters limits them
 On another host you can:
 
 - read details, logs and usage;
-- start, stop, restart, pause, rename, update, force off and remove containers, see their processes, and detach them from networks;
+- start, stop, restart, pause, rename, update, force off and remove containers, see their processes, and connect them to networks or detach them;
 - remove images, networks and volumes;
 - pull an image: choose the host in **Pull image**. That host downloads the image itself, only from registries that need no sign-in.
 
@@ -451,7 +451,7 @@ Everything else works only on the machine Rebroid runs on: the container termina
 A container's page has the tabs **Overview**, **Logs**, **Processes**, **Terminal**, **Networks**, **Storage**, **Configuration** and **Inspect**:
 
 - **Overview** shows its use, the facts looked up most and, for a container with a health check, its health: how many checks failed in a row, the command that checks it and the output of the last checks. An alert about an unhealthy container leads here.
-- **Networks** has its addresses, its other names on each network and its ports, and detaches it from a network.
+- **Networks** has its addresses, its other names on each network and its ports, and detaches it from a network. **Connect to a network** adds one while the container keeps running. Docker chooses the address, unless you enter one under **Fixed address and other names**. The page of a network connects a container in the same way. A container that uses the network of its host, of another container or none cannot join one.
 - **Storage** lists what is mounted in it, with links to its volumes.
 - **Configuration** has the command, the privileges, the environment variables and the labels it was created with.
 

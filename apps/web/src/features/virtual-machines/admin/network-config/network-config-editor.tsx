@@ -29,9 +29,10 @@ import { useFailureText } from '@/hooks/use-failure-text'
 import { toast } from '@/hooks/use-toast'
 import { updateVirtualMachineNetworkConfigAction } from '@/server/orchestrator/virtual-machines/actions/network-actions'
 import { ActionResultError, unwrapActionResult } from '@/shared/actions/action-result'
+import { EditableCell, EditableRow, EditableRows, RemoveRowButton } from '@/shared/ui/settings/editable-rows'
 import { SettingsBlock, SettingsField, SettingsSection, SettingsSections } from '@/shared/ui/settings/settings-layout'
 import { UnsavedChanges } from '@/shared/ui/settings/unsaved-changes'
-import { EditableCell, EditableRow, EditableRows, TokenInput } from './network-config-fields'
+import { TokenInput } from '@/shared/ui/token-input'
 import { NetworkRestartNotice } from './network-restart-notice'
 import {
   changedSections,
@@ -505,7 +506,7 @@ const IpRange = ({
                         />
                       </EditableCell>
                     ))}
-                    <RemoveButton
+                    <RemoveRowButton
                       label={t('removePool', { number: rangeIndex + 1 })}
                       disabled={disabled}
                       onClick={() =>
@@ -591,7 +592,7 @@ const IpRange = ({
                         onChange={event => setHost('ip', event.target.value)}
                       />
                     </EditableCell>
-                    <RemoveButton
+                    <RemoveRowButton
                       label={t('removeReservation', { number: hostIndex + 1 })}
                       disabled={disabled}
                       onClick={() =>
@@ -611,20 +612,6 @@ const IpRange = ({
     </SettingsSection>
   )
 }
-
-const RemoveButton = ({ label, disabled, onClick }: { label: string; disabled: boolean; onClick: () => void }) => (
-  <Button
-    type='button'
-    variant='ghost'
-    size='icon-md'
-    aria-label={label}
-    className='shrink-0 text-foreground-muted hover:text-danger'
-    disabled={disabled}
-    onClick={onClick}
-  >
-    <IconTrash className='size-4' />
-  </Button>
-)
 
 const DnsSection = ({
   settings,
@@ -753,7 +740,7 @@ const DnsSection = ({
                       }
                     />
                   </EditableCell>
-                  <RemoveButton
+                  <RemoveRowButton
                     label={t('removeHost', { number: index + 1 })}
                     disabled={disabled}
                     onClick={() => setDns({ hosts: dns.hosts.filter((_, at) => at !== index) })}
@@ -902,7 +889,7 @@ const LimitsSection = ({
                     onCheckedChange={isDefault => setGroup(index, { isDefault })}
                   />
                 </EditableCell>
-                <RemoveButton
+                <RemoveRowButton
                   label={t('removePortGroup', { number: index + 1 })}
                   disabled={disabled}
                   onClick={() =>

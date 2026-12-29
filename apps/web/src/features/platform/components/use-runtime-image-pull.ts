@@ -201,17 +201,3 @@ export const useRuntimeImagePulls = (onPulled: () => void) => {
 }
 
 export type RuntimeImagePulls = ReturnType<typeof useRuntimeImagePulls>
-
-/** The pulls of a page about one image, which shows the last of them. */
-export const useRuntimeImagePull = (onPulled: () => void) => {
-  const t = useTranslations('platform.imagePull')
-  const { pulls, pull } = useRuntimeImagePulls(onPulled)
-  const last = pulls.at(-1)
-  return {
-    start: (registry: ImagePullRequest['registry'], image: string, hostId: string) => pull({ registry, image, hostId }),
-    failure: last?.failure ?? null,
-    pending: last !== undefined && isRunning(last),
-    status: t(`phase.${last?.phase ?? 'submitting'}`),
-    stale: last?.stale ?? false
-  }
-}

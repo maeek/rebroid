@@ -39,6 +39,8 @@ import { ResourceTile } from '@/shared/ui/resource-tile/resource-tile'
 import { readNetworkInspect, type NetworkInspect } from './inspect/docker-inspect'
 import { DockerInspectView } from './inspect/docker-inspect-view'
 import { InspectTabLink } from './inspect-tab-link'
+import { ConnectNetworkButton } from './network-connect/connect-network-button'
+import { isJoinableNetwork } from './network-connect/network-connect-model'
 import { DetachNetworkDialog } from './network-detach/detach-network-dialog'
 import { NetworkTopology } from './network-topology/network-topology'
 import { buildNetworkTopology, noNetworking } from './network-topology/network-topology-model'
@@ -242,50 +244,50 @@ const NetworkContainers = ({
     [addresses, egress, hostId, network, relatedContainers, tTopology]
   )
 
-  if (!relatedContainers.length)
-    return (
-      <PlatformDetailPanel title={t('network.attachedContainers')}>
-        <p className='text-sm text-foreground-muted'>{t('network.noContainers')}</p>
-      </PlatformDetailPanel>
-    )
-
   return (
     <>
-      <PlatformDetailPanel
-        title={t('network.connections')}
-        summary={network.gateways[0] ?? network.driver}
-      >
-        <NetworkTopology
-          topology={topology}
-          label={t('network.connectionsLabel', { name: network.name })}
-        />
-      </PlatformDetailPanel>
+      {relatedContainers.length ? (
+        <PlatformDetailPanel
+          title={t('network.connections')}
+          summary={network.gateways[0] ?? network.driver}
+        >
+          <NetworkTopology
+            topology={topology}
+            label={t('network.connectionsLabel', { name: network.name })}
+          />
+        </PlatformDetailPanel>
+      ) : null}
 
       <PlatformDetailPanel
         title={t('network.attachedContainers')}
         summary={t('containerCount', { count: relatedContainers.length })}
+        actions={isJoinableNetwork(network) ? <ConnectNetworkButton target={{ hostId, network }} /> : undefined}
       >
-        <RelatedContainersGrid
-          hostId={hostId}
-          containers={relatedContainers}
-          relation='application'
-          addresses={addresses}
-          rowMenuItems={container => (
-            <ContextMenuItem
-              onSelect={() =>
-                setDetachTarget({
-                  hostId,
-                  network,
-                  container,
-                  remainingOnNetwork: Math.max(network.containers.length - 1, 0)
-                })
-              }
-            >
-              <IconPlugConnectedX className='size-4' />
-              {t('network.detach')}
-            </ContextMenuItem>
-          )}
-        />
+        {relatedContainers.length ? (
+          <RelatedContainersGrid
+            hostId={hostId}
+            containers={relatedContainers}
+            relation='application'
+            addresses={addresses}
+            rowMenuItems={container => (
+              <ContextMenuItem
+                onSelect={() =>
+                  setDetachTarget({
+                    hostId,
+                    network,
+                    container,
+                    remainingOnNetwork: Math.max(network.containers.length - 1, 0)
+                  })
+                }
+              >
+                <IconPlugConnectedX className='size-4' />
+                {t('network.detach')}
+              </ContextMenuItem>
+            )}
+          />
+        ) : (
+          <p className='text-sm text-foreground-muted'>{t('network.noContainers')}</p>
+        )}
       </PlatformDetailPanel>
       <DetachNetworkDialog
         target={detachTarget}

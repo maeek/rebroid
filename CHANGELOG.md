@@ -25,6 +25,7 @@ Changes that matter to people running Rebroid. Each release starts with its upgr
 - An **API access** page under **Administration → Integrations**, with the shell commands that assistants may run, and whether tokens of administrators reach Docker containers that Rebroid did not create. They do not at first.
 - **Read all text in picture**, a workflow step for everything with a screen.
 - **Clean-up** under **Administration → Docker**: choose which kinds of unused things a clean-up of Docker removes and for how many days they have to be unused, see what that is now, and remove it after a confirmation. The build cache can be cleaned too. See the [user guide](docs/user-guide.md#clean-up-docker).
+- Connect a container to a network from the page of either, with a fixed address and other names if you want them.
 
 ### Changed
 

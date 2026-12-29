@@ -16,7 +16,7 @@ const { details, route } = vi.hoisted(() => {
       container: {
         id: 'container-id',
         shortId: 'container',
-        managed: true,
+        managed: true as boolean,
         orphaned: false,
         image: 'runtime:latest',
         imageId: 'image-id',
@@ -120,11 +120,26 @@ describe('container resource details', () => {
 
   it('explains why a Rebroid-managed container cannot be detached from its network', () => {
     page('networks')
+    expect(screen.queryByRole('button', { name: 'Connect to a network' })).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Detach from private-network' }))
     const dialog = screen.getByRole('dialog', { name: '“runtime” stays on “private-network”' })
     expect(dialog).toHaveTextContent('Rebroid manages this container and its networks')
     expect(within(dialog).getByRole('button', { name: 'Detach' })).toBeDisabled()
     expect(within(dialog).getByRole('button', { name: 'Close' })).toBeEnabled()
+  })
+
+  it.each([
+    ['bridge', true, null],
+    ['host', false, 'It uses the network of its host directly, so it cannot join another one.'],
+    ['none', false, 'It was created without a network, so it cannot join one.'],
+    ['container:vpn', false, null]
+  ])('offers to connect a container with network mode %s: %s', (NetworkMode, offered, reason) => {
+    details.container.managed = false
+    details.inspect = { HostConfig: { NetworkMode } }
+    page('networks')
+    expect(screen.queryAllByRole('button', { name: 'Connect to a network' })).toHaveLength(offered ? 1 : 0)
+    if (reason) expect(screen.getByText(reason)).toBeVisible()
+    details.container.managed = true
   })
 
   it('explains a stopped container and links what belongs to it', () => {

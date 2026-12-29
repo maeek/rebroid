@@ -28,6 +28,9 @@
     "withheld": "Hidden by Rebroid",
     "showSecrets": "Show secrets"
   },
+  "tokenInput": {
+    "remove": "Remove {value}"
+  },
   "detailFields": {
     "copy": "Copy {label}",
     "notAvailable": "Not available"

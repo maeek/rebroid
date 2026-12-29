@@ -28,6 +28,9 @@
     "withheld": "Ukryte przez Rebroid",
     "showSecrets": "Pokaż sekrety"
   },
+  "tokenInput": {
+    "remove": "Usuń {value}"
+  },
   "detailFields": {
     "copy": "Kopiuj: {label}",
     "notAvailable": "Niedostępne"

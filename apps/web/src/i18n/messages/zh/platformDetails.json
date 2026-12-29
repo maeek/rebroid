@@ -213,6 +213,8 @@
     "networks": {
       "connections": "连接",
       "noneAttached": "未连接任何网络。",
+      "hostMode": "它直接使用主机的网络，因此无法加入其他网络。",
+      "noneMode": "它在创建时没有网络，因此无法加入任何网络。",
       "connectionsLabel": "{name} 的网络连接",
       "sharedWith": "使用容器 <link></link> 的网络。",
       "detachFrom": "从 {network} 分离",
@@ -344,6 +346,45 @@
     "showLess": "收起",
     "copy": "复制 {label}"
   },
+  "networkConnect": {
+    "options": "固定地址和其他名称",
+    "ipv4Address": "IPv4 地址",
+    "ipv6Address": "IPv6 地址",
+    "addressHint": "须在 {subnets} 内。留空则由 Docker 选择。",
+    "problems": {
+      "not-an-address": "这不是完整的地址。",
+      "no-subnet": "此网络没有这类地址。",
+      "outside-subnets": "此地址不在子网内。",
+      "reserved": "子网的第一个和最后一个地址为保留地址。",
+      "gateway": "这是网关的地址。"
+    },
+    "aliases": "其他名称",
+    "aliasesHint": "此网络中的容器也可以通过这些名称访问它。",
+    "aliasesInvalid": "最多 32 个名称，由字母、数字、点、连字符和下划线组成，并以字母或数字开头。",
+    "defaultBridge": "在此网络中由 Docker 选择地址，容器之间无法通过名称找到对方。",
+    "submit": "连接",
+    "pending": "正在连接…",
+    "done": "已将 {container} 连接到 {network}",
+    "errorTitle": "无法连接容器",
+    "network": {
+      "title": "连接到网络",
+      "description": "容器会保留其他网络，也不会重启。",
+      "label": "网络",
+      "choose": "选择网络",
+      "loading": "正在加载网络…",
+      "empty": "没有其他网络可供此容器加入。",
+      "failed": "无法加载网络"
+    },
+    "container": {
+      "title": "连接容器",
+      "description": "容器会保留其他网络，也不会重启。",
+      "label": "容器",
+      "choose": "选择容器",
+      "loading": "正在加载容器…",
+      "empty": "没有其他容器可以加入此网络。",
+      "failed": "无法加载容器"
+    }
+  },
   "networkDetach": {
     "title": {
       "empty": "分离容器",
@@ -470,7 +511,8 @@
     "pulling": "正在拉取…",
     "removed": "镜像已移除",
     "removeError": "无法移除镜像",
-    "noReferenceDescription": "此镜像没有镜像仓库标签或摘要。",
+    "noTagDescription": "此镜像没有标签，因此无法再次拉取。",
+    "localDescription": "没有镜像仓库提供此名称的镜像，因此无法再次拉取。",
     "removeConfirm": "移除镜像",
     "removeDescription": "从 Docker 中永久移除该镜像。被容器使用的镜像可能需要额外清理。",
     "removeDescriptionWithDevices": "从 Docker 中永久移除该镜像。被容器使用的镜像可能需要额外清理。有 {count, plural, other {# 台设备}}配置为运行它，启动前必须重新拉取。",

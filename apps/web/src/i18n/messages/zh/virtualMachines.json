@@ -574,7 +574,6 @@
       "config": {
         "unavailable": "无法读取该网络的配置",
         "unavailableHint": "请刷新页面重试。概览仍会显示主机报告的内容。",
-        "removeValue": "移除 {value}",
         "sections": {
           "connection": "连接",
           "connectionHint": "此网络上的机器如何访问主机和外部网络。",

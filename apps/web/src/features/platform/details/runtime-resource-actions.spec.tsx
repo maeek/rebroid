@@ -47,7 +47,7 @@ const imageDetails: PlatformImageDetails & { hostId: string } = {
     runtimeMetadataSource: null,
     applications: [],
     update: null,
-    updateReference: null,
+    updateReference: 'runtime:latest',
     updateCheckedAt: null
   },
   relatedContainers: [],
@@ -120,13 +120,18 @@ describe('runtime resource header actions', () => {
       .mockResolvedValueOnce(actionOk({ id: 'job', image: reference, hostId: 'local', phase: 'queued' }))
     vi.mocked(getBff).mockResolvedValueOnce({ id: 'job', image: reference, phase: 'pulled' })
     render(
-      <RuntimeImageDetail details={{ ...imageDetails, image: { ...imageDetails.image, repoTags: [reference] } }} />
+      <RuntimeImageDetail
+        details={{
+          ...imageDetails,
+          image: { ...imageDetails.image, repoTags: [reference], updateReference: reference }
+        }}
+      />
     )
 
     fireEvent.click(screen.getByRole('button', { name: 'Pull again' }))
     expect(pullPlatformImageAction).toHaveBeenCalledWith('from-reference', reference, 'local')
     const pending = screen.getByRole('button', { name: 'Pulling…' })
-    expect(screen.getByText('Requesting download…')).toHaveAttribute('role', 'status')
+    expect(screen.getByRole('status')).toHaveTextContent('Requesting download…')
     expect(pending).toHaveAttribute('aria-busy', 'true')
     expect(pending).toBeDisabled()
     expect(screen.getByRole('button', { name: 'Remove' })).toBeDisabled()
@@ -193,7 +198,11 @@ describe('runtime resource header actions', () => {
     render(
       <RuntimeImageDetail
         hostName='Lab'
-        details={{ ...imageDetails, hostId, image: { ...imageDetails.image, repoTags: ['redroid/redroid:14'] } }}
+        details={{
+          ...imageDetails,
+          hostId,
+          image: { ...imageDetails.image, repoTags: ['redroid/redroid:14'], updateReference: 'redroid/redroid:14' }
+        }}
       />
     )
 
@@ -210,11 +219,44 @@ describe('runtime resource header actions', () => {
     await waitFor(() => expect(removePlatformImageAction).toHaveBeenLastCalledWith({ hostId, id: 'image-id' }))
   })
 
-  it('disables pulling a local image without a registry reference', () => {
-    render(<RuntimeImageDetail details={{ ...imageDetails, image: { ...imageDetails.image, repoTags: [] } }} />)
-
+  it.each([
+    ['without a tag', { repoTags: [], update: null }, 'This image has no tag, so there is nothing to pull again.'],
+    [
+      'that no registry has',
+      { update: 'local' as const },
+      'No registry has this image under its name, so it cannot be pulled again.'
+    ]
+  ])('says why an image %s cannot be pulled again', (_, facts, reason) => {
+    render(
+      <RuntimeImageDetail
+        details={{ ...imageDetails, image: { ...imageDetails.image, updateReference: null, ...facts } }}
+      />
+    )
     expect(screen.getByRole('button', { name: 'Pull again' })).toBeDisabled()
-    expect(screen.getByText('This image has no registry tag or digest.')).toBeVisible()
+    expect(screen.getByText(reason)).toBeVisible()
+  })
+
+  it('shows whether there is a newer image, and pulls the tag it was found under', async () => {
+    vi.mocked(pullPlatformImageAction).mockResolvedValueOnce(actionError({ message: 'The registry said no.' }))
+    render(
+      <RuntimeImageDetail
+        details={{
+          ...imageDetails,
+          image: {
+            ...imageDetails.image,
+            repoTags: ['shop:old', 'shop:stable'],
+            update: 'available',
+            updateReference: 'shop:stable'
+          }
+        }}
+      />
+    )
+    const facts = within(screen.getByRole('region', { name: 'Details' }))
+    fireEvent.click(facts.getByRole('button', { name: 'Update available. Pull shop:stable again' }))
+    expect(pullPlatformImageAction).toHaveBeenLastCalledWith('from-reference', 'shop:stable', 'local')
+    expect(facts.getByText('Starting…')).toBeVisible()
+    expect(await screen.findByRole('alert')).toHaveTextContent('The registry said no.')
+    expect(facts.getByRole('button', { name: /^Update available/ })).toBeEnabled()
   })
 
   it('places network removal in its header and keeps the confirmation step', () => {
@@ -265,6 +307,21 @@ describe('runtime resource header actions', () => {
     expect(screen.getByRole('button', { name: 'Remove' })).toHaveAccessibleDescription(
       'Detach 1 container to remove this network'
     )
+  })
+
+  it.each([
+    [{ managed: false }, 1],
+    [{ managed: true }, 0],
+    [{ managed: false, name: 'host', driver: 'host' }, 0]
+  ])('offers to connect a container only to a network it can join: %j', (facts, buttons) => {
+    render(
+      <RuntimeNetworkDetail
+        hostId='local'
+        details={{ ...networkDetails, network: { ...networkDetails.network, ...facts } }}
+      />
+    )
+    const attached = within(screen.getByRole('region', { name: 'Attached containers' }))
+    expect(attached.queryAllByRole('button', { name: 'Connect a container' })).toHaveLength(buttons)
   })
 
   it('detaches an attached container from its row menu after confirmation', async () => {

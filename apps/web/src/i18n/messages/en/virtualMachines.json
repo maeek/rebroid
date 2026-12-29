@@ -574,7 +574,6 @@
       "config": {
         "unavailable": "The network's configuration could not be read",
         "unavailableHint": "Refresh the page to try again. The overview still shows what the host reports.",
-        "removeValue": "Remove {value}",
         "sections": {
           "connection": "Connection",
           "connectionHint": "How machines on this network reach the host and the world outside it.",

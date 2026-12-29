@@ -109,6 +109,11 @@ export type PlatformNetwork = DockerNetwork
 export type PlatformNetworkDetails = Omit<DockerNetworkDetails, 'relatedContainers'> & {
   relatedContainers: PlatformContainer[]
 }
+/** A container that has networks of its own, with what decides whether one can be added. */
+export type NetworkCandidateContainer = Pick<
+  DockerListedContainer,
+  'id' | 'shortId' | 'names' | 'image' | 'state' | 'networks' | 'managed' | 'applicationId' | 'ownService'
+>
 export type PlatformVolumeSize = DockerVolumeSize
 export type PlatformVolume = DockerVolume & {
   applicationName?: string | null

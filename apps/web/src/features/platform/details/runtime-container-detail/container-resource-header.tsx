@@ -5,7 +5,6 @@ import {
   IconBolt,
   IconCircleArrowUp,
   IconCursorText,
-  IconDeviceMobile,
   IconDots,
   IconPlayerPauseFilled,
   IconPlayerPlayFilled,
@@ -29,10 +28,12 @@ import { canStartPlatformContainer } from '@/features/platform/components/runtim
 import { ContainerStateBadge } from '@/features/platform/components/runtime-containers-table-parts'
 import { containerResourcePage, type ContainerResourceView } from '@/shared/model/container-resource-href'
 import { isContainerRunning } from '@/shared/model/platform/container-state'
-import { resourceMachineHref } from '@/shared/model/platform/resource-machine'
+import { isWorkspaceResource, resourceMachineHref } from '@/shared/model/platform/resource-machine'
+import { resourceIcons } from '@/shared/navigation/resource-icons'
 import { HostName } from '@/shared/ui/host-name'
 import { PageHeader } from '@/shared/ui/page/page-header'
 import { PageTitleSkeleton } from '@/shared/ui/page/page-title-skeleton'
+import { ResourceTile } from '@/shared/ui/resource-tile/resource-tile'
 import { useContainerDetailContext, useContainerDetailControllerContext } from './container-detail-context'
 import { containerChanges, type ContainerInstantAction, type ContainerPendingAction } from './container-detail-utils'
 import { useUptime } from './use-uptime'
@@ -71,13 +72,14 @@ const ContainerPowerAction = ({
     )
   }
   if (!running && container?.applicationId) {
+    const MachineIcon = resourceIcons[isWorkspaceResource(container.labels) ? 'workspace' : 'androidDevice']
     return (
       <Button
         asChild
         variant='secondary'
       >
         <Link href={resourceMachineHref(container.labels, container.applicationId)}>
-          <IconDeviceMobile className='size-4' />
+          <MachineIcon className='size-4' />
           {t('startFromDevice')}
         </Link>
       </Button>
@@ -262,6 +264,12 @@ export const ContainerResourceHeading = ({
       title={name ?? <PageTitleSkeleton />}
       onRename={onRename}
       nameMaxLength={128}
+      leading={
+        <ResourceTile
+          type='container'
+          size='page'
+        />
+      }
       resource={name && hostName ? `${name} · ${hostName}` : undefined}
       badges={
         <>

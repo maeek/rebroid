@@ -8,13 +8,11 @@ import { Button } from '@/components/ui/button'
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
 import { MutationButton } from '@/components/ui/mutation-button'
 import { ApplicationReference } from '@/features/platform/components/application-reference'
+import { ImageUpdateStatus } from '@/features/platform/components/image-update-status'
 import { RuntimeImageBadges } from '@/features/platform/components/runtime-image-badges'
-import {
-  RuntimeImagePullNotice,
-  RuntimeImagePullStatus
-} from '@/features/platform/components/runtime-image-pull-notice'
+import { RuntimeImagePullList } from '@/features/platform/components/runtime-image-pull-list'
 import { imageHref } from '@/features/platform/components/runtime-images-section-model'
-import { useRuntimeImagePull } from '@/features/platform/components/use-runtime-image-pull'
+import { imagePullKey, useRuntimeImagePulls } from '@/features/platform/components/use-runtime-image-pull'
 import { RelatedContainersGrid } from '@/features/platform/details/related-containers-grid'
 import { useAction } from '@/hooks/use-action'
 import { useRouteSection } from '@/hooks/use-route-section'
@@ -102,6 +100,15 @@ const RuntimeImageActions = ({
   )
 }
 
+/** Why the image cannot be pulled again, in one line. Nothing when it can. */
+const pullBlocked = (
+  t: ReturnType<typeof useTranslations<'platformDetails.image'>>,
+  { update, updateReference }: PlatformInventoryImage
+) => {
+  if (updateReference) return undefined
+  return update === 'local' ? t('localDescription') : t('noTagDescription')
+}
+
 /** The image's page. It shows the section the address names and stays mounted, with a running pull, while that changes. */
 export const RuntimeImageDetail = ({
   details,
@@ -121,19 +128,18 @@ export const RuntimeImageDetail = ({
   const [removeDialogOpen, setRemoveDialogOpen] = useState(false)
   const { run, pending: isRemoving } = useAction()
   const { hostId, image } = details
-  const pullReference = image.repoTags[0] ?? image.repoDigests[0]
+  const { updateReference } = image
 
-  const pull = useRuntimeImagePull(() => {
+  const pulls = useRuntimeImagePulls(() => {
     // The address runs ahead of the page while Back is loading another one.
-    if (!pullReference || window.location.pathname !== pathname) return
-    const href = platformResourceViewHref(imageHref({ hostId, id: pullReference }), view)
+    if (!updateReference || window.location.pathname !== pathname) return
+    const href = platformResourceViewHref(imageHref({ hostId, id: updateReference }), view)
     if (href === pathname) router.refresh()
     else router.replace(href)
   })
-  const pullImage = () => {
-    if (!pullReference || pull.pending || isRemoving) return
-    void pull.start('from-reference', pullReference, hostId)
-  }
+  const { phases, pull } = pulls
+  const phase = updateReference ? phases.get(imagePullKey(hostId, updateReference)) : undefined
+  const pullImage = (reference: string) => void pull({ hostId, registry: 'from-reference', image: reference })
 
   const removeImage = () =>
     run(
@@ -152,24 +158,27 @@ export const RuntimeImageDetail = ({
         hostName={hostName}
         path={path}
         view={view}
-        description={pullReference ? undefined : t('image.noReferenceDescription')}
+        description={pullBlocked(tImage, image)}
+        updateStatus={
+          <ImageUpdateStatus
+            image={image}
+            phase={phase}
+            onPull={isRemoving ? undefined : pullImage}
+          />
+        }
         actions={
           <RuntimeImageActions
-            onPull={pullReference ? pullImage : undefined}
+            onPull={updateReference ? () => pullImage(updateReference) : undefined}
             onRemove={() => setRemoveDialogOpen(true)}
-            isPulling={pull.pending}
+            isPulling={phase !== undefined}
             isRemoving={isRemoving}
           />
         }
         feedback={
-          <>
-            <RuntimeImagePullStatus
-              pending={pull.pending}
-              status={pull.status}
-              stale={pull.stale}
-            />
-            {pull.failure ? <RuntimeImagePullNotice failure={pull.failure} /> : null}
-          </>
+          <RuntimeImagePullList
+            pulls={pulls}
+            hosts={[]}
+          />
         }
       />
 
@@ -190,8 +199,9 @@ export const RuntimeImageDetail = ({
 /** How many ports the overview names. */
 const portsShown = 3
 
-const useImageFacts = (details: ImageOnHost, path: Route): DetailField[] => {
+const useImageFacts = (details: ImageOnHost, path: Route, updateStatus: ReactNode): DetailField[] => {
   const t = useTranslations('platformDetails.image')
+  const tImages = useTranslations('platform.images')
   const tFields = useTranslations('platformDetails.fields')
   const tCommon = useTranslations('common.values')
   const formatters = useFormatters()
@@ -202,6 +212,11 @@ const useImageFacts = (details: ImageOnHost, path: Route): DetailField[] => {
   const configuration = platformResourceViewHref(path, 'configuration')
 
   return [
+    {
+      label: tImages('columns.status'),
+      // As tall as the text of the other facts, so the button does not push its row apart.
+      value: <span className='-my-1 flex min-h-8 min-w-0 items-center'>{updateStatus}</span>
+    },
     {
       label: t('size'),
       // Docker answers -1 when it did not work out what the image shares.
@@ -288,9 +303,17 @@ const ImageUsagePanel = ({ details }: { details: ImageOnHost }) => {
   )
 }
 
-const ImageOverview = ({ details, path }: { details: ImageOnHost; path: Route }) => {
+const ImageOverview = ({
+  details,
+  path,
+  updateStatus
+}: {
+  details: ImageOnHost
+  path: Route
+  updateStatus: ReactNode
+}) => {
   const t = useTranslations('platformDetails.resource')
-  const fields = useImageFacts(details, path)
+  const fields = useImageFacts(details, path, updateStatus)
   return (
     <>
       <PlatformDetailPanel title={t('details')}>
@@ -309,7 +332,7 @@ const ImageOverviewLoading = () => {
   return (
     <>
       <PlatformDetailPanel title={t('resource.details')}>
-        <OverviewFactsLoading fields={6} />
+        <OverviewFactsLoading fields={7} />
       </PlatformDetailPanel>
       <PlatformDetailPanelsLoading
         titles={[t('image.usedBy')]}
@@ -324,6 +347,7 @@ export const RuntimeImagePageContent = ({
   hostName = null,
   path,
   description,
+  updateStatus,
   actions,
   feedback,
   view = 'overview',
@@ -334,6 +358,8 @@ export const RuntimeImagePageContent = ({
   /** The image's own address; undefined while loading. */
   path?: Route
   description?: string
+  /** Whether there is a newer image, which pulls it. */
+  updateStatus?: ReactNode
   actions?: ReactNode
   feedback?: ReactNode
   view?: PlatformResourceView
@@ -395,6 +421,7 @@ export const RuntimeImagePageContent = ({
           <ImageOverview
             details={details}
             path={path}
+            updateStatus={updateStatus}
           />
         ) : null}
         {view === 'overview' && (loading || !details) ? <ImageOverviewLoading /> : null}

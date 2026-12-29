@@ -28,6 +28,9 @@
     "withheld": "已被 Rebroid 隐藏",
     "showSecrets": "显示机密信息"
   },
+  "tokenInput": {
+    "remove": "移除 {value}"
+  },
   "detailFields": {
     "copy": "复制 {label}",
     "notAvailable": "不可用"

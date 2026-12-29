@@ -1,14 +1,17 @@
 'use client'
 
-import { useMemo, useState, type ReactNode } from 'react'
+import { useMemo, useState } from 'react'
 import { IconPlugConnectedX } from '@tabler/icons-react'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { containerResourceHref, networkHref } from '@/shared/model/container-resource-href'
+import { exclusiveNetworkMode } from '@/shared/model/platform/container-network-mode'
 import { isContainerRunning } from '@/shared/model/platform/container-state'
 import { DetailFields } from '@/shared/ui/detail-fields'
 import { PlatformDetailPanel, PlatformDetailPanelsLoading } from '@/shared/ui/platform/platform-detail-panel'
 import { ResourceLink } from '@/shared/ui/resource-link'
+import { ConnectNetworkButton } from '../network-connect/connect-network-button'
+import { isConnectable } from '../network-connect/network-connect-model'
 import { DetachNetworkDialog } from '../network-detach/detach-network-dialog'
 import { NetworkTopology } from '../network-topology/network-topology'
 import { buildContainerTopology, networkMembers } from '../network-topology/network-topology-model'
@@ -152,16 +155,13 @@ export const ContainerNetworksSection = ({
   details,
   inspect,
   networks,
-  egress,
-  actions
+  egress
 }: {
   hostId: string
   details: PlatformContainerDetails
   inspect: ContainerInspect
   networks: PlatformNetworkDetails[]
   egress: FirewallPolicyApplication | null
-  /** Beside the heading of the connections, for what adds one. */
-  actions?: ReactNode
 }) => {
   const t = useTranslations('platformDetails.container.networks')
   const tTopology = useTranslations('platformDetails.topology')
@@ -171,6 +171,8 @@ export const ContainerNetworksSection = ({
   const sharedContainer = inspect.networkMode?.startsWith(sharedContainerPrefix)
     ? inspect.networkMode.slice(sharedContainerPrefix.length)
     : null
+  const exclusiveMode = exclusiveNetworkMode(inspect.networkMode)
+  const connectable = isConnectable({ ...container, ownService: details.access?.ownService })
   const topology = useMemo(
     () =>
       buildContainerTopology({
@@ -190,7 +192,7 @@ export const ContainerNetworksSection = ({
       <PlatformDetailPanel
         title={t('connections')}
         summary={endpoints.map(endpoint => endpoint.network).join(', ') || t('noneAttached')}
-        actions={actions}
+        actions={connectable && !exclusiveMode ? <ConnectNetworkButton target={{ hostId, container }} /> : undefined}
       >
         {topology ? (
           <NetworkTopology
@@ -235,6 +237,9 @@ export const ContainerNetworksSection = ({
               : t('noneAttached')}
           </p>
         )}
+        {connectable && (exclusiveMode === 'host' || exclusiveMode === 'none') ? (
+          <p className='text-sm text-foreground-muted'>{t(`${exclusiveMode}Mode`)}</p>
+        ) : null}
       </PlatformDetailPanel>
       <PortsPanel container={container} />
       <DetachNetworkDialog

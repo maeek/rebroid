@@ -574,7 +574,6 @@
       "config": {
         "unavailable": "Nie udało się odczytać konfiguracji sieci",
         "unavailableHint": "Odśwież stronę, aby spróbować ponownie. Przegląd nadal pokazuje dane z hosta.",
-        "removeValue": "Usuń {value}",
         "sections": {
           "connection": "Połączenie",
           "connectionHint": "Jak maszyny w tej sieci łączą się z hostem i ze światem zewnętrznym.",

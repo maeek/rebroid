@@ -213,6 +213,8 @@
     "networks": {
       "connections": "Połączenia",
       "noneAttached": "Niepodłączony do żadnej sieci.",
+      "hostMode": "Używa bezpośrednio sieci hosta, więc nie może dołączyć do innej.",
+      "noneMode": "Utworzono go bez sieci, więc nie może dołączyć do żadnej.",
       "connectionsLabel": "Połączenia sieciowe {name}",
       "sharedWith": "Używa sieci kontenera <link></link>.",
       "detachFrom": "Odłącz od {network}",
@@ -344,6 +346,45 @@
     "showLess": "Pokaż mniej",
     "copy": "Kopiuj: {label}"
   },
+  "networkConnect": {
+    "options": "Stały adres i inne nazwy",
+    "ipv4Address": "Adres IPv4",
+    "ipv6Address": "Adres IPv6",
+    "addressHint": "Z podsieci {subnets}. Puste pole: adres wybierze Docker.",
+    "problems": {
+      "not-an-address": "To nie jest pełny adres.",
+      "no-subnet": "Ta sieć nie ma takich adresów.",
+      "outside-subnets": "Ten adres jest poza podsiecią.",
+      "reserved": "Pierwszy i ostatni adres podsieci są zarezerwowane.",
+      "gateway": "To jest adres bramy."
+    },
+    "aliases": "Inne nazwy",
+    "aliasesHint": "Kontenery w tej sieci znajdą go też pod tymi nazwami.",
+    "aliasesInvalid": "Do 32 nazw z liter, cyfr, kropek, myślników i podkreśleń. Każda zaczyna się literą lub cyfrą.",
+    "defaultBridge": "W tej sieci adres wybiera Docker, a kontenery nie znajdują się nawzajem po nazwie.",
+    "submit": "Podłącz",
+    "pending": "Podłączanie…",
+    "done": "Podłączono {container} do sieci {network}",
+    "errorTitle": "Nie udało się podłączyć kontenera",
+    "network": {
+      "title": "Podłącz do sieci",
+      "description": "Kontener zachowa pozostałe sieci i nie uruchomi się ponownie.",
+      "label": "Sieć",
+      "choose": "Wybierz sieć",
+      "loading": "Wczytywanie sieci…",
+      "empty": "Nie ma innej sieci, do której ten kontener może dołączyć.",
+      "failed": "Nie udało się wczytać sieci"
+    },
+    "container": {
+      "title": "Podłącz kontener",
+      "description": "Kontener zachowa pozostałe sieci i nie uruchomi się ponownie.",
+      "label": "Kontener",
+      "choose": "Wybierz kontener",
+      "loading": "Wczytywanie kontenerów…",
+      "empty": "Nie ma innego kontenera, który może dołączyć do tej sieci.",
+      "failed": "Nie udało się wczytać kontenerów"
+    }
+  },
   "networkDetach": {
     "title": {
       "empty": "Odłącz kontener",
@@ -470,7 +511,8 @@
     "pulling": "Pobieranie…",
     "removed": "Obraz usunięty",
     "removeError": "Nie udało się usunąć obrazu",
-    "noReferenceDescription": "Ten obraz nie ma tagu ani skrótu (digest) z rejestru.",
+    "noTagDescription": "Ten obraz nie ma tagu, więc nie ma czego pobrać ponownie.",
+    "localDescription": "Żaden rejestr nie ma obrazu o tej nazwie, więc nie można pobrać go ponownie.",
     "removeConfirm": "Usuń obraz",
     "removeDescription": "Trwale usuń ten obraz z Dockera. Obrazy używane przez kontenery mogą wymagać dodatkowego sprzątania.",
     "removeDescriptionWithDevices": "Trwale usuń ten obraz z Dockera. Obrazy używane przez kontenery mogą wymagać dodatkowego sprzątania. {count, plural, one {# urządzenie jest skonfigurowane} few {# urządzenia są skonfigurowane} many {# urządzeń jest skonfigurowanych} other {# urządzenia jest skonfigurowane}} do jego uruchamiania i przed startem musi pobrać go ponownie.",
