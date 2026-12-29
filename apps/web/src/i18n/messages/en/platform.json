@@ -267,7 +267,6 @@
       "checkFailedImages": "{count, plural, one {The registry of # image} other {The registries of # images}} did not answer or asked for a sign-in.",
       "checkFailedHosts": "Not checked: {hosts}.",
       "available": "Update available",
-      "current": "Up to date",
       "starting": "Starting…",
       "phase": "{phase, select, queued {Waiting…} pulling {Downloading…} replacing {Replacing…} checking {Checking…} other {Updating…}}",
       "phaseTitle": "{phase, select, queued {Update is waiting…} pulling {Downloading image…} replacing {Replacing container…} checking {Checking new container…} other {Updating…}}",

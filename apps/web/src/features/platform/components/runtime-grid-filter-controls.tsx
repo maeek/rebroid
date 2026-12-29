@@ -104,7 +104,7 @@ export const RuntimeContainerFilters = ({
   onUpdate: (patch: Partial<PlatformContainersGridQuery>) => void
 }) => {
   const t = useTranslations('platform.filters.containers')
-  const tUpdates = useTranslations('platform.containers.updates')
+  const tUpdates = useTranslations('platform.images.updates')
   return (
     <>
       <HostFilter
@@ -164,7 +164,10 @@ export const RuntimeContainerFilters = ({
           value={query.update}
           options={[
             { value: 'available', label: tUpdates('available') },
-            { value: 'current', label: tUpdates('current') }
+            { value: 'current', label: tUpdates('current') },
+            { value: 'failed', label: tUpdates('failed') },
+            { value: 'unchecked', label: tUpdates('notChecked') },
+            { value: 'local', label: tUpdates('local') }
           ]}
           allLabel={t('anyUpdate')}
           onValueChange={update => onUpdate({ update: update as PlatformContainersGridQuery['update'] })}

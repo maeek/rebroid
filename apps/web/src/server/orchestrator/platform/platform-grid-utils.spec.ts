@@ -266,6 +266,18 @@ describe('platformContainersGridResult', () => {
     expect(ids({ sort: 'update:asc' })).toEqual(['idle', 'stopped', 'busy'])
   })
 
+  it('finds the containers that nobody asked about, and not those that nobody can ask about', () => {
+    const rows = [
+      container('unchecked', { update: null, updateReference: 'web:1' }),
+      container('machine', { update: null, updateReference: null }),
+      container('failed', { update: 'failed', updateReference: 'web:1' })
+    ]
+    const found = (update: 'unchecked' | 'failed') =>
+      platformContainersGridResult(rows, { update }).items.map(item => item.id)
+    expect(found('unchecked')).toEqual(['unchecked'])
+    expect(found('failed')).toEqual(['failed'])
+  })
+
   it('finds the containers of an image by its name and by its id', () => {
     expect(ids({ image: 'busy:latest' })).toEqual(['busy'])
     expect(ids({ image: 'sha256:busy' })).toEqual(['busy'])

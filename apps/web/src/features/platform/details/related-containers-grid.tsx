@@ -100,7 +100,7 @@ export const RelatedContainersGrid = ({
           const phase = phases.get(dockerRowId({ hostId, id: row.original.id }))
           return phase ? (
             <ContainerUpdateStatus
-              update={null}
+              container={{}}
               phase={phase}
             />
           ) : (

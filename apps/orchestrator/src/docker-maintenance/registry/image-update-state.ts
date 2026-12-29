@@ -61,6 +61,9 @@ const cameFromRegistry = (
   return repoDigests.some((digest) => repositoryOf(digest) === repository);
 };
 
+const isoOrNull = (at: number | null) =>
+  at === null ? null : new Date(at).toISOString();
+
 /** Some engines write the kind of the digest before an id only in some places. */
 export const bareId = (id: string) => id.replace(/^sha256:/, '');
 
@@ -95,6 +98,40 @@ export class HostImages {
   isOneOf(imageId: string, digests: readonly string[]): boolean {
     const image = this.byId.get(bareId(imageId));
     return !!image?.repoDigests.some((one) => digests.includes(digestOf(one)));
+  }
+
+  /** Whether the name of a container stands for an image that no registry gave. */
+  private isLocal(
+    { imageId }: Pick<PlatformContainer, 'imageId'>,
+    reference: string,
+  ): boolean {
+    const image =
+      this.byName.get(normalizeImageReference(reference)) ??
+      this.byId.get(bareId(imageId));
+    return image !== undefined && !cameFromRegistry(image, reference);
+  }
+
+  /** What a list shows about the image of a container. */
+  stateOf(
+    container: Pick<PlatformContainer, 'image' | 'imageId'>,
+    reference: string,
+    recordOf: RecordOf,
+  ): DockerImageUpdateState {
+    if (this.isLocal(container, reference))
+      return { update: 'local', updateReference: null, updateCheckedAt: null };
+    const question = this.questionOf(container, reference);
+    if (question === 'replaced')
+      return {
+        update: 'available',
+        updateReference: reference,
+        updateCheckedAt: null,
+      };
+    const known = question && stateOf(question, recordOf(reference));
+    return {
+      update: known?.update ?? null,
+      updateReference: reference,
+      updateCheckedAt: isoOrNull(known?.at ?? null),
+    };
   }
 
   /** What has to be known to tell whether a container runs the newest image of its name. */
@@ -163,8 +200,7 @@ export const imageUpdateOf = (
       return {
         update,
         updateReference: state.reference,
-        updateCheckedAt:
-          state.at === null ? null : new Date(state.at).toISOString(),
+        updateCheckedAt: isoOrNull(state.at),
       };
   }
   return {

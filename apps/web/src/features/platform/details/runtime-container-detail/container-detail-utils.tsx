@@ -66,7 +66,11 @@ export const containerChanges = (container: ContainerIdentity) => {
     unpause: ordinary && container.state === 'paused',
     kill: ordinary && running,
     /** Replaces the container, so one that is paused or keeps failing has to settle first. */
-    update: ordinary && ['running', 'created', 'exited'].includes(container.state) && container.update !== 'current',
+    update:
+      ordinary &&
+      ['running', 'created', 'exited'].includes(container.state) &&
+      container.update !== 'current' &&
+      container.update !== 'local',
     rename: ordinary && container.state !== 'removing'
   }
 }

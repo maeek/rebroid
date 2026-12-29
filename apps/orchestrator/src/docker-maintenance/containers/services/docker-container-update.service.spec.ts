@@ -281,6 +281,7 @@ describe(DockerContainerUpdateService.name, () => {
     ]);
     const listed = await list();
     expect(listed.map(({ update }) => update)).toEqual([null, null]);
+    expect(listed.map((one) => one.updateReference)).toEqual([null, null]);
     expect(listImages).not.toHaveBeenCalled();
   });
 
@@ -297,7 +298,7 @@ describe(DockerContainerUpdateService.name, () => {
     await expect(stateOf('a')).resolves.toBe('available');
   });
 
-  it('counts what no registry answered for, and says nothing about it', async () => {
+  it('counts what no registry answered for, and says so', async () => {
     const { service, stateOf } = setup([row('a', 'web'), row('b', 'db')], {
       'db:latest': 'sha256:old',
     });
@@ -305,7 +306,7 @@ describe(DockerContainerUpdateService.name, () => {
       checked: 2,
       failed: 1,
     });
-    await expect(stateOf('a')).resolves.toBeNull();
+    await expect(stateOf('a')).resolves.toBe('failed');
     await expect(stateOf('b')).resolves.toBe('current');
   });
 

@@ -33,7 +33,9 @@ import {
 } from './runtime-containers-section-model'
 import { createContainerColumns } from './runtime-containers-table-parts'
 import { RuntimeContainerFilters } from './runtime-grid-filter-controls'
+import { RuntimeImagePullList } from './runtime-image-pull-list'
 import { RuntimeInventoryGrid } from './runtime-inventory-grid'
+import { useRuntimeImagePulls } from './use-runtime-image-pull'
 import type { PlatformContainersGridResult, PlatformContainersGridQuery } from '@/shared/contracts/platform'
 
 /** The texts of the actions on a selection that a person confirms first. */
@@ -103,7 +105,9 @@ export const RuntimeContainersSection = ({
       {
         id: 'update',
         label: t('filters.containers.update'),
-        value: gridQuery.update ? t(`containers.updates.${gridQuery.update}`) : undefined
+        value: gridQuery.update
+          ? t(`images.updates.${gridQuery.update === 'unchecked' ? 'notChecked' : gridQuery.update}`)
+          : undefined
       }
     ],
     buildHref: buildContainersGridHref,
@@ -120,6 +124,7 @@ export const RuntimeContainersSection = ({
   } = inventory
   const updates = useContainerUpdates(refresh)
   const { phases } = updates
+  const pulls = useRuntimeImagePulls(refresh)
   const {
     pendingAction,
     askContainerAction,
@@ -153,7 +158,13 @@ export const RuntimeContainersSection = ({
 
   return (
     <ContainerUpdatesContext
-      value={{ phases, busy: busyId !== null, onUpdate: container => askContainerAction('update', container) }}
+      value={{
+        phases,
+        busy: busyId !== null,
+        onUpdate: container => askContainerAction('update', container),
+        pullPhases: pulls.phases,
+        onPull: (hostId, image) => void pulls.pull({ registry: 'from-reference', image, hostId })
+      }}
     >
       <RuntimeInventoryGrid
         inventory={inventory}
@@ -268,6 +279,10 @@ export const RuntimeContainersSection = ({
             }
           />
         </Visible>
+        <RuntimeImagePullList
+          pulls={pulls}
+          hosts={grid.hosts}
+        />
       </RuntimeInventoryGrid>
 
       <ContainerActionDialog

@@ -180,6 +180,27 @@ describe('the state of a container', () => {
     expect(of([newer])).toBeNull();
   });
 
+  it('is shown with the name to pull, also before anybody asked', () => {
+    const shown = (
+      images: NamedImage[],
+      known: Record<string, RegistryRecord> = {},
+    ) => new HostImages(images).stateOf(container, 'web:1', records(known));
+    const pull = { updateReference: 'web:1', updateCheckedAt: null };
+    expect(shown([image()])).toEqual({ update: null, ...pull });
+    expect(shown([image()], { 'web:1': failed })).toEqual({
+      update: 'failed',
+      updateReference: 'web:1',
+      updateCheckedAt: checkedAt,
+    });
+    expect(shown([lost, newer])).toEqual({ update: 'available', ...pull });
+    expect(shown([])).toEqual({ update: null, ...pull });
+    expect(shown([image({ repoDigests: [] })])).toEqual({
+      update: 'local',
+      updateReference: null,
+      updateCheckedAt: null,
+    });
+  });
+
   it('knows an id with and without the kind of its digest', () => {
     expect(of([image({ id: 'old' })], { 'web:1': answer('sha256:d1') })).toBe(
       'current',

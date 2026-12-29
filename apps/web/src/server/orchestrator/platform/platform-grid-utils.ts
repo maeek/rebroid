@@ -96,6 +96,12 @@ const compareContainers = (field: string, left: PlatformContainer, right: Platfo
 const lacksContainerValue = (field: string, { usage }: PlatformContainer) =>
   (field === 'cpu' && (usage?.cpuPercent ?? null) === null) || (field === 'memory' && !usage)
 
+/** What nobody can pull again has no state, and is not one that somebody still has to check. */
+const updateState = ({ update, updateReference }: Pick<PlatformContainer, 'update' | 'updateReference'>) => {
+  if (update) return update
+  return updateReference ? 'unchecked' : null
+}
+
 export const platformContainersGridResult = (
   containers: OnDockerHost<PlatformContainer>[],
   query: PlatformContainersGridQuery = {}
@@ -112,7 +118,7 @@ export const platformContainersGridResult = (
     if (query.application && container.applicationId !== query.application) return false
     if (query.image && container.image !== query.image && bareImageId(container.imageId) !== imageId) return false
     if (query.network && !container.networks.includes(query.network)) return false
-    if (query.update && container.update !== query.update) return false
+    if (query.update && updateState(container) !== query.update) return false
     if (!search) return true
     return [
       container.id,
@@ -157,7 +163,7 @@ export const platformContainersGridResult = (
       ),
       images: uniqueValues(containers.map(container => container.image)),
       networks: uniqueValues(containers.flatMap(container => container.networks)),
-      updates: uniqueValues(containers.map(container => container.update ?? null))
+      updates: uniqueValues(containers.map(updateState))
     }
   }
 }
@@ -169,12 +175,6 @@ const compareImages = (field: string, left: PlatformInventoryImage, right: Platf
   if (field === 'createdAt') return Date.parse(left.createdAt) - Date.parse(right.createdAt)
   if (field !== 'containers') return 0
   return left.applications.length - right.applications.length || left.containers - right.containers
-}
-
-/** An image nobody can pull again has no state, and is not one that somebody still has to check. */
-const imageStatus = ({ update, updateReference }: PlatformInventoryImage) => {
-  if (update) return update
-  return updateReference ? 'unchecked' : null
 }
 
 export const platformImagesGridResult = (
@@ -192,7 +192,7 @@ export const platformImagesGridResult = (
     .filter(({ image, android }) => {
       if (query.host && image.hostId !== query.host) return false
       if (query.usage && query.usage !== 'all' && imageUsage(image) !== query.usage) return false
-      if (query.status && imageStatus(image) !== query.status) return false
+      if (query.status && updateState(image) !== query.status) return false
       if (query.runtimeKind && query.runtimeKind !== 'all' && (android?.runtimeKind ?? 'generic') !== query.runtimeKind)
         return false
       if (query.androidVersion && android?.androidVersion !== query.androidVersion) return false

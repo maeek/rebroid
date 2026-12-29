@@ -41933,12 +41933,25 @@
           },
           "update": {
             "nullable": true,
-            "description": "Whether the name of its image has a newer one, on the host or in the registry when it was last asked. Null when that is not known.",
+            "description": "Whether the name of its image has a newer one, on the host or in the registry when it was last asked. `failed` when the registry did not answer yet, `local` when the image did not come from one, and null when nobody asked or nothing can be asked.",
             "type": "string",
             "enum": [
               "available",
-              "current"
+              "current",
+              "failed",
+              "local"
             ]
+          },
+          "updateReference": {
+            "nullable": true,
+            "description": "The name of its image, which a pull should fetch. Null for `local`, for a container that names one exact image, and for a machine or service of Rebroid.",
+            "type": "string"
+          },
+          "updateCheckedAt": {
+            "nullable": true,
+            "description": "When the registry said so, or when it did not answer for `failed`. A later read that fails changes neither this nor the state.",
+            "type": "string",
+            "format": "date-time"
           },
           "automaticUpdate": {
             "type": "boolean",
@@ -41982,6 +41995,8 @@
           "networks",
           "ownService",
           "update",
+          "updateReference",
+          "updateCheckedAt",
           "automaticUpdate",
           "usage"
         ]

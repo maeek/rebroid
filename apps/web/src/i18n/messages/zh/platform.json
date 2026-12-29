@@ -267,7 +267,6 @@
       "checkFailedImages": "{count, plural, other {# 个镜像的仓库}}未响应或要求登录。",
       "checkFailedHosts": "未检查：{hosts}。",
       "available": "有可用更新",
-      "current": "已是最新",
       "starting": "正在开始…",
       "phase": "{phase, select, queued {正在等待…} pulling {正在下载…} replacing {正在替换…} checking {正在检查…} other {正在更新…}}",
       "phaseTitle": "{phase, select, queued {更新正在等待…} pulling {正在下载镜像…} replacing {正在替换容器…} checking {正在检查新容器…} other {正在更新…}}",

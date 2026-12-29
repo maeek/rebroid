@@ -49,7 +49,7 @@ describe('platformGridQueryFromSearchParams', () => {
       update: 'available',
       status: 'local'
     })
-    expect(platformGridQueryFromSearchParams({ update: 'local', status: 'gone' })).toMatchObject({
+    expect(platformGridQueryFromSearchParams({ update: 'gone', status: 'gone' })).toMatchObject({
       update: undefined,
       status: undefined
     })

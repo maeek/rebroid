@@ -72,6 +72,8 @@ describe('orchestrator platform client', () => {
       networks: [],
       ownService: false,
       update: null,
+      updateReference: 'postgres:19',
+      updateCheckedAt: null,
       automaticUpdate: false,
       usage: { cpuPercent: null, memoryBytes: 1024 }
     }

@@ -3,6 +3,7 @@ import type {
   ContainerUpdate,
   ContainerUpdateCheck,
   DockerContainerRow,
+  DockerImageUpdateState,
   DockerListedContainer,
   StartedContainerUpdate,
 } from '@rebroid/core/contracts/docker';
@@ -75,6 +76,12 @@ const notOrdinary =
 const notPulled =
   'The image of this container did not come from a registry, so there is nothing newer for it.';
 
+const nothingKnown: DockerImageUpdateState = {
+  update: null,
+  updateReference: null,
+  updateCheckedAt: null,
+};
+
 export const hasEnded = ({ phase }: Pick<ContainerUpdate, 'phase'>) =>
   ['updated', 'unchanged', 'restored', 'failed'].includes(phase);
 
@@ -127,7 +134,10 @@ export class DockerContainerUpdateService implements OnModuleDestroy {
   ): Promise<Omit<DockerContainerRow, 'usage' | 'automaticUpdate'>[]> {
     this.forgetOthers(hostId, rows);
     const states = await this.knownStates(hostId, rows.filter(canBeUpdated));
-    return rows.map((row) => ({ ...row, update: states.get(row.id) ?? null }));
+    return rows.map((row) => ({
+      ...row,
+      ...(states.get(row.id) ?? nothingKnown),
+    }));
   }
 
   /** Asks the registries about the images of a host's containers, or joins a running check. */
@@ -275,7 +285,7 @@ export class DockerContainerUpdateService implements OnModuleDestroy {
   private async knownStates(
     hostId: string,
     containers: readonly DockerListedContainer[],
-  ): Promise<Map<string, DockerContainerRow['update']>> {
+  ): Promise<Map<string, DockerImageUpdateState>> {
     if (containers.length === 0) return new Map();
     const patience = AbortSignal.timeout(listPatienceMs);
     try {
@@ -292,11 +302,8 @@ export class DockerContainerUpdateService implements OnModuleDestroy {
             return [
               container.id,
               reference === null
-                ? null
-                : containerUpdateOf(
-                    images.questionOf(container, reference),
-                    recordOf,
-                  ),
+                ? nothingKnown
+                : images.stateOf(container, reference, recordOf),
             ] as const;
           }),
         ),

@@ -108,11 +108,31 @@ export type DockerListedContainer = z.output<
   typeof dockerListedContainerSchema
 >;
 
+const imageUpdateFields = {
+  update: z.enum(["available", "current", "failed", "local"]).nullable().meta({
+    description:
+      "What the registry last said about the names of the image. `available` when one of them has a newer image there, `failed` when no registry answered for one yet, `current` when all are up to date, `local` when no name came from a registry, and null when a name was not checked or the image has none.",
+  }),
+  updateReference: z.string().nullable().meta({
+    description:
+      "The name that `update` is about, which a pull should fetch. Null for `local` and for an image without a name.",
+  }),
+  updateCheckedAt: isoDateTimeField.nullable().meta({
+    description:
+      "When the registry said so, or when it did not answer for `failed`. A later read that fails changes neither this nor the state.",
+  }),
+};
+
 export const dockerContainerRowSchema = named("DockerPlatformContainerRowDto", {
   ...dockerListedContainerSchema.shape,
-  update: z.enum(["available", "current"]).nullable().meta({
+  ...imageUpdateFields,
+  update: imageUpdateFields.update.meta({
     description:
-      "Whether the name of its image has a newer one, on the host or in the registry when it was last asked. Null when that is not known.",
+      "Whether the name of its image has a newer one, on the host or in the registry when it was last asked. `failed` when the registry did not answer yet, `local` when the image did not come from one, and null when nobody asked or nothing can be asked.",
+  }),
+  updateReference: imageUpdateFields.updateReference.meta({
+    description:
+      "The name of its image, which a pull should fetch. Null for `local`, for a container that names one exact image, and for a machine or service of Rebroid.",
   }),
   automaticUpdate: z.boolean().meta({
     description: "Whether Rebroid updates it by itself.",
@@ -604,21 +624,6 @@ const imageApplicationSchema = named("DockerPlatformImageApplicationDto", {
   id: z.string(),
   name: z.string(),
 });
-
-const imageUpdateFields = {
-  update: z.enum(["available", "current", "failed", "local"]).nullable().meta({
-    description:
-      "What the registry last said about the names of the image. `available` when one of them has a newer image there, `failed` when no registry answered for one yet, `current` when all are up to date, `local` when no name came from a registry, and null when a name was not checked or the image has none.",
-  }),
-  updateReference: z.string().nullable().meta({
-    description:
-      "The name that `update` is about, which a pull should fetch. Null for `local` and for an image without a name.",
-  }),
-  updateCheckedAt: isoDateTimeField.nullable().meta({
-    description:
-      "When the registry said so, or when it did not answer for `failed`. A later read that fails changes neither this nor the state.",
-  }),
-};
 
 export const dockerInventoryImageSchema = named(
   "DockerPlatformInventoryImageDto",

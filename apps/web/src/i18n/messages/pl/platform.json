@@ -267,7 +267,6 @@
       "checkFailedImages": "{count, plural, one {Rejestr # obrazu nie odpowiedział lub wymaga} other {Rejestry # obrazów nie odpowiedziały lub wymagają}} zalogowania.",
       "checkFailedHosts": "Nie sprawdzono: {hosts}.",
       "available": "Dostępna aktualizacja",
-      "current": "Aktualny",
       "starting": "Rozpoczynanie…",
       "phase": "{phase, select, queued {Oczekiwanie…} pulling {Pobieranie…} replacing {Zastępowanie…} checking {Sprawdzanie…} other {Aktualizowanie…}}",
       "phaseTitle": "{phase, select, queued {Aktualizacja oczekuje…} pulling {Pobieranie obrazu…} replacing {Zastępowanie kontenera…} checking {Sprawdzanie nowego kontenera…} other {Aktualizowanie…}}",

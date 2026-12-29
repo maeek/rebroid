@@ -61,6 +61,9 @@ export type PlatformContainer = DockerContainer & {
   ownService?: DockerListedContainer['ownService']
   /** Whether the name of its image has a newer one, for the rows of a list. */
   update?: DockerContainerRow['update']
+  /** The name of its image to pull, for the rows of a list. */
+  updateReference?: DockerContainerRow['updateReference']
+  updateCheckedAt?: DockerContainerRow['updateCheckedAt']
   /** Whether Rebroid updates it by itself, for the rows of a list. */
   automaticUpdate?: DockerContainerRow['automaticUpdate']
   /** What it used lately, in a list. */
@@ -156,7 +159,7 @@ export interface PlatformContainersGridQuery extends PlatformGridQuery {
   /** The name of an image as the container shows it, or the id of one. */
   image?: string
   network?: string
-  update?: NonNullable<PlatformContainer['update']>
+  update?: NonNullable<PlatformContainer['update']> | 'unchecked'
 }
 
 export interface PlatformContainersGridResult extends DockerHostsRead {

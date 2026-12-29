@@ -6,7 +6,7 @@ import type {
   PlatformVolumesGridQuery
 } from '@/shared/contracts/platform'
 
-const imageStatuses = ['available', 'current', 'failed', 'local', 'unchecked'] as const
+const updateStates = ['available', 'current', 'failed', 'local', 'unchecked'] as const
 
 export type PlatformGridSearchParams = Record<string, string | string[] | undefined>
 
@@ -29,8 +29,8 @@ export const platformGridQueryFromSearchParams = (searchParams: PlatformGridSear
     application: firstSearchParamValue(searchParams.application)?.trim() || undefined,
     image: firstSearchParamValue(searchParams.image)?.trim() || undefined,
     network: firstSearchParamValue(searchParams.network)?.trim() || undefined,
-    update: update === 'available' || update === 'current' ? update : undefined,
-    status: imageStatuses.find(one => one === status),
+    update: updateStates.find(one => one === update),
+    status: updateStates.find(one => one === status),
     usage: usage === 'in-use' || usage === 'unused' || usage === 'unknown' ? usage : 'all',
     runtimeKind: runtimeKind === 'redroid' || runtimeKind === 'generic' ? runtimeKind : 'all',
     androidVersion: firstSearchParamValue(searchParams.androidVersion)?.trim() || undefined,
