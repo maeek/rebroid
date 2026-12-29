@@ -1,4 +1,4 @@
-/* The button stands a little outside its grid cell, so that its dot lines up with those of other states. */
+/* The button stands a little outside its grid cell, so that its sign lines up with those of other states. */
 td:has(> div > .button),
 td > div:has(> .button) {
   overflow: visible;
@@ -14,7 +14,7 @@ td > div:has(> .button) {
     min-block-size: 0;
     margin-inline-start: 0;
     padding-inline: 0;
-    border-color: transparent;
+    border-width: 0;
     background: none;
   }
 
@@ -22,5 +22,12 @@ td > div:has(> .button) {
     position: absolute;
     inset: -0.75rem -0.25rem;
     content: '';
+  }
+}
+
+/* One sign in every quiet row is enough. The action keeps its place, so nothing moves when it shows. */
+@media (hover: hover) {
+  .button:not([data-state='available'], :hover, :focus-visible) .action {
+    opacity: 0;
   }
 }

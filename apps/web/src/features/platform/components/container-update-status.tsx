@@ -1,13 +1,12 @@
 'use client'
 
 import { createContext, useContext } from 'react'
-import { IconCircleArrowUp } from '@tabler/icons-react'
 import { useTranslations } from 'next-intl'
 import { dockerRowId } from '@/shared/model/platform/docker-host'
-import { DataGridEmpty, DataGridStatus } from '@/shared/ui/data-grid/data-grid-cells'
+import { DataGridEmpty } from '@/shared/ui/data-grid/data-grid-cells'
 import { containerChanges } from '../details/runtime-container-detail/container-detail-utils'
 import { ImageUpdateStatus } from './image-update-status'
-import { UpdateStateButton } from './update-state-button'
+import { UpdateStateButton, UpdateStateText } from './update-state-button'
 import { imagePullKey, type ImagePullPhase } from './use-runtime-image-pull'
 import type { ContainerUpdatePhase } from '../hooks/use-container-updates'
 import type { OnDockerHost, PlatformContainer } from '@/shared/contracts/platform'
@@ -39,26 +38,26 @@ export const ContainerUpdateStatus = ({
   const t = useTranslations('platform.containers.updates')
   if (phase)
     return (
-      <DataGridStatus
-        tone='info'
-        pulse
-      >
-        {t('phase', { phase })}
-      </DataGridStatus>
+      <UpdateStateText
+        state='running'
+        label={t('phase', { phase })}
+      />
     )
   if (!update && !updateReference) return <DataGridEmpty label={t('notChecked')} />
   if (update === 'available' && !pullPhase)
     return onUpdate ? (
       <UpdateStateButton
-        tone='warning'
-        state={t('available')}
+        state='available'
+        label={t('available')}
         action={t('updateNamed', { name })}
-        icon={IconCircleArrowUp}
         disabled={busy}
         onClick={onUpdate}
       />
     ) : (
-      <DataGridStatus tone='warning'>{t('available')}</DataGridStatus>
+      <UpdateStateText
+        state='available'
+        label={t('available')}
+      />
     )
   return (
     <ImageUpdateStatus

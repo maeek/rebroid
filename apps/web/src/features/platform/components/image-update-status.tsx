@@ -4,8 +4,8 @@ import { createContext, useContext } from 'react'
 import { IconDownload } from '@tabler/icons-react'
 import { useTranslations } from 'next-intl'
 import { useFormatters } from '@/lib/use-formatters'
-import { DataGridEmpty, DataGridStatus } from '@/shared/ui/data-grid/data-grid-cells'
-import { UpdateStateButton } from './update-state-button'
+import { DataGridEmpty } from '@/shared/ui/data-grid/data-grid-cells'
+import { UpdateStateButton, UpdateStateText } from './update-state-button'
 import { imagePullKey, type ImagePullPhase } from './use-runtime-image-pull'
 import type { OnDockerHost, PlatformInventoryImage } from '@/shared/contracts/platform'
 
@@ -29,20 +29,26 @@ export const ImageUpdateStatus = ({
   const formatters = useFormatters()
   if (phase)
     return (
-      <DataGridStatus
-        tone='info'
-        pulse
-      >
-        {t('phase', { phase })}
-      </DataGridStatus>
+      <UpdateStateText
+        state='running'
+        label={t('phase', { phase })}
+      />
     )
-  if (update === 'local') return <DataGridStatus title={t('localHint')}>{t('local')}</DataGridStatus>
+  if (update === 'local')
+    return (
+      <UpdateStateText
+        state='local'
+        label={t('local')}
+        hint={t('localHint')}
+      />
+    )
   if (!updateReference) return <DataGridEmpty label={t('noName')} />
+  const state = update ?? 'unchecked'
   const checked = updateCheckedAt && t('checkedAt', { time: formatters.dateTime(updateCheckedAt) })
   return (
     <UpdateStateButton
-      tone={update === 'available' ? 'warning' : 'neutral'}
-      state={t(stateKeys[update ?? 'unchecked'])}
+      state={state}
+      label={t(stateKeys[state])}
       action={t('pullNamed', { name: updateReference })}
       hint={[update === 'failed' ? t('failedHint') : null, checked].filter(Boolean).join(' ')}
       icon={IconDownload}

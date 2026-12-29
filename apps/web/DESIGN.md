@@ -288,6 +288,7 @@ Soft pills that only shout when they are the primary action.
 - **Style:** `rounded-control`, 12px medium text, 2px by 10px padding.
 - **Neutral:** band grey at 65% with a soft border. Status badges tint in their tone at 12% with a 30% border, and lead with a small dot unless they have an icon.
 - **Not a control:** no hover, focus or shadow. A badge that does something is a button.
+- **Update states:** each state has a sign of its own shape beside its label, never only a colour: a filled blue arrow up for an update, a green check for up to date, an amber triangle for a failed check, a dashed circle for not checked. Only a waiting update stands on a surface.
 
 ### Overview facts
 

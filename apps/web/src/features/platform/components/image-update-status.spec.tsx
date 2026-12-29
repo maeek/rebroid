@@ -22,7 +22,9 @@ describe('ImageUpdateStatus', () => {
         onPull={onPull}
       />
     )
-    fireEvent.click(screen.getByRole('button', { name: `${state}. Pull nginx:latest again` }))
+    const button = screen.getByRole('button', { name: `${state}. Pull nginx:latest again` })
+    expect(button).toHaveAttribute('data-state', update ?? 'unchecked')
+    fireEvent.click(button)
     expect(onPull).toHaveBeenCalledExactlyOnceWith('nginx:latest')
   })
 
