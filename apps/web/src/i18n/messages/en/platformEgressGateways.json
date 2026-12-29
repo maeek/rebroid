@@ -78,7 +78,6 @@
     "testRow": "Test {name}",
     "columns": {
       "gateway": "Gateway",
-      "container": "Container",
       "state": "State",
       "details": "Details",
       "lastExitIp": "Last exit IP",

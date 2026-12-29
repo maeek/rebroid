@@ -191,7 +191,6 @@
     "columns": {
       "device": "Urządzenie",
       "owner": "Właściciel",
-      "connection": "Połączenie",
       "rememberedUntil": "Zapamiętane do",
       "workflows": "Połączenia przepływów pracy"
     },

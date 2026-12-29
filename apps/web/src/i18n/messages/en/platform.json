@@ -186,8 +186,7 @@
       "columns": {
         "name": "Name",
         "state": "State",
-        "version": "Docker version",
-        "operatingSystem": "Operating system"
+        "version": "Docker version"
       },
       "state": {
         "connected": "Connected",
@@ -293,10 +292,10 @@
       "status": "Status",
       "size": "Size",
       "created": "Created",
-      "usedBy": "Used by",
-      "id": "ID"
+      "usedBy": "Used by"
     },
     "copyId": "Copy image ID",
+    "unnamed": "No name",
     "notInUse": "Not in use",
     "containerCount": "{count, plural, =0 {No containers} other {Containers: #}}",
     "containerCountUnknown": "Containers: unknown",
@@ -399,9 +398,9 @@
       "device": "Machine",
       "size": "Size",
       "mountedBy": "Mounted by",
-      "driver": "Driver",
       "created": "Created"
     },
+    "driverAndProject": "{driver}, Compose project {project}",
     "profile": "Profile {name}",
     "defaultProfile": "Default profile",
     "removedDevice": "Removed machine",

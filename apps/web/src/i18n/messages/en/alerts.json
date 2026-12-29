@@ -101,7 +101,6 @@
     "columns": {
       "name": "Name",
       "type": "Type",
-      "server": "Server",
       "state": "State",
       "lastSent": "Last message"
     },

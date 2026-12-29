@@ -53,3 +53,18 @@ it('leads from an image to its containers', () => {
     '/admin/docker/containers?image=sha256%3Anginx%3Alatest'
   )
 })
+
+it('has the ID below the name, and says when the ID is all there is', () => {
+  render(
+    <Grid
+      images={[
+        image('nginx:latest', { shortId: '0a1b2c3d4e5f' }),
+        image('x', { id: 'sha256:f', shortId: 'f5e4d3c2b1a0', repoTags: [] })
+      ]}
+    />
+  )
+  expect(screen.getByRole('link', { name: 'nginx:latest' })).toBeInTheDocument()
+  expect(screen.getByText('0a1b2c3d4e5f')).toBeInTheDocument()
+  expect(screen.getByRole('link', { name: 'f5e4d3c2b1a0' })).toBeInTheDocument()
+  expect(screen.getByText('No name')).toBeInTheDocument()
+})

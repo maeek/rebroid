@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { pagePath } from '@/shared/navigation/path'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
-import { ResourceNameCell, ResourceTile } from './resource-tile'
+import { ResourceDetail, ResourceNameCell, ResourceTile } from './resource-tile'
 import styles from '@/shared/ui/data-grid/data-grid-table.module.css'
 
 const tile = (container: HTMLElement) => {
@@ -60,6 +60,19 @@ describe('ResourceNameCell', () => {
     expect(screen.queryByRole('link')).toBeNull()
     expect(screen.getByText('disk.qcow2')).toBeVisible()
     expect(screen.getByText('Creating')).toBeVisible()
+  })
+
+  it('tells a resource apart below its name, outside the link', () => {
+    render(
+      <ResourceNameCell
+        type='host'
+        name='Lab 1'
+        href={pagePath('/admin/hosts/[hostId]', { hostId: 'lab-1' })}
+        detail={<ResourceDetail code>10.0.0.4</ResourceDetail>}
+      />
+    )
+    expect(screen.getByRole('link', { name: 'Lab 1' })).toBeVisible()
+    expect(screen.getByText('10.0.0.4')).toHaveClass('text-foreground-muted', 'font-mono')
   })
 
   it('has the size and slot of its placeholder, so a row does not move when it loads', () => {

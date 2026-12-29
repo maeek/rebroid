@@ -6,7 +6,7 @@ import { Section } from '@/components/ui/section'
 import { pagePath } from '@/shared/navigation/path'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
 import { DataGridEmpty, DataGridStatus } from '@/shared/ui/data-grid/data-grid-cells'
-import { ResourceNameCell } from '@/shared/ui/resource-tile/resource-tile'
+import { ResourceDetail, ResourceNameCell } from '@/shared/ui/resource-tile/resource-tile'
 import type { BadgeTone } from '@/components/ui/badge'
 import type { DockerHost } from '@/shared/contracts/platform'
 import type { DataGridColumnDef } from '@/shared/ui/data-grid/data-grid-features'
@@ -29,12 +29,15 @@ export const DockerHostsSection = ({ hosts }: { hosts: DockerHost[] }) => {
         header: t('columns.name'),
         size: 256,
         enableSorting: false,
-        meta: { label: t('columns.name'), mobile: 'title', skeleton: { kind: 'text', tile: true } },
+        meta: { label: t('columns.name'), mobile: 'title', skeleton: { kind: 'stacked', tile: true } },
         cell: ({ row: { original: host } }) => (
           <ResourceNameCell
             type='host'
             name={host.name}
             href={host.isLocal ? undefined : pagePath('/admin/hosts/[hostId]', { hostId: host.id })}
+            detail={
+              host.engine?.operatingSystem ? <ResourceDetail>{host.engine.operatingSystem}</ResourceDetail> : undefined
+            }
           />
         )
       },
@@ -65,20 +68,6 @@ export const DockerHostsSection = ({ hosts }: { hosts: DockerHost[] }) => {
         cell: ({ row: { original: host } }) =>
           host.engine?.serverVersion ? (
             <span className='truncate text-sm text-foreground-muted'>{host.engine.serverVersion}</span>
-          ) : (
-            <DataGridEmpty />
-          )
-      },
-      {
-        id: 'operatingSystem',
-        accessorFn: host => host.engine?.operatingSystem ?? '',
-        header: t('columns.operatingSystem'),
-        size: 256,
-        enableSorting: false,
-        meta: { label: t('columns.operatingSystem'), mobile: 'subtitle', showCompactLabel: true },
-        cell: ({ row: { original: host } }) =>
-          host.engine?.operatingSystem ? (
-            <span className='truncate text-sm text-foreground-muted'>{host.engine.operatingSystem}</span>
           ) : (
             <DataGridEmpty />
           )

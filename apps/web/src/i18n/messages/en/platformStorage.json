@@ -17,7 +17,7 @@
   },
   "places": {
     "title": "Rebroid's own files",
-    "description": "The folders of the server that hold them.",
+    "description": "The folders are set where Rebroid is deployed, so they cannot be changed here. Moving one takes a restart.",
     "move": "How to move them",
     "data": {
       "title": "Database",

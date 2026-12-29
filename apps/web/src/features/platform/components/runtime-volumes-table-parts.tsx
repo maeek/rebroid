@@ -5,10 +5,11 @@ import { cn } from '@/lib/utils'
 import { containerResourceHref } from '@/shared/model/container-resource-href'
 import { isLocalDockerHost } from '@/shared/model/platform/docker-host'
 import { resourceMachineHref } from '@/shared/model/platform/resource-machine'
+import { containerProject } from '@/shared/model/platform/container-status'
 import { cellHintAttribute } from '@/shared/ui/data-grid/data-grid-cell-text'
 import { DataGridEmpty, DataGridTags, DataGridTime } from '@/shared/ui/data-grid/data-grid-cells'
 import { ResourceLink } from '@/shared/ui/resource-link'
-import { ResourceNameCell } from '@/shared/ui/resource-tile/resource-tile'
+import { ResourceDetail, ResourceNameCell } from '@/shared/ui/resource-tile/resource-tile'
 import { createDockerHostColumn } from './docker-host-column'
 import { ResourceFlagPill } from './resource-flag-pill'
 import { volumeHref, volumeSizeSummary } from './runtime-volumes-section-model'
@@ -17,7 +18,8 @@ import type { OnDockerHost, PlatformVolume } from '@/shared/contracts/platform'
 import type { DataGridColumnDef } from '@/shared/ui/data-grid/data-grid-features'
 
 const VolumeNameCell = ({ volume, showManaged }: { volume: OnDockerHost<PlatformVolume>; showManaged: boolean }) => {
-  const t = useTranslations('platform.inventory.flags')
+  const t = useTranslations('platform')
+  const project = containerProject(volume)
   return (
     <ResourceNameCell type='volume'>
       <div className='flex min-w-0 flex-col gap-1.5'>
@@ -27,11 +29,14 @@ const VolumeNameCell = ({ volume, showManaged }: { volume: OnDockerHost<Platform
         >
           {volume.name}
         </ResourceLink>
-        <Visible when={showManaged && volume.managed}>
-          <div className='flex items-center'>
-            <ResourceFlagPill tone='primary'>{t('managed')}</ResourceFlagPill>
-          </div>
-        </Visible>
+        <div className='flex min-w-0 items-center gap-2'>
+          <ResourceDetail>
+            {project ? t('volumes.driverAndProject', { driver: volume.driver, project }) : volume.driver}
+          </ResourceDetail>
+          <Visible when={showManaged && volume.managed}>
+            <ResourceFlagPill tone='primary'>{t('inventory.flags.managed')}</ResourceFlagPill>
+          </Visible>
+        </div>
       </div>
     </ResourceNameCell>
   )
@@ -210,14 +215,6 @@ export const createVolumeColumns = (
         }))}
       />
     )
-  },
-  {
-    id: 'driver',
-    accessorFn: volume => volume.driver,
-    header: t('volumes.columns.driver'),
-    size: 112,
-    meta: { label: t('volumes.columns.driver'), mobile: 'hidden', skeleton: { kind: 'text', width: 'w-14' } },
-    cell: ({ row }) => <span className='text-sm text-foreground-muted'>{row.original.driver}</span>
   },
   {
     id: 'createdAt',

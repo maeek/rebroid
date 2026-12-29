@@ -6,7 +6,7 @@ import { imageDisplayName } from '@/shared/model/runtime-image/image-display-nam
 import { imageUsage, imageUsageSummary, type ImageUsageTranslator } from '@/shared/model/runtime-image/image-usage'
 import { DataGridId, DataGridTags, DataGridTime } from '@/shared/ui/data-grid/data-grid-cells'
 import { ResourceLink } from '@/shared/ui/resource-link'
-import { ResourceNameCell } from '@/shared/ui/resource-tile/resource-tile'
+import { ResourceDetail, ResourceNameCell } from '@/shared/ui/resource-tile/resource-tile'
 import { ImageReference } from '@/shared/ui/runtime-image/image-reference'
 import { createDockerHostColumn } from './docker-host-column'
 import { ImageUpdateCell } from './image-update-status'
@@ -16,8 +16,10 @@ import { imageDeviceHref, imageHref } from './runtime-images-section-model'
 import type { PlatformTranslator } from './platform-translator'
 import type { OnDockerHost, PlatformInventoryImage } from '@/shared/contracts/platform'
 import type { DataGridColumnDef } from '@/shared/ui/data-grid/data-grid-features'
+import styles from '@/shared/ui/data-grid/data-grid-table.module.css'
 
 const ImageNameCell = ({ image }: { image: OnDockerHost<PlatformInventoryImage> }) => {
+  const t = useTranslations('platform.images')
   const name = imageDisplayName(image)
 
   return (
@@ -38,13 +40,27 @@ const ImageNameCell = ({ image }: { image: OnDockerHost<PlatformInventoryImage> 
             )
           }))}
         />
-        {/* What Android an image holds matters only where devices run. */}
-        {isLocalDockerHost(image.hostId) ? (
-          <RuntimeImageBadges
-            image={image}
-            max={2}
-          />
-        ) : null}
+        <div className='flex min-w-0 items-center gap-2'>
+          {name === image.shortId ? (
+            <ResourceDetail>{t('unnamed')}</ResourceDetail>
+          ) : (
+            // The narrow list leaves the ID to the page of the resource.
+            <span className={styles.settingsWideOnly}>
+              <DataGridId
+                value={image.id}
+                display={image.shortId}
+                label={t('copyId')}
+              />
+            </span>
+          )}
+          {/* What Android an image holds matters only where devices run. */}
+          {isLocalDockerHost(image.hostId) ? (
+            <RuntimeImageBadges
+              image={image}
+              max={2}
+            />
+          ) : null}
+        </div>
       </div>
     </ResourceNameCell>
   )
@@ -112,7 +128,7 @@ export const createImageColumns = (
     meta: {
       label: t('images.columns.image'),
       mobile: 'title',
-      skeleton: { kind: 'text', width: 'w-[78%]', tile: true }
+      skeleton: { kind: 'stacked', tile: true }
     },
     cell: ({ row }) => <ImageNameCell image={row.original} />
   },
@@ -173,20 +189,6 @@ export const createImageColumns = (
       <ImageUsageCell
         image={row.original}
         showHost={showHost}
-      />
-    )
-  },
-  {
-    id: 'id',
-    header: t('images.columns.id'),
-    size: 168,
-    enableSorting: false,
-    meta: { label: t('images.columns.id'), mobile: 'hidden', kind: 'id', skeleton: { kind: 'text', width: 'w-28' } },
-    cell: ({ row }) => (
-      <DataGridId
-        value={row.original.id}
-        display={row.original.shortId}
-        label={t('images.copyId')}
       />
     )
   }

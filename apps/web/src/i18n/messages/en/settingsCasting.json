@@ -191,7 +191,6 @@
     "columns": {
       "device": "Device",
       "owner": "Owner",
-      "connection": "Connection",
       "rememberedUntil": "Remembered until",
       "workflows": "Workflow connections"
     },

@@ -20,7 +20,7 @@ import { dataGridFilterChips, DataGridFilterSelect } from '@/shared/ui/data-grid
 import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
 import { useLocalGridSearch } from '@/shared/ui/data-grid/use-local-grid-search'
 import { useRowSelection } from '@/shared/ui/data-grid/use-row-selection'
-import { ResourceNameCell } from '@/shared/ui/resource-tile/resource-tile'
+import { ResourceDetail, ResourceNameCell } from '@/shared/ui/resource-tile/resource-tile'
 import { vmGridPrimaryCell, VmOpenMenuItem, VmRowOpenAction, VmStateStatus } from '../grid/vm-grid-cells'
 import { AutostartContext, autostartColumn } from './autostart-cell'
 import { CapacityText } from './capacity-bar'
@@ -118,13 +118,14 @@ export const StoragePoolsGrid = ({
           mobile: 'title',
           label: t('columns.name'),
           cellContentClassName: vmGridPrimaryCell,
-          skeleton: { kind: 'text', width: 'w-28', tile: true }
+          skeleton: { kind: 'stacked', tile: true }
         },
         cell: ({ row }) => (
           <ResourceNameCell
             type='storagePool'
             href={poolHref(row.original)}
             name={row.original.name}
+            detail={row.original.path ? <ResourceDetail code>{row.original.path}</ResourceDetail> : undefined}
           />
         )
       },
@@ -143,19 +144,6 @@ export const StoragePoolsGrid = ({
         size: 100,
         meta: { mobile: 'hidden', label: t('columns.type'), skeleton: { kind: 'text', width: 'w-12' } },
         cell: ({ row }) => (row.original.type ? t(`type.${row.original.type}`) : <DataGridEmpty />)
-      },
-      {
-        id: 'path',
-        accessorFn: pool => pool.path ?? '',
-        header: t('columns.path'),
-        size: 170,
-        meta: { mobile: 'hidden', label: t('columns.path'), skeleton: { kind: 'text', width: 'w-40' } },
-        cell: ({ row }) =>
-          row.original.path ? (
-            <span className='truncate font-mono text-xs'>{row.original.path}</span>
-          ) : (
-            <DataGridEmpty />
-          )
       },
       {
         id: 'state',

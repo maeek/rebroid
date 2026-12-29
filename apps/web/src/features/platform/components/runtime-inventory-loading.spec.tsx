@@ -52,9 +52,9 @@ describe('runtime inventory loading geometry', () => {
       </FeatureFlagsProvider>
     )
 
-    expectLoadingGrid(['Image', 'Status', 'Size', 'Created', 'Used by', 'ID'])
+    expectLoadingGrid(['Image', 'Status', 'Size', 'Created', 'Used by'])
     expect(screen.getByRole('navigation', { name: 'breadcrumb' })).toHaveTextContent('DockerImages')
-    expect(screen.getAllByRole('columnheader')).toHaveLength(9)
+    expect(screen.getAllByRole('columnheader')).toHaveLength(8)
   })
 
   it('uses the real container columns without a duplicate actions column', () => {
@@ -87,8 +87,8 @@ describe('runtime inventory loading geometry', () => {
   it('uses the real volume columns', () => {
     render(<RuntimeVolumesPageLoading />)
 
-    expectLoadingGrid(['Volume', 'Machine', 'Size', 'Mounted by', 'Driver', 'Created'])
-    expect(screen.getAllByRole('columnheader')).toHaveLength(9)
+    expectLoadingGrid(['Volume', 'Machine', 'Size', 'Mounted by', 'Created'])
+    expect(screen.getAllByRole('columnheader')).toHaveLength(8)
     expect(screen.getByRole('navigation', { name: 'breadcrumb' })).toHaveTextContent('DockerVolumes')
   })
 })

@@ -101,7 +101,6 @@
     "columns": {
       "name": "名称",
       "type": "类型",
-      "server": "服务器",
       "state": "状态",
       "lastSent": "上次消息"
     },

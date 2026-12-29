@@ -17,7 +17,7 @@
   },
   "places": {
     "title": "Własne pliki Rebroid",
-    "description": "Foldery serwera, w których się znajdują.",
+    "description": "Foldery ustawia się tam, gdzie wdrożono Rebroid, więc tutaj nie można ich zmienić. Przeniesienie wymaga ponownego uruchomienia.",
     "move": "Jak je przenieść",
     "data": {
       "title": "Baza danych",

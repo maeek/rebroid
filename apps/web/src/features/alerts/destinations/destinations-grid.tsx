@@ -13,7 +13,7 @@ import { DataGridTime } from '@/shared/ui/data-grid/data-grid-cells'
 import { DataGridEmptyState } from '@/shared/ui/data-grid/data-grid-empty-state'
 import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
 import { useLocalGridSearch } from '@/shared/ui/data-grid/use-local-grid-search'
-import { ResourceNameCell } from '@/shared/ui/resource-tile/resource-tile'
+import { ResourceDetail, ResourceNameCell } from '@/shared/ui/resource-tile/resource-tile'
 import { useDeliveryProblem, useDestinationTypeName } from './destination-text'
 import type { AlertDestination } from '@/shared/contracts/alerts'
 import type { DataGridColumnDef } from '@/shared/ui/data-grid/data-grid-features'
@@ -82,12 +82,13 @@ export const DestinationsGrid = ({
           compactSlot: 'title',
           mobile: 'title',
           label: t('columns.name'),
-          skeleton: { kind: 'text', width: 'w-28', tile: true }
+          skeleton: { kind: 'stacked', tile: true }
         },
         cell: ({ row: { original } }) => (
           <ResourceNameCell
             type='alert'
             name={original.name}
+            detail={<ResourceDetail>{original.server}</ResourceDetail>}
           />
         )
       },
@@ -99,15 +100,6 @@ export const DestinationsGrid = ({
         enableSorting: false,
         meta: { mobile: 'subtitle', label: t('columns.type'), skeleton: { kind: 'text', width: 'w-14' } },
         cell: ({ row: { original } }) => <span className='block truncate'>{typeName(original.type)}</span>
-      },
-      {
-        id: 'server',
-        accessorFn: ({ server }) => server,
-        header: t('columns.server'),
-        size: 220,
-        enableSorting: false,
-        meta: { mobile: 'hidden', label: t('columns.server'), skeleton: { kind: 'text', width: 'w-28' } },
-        cell: ({ row: { original } }) => <span className='block truncate'>{original.server}</span>
       },
       {
         id: 'state',

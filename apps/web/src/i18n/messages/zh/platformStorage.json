@@ -17,7 +17,7 @@
   },
   "places": {
     "title": "Rebroid 自身的文件",
-    "description": "服务器上存放这些文件的文件夹。",
+    "description": "这些文件夹在部署 Rebroid 时设定，无法在此更改。移动文件夹需要重新启动。",
     "move": "如何移动",
     "data": {
       "title": "数据库",

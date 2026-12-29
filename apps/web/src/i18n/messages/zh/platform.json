@@ -186,8 +186,7 @@
       "columns": {
         "name": "名称",
         "state": "状态",
-        "version": "Docker 版本",
-        "operatingSystem": "操作系统"
+        "version": "Docker 版本"
       },
       "state": {
         "connected": "已连接",
@@ -293,10 +292,10 @@
       "status": "状态",
       "size": "大小",
       "created": "创建时间",
-      "usedBy": "使用者",
-      "id": "ID"
+      "usedBy": "使用者"
     },
     "copyId": "复制镜像 ID",
+    "unnamed": "没有名称",
     "notInUse": "未使用",
     "containerCount": "{count, plural, =0 {没有容器} other {容器：#}}",
     "containerCountUnknown": "容器：未知",
@@ -399,9 +398,9 @@
       "device": "机器",
       "size": "大小",
       "mountedBy": "挂载者",
-      "driver": "驱动",
       "created": "创建时间"
     },
+    "driverAndProject": "{driver}，Compose 项目 {project}",
     "profile": "配置 {name}",
     "defaultProfile": "默认配置",
     "removedDevice": "已移除的机器",

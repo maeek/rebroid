@@ -12,7 +12,7 @@ import { DataGrid } from '@/shared/ui/data-grid/data-grid'
 import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
 import { useLocalGridSearch } from '@/shared/ui/data-grid/use-local-grid-search'
 import { useRowSelection } from '@/shared/ui/data-grid/use-row-selection'
-import { ResourceNameCell } from '@/shared/ui/resource-tile/resource-tile'
+import { ResourceDetail, ResourceNameCell } from '@/shared/ui/resource-tile/resource-tile'
 import type { WorkspaceRegistries, WorkspaceRegistry } from '@/shared/contracts/container-workspaces'
 import type { DataGridColumnDef } from '@/shared/ui/data-grid/data-grid-features'
 
@@ -83,23 +83,15 @@ export const RegistriesGrid = ({
           compactSlot: 'title',
           mobile: 'title',
           label: t('columns.name'),
-          skeleton: { kind: 'text', width: 'w-28', tile: true }
+          skeleton: { kind: 'stacked', tile: true }
         },
         cell: ({ row: { original } }) => (
           <ResourceNameCell
             type='imageRegistry'
             name={original.name}
+            detail={<ResourceDetail>{original.source}</ResourceDetail>}
           />
         )
-      },
-      {
-        id: 'source',
-        accessorFn: ({ source }) => source,
-        header: t('columns.source'),
-        size: 380,
-        enableSorting: false,
-        meta: { mobile: 'subtitle', label: t('columns.source'), skeleton: { kind: 'text', width: 'w-48' } },
-        cell: ({ row: { original } }) => <span className='block truncate'>{original.source}</span>
       },
       {
         id: 'images',

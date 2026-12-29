@@ -186,8 +186,7 @@
       "columns": {
         "name": "Nazwa",
         "state": "Stan",
-        "version": "Wersja Dockera",
-        "operatingSystem": "System operacyjny"
+        "version": "Wersja Dockera"
       },
       "state": {
         "connected": "Połączony",
@@ -293,10 +292,10 @@
       "status": "Status",
       "size": "Rozmiar",
       "created": "Utworzono",
-      "usedBy": "Używany przez",
-      "id": "ID"
+      "usedBy": "Używany przez"
     },
     "copyId": "Kopiuj identyfikator obrazu",
+    "unnamed": "Bez nazwy",
     "notInUse": "Nieużywany",
     "containerCount": "{count, plural, =0 {Brak kontenerów} one {Kontener: #} few {Kontenery: #} many {Kontenerów: #} other {Kontenerów: #}}",
     "containerCountUnknown": "Kontenery: nieznane",
@@ -399,9 +398,9 @@
       "device": "Maszyna",
       "size": "Rozmiar",
       "mountedBy": "Montowany przez",
-      "driver": "Sterownik",
       "created": "Utworzono"
     },
+    "driverAndProject": "{driver}, projekt Compose {project}",
     "profile": "Profil {name}",
     "defaultProfile": "Profil domyślny",
     "removedDevice": "Usunięta maszyna",

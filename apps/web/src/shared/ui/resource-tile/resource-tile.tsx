@@ -26,30 +26,46 @@ export const ResourceTile = ({ size = 'row', ...glyph }: ResourceGlyph & { size?
   )
 }
 
-const ResourceName = ({ name, href }: { name: string; href?: Route }) =>
-  href ? (
+/** What tells a resource apart below its name: an ID, a path, an address or a short description. */
+export const ResourceDetail = ({ code = false, children }: { code?: boolean; children: ReactNode }) => (
+  <span className={cn('truncate text-xs text-foreground-muted', code && 'font-mono')}>{children}</span>
+)
+
+const ResourceName = ({ name, href, detail }: { name: string; href?: Route; detail?: ReactNode }) => {
+  const title = href ? (
     <ResourceLink
       href={href}
-      className={`truncate font-medium ${styles.settingsTouchTarget}`}
+      className={cn('justify-self-start truncate font-medium', !detail && styles.settingsTouchTarget)}
     >
       {name}
     </ResourceLink>
   ) : (
     <span className='truncate font-medium'>{name}</span>
   )
+  if (!detail) return title
+  return (
+    <div className='grid min-w-0 flex-1 gap-0.5'>
+      {title}
+      {detail}
+    </div>
+  )
+}
 
 /**
- * The first cell of a row: the tile of its type, then its name, linked where the resource has a page. A cell with more
- * than a name passes it as children. Its column sets `tile` in its `skeleton`.
+ * The first cell of a row: the tile of its type, then its name, linked where the resource has a page, and below it a
+ * `ResourceDetail` that tells it apart. A cell with more than that passes it as children. Its column sets `tile` in its
+ * `skeleton`, with the kind `stacked` when there is a detail.
  */
 export const ResourceNameCell = ({
   name = '',
   href,
+  detail,
   children,
   ...glyph
 }: ResourceGlyph &
   (
-    { name: string; href?: Route; children?: undefined } | { name?: undefined; href?: undefined; children: ReactNode }
+    | { name: string; href?: Route; detail?: ReactNode; children?: undefined }
+    | { name?: undefined; href?: undefined; detail?: undefined; children: ReactNode }
   )) => (
   <div className='flex min-w-0 items-center gap-3'>
     <ResourceTile {...glyph} />
@@ -57,6 +73,7 @@ export const ResourceNameCell = ({
       <ResourceName
         name={name}
         href={href}
+        detail={detail}
       />
     ) : (
       <div className='min-w-0 flex-1'>{children}</div>

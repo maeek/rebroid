@@ -191,7 +191,6 @@
     "columns": {
       "device": "设备",
       "owner": "所有者",
-      "connection": "连接",
       "rememberedUntil": "记住至",
       "workflows": "工作流连接"
     },

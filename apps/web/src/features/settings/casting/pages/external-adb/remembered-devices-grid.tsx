@@ -18,7 +18,7 @@ import { DataGridEmptyState } from '@/shared/ui/data-grid/data-grid-empty-state'
 import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
 import { useLocalGridSearch } from '@/shared/ui/data-grid/use-local-grid-search'
 import { useRowSelection } from '@/shared/ui/data-grid/use-row-selection'
-import { ResourceNameCell } from '@/shared/ui/resource-tile/resource-tile'
+import { ResourceDetail, ResourceNameCell } from '@/shared/ui/resource-tile/resource-tile'
 import type { ExternalDevice } from '@/shared/contracts/external-device'
 import type { DataGridColumnDef } from '@/shared/ui/data-grid/data-grid-features'
 
@@ -79,12 +79,13 @@ export const RememberedDevicesGrid = ({
           compactSlot: 'title',
           mobile: 'title',
           label: t('columns.device'),
-          skeleton: { kind: 'text', width: 'w-32', tile: true }
+          skeleton: { kind: 'stacked', tile: true }
         },
         cell: ({ row }) => (
           <ResourceNameCell
             type='externalDevice'
             name={row.original.name}
+            detail={<ResourceDetail>{transportLabel[row.original.transport]}</ResourceDetail>}
           />
         )
       },
@@ -95,14 +96,6 @@ export const RememberedDevicesGrid = ({
         size: 180,
         meta: { mobile: 'subtitle', label: t('columns.owner'), skeleton: { kind: 'text', width: 'w-24' } },
         cell: ({ row }) => <span className='truncate'>{ownerName(ownerNames, row.original)}</span>
-      },
-      {
-        id: 'transport',
-        accessorFn: device => transportLabel[device.transport],
-        header: t('columns.connection'),
-        size: 110,
-        meta: { mobile: 'trailing', label: t('columns.connection'), skeleton: { kind: 'text', width: 'w-10' } },
-        cell: ({ row }) => transportLabel[row.original.transport]
       },
       {
         id: 'until',

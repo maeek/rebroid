@@ -78,7 +78,6 @@
     "testRow": "测试 {name}",
     "columns": {
       "gateway": "网关",
-      "container": "容器",
       "state": "状态",
       "details": "详情",
       "lastExitIp": "最近出口 IP",

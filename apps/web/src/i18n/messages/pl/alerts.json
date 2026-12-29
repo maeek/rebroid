@@ -101,7 +101,6 @@
     "columns": {
       "name": "Nazwa",
       "type": "Rodzaj",
-      "server": "Serwer",
       "state": "Stan",
       "lastSent": "Ostatnia wiadomość"
     },

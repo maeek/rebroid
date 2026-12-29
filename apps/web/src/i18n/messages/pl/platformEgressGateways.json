@@ -78,7 +78,6 @@
     "testRow": "Testuj bramę {name}",
     "columns": {
       "gateway": "Brama",
-      "container": "Kontener",
       "state": "Stan",
       "details": "Szczegóły",
       "lastExitIp": "Ostatni wyjściowy IP",

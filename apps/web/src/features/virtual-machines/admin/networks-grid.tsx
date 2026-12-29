@@ -22,7 +22,7 @@ import { dataGridFilterChips, DataGridFilterSelect } from '@/shared/ui/data-grid
 import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
 import { useLocalGridSearch } from '@/shared/ui/data-grid/use-local-grid-search'
 import { useRowSelection } from '@/shared/ui/data-grid/use-row-selection'
-import { ResourceNameCell } from '@/shared/ui/resource-tile/resource-tile'
+import { ResourceDetail, ResourceNameCell } from '@/shared/ui/resource-tile/resource-tile'
 import { vmGridPrimaryCell, VmOpenMenuItem, VmStateStatus } from '../grid/vm-grid-cells'
 import { AutostartContext, autostartColumn } from './autostart-cell'
 import { allHosts, hostIsAway, hostNameOf, type HostRead } from './inventory-model'
@@ -135,13 +135,14 @@ export const NetworksGrid = ({
           mobile: 'title',
           label: t('columns.name'),
           cellContentClassName: vmGridPrimaryCell,
-          skeleton: { kind: 'text', width: 'w-28', tile: true }
+          skeleton: { kind: 'stacked', tile: true }
         },
         cell: ({ row }) => (
           <ResourceNameCell
             type='network'
             href={networkHref(row.original)}
             name={row.original.name}
+            detail={row.original.bridge ? <ResourceDetail code>{row.original.bridge}</ResourceDetail> : undefined}
           />
         )
       },
@@ -160,14 +161,6 @@ export const NetworksGrid = ({
         size: 110,
         meta: { mobile: 'subtitle', label: t('columns.forward'), skeleton: { kind: 'text', width: 'w-16' } },
         cell: ({ row }) => (row.original.forward ? t(`forward.${row.original.forward}`) : <DataGridEmpty />)
-      },
-      {
-        id: 'bridge',
-        accessorFn: network => network.bridge ?? '',
-        header: t('columns.bridge'),
-        size: 100,
-        meta: { mobile: 'hidden', label: t('columns.bridge'), skeleton: { kind: 'text', width: 'w-16' } },
-        cell: ({ row }) => row.original.bridge ?? <DataGridEmpty />
       },
       {
         id: 'ranges',
