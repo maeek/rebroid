@@ -141,6 +141,7 @@ const backupErrorCodes = [
   "restore_in_progress",
   "backup_in_progress",
   "backup_file_invalid",
+  "backup_passphrase_wrong",
   "backup_helper_unavailable",
   "backup_setup_ineligible",
   "insufficient_space",

@@ -23,6 +23,7 @@ import {
   type DockerVolumeArchivePort,
 } from '../../docker/contracts/docker-volume-archive.port';
 import { BackupArchiveReader } from '../archive/backup-archive-reader';
+import { needsPassphrase } from '../archive/manifest';
 import { RestoreCliModule } from './restore-cli.module';
 import { failedRestoreResult, RestoreCoordinator } from './restore-coordinator';
 import {
@@ -100,7 +101,7 @@ async function readPassphrase(file: string | undefined) {
 }
 
 /**
- * Whether the backup's keys need a passphrase. An unreadable backup asks for
+ * Whether the backup needs a passphrase. An unreadable backup asks for
  * none; staging refuses it with the real reason.
  */
 async function backupNeedsPassphrase(path: string) {
@@ -111,8 +112,7 @@ async function backupNeedsPassphrase(path: string) {
     return false;
   }
   try {
-    const manifest = await reader.readManifest();
-    return manifest.secrets.protection === 'passphrase';
+    return needsPassphrase(await reader.describe());
   } catch {
     return false;
   } finally {

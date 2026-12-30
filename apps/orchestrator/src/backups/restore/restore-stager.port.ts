@@ -1,3 +1,4 @@
+import type { BackupArchiveError } from '../archive/backup-archive-error';
 import type { BackupManifest } from '../archive/manifest';
 import type { PreparedOrchestratorSummary } from './orchestrator-staged-preparer';
 
@@ -42,7 +43,7 @@ export interface RestoreStagerPort {
    */
   stage(request: {
     archivePath: string;
-    /** Needed only when the backup's secrets are passphrase-protected. */
+    /** Needed only when the backup or its keys are encrypted. */
     passphrase?: string;
     stagingDir: string;
     signal: AbortSignal;
@@ -82,3 +83,15 @@ export class RestoreRefusedError extends Error {
     this.name = 'RestoreRefusedError';
   }
 }
+
+/** A backup in a newer format is refused like one with newer databases. */
+export const refusedArchive = ({
+  code,
+  message,
+  details,
+}: BackupArchiveError) =>
+  new RestoreRefusedError(
+    code === 'format_newer' ? 'backup_newer' : code,
+    message,
+    details,
+  );

@@ -87,7 +87,7 @@ const notEnoughSpace = (
   if (shortfall === 'files')
     return t('restoreDialog.notEnoughFiles', {
       replaced: formatters.bytes(space.preRestoreCopyBytes ?? 0),
-      apks: formatters.bytes(space.apkBytes)
+      uploads: formatters.bytes(space.uploadBytes)
     })
   return keepCurrentDeviceData ? t('restoreDialog.notEnoughKeeping') : t('restoreDialog.notEnoughDeviceData')
 }
@@ -141,6 +141,12 @@ const RestoredParts = ({ report }: { report: RestorePreflightReport }) => {
   )
 }
 
+/** Backups of releases up to v1.0.0 encrypt only their keys with the passphrase. */
+const passphraseText = ({ passphraseProtected, encrypted }: RestorePreflightReport['backup']) => {
+  if (encrypted) return 'passphraseProtected'
+  return passphraseProtected ? 'passphraseKeysOnly' : 'passphraseNone'
+}
+
 const RestoreReport = ({ report }: { report: RestorePreflightReport }) => {
   const presentation = useBackupPresentation()
   const tBackups = useTranslations('settingsBackups')
@@ -167,7 +173,7 @@ const RestoreReport = ({ report }: { report: RestorePreflightReport }) => {
         <dt className='text-foreground-muted'>{t('contents')}</dt>
         <dd>{presentation.contentsSummary(backup.options)}</dd>
         <dt className='text-foreground-muted'>{t('passphrase')}</dt>
-        <dd>{backup.passphraseProtected ? t('passphraseProtected') : t('passphraseNone')}</dd>
+        <dd>{t(passphraseText(backup))}</dd>
       </dl>
       <RestoredParts report={report} />
       {onlyHere.length > 0 ? (

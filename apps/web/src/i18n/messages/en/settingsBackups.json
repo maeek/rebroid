@@ -7,7 +7,8 @@
     "uploadingTitle": "Uploading {fileName}",
     "uploadingDescription": "{percent, number}% sent. Keep this page open until the upload finishes.",
     "cancelUpload": "Cancel upload",
-    "uploadProgress": "Upload progress"
+    "uploadProgress": "Upload progress",
+    "definitionsFailed": "Could not download the definitions"
   },
   "toasts": {
     "cancelled": "Backup cancelled",
@@ -31,16 +32,21 @@
       "size": "Size",
       "version": "Version",
       "skipped": "Skipped",
-      "skippedDevices": "Skipped devices"
+      "skippedLabel": "Skipped devices and hosts"
     },
     "download": "Download {fileName}",
     "downloadAction": "Download",
+    "downloadDefinitions": "Download definitions",
     "new": "New",
     "newBackup": "New backup",
     "notReadable": "Not a readable Rebroid backup",
+    "needsVersion": "Needs Rebroid {version} or later",
+    "madeByNewer": "Made by a newer Rebroid",
     "noPassphrase": " · No passphrase",
     "skippedNone": "None",
     "skippedCount": "{count, plural, one {# device} other {# devices}}",
+    "skippedHosts": "{count, plural, one {# host} other {# hosts}}",
+    "skippedHostsHint": "{count, plural, one {One host} other {# hosts}} did not give all definitions of virtual machines, networks and storage. The log of the backup names what is missing.",
     "queued": "Backup queued",
     "creating": "Creating backup",
     "progress": "Backup progress",
@@ -66,6 +72,14 @@
     "deleteManyDescription": "They are removed from the backups directory. This cannot be undone.",
     "deleteDescription": "The backup is removed from the backups directory. This cannot be undone.",
     "percent": "{percent, number}%"
+  },
+  "definitions": {
+    "title": "Download definitions",
+    "description": "The backup is encrypted. Enter its passphrase to download the definitions of virtual machines, networks and storage in it.",
+    "passphrase": "Passphrase",
+    "download": "Download",
+    "downloading": "Reading the backup…",
+    "failedFallback": "The definitions could not be read from the backup."
   },
   "jobNotice": {
     "dismiss": "Dismiss",
@@ -139,6 +153,7 @@
       "virtualMachineHosts": "virtual machine hosts",
       "virtualMachineTemplates": "virtual machine templates",
       "virtualMachineNotes": "tags and notes of virtual machines",
+      "virtualMachineDefinitions": "definitions of virtual machines",
       "containerTemplates": "container templates",
       "containers": "containers",
       "remoteDesktops": "remote desktops",
@@ -159,17 +174,16 @@
     },
     "leavesOut": {
       "deviceData": "the data of Android devices",
-      "virtualMachines": "virtual machines with their disks and snapshots",
+      "virtualMachineDisks": "the disks and snapshots of virtual machines",
       "containerFiles": "the saved files of containers",
-      "docker": "other Docker containers, images and volumes",
-      "buildFiles": "files uploaded for image builds"
+      "docker": "other Docker containers, images and volumes"
     }
   },
   "createForm": {
     "errors": {
       "passphraseTooShort": "{minimum, plural, one {Use at least # character.} other {Use at least # characters.}}",
       "passphraseMismatch": "The passphrases do not match.",
-      "space": "This backup will not fit in the backups directory. Free some space or leave out the APKs."
+      "space": "This backup will not fit in the backups directory. Free some space or leave out the uploaded files."
     }
   },
   "createDialog": {
@@ -181,15 +195,15 @@
     "rebroid": "Rebroid itself",
     "rebroidDescription": "Holds {parts}.",
     "featuresOff": "Settings of features that are off are in it too.",
-    "apks": "Uploaded APKs",
-    "apksDescription": "{count, plural, =0 {None are uploaded now.} one {# file, {size}. With it, the app can be installed again after a restore.} other {# files, {size}. With them, the apps can be installed again after a restore.}}",
-    "apksUnknown": "With them, the apps can be installed again after a restore.",
+    "uploads": "Uploaded files",
+    "uploadsDescription": "{count, plural, =0 {There are no APKs or files for image builds now.} one {# APK or file for image builds, {size}. Without it, it has to be uploaded again after a restore.} other {# APKs and files for image builds, {size}. Without them, they have to be uploaded again after a restore.}}",
+    "uploadsUnknown": "APKs and files for image builds. Without them, they have to be uploaded again after a restore.",
     "leftOut": "Not in the backup",
     "leftOutDescription": "Leaves out {parts}. They take much more space, so back them up on their own.",
     "leftOutGuide": "How to copy them",
     "passphraseSection": "Passphrase",
-    "passphraseSectionDescription": "Optional. Protects the keys in the backup. If you set one, you need it to restore; it cannot be recovered.",
-    "keysOpen": "These are the keys for {parts}.",
+    "passphraseSectionDescription": "Optional. Encrypts the whole backup. If you set one, you need it to restore; it cannot be recovered.",
+    "keysOpen": "The backup holds the keys for {parts}.",
     "passphrase": "Passphrase",
     "confirmPassphrase": "Confirm passphrase",
     "estimating": "Estimating the backup size…",
@@ -200,7 +214,6 @@
     "estimateFailedTitle": "Could not estimate the backup size",
     "estimateFailedDescription": "{error} Rebroid checks the free space again when the backup starts, and refuses a backup that does not fit.",
     "notEnoughSpace": "Not enough space",
-    "keepPrivateDescription": "The passphrase protects the keys only. Store the file securely because other backup data is unencrypted.",
     "noPassphraseTitle": "No passphrase: keep the backup file private",
     "noPassphraseDescription": "Without a passphrase, anyone who has the backup can access its keys and all included data.",
     "startFailedTitle": "Could not start the backup",
@@ -291,7 +304,7 @@
     "noRollbackTitle": "Device data cannot be rolled back",
     "noRollbackDescription": "Current device data is replaced without a copy. If the restore fails or you change your mind, it cannot be rolled back.",
     "notEnoughSpace": "Not enough space",
-    "notEnoughFiles": "The backups or uploads directory has no room for the replaced files ({replaced}) and uploaded APKs ({apks}). Free space on the host, then check the backup again.",
+    "notEnoughFiles": "The backups or uploads directory has no room for the replaced files ({replaced}) and uploaded files ({uploads}). Free space on the host, then check the backup again.",
     "notEnoughKeeping": "Not enough space for both restored and current device data. Free up space or turn off Keep current device data.",
     "notEnoughDeviceData": "The restored device data does not fit. Free space on the host, then check the backup again.",
     "password": "Your password",
@@ -310,8 +323,9 @@
       "madeBy": "Made by",
       "contents": "Contents",
       "passphrase": "Passphrase",
-      "passphraseProtected": "Protects the keys",
-      "passphraseNone": "None, the keys are not protected",
+      "passphraseProtected": "Encrypts the backup",
+      "passphraseKeysOnly": "Encrypts the keys only",
+      "passphraseNone": "None, the backup is not encrypted",
       "partsTitle": "What comes back",
       "partsDescription": "It replaces what this instance has now. Devices and containers come back stopped.",
       "parts": {

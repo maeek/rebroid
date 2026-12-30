@@ -92,7 +92,16 @@ const RESTORE_STAGING_FILE = 'staging.json';
 
 /** The staging result plus the archive it came from, read back by the offline restore. */
 export interface RestoreStagingRecord extends RestoreStagingResult {
-  archive: { fileName: string; sizeBytes: number };
+  archive: {
+    fileName: string;
+    sizeBytes: number;
+    /**
+     * Base64 key of an encrypted backup, for the files the offline restore
+     * still reads from it. The staging directory holds the backup's decrypted
+     * databases and keys too, and is removed with them.
+     */
+    key?: string;
+  };
   stagedAt: string;
 }
 

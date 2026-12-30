@@ -59,7 +59,7 @@
       "preparing": "Preparing",
       "stoppingDevices": "Stopping devices",
       "databases": "Copying databases",
-      "apks": "Copying APKs",
+      "apks": "Copying uploaded files",
       "volumes": "Copying device data",
       "finalizing": "Finishing the file",
       "startingDevices": "Starting devices again",
@@ -70,7 +70,7 @@
       "deviceDataWithoutUserFiles": "Device data without user files",
       "configuration": "Configuration",
       "activeProfiles": "active profiles",
-      "apks": "APKs",
+      "uploads": "uploaded files",
       "externalAdbKey": "external ADB key"
     },
     "progress": {

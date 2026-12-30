@@ -204,7 +204,7 @@ export class RestoreService implements OnModuleDestroy {
                 restoredVolumeBytes: space.restoredVolumeBytes,
                 currentDeviceDataBytes: space.currentDeviceDataBytes,
                 volumesFreeBytes: space.volumesFreeBytes,
-                apkBytes: space.apkBytes,
+                uploadBytes: space.uploadBytes,
                 uploadsFreeBytes: space.uploadsFreeBytes,
                 preRestoreCopyBytes: space.preRestoreCopyBytes,
                 backupsFreeBytes: space.backupsFreeBytes,

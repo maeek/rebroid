@@ -109,6 +109,7 @@
     "restore_in_progress": "Trwa przywracanie. Spróbuj ponownie po ponownym uruchomieniu Rebroid.",
     "backup_in_progress": "Trwa inna kopia zapasowa lub przywracanie. Poczekaj, aż się zakończy, a następnie spróbuj ponownie.",
     "backup_file_invalid": "Ten plik nie jest kopią zapasową Rebroid albo jest uszkodzony.",
+    "backup_passphrase_wrong": "To hasło nie otwiera tej kopii zapasowej.",
     "backup_helper_unavailable": "Danych urządzeń nie można zarchiwizować, ponieważ pomocnik woluminów jest niedostępny. Poproś administratora platformy o sprawdzenie orkiestratora.",
     "backup_setup_ineligible": "Ta instancja ma już urządzenia lub inne dane, dlatego kopii zapasowej nie można przywrócić z konfiguracji.",
     "insufficient_space": "W katalogu kopii zapasowych jest za mało wolnego miejsca.",

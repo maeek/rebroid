@@ -10,6 +10,7 @@ Changes that matter to people running Rebroid. Each release starts with its upgr
 - **Tap text** now ends as a timeout when the text never appears, as **Wait for text** does. A step that has only `onFailure` behaves as before.
 - A run keeps at most 256 KiB of each text that a step returns, and no contents of pulled files. Later steps of the same run still get all of it.
 - Backups no longer hold the data of Android devices, which made them large and needed the devices stopped. [Copy the volumes](docs/operations.md#files-and-disks-of-machines) of devices that you want to keep. Backups you already have still restore with their device data.
+- Backups have a new format, which v1.0.0 and earlier cannot read. Backups you already have still restore.
 - If your nginx reverse proxy is based on `deploy/examples/nginx-reverse-proxy.conf`, compare it with the new version. The old one made browsers load every page uncompressed, about three times as large. At least remove `proxy_set_header Accept-Encoding "";` from `location /`. The new one also turns on HTTP/2 and keeps connections to Rebroid open.
 
 ### Agents
@@ -20,6 +21,7 @@ This version works with agents from v1.0.0. Until you [update them](docs/operati
 - show what their host and its containers use, now and over time
 - send consoles as video, or their sound
 - move the clipboard of a virtual machine from SPICE to the console, or insert and eject guest tools
+- give a backup the definitions of their storage
 
 ### Added
 
@@ -46,6 +48,7 @@ This version works with agents from v1.0.0. Until you [update them](docs/operati
 - Choose what an agent is for when you add it: virtual machines, Docker or both. Its command gives it only that. The settings of a host over SSH show what an agent would add. See [Deployment](docs/deployment.md#add-a-host-with-an-agent).
 - **Guest tools** for virtual machines: administrators download the official virtio-win image, or another one, into a host's storage or approve an ISO image that is there. Everyone who can see a machine on that host can then insert and eject it on the machine's **Overview**, also while it runs. See the [user guide](docs/user-guide.md#guest-tools).
 - **Use clipboard in Rebroid** on the **Console** tab of a virtual machine whose clipboard belongs to SPICE, as in machines made in virt-manager. It applies after a shutdown and a start.
+- Backups hold the libvirt definitions of virtual machines, networks and storage, for the case that you lose a host. **Download definitions** in the menu of a backup gives you the files. A restore does not change your hosts. See [Operations](docs/operations.md#definitions-of-virtual-machines).
 - Files over RDP: paste them with **Ctrl+V** or drop them on the screen.
 
 ### Changed
@@ -75,7 +78,10 @@ This version works with agents from v1.0.0. Until you [update them](docs/operati
 - The clipboard over RDP works with the usual shortcuts in every browser, for text and pictures. In Firefox and Safari you had to choose **Send clipboard to the guest** first.
 - **Set up console** also adds a missing clipboard to a virtual machine, or turns it on. The console says in plain words why there is no clipboard and what to do.
 - The details of an APK open beside the list, which stays in use, as in the lists of Docker and virtual machines. On phones and in narrow windows they come from the bottom. A file that cannot be deleted says why.
-- **Create backup** says what a backup holds and what it leaves out, for the features you use. A backup stops nothing any more, always includes the ADB key for external devices, and has one choice: whether uploaded APKs go in.
+- **Create backup** says what a backup holds and what it leaves out, for the features you use. A backup stops nothing any more, always includes the ADB key for external devices, and has one choice: whether uploaded files go in.
+- A passphrase now encrypts the whole backup. Before, it encrypted only the keys in it.
+- Backups include files uploaded for image builds. After a restore, recipes that use them build again.
+- A backup made by a newer Rebroid can be uploaded, and the list says which version it needs.
 - The check before a restore shows everything that comes back, such as accounts, containers, hosts and workflows, and names the machines that will start without their files.
 
 ### Fixed

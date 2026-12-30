@@ -38,7 +38,7 @@ import {
 import {
   BACKUP_PASSPHRASE_MIN_LENGTH,
   isTooShortBackupPassphrase,
-} from '../../archive/backup-secrets';
+} from '../../archive/passphrase-key';
 import { BackupFilesService } from '../../files/backup-files.service';
 import { startMachinesAgain } from '../../machines/start-machines-again';
 import type { BackupJob } from '../entities/backup-job.entity';
@@ -58,7 +58,7 @@ import {
 
 export interface CreateBackupJobRequest {
   options: BackupOptionsRequest;
-  /** Empty or absent stores the keys without passphrase protection. */
+  /** Encrypts the backup. Empty or absent leaves it readable. */
   passphrase?: string;
   requestedBy: { userId: string; label: string };
 }
@@ -139,7 +139,7 @@ const present = (job: BackupJob): BackupJobView => ({
 
 const phaseLines: Partial<Record<BackupJob['phase'], string>> = {
   databases: 'Saving the databases.',
-  apks: 'Saving the APK library.',
+  apks: 'Saving the uploaded files.',
   finalizing: 'Finishing the file.',
 };
 
@@ -429,6 +429,7 @@ export class BackupJobService
           if (line) log.line(line);
           return this.jobs.update(id, { phase });
         },
+        onWarning: (message) => log.line(message, 'warning'),
         onProgress: (bytesWritten) => {
           const now = Date.now();
           if (now - lastProgress < this.timing.progressIntervalMs) return;

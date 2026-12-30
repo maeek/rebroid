@@ -3,11 +3,12 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Readable } from 'node:stream';
 import { BackupArchiveWriter } from '../archive/backup-archive-writer';
+import { BackupContentWriter } from '../archive/backup-content-writer';
 import { DEFAULT_BACKUP_OPTIONS } from '../archive/backup-options';
 import {
-  createBackupManifest,
-  serializeBackupManifest,
-} from '../archive/manifest';
+  manifestJson,
+  releasedManifest,
+} from '../archive/testing/released-formats';
 import { BackupFilesService } from './backup-files.service';
 
 let directory: string;
@@ -32,7 +33,7 @@ async function writeBackup(path: string) {
   await writer.addEntry('volumes/0.tar.zst', Buffer.from('volume'), {
     compression: 'store',
   });
-  const manifest = createBackupManifest({
+  const manifest = releasedManifest({
     rebroidVersion: 'v0.8.0',
     createdAt: '2026-12-13T10:00:00.000Z',
     web: { schemaVersion: 7 },
@@ -65,9 +66,52 @@ async function writeBackup(path: string) {
       },
     ],
   });
-  await writer.addEntry('manifest.json', serializeBackupManifest(manifest), {
+  await writer.addEntry('manifest.json', manifestJson(manifest), {
     compression: 'deflate',
   });
+  await writer.finish();
+}
+
+async function writeEncryptedBackup(path: string) {
+  const writer = await BackupContentWriter.create(
+    path,
+    'correct horse battery',
+    { N: 1024, r: 8, p: 1 },
+  );
+  const { sizeBytes } = await writer.addEntry(
+    'build-files/a.context',
+    Buffer.from('build file'),
+    { compression: 'store' },
+  );
+  await writer.finish({
+    rebroidVersion: 'v1.1.0',
+    createdAt: '2026-12-30T10:00:00.000Z',
+    web: { schemaVersion: 7 },
+    orchestrator: { migrations: [] },
+    includeUploads: true,
+    secretsContents: ['mfaKey'],
+    apks: [],
+    buildFiles: [
+      { name: 'a.context', entry: 'build-files/a.context', sizeBytes },
+    ],
+    definitions: { files: [], gaps: [{ host: 'Lab', reason: 'away' }] },
+  });
+}
+
+/** A backup of a later release, of which this one knows only the first fields. */
+async function writeNewerBackup(path: string) {
+  const writer = await BackupArchiveWriter.create(path);
+  await writer.addEntry(
+    'manifest.json',
+    manifestJson({
+      format: 'rebroid-backup',
+      formatVersion: 99,
+      rebroidVersion: 'v9.0.0',
+      createdAt: '2030-01-01T00:00:00.000Z',
+      somethingNew: true,
+    }),
+    { compression: 'deflate' },
+  );
   await writer.finish();
 }
 
@@ -150,6 +194,43 @@ describe('BackupFilesService', () => {
     await expect(
       readdir(join(directory, 'backups', '.uploads')),
     ).resolves.toEqual([]);
+  });
+
+  it('says what an encrypted backup holds without its passphrase', async () => {
+    await writeEncryptedBackup(
+      join(directory, 'backups', 'rebroid-backup-20261230T100000Z.zip'),
+    );
+
+    const [file] = await files.list();
+
+    expect(file).toMatchObject({
+      newerVersion: null,
+      manifest: {
+        rebroidVersion: 'v1.1.0',
+        encrypted: true,
+        passphraseProtected: true,
+        apkCount: 0,
+        buildFileCount: 1,
+        deviceCount: 0,
+        volumeCount: 0,
+      },
+    });
+  });
+
+  it('names the release a backup of a newer format needs, and takes it as an upload', async () => {
+    const source = join(directory, 'newer.zip');
+    await writeNewerBackup(source);
+    const { createReadStream } = await import('node:fs');
+
+    const stored = await files.receiveUpload(
+      createReadStream(source),
+      'rebroid-backup-20300101T000000Z.zip',
+    );
+
+    expect(stored).toMatchObject({ manifest: null, newerVersion: 'v9.0.0' });
+    await expect(files.list()).resolves.toMatchObject([
+      { manifest: null, newerVersion: 'v9.0.0' },
+    ]);
   });
 
   it('refuses an upload that is not a backup and keeps nothing', async () => {

@@ -1,5 +1,8 @@
 import type { RestoreMachine } from '../../../restore-machines/contracts/restore-machines.port';
-import type { BackupManifest } from '../../archive/manifest';
+import {
+  isPassphraseProtected,
+  type BackupManifest,
+} from '../../archive/manifest';
 import { machinesStartingEmpty, type RestoredMachine } from '../empty-machines';
 import type { RestoreResult } from '../restore-files';
 import type { PreparedOrchestratorSummary } from '../orchestrator-staged-preparer';
@@ -16,12 +19,12 @@ interface RestorePreflightSpace {
   currentDeviceDataBytes: number | null;
   /** Free bytes on the filesystem that holds Docker volumes, or null when unknown. */
   volumesFreeBytes: number | null;
-  /** Bytes of the uploaded APKs the restore writes to the uploads directory. */
-  apkBytes: number;
+  /** Bytes of the uploaded files the restore writes to the uploads directory. */
+  uploadBytes: number;
   uploadsFreeBytes: number | null;
   /** Bytes of current state copied into the pre-restore folder from other filesystems, or null when unknown. */
   preRestoreCopyBytes: number | null;
-  /** Whether the device data, the APKs and the copied current state all fit, with each device data option. */
+  /** Whether the device data, the uploaded files and the copied current state all fit, with each device data option. */
   fitsKeepingCurrentDeviceData: boolean;
   fitsDiscardingCurrentDeviceData: boolean;
 }
@@ -32,8 +35,10 @@ export interface RestorePreflightReport {
     createdAt: string;
     rebroidVersion: string;
     options: BackupManifest['options'];
-    /** Whether the backup's keys are protected by a passphrase. */
+    /** Whether opening it takes a passphrase. */
     passphraseProtected: boolean;
+    /** Whether the passphrase encrypts all of it, and not only the keys. */
+    encrypted: boolean;
   };
   /** Managed devices in the backup and whether their data is included. */
   devices: Array<{ id: string; name: string; dataIncluded: boolean }>;
@@ -98,13 +103,16 @@ export const restoredVolumeNames = (staging: RestoreStagingResult) => {
 const fits = (needed: number, free: number | null) =>
   free === null || needed <= free;
 
-/** Whether the APKs and the copied current state fit on their filesystems, together when they share one. */
-const filesFit = (apkBytes: number, current: RestorePreflightCurrentState) => {
+/** Whether the uploaded files and the copied current state fit on their filesystems, together when they share one. */
+const filesFit = (
+  uploadBytes: number,
+  current: RestorePreflightCurrentState,
+) => {
   const copyBytes = current.replacedState?.preRestoreCopyBytes ?? 0;
   return current.replacedState?.uploadsShareBackupsFilesystem
-    ? fits(copyBytes + apkBytes, current.backupsFreeBytes)
+    ? fits(copyBytes + uploadBytes, current.backupsFreeBytes)
     : fits(copyBytes, current.backupsFreeBytes) &&
-        fits(apkBytes, current.uploadsFreeBytes);
+        fits(uploadBytes, current.uploadsFreeBytes);
 };
 
 export const buildRestorePreflightReport = (
@@ -125,11 +133,11 @@ export const buildRestorePreflightReport = (
     (total, entry) => total + entry.sizeBytes,
     0,
   );
-  const apkBytes = manifest.apks.reduce(
-    (total, apk) => total + apk.sizeBytes,
+  const uploadBytes = [...manifest.apks, ...manifest.buildFiles].reduce(
+    (total, file) => total + file.sizeBytes,
     0,
   );
-  const otherFilesFit = filesFit(apkBytes, current);
+  const otherFilesFit = filesFit(uploadBytes, current);
   const currentDeviceDataBytes = current.collidingVolumes?.every(
     (volume) => volume.bytes !== null,
   )
@@ -144,7 +152,8 @@ export const buildRestorePreflightReport = (
       createdAt: manifest.createdAt,
       rebroidVersion: manifest.rebroidVersion,
       options: manifest.options,
-      passphraseProtected: manifest.secrets.protection === 'passphrase',
+      passphraseProtected: isPassphraseProtected(manifest),
+      encrypted: manifest.encrypted,
     },
     devices: orchestrator.devices.map(({ id, name }) => ({
       id,
@@ -179,7 +188,7 @@ export const buildRestorePreflightReport = (
       restoredVolumeBytes,
       currentDeviceDataBytes,
       volumesFreeBytes: current.volumesFreeBytes,
-      apkBytes,
+      uploadBytes,
       uploadsFreeBytes: current.uploadsFreeBytes,
       preRestoreCopyBytes: current.replacedState?.preRestoreCopyBytes ?? null,
       fitsKeepingCurrentDeviceData:

@@ -5,7 +5,7 @@ The API keys of AI providers, which are in the settings file, are sealed the sam
 Each value is encrypted with AES-256-GCM using its own random nonce, with additional authenticated data that names the record it belongs to.
 The keyring is a file on its own volume, created on first start, or a file the operator names.
 It is never taken from an environment variable, and the web process gets neither the keys nor the path.
-Backups carry it inside their passphrase-sealed secrets entry.
+Backups carry it, and a passphrase encrypts the whole backup (since 2026-12-30; before, only the entry with the keys).
 
 This protects a copy of the orchestrator database and a backup made with a passphrase.
 It doesn't protect against a compromised orchestrator or host root, because the orchestrator is already root-equivalent through the engine socket.
@@ -29,6 +29,8 @@ Losing it loses sealed workflow inputs and means entering the keys of AI provide
 - Backups without a passphrase carry the keyring in the clear, so sealed values are only as safe as the backup file.
   With the authority's key and control of the address agents use, whoever has such a file can act as Rebroid on every agent host.
   A passphrase isn't required: the backup dialog says what the keyring opens.
+- A backup with a passphrase can be read only with it, and nobody can recover it.
+  Its version, date and the number of uploaded files stay readable, so that the list can show them and an older release can name the version it needs.
 - Rotating an SSH key means generating a new one for that host.
   An agent makes its own key and Rebroid stores only its hash, so replacing it means a new enrolment command.
   Rotating the keyring stays manual.

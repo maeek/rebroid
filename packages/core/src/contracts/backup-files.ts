@@ -54,10 +54,25 @@ export const backupManifestSummarySchema = named("BackupManifestSummaryDto", {
   }),
   volumeCount: z.number(),
   apkCount: z.number(),
+  buildFileCount: z
+    .number()
+    .meta({ description: "Files uploaded for image builds." }),
+  definitionCount: z.number().meta({
+    description:
+      "Definitions of virtual machines, networks and storage, to download. A restore never applies them.",
+  }),
+  definitionGapCount: z.number().meta({
+    description:
+      "Hosts that did not give all their definitions when the backup was made.",
+  }),
   skippedDevices: z.array(backupSkippedDeviceSchema),
   passphraseProtected: z.boolean().meta({
     description:
-      "Whether the keys in the backup are protected by a passphrase. Restoring an unprotected backup needs no passphrase.",
+      "Whether restoring the backup takes a passphrase, for all of it or, in one of an older release, for its keys.",
+  }),
+  encrypted: z.boolean().meta({
+    description:
+      "Whether the passphrase encrypts all of the backup, and not only its keys.",
   }),
 });
 
@@ -71,6 +86,11 @@ export const backupFileSchema = named("BackupFileDto", {
   modifiedAt: isoDateTimeField,
   manifest: backupManifestSummarySchema.nullable().meta({
     description: "Null when the file cannot be read as a backup.",
+  }),
+  newerVersion: z.string().nullable().meta({
+    description:
+      "The Rebroid that made a backup in a format only newer releases read. Restoring it takes that version or a later one.",
+    example: null,
   }),
 });
 export type BackupFile = z.output<typeof backupFileSchema>;

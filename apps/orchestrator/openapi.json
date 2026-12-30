@@ -8037,6 +8037,54 @@
         ]
       }
     },
+    "/api/v1/backups/files/{fileName}/definitions": {
+      "post": {
+        "operationId": "BackupFilesController_downloadDefinitions",
+        "parameters": [
+          {
+            "name": "fileName",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DownloadBackupDefinitionsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/zip": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": ""
+          },
+          "422": {
+            "description": ""
+          }
+        },
+        "summary": "A zip with the definitions of virtual machines, networks and storage that the backup holds. 422 `backup_passphrase_wrong` when the passphrase does not open an encrypted backup.",
+        "tags": [
+          "backups"
+        ]
+      }
+    },
     "/api/v1/backups/files/{fileName}": {
       "delete": {
         "operationId": "BackupFilesController_remove",
@@ -8287,6 +8335,451 @@
         "summary": "Cancel a backup job. Its partial file is removed.",
         "tags": [
           "backups"
+        ]
+      }
+    },
+    "/api/v1/platform/container-images/pulls": {
+      "post": {
+        "operationId": "ContainerImagesController_startPull",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PullContainerImageDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContainerImagePullJobDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Start an image pull and return its job.",
+        "tags": [
+          "platform-container-images"
+        ]
+      }
+    },
+    "/api/v1/platform/container-images/pulls/{id}": {
+      "get": {
+        "operationId": "ContainerImagesController_getPull",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContainerImagePullJobDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Read the phase of an image pull.",
+        "tags": [
+          "platform-container-images"
+        ]
+      }
+    },
+    "/api/v1/platform/container-images/build-context": {
+      "get": {
+        "operationId": "ContainerImagesController_listBuildContextFiles",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ContainerImageBuildContextFile"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "List uploaded image build context files.",
+        "tags": [
+          "platform-container-images"
+        ]
+      },
+      "post": {
+        "operationId": "ContainerImagesController_uploadBuildContextFile",
+        "parameters": [
+          {
+            "name": "contextPath",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 240,
+              "example": "apks/microg.apk"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "file"
+                ],
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContainerImageBuildContextFile"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Upload one image build context file.",
+        "tags": [
+          "platform-container-images"
+        ]
+      }
+    },
+    "/api/v1/platform/container-images/build-context/{id}": {
+      "delete": {
+        "operationId": "ContainerImagesController_removeBuildContextFile",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContainerImageBuildContextFileRemovalDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Remove one uploaded image build context file.",
+        "tags": [
+          "platform-container-images"
+        ]
+      }
+    },
+    "/api/v1/platform/container-images/recipes": {
+      "get": {
+        "operationId": "ContainerImagesController_listRecipes",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ContainerImageBuildRecipe"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "List saved image build recipes.",
+        "tags": [
+          "platform-container-images"
+        ]
+      },
+      "post": {
+        "operationId": "ContainerImagesController_createRecipe",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateContainerImageRecipeDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContainerImageBuildRecipe"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Create an image build recipe.",
+        "tags": [
+          "platform-container-images"
+        ]
+      }
+    },
+    "/api/v1/platform/container-images/gapps-presets": {
+      "get": {
+        "operationId": "ContainerImagesController_listGappsPresets",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GappsBuildPresetsResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "List managed ReDroid Google Play build presets.",
+        "tags": [
+          "platform-container-images"
+        ]
+      }
+    },
+    "/api/v1/platform/container-images/gapps-builds": {
+      "post": {
+        "operationId": "ContainerImagesController_startGappsBuild",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StartGappsBuildDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContainerImageBuildJob"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Queue a lightweight ReDroid GApps patch build.",
+        "tags": [
+          "platform-container-images"
+        ]
+      }
+    },
+    "/api/v1/platform/container-images/gapps-cache/{androidVersion}": {
+      "delete": {
+        "operationId": "ContainerImagesController_clearGappsCache",
+        "parameters": [
+          {
+            "name": "androidVersion",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "enum": [
+                "16",
+                "15",
+                "14",
+                "13"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GappsCacheClearResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Clear the managed GApps package cache.",
+        "tags": [
+          "platform-container-images"
+        ]
+      }
+    },
+    "/api/v1/platform/container-images/builds": {
+      "post": {
+        "operationId": "ContainerImagesController_startBuild",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StartContainerImageBuildDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContainerImageBuildJob"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Start an image build job.",
+        "tags": [
+          "platform-container-images"
+        ]
+      }
+    },
+    "/api/v1/platform/container-images/builds/latest": {
+      "get": {
+        "operationId": "ContainerImagesController_getLatestBuild",
+        "parameters": [
+          {
+            "name": "buildKind",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "dockerfile_overlay",
+                "redroid_gapps_patch"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LatestContainerImageBuildDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Read the latest image build of one kind.",
+        "tags": [
+          "platform-container-images"
+        ]
+      }
+    },
+    "/api/v1/platform/container-images/builds/{id}": {
+      "get": {
+        "operationId": "ContainerImagesController_getBuild",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContainerImageBuildJob"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Read an image build job.",
+        "tags": [
+          "platform-container-images"
+        ]
+      }
+    },
+    "/api/v1/platform/container-images/builds/{id}/cancel": {
+      "post": {
+        "operationId": "ContainerImagesController_cancelBuild",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContainerImageBuildJob"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Cancel an image build job.",
+        "tags": [
+          "platform-container-images"
         ]
       }
     },
@@ -17133,451 +17626,6 @@
         "summary": "Deletes the remote desktops and the saved sign-ins of the supplied deleted accounts and ends every session on them.",
         "tags": [
           "remote-desktops"
-        ]
-      }
-    },
-    "/api/v1/platform/container-images/pulls": {
-      "post": {
-        "operationId": "ContainerImagesController_startPull",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/PullContainerImageDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ContainerImagePullJobDto"
-                }
-              }
-            }
-          }
-        },
-        "summary": "Start an image pull and return its job.",
-        "tags": [
-          "platform-container-images"
-        ]
-      }
-    },
-    "/api/v1/platform/container-images/pulls/{id}": {
-      "get": {
-        "operationId": "ContainerImagesController_getPull",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ContainerImagePullJobDto"
-                }
-              }
-            }
-          }
-        },
-        "summary": "Read the phase of an image pull.",
-        "tags": [
-          "platform-container-images"
-        ]
-      }
-    },
-    "/api/v1/platform/container-images/build-context": {
-      "get": {
-        "operationId": "ContainerImagesController_listBuildContextFiles",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/ContainerImageBuildContextFile"
-                  }
-                }
-              }
-            }
-          }
-        },
-        "summary": "List uploaded image build context files.",
-        "tags": [
-          "platform-container-images"
-        ]
-      },
-      "post": {
-        "operationId": "ContainerImagesController_uploadBuildContextFile",
-        "parameters": [
-          {
-            "name": "contextPath",
-            "required": true,
-            "in": "query",
-            "schema": {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": 240,
-              "example": "apks/microg.apk"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "multipart/form-data": {
-              "schema": {
-                "type": "object",
-                "required": [
-                  "file"
-                ],
-                "properties": {
-                  "file": {
-                    "type": "string",
-                    "format": "binary"
-                  }
-                }
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ContainerImageBuildContextFile"
-                }
-              }
-            }
-          }
-        },
-        "summary": "Upload one image build context file.",
-        "tags": [
-          "platform-container-images"
-        ]
-      }
-    },
-    "/api/v1/platform/container-images/build-context/{id}": {
-      "delete": {
-        "operationId": "ContainerImagesController_removeBuildContextFile",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ContainerImageBuildContextFileRemovalDto"
-                }
-              }
-            }
-          }
-        },
-        "summary": "Remove one uploaded image build context file.",
-        "tags": [
-          "platform-container-images"
-        ]
-      }
-    },
-    "/api/v1/platform/container-images/recipes": {
-      "get": {
-        "operationId": "ContainerImagesController_listRecipes",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/ContainerImageBuildRecipe"
-                  }
-                }
-              }
-            }
-          }
-        },
-        "summary": "List saved image build recipes.",
-        "tags": [
-          "platform-container-images"
-        ]
-      },
-      "post": {
-        "operationId": "ContainerImagesController_createRecipe",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CreateContainerImageRecipeDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ContainerImageBuildRecipe"
-                }
-              }
-            }
-          }
-        },
-        "summary": "Create an image build recipe.",
-        "tags": [
-          "platform-container-images"
-        ]
-      }
-    },
-    "/api/v1/platform/container-images/gapps-presets": {
-      "get": {
-        "operationId": "ContainerImagesController_listGappsPresets",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/GappsBuildPresetsResponseDto"
-                }
-              }
-            }
-          }
-        },
-        "summary": "List managed ReDroid Google Play build presets.",
-        "tags": [
-          "platform-container-images"
-        ]
-      }
-    },
-    "/api/v1/platform/container-images/gapps-builds": {
-      "post": {
-        "operationId": "ContainerImagesController_startGappsBuild",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/StartGappsBuildDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ContainerImageBuildJob"
-                }
-              }
-            }
-          }
-        },
-        "summary": "Queue a lightweight ReDroid GApps patch build.",
-        "tags": [
-          "platform-container-images"
-        ]
-      }
-    },
-    "/api/v1/platform/container-images/gapps-cache/{androidVersion}": {
-      "delete": {
-        "operationId": "ContainerImagesController_clearGappsCache",
-        "parameters": [
-          {
-            "name": "androidVersion",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "enum": [
-                "16",
-                "15",
-                "14",
-                "13"
-              ],
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/GappsCacheClearResponseDto"
-                }
-              }
-            }
-          }
-        },
-        "summary": "Clear the managed GApps package cache.",
-        "tags": [
-          "platform-container-images"
-        ]
-      }
-    },
-    "/api/v1/platform/container-images/builds": {
-      "post": {
-        "operationId": "ContainerImagesController_startBuild",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/StartContainerImageBuildDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ContainerImageBuildJob"
-                }
-              }
-            }
-          }
-        },
-        "summary": "Start an image build job.",
-        "tags": [
-          "platform-container-images"
-        ]
-      }
-    },
-    "/api/v1/platform/container-images/builds/latest": {
-      "get": {
-        "operationId": "ContainerImagesController_getLatestBuild",
-        "parameters": [
-          {
-            "name": "buildKind",
-            "required": true,
-            "in": "query",
-            "schema": {
-              "type": "string",
-              "enum": [
-                "dockerfile_overlay",
-                "redroid_gapps_patch"
-              ]
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/LatestContainerImageBuildDto"
-                }
-              }
-            }
-          }
-        },
-        "summary": "Read the latest image build of one kind.",
-        "tags": [
-          "platform-container-images"
-        ]
-      }
-    },
-    "/api/v1/platform/container-images/builds/{id}": {
-      "get": {
-        "operationId": "ContainerImagesController_getBuild",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ContainerImageBuildJob"
-                }
-              }
-            }
-          }
-        },
-        "summary": "Read an image build job.",
-        "tags": [
-          "platform-container-images"
-        ]
-      }
-    },
-    "/api/v1/platform/container-images/builds/{id}/cancel": {
-      "post": {
-        "operationId": "ContainerImagesController_cancelBuild",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ContainerImageBuildJob"
-                }
-              }
-            }
-          }
-        },
-        "summary": "Cancel an image build job.",
-        "tags": [
-          "platform-container-images"
         ]
       }
     },
@@ -30976,13 +31024,20 @@
                 "$ref": "#/components/schemas/BackupManifestSummaryDto"
               }
             ]
+          },
+          "newerVersion": {
+            "nullable": true,
+            "description": "The Rebroid that made a backup in a format only newer releases read. Restoring it takes that version or a later one.",
+            "example": null,
+            "type": "string"
           }
         },
         "required": [
           "fileName",
           "sizeBytes",
           "modifiedAt",
-          "manifest"
+          "manifest",
+          "newerVersion"
         ]
       },
       "BackupManifestSummaryDto": {
@@ -31009,6 +31064,18 @@
           "apkCount": {
             "type": "number"
           },
+          "buildFileCount": {
+            "type": "number",
+            "description": "Files uploaded for image builds."
+          },
+          "definitionCount": {
+            "type": "number",
+            "description": "Definitions of virtual machines, networks and storage, to download. A restore never applies them."
+          },
+          "definitionGapCount": {
+            "type": "number",
+            "description": "Hosts that did not give all their definitions when the backup was made."
+          },
           "skippedDevices": {
             "type": "array",
             "items": {
@@ -31017,7 +31084,11 @@
           },
           "passphraseProtected": {
             "type": "boolean",
-            "description": "Whether the keys in the backup are protected by a passphrase. Restoring an unprotected backup needs no passphrase."
+            "description": "Whether restoring the backup takes a passphrase, for all of it or, in one of an older release, for its keys."
+          },
+          "encrypted": {
+            "type": "boolean",
+            "description": "Whether the passphrase encrypts all of the backup, and not only its keys."
           }
         },
         "required": [
@@ -31027,8 +31098,12 @@
           "deviceCount",
           "volumeCount",
           "apkCount",
+          "buildFileCount",
+          "definitionCount",
+          "definitionGapCount",
           "skippedDevices",
-          "passphraseProtected"
+          "passphraseProtected",
+          "encrypted"
         ]
       },
       "BackupOptionsResponseDto": {
@@ -31107,12 +31182,23 @@
           "message"
         ]
       },
+      "DownloadBackupDefinitionsDto": {
+        "type": "object",
+        "properties": {
+          "passphrase": {
+            "description": "Opens an encrypted backup. Never stored.",
+            "type": "string",
+            "maxLength": 1024
+          }
+        },
+        "additionalProperties": false
+      },
       "BackupOptionsDto": {
         "type": "object",
         "properties": {
           "includeUploads": {
             "default": true,
-            "description": "Whether uploaded APKs go in.",
+            "description": "Whether uploaded APKs and files for image builds go in.",
             "type": "boolean"
           }
         },
@@ -31136,7 +31222,7 @@
             "description": "The part of everything that every backup holds: databases, settings, icons and keys."
           },
           "uploads": {
-            "description": "The uploaded APKs, whether or not they go in.",
+            "description": "The uploaded APKs and files for image builds, whether or not they go in.",
             "allOf": [
               {
                 "$ref": "#/components/schemas/BackupEstimateUploadsDto"
@@ -31178,7 +31264,7 @@
             ]
           },
           "passphrase": {
-            "description": "Seals the secrets in the backup; at least 12 characters. Empty or left out stores the keys without passphrase protection. Never stored.",
+            "description": "Encrypts the backup; at least 12 characters. Empty or left out leaves it readable. Never stored.",
             "type": "string",
             "maxLength": 1024
           },
@@ -31321,6 +31407,757 @@
           "message"
         ]
       },
+      "PullContainerImageDto": {
+        "type": "object",
+        "properties": {
+          "image": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 512,
+            "example": "redroid/redroid:14.0.0-latest"
+          },
+          "hostId": {
+            "default": "local",
+            "description": "The Docker host that pulls the image. `local` is the host Rebroid runs on.",
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "local"
+                ]
+              },
+              {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+              }
+            ]
+          }
+        },
+        "required": [
+          "image"
+        ],
+        "additionalProperties": false
+      },
+      "ContainerImagePullJobDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "image": {
+            "type": "string"
+          },
+          "hostId": {
+            "type": "string",
+            "description": "`local` for the host Rebroid runs on, else a UUID."
+          },
+          "phase": {
+            "type": "string",
+            "enum": [
+              "queued",
+              "contacting-registry",
+              "transferring-layers",
+              "registering",
+              "pulled",
+              "failed"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "image",
+          "hostId",
+          "phase"
+        ]
+      },
+      "ContainerImageBuildContextFile": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "originalName": {
+            "type": "string",
+            "example": "microg.apk"
+          },
+          "contextPath": {
+            "type": "string",
+            "example": "apks/microg.apk"
+          },
+          "storedPath": {
+            "type": "string"
+          },
+          "sizeBytes": {
+            "type": "number"
+          },
+          "sha256": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "originalName",
+          "contextPath",
+          "storedPath",
+          "sizeBytes",
+          "sha256",
+          "createdAt"
+        ]
+      },
+      "ContainerImageBuildContextFileRemovalDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "removed": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "removed"
+        ]
+      },
+      "ContainerImageBuildRecipe": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "targetImage": {
+            "type": "string",
+            "example": "local/redroid-microg:14"
+          },
+          "baseImage": {
+            "type": "string",
+            "example": "redroid/redroid:14.0.0-latest"
+          },
+          "runtimeKind": {
+            "type": "string",
+            "enum": [
+              "redroid",
+              "generic"
+            ]
+          },
+          "androidVersion": {
+            "nullable": true,
+            "example": "14",
+            "type": "string"
+          },
+          "architecture": {
+            "nullable": true,
+            "example": "amd64",
+            "type": "string"
+          },
+          "gmsMode": {
+            "type": "string",
+            "enum": [
+              "none",
+              "microg",
+              "gapps"
+            ]
+          },
+          "signatureSpoofing": {
+            "type": "string",
+            "enum": [
+              "not_applicable",
+              "external_required",
+              "present_unverified",
+              "verified"
+            ]
+          },
+          "dockerfile": {
+            "type": "string"
+          },
+          "contextFileIdsJson": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "name": {
+            "type": "string",
+            "example": "Redroid 14 microG overlay"
+          }
+        },
+        "required": [
+          "id",
+          "targetImage",
+          "baseImage",
+          "runtimeKind",
+          "androidVersion",
+          "architecture",
+          "gmsMode",
+          "signatureSpoofing",
+          "dockerfile",
+          "contextFileIdsJson",
+          "createdAt",
+          "updatedAt",
+          "name"
+        ]
+      },
+      "CreateContainerImageRecipeDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 120,
+            "example": "Redroid 14 microG overlay"
+          },
+          "targetImage": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 256,
+            "example": "local/redroid-microg:14"
+          },
+          "baseImage": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 256,
+            "example": "redroid/redroid:14.0.0-latest"
+          },
+          "runtimeKind": {
+            "default": "redroid",
+            "type": "string",
+            "enum": [
+              "redroid",
+              "generic"
+            ]
+          },
+          "androidVersion": {
+            "example": "14",
+            "nullable": true,
+            "type": "string",
+            "maxLength": 24
+          },
+          "architecture": {
+            "example": "amd64",
+            "nullable": true,
+            "type": "string",
+            "maxLength": 32
+          },
+          "gmsMode": {
+            "default": "microg",
+            "type": "string",
+            "enum": [
+              "none",
+              "microg",
+              "gapps"
+            ]
+          },
+          "signatureSpoofing": {
+            "default": "external_required",
+            "type": "string",
+            "enum": [
+              "not_applicable",
+              "external_required",
+              "present_unverified",
+              "verified"
+            ]
+          },
+          "dockerfile": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 250000
+          },
+          "contextFileIds": {
+            "maxItems": 200,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        },
+        "required": [
+          "name",
+          "targetImage",
+          "baseImage",
+          "dockerfile"
+        ],
+        "additionalProperties": false
+      },
+      "GappsBuildPresetsResponseDto": {
+        "type": "object",
+        "properties": {
+          "presets": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GappsBuildPresetDto"
+            }
+          },
+          "resources": {
+            "$ref": "#/components/schemas/GappsBuildResourceStatusDto"
+          }
+        },
+        "required": [
+          "presets",
+          "resources"
+        ]
+      },
+      "GappsBuildPresetDto": {
+        "type": "object",
+        "properties": {
+          "workflow": {
+            "$ref": "#/components/schemas/GappsWorkflowDto"
+          },
+          "androidVersion": {
+            "type": "string",
+            "enum": [
+              "13",
+              "14",
+              "15",
+              "16"
+            ]
+          },
+          "baseImage": {
+            "type": "string"
+          },
+          "sourceBranch": {
+            "type": "string"
+          },
+          "sourceRepository": {
+            "type": "string"
+          },
+          "sourceLink": {
+            "type": "string",
+            "format": "uri"
+          },
+          "defaultTargetImage": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "workflow",
+          "androidVersion",
+          "baseImage",
+          "sourceBranch",
+          "sourceRepository",
+          "sourceLink",
+          "defaultTargetImage"
+        ]
+      },
+      "GappsWorkflowDto": {
+        "type": "object",
+        "properties": {
+          "builderId": {
+            "type": "string"
+          },
+          "sourceName": {
+            "type": "string"
+          },
+          "sourceLink": {
+            "type": "string",
+            "format": "uri"
+          },
+          "components": {
+            "type": "string"
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GappsStepDto"
+            }
+          }
+        },
+        "required": [
+          "builderId",
+          "sourceName",
+          "sourceLink",
+          "steps"
+        ]
+      },
+      "GappsStepDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z_]+$"
+          },
+          "label": {
+            "type": "string"
+          },
+          "cacheable": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "label"
+        ]
+      },
+      "GappsBuildResourceStatusDto": {
+        "type": "object",
+        "properties": {
+          "canBuild": {
+            "type": "boolean"
+          },
+          "diskAvailableBytes": {
+            "type": "number"
+          },
+          "memoryAvailableBytes": {
+            "type": "number"
+          },
+          "cpuCount": {
+            "type": "number"
+          },
+          "diskRequirementMet": {
+            "type": "boolean"
+          },
+          "memoryRequirementMet": {
+            "type": "boolean"
+          },
+          "cpuRecommendationMet": {
+            "type": "boolean"
+          },
+          "messages": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "canBuild",
+          "diskAvailableBytes",
+          "memoryAvailableBytes",
+          "cpuCount",
+          "diskRequirementMet",
+          "memoryRequirementMet",
+          "cpuRecommendationMet",
+          "messages"
+        ]
+      },
+      "StartGappsBuildDto": {
+        "type": "object",
+        "properties": {
+          "androidVersion": {
+            "type": "string",
+            "enum": [
+              "13",
+              "14",
+              "15",
+              "16"
+            ]
+          },
+          "targetImage": {
+            "example": "local/redroid-gapps:14",
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9][a-zA-Z0-9._/:@-]{0,254}$"
+          }
+        },
+        "required": [
+          "androidVersion"
+        ],
+        "additionalProperties": false
+      },
+      "ContainerImageBuildJob": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "targetImage": {
+            "type": "string",
+            "example": "local/redroid-microg:14"
+          },
+          "baseImage": {
+            "type": "string",
+            "example": "redroid/redroid:14.0.0-latest"
+          },
+          "runtimeKind": {
+            "type": "string",
+            "enum": [
+              "redroid",
+              "generic"
+            ]
+          },
+          "androidVersion": {
+            "nullable": true,
+            "example": "14",
+            "type": "string"
+          },
+          "architecture": {
+            "nullable": true,
+            "example": "amd64",
+            "type": "string"
+          },
+          "gmsMode": {
+            "type": "string",
+            "enum": [
+              "none",
+              "microg",
+              "gapps"
+            ]
+          },
+          "signatureSpoofing": {
+            "type": "string",
+            "enum": [
+              "not_applicable",
+              "external_required",
+              "present_unverified",
+              "verified"
+            ]
+          },
+          "dockerfile": {
+            "type": "string"
+          },
+          "contextFileIdsJson": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "recipeId": {
+            "nullable": true,
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "queued",
+              "running",
+              "succeeded",
+              "failed",
+              "cancelled"
+            ]
+          },
+          "buildKind": {
+            "type": "string",
+            "enum": [
+              "dockerfile_overlay",
+              "redroid_gapps_patch"
+            ]
+          },
+          "workflow": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/GappsWorkflowDto"
+              }
+            ]
+          },
+          "phase": {
+            "type": "string",
+            "pattern": "^[a-z_]+$"
+          },
+          "resolvedBaseDigest": {
+            "nullable": true,
+            "type": "string"
+          },
+          "mindTheGappsRevision": {
+            "nullable": true,
+            "type": "string"
+          },
+          "packageSha256": {
+            "nullable": true,
+            "type": "string"
+          },
+          "cacheState": {
+            "type": "string",
+            "enum": [
+              "not_applicable",
+              "hit",
+              "miss",
+              "built"
+            ]
+          },
+          "validationResults": {
+            "type": "object",
+            "additionalProperties": {}
+          },
+          "logTail": {
+            "type": "string",
+            "example": "Step 1/4 : FROM redroid/redroid:14.0.0-latest"
+          },
+          "imageId": {
+            "nullable": true,
+            "type": "string"
+          },
+          "error": {
+            "nullable": true,
+            "type": "string"
+          },
+          "startedAt": {
+            "nullable": true,
+            "type": "string",
+            "format": "date-time"
+          },
+          "finishedAt": {
+            "nullable": true,
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "targetImage",
+          "baseImage",
+          "runtimeKind",
+          "androidVersion",
+          "architecture",
+          "gmsMode",
+          "signatureSpoofing",
+          "dockerfile",
+          "contextFileIdsJson",
+          "createdAt",
+          "updatedAt",
+          "recipeId",
+          "status",
+          "buildKind",
+          "workflow",
+          "phase",
+          "resolvedBaseDigest",
+          "mindTheGappsRevision",
+          "packageSha256",
+          "cacheState",
+          "validationResults",
+          "logTail",
+          "imageId",
+          "error",
+          "startedAt",
+          "finishedAt"
+        ]
+      },
+      "GappsCacheClearResponseDto": {
+        "type": "object",
+        "properties": {
+          "androidVersion": {
+            "type": "string"
+          },
+          "cleared": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "androidVersion",
+          "cleared"
+        ]
+      },
+      "StartContainerImageBuildDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 120,
+            "example": "Redroid 14 microG overlay"
+          },
+          "targetImage": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 256,
+            "example": "local/redroid-microg:14"
+          },
+          "baseImage": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 256,
+            "example": "redroid/redroid:14.0.0-latest"
+          },
+          "runtimeKind": {
+            "default": "redroid",
+            "type": "string",
+            "enum": [
+              "redroid",
+              "generic"
+            ]
+          },
+          "androidVersion": {
+            "example": "14",
+            "nullable": true,
+            "type": "string",
+            "maxLength": 24
+          },
+          "architecture": {
+            "example": "amd64",
+            "nullable": true,
+            "type": "string",
+            "maxLength": 32
+          },
+          "gmsMode": {
+            "default": "microg",
+            "type": "string",
+            "enum": [
+              "none",
+              "microg",
+              "gapps"
+            ]
+          },
+          "signatureSpoofing": {
+            "default": "external_required",
+            "type": "string",
+            "enum": [
+              "not_applicable",
+              "external_required",
+              "present_unverified",
+              "verified"
+            ]
+          },
+          "dockerfile": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 250000
+          },
+          "contextFileIds": {
+            "maxItems": 200,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          },
+          "recipeId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          }
+        },
+        "required": [
+          "name",
+          "targetImage",
+          "baseImage",
+          "dockerfile"
+        ],
+        "additionalProperties": false
+      },
+      "LatestContainerImageBuildDto": {
+        "type": "object",
+        "properties": {
+          "job": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ContainerImageBuildJob"
+              }
+            ]
+          }
+        },
+        "required": [
+          "job"
+        ]
+      },
       "StartRestorePreflightDto": {
         "type": "object",
         "properties": {
@@ -31331,7 +32168,7 @@
             "example": "rebroid-backup-20261213T100000Z.zip"
           },
           "passphrase": {
-            "description": "Opens the secrets of a passphrase-protected backup. Leave out for a backup without a passphrase. Never stored.",
+            "description": "Opens a passphrase-protected backup. Leave out for a backup without a passphrase. Never stored.",
             "type": "string",
             "maxLength": 1024
           },
@@ -31551,7 +32388,11 @@
           },
           "passphraseProtected": {
             "type": "boolean",
-            "description": "Whether the keys in the backup are protected by a passphrase."
+            "description": "Whether restoring the backup takes a passphrase, for all of it or, in one of an older release, for its keys."
+          },
+          "encrypted": {
+            "type": "boolean",
+            "description": "Whether the passphrase encrypts all of the backup, and not only its keys."
           }
         },
         "required": [
@@ -31559,7 +32400,8 @@
           "createdAt",
           "rebroidVersion",
           "options",
-          "passphraseProtected"
+          "passphraseProtected",
+          "encrypted"
         ]
       },
       "RestorePreflightDeviceDto": {
@@ -31701,9 +32543,9 @@
             "description": "Free bytes on the filesystem that holds Docker volumes.",
             "type": "number"
           },
-          "apkBytes": {
+          "uploadBytes": {
             "type": "number",
-            "description": "Bytes of uploaded APKs the restore writes to the uploads directory."
+            "description": "Bytes of uploaded files the restore writes to the uploads directory."
           },
           "uploadsFreeBytes": {
             "nullable": true,
@@ -31716,11 +32558,11 @@
           },
           "fitsKeepingCurrentDeviceData": {
             "type": "boolean",
-            "description": "Whether the device data, the APKs and the copied current state fit when current device data is kept."
+            "description": "Whether the device data, the uploaded files and the copied current state fit when current device data is kept."
           },
           "fitsDiscardingCurrentDeviceData": {
             "type": "boolean",
-            "description": "Whether the device data, the APKs and the copied current state fit when current device data is discarded."
+            "description": "Whether the device data, the uploaded files and the copied current state fit when current device data is discarded."
           }
         },
         "required": [
@@ -31729,7 +32571,7 @@
           "restoredVolumeBytes",
           "currentDeviceDataBytes",
           "volumesFreeBytes",
-          "apkBytes",
+          "uploadBytes",
           "uploadsFreeBytes",
           "preRestoreCopyBytes",
           "fitsKeepingCurrentDeviceData",
@@ -42967,757 +43809,6 @@
           "removed"
         ]
       },
-      "PullContainerImageDto": {
-        "type": "object",
-        "properties": {
-          "image": {
-            "type": "string",
-            "minLength": 3,
-            "maxLength": 512,
-            "example": "redroid/redroid:14.0.0-latest"
-          },
-          "hostId": {
-            "default": "local",
-            "description": "The Docker host that pulls the image. `local` is the host Rebroid runs on.",
-            "anyOf": [
-              {
-                "type": "string",
-                "enum": [
-                  "local"
-                ]
-              },
-              {
-                "type": "string",
-                "format": "uuid",
-                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-              }
-            ]
-          }
-        },
-        "required": [
-          "image"
-        ],
-        "additionalProperties": false
-      },
-      "ContainerImagePullJobDto": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid",
-            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-          },
-          "image": {
-            "type": "string"
-          },
-          "hostId": {
-            "type": "string",
-            "description": "`local` for the host Rebroid runs on, else a UUID."
-          },
-          "phase": {
-            "type": "string",
-            "enum": [
-              "queued",
-              "contacting-registry",
-              "transferring-layers",
-              "registering",
-              "pulled",
-              "failed"
-            ]
-          }
-        },
-        "required": [
-          "id",
-          "image",
-          "hostId",
-          "phase"
-        ]
-      },
-      "ContainerImageBuildContextFile": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string"
-          },
-          "originalName": {
-            "type": "string",
-            "example": "microg.apk"
-          },
-          "contextPath": {
-            "type": "string",
-            "example": "apks/microg.apk"
-          },
-          "storedPath": {
-            "type": "string"
-          },
-          "sizeBytes": {
-            "type": "number"
-          },
-          "sha256": {
-            "type": "string"
-          },
-          "createdAt": {
-            "type": "string",
-            "format": "date-time"
-          }
-        },
-        "required": [
-          "id",
-          "originalName",
-          "contextPath",
-          "storedPath",
-          "sizeBytes",
-          "sha256",
-          "createdAt"
-        ]
-      },
-      "ContainerImageBuildContextFileRemovalDto": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string"
-          },
-          "removed": {
-            "type": "boolean"
-          }
-        },
-        "required": [
-          "id",
-          "removed"
-        ]
-      },
-      "ContainerImageBuildRecipe": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string"
-          },
-          "targetImage": {
-            "type": "string",
-            "example": "local/redroid-microg:14"
-          },
-          "baseImage": {
-            "type": "string",
-            "example": "redroid/redroid:14.0.0-latest"
-          },
-          "runtimeKind": {
-            "type": "string",
-            "enum": [
-              "redroid",
-              "generic"
-            ]
-          },
-          "androidVersion": {
-            "nullable": true,
-            "example": "14",
-            "type": "string"
-          },
-          "architecture": {
-            "nullable": true,
-            "example": "amd64",
-            "type": "string"
-          },
-          "gmsMode": {
-            "type": "string",
-            "enum": [
-              "none",
-              "microg",
-              "gapps"
-            ]
-          },
-          "signatureSpoofing": {
-            "type": "string",
-            "enum": [
-              "not_applicable",
-              "external_required",
-              "present_unverified",
-              "verified"
-            ]
-          },
-          "dockerfile": {
-            "type": "string"
-          },
-          "contextFileIdsJson": {
-            "type": "string"
-          },
-          "createdAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "updatedAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "name": {
-            "type": "string",
-            "example": "Redroid 14 microG overlay"
-          }
-        },
-        "required": [
-          "id",
-          "targetImage",
-          "baseImage",
-          "runtimeKind",
-          "androidVersion",
-          "architecture",
-          "gmsMode",
-          "signatureSpoofing",
-          "dockerfile",
-          "contextFileIdsJson",
-          "createdAt",
-          "updatedAt",
-          "name"
-        ]
-      },
-      "CreateContainerImageRecipeDto": {
-        "type": "object",
-        "properties": {
-          "name": {
-            "type": "string",
-            "minLength": 2,
-            "maxLength": 120,
-            "example": "Redroid 14 microG overlay"
-          },
-          "targetImage": {
-            "type": "string",
-            "minLength": 3,
-            "maxLength": 256,
-            "example": "local/redroid-microg:14"
-          },
-          "baseImage": {
-            "type": "string",
-            "minLength": 3,
-            "maxLength": 256,
-            "example": "redroid/redroid:14.0.0-latest"
-          },
-          "runtimeKind": {
-            "default": "redroid",
-            "type": "string",
-            "enum": [
-              "redroid",
-              "generic"
-            ]
-          },
-          "androidVersion": {
-            "example": "14",
-            "nullable": true,
-            "type": "string",
-            "maxLength": 24
-          },
-          "architecture": {
-            "example": "amd64",
-            "nullable": true,
-            "type": "string",
-            "maxLength": 32
-          },
-          "gmsMode": {
-            "default": "microg",
-            "type": "string",
-            "enum": [
-              "none",
-              "microg",
-              "gapps"
-            ]
-          },
-          "signatureSpoofing": {
-            "default": "external_required",
-            "type": "string",
-            "enum": [
-              "not_applicable",
-              "external_required",
-              "present_unverified",
-              "verified"
-            ]
-          },
-          "dockerfile": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 250000
-          },
-          "contextFileIds": {
-            "maxItems": 200,
-            "type": "array",
-            "items": {
-              "type": "string",
-              "format": "uuid",
-              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-            }
-          }
-        },
-        "required": [
-          "name",
-          "targetImage",
-          "baseImage",
-          "dockerfile"
-        ],
-        "additionalProperties": false
-      },
-      "GappsBuildPresetsResponseDto": {
-        "type": "object",
-        "properties": {
-          "presets": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/GappsBuildPresetDto"
-            }
-          },
-          "resources": {
-            "$ref": "#/components/schemas/GappsBuildResourceStatusDto"
-          }
-        },
-        "required": [
-          "presets",
-          "resources"
-        ]
-      },
-      "GappsBuildPresetDto": {
-        "type": "object",
-        "properties": {
-          "workflow": {
-            "$ref": "#/components/schemas/GappsWorkflowDto"
-          },
-          "androidVersion": {
-            "type": "string",
-            "enum": [
-              "13",
-              "14",
-              "15",
-              "16"
-            ]
-          },
-          "baseImage": {
-            "type": "string"
-          },
-          "sourceBranch": {
-            "type": "string"
-          },
-          "sourceRepository": {
-            "type": "string"
-          },
-          "sourceLink": {
-            "type": "string",
-            "format": "uri"
-          },
-          "defaultTargetImage": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "workflow",
-          "androidVersion",
-          "baseImage",
-          "sourceBranch",
-          "sourceRepository",
-          "sourceLink",
-          "defaultTargetImage"
-        ]
-      },
-      "GappsWorkflowDto": {
-        "type": "object",
-        "properties": {
-          "builderId": {
-            "type": "string"
-          },
-          "sourceName": {
-            "type": "string"
-          },
-          "sourceLink": {
-            "type": "string",
-            "format": "uri"
-          },
-          "components": {
-            "type": "string"
-          },
-          "steps": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/GappsStepDto"
-            }
-          }
-        },
-        "required": [
-          "builderId",
-          "sourceName",
-          "sourceLink",
-          "steps"
-        ]
-      },
-      "GappsStepDto": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "pattern": "^[a-z_]+$"
-          },
-          "label": {
-            "type": "string"
-          },
-          "cacheable": {
-            "type": "boolean"
-          }
-        },
-        "required": [
-          "id",
-          "label"
-        ]
-      },
-      "GappsBuildResourceStatusDto": {
-        "type": "object",
-        "properties": {
-          "canBuild": {
-            "type": "boolean"
-          },
-          "diskAvailableBytes": {
-            "type": "number"
-          },
-          "memoryAvailableBytes": {
-            "type": "number"
-          },
-          "cpuCount": {
-            "type": "number"
-          },
-          "diskRequirementMet": {
-            "type": "boolean"
-          },
-          "memoryRequirementMet": {
-            "type": "boolean"
-          },
-          "cpuRecommendationMet": {
-            "type": "boolean"
-          },
-          "messages": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          }
-        },
-        "required": [
-          "canBuild",
-          "diskAvailableBytes",
-          "memoryAvailableBytes",
-          "cpuCount",
-          "diskRequirementMet",
-          "memoryRequirementMet",
-          "cpuRecommendationMet",
-          "messages"
-        ]
-      },
-      "StartGappsBuildDto": {
-        "type": "object",
-        "properties": {
-          "androidVersion": {
-            "type": "string",
-            "enum": [
-              "13",
-              "14",
-              "15",
-              "16"
-            ]
-          },
-          "targetImage": {
-            "example": "local/redroid-gapps:14",
-            "type": "string",
-            "pattern": "^[a-zA-Z0-9][a-zA-Z0-9._/:@-]{0,254}$"
-          }
-        },
-        "required": [
-          "androidVersion"
-        ],
-        "additionalProperties": false
-      },
-      "ContainerImageBuildJob": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string"
-          },
-          "targetImage": {
-            "type": "string",
-            "example": "local/redroid-microg:14"
-          },
-          "baseImage": {
-            "type": "string",
-            "example": "redroid/redroid:14.0.0-latest"
-          },
-          "runtimeKind": {
-            "type": "string",
-            "enum": [
-              "redroid",
-              "generic"
-            ]
-          },
-          "androidVersion": {
-            "nullable": true,
-            "example": "14",
-            "type": "string"
-          },
-          "architecture": {
-            "nullable": true,
-            "example": "amd64",
-            "type": "string"
-          },
-          "gmsMode": {
-            "type": "string",
-            "enum": [
-              "none",
-              "microg",
-              "gapps"
-            ]
-          },
-          "signatureSpoofing": {
-            "type": "string",
-            "enum": [
-              "not_applicable",
-              "external_required",
-              "present_unverified",
-              "verified"
-            ]
-          },
-          "dockerfile": {
-            "type": "string"
-          },
-          "contextFileIdsJson": {
-            "type": "string"
-          },
-          "createdAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "updatedAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "recipeId": {
-            "nullable": true,
-            "type": "string"
-          },
-          "status": {
-            "type": "string",
-            "enum": [
-              "queued",
-              "running",
-              "succeeded",
-              "failed",
-              "cancelled"
-            ]
-          },
-          "buildKind": {
-            "type": "string",
-            "enum": [
-              "dockerfile_overlay",
-              "redroid_gapps_patch"
-            ]
-          },
-          "workflow": {
-            "nullable": true,
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/GappsWorkflowDto"
-              }
-            ]
-          },
-          "phase": {
-            "type": "string",
-            "pattern": "^[a-z_]+$"
-          },
-          "resolvedBaseDigest": {
-            "nullable": true,
-            "type": "string"
-          },
-          "mindTheGappsRevision": {
-            "nullable": true,
-            "type": "string"
-          },
-          "packageSha256": {
-            "nullable": true,
-            "type": "string"
-          },
-          "cacheState": {
-            "type": "string",
-            "enum": [
-              "not_applicable",
-              "hit",
-              "miss",
-              "built"
-            ]
-          },
-          "validationResults": {
-            "type": "object",
-            "additionalProperties": {}
-          },
-          "logTail": {
-            "type": "string",
-            "example": "Step 1/4 : FROM redroid/redroid:14.0.0-latest"
-          },
-          "imageId": {
-            "nullable": true,
-            "type": "string"
-          },
-          "error": {
-            "nullable": true,
-            "type": "string"
-          },
-          "startedAt": {
-            "nullable": true,
-            "type": "string",
-            "format": "date-time"
-          },
-          "finishedAt": {
-            "nullable": true,
-            "type": "string",
-            "format": "date-time"
-          }
-        },
-        "required": [
-          "id",
-          "targetImage",
-          "baseImage",
-          "runtimeKind",
-          "androidVersion",
-          "architecture",
-          "gmsMode",
-          "signatureSpoofing",
-          "dockerfile",
-          "contextFileIdsJson",
-          "createdAt",
-          "updatedAt",
-          "recipeId",
-          "status",
-          "buildKind",
-          "workflow",
-          "phase",
-          "resolvedBaseDigest",
-          "mindTheGappsRevision",
-          "packageSha256",
-          "cacheState",
-          "validationResults",
-          "logTail",
-          "imageId",
-          "error",
-          "startedAt",
-          "finishedAt"
-        ]
-      },
-      "GappsCacheClearResponseDto": {
-        "type": "object",
-        "properties": {
-          "androidVersion": {
-            "type": "string"
-          },
-          "cleared": {
-            "type": "boolean"
-          }
-        },
-        "required": [
-          "androidVersion",
-          "cleared"
-        ]
-      },
-      "StartContainerImageBuildDto": {
-        "type": "object",
-        "properties": {
-          "name": {
-            "type": "string",
-            "minLength": 2,
-            "maxLength": 120,
-            "example": "Redroid 14 microG overlay"
-          },
-          "targetImage": {
-            "type": "string",
-            "minLength": 3,
-            "maxLength": 256,
-            "example": "local/redroid-microg:14"
-          },
-          "baseImage": {
-            "type": "string",
-            "minLength": 3,
-            "maxLength": 256,
-            "example": "redroid/redroid:14.0.0-latest"
-          },
-          "runtimeKind": {
-            "default": "redroid",
-            "type": "string",
-            "enum": [
-              "redroid",
-              "generic"
-            ]
-          },
-          "androidVersion": {
-            "example": "14",
-            "nullable": true,
-            "type": "string",
-            "maxLength": 24
-          },
-          "architecture": {
-            "example": "amd64",
-            "nullable": true,
-            "type": "string",
-            "maxLength": 32
-          },
-          "gmsMode": {
-            "default": "microg",
-            "type": "string",
-            "enum": [
-              "none",
-              "microg",
-              "gapps"
-            ]
-          },
-          "signatureSpoofing": {
-            "default": "external_required",
-            "type": "string",
-            "enum": [
-              "not_applicable",
-              "external_required",
-              "present_unverified",
-              "verified"
-            ]
-          },
-          "dockerfile": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 250000
-          },
-          "contextFileIds": {
-            "maxItems": 200,
-            "type": "array",
-            "items": {
-              "type": "string",
-              "format": "uuid",
-              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-            }
-          },
-          "recipeId": {
-            "type": "string",
-            "format": "uuid",
-            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-          }
-        },
-        "required": [
-          "name",
-          "targetImage",
-          "baseImage",
-          "dockerfile"
-        ],
-        "additionalProperties": false
-      },
-      "LatestContainerImageBuildDto": {
-        "type": "object",
-        "properties": {
-          "job": {
-            "nullable": true,
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/ContainerImageBuildJob"
-              }
-            ]
-          }
-        },
-        "required": [
-          "job"
-        ]
-      },
       "DockerPlatformContainerRowDto": {
         "type": "object",
         "properties": {
@@ -48641,6 +48732,7 @@
               "restore_in_progress",
               "backup_in_progress",
               "backup_file_invalid",
+              "backup_passphrase_wrong",
               "backup_helper_unavailable",
               "backup_setup_ineligible",
               "insufficient_space",

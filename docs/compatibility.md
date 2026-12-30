@@ -63,6 +63,7 @@ Within a major version these keep working, unless the upgrade notes say otherwis
   Rebroid now writes format v3 and still reads v2, also through the API.
   Releases up to v0.8.0 cannot read v3.
 - **Backups:** a release restores backups made by earlier releases, from v0.8.0 on, and refuses those of a newer one.
+  Releases after v1.0.0 name the version that a newer backup needs.
   It also restores the device data that backups of v1.0.0 and earlier can hold.
 - **Requests that start workflows**, through webhooks or the API: the URLs, sign-in and request bodies in the [user guide](user-guide.md).
 

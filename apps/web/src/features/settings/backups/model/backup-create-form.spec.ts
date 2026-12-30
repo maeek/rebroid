@@ -45,7 +45,7 @@ describe('backup create form', () => {
 
   it('refuses a backup that will not fit in the backups directory', () => {
     expect(backupCreateFormErrors(t, valid, { ...fits, fits: false })).toEqual({
-      space: 'This backup will not fit in the backups directory. Free some space or leave out the APKs.'
+      space: 'This backup will not fit in the backups directory. Free some space or leave out the uploaded files.'
     })
   })
 })

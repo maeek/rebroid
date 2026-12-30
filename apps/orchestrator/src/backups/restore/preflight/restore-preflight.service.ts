@@ -48,6 +48,7 @@ import { restoreLayoutFromConfig } from '../restore-layout';
 import {
   RESTORE_STAGER,
   RESTORE_STAGING_PHASES,
+  refusedArchive,
   RestoreRefusedError,
   type RestoreRefusalCode,
   type RestoreStagerPort,
@@ -130,16 +131,11 @@ const GENERIC_FAILURE =
   'The backup could not be checked. See the orchestrator log.';
 
 const failureOf = (error: unknown): RestorePreflightError | null => {
-  if (
-    error instanceof RestoreRefusedError ||
-    error instanceof BackupArchiveError
-  )
-    return {
-      code: error.code,
-      message: error.message,
-      ...(error.details ? { details: error.details } : {}),
-    };
-  return null;
+  const refusal =
+    error instanceof BackupArchiveError ? refusedArchive(error) : error;
+  if (!(refusal instanceof RestoreRefusedError)) return null;
+  const { code, message, details } = refusal;
+  return { code, message, ...(details ? { details } : {}) };
 };
 
 const unavailable = (message: string) =>
@@ -391,7 +387,10 @@ export class RestorePreflightService implements OnModuleInit, OnModuleDestroy {
     const reader = await BackupArchiveReader.open(path);
     let neededBytes: number;
     try {
-      neededBytes = stagingSpaceNeeded(await reader.readManifest());
+      const description = await reader.describe();
+      // The stager checks the space again, and alone once it has opened an encrypted backup.
+      if (description.encrypted) return;
+      neededBytes = stagingSpaceNeeded(description.manifest);
     } finally {
       reader.close();
     }

@@ -18,10 +18,9 @@ import { BackupArchiveReader } from '../../archive/backup-archive-reader';
 import { BackupArchiveWriter } from '../../archive/backup-archive-writer';
 import { DEFAULT_BACKUP_OPTIONS } from '../../archive/backup-options';
 import {
-  createBackupManifest,
-  serializeBackupManifest,
-  type BackupManifest,
-} from '../../archive/manifest';
+  manifestJson,
+  releasedManifest,
+} from '../../archive/testing/released-formats';
 import { BackupFilesService } from '../../files/backup-files.service';
 import { prepareStagedOrchestratorDatabase } from '../orchestrator-staged-preparer';
 import {
@@ -65,7 +64,7 @@ class FakeStager implements RestoreStagerPort {
     if (this.failure) throw this.failure;
     const reader = await BackupArchiveReader.open(request.archivePath);
     try {
-      const manifest = await reader.readManifest();
+      const manifest = await reader.unlock();
       const database = join(
         request.stagingDir,
         'staged/orchestrator/orchestrator.sqlite',
@@ -79,6 +78,7 @@ class FakeStager implements RestoreStagerPort {
       );
       const orchestrator = await prepareStagedOrchestratorDatabase(database, {
         resourcePrefix: 'rebroid',
+        uploadsDir: '/uploads',
         imageExists: () => false,
       });
       return {
@@ -144,7 +144,7 @@ async function writeBackup(
   await writer.addEntry('volumes/0.tar.zst', Buffer.alloc(volumeBytes, 1), {
     compression: 'store',
   });
-  const manifest: BackupManifest = createBackupManifest({
+  const manifest = releasedManifest({
     rebroidVersion: 'v0.8.0',
     createdAt: '2026-12-01T10:00:00.000Z',
     web: { schemaVersion: 7 },
@@ -184,7 +184,7 @@ async function writeBackup(
       },
     ],
   });
-  await writer.addEntry('manifest.json', serializeBackupManifest(manifest), {
+  await writer.addEntry('manifest.json', manifestJson(manifest), {
     compression: 'deflate',
   });
   await writer.finish();
@@ -366,6 +366,7 @@ describe('RestorePreflightService', () => {
         rebroidVersion: 'v0.8.0',
         options: manifest.options,
         passphraseProtected: true,
+        encrypted: false,
       },
       devices: [
         { id: bankingId, name: 'Banking', dataIncluded: false },
@@ -403,7 +404,7 @@ describe('RestorePreflightService', () => {
         restoredVolumeBytes: volumeBytes,
         currentDeviceDataBytes: 5_000,
         volumesFreeBytes: 10_000_000,
-        apkBytes: 0,
+        uploadBytes: 0,
         uploadsFreeBytes: expect.any(Number),
         preRestoreCopyBytes: 0,
         fitsKeepingCurrentDeviceData: true,

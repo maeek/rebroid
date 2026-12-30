@@ -20,6 +20,8 @@ const manifest: BackupManifest = {
     cipher: 'aes-256-gcm',
   },
   entries: [],
+  encrypted: false,
+  buildFiles: [],
   apks: [
     { sha256: 'a'.repeat(64), entry: 'apks/a.apk', sizeBytes: 300 },
     { sha256: 'b'.repeat(64), entry: 'apks/b.apk', sizeBytes: 200 },
@@ -76,7 +78,7 @@ const space = (state: Partial<RestorePreflightCurrentState>) =>
 describe('buildRestorePreflightReport space', () => {
   it('reports the APKs and the copied current state next to the device data', () => {
     expect(space({})).toMatchObject({
-      apkBytes: 500,
+      uploadBytes: 500,
       uploadsFreeBytes: 1_000,
       preRestoreCopyBytes: 600,
       fitsKeepingCurrentDeviceData: true,

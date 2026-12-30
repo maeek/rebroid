@@ -7,7 +7,8 @@
     "uploadingTitle": "Przesyłanie {fileName}",
     "uploadingDescription": "Wysłano {percent, number}%. Nie zamykaj tej strony, dopóki przesyłanie się nie zakończy.",
     "cancelUpload": "Anuluj przesyłanie",
-    "uploadProgress": "Postęp przesyłania"
+    "uploadProgress": "Postęp przesyłania",
+    "definitionsFailed": "Nie udało się pobrać definicji"
   },
   "toasts": {
     "cancelled": "Anulowano tworzenie kopii zapasowej",
@@ -31,16 +32,21 @@
       "size": "Rozmiar",
       "version": "Wersja",
       "skipped": "Pominięte",
-      "skippedDevices": "Pominięte urządzenia"
+      "skippedLabel": "Pominięte urządzenia i hosty"
     },
     "download": "Pobierz {fileName}",
     "downloadAction": "Pobierz",
+    "downloadDefinitions": "Pobierz definicje",
     "new": "Nowa",
     "newBackup": "Nowa kopia zapasowa",
     "notReadable": "To nie jest czytelna kopia zapasowa Rebroid",
+    "needsVersion": "Wymaga Rebroid {version} lub nowszego",
+    "madeByNewer": "Utworzona przez nowszą wersję Rebroid",
     "noPassphrase": " · Bez hasła",
     "skippedNone": "Brak",
     "skippedCount": "{count, plural, one {# urządzenie} few {# urządzenia} many {# urządzeń} other {# urządzenia}}",
+    "skippedHosts": "{count, plural, one {# host} few {# hosty} many {# hostów} other {# hosta}}",
+    "skippedHostsHint": "{count, plural, one {Jeden host nie podał} few {# hosty nie podały} many {# hostów nie podało} other {# hosta nie podało}} wszystkich definicji maszyn wirtualnych, sieci i magazynów. Dziennik kopii mówi, czego brakuje.",
     "queued": "Kopia zapasowa w kolejce",
     "creating": "Tworzenie kopii zapasowej",
     "progress": "Postęp tworzenia kopii zapasowej",
@@ -66,6 +72,14 @@
     "deleteManyDescription": "Zostaną usunięte z katalogu kopii zapasowych. Tej operacji nie można cofnąć.",
     "deleteDescription": "Kopia zapasowa zostanie usunięta z katalogu kopii zapasowych. Tej operacji nie można cofnąć.",
     "percent": "{percent, number}%"
+  },
+  "definitions": {
+    "title": "Pobierz definicje",
+    "description": "Kopia jest zaszyfrowana. Podaj jej hasło, aby pobrać zawarte w niej definicje maszyn wirtualnych, sieci i magazynów.",
+    "passphrase": "Hasło",
+    "download": "Pobierz",
+    "downloading": "Odczytywanie kopii…",
+    "failedFallback": "Nie udało się odczytać definicji z kopii."
   },
   "jobNotice": {
     "dismiss": "Ukryj",
@@ -139,6 +153,7 @@
       "virtualMachineHosts": "hosty maszyn wirtualnych",
       "virtualMachineTemplates": "szablony maszyn wirtualnych",
       "virtualMachineNotes": "tagi i notatki maszyn wirtualnych",
+      "virtualMachineDefinitions": "definicje maszyn wirtualnych",
       "containerTemplates": "szablony kontenerów",
       "containers": "kontenery",
       "remoteDesktops": "pulpity zdalne",
@@ -159,17 +174,16 @@
     },
     "leavesOut": {
       "deviceData": "danych urządzeń Android",
-      "virtualMachines": "maszyn wirtualnych z ich dyskami i migawkami",
+      "virtualMachineDisks": "dysków i migawek maszyn wirtualnych",
       "containerFiles": "zapisanych plików kontenerów",
-      "docker": "innych kontenerów, obrazów i woluminów Dockera",
-      "buildFiles": "plików przesłanych do kompilacji obrazów"
+      "docker": "innych kontenerów, obrazów i woluminów Dockera"
     }
   },
   "createForm": {
     "errors": {
       "passphraseTooShort": "{minimum, plural, one {Użyj co najmniej # znaku.} other {Użyj co najmniej # znaków.}}",
       "passphraseMismatch": "Hasła nie są zgodne.",
-      "space": "Ta kopia zapasowa nie zmieści się w katalogu kopii zapasowych. Zwolnij miejsce albo pomiń pliki APK."
+      "space": "Ta kopia zapasowa nie zmieści się w katalogu kopii zapasowych. Zwolnij miejsce albo pomiń przesłane pliki."
     }
   },
   "createDialog": {
@@ -181,15 +195,15 @@
     "rebroid": "Sam Rebroid",
     "rebroidDescription": "Zawiera {parts}.",
     "featuresOff": "Są w niej także ustawienia wyłączonych funkcji.",
-    "apks": "Przesłane pliki APK",
-    "apksDescription": "{count, plural, =0 {Obecnie nie ma przesłanych plików.} one {# plik, {size}. Dzięki niemu aplikację można ponownie zainstalować po przywróceniu.} few {# pliki, {size}. Dzięki nim aplikacje można ponownie zainstalować po przywróceniu.} many {# plików, {size}. Dzięki nim aplikacje można ponownie zainstalować po przywróceniu.} other {# pliku, {size}. Dzięki nim aplikacje można ponownie zainstalować po przywróceniu.}}",
-    "apksUnknown": "Dzięki nim aplikacje można ponownie zainstalować po przywróceniu.",
+    "uploads": "Przesłane pliki",
+    "uploadsDescription": "{count, plural, =0 {Obecnie nie ma plików APK ani plików do kompilacji obrazów.} one {# plik APK lub plik do kompilacji obrazów, {size}. Bez niego trzeba go będzie przesłać ponownie po przywróceniu.} few {# pliki APK i pliki do kompilacji obrazów, {size}. Bez nich trzeba je będzie przesłać ponownie po przywróceniu.} many {# plików APK i plików do kompilacji obrazów, {size}. Bez nich trzeba je będzie przesłać ponownie po przywróceniu.} other {# pliku APK i pliku do kompilacji obrazów, {size}. Bez nich trzeba je będzie przesłać ponownie po przywróceniu.}}",
+    "uploadsUnknown": "Pliki APK i pliki do kompilacji obrazów. Bez nich trzeba je będzie przesłać ponownie po przywróceniu.",
     "leftOut": "Poza kopią zapasową",
     "leftOutDescription": "Kopia nie zawiera {parts}. Zajmują znacznie więcej miejsca, więc ich kopie twórz osobno.",
     "leftOutGuide": "Jak je skopiować",
     "passphraseSection": "Hasło",
-    "passphraseSectionDescription": "Opcjonalne. Chroni klucze w kopii zapasowej. Jeśli je ustawisz, będzie potrzebne do przywrócenia; nie da się go odzyskać.",
-    "keysOpen": "Są to klucze do {parts}.",
+    "passphraseSectionDescription": "Opcjonalne. Szyfruje całą kopię zapasową. Jeśli je ustawisz, będzie potrzebne do przywrócenia; nie da się go odzyskać.",
+    "keysOpen": "Kopia zawiera klucze do {parts}.",
     "passphrase": "Hasło",
     "confirmPassphrase": "Potwierdź hasło",
     "estimating": "Szacowanie rozmiaru kopii zapasowej…",
@@ -200,7 +214,6 @@
     "estimateFailedTitle": "Nie udało się oszacować rozmiaru kopii zapasowej",
     "estimateFailedDescription": "{error} Rebroid ponownie sprawdzi wolne miejsce przy rozpoczęciu tworzenia kopii i odrzuci kopię, która się nie zmieści.",
     "notEnoughSpace": "Za mało miejsca",
-    "keepPrivateDescription": "Hasło chroni tylko klucze. Przechowuj plik w bezpiecznym miejscu, ponieważ pozostałe dane w kopii nie są zaszyfrowane.",
     "noPassphraseTitle": "Brak hasła: zachowaj plik kopii zapasowej w tajemnicy",
     "noPassphraseDescription": "Bez hasła każdy, kto ma kopię zapasową, uzyska dostęp do kluczy i wszystkich zawartych w niej danych.",
     "startFailedTitle": "Nie udało się rozpocząć tworzenia kopii zapasowej",
@@ -291,7 +304,7 @@
     "noRollbackTitle": "Danych urządzeń nie będzie można wycofać",
     "noRollbackDescription": "Obecne dane urządzeń zostaną zastąpione bez kopii. Jeśli przywracanie się nie powiedzie albo zmienisz zdanie, nie będzie można ich wycofać.",
     "notEnoughSpace": "Za mało miejsca",
-    "notEnoughFiles": "W katalogu kopii zapasowych lub przesłanych plików nie ma miejsca na zastępowane pliki ({replaced}) i przesłane pliki APK ({apks}). Zwolnij miejsce na hoście, a następnie ponownie sprawdź kopię zapasową.",
+    "notEnoughFiles": "W katalogu kopii zapasowych lub przesłanych plików nie ma miejsca na zastępowane pliki ({replaced}) i przesłane pliki ({uploads}). Zwolnij miejsce na hoście, a następnie ponownie sprawdź kopię zapasową.",
     "notEnoughKeeping": "Brak miejsca na przywrócone i bieżące dane urządzeń. Zwolnij miejsce lub wyłącz opcję Zachowaj bieżące dane urządzeń.",
     "notEnoughDeviceData": "Przywracane dane urządzeń nie zmieszczą się. Zwolnij miejsce na hoście, a następnie ponownie sprawdź kopię zapasową.",
     "password": "Twoje hasło do konta",
@@ -310,8 +323,9 @@
       "madeBy": "Utworzona przez",
       "contents": "Zawartość",
       "passphrase": "Hasło",
-      "passphraseProtected": "Chroni klucze",
-      "passphraseNone": "Brak, klucze nie są chronione",
+      "passphraseProtected": "Szyfruje kopię zapasową",
+      "passphraseKeysOnly": "Szyfruje tylko klucze",
+      "passphraseNone": "Brak, kopia nie jest zaszyfrowana",
       "partsTitle": "Co zostanie przywrócone",
       "partsDescription": "Zastąpi to, co ta instancja ma teraz. Urządzenia i kontenery będą zatrzymane.",
       "parts": {

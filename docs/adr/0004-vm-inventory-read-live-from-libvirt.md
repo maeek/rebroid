@@ -19,3 +19,5 @@ Because nothing is duplicated, changes made outside Rebroid to elements it doesn
 - Writes, such as lifecycle actions and edits, always go to libvirt and are never answered from the snapshot.
 - Rebroid's rows for a UUID that libvirt no longer reports are kept for a grace period instead of being deleted at once.
   This way an undefine and redefine done outside Rebroid doesn't lose its owner, tags or notes.
+- A backup of Rebroid holds the definitions of machines, networks and pools as files (since 2026-12-30).
+  That is an export for people whose host is lost, and not a stored copy: Rebroid never reads them back, and a restore doesn't apply them.

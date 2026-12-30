@@ -34,9 +34,14 @@ const file = (
     deviceCount: options.includeDeviceData ? 3 : 0,
     volumeCount: options.includeDeviceData ? 4 : 0,
     apkCount: 2,
+    buildFileCount: 0,
+    definitionCount: 0,
+    definitionGapCount: 0,
     skippedDevices: [],
-    passphraseProtected
-  }
+    passphraseProtected,
+    encrypted: passphraseProtected && !options.includeDeviceData
+  },
+  newerVersion: null
 })
 
 const files: BackupFile[] = [
@@ -46,7 +51,8 @@ const files: BackupFile[] = [
     fileName: 'rebroid-backup-20261101T080000Z.zip',
     sizeBytes: 1024,
     modifiedAt: '2026-11-01T08:00:00.000Z',
-    manifest: null
+    manifest: null,
+    newerVersion: null
   }
 ]
 

@@ -8,6 +8,7 @@ import {
   type NonnullNetwork,
   type NonnullStoragePool,
   type NonnullStorageVol,
+  StorageXMLFlags,
 } from '@rebroid/libvirt-rpc';
 import pLimit from 'p-limit';
 import { adapterLogger } from '../log';
@@ -38,6 +39,7 @@ import type {
   StoragePoolSummary,
   VolumeSummary,
 } from '../contracts/libvirt-storage';
+import type { StoragePoolRef } from '../contracts/libvirt-storage-pool-lifecycle.port';
 import { isJobTaken, readDomainXml } from './domain-xml';
 import { domainHandle, networkHandle, storagePoolHandle } from './handles';
 import { READ_CONCURRENCY, speculative } from './read-calls';
@@ -390,6 +392,23 @@ export class LibvirtInventoryService implements LibvirtInventoryPort {
       async (client, callSignal) => {
         const { xml } = await client.networkGetXmlDesc(
           { net, flags: NO_XML_FLAGS },
+          { signal: callSignal },
+        );
+        return xml;
+      },
+    );
+  }
+
+  async getStoragePoolXml(
+    ref: StoragePoolRef,
+    signal?: AbortSignal,
+  ): Promise<string> {
+    const pool = storagePoolHandle(uuidBytes(ref.uuid));
+    return await this.host.call(
+      { procedure: 'storagePoolGetXmlDesc', lane: 'read', signal },
+      async (client, callSignal) => {
+        const { xml } = await client.storagePoolGetXmlDesc(
+          { pool, flags: StorageXMLFlags.INACTIVE },
           { signal: callSignal },
         );
         return xml;

@@ -85,6 +85,7 @@ export const libvirtOperations = {
     listNetworks: read([hostId], listOf(results.network)),
     getNetworkXml: read([ref], results.xml),
     listStoragePools: read([hostId], listOf(results.pool)),
+    getStoragePoolXml: read([ref], results.xml),
     listVolumes: read([hostId, args.text], listOf(results.volume)),
   },
   console: {

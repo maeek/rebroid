@@ -1,16 +1,15 @@
 import { DEFAULT_BACKUP_OPTIONS } from './backup-options';
 import { BackupArchiveError } from './backup-archive-error';
+import { checkBackupCompatibility } from './manifest';
 import {
-  checkBackupCompatibility,
-  createBackupManifest,
-  readBackupManifest,
-  serializeBackupManifest,
-  type BackupManifest,
-} from './manifest';
+  manifestJson,
+  readPlainManifest,
+  releasedManifest,
+} from './testing/released-formats';
 
 const sha = (char: string) => char.repeat(64);
 
-function manifestInput(): Omit<BackupManifest, 'format' | 'formatVersion'> {
+function manifestInput(): Parameters<typeof releasedManifest>[0] {
   return {
     rebroidVersion: 'v0.8.0',
     createdAt: '2026-12-13T10:00:00.000Z',
@@ -81,10 +80,10 @@ function manifestInput(): Omit<BackupManifest, 'format' | 'formatVersion'> {
 
 function roundTrip(edit: (manifest: Record<string, any>) => void) {
   const manifest = JSON.parse(
-    serializeBackupManifest(createBackupManifest(manifestInput())).toString(),
+    manifestJson(releasedManifest(manifestInput())).toString(),
   );
   edit(manifest);
-  return () => readBackupManifest(Buffer.from(JSON.stringify(manifest)));
+  return () => readPlainManifest(Buffer.from(JSON.stringify(manifest)));
 }
 
 function expectArchiveError(read: () => unknown, code: string) {
@@ -100,15 +99,18 @@ function expectArchiveError(read: () => unknown, code: string) {
 
 describe('backup manifest', () => {
   it('reads back a written format version 1 manifest', () => {
-    const written = createBackupManifest(manifestInput());
+    const written = releasedManifest(manifestInput());
     expect(written).toEqual({
       format: 'rebroid-backup',
       formatVersion: 1,
       ...manifestInput(),
     });
-    expect(readBackupManifest(serializeBackupManifest(written))).toEqual(
-      written,
-    );
+    expect(readPlainManifest(manifestJson(written))).toEqual({
+      ...written,
+      encrypted: false,
+      buildFiles: [],
+      definitions: { files: [], gaps: [] },
+    });
   });
 
   it('reads a version 1 manifest without protection as passphrase-protected', () => {
@@ -126,17 +128,20 @@ describe('backup manifest', () => {
       contents: ['mfaKey'],
       protection: 'none',
     };
-    const written = createBackupManifest(input);
+    const written = releasedManifest(input);
     expect(written.formatVersion).toBe(2);
-    const json = JSON.parse(serializeBackupManifest(written).toString());
+    const json = JSON.parse(manifestJson(written).toString());
     expect(json.secrets).toEqual({
       entry: 'secrets.sealed',
       contents: ['mfaKey'],
       protection: 'none',
     });
-    expect(readBackupManifest(serializeBackupManifest(written))).toEqual(
-      written,
-    );
+    expect(readPlainManifest(manifestJson(written))).toEqual({
+      ...written,
+      encrypted: false,
+      buildFiles: [],
+      definitions: { files: [], gaps: [] },
+    });
   });
 
   it('reads a passphrase-protected format version 2 manifest', () => {
@@ -176,15 +181,28 @@ describe('backup manifest', () => {
 
   it.each([
     ['another format', (m: any) => (m.format = 'some-backup')],
-    ['a newer format version', (m: any) => (m.formatVersion = 3)],
     ['no format version', (m: any) => delete m.formatVersion],
   ])('rejects %s as an unknown format', (_label, edit) => {
     expectArchiveError(roundTrip(edit), 'unknown_format');
   });
 
+  it('names the release that a newer format needs', () => {
+    const read = roundTrip((manifest) => {
+      // Of a format this code does not know, only the first fields are certain.
+      for (const key of Object.keys(manifest)) delete manifest[key];
+      Object.assign(manifest, {
+        format: 'rebroid-backup',
+        formatVersion: 4,
+        rebroidVersion: 'v3.0.0',
+      });
+    });
+    expectArchiveError(read, 'format_newer');
+    expect(read).toThrow('Update Rebroid to v3.0.0 or later');
+  });
+
   it('rejects text that is not JSON', () => {
     expectArchiveError(
-      () => readBackupManifest(Buffer.from('{ not json')),
+      () => readPlainManifest(Buffer.from('{ not json')),
       'archive_invalid',
     );
   });
@@ -220,7 +238,9 @@ describe('backup manifest', () => {
 });
 
 describe('checkBackupCompatibility', () => {
-  const manifest = createBackupManifest(manifestInput());
+  const manifest = readPlainManifest(
+    manifestJson(releasedManifest(manifestInput())),
+  );
 
   it('accepts a backup made by this version', () => {
     expect(

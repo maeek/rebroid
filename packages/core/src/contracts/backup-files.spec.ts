@@ -19,6 +19,7 @@ const file = {
   fileName: "rebroid-backup-20261213T100000Z.zip",
   sizeBytes: 4_096,
   modifiedAt: "2026-12-13T10:05:00.000Z",
+  newerVersion: null,
   manifest: {
     rebroidVersion: "v0.8.0",
     createdAt: "2026-12-13T10:00:00.000Z",
@@ -26,6 +27,9 @@ const file = {
     deviceCount: 1,
     volumeCount: 2,
     apkCount: 0,
+    buildFileCount: 0,
+    definitionCount: 2,
+    definitionGapCount: 1,
     skippedDevices: [
       {
         applicationId: "device-b",
@@ -35,6 +39,7 @@ const file = {
       },
     ],
     passphraseProtected: true,
+    encrypted: true,
   },
 };
 

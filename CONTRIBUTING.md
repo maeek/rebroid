@@ -800,7 +800,7 @@ The rest registers with the platform.
 
 1. **Core.** Add `packages/core/src/capabilities/<name>.ts` with `defineCapability` and a line in `index.ts`, after the capabilities it depends on.
    Its permission ids go to `packages/core/src/access/permissions.ts`, and its requests and answers to `packages/core/src/contracts/<name>.ts`.
-2. **Orchestrator.** Add a module, import it in `app.module.ts` and register what it has from the module's constructor: `RAW_ROUTES`, `BROWSER_FEEDS`, `HEALTH_CONTRIBUTIONS`, `SECURITY_AUDIT_CONTRIBUTIONS`, `SCHEDULED_TASK_ACTIONS` (each action names the feature it is listed under, if it belongs to one, and checks it itself), `ALERT_SOURCES` (see [Alerts](#alerts)), `OPEN_MACHINE_LEDGER`, `NETWORK_POLICY_TARGETS` (its containers get firewall rules), `MANAGED_RUNTIMES` (its containers belong to a machine, and the image cleanup keeps the digests in its `imagesInUse`), `SETUP_STATE` (what people set up, so that no backup is restored over it from the setup screen), `RESTORE_MACHINES` (its machines that run from Rebroid's state, which a restore stops first), `WORKFLOW_TARGETS`, and a shutdown handler for its feature.
+2. **Orchestrator.** Add a module, import it in `app.module.ts` and register what it has from the module's constructor: `RAW_ROUTES`, `BROWSER_FEEDS`, `HEALTH_CONTRIBUTIONS`, `SECURITY_AUDIT_CONTRIBUTIONS`, `SCHEDULED_TASK_ACTIONS` (each action names the feature it is listed under, if it belongs to one, and checks it itself), `ALERT_SOURCES` (see [Alerts](#alerts)), `OPEN_MACHINE_LEDGER`, `NETWORK_POLICY_TARGETS` (its containers get firewall rules), `MANAGED_RUNTIMES` (its containers belong to a machine, and the image cleanup keeps the digests in its `imagesInUse`), `SETUP_STATE` (what people set up, so that no backup is restored over it from the setup screen), `RESTORE_MACHINES` (its machines that run from Rebroid's state, which a restore stops first), `MACHINE_DEFINITIONS` (what its hosts keep and Rebroid does not, which a backup takes along as files), `WORKFLOW_TARGETS`, and a shutdown handler for its feature.
    A machine with a screen makes its own `ConsoleSessions`.
    Add the module to the rules in `.dependency-cruiser.cjs`.
 3. **Web, shared.** Describe the feature and its setup choice in `shared/capabilities/<name>.ts` and `index.ts`: icon, group, order, message keys, its guide (`docs`), what it needs from the Compose file (`deployment`, by the names in `shared/model/deployment/compose-parts.ts`), and what a backup holds and leaves out of it (`backup`).
@@ -1007,6 +1007,12 @@ Neither app opens the other's database.
   It holds what brings Rebroid itself back, stops nothing and copies no data of a machine.
   Databases are copied online, never as files.
   The archive is a zip with a SHA-256 for each entry and `manifest.json` written last.
+  With a passphrase, `BackupContentWriter` encrypts every entry and the manifest, and `manifest.json` is only a header with what the list shows.
+  Entries are encrypted in chunks (`archive/entry-encryption.ts`), so that nothing is used before its tag was checked, and a changed, swapped or cut-off entry is refused.
+  `MACHINE_DEFINITIONS` gives the definitions that hosts keep, within a time limit for each host.
+  One that is away is named in the manifest and in the log of the job, and never fails the backup.
+  Nothing reads these files back but `backups/files/:fileName/definitions`, which hands them out.
+  The key of an encrypted backup is in `staging.json` until the restore is done, because the second half runs after the restart; the databases and keys lie decrypted beside it.
   Backups of v1.0.0 and earlier can also hold device volumes, named by application and profile, and could stop devices for the copy.
   The restore of those volumes, the start of devices after an interrupted backup and the columns of `backup_jobs` about them stay for that reason.
 - **Checks before a restore.** The stager checks the manifest, compatibility and free space, extracts and verifies the files, and prepares copies of both databases: it migrates them, clears what belonged to the old host, such as sessions and external device connections, and marks active runs as failed.
@@ -1017,8 +1023,7 @@ Neither app opens the other's database.
 
 When you change something a backup holds:
 
-- Keep a reader in `archive/manifest.ts` for every released `formatVersion`.
-  A new shape needs a new version.
+- [Change the format](#change-the-backup-format) when an older release would read the new shape wrongly.
 - Add a new state file to `archive/state-items.ts`.
   The names there are archive paths, so never rename one.
 - Clear a new table that holds host-local or running state in `staged-preparer.ts` (web) or `orchestrator-staged-preparer.ts`.
@@ -1028,6 +1033,24 @@ When you change something a backup holds:
 - Call `assertRoom` of `HOST_DISK` before new work that fills the server's disk writes any state.
   Never call it for work that stops, removes, restores or frees something.
 - Write a new restore step to the journal before it changes anything, and make its undo work when the step never happened.
+
+#### Change the backup format
+
+`formatVersion` in `manifest.json` says how to read a backup, and `CURRENT_FORMAT_VERSION` in `archive/manifest.ts` is the one that new backups get.
+The comment there lists what each version is.
+A backup also records the version of Rebroid and the migrations of its databases, which decide whether this release can restore it.
+
+An optional field that every older release may ignore needs no new version.
+For anything else:
+
+1. Raise `CURRENT_FORMAT_VERSION`, describe the version in its comment, and add a schema and a reader to `manifestReaders`.
+   Every reader returns the same `BackupManifest`, so the rest of a restore knows nothing of versions.
+2. Leave the readers and schemas of released versions as they are, and make a new field optional or give it a neutral value in them.
+3. Keep `format`, `formatVersion`, `rebroidVersion` and `createdAt` readable at the top of `manifest.json`, also in an encrypted backup.
+   Older releases use them to say which version a newer backup needs.
+4. Name the samples of the new version in `restore/backup-format-samples.spec.ts` and write them with `REBROID_WRITE_BACKUP_SAMPLES=1`.
+   The samples in `test/fixtures/backups` are backups as each version wrote them, and the test restores every one up to the restart.
+   Never write a released sample again: when it fails, the reader is wrong.
 
 ### Console design
 

@@ -12,7 +12,7 @@ export const images: CapabilityPresentation<typeof capability.images> = {
       group: 'platform',
       docs: 'operations#google-play-images',
       destination: { label: 'imageBuilder', href: pagePath('/admin/docker/images/build') },
-      backup: { holds: ['imageBuilds'], leavesOut: ['buildFiles'] }
+      backup: { holds: ['imageBuilds'] }
     }
   }
 }

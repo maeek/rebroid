@@ -42,6 +42,7 @@ describe('RestoreStager', () => {
     new RestoreStager(
       new ConfigService({
         app: {
+          uploadsDir: '/app/uploads',
           docker: { resourcePrefix: 'restored' },
           backups: { webRestoreCli: WEB_RESTORE_CLI, ...keyring },
         },
@@ -157,6 +158,7 @@ describe('RestoreStager', () => {
         archive: {
           fileName: 'rebroid-backup-20261201T100000Z.zip',
           sizeBytes: (await stat(archivePath)).size,
+          key: expect.any(String),
         },
         stagedChecksums: result.stagedChecksums,
         web: result.web,
@@ -270,14 +272,45 @@ describe('RestoreStager', () => {
     expect(error.code).toBe('archive_invalid');
   });
 
-  it('refuses a wrong passphrase', async () => {
-    const error = await refusal(
-      stage({}, { passphrase: 'not the passphrase' }),
+  it('keeps the key of an encrypted backup for the restart, and no key of a readable one', async () => {
+    const archiveRecord = async () =>
+      (
+        JSON.parse(
+          await readFile(join(stagingDir, 'staging.json'), 'utf8'),
+        ) as { archive: { key?: string } }
+      ).archive;
+
+    const encrypted = await stage();
+    expect(encrypted.manifest.encrypted).toBe(true);
+    expect(Buffer.from((await archiveRecord()).key!, 'base64')).toHaveLength(
+      32,
+    );
+    expect((await stat(join(stagingDir, 'staging.json'))).mode & 0o777).toBe(
+      0o600,
     );
 
-    expect(error.code).toBe('wrong_passphrase');
-    expect(existsSync(stagingDir)).toBe(false);
+    await rm(stagingDir, { recursive: true });
+    const readable = await stage({ passphrase: null }, { passphrase: null });
+    expect(readable.manifest.encrypted).toBe(false);
+    expect(await archiveRecord()).not.toHaveProperty('key');
   });
+
+  it.each([
+    ['all of it is encrypted', false],
+    ['only the keys are sealed', true],
+  ])(
+    'refuses a wrong or missing passphrase when %s',
+    async (_what, released) => {
+      const wrong = await refusal(
+        stage({ released }, { passphrase: 'not the passphrase' }),
+      );
+      const missing = await refusal(stage({ released }, { passphrase: null }));
+
+      expect(wrong.code).toBe('wrong_passphrase');
+      expect(missing.code).toBe('passphrase_required');
+      expect(existsSync(stagingDir)).toBe(false);
+    },
+  );
 
   it('stages a backup without a passphrase and its keys', async () => {
     const result = await stage({ passphrase: null }, { passphrase: null });
@@ -286,13 +319,6 @@ describe('RestoreStager', () => {
     await expect(
       readFile(join(stagingDir, 'staged/web/mfa-encryption-key'), 'utf8'),
     ).resolves.toBe(TEST_MFA_KEY);
-  });
-
-  it('asks for the passphrase of a protected backup', async () => {
-    const error = await refusal(stage({}, { passphrase: null }));
-
-    expect(error.code).toBe('passphrase_required');
-    expect(existsSync(stagingDir)).toBe(false);
   });
 
   it('refuses a tampered unprotected secrets entry by its checksum', async () => {

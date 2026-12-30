@@ -6,6 +6,7 @@ import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { Notice } from '@/components/ui/notice'
 import { OperationProgress } from '@/components/ui/operation-progress'
+import { useAction } from '@/hooks/use-action'
 import { sendBff } from '@/lib/http/bff'
 import { authPageHref, loginPath } from '@/shared/model/auth-return-path'
 import { recentBackupOutcome } from '@/shared/model/backups/backup-presentation'
@@ -16,12 +17,13 @@ import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
 import { BackupFilesGrid } from './backup-files-grid'
 import { BackupOutcomeNotice } from './backup-job-notices'
 import { CreateBackupDialog, type LoadBackupEstimate } from './create-backup-dialog'
+import { DownloadDefinitionsDialog } from './download-definitions-dialog'
 import { consoleRestoreApi } from './model/restore-api'
 import { RestoreBackupDialog } from './restore-backup-dialog'
 import { RestoreResultNotice } from './restore-result-notice'
 import { RestoringScreen } from './restoring-screen'
 import { useBackupsController } from './use-backups-controller'
-import type { BackupEstimate, BackupsOverview } from '@/shared/contracts/backups'
+import type { BackupEstimate, BackupFile, BackupsOverview } from '@/shared/contracts/backups'
 
 const loadEstimate: LoadBackupEstimate = (options, signal) =>
   sendBff<BackupEstimate>('/api/bff/backups/estimate', options, 'POST', signal)
@@ -36,6 +38,8 @@ export function BackupsPage({ loading = false, ...initial }: BackupsOverview & {
   const [createOpen, setCreateOpen] = useState(false)
   const [dismissedJobId, setDismissedJobId] = useState<string | null>(null)
   const [restoreFile, setRestoreFile] = useState<{ fileName: string; passphraseProtected?: boolean } | null>(null)
+  const [definitionsFile, setDefinitionsFile] = useState<BackupFile | null>(null)
+  const { run: runDownload } = useAction()
   const [restoreOpen, setRestoreOpen] = useState(false)
   const [restoring, setRestoring] = useState(false)
   const [loadedAt] = useState(() => Date.now())
@@ -44,6 +48,11 @@ export function BackupsPage({ loading = false, ...initial }: BackupsOverview & {
   const visibleOutcome = outcome && outcome.id !== dismissedJobId ? outcome : null
   // The running backup fills its future row; a failed one stays as a row until it is dismissed.
   const jobRows = [activeJob, visibleOutcome?.status === 'failed' ? visibleOutcome : null].filter(job => job !== null)
+
+  const downloadDefinitions = (file: BackupFile) => {
+    if (file.manifest?.encrypted) setDefinitionsFile(file)
+    else void runDownload(() => controller.downloadDefinitions(file, ''), { failed: t('definitionsFailed') })
+  }
 
   if (restoring)
     return (
@@ -144,6 +153,7 @@ export function BackupsPage({ loading = false, ...initial }: BackupsOverview & {
           restoreDisabled={activeJob !== null}
           onDelete={controller.deleteFile}
           onDeleteMany={controller.deleteFiles}
+          onDownloadDefinitions={downloadDefinitions}
           onRestore={file => {
             setRestoreFile({ fileName: file.fileName, passphraseProtected: file.manifest?.passphraseProtected })
             setRestoreOpen(true)
@@ -155,6 +165,13 @@ export function BackupsPage({ loading = false, ...initial }: BackupsOverview & {
         onOpenChange={setCreateOpen}
         loadEstimate={loadEstimate}
         onCreate={controller.createBackup}
+      />
+      <DownloadDefinitionsDialog
+        file={definitionsFile}
+        onOpenChange={open => {
+          if (!open) setDefinitionsFile(null)
+        }}
+        onDownload={controller.downloadDefinitions}
       />
       <RestoreBackupDialog
         open={restoreOpen}

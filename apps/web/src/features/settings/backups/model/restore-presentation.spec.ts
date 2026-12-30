@@ -19,7 +19,7 @@ const space: RestorePreflightReport['space'] = {
   restoredVolumeBytes: 2_000_000_000,
   currentDeviceDataBytes: 3_000_000_000,
   volumesFreeBytes: 4_000_000_000,
-  apkBytes: 0,
+  uploadBytes: 0,
   uploadsFreeBytes: 50_000_000_000,
   preRestoreCopyBytes: 0,
   fitsKeepingCurrentDeviceData: false,

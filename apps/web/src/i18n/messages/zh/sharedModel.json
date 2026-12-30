@@ -59,7 +59,7 @@
       "preparing": "正在准备",
       "stoppingDevices": "正在停止设备",
       "databases": "正在复制数据库",
-      "apks": "正在复制 APK",
+      "apks": "正在复制已上传的文件",
       "volumes": "正在复制设备数据",
       "finalizing": "正在完成文件",
       "startingDevices": "正在重新启动设备",
@@ -70,7 +70,7 @@
       "deviceDataWithoutUserFiles": "设备数据（不含用户文件）",
       "configuration": "配置",
       "activeProfiles": "当前配置",
-      "apks": "APK",
+      "uploads": "已上传的文件",
       "externalAdbKey": "外部 ADB 密钥"
     },
     "progress": {

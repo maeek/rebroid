@@ -109,6 +109,7 @@
     "restore_in_progress": "正在还原。请在 Rebroid 重启后重试。",
     "backup_in_progress": "另一个备份或还原正在进行。请等待其完成后重试。",
     "backup_file_invalid": "该文件不是 Rebroid 备份，或已损坏。",
+    "backup_passphrase_wrong": "该口令无法打开此备份。",
     "backup_helper_unavailable": "无法备份设备数据，因为卷辅助工具不可用。请让平台管理员检查编排器。",
     "backup_setup_ineligible": "此实例已有设备或其他状态，因此无法从设置阶段还原备份。",
     "insufficient_space": "备份目录的可用空间不足。",

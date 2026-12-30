@@ -214,13 +214,14 @@ It is small, and making one stops nothing.
 | Part                | In every backup                                                                                             | Not included                                                     |
 | ------------------- | ----------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
 | Rebroid             | Accounts, groups, API tokens, settings, activity log, alerts, maintenance tasks and the keys for stored secrets | Sessions: everyone signs in again                                |
-| Android             | Devices, profiles, egress gateways, external devices and their ADB key                                      | The data of devices. Uploaded APKs only if you leave them turned on |
-| Virtual machines    | Hosts, their SSH keys, templates, owners, tags and notes                                                    | The machines themselves, with their disks and snapshots          |
+| Android             | Devices, profiles, egress gateways, external devices and their ADB key                                      | The data of devices                                              |
+| Virtual machines    | Hosts, their SSH keys, templates, owners, tags and notes, and the [definitions](#definitions-of-virtual-machines) of machines, networks and storage | Disks and snapshots |
 | Containers          | Workspaces, registries and containers                                                                       | The profiles of containers                                       |
 | Remote desktops     | All, with saved sign-ins                                                                                    |                                                                  |
 | Workflows           | Workflows, schedules, webhooks, run history and AI providers                                                |                                                                  |
 | Docker              | Settings, agents and measurements                                                                           | Containers, images and volumes                                   |
-| Image builds        | Recipes and history                                                                                         | Files uploaded for a build                                       |
+| Image builds        | Recipes and history                                                                                         |                                                                  |
+| Uploaded files      | APKs and files for image builds, unless you turn them off                                                   |                                                                  |
 
 What is not included takes much more space, so [back it up on its own](#files-and-disks-of-machines).
 
@@ -234,18 +235,19 @@ services:
       - /srv/rebroid-backups:/app/backups
 ```
 
-**Keep backup files private.** Anyone who has the file can read accounts, workflows and settings.
-A passphrase protects only the keys inside; without one, the keys can be read too.
-They open sign-ins saved for remote desktops, SSH keys of hosts, workflow inputs, webhook URLs, the variables of containers, and the keys of AI providers and agents.
+**Keep backup files private, or set a passphrase.** Without one, anyone who has the file can read accounts, workflows, settings and the keys inside.
+The keys open sign-ins saved for remote desktops, SSH keys of hosts, workflow inputs, webhook URLs, the variables of containers, and the keys of AI providers and agents.
+A passphrase encrypts the whole backup.
+The version of Rebroid, the date and the numbers of uploaded files and definitions stay readable, so that the list can show them.
+In backups of v1.0.0 and earlier, the passphrase encrypts only the keys.
 
 ### Create a backup
 
 1. Choose **Create backup**.
-2. Choose whether to include **Uploaded APKs**.
-   They keep the APK library and reinstalls working after a restore.
-3. Optionally enter a passphrase of at least 12 characters to protect the keys.
+2. Choose whether to include **Uploaded files**: APKs and files for image builds.
+   Without them, they have to be uploaded again after a restore.
+3. Optionally enter a passphrase of at least 12 characters to encrypt the backup.
    You then need it to restore, and it cannot be recovered.
-   Rebroid before v0.8.0 cannot restore backups without a passphrase.
 
 The page shows progress until the backup finishes.
 Then download it, or copy it from the host:
@@ -258,6 +260,7 @@ docker compose cp rebroid:/app/backups/rebroid-backup-20261213T101500Z.zip .
 
 A restore replaces all of Rebroid's state with the backup and signs everyone out.
 A newer release can restore a backup from an older one, but not the other way round.
+The list names the version that a newer backup needs.
 Nothing changes until the file and its passphrase have been checked.
 
 **Before you restore**, check `.env`:
@@ -328,12 +331,34 @@ Run the restore again afterwards.
 - The replaced state is kept in a `pre-restore-<time>` folder in the `backups` volume, and replaced device data in volumes with the label `com.rebroid.component=pre-restore`.
   Delete them once you no longer need them.
 
+### Definitions of virtual machines
+
+A backup holds the libvirt XML of the machines, networks and storage pools of every host that was connected.
+A restore does not use it, because the hosts keep their own.
+It is for a host that you lost: with it and the disks, you can set up the machines on another one.
+
+1. Choose **Download definitions** in the menu of a backup.
+   An encrypted backup asks for its passphrase.
+2. Put the disks at the same paths on the new host, or change the paths in the files.
+3. On the new host, define the storage and the networks first, and then the machines:
+
+```bash
+virsh -c qemu:///system pool-define storage/<name>.xml
+virsh -c qemu:///system net-define networks/<name>.xml
+virsh -c qemu:///system define machines/<name>.xml
+```
+
+Passwords of consoles are not in the files, so set them again.
+**Skipped** in the list counts the hosts that did not give all their definitions, because they were away or have an older agent.
+The [details of the backup](#notifications-and-background-jobs) in the bell name them.
+
 ### Files and disks of machines
 
 These are not in a backup of Rebroid.
 Copy them while the machine is stopped.
 
 **Virtual machines.** Their disks stay on their hosts.
+A backup of Rebroid holds their [definitions](#definitions-of-virtual-machines).
 See [Machine backups](user-guide.md#machine-backups).
 
 **Android devices and containers** keep their files in Docker volumes.

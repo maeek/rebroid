@@ -11,6 +11,7 @@ import {
 } from '../../android-apps/contracts/runtime-resource-naming';
 import type { ApplicationProfileMode } from '../../android-apps/contracts/application-profile-mode';
 import { getErrorMessage } from '../../common/error-message';
+import { BUILD_FILES_DIRECTORY } from '../../container-images/contracts/build-file-backup-source.port';
 import { writeHashedUpload } from '../../common/write-hashed-upload';
 import type { DockerVolumeArchivePort } from '../../docker/contracts/docker-volume-archive.port';
 import { BackupArchiveReader } from '../archive/backup-archive-reader';
@@ -114,7 +115,7 @@ const stagedKeyring = async (stagingDir: string) => {
  * Steps 7–11 of a restore, run offline while neither web nor the
  * orchestrator has a database open: moves the current state to a dated
  * folder, swaps in the staged files, restores each volume under the current
- * resource prefix and the APKs, and writes the result. Any failure after
+ * resource prefix and the uploaded files, and writes the result. Any failure after
  * the first change rolls every change back.
  */
 export class RestoreCoordinator {
@@ -302,7 +303,7 @@ export class RestoreCoordinator {
         this.layout.orchestrator.databasePath,
         restored,
       );
-      await this.restoreApks(reader, manifest, journal, signal);
+      await this.restoreUploads(reader, manifest, journal, signal);
       return await this.finish(journal, {
         ...base,
         status: 'succeeded',
@@ -353,7 +354,7 @@ export class RestoreCoordinator {
       );
   }
 
-  /** The archive still holds the volumes and APKs; it must be the one that was checked. */
+  /** The archive still holds the volumes and uploads; it must be the one that was checked. */
   private async openArchive(path: string, staging: RestoreStagingRecord) {
     const size = await stat(path).then(
       (info) => info.size,
@@ -366,7 +367,13 @@ export class RestoreCoordinator {
     const reader = await BackupArchiveReader.open(path);
     try {
       const manifest: unknown = JSON.parse(
-        JSON.stringify(await reader.readManifest()),
+        JSON.stringify(
+          await reader.unlock(
+            staging.archive.key
+              ? { key: Buffer.from(staging.archive.key, 'base64') }
+              : {},
+          ),
+        ),
       );
       if (!isDeepStrictEqual(manifest, staging.manifest))
         throw new StateChangedError(
@@ -599,36 +606,52 @@ export class RestoreCoordinator {
   }
 
   /**
-   * Step 10: APKs go into the content-hash store. The orchestrator is not
-   * running, so nothing else publishes or deletes an APK meanwhile.
+   * Step 10: APKs go into the content-hash store and files for image builds
+   * beside it, under the names the restored database has for them. The
+   * orchestrator is not running, so nothing else adds or deletes one meanwhile.
    */
-  private async restoreApks(
+  private async restoreUploads(
     reader: BackupArchiveReader,
     manifest: BackupManifest,
     journal: RestoreJournalWriter,
     signal: AbortSignal,
   ) {
-    if (!manifest.apks.length) return;
-    this.log('Restoring uploaded APKs.');
-    const apkDir = join(this.layout.uploadsDir, 'apks');
-    await mkdir(apkDir, { recursive: true, mode: 0o700 });
-    for (const apk of manifest.apks) {
+    const uploads = [
+      ...manifest.apks.map(({ sha256, entry }) => ({
+        entry,
+        directory: 'apks',
+        name: `${sha256}.apk`,
+      })),
+      ...manifest.buildFiles.map(({ name, entry }) => ({
+        entry,
+        directory: BUILD_FILES_DIRECTORY,
+        name,
+      })),
+    ];
+    if (!uploads.length) return;
+    this.log('Restoring uploaded files.');
+    const checksums = new Map(
+      manifest.entries.map(({ name, sha256 }) => [name, sha256]),
+    );
+    for (const upload of uploads) {
       signal.throwIfAborted();
-      const target = join(apkDir, `${apk.sha256}.apk`);
-      const temporary = join(apkDir, `.${randomUUID()}.upload`);
+      const directory = join(this.layout.uploadsDir, upload.directory);
+      await mkdir(directory, { recursive: true, mode: 0o700 });
+      const target = join(directory, upload.name);
+      const temporary = join(directory, `.${randomUUID()}.upload`);
       try {
         const { sha256 } = await writeHashedUpload(
-          await reader.openEntry(apk.entry, signal),
+          await reader.openEntry(upload.entry, signal),
           temporary,
           Number.MAX_SAFE_INTEGER,
           () => new Error('Unreachable size limit.'),
         );
-        if (sha256 !== apk.sha256)
+        if (sha256 !== checksums.get(upload.entry))
           throw new Error(
-            `The backup entry ${apk.entry} does not match the checked backup.`,
+            `The backup entry ${upload.entry} does not match the checked backup.`,
           );
         if (!(await pathExists(target)))
-          await journal.record({ kind: 'apk', path: target });
+          await journal.record({ kind: 'upload', path: target });
         await rename(temporary, target);
       } finally {
         await rm(temporary, { force: true });
@@ -707,6 +730,7 @@ export class RestoreCoordinator {
     const signal = new AbortController().signal;
     switch (step.kind) {
       case 'apk':
+      case 'upload':
         await rm(step.path, { force: true });
         break;
       case 'placed':

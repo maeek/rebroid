@@ -4,6 +4,7 @@ import type { MachineDetail } from './libvirt-machine';
 import type { MachineStats } from './libvirt-machine-stats';
 import type { NetworkRef, NetworkSummary } from './libvirt-network';
 import type { StoragePoolSummary, VolumeSummary } from './libvirt-storage';
+import type { StoragePoolRef } from './libvirt-storage-pool-lifecycle.port';
 
 /** Injection token for the inventory port. */
 export const LIBVIRT_INVENTORY = Symbol('LIBVIRT_INVENTORY');
@@ -54,6 +55,8 @@ export interface LibvirtInventoryPort {
     hostId: HostId,
     signal?: AbortSignal,
   ): Promise<StoragePoolSummary[]>;
+  /** The pool's stored definition. It names the secret of a remote pool, and never holds its value. */
+  getStoragePoolXml(ref: StoragePoolRef, signal?: AbortSignal): Promise<string>;
   /** `NotFound` when the pool does not exist; `InvalidState` when it is not running. */
   listVolumes(
     hostId: HostId,

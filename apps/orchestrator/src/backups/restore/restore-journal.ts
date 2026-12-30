@@ -35,6 +35,8 @@ const stepSchema = z.intersection(
       copy: z.string(),
       copied: z.boolean(),
     }),
+    z.object({ kind: z.literal('upload'), path: z.string() }),
+    // What v1.0.0 and earlier record for an uploaded APK.
     z.object({ kind: z.literal('apk'), path: z.string() }),
   ]),
   z.object({ undone: z.boolean().optional() }),

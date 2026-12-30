@@ -46,6 +46,7 @@ const platformModules = [
   "instance-admission",
   "job-log",
   "logging",
+  "machine-definitions",
   "metrics",
   "open-machine-ledger",
   "raw-routes",
@@ -185,7 +186,7 @@ const standsBesideTheDomains = [
       pathNot: notFromSpecs,
     },
     to: {
-      path: "^apps/orchestrator/src/(?:alerts|browser-events|health|host-disk|instance-admission|open-machine-ledger|raw-routes|restore-machines|scheduled-tasks|security-audit|setup-state|workflow-targets)/(?!contracts/|dto/|[^/]+\\.module\\.ts$)",
+      path: "^apps/orchestrator/src/(?:alerts|browser-events|health|host-disk|instance-admission|machine-definitions|open-machine-ledger|raw-routes|restore-machines|scheduled-tasks|security-audit|setup-state|workflow-targets)/(?!contracts/|dto/|[^/]+\\.module\\.ts$)",
     },
   },
 ];
@@ -304,6 +305,7 @@ const kindsRegisterThemselves = [
         "health",
         "host-metrics",
         "logging",
+        "machine-definitions",
         "metrics",
         "network-policy",
         "raw-routes",

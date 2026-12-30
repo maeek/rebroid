@@ -6,12 +6,8 @@ import { BackupArchiveError } from './backup-archive-error';
 import { BackupArchiveReader } from './backup-archive-reader';
 import { BackupArchiveWriter } from './backup-archive-writer';
 import { DEFAULT_BACKUP_OPTIONS } from './backup-options';
-import {
-  createBackupManifest,
-  serializeBackupManifest,
-  type BackupManifest,
-  type BackupManifestEntry,
-} from './manifest';
+import { type BackupManifestEntry } from './manifest';
+import { manifestJson, releasedManifest } from './testing/released-formats';
 
 const HELLO_SHA256 =
   '2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824';
@@ -38,8 +34,10 @@ async function readAll(stream: Readable) {
   return Buffer.concat(parts);
 }
 
-function manifestFor(entries: BackupManifestEntry[]): BackupManifest {
-  return createBackupManifest({
+type ReleasedManifest = ReturnType<typeof releasedManifest>;
+
+function manifestFor(entries: BackupManifestEntry[]): ReleasedManifest {
+  return releasedManifest({
     rebroidVersion: 'v0.8.0',
     createdAt: '2026-12-13T10:00:00.000Z',
     web: { schemaVersion: 7 },
@@ -61,7 +59,7 @@ function manifestFor(entries: BackupManifestEntry[]): BackupManifest {
 
 /** Writes a backup with a manifest, optionally editing the manifest first. */
 async function writeBackup(
-  edit: (manifest: BackupManifest) => void = () => undefined,
+  edit: (manifest: ReleasedManifest) => void = () => undefined,
 ) {
   const writer = await BackupArchiveWriter.create(archivePath());
   await writer.addEntry('web/web.sqlite', chunks('SQLite ', 'format 3'), {
@@ -72,7 +70,7 @@ async function writeBackup(
   });
   const manifest = manifestFor([...writer.entries]);
   edit(manifest);
-  await writer.addEntry('manifest.json', serializeBackupManifest(manifest), {
+  await writer.addEntry('manifest.json', manifestJson(manifest), {
     compression: 'deflate',
   });
   await writer.finish();
@@ -320,8 +318,8 @@ describe('backup archive', () => {
       const written = await writeBackup();
       const reader = await BackupArchiveReader.open(archivePath());
       try {
-        const manifest = await reader.readManifest();
-        expect(manifest).toEqual(written);
+        const manifest = await reader.unlock();
+        expect(manifest).toMatchObject(written);
         const verified: number[] = [];
         await reader.verify(manifest, {
           onProgress: (bytes) => verified.push(bytes),
@@ -339,7 +337,7 @@ describe('backup archive', () => {
       const reader = await BackupArchiveReader.open(archivePath());
       try {
         const error = await expectArchiveError(
-          reader.verify(await reader.readManifest()),
+          reader.verify(await reader.unlock()),
           'checksum_mismatch',
         );
         expect(error.details).toEqual({ entry: 'secrets.sealed' });
@@ -351,7 +349,7 @@ describe('backup archive', () => {
     it('rejects a damaged entry', async () => {
       await writeBackup();
       const reader = await BackupArchiveReader.open(archivePath());
-      const manifest = await reader.readManifest();
+      const manifest = await reader.unlock();
       reader.close();
       const file = await open(archivePath(), 'r+');
       try {
@@ -372,7 +370,7 @@ describe('backup archive', () => {
     it.each([
       [
         'an entry the manifest lists but the archive lacks',
-        (manifest: BackupManifest) => {
+        (manifest: ReleasedManifest) => {
           manifest.entries.push({
             name: 'web/device-icons/a.png',
             sha256: '0'.repeat(64),
@@ -383,19 +381,19 @@ describe('backup archive', () => {
       ],
       [
         'an entry the manifest does not list',
-        (manifest: BackupManifest) => {
+        (manifest: ReleasedManifest) => {
           manifest.entries.splice(0, 1);
         },
       ],
       [
         'an entry with a different size',
-        (manifest: BackupManifest) => {
+        (manifest: ReleasedManifest) => {
           manifest.entries[1].sizeBytes = 6;
         },
       ],
       [
         'an entry with a different compression',
-        (manifest: BackupManifest) => {
+        (manifest: ReleasedManifest) => {
           manifest.entries[1].compression = 'deflate';
         },
       ],
@@ -404,7 +402,7 @@ describe('backup archive', () => {
       const reader = await BackupArchiveReader.open(archivePath());
       try {
         await expectArchiveError(
-          reader.verify(await reader.readManifest()),
+          reader.verify(await reader.unlock()),
           'archive_invalid',
         );
       } finally {
@@ -420,7 +418,7 @@ describe('backup archive', () => {
       await writer.finish();
       const reader = await BackupArchiveReader.open(archivePath());
       try {
-        await expectArchiveError(reader.readManifest(), 'archive_invalid');
+        await expectArchiveError(reader.unlock(), 'archive_invalid');
       } finally {
         reader.close();
       }
@@ -476,7 +474,7 @@ describe('backup archive', () => {
       compression: 'store',
     });
     const manifest = manifestFor([...writer.entries]);
-    await writer.addEntry('manifest.json', serializeBackupManifest(manifest), {
+    await writer.addEntry('manifest.json', manifestJson(manifest), {
       compression: 'deflate',
     });
     await writer.finish();
@@ -493,7 +491,7 @@ describe('backup archive', () => {
       await expect(reader.readEntry('secrets.sealed', 5)).resolves.toEqual(
         Buffer.from('hello'),
       );
-      await reader.verify(await reader.readManifest());
+      await reader.verify(await reader.unlock());
     } finally {
       reader.close();
     }

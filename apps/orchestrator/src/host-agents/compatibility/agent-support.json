@@ -137,6 +137,7 @@
       "host.containerUsage",
       "host.metrics",
       "libvirt.console.takeClipboard",
+      "libvirt.inventory.getStoragePoolXml",
       "libvirt.machineStorage.setMedia"
     ]
   }

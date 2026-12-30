@@ -31,7 +31,7 @@ const space = (
   restoredVolumeBytes: 100,
   currentDeviceDataBytes: 100,
   volumesFreeBytes: 1_000,
-  apkBytes: 0,
+  uploadBytes: 0,
   uploadsFreeBytes: 1_000,
   preRestoreCopyBytes: 0,
   fitsKeepingCurrentDeviceData: true,

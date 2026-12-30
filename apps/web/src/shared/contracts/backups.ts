@@ -68,5 +68,10 @@ export interface BackupsOverview {
 /** Browser transfers go through the edge straight to the orchestrator. */
 export const backupDownloadHref = (fileName: string) => `/backups/transfer/files/${encodeURIComponent(fileName)}`
 
+export const backupDefinitionsHref = (fileName: string) =>
+  `/api/bff/backups/files/${encodeURIComponent(fileName)}/definitions`
+
+export const backupDefinitionsFileName = (fileName: string) => fileName.replace(/\.zip$/, '-definitions.zip')
+
 export const backupUploadUrl = (purpose: 'console' | 'setup') =>
   `/backups/transfer/upload?${new URLSearchParams({ purpose }).toString()}`

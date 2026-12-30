@@ -8,12 +8,13 @@ import {
   restoreResultSchema,
   restoreStatusSchema,
   type CreateBackupJob,
+  type DownloadBackupDefinitions,
   type RequestRestore,
   type StartRestorePreflight
 } from '@rebroid/core/contracts/backups'
 import { z } from 'zod'
 import { encodePathSegment } from '../path-segment'
-import { emptyRequest, jsonRequest, OrchestratorRequestError, requestVoid } from '../request'
+import { emptyRequest, jsonRequest, OrchestratorRequestError, requestVoid, responseRequest } from '../request'
 import type { BackupChoices } from '@/shared/contracts/backups'
 
 const jobPath = (id: string) => `/backups/jobs/${encodePathSegment(id)}`
@@ -51,6 +52,15 @@ export const orchestratorBackupsClient = {
 
   deleteFile(fileName: string) {
     return requestVoid(`/backups/files/${encodePathSegment(fileName)}`, { method: 'DELETE' })
+  },
+
+  /** A zip with the definitions of machines that the backup holds. */
+  readDefinitions(fileName: string, request: DownloadBackupDefinitions, signal?: AbortSignal) {
+    return responseRequest(`/backups/files/${encodePathSegment(fileName)}/definitions`, {
+      method: 'POST',
+      body: JSON.stringify(request),
+      signal
+    })
   },
 
   startRestorePreflight(request: StartRestorePreflight) {

@@ -204,6 +204,7 @@ export const operationSamples: OperationSamples = {
     },
     listNetworks: { args: [hostId], result: [network] },
     getNetworkXml: { args: [ref], result: '<network/>' },
+    getStoragePoolXml: { args: [ref], result: '<pool/>' },
     listStoragePools: { args: [hostId], result: [pool] },
     listVolumes: {
       args: [hostId, uuid],

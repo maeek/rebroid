@@ -40,7 +40,7 @@ export const useBackupPresentation = () => {
       } else {
         parts.push(t('contents.configuration'))
       }
-      if (options.includeApks) parts.push(t('contents.apks'))
+      if (options.includeApks) parts.push(t('contents.uploads'))
       if (options.includeExternalAdbKey) parts.push(t('contents.externalAdbKey'))
       return parts.join(' · ')
     }

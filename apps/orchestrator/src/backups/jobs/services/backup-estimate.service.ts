@@ -4,6 +4,10 @@ import {
   APK_BACKUP_SOURCE,
   type ApkBackupSourcePort,
 } from '../../../apk/contracts/apk-backup-source.port';
+import {
+  BUILD_FILE_BACKUP_SOURCE,
+  type BuildFileBackupSourcePort,
+} from '../../../container-images/contracts/build-file-backup-source.port';
 import { BackupFilesService } from '../../files/backup-files.service';
 import { BackupSourcesService } from './backup-sources.service';
 
@@ -12,13 +16,15 @@ const BACKUP_ESTIMATE_OVERHEAD_BYTES = 64 * 1024 * 1024;
 
 /**
  * Estimates a backup's size from the files it copies: the database and
- * settings files, runtime snapshots and APKs. They are measured uncompressed,
+ * settings files, runtime snapshots and uploaded files. They are measured uncompressed,
  * so it is an upper bound.
  */
 @Injectable()
 export class BackupEstimateService {
   constructor(
     @Inject(APK_BACKUP_SOURCE) private readonly apks: ApkBackupSourcePort,
+    @Inject(BUILD_FILE_BACKUP_SOURCE)
+    private readonly buildFiles: BuildFileBackupSourcePort,
     private readonly sources: BackupSourcesService,
     private readonly files: BackupFilesService,
   ) {}
@@ -28,8 +34,11 @@ export class BackupEstimateService {
     includeUploads: boolean,
     webBytes = BACKUP_ESTIMATE_OVERHEAD_BYTES,
   ): Promise<BackupEstimate> {
-    const apks = await this.apks.listStoredApks();
-    const uploads = { count: apks.length, sizeBytes: total(apks) };
+    const files = [
+      ...(await this.apks.listStoredApks()),
+      ...(await this.buildFiles.listStoredBuildFiles()),
+    ];
+    const uploads = { count: files.length, sizeBytes: total(files) };
     const settings = await this.sources.settingsFile();
     const configurationBytes =
       (await this.sources.databaseBytes()) +

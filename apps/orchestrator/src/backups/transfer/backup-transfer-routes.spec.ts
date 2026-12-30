@@ -6,9 +6,9 @@ import { InstanceAdmissionService } from '../../instance-admission/instance-admi
 import { BackupArchiveWriter } from '../archive/backup-archive-writer';
 import { DEFAULT_BACKUP_OPTIONS } from '../archive/backup-options';
 import {
-  createBackupManifest,
-  serializeBackupManifest,
-} from '../archive/manifest';
+  manifestJson,
+  releasedManifest,
+} from '../archive/testing/released-formats';
 import { BackupFilesService } from '../files/backup-files.service';
 import type { BackupTransferOperation } from './backup-transfer-authorization.service';
 import { registerBackupTransferRoutes } from './backup-transfer-routes';
@@ -42,7 +42,7 @@ async function backupArchive() {
   await writer.addEntry('secrets.sealed', Buffer.from('sealed'), {
     compression: 'store',
   });
-  const manifest = createBackupManifest({
+  const manifest = releasedManifest({
     rebroidVersion: 'v0.8.0',
     createdAt: '2026-12-13T10:00:00.000Z',
     web: { schemaVersion: 7 },
@@ -60,7 +60,7 @@ async function backupArchive() {
     volumes: [],
     skippedDevices: [],
   });
-  await writer.addEntry('manifest.json', serializeBackupManifest(manifest), {
+  await writer.addEntry('manifest.json', manifestJson(manifest), {
     compression: 'deflate',
   });
   await writer.finish();

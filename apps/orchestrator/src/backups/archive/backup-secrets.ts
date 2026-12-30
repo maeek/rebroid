@@ -1,17 +1,14 @@
-import { backupPassphraseMinLength } from '@rebroid/core/contracts/backup-files';
-import {
-  createCipheriv,
-  createDecipheriv,
-  randomBytes,
-  scrypt,
-  type BinaryLike,
-  type ScryptOptions,
-} from 'node:crypto';
+import { createDecipheriv } from 'node:crypto';
 import { z } from 'zod';
+import {
+  derivePassphraseKey,
+  PassphraseRequiredError,
+  WrongPassphraseError,
+  type PassphraseKdf,
+} from './passphrase-key';
 
-/** The archive entry that holds the sealed secrets. */
+/** The archive entry that holds the keys. Released archives use the name, so it must not change. */
 export const BACKUP_SECRETS_ENTRY = 'secrets.sealed';
-export const BACKUP_PASSPHRASE_MIN_LENGTH = backupPassphraseMinLength;
 
 export type BackupSecretsContent =
   'workflowKeyring' | 'mfaKey' | 'externalAdbKey';
@@ -31,53 +28,22 @@ export interface BackupSecretsPayload {
   externalAdbKey?: BackupExternalAdbKeyFile[];
 }
 
-interface BackupSecretsKdf {
-  name: 'scrypt';
-  N: number;
-  r: number;
-  p: number;
-  /** Base64. */
-  salt: string;
-}
-
-/** How the secrets entry is stored, as the manifest records it. */
+/**
+ * How the entry itself is stored. Formats 1 and 2 seal it with the passphrase.
+ * Format 3 stores plain JSON, encrypted with everything else if there is a passphrase.
+ */
 export type BackupSecretsSealing =
-  | { protection: 'passphrase'; kdf: BackupSecretsKdf; cipher: 'aes-256-gcm' }
-  /** Plain JSON; only the manifest checksum guards it. */
+  | { protection: 'passphrase'; kdf: PassphraseKdf; cipher: 'aes-256-gcm' }
   | { protection: 'none' };
 
-export interface SealedBackupSecrets {
-  sealed: Buffer;
-  sealing: BackupSecretsSealing;
-  contents: BackupSecretsContent[];
-}
-
-export class WrongPassphraseError extends Error {
-  override name = 'WrongPassphraseError';
-  constructor() {
-    super('The passphrase does not open this backup.');
-  }
-}
-
-export class PassphraseRequiredError extends Error {
-  override name = 'PassphraseRequiredError';
-  constructor() {
-    super('This backup is protected by a passphrase. Enter it to restore.');
-  }
-}
-
-const DEFAULT_COST = { N: 2 ** 17, r: 8, p: 1 };
-const MAX_KDF_MEMORY = 256 * 1024 * 1024;
-const SALT_BYTES = 16;
 const IV_BYTES = 12;
 const TAG_BYTES = 16;
-const KEY_BYTES = 32;
 const AAD = Buffer.from('rebroid-backup-secrets/1');
-const CONTENT_ORDER: readonly BackupSecretsContent[] = [
+export const BACKUP_SECRETS_CONTENTS = [
   'workflowKeyring',
   'mfaKey',
   'externalAdbKey',
-];
+] as const satisfies readonly BackupSecretsContent[];
 
 const payloadSchema = z.strictObject({
   workflowKeyring: z.string().optional(),
@@ -96,64 +62,22 @@ const payloadSchema = z.strictObject({
     .optional(),
 });
 
-/** True for a passphrase that is set but shorter than the minimum. */
-export function isTooShortBackupPassphrase(passphrase: string | undefined) {
-  return (
-    passphrase !== undefined &&
-    passphrase !== '' &&
-    [...passphrase].length < BACKUP_PASSPHRASE_MIN_LENGTH
-  );
-}
-
-/**
- * Seals the payload as `iv(12) || tag(16) || ciphertext` with a key derived
- * from the passphrase. Without a passphrase the payload is stored as plain
- * JSON, protected only by keeping the file private.
- */
-export async function sealBackupSecrets(
-  payload: BackupSecretsPayload,
-  passphrase: string | undefined,
-  cost: { N: number; r: number; p: number } = DEFAULT_COST,
-): Promise<SealedBackupSecrets> {
-  if (isTooShortBackupPassphrase(passphrase))
-    throw new Error(
-      `The backup passphrase must be at least ${BACKUP_PASSPHRASE_MIN_LENGTH} characters.`,
-    );
+/** The entry's content, and which keys it holds. */
+export function serializeBackupSecrets(payload: BackupSecretsPayload) {
   const plain = payloadSchema.parse(payload);
-  const contents = CONTENT_ORDER.filter(
-    (content) => plain[content] !== undefined,
-  );
-  if (!passphrase)
-    return {
-      sealed: Buffer.from(JSON.stringify(plain), 'utf8'),
-      sealing: { protection: 'none' },
-      contents,
-    };
-  const kdf: BackupSecretsKdf = {
-    name: 'scrypt',
-    ...cost,
-    salt: randomBytes(SALT_BYTES).toString('base64'),
-  };
-  const key = await deriveKey(passphrase, kdf);
-  const iv = randomBytes(IV_BYTES);
-  const cipher = createCipheriv('aes-256-gcm', key, iv);
-  cipher.setAAD(AAD);
-  const ciphertext = Buffer.concat([
-    cipher.update(JSON.stringify(plain), 'utf8'),
-    cipher.final(),
-  ]);
   return {
-    sealed: Buffer.concat([iv, cipher.getAuthTag(), ciphertext]),
-    sealing: { protection: 'passphrase', kdf, cipher: 'aes-256-gcm' },
-    contents,
+    content: Buffer.from(JSON.stringify(plain), 'utf8'),
+    contents: BACKUP_SECRETS_CONTENTS.filter(
+      (content) => plain[content] !== undefined,
+    ),
   };
 }
 
 /**
- * Opens a secrets entry. For a protected entry, throws PassphraseRequiredError
+ * Opens a secrets entry. For a sealed entry, throws PassphraseRequiredError
  * without a passphrase and WrongPassphraseError when the passphrase (or the
  * entry) does not authenticate; nothing is returned unless the whole entry
- * does. An unprotected entry ignores the passphrase.
+ * does. An entry that is not sealed ignores the passphrase.
  */
 export async function openBackupSecrets(
   sealed: Buffer,
@@ -162,13 +86,11 @@ export async function openBackupSecrets(
 ): Promise<BackupSecretsPayload> {
   if (sealing.protection === 'none') return parsePayload(sealed);
   if (!passphrase) throw new PassphraseRequiredError();
-  const { kdf } = sealing;
   if (sealed.length < IV_BYTES + TAG_BYTES)
     throw new Error('The sealed secrets entry is truncated.');
-  const key = await deriveKey(passphrase, kdf);
   const decipher = createDecipheriv(
     'aes-256-gcm',
-    key,
+    await derivePassphraseKey(passphrase, sealing.kdf),
     sealed.subarray(0, IV_BYTES),
   );
   decipher.setAAD(AAD);
@@ -196,40 +118,4 @@ function parsePayload(plain: Buffer): BackupSecretsPayload {
   if (!parsed.success)
     throw new Error('The sealed secrets entry has an unknown layout.');
   return parsed.data;
-}
-
-function deriveKey(passphrase: string, kdf: BackupSecretsKdf) {
-  const { N, r, p } = kdf;
-  const supported =
-    kdf.name === 'scrypt' &&
-    [N, r, p].every(Number.isSafeInteger) &&
-    N >= 2 &&
-    (N & (N - 1)) === 0 &&
-    r >= 1 &&
-    p >= 1 &&
-    p <= 16 &&
-    128 * N * r <= MAX_KDF_MEMORY / 2;
-  if (!supported)
-    return Promise.reject(
-      new Error('The backup uses unsupported key derivation settings.'),
-    );
-  return scryptAsync(
-    passphrase.normalize('NFC'),
-    Buffer.from(kdf.salt, 'base64'),
-    KEY_BYTES,
-    { N, r, p, maxmem: MAX_KDF_MEMORY },
-  );
-}
-
-function scryptAsync(
-  password: BinaryLike,
-  salt: BinaryLike,
-  length: number,
-  options: ScryptOptions,
-) {
-  return new Promise<Buffer>((resolve, reject) =>
-    scrypt(password, salt, length, options, (error, key) =>
-      error ? reject(error) : resolve(key),
-    ),
-  );
 }

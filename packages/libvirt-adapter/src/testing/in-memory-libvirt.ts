@@ -123,6 +123,7 @@ export type InMemoryLibvirtCall =
   | 'defineNetwork'
   | 'removeNetwork'
   | 'listStoragePools'
+  | 'getStoragePoolXml'
   | 'listVolumes'
   | 'start'
   | 'shutdown'
@@ -1681,6 +1682,26 @@ export class InMemoryLibvirt implements LibvirtInventoryPort {
     ]
       .filter(Boolean)
       .join('\n');
+  }
+
+  async getStoragePoolXml(ref: StoragePoolRef, signal?: AbortSignal) {
+    const host = await this.#read(
+      'getStoragePoolXml',
+      ref.hostId,
+      ref.uuid,
+      signal,
+    );
+    const pool = host.pools.get(ref.uuid.toLowerCase())?.summary;
+    if (!pool) throw new LibvirtAdapterError('NotFound');
+    return [
+      `<pool type='${pool.type ?? 'dir'}'>`,
+      `  <name>${pool.name}</name>`,
+      `  <uuid>${pool.uuid}</uuid>`,
+      ...(pool.path
+        ? [`  <target>`, `    <path>${pool.path}</path>`, `  </target>`]
+        : []),
+      `</pool>`,
+    ].join('\n');
   }
 
   async listStoragePools(hostId: HostId, signal?: AbortSignal) {

@@ -1,11 +1,10 @@
+import { openBackupSecrets } from './backup-secrets';
 import {
   BACKUP_PASSPHRASE_MIN_LENGTH,
-  openBackupSecrets,
   PassphraseRequiredError,
-  sealBackupSecrets,
-  type SealedBackupSecrets,
   WrongPassphraseError,
-} from './backup-secrets';
+} from './passphrase-key';
+import { sealReleasedSecrets } from './testing/released-formats';
 
 const passphrase = 'correct horse battery staple';
 // Cheap key derivation keeps the tests fast; the default is covered once.
@@ -20,7 +19,7 @@ const sources = {
   ],
 };
 
-function kdfOf(sealed: SealedBackupSecrets) {
+function kdfOf(sealed: Awaited<ReturnType<typeof sealReleasedSecrets>>) {
   if (sealed.sealing.protection !== 'passphrase')
     throw new Error('Expected a passphrase-protected seal.');
   return sealed.sealing.kdf;
@@ -29,7 +28,7 @@ function kdfOf(sealed: SealedBackupSecrets) {
 describe('backup secrets', () => {
   it('stores the secrets without protection when no passphrase is given', async () => {
     for (const none of [undefined, '']) {
-      const sealed = await sealBackupSecrets(
+      const sealed = await sealReleasedSecrets(
         { mfaKey: sources.mfaKey },
         none,
         testCost,
@@ -59,7 +58,7 @@ describe('backup secrets', () => {
   });
 
   it('asks for the passphrase of a protected entry', async () => {
-    const sealed = await sealBackupSecrets(
+    const sealed = await sealReleasedSecrets(
       { mfaKey: sources.mfaKey },
       passphrase,
       testCost,
@@ -71,7 +70,7 @@ describe('backup secrets', () => {
   });
 
   it('seals with scrypt and AES-256-GCM, and opens with the passphrase', async () => {
-    const sealed = await sealBackupSecrets(sources, passphrase);
+    const sealed = await sealReleasedSecrets(sources, passphrase);
 
     expect(sealed.sealing).toEqual({
       protection: 'passphrase',
@@ -87,8 +86,8 @@ describe('backup secrets', () => {
 
   it('uses a fresh salt and IV for every seal', async () => {
     const payload = { mfaKey: sources.mfaKey };
-    const first = await sealBackupSecrets(payload, passphrase, testCost);
-    const second = await sealBackupSecrets(payload, passphrase, testCost);
+    const first = await sealReleasedSecrets(payload, passphrase, testCost);
+    const second = await sealReleasedSecrets(payload, passphrase, testCost);
     expect(kdfOf(first).salt).not.toBe(kdfOf(second).salt);
     expect(first.sealed.subarray(0, 12)).not.toEqual(
       second.sealed.subarray(0, 12),
@@ -98,15 +97,15 @@ describe('backup secrets', () => {
   it('refuses to seal with a passphrase shorter than the minimum', async () => {
     expect(BACKUP_PASSPHRASE_MIN_LENGTH).toBe(12);
     await expect(
-      sealBackupSecrets({ mfaKey: sources.mfaKey }, 'eleven char', testCost),
+      sealReleasedSecrets({ mfaKey: sources.mfaKey }, 'eleven char', testCost),
     ).rejects.toThrow('at least 12 characters');
     await expect(
-      sealBackupSecrets({ mfaKey: sources.mfaKey }, 'twelve chars', testCost),
+      sealReleasedSecrets({ mfaKey: sources.mfaKey }, 'twelve chars', testCost),
     ).resolves.toBeDefined();
   });
 
   it('reports a wrong passphrase without returning anything', async () => {
-    const sealed = await sealBackupSecrets(
+    const sealed = await sealReleasedSecrets(
       { mfaKey: sources.mfaKey },
       passphrase,
       testCost,
@@ -117,7 +116,7 @@ describe('backup secrets', () => {
   });
 
   it('treats a tampered entry like a wrong passphrase', async () => {
-    const sealed = await sealBackupSecrets(
+    const sealed = await sealReleasedSecrets(
       { mfaKey: sources.mfaKey },
       passphrase,
       testCost,
@@ -130,7 +129,7 @@ describe('backup secrets', () => {
   });
 
   it('refuses key derivation settings that would exhaust memory', async () => {
-    const sealed = await sealBackupSecrets(
+    const sealed = await sealReleasedSecrets(
       { mfaKey: sources.mfaKey },
       passphrase,
       testCost,
@@ -145,7 +144,7 @@ describe('backup secrets', () => {
   });
 
   it('lists what it holds', async () => {
-    const sealed = await sealBackupSecrets(sources, passphrase, testCost);
+    const sealed = await sealReleasedSecrets(sources, passphrase, testCost);
     expect(sealed.contents).toEqual([
       'workflowKeyring',
       'mfaKey',
@@ -157,7 +156,7 @@ describe('backup secrets', () => {
   });
 
   it('lists only the secrets this host has', async () => {
-    const sealed = await sealBackupSecrets(
+    const sealed = await sealReleasedSecrets(
       { mfaKey: sources.mfaKey },
       passphrase,
       testCost,

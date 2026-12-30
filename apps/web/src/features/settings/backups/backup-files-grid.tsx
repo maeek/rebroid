@@ -1,7 +1,7 @@
 'use client'
 
 import { useMemo, useState } from 'react'
-import { IconDownload, IconRestore, IconTrash, IconX } from '@tabler/icons-react'
+import { IconDownload, IconFileCode, IconRestore, IconTrash, IconX } from '@tabler/icons-react'
 import { useTranslations } from 'next-intl'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -48,11 +48,27 @@ type GridTranslator = ReturnType<typeof useTranslations<'settingsBackups.grid'>>
 
 const skippedSummary = (t: GridTranslator, file: BackupFile) => {
   const skipped = file.manifest?.skippedDevices ?? []
+  const hosts = file.manifest?.definitionGapCount ?? 0
+  // Only a backup of an older release skips devices, and only a newer one asks hosts.
+  if (hosts) return { text: t('skippedHosts', { count: hosts }), title: t('skippedHostsHint', { count: hosts }) }
   if (!skipped.length) return { text: t('skippedNone'), title: undefined }
   return {
     text: t('skippedCount', { count: skipped.length }),
     title: skipped.map(device => `${device.name}: ${device.message}`).join('\n')
   }
+}
+
+const skippedCount = ({ manifest }: BackupFile) =>
+  (manifest?.definitionGapCount ?? 0) + (manifest?.skippedDevices.length ?? 0)
+
+const fileSummary = (
+  t: GridTranslator,
+  { contentsSummary }: ReturnType<typeof useBackupPresentation>,
+  { manifest, newerVersion }: BackupFile
+) => {
+  if (manifest) return `${contentsSummary(manifest.options)}${manifest.passphraseProtected ? '' : t('noPassphrase')}`
+  if (newerVersion === null) return t('notReadable')
+  return newerVersion ? t('needsVersion', { version: newerVersion }) : t('madeByNewer')
 }
 
 const DownloadLink = ({ file }: { file: BackupFile }) => {
@@ -99,10 +115,7 @@ const FileNameCell = ({ file, isNew }: { file: BackupFile; isNew: boolean }) => 
           </Badge>
         ) : null}
       </span>
-      <span className='truncate text-xs text-foreground-muted'>
-        {file.manifest ? presentation.contentsSummary(file.manifest.options) : t('notReadable')}
-        {file.manifest && !file.manifest.passphraseProtected ? t('noPassphrase') : null}
-      </span>
+      <span className='truncate text-xs text-foreground-muted'>{fileSummary(t, presentation, file)}</span>
     </div>
   )
 }
@@ -239,12 +252,12 @@ const createBackupColumns = ({
       row.kind === 'file' && row.file.manifest ? row.file.manifest.rebroidVersion : emptyCell
   },
   {
-    id: 'skippedDevices',
-    accessorFn: row => (row.kind === 'file' ? (row.file.manifest?.skippedDevices.length ?? 0) : 0),
+    id: 'skipped',
+    accessorFn: row => (row.kind === 'file' ? skippedCount(row.file) : 0),
     header: t('columns.skipped'),
     size: 112,
     meta: {
-      label: t('columns.skippedDevices'),
+      label: t('columns.skippedLabel'),
       compactSlot: 'details',
       showCompactLabel: true,
       skeleton: { kind: 'text' }
@@ -312,6 +325,7 @@ export const BackupFilesGrid = ({
   onDismissJob = () => undefined,
   onDelete,
   onDeleteMany,
+  onDownloadDefinitions,
   onRestore
 }: {
   files: BackupFile[]
@@ -330,6 +344,7 @@ export const BackupFilesGrid = ({
   onDelete: (file: BackupFile) => Promise<void>
   /** Deletes several backups and resolves with the names it deleted. */
   onDeleteMany: (files: BackupFile[]) => Promise<Set<string>>
+  onDownloadDefinitions: (file: BackupFile) => void
   onRestore: (file: BackupFile) => void
 }) => {
   const t = useTranslations('settingsBackups.grid')
@@ -437,6 +452,12 @@ export const BackupFilesGrid = ({
                   <IconDownload className='size-4' />
                   {t('downloadAction')}
                 </ContextMenuItem>
+                {file.manifest?.definitionCount ? (
+                  <ContextMenuItem onSelect={() => onDownloadDefinitions(file)}>
+                    <IconFileCode className='size-4' />
+                    {t('downloadDefinitions')}
+                  </ContextMenuItem>
+                ) : null}
                 {file.manifest ? (
                   <ContextMenuItem
                     disabledReason={restoreDisabled ? t('restoreBlocked') : null}

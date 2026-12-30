@@ -279,6 +279,12 @@ export const describeInventoryContract = (
             expect(typeof pool.capacityBytes).toBe('number');
           }
           for (const seeded of host.pools) {
+            expect(
+              await world.inventory.getStoragePoolXml({
+                hostId: host.id,
+                uuid: seeded.uuid,
+              }),
+            ).toContain(seeded.uuid);
             const listed = byUuid(pools, seeded.uuid);
             expect(listed).toMatchObject(poolOf(host, seeded));
             expect(listed?.warning).toBeUndefined();
@@ -423,6 +429,10 @@ export const describeInventoryContract = (
           ).rejects.toMatchObject({
             kind: 'NotFound',
           });
+          const foreignPool = { hostId: host.id, uuid: other.pools[0].uuid };
+          await expect(
+            world.inventory.getStoragePoolXml(foreignPool),
+          ).rejects.toMatchObject({ kind: 'NotFound' });
           await expect(
             world.inventory.listVolumes(host.id, other.pools[0].uuid),
           ).rejects.toMatchObject({ kind: 'NotFound' });

@@ -114,7 +114,8 @@ const CreateBackupForm = ({ onOpenChange, loadEstimate, onCreate }: CreateBackup
   }
 
   const uploads = estimate?.uploads
-  const offersUploads = isFeatureEnabled('feature.android') || Boolean(uploads?.count)
+  const offersUploads =
+    isFeatureEnabled('feature.android') || isFeatureEnabled('feature.image-builder') || Boolean(uploads?.count)
   return (
     <DialogForm
       submitLabel={t('title')}
@@ -150,12 +151,12 @@ const CreateBackupForm = ({ onOpenChange, loadEstimate, onCreate }: CreateBackup
             </div>
             {offersUploads ? (
               <FormField
-                label={t('apks')}
+                label={t('uploads')}
                 layout='horizontal'
                 description={
                   uploads
-                    ? t('apksDescription', { count: uploads.count, size: formatters.bytes(uploads.sizeBytes) })
-                    : t('apksUnknown')
+                    ? t('uploadsDescription', { count: uploads.count, size: formatters.bytes(uploads.sizeBytes) })
+                    : t('uploadsUnknown')
                 }
               >
                 <Switch
@@ -197,7 +198,6 @@ const CreateBackupForm = ({ onOpenChange, loadEstimate, onCreate }: CreateBackup
             <FormField
               label={t('passphrase')}
               layout='vertical'
-              hint={form.passphrase ? t('keepPrivateDescription') : undefined}
               error={submitted ? errors.passphrase : undefined}
             >
               <Input

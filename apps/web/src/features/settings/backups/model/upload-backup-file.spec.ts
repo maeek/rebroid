@@ -41,7 +41,13 @@ class FakeUploadRequest {
 
 afterEach(() => vi.unstubAllGlobals())
 
-const stored = { fileName: 'rebroid-backup-20261213T100000Z.zip', sizeBytes: 10, modifiedAt: '', manifest: null }
+const stored = {
+  fileName: 'rebroid-backup-20261213T100000Z.zip',
+  sizeBytes: 10,
+  modifiedAt: '',
+  manifest: null,
+  newerVersion: null
+}
 
 it('streams the file as raw bytes to the edge transfer route with its original name', async () => {
   vi.stubGlobal('XMLHttpRequest', FakeUploadRequest)

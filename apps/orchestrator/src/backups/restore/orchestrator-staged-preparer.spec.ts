@@ -70,6 +70,7 @@ describe('prepareStagedOrchestratorDatabase', () => {
 
     const summary = await prepareStagedOrchestratorDatabase(staged, {
       resourcePrefix: 'restored',
+      uploadsDir: '/app/uploads',
       imageExists: () => true,
     });
 
@@ -125,11 +126,47 @@ describe('prepareStagedOrchestratorDatabase', () => {
     ).toEqual(knownOrchestratorMigrationNames().map((name) => ({ name })));
   });
 
+  it('looks for files of image builds in the uploads directory of this host', async () => {
+    const staged = await stage('v0.7.0');
+    const id = '0b9c1d2e-0000-4000-8000-000000000001';
+    const db = await new DataSource({
+      type: 'better-sqlite3',
+      database: staged,
+    }).initialize();
+    await db.query(
+      `INSERT INTO container_image_build_context_files
+         (id, originalName, contextPath, storedPath, sizeBytes, sha256)
+       VALUES (?, 'setup.sh', 'setup.sh', ?, 5, ?)`,
+      [id, `/srv/old host/image-build-context/${id}.context`, 'a'.repeat(64)],
+    );
+    await db.destroy();
+
+    await prepareStagedOrchestratorDatabase(staged, {
+      resourcePrefix: 'restored',
+      uploadsDir: '/data/uploads',
+      imageExists: () => true,
+    });
+
+    expect(
+      await query(
+        staged,
+        'SELECT id, originalName, storedPath FROM container_image_build_context_files',
+      ),
+    ).toEqual([
+      {
+        id,
+        originalName: 'setup.sh',
+        storedPath: `/data/uploads/image-build-context/${id}.context`,
+      },
+    ]);
+  });
+
   it('stops every device, forgets its container and names its resources under the current prefix', async () => {
     const staged = await stage('v0.7.0');
 
     await prepareStagedOrchestratorDatabase(staged, {
       resourcePrefix: 'restored',
+      uploadsDir: '/app/uploads',
       imageExists: () => true,
     });
 
@@ -198,6 +235,7 @@ describe('prepareStagedOrchestratorDatabase', () => {
 
     const summary = await prepareStagedOrchestratorDatabase(staged, {
       resourcePrefix: 'rebroid',
+      uploadsDir: '/app/uploads',
       imageExists: async (ref) => {
         checked.push(ref);
         return ref !== fixtureImage;
@@ -242,6 +280,7 @@ describe('prepareStagedOrchestratorDatabase', () => {
 
     const summary = await prepareStagedOrchestratorDatabase(staged, {
       resourcePrefix: 'rebroid',
+      uploadsDir: '/app/uploads',
       imageExists: () => true,
     });
 
@@ -313,6 +352,7 @@ describe('prepareStagedOrchestratorDatabase', () => {
 
     const summary = await prepareStagedOrchestratorDatabase(staged, {
       resourcePrefix: 'rebroid',
+      uploadsDir: '/app/uploads',
       imageExists: () => true,
     });
 
@@ -363,6 +403,7 @@ describe('prepareStagedOrchestratorDatabase', () => {
 
     const { workspaces } = await prepareStagedOrchestratorDatabase(staged, {
       resourcePrefix: 'other',
+      uploadsDir: '/app/uploads',
       imageExists: () => true,
     });
     expect(workspaces).toEqual([
@@ -415,6 +456,7 @@ describe('prepareStagedOrchestratorDatabase', () => {
 
     await prepareStagedOrchestratorDatabase(staged, {
       resourcePrefix: 'rebroid',
+      uploadsDir: '/app/uploads',
       imageExists: () => true,
     });
 
@@ -463,6 +505,7 @@ describe('prepareStagedOrchestratorDatabase', () => {
 
     const summary = await prepareStagedOrchestratorDatabase(staged, {
       resourcePrefix: 'rebroid',
+      uploadsDir: '/app/uploads',
       imageExists: () => true,
     });
 
@@ -536,6 +579,7 @@ describe('prepareStagedOrchestratorDatabase', () => {
 
     const summary = await prepareStagedOrchestratorDatabase(staged, {
       resourcePrefix: 'restored',
+      uploadsDir: '/app/uploads',
       imageExists: () => true,
     });
 
@@ -595,6 +639,7 @@ describe('prepareStagedOrchestratorDatabase', () => {
 
     const summary = await prepareStagedOrchestratorDatabase(staged, {
       resourcePrefix: 'restored',
+      uploadsDir: '/app/uploads',
       imageExists: () => true,
     });
 
@@ -636,6 +681,7 @@ describe('prepareStagedOrchestratorDatabase', () => {
 
     const summary = await prepareStagedOrchestratorDatabase(staged, {
       resourcePrefix: 'restored',
+      uploadsDir: '/app/uploads',
       imageExists: () => true,
     });
 
@@ -728,6 +774,7 @@ describe('prepareStagedOrchestratorDatabase', () => {
 
     const summary = await prepareStagedOrchestratorDatabase(staged, {
       resourcePrefix: 'restored',
+      uploadsDir: '/app/uploads',
       imageExists: () => true,
     });
 
@@ -792,6 +839,7 @@ describe('prepareStagedOrchestratorDatabase', () => {
 
     await prepareStagedOrchestratorDatabase(staged, {
       resourcePrefix: 'restored',
+      uploadsDir: '/app/uploads',
       imageExists: () => true,
     });
 
@@ -825,6 +873,7 @@ describe('prepareStagedOrchestratorDatabase', () => {
 
       const summary = await prepareStagedOrchestratorDatabase(staged, {
         resourcePrefix: 'restored',
+        uploadsDir: '/app/uploads',
         imageExists: () => false,
       });
 
@@ -897,6 +946,7 @@ describe('prepareStagedOrchestratorDatabase', () => {
     await expect(
       prepareStagedOrchestratorDatabase(join(directory, 'missing.sqlite'), {
         resourcePrefix: 'rebroid',
+        uploadsDir: '/app/uploads',
         imageExists: () => true,
       }),
     ).rejects.toThrow();

@@ -23,23 +23,34 @@ import { hasErrnoCode, isMissingFileError } from '../../common/errno';
 import { errorBody } from '../../common/errors/error-body';
 import { BackupArchiveError } from '../archive/backup-archive-error';
 import { BackupArchiveReader } from '../archive/backup-archive-reader';
-import type { BackupManifest } from '../archive/manifest';
+import {
+  needsPassphrase,
+  type BackupDescription,
+  type BackupManifest,
+} from '../archive/manifest';
 import {
   freeBackupFileName,
   isBackupFileName,
   uploadedBackupFileName,
 } from './backup-file-names';
 
-export interface BackupManifestSummary {
+interface BackupManifestSummary {
   rebroidVersion: string;
   createdAt: string;
   options: BackupManifest['options'];
   deviceCount: number;
   volumeCount: number;
   apkCount: number;
+  buildFileCount: number;
+  /** Files in the download of definitions. */
+  definitionCount: number;
+  /** Hosts whose definitions are missing, or not all there. */
+  definitionGapCount: number;
   skippedDevices: BackupManifest['skippedDevices'];
-  /** Whether the backup's keys are protected by a passphrase. */
+  /** Whether opening it takes a passphrase. */
   passphraseProtected: boolean;
+  /** Whether the passphrase encrypts all of it, and not only the keys. */
+  encrypted: boolean;
 }
 
 export interface BackupFileSummary {
@@ -48,21 +59,61 @@ export interface BackupFileSummary {
   modifiedAt: string;
   /** Null when the file cannot be read as a backup. */
   manifest: BackupManifestSummary | null;
+  /** The release that made a backup in a format only newer releases read. */
+  newerVersion: string | null;
 }
+
+type ReadableSummary = Pick<BackupFileSummary, 'manifest' | 'newerVersion'>;
 
 const UPLOADS_DIRECTORY = '.uploads';
 const PARTIAL_SUFFIX = '.partial';
 
-const summarize = (manifest: BackupManifest): BackupManifestSummary => ({
-  rebroidVersion: manifest.rebroidVersion,
-  createdAt: manifest.createdAt,
-  options: manifest.options,
-  deviceCount: new Set(manifest.volumes.map((volume) => volume.applicationId))
-    .size,
-  volumeCount: manifest.volumes.length,
-  apkCount: manifest.apks.length,
-  skippedDevices: manifest.skippedDevices,
-  passphraseProtected: manifest.secrets.protection === 'passphrase',
+const contentsOf = (description: BackupDescription) => {
+  if (description.encrypted) {
+    const { header } = description;
+    // Only older formats, which are never encrypted, hold device data.
+    return { ...header, deviceCount: 0, volumeCount: 0, skippedDevices: [] };
+  }
+  const { manifest } = description;
+  return {
+    ...manifest,
+    deviceCount: new Set(manifest.volumes.map((volume) => volume.applicationId))
+      .size,
+    volumeCount: manifest.volumes.length,
+    apkCount: manifest.apks.length,
+    buildFileCount: manifest.buildFiles.length,
+    definitionCount: manifest.definitions.files.length,
+    definitionGapCount: manifest.definitions.gaps.length,
+  };
+};
+
+const summarize = (description: BackupDescription): BackupManifestSummary => {
+  const contents = contentsOf(description);
+  return {
+    rebroidVersion: contents.rebroidVersion,
+    createdAt: contents.createdAt,
+    options: contents.options,
+    deviceCount: contents.deviceCount,
+    volumeCount: contents.volumeCount,
+    apkCount: contents.apkCount,
+    buildFileCount: contents.buildFileCount,
+    definitionCount: contents.definitionCount,
+    definitionGapCount: contents.definitionGapCount,
+    skippedDevices: contents.skippedDevices,
+    passphraseProtected: needsPassphrase(description),
+    encrypted: description.encrypted,
+  };
+};
+
+const isNewerFormat = (error: unknown): error is BackupArchiveError =>
+  error instanceof BackupArchiveError && error.code === 'format_newer';
+
+/** What can be said about a file whose manifest cannot be read. */
+const summarizeFailure = (error: unknown): ReadableSummary => ({
+  manifest: null,
+  newerVersion: isNewerFormat(error)
+    ? String(error.details?.requiredVersion ?? '')
+    : null,
 });
 
 const notFound = () =>
@@ -80,7 +131,7 @@ export class BackupFilesService {
     {
       sizeBytes: number;
       modifiedMs: number;
-      manifest: BackupManifestSummary | null;
+      summary: ReadableSummary;
     }
   >();
 
@@ -173,9 +224,10 @@ export class BackupFilesService {
 
   /**
    * Stores an uploaded backup. It is written to a staging file, checked to be
-   * a Rebroid backup with a readable manifest, then linked under a backup
-   * name: the upload's own when it matches and is free, otherwise the upload
-   * time. A refused upload leaves nothing behind.
+   * a Rebroid backup with a readable manifest, or one of a newer format that
+   * an updated Rebroid will read, then linked under a backup name: the
+   * upload's own when it matches and is free, otherwise the upload time.
+   * A refused upload leaves nothing behind.
    */
   async receiveUpload(
     source: Readable,
@@ -192,7 +244,8 @@ export class BackupFilesService {
         createWriteStream(staged, { flags: 'wx', mode: 0o600 }),
         { signal },
       );
-      await this.readManifest(staged).catch((error: unknown) => {
+      await this.describe(staged).catch((error: unknown) => {
+        if (isNewerFormat(error)) return;
         if (error instanceof BackupArchiveError)
           throw new UnprocessableEntityException(
             errorBody(
@@ -232,33 +285,39 @@ export class BackupFilesService {
     const path = join(this.directory, fileName);
     const info = await stat(path);
     const cached = this.summaries.get(fileName);
-    let manifest: BackupManifestSummary | null;
+    let summary: ReadableSummary;
     if (
       cached &&
       cached.sizeBytes === info.size &&
       cached.modifiedMs === info.mtimeMs
     ) {
-      manifest = cached.manifest;
+      summary = cached.summary;
     } else {
-      manifest = await this.readManifest(path).then(summarize, () => null);
+      summary = await this.describe(path).then(
+        (description) => ({
+          manifest: summarize(description),
+          newerVersion: null,
+        }),
+        summarizeFailure,
+      );
       this.summaries.set(fileName, {
         sizeBytes: info.size,
         modifiedMs: info.mtimeMs,
-        manifest,
+        summary,
       });
     }
     return {
       fileName,
       sizeBytes: info.size,
       modifiedAt: info.mtime.toISOString(),
-      manifest,
+      ...summary,
     };
   }
 
-  private async readManifest(path: string) {
+  private async describe(path: string) {
     const reader = await BackupArchiveReader.open(path);
     try {
-      return await reader.readManifest();
+      return await reader.describe();
     } finally {
       reader.close();
     }

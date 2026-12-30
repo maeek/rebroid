@@ -63,16 +63,19 @@ export const backupEstimateSchema = named("BackupEstimateDto", {
   uploads: named("BackupEstimateUploadsDto", {
     count: z.number(),
     sizeBytes: z.number(),
-  }).meta({ description: "The uploaded APKs, whether or not they go in." }),
+  }).meta({
+    description:
+      "The uploaded APKs and files for image builds, whether or not they go in.",
+  }),
 });
 export type BackupEstimate = z.output<typeof backupEstimateSchema>;
 
 /** Backup options as requested; an option left out takes its default. */
 export const backupOptionsRequestSchema = request("BackupOptionsDto", {
-  includeUploads: z
-    .boolean()
-    .optional()
-    .meta({ default: true, description: "Whether uploaded APKs go in." }),
+  includeUploads: z.boolean().optional().meta({
+    default: true,
+    description: "Whether uploaded APKs and files for image builds go in.",
+  }),
 });
 export type BackupOptionsRequest = z.output<typeof backupOptionsRequestSchema>;
 
@@ -93,11 +96,23 @@ const requesterRequestSchema = request("BackupRequesterInputDto", {
 export const createBackupJobSchema = request("CreateBackupJobDto", {
   options: backupOptionsRequestSchema.optional(),
   passphrase: backupPassphraseField.optional().meta({
-    description: `Seals the secrets in the backup; at least ${backupPassphraseMinLength} characters. Empty or left out stores the keys without passphrase protection. Never stored.`,
+    description: `Encrypts the backup; at least ${backupPassphraseMinLength} characters. Empty or left out leaves it readable. Never stored.`,
   }),
   requestedBy: requesterRequestSchema,
 });
 export type CreateBackupJob = z.output<typeof createBackupJobSchema>;
+
+export const downloadBackupDefinitionsSchema = request(
+  "DownloadBackupDefinitionsDto",
+  {
+    passphrase: backupPassphraseField.optional().meta({
+      description: "Opens an encrypted backup. Never stored.",
+    }),
+  },
+);
+export type DownloadBackupDefinitions = z.output<
+  typeof downloadBackupDefinitionsSchema
+>;
 
 // Restore checks
 
@@ -168,7 +183,11 @@ const restorePreflightReportSchema = named("RestorePreflightReportDto", {
     options: backupOptionsSchema,
     passphraseProtected: z.boolean().meta({
       description:
-        "Whether the keys in the backup are protected by a passphrase.",
+        "Whether restoring the backup takes a passphrase, for all of it or, in one of an older release, for its keys.",
+    }),
+    encrypted: z.boolean().meta({
+      description:
+        "Whether the passphrase encrypts all of the backup, and not only its keys.",
     }),
   }),
   devices: z.array(
@@ -226,9 +245,9 @@ const restorePreflightReportSchema = named("RestorePreflightReportDto", {
     volumesFreeBytes: z.number().nullable().meta({
       description: "Free bytes on the filesystem that holds Docker volumes.",
     }),
-    apkBytes: z.number().meta({
+    uploadBytes: z.number().meta({
       description:
-        "Bytes of uploaded APKs the restore writes to the uploads directory.",
+        "Bytes of uploaded files the restore writes to the uploads directory.",
     }),
     uploadsFreeBytes: z.number().nullable(),
     preRestoreCopyBytes: z.number().nullable().meta({
@@ -237,11 +256,11 @@ const restorePreflightReportSchema = named("RestorePreflightReportDto", {
     }),
     fitsKeepingCurrentDeviceData: z.boolean().meta({
       description:
-        "Whether the device data, the APKs and the copied current state fit when current device data is kept.",
+        "Whether the device data, the uploaded files and the copied current state fit when current device data is kept.",
     }),
     fitsDiscardingCurrentDeviceData: z.boolean().meta({
       description:
-        "Whether the device data, the APKs and the copied current state fit when current device data is discarded.",
+        "Whether the device data, the uploaded files and the copied current state fit when current device data is discarded.",
     }),
   }),
   warnings: named("RestorePreflightWarningsDto", restoreWarningFields),
@@ -306,7 +325,7 @@ export const startRestorePreflightSchema = request("StartRestorePreflightDto", {
     .meta({ example: "rebroid-backup-20261213T100000Z.zip" }),
   passphrase: backupPassphraseField.optional().meta({
     description:
-      "Opens the secrets of a passphrase-protected backup. Leave out for a backup without a passphrase. Never stored.",
+      "Opens a passphrase-protected backup. Leave out for a backup without a passphrase. Never stored.",
   }),
   requestedBy: requesterRequestSchema.nullable().optional().meta({
     description:

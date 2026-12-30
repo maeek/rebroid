@@ -9,7 +9,7 @@ import type { RestoreLayout } from '../restore-layout';
 /** Room for the migrations and preparers to grow the staged databases. */
 const SPACE_MARGIN_BYTES = 64 * 1024 * 1024;
 
-/** Bytes the stager writes from the archive: the databases, files and secrets, not the volumes and APKs. */
+/** Bytes the stager writes from the archive: the databases, files and secrets, not the volumes and uploaded files. */
 export const stagedEntryBytes = ({
   entries,
 }: Pick<BackupManifest, 'entries'>) =>
@@ -65,7 +65,7 @@ export interface ReplacedStateSpace {
    * same filesystem is renamed and takes no more room.
    */
   preRestoreCopyBytes: number;
-  /** Whether restored APKs take room from the same filesystem as the backups directory. */
+  /** Whether restored uploads take room from the same filesystem as the backups directory. */
   uploadsShareBackupsFilesystem: boolean;
 }
 

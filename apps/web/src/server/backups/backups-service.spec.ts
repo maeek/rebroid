@@ -4,7 +4,14 @@ import { requireAdmin } from '@/server/auth/authorization'
 import { PublicActionError } from '@/server/errors/public-action-error'
 import { orchestratorBackupsClient } from '@/server/orchestrator/backups/client'
 import { OrchestratorRequestError } from '@/server/orchestrator/request'
-import { cancelBackup, createBackup, createBackupInput, deleteBackupFile, loadBackupsOverview } from './backups-service'
+import {
+  cancelBackup,
+  createBackup,
+  createBackupInput,
+  deleteBackupFile,
+  loadBackupsOverview,
+  readBackupDefinitions
+} from './backups-service'
 import { sendWebSnapshot } from './web-snapshot'
 import type { BackupJob, BackupChoices } from '@/shared/contracts/backups'
 
@@ -19,6 +26,7 @@ vi.mock('@/server/orchestrator/backups/client', () => ({
     listJobs: vi.fn(),
     listFiles: vi.fn(),
     deleteFile: vi.fn(),
+    readDefinitions: vi.fn(),
     restoreResult: vi.fn()
   }
 }))
@@ -131,6 +139,27 @@ describe('backups service', () => {
       ['backup.cancelled', job.id],
       ['backup.deleted', 'rebroid-backup-20261213T100000Z.zip']
     ])
+  })
+
+  it('reads the definitions in a backup and audits it without the passphrase', async () => {
+    const answer = new Response('zip')
+    vi.mocked(orchestratorBackupsClient.readDefinitions).mockResolvedValue(answer)
+    const fileName = 'rebroid-backup-20261213T100000Z.zip'
+
+    await expect(readBackupDefinitions(fileName, passphrase)).resolves.toBe(answer)
+
+    expect(orchestratorBackupsClient.readDefinitions).toHaveBeenCalledWith(fileName, { passphrase }, undefined)
+    expect(recordAuditEvent).toHaveBeenCalledWith(
+      expect.objectContaining({ action: 'backup.definitions_downloaded', resourceId: fileName })
+    )
+    expect(JSON.stringify(vi.mocked(recordAuditEvent).mock.calls)).not.toContain(passphrase)
+  })
+
+  it('leaves no audit of definitions that could not be read', async () => {
+    vi.mocked(orchestratorBackupsClient.readDefinitions).mockRejectedValue(new OrchestratorRequestError('Wrong', 422))
+
+    await expect(readBackupDefinitions('rebroid-backup-20261213T100000Z.zip')).rejects.toThrow('Wrong')
+    expect(recordAuditEvent).not.toHaveBeenCalled()
   })
 
   it('lists backup files, jobs and the last restore result together', async () => {

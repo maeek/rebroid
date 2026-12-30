@@ -6,6 +6,7 @@ import { ApkModule } from '../apk/apk.module';
 import { ScheduledTaskActionsModule } from '../scheduled-tasks/scheduled-task-actions.module';
 import { SettingsModule } from '../settings/settings.module';
 import { ContainerImagesController } from './container-images.controller';
+import { BUILD_FILE_BACKUP_SOURCE } from './contracts/build-file-backup-source.port';
 import { CONTAINER_IMAGE_BUILD_MAINTENANCE } from './contracts/container-image-build-maintenance.port';
 import { ContainerImageBuildContextFile } from './entities/container-image-build-context-file.entity';
 import { ContainerImageBuildJob } from './entities/container-image-build-job.entity';
@@ -56,6 +57,10 @@ import { JobLogModule } from '../job-log/job-log.module';
       provide: CONTAINER_IMAGE_BUILD_MAINTENANCE,
       useExisting: ContainerImageBuildMaintenanceService,
     },
+    {
+      provide: BUILD_FILE_BACKUP_SOURCE,
+      useExisting: ContainerImageBuildContextService,
+    },
     ContainerImageRecipeService,
     ContainerImagePullService,
     ContainerImageGappsBuilderService,
@@ -65,6 +70,6 @@ import { JobLogModule } from '../job-log/job-log.module';
     ContainerImageGappsSourceService,
     ContainerImageGappsWorkerService,
   ],
-  exports: [CONTAINER_IMAGE_BUILD_MAINTENANCE],
+  exports: [CONTAINER_IMAGE_BUILD_MAINTENANCE, BUILD_FILE_BACKUP_SOURCE],
 })
 export class ContainerImagesModule {}

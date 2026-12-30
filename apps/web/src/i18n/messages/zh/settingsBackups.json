@@ -7,7 +7,8 @@
     "uploadingTitle": "正在上传 {fileName}",
     "uploadingDescription": "已发送 {percent, number}%。请保持此页面打开，直到上传完成。",
     "cancelUpload": "取消上传",
-    "uploadProgress": "上传进度"
+    "uploadProgress": "上传进度",
+    "definitionsFailed": "无法下载定义"
   },
   "toasts": {
     "cancelled": "备份已取消",
@@ -31,16 +32,21 @@
       "size": "大小",
       "version": "版本",
       "skipped": "已跳过",
-      "skippedDevices": "已跳过的设备"
+      "skippedLabel": "已跳过的设备和主机"
     },
     "download": "下载 {fileName}",
     "downloadAction": "下载",
+    "downloadDefinitions": "下载定义",
     "new": "新",
     "newBackup": "新备份",
     "notReadable": "不是可读取的 Rebroid 备份",
+    "needsVersion": "需要 Rebroid {version} 或更高版本",
+    "madeByNewer": "由更新版本的 Rebroid 创建",
     "noPassphrase": " · 无口令",
     "skippedNone": "无",
     "skippedCount": "{count, plural, other {# 台设备}}",
+    "skippedHosts": "{count, plural, other {# 台主机}}",
+    "skippedHostsHint": "{count, plural, other {# 台主机}}未提供虚拟机、网络和存储的全部定义。备份日志会说明缺少的内容。",
     "queued": "备份已排队",
     "creating": "正在创建备份",
     "progress": "备份进度",
@@ -66,6 +72,14 @@
     "deleteManyDescription": "它们已从备份目录中移除。此操作无法撤销。",
     "deleteDescription": "该备份已从备份目录中移除。此操作无法撤销。",
     "percent": "{percent, number}%"
+  },
+  "definitions": {
+    "title": "下载定义",
+    "description": "此备份已加密。请输入其口令，以下载其中虚拟机、网络和存储的定义。",
+    "passphrase": "口令",
+    "download": "下载",
+    "downloading": "正在读取备份…",
+    "failedFallback": "无法从备份中读取定义。"
   },
   "jobNotice": {
     "dismiss": "关闭",
@@ -139,6 +153,7 @@
       "virtualMachineHosts": "虚拟机主机",
       "virtualMachineTemplates": "虚拟机模板",
       "virtualMachineNotes": "虚拟机的标签和备注",
+      "virtualMachineDefinitions": "虚拟机的定义",
       "containerTemplates": "容器模板",
       "containers": "容器",
       "remoteDesktops": "远程桌面",
@@ -159,17 +174,16 @@
     },
     "leavesOut": {
       "deviceData": "Android 设备的数据",
-      "virtualMachines": "虚拟机及其磁盘和快照",
+      "virtualMachineDisks": "虚拟机的磁盘和快照",
       "containerFiles": "容器中保存的文件",
-      "docker": "其他 Docker 容器、镜像和卷",
-      "buildFiles": "为镜像构建上传的文件"
+      "docker": "其他 Docker 容器、镜像和卷"
     }
   },
   "createForm": {
     "errors": {
       "passphraseTooShort": "{minimum, plural, other {至少使用 # 个字符。}}",
       "passphraseMismatch": "两次输入的口令不一致。",
-      "space": "此备份无法放入备份目录。请释放一些空间或不包含 APK。"
+      "space": "此备份无法放入备份目录。请释放一些空间或不包含已上传的文件。"
     }
   },
   "createDialog": {
@@ -181,15 +195,15 @@
     "rebroid": "Rebroid 本身",
     "rebroidDescription": "包含{parts}。",
     "featuresOff": "已关闭功能的设置也包含在内。",
-    "apks": "已上传的 APK",
-    "apksDescription": "{count, plural, =0 {目前没有已上传的文件。} other {# 个文件，{size}。包含后，还原后仍可安装这些应用。}}",
-    "apksUnknown": "包含后，还原后仍可安装这些应用。",
+    "uploads": "已上传的文件",
+    "uploadsDescription": "{count, plural, =0 {目前没有 APK 或用于镜像构建的文件。} other {# 个 APK 和用于镜像构建的文件，{size}。如果不包含，还原后需要重新上传。}}",
+    "uploadsUnknown": "APK 和用于镜像构建的文件。如果不包含，还原后需要重新上传。",
     "leftOut": "不在备份中的内容",
     "leftOutDescription": "不包含{parts}。它们占用的空间大得多，请单独备份。",
     "leftOutGuide": "如何复制它们",
     "passphraseSection": "口令",
-    "passphraseSectionDescription": "可选。保护备份中的密钥。如果设置了，还原时必须输入；无法找回。",
-    "keysOpen": "这些密钥用于{parts}。",
+    "passphraseSectionDescription": "可选。加密整个备份。如果设置了，还原时必须输入；无法找回。",
+    "keysOpen": "备份包含用于{parts}的密钥。",
     "passphrase": "口令",
     "confirmPassphrase": "确认口令",
     "estimating": "正在估算备份大小…",
@@ -200,7 +214,6 @@
     "estimateFailedTitle": "无法估算备份大小",
     "estimateFailedDescription": "{error} Rebroid 会在备份启动时再次检查可用空间，并拒绝无法放入的备份。",
     "notEnoughSpace": "空间不足",
-    "keepPrivateDescription": "口令仅保护密钥。请妥善保管该文件，因为备份中的其他数据未加密。",
     "noPassphraseTitle": "无口令：请保持备份文件私有",
     "noPassphraseDescription": "没有口令时，任何拿到该备份的人都可以访问其密钥和包含的所有数据。",
     "startFailedTitle": "无法启动备份",
@@ -291,7 +304,7 @@
     "noRollbackTitle": "设备数据无法回滚",
     "noRollbackDescription": "当前设备数据将在没有副本的情况下被替换。如果还原失败或你改变主意，将无法回滚。",
     "notEnoughSpace": "空间不足",
-    "notEnoughFiles": "备份或上传目录没有足够的空间用于替换文件（{replaced}）和已上传的 APK（{apks}）。请在主机上释放空间，然后再次检查备份。",
+    "notEnoughFiles": "备份或上传目录没有足够的空间用于替换文件（{replaced}）和已上传的文件（{uploads}）。请在主机上释放空间，然后再次检查备份。",
     "notEnoughKeeping": "空间不足，无法同时容纳还原的和当前的设备数据。请释放空间，或关闭「保留当前设备数据」。",
     "notEnoughDeviceData": "还原的设备数据无法容纳。请在主机上释放空间，然后再次检查备份。",
     "password": "你的密码",
@@ -310,8 +323,9 @@
       "madeBy": "创建者",
       "contents": "内容",
       "passphrase": "口令",
-      "passphraseProtected": "保护密钥",
-      "passphraseNone": "无，密钥未受保护",
+      "passphraseProtected": "加密整个备份",
+      "passphraseKeysOnly": "仅加密密钥",
+      "passphraseNone": "无，备份未加密",
       "partsTitle": "将恢复的内容",
       "partsDescription": "它会替换此实例现有的内容。设备和容器恢复后处于停止状态。",
       "parts": {

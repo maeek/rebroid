@@ -5,7 +5,8 @@ import { appendAuditEvent } from '@/server/persistence/audit-repository'
 
 export type BackupActor = AuditActor
 
-export type BackupAuditAction = 'created' | 'cancelled' | 'deleted' | 'downloaded' | 'uploaded'
+export type BackupAuditAction =
+  'created' | 'cancelled' | 'deleted' | 'downloaded' | 'definitions_downloaded' | 'uploaded'
 
 /** Records who handled backup data. Never pass the passphrase in `details`. */
 export const recordBackupAudit = (

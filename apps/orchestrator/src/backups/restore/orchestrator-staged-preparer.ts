@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { basename, join } from 'node:path';
 import { refuseNewerOrchestratorDatabase } from '../../database/schema-compatibility';
 import { DataSource, type EntityManager } from 'typeorm';
 import {
@@ -10,6 +11,7 @@ import type { ApplicationFailureCode } from '../../android-apps/contracts/applic
 import { ApplicationProfileMode } from '../../android-apps/contracts/application-profile-mode';
 import { orchestratorMigrations } from '../../database/migrations';
 import { workspaceResourceNames } from '../../container-workspaces/contracts/workspace-resource-naming';
+import { BUILD_FILES_DIRECTORY } from '../../container-images/contracts/build-file-backup-source.port';
 import { egressNetworkNameFor } from '../../docker/contracts/docker-egress-naming';
 
 export interface PreparedOrchestratorSummary {
@@ -55,6 +57,8 @@ export interface PreparedOrchestratorSummary {
 interface StagedPreparationOptions {
   /** The resource prefix this host names Docker resources with. */
   resourcePrefix: string;
+  /** Where this host keeps uploaded files. */
+  uploadsDir: string;
   imageExists: (ref: string) => boolean | Promise<boolean>;
 }
 
@@ -341,6 +345,18 @@ const countRest = async (manager: EntityManager) => {
   };
 };
 
+/** Files for image builds keep their names, in this host's uploads directory. */
+const moveBuildFiles = async (manager: EntityManager, uploadsDir: string) => {
+  const files = (await manager.query(
+    'SELECT id, storedPath FROM container_image_build_context_files',
+  )) as Array<{ id: string; storedPath: string }>;
+  for (const { id, storedPath } of files)
+    await manager.query(
+      'UPDATE container_image_build_context_files SET storedPath = ? WHERE id = ?',
+      [join(uploadsDir, BUILD_FILES_DIRECTORY, basename(storedPath)), id],
+    );
+};
+
 /**
  * Caches measured on the source host describe nothing here. Unfinished image builds ran
  * there, so they fail the way a restart fails them; their recipes and history stay.
@@ -395,6 +411,7 @@ export const prepareStagedOrchestratorDatabase = async (
       async (manager) => {
         await stopDevices(manager, devices, missing, options.resourcePrefix);
         await clearHostLocalState(manager);
+        await moveBuildFiles(manager, options.uploadsDir);
         await forgetEgressContainers(manager, options.resourcePrefix);
         const interruptedRuns = await interruptActiveRuns(manager);
         await applyPendingEgressRestores(manager);

@@ -47,6 +47,8 @@ const UNTRACKED = 'restored-data-f0f0f0f00000-default';
 const BACKUP_NAME = 'rebroid-backup-20261201T100000Z.zip';
 const RESTORE_TIME = new Date('2026-12-13T08:30:00.000Z');
 
+const BUILD_FILE = '0b9c1d2e-build.context';
+
 const collect = async (stream: Readable) => {
   const chunks: Buffer[] = [];
   for await (const chunk of stream) chunks.push(chunk as Buffer);
@@ -162,6 +164,7 @@ describe('RestoreCoordinator', () => {
     new RestoreStager(
       new ConfigService({
         app: {
+          uploadsDir: join(root, 'uploads'),
           docker: { resourcePrefix: PREFIX },
           backups: { webRestoreCli: WEB_RESTORE_CLI },
         },
@@ -205,6 +208,12 @@ describe('RestoreCoordinator', () => {
       },
     ],
     apks: [TEST_APK],
+  };
+
+  /** What the current format holds beside the state: nothing from devices. */
+  const uploads: TestBackupOptions = {
+    apks: [TEST_APK],
+    buildFiles: { [BUILD_FILE]: Buffer.from('uploaded build file') },
   };
 
   /** A passed preflight and the marker the console writes. */
@@ -467,6 +476,53 @@ describe('RestoreCoordinator', () => {
     expect(
       await readFile(join(layout.uploadsDir, `apks/${TEST_APK_SHA}.apk`)),
     ).toEqual(TEST_APK);
+  });
+
+  it.each([
+    ['an encrypted', TEST_PASSPHRASE],
+    ['a readable', null],
+  ])(
+    'restores uploaded files of %s backup without asking for the passphrase again',
+    async (_kind, passphrase) => {
+      await schedule({ ...uploads, passphrase });
+
+      const result = await coordinator().applyPending(signal());
+
+      expect(result).toMatchObject({ status: 'succeeded' });
+      expect(
+        await readFile(join(layout.uploadsDir, `apks/${TEST_APK_SHA}.apk`)),
+      ).toEqual(TEST_APK);
+      expect(
+        await read(join(layout.uploadsDir, 'image-build-context', BUILD_FILE)),
+      ).toBe('uploaded build file');
+      expect(volumes.calls).toEqual([]);
+    },
+  );
+
+  it('takes back the uploaded files it added when a later one fails, and no file that was here', async () => {
+    const directory = join(layout.uploadsDir, 'image-build-context');
+    await mkdir(directory);
+    await writeFile(join(directory, 'here.context'), 'was here');
+    // The second file cannot replace a directory of its name.
+    await mkdir(join(directory, 'second.context/in-the-way'), {
+      recursive: true,
+    });
+    await schedule({
+      apks: [TEST_APK],
+      buildFiles: {
+        'first.context': Buffer.from('first'),
+        'second.context': Buffer.from('second'),
+      },
+    });
+
+    const result = await coordinator().applyPending(signal());
+
+    expect(result).toMatchObject({ status: 'rolled_back' });
+    expect((await readdir(directory)).sort()).toEqual([
+      'here.context',
+      'second.context',
+    ]);
+    await expectCurrentStateUntouched();
   });
 
   it('knows the saved files of restored containers, and names machines without any', async () => {

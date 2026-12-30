@@ -25,11 +25,13 @@ import { BackupArchiveError } from '../archive/backup-archive-error';
 import { BackupArchiveReader } from '../archive/backup-archive-reader';
 import {
   BACKUP_SECRETS_ENTRY,
-  PassphraseRequiredError,
-  WrongPassphraseError,
   openBackupSecrets,
   type BackupSecretsPayload,
 } from '../archive/backup-secrets';
+import {
+  PassphraseRequiredError,
+  WrongPassphraseError,
+} from '../archive/passphrase-key';
 import {
   checkBackupCompatibility,
   type BackupManifest,
@@ -49,6 +51,7 @@ import {
   type RestoreStagingRecord,
 } from './restore-files';
 import {
+  refusedArchive,
   RestoreRefusedError,
   type RestoreStagerPort,
   type RestoreStagingPhase,
@@ -90,14 +93,14 @@ export class RestoreStager implements RestoreStagerPort {
       BackupArchiveReader.open(request.archivePath),
     );
     try {
-      const manifest = await refuseArchiveErrors(async () => {
-        const read = await reader.readManifest();
-        reader.checkListing(read);
-        return read;
-      });
       // The cheap checks come first, so a wrong passphrase or a newer backup
       // is reported before minutes of reading device data.
       request.onPhase?.('opening_secrets');
+      const manifest = await refuseArchiveErrors(async () => {
+        const read = await reader.unlock({ passphrase: request.passphrase });
+        reader.checkListing(read);
+        return read;
+      });
       const secrets = await openSecrets(reader, manifest, request.passphrase);
       refuseEnvironmentKeys();
       await refuseKeyringMismatch(
@@ -113,7 +116,7 @@ export class RestoreStager implements RestoreStagerPort {
       try {
         request.onPhase?.('verifying');
         await this.verifyAndExtract(reader, manifest, request);
-        return await this.prepare(manifest, secrets, request);
+        return await this.prepare(manifest, secrets, reader.key, request);
       } catch (error) {
         await rm(request.stagingDir, { recursive: true, force: true });
         throw error;
@@ -188,6 +191,7 @@ export class RestoreStager implements RestoreStagerPort {
   private async prepare(
     manifest: BackupManifest,
     secrets: BackupSecretsPayload,
+    key: Buffer | null,
     request: {
       archivePath: string;
       stagingDir: string;
@@ -237,6 +241,7 @@ export class RestoreStager implements RestoreStagerPort {
         resourcePrefix: this.config.getOrThrow<string>(
           'app.docker.resourcePrefix',
         ),
+        uploadsDir: this.config.getOrThrow<string>('app.uploadsDir'),
         imageExists: (ref) => this.images.imageExists(ref),
       },
     ).catch((error: unknown) => {
@@ -263,6 +268,7 @@ export class RestoreStager implements RestoreStagerPort {
       archive: {
         fileName: basename(request.archivePath),
         sizeBytes: (await stat(request.archivePath)).size,
+        ...(key && { key: key.toString('base64') }),
       },
       stagedAt: new Date().toISOString(),
       manifest,
@@ -298,8 +304,8 @@ async function refuseArchiveErrors<T>(operation: () => Promise<T>) {
   try {
     return await operation();
   } catch (error) {
-    if (error instanceof BackupArchiveError)
-      throw new RestoreRefusedError(error.code, error.message, error.details);
+    if (error instanceof BackupArchiveError) throw refusedArchive(error);
+    refusePassphraseErrors(error);
     if (isMissingFileError(error))
       throw new RestoreRefusedError(
         'archive_invalid',
@@ -307,6 +313,13 @@ async function refuseArchiveErrors<T>(operation: () => Promise<T>) {
       );
     throw error;
   }
+}
+
+function refusePassphraseErrors(error: unknown) {
+  if (error instanceof PassphraseRequiredError)
+    throw new RestoreRefusedError('passphrase_required', error.message);
+  if (error instanceof WrongPassphraseError)
+    throw new RestoreRefusedError('wrong_passphrase', error.message);
 }
 
 async function openSecrets(
@@ -321,10 +334,7 @@ async function openSecrets(
   try {
     return await openBackupSecrets(sealed, passphrase, manifest.secrets);
   } catch (error) {
-    if (error instanceof PassphraseRequiredError)
-      throw new RestoreRefusedError('passphrase_required', error.message);
-    if (error instanceof WrongPassphraseError)
-      throw new RestoreRefusedError('wrong_passphrase', error.message);
+    refusePassphraseErrors(error);
     throw new RestoreRefusedError(
       'archive_invalid',
       `The backup's secrets cannot be read: ${getErrorMessage(error)}`,

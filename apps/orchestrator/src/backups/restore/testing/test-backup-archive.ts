@@ -2,21 +2,24 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
+import { BackupArchiveReader } from '../../archive/backup-archive-reader';
 import { BackupArchiveWriter } from '../../archive/backup-archive-writer';
+import { BackupContentWriter } from '../../archive/backup-content-writer';
 import {
   DEFAULT_BACKUP_OPTIONS,
   type BackupOptions,
 } from '../../archive/backup-options';
 import {
   BACKUP_SECRETS_ENTRY,
-  sealBackupSecrets,
+  serializeBackupSecrets,
   type BackupSecretsPayload,
 } from '../../archive/backup-secrets';
+import type { BackupManifest } from '../../archive/manifest';
 import {
-  createBackupManifest,
-  serializeBackupManifest,
-  type BackupManifest,
-} from '../../archive/manifest';
+  manifestJson,
+  releasedManifest,
+  sealReleasedSecrets,
+} from '../../archive/testing/released-formats';
 
 export const TEST_PASSPHRASE = 'correct horse battery';
 export const TEST_WORKFLOW_KEYRING = 'ab'.repeat(32);
@@ -64,6 +67,12 @@ export interface TestBackupOptions {
   settings?: string;
   volumes?: TestBackupVolume[];
   apks?: Buffer[];
+  /** Files uploaded for image builds, by name. Only the current format holds them. */
+  buildFiles?: Record<string, Buffer>;
+  /** Definitions of machines, by path. Only the current format holds them. */
+  definitions?: Record<string, string>;
+  /** Writes the format of releases up to v1.0.0. The options, volumes and corruptEntry need it. */
+  released?: boolean;
   webSchemaVersion?: number;
   extraMigrations?: string[];
   rebroidVersion?: string;
@@ -73,87 +82,57 @@ export interface TestBackupOptions {
   corruptEntry?: string;
 }
 
+const TEST_KEY_COST = { N: 1024, r: 8, p: 1 };
+
 /**
  * Writes a real backup archive from the release fixtures, the way a backup
- * job does, with a cheap key derivation.
+ * job does, with a cheap key derivation, and returns its manifest.
  */
 export async function writeTestBackup(
   path: string,
   request: TestBackupOptions = {},
 ): Promise<BackupManifest> {
-  const writer = await BackupArchiveWriter.create(path);
-  const add = async (
-    name: string,
-    content: Buffer,
-    compression: 'deflate' | 'store' = 'deflate',
-  ) => {
-    const data = Buffer.from(content);
-    if (request.corruptEntry === name) data[data.length - 1] ^= 0xff;
-    const entry = await writer.addEntry(name, data, { compression });
-    return request.corruptEntry === name
-      ? {
-          ...entry,
-          sha256: createHash('sha256').update(content).digest('hex'),
-        }
-      : entry;
-  };
-  const entries = [];
-  entries.push(await add('web/web.sqlite', readFileSync(WEB_FIXTURE)));
-  entries.push(
-    await add('web/device-icons/signal.png', Buffer.from('signal icon')),
-  );
-  entries.push(
-    await add(
-      'orchestrator/orchestrator.sqlite',
-      readFileSync(ORCHESTRATOR_FIXTURE),
-    ),
-  );
-  entries.push(
-    await add(
-      'orchestrator/orchestrator-settings.json',
-      Buffer.from(request.settings ?? '{"restored":true}\n'),
-    ),
-  );
-  entries.push(
-    await add(
-      'orchestrator/runtime-snapshots/signal/state.json',
-      Buffer.from('{"snapshot":"restored"}'),
-    ),
-  );
-  const sealed = await sealBackupSecrets(
-    request.secrets ?? {
-      workflowKeyring: TEST_WORKFLOW_KEYRING,
-      mfaKey: TEST_MFA_KEY,
-    },
+  const passphrase =
     request.passphrase === null
       ? undefined
-      : (request.passphrase ?? TEST_PASSPHRASE),
-    { N: 1024, r: 8, p: 1 },
+      : (request.passphrase ?? TEST_PASSPHRASE);
+  const released =
+    request.released ??
+    Boolean(request.volumes || request.corruptEntry || request.options);
+  await (released ? writeReleasedBackup : writeCurrentBackup)(
+    path,
+    request,
+    passphrase,
   );
-  entries.push(await add(BACKUP_SECRETS_ENTRY, sealed.sealed, 'store'));
-  const apks: BackupManifest['apks'] = [];
-  for (const apk of request.apks ?? []) {
-    const sha256 = createHash('sha256').update(apk).digest('hex');
-    const entry = await add(`apks/${sha256}.apk`, apk, 'store');
-    entries.push(entry);
-    apks.push({ sha256, entry: entry.name, sizeBytes: entry.sizeBytes });
+  const reader = await BackupArchiveReader.open(path);
+  try {
+    return await reader.unlock({ passphrase });
+  } finally {
+    reader.close();
   }
-  const volumes: BackupManifest['volumes'] = [];
-  for (const volume of request.volumes ?? []) {
-    const entry = await add(
-      `volumes/${volumes.length}.tar.zst`,
-      volume.content,
-      'store',
-    );
-    entries.push(entry);
-    volumes.push({
-      entry: entry.name,
-      applicationId: volume.applicationId,
-      applicationName: volume.applicationName,
-      profiles: volume.profiles,
-      sizeBytes: entry.sizeBytes,
-    });
-  }
+}
+
+const stateEntries = (request: TestBackupOptions): Array<[string, Buffer]> => [
+  ['web/web.sqlite', readFileSync(WEB_FIXTURE)],
+  ['web/device-icons/signal.png', Buffer.from('signal icon')],
+  ['orchestrator/orchestrator.sqlite', readFileSync(ORCHESTRATOR_FIXTURE)],
+  [
+    'orchestrator/orchestrator-settings.json',
+    Buffer.from(request.settings ?? '{"restored":true}\n'),
+  ],
+  [
+    'orchestrator/runtime-snapshots/signal/state.json',
+    Buffer.from('{"snapshot":"restored"}'),
+  ],
+];
+
+const testSecrets = (request: TestBackupOptions) =>
+  request.secrets ?? {
+    workflowKeyring: TEST_WORKFLOW_KEYRING,
+    mfaKey: TEST_MFA_KEY,
+  };
+
+const madeBy = (request: TestBackupOptions) => {
   const [{ user_version: webSchemaVersion }] = readFixture<{
     user_version: number;
   }>(WEB_FIXTURE, 'PRAGMA user_version');
@@ -161,13 +140,107 @@ export async function writeTestBackup(
     ORCHESTRATOR_FIXTURE,
     'SELECT name FROM migrations ORDER BY id',
   ).map(({ name }) => name);
-  const manifest = createBackupManifest({
+  return {
     rebroidVersion: request.rebroidVersion ?? 'v0.8.0',
     createdAt: '2026-12-01T10:00:00.000Z',
     web: { schemaVersion: request.webSchemaVersion ?? webSchemaVersion },
     orchestrator: {
       migrations: [...migrations, ...(request.extraMigrations ?? [])],
     },
+  };
+};
+
+const sha256 = (content: Buffer) =>
+  createHash('sha256').update(content).digest('hex');
+
+async function writeCurrentBackup(
+  path: string,
+  request: TestBackupOptions,
+  passphrase: string | undefined,
+) {
+  const writer = await BackupContentWriter.create(
+    path,
+    passphrase,
+    TEST_KEY_COST,
+  );
+  for (const [name, content] of stateEntries(request))
+    await writer.addEntry(name, content, { compression: 'deflate' });
+  const secrets = serializeBackupSecrets(testSecrets(request));
+  await writer.addEntry(BACKUP_SECRETS_ENTRY, secrets.content, {
+    compression: 'store',
+  });
+  const add = async (entry: string, content: Buffer) => {
+    const { sizeBytes } = await writer.addEntry(entry, content, {
+      compression: 'store',
+    });
+    return { entry, sizeBytes };
+  };
+  const apks: BackupManifest['apks'] = [];
+  for (const apk of request.apks ?? [])
+    apks.push({
+      sha256: sha256(apk),
+      ...(await add(`apks/${sha256(apk)}.apk`, apk)),
+    });
+  const buildFiles: BackupManifest['buildFiles'] = [];
+  for (const [name, content] of Object.entries(request.buildFiles ?? {}))
+    buildFiles.push({ name, ...(await add(`build-files/${name}`, content)) });
+  const files: BackupManifest['definitions']['files'] = [];
+  for (const [name, content] of Object.entries(request.definitions ?? {}))
+    files.push(await add(`definitions/${name}`, Buffer.from(content)));
+  await writer.finish({
+    ...madeBy(request),
+    includeUploads: true,
+    secretsContents: secrets.contents,
+    apks,
+    buildFiles,
+    definitions: { files, gaps: [] },
+  });
+}
+
+async function writeReleasedBackup(
+  path: string,
+  request: TestBackupOptions,
+  passphrase: string | undefined,
+) {
+  const writer = await BackupArchiveWriter.create(path);
+  const add = async (
+    name: string,
+    content: Buffer,
+    compression: 'deflate' | 'store' = 'store',
+  ) => {
+    const data = Buffer.from(content);
+    const corrupt = request.corruptEntry === name;
+    if (corrupt) data[data.length - 1]! ^= 0xff;
+    const entry = await writer.addEntry(name, data, { compression });
+    return corrupt ? { ...entry, sha256: sha256(content) } : entry;
+  };
+  const entries = [];
+  for (const [name, content] of stateEntries(request))
+    entries.push(await add(name, content, 'deflate'));
+  const sealed = await sealReleasedSecrets(
+    testSecrets(request),
+    passphrase,
+    TEST_KEY_COST,
+  );
+  entries.push(await add(BACKUP_SECRETS_ENTRY, sealed.sealed));
+  const apks: BackupManifest['apks'] = [];
+  for (const apk of request.apks ?? []) {
+    const entry = await add(`apks/${sha256(apk)}.apk`, apk);
+    entries.push(entry);
+    apks.push({
+      sha256: sha256(apk),
+      entry: entry.name,
+      sizeBytes: entry.sizeBytes,
+    });
+  }
+  const volumes: BackupManifest['volumes'] = [];
+  for (const { content, ...volume } of request.volumes ?? []) {
+    const entry = await add(`volumes/${volumes.length}.tar.zst`, content);
+    entries.push(entry);
+    volumes.push({ ...volume, entry: entry.name, sizeBytes: entry.sizeBytes });
+  }
+  const manifest = releasedManifest({
+    ...madeBy(request),
     options: { ...DEFAULT_BACKUP_OPTIONS, ...request.options },
     secrets: {
       entry: BACKUP_SECRETS_ENTRY,
@@ -179,9 +252,8 @@ export async function writeTestBackup(
     volumes,
     skippedDevices: [],
   });
-  await writer.addEntry('manifest.json', serializeBackupManifest(manifest), {
+  await writer.addEntry('manifest.json', manifestJson(manifest), {
     compression: 'deflate',
   });
   await writer.finish();
-  return manifest;
 }

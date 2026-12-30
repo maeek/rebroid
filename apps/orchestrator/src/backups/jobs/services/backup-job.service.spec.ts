@@ -35,6 +35,8 @@ import { jobLogRecorder } from '../../../job-log/testing/job-log-recorder';
 const PASSPHRASE = 'correct horse battery';
 const WORKFLOW_KEY = 'ab'.repeat(32);
 const APK = Buffer.from('apk-bytes');
+const BUILD_FILE = 'b7e1c2d3-0000-4000-8000-000000000001.context';
+const DEFINITION = 'virtual-machines/lab-1/machines/web-1.xml';
 const APK_SHA = createHash('sha256').update(APK).digest('hex');
 const boundary = 'rebroid-backup-test';
 
@@ -145,9 +147,35 @@ async function setup(
   };
   const files = new BackupFilesService(config as never);
   const sources = new BackupSourcesService(dataSource, config as never);
-  const estimates = new BackupEstimateService(apks, sources, files);
+  await mkdir(join(directory, 'image-build-context'));
+  const buildFile = join(directory, 'image-build-context', BUILD_FILE);
+  await writeFile(buildFile, 'FROM scratch');
+  const buildFiles = {
+    listStoredBuildFiles: async () => [
+      {
+        sha256: createHash('sha256').update('FROM scratch').digest('hex'),
+        sizeBytes: 12,
+        filePath: buildFile,
+      },
+      {
+        sha256: 'gone',
+        sizeBytes: 0,
+        filePath: join(directory, 'image-build-context', 'gone.context'),
+      },
+    ],
+  };
+  const estimates = new BackupEstimateService(apks, buildFiles, sources, files);
+  const definitions = {
+    read: async () => ({
+      files: [{ path: DEFINITION, content: '<domain/>' }],
+      gaps: [{ host: 'Attic', reason: 'away' as const }],
+    }),
+  };
+  const jobLog = jobLogRecorder();
   const builder = new BackupArchiveBuilder(
     apks,
+    buildFiles,
+    [definitions],
     sources,
     files,
     config as never,
@@ -163,7 +191,7 @@ async function setup(
     fakeDevices,
     admission,
     disk,
-    jobLogRecorder().log,
+    jobLog.log,
     { snapshotTimeoutMs: 60_000, progressIntervalMs: 0 },
   );
   if (overrides.onApks) {
@@ -190,6 +218,7 @@ async function setup(
     devices: fakeDevices,
     admission,
     disk,
+    jobLog,
     backups: settings['app.backups.dir'],
     createAndUpload: async (
       options: { includeUploads?: boolean },
@@ -231,8 +260,8 @@ async function filesIn(path: string) {
 }
 
 describe('BackupJobService', () => {
-  it('writes a complete backup that reads back with every entry, the manifest and the sealed secrets', async () => {
-    const { service, createAndUpload, backups } = await setup();
+  it('writes a complete backup that reads back with every entry, the manifest and the keys, all encrypted', async () => {
+    const { service, createAndUpload, backups, jobLog } = await setup();
     const job = await createAndUpload({});
     const done = await settled(service, job.id);
 
@@ -245,14 +274,20 @@ describe('BackupJobService', () => {
     });
     expect(done.fileName).toMatch(/^rebroid-backup-\d{8}T\d{6}Z\.zip$/);
     expect(await filesIn(backups)).toEqual([done.fileName]);
+    // A host that is away does not fail the backup, but its log says so.
+    expect(jobLog.jobs[0]!.lines).toContainEqual(
+      expect.stringMatching(/^warning: Host Attic did not answer/),
+    );
 
     const reader = await BackupArchiveReader.open(
       join(backups, done.fileName!),
     );
     try {
-      const manifest = await reader.readManifest();
+      const manifest = await reader.unlock({ passphrase: PASSPHRASE });
       await reader.verify(manifest);
       expect(manifest).toMatchObject({
+        formatVersion: 3,
+        encrypted: true,
         rebroidVersion: 'v0.9.0',
         web: { schemaVersion: 7 },
         orchestrator: { migrations: knownOrchestratorMigrationNames() },
@@ -262,14 +297,26 @@ describe('BackupJobService', () => {
           includeExternalAdbKey: false,
         },
         apks: [{ sha256: APK_SHA, entry: `apks/${APK_SHA}.apk` }],
+        buildFiles: [{ name: BUILD_FILE, sizeBytes: 12 }],
+        definitions: {
+          files: [{ entry: `definitions/${DEFINITION}`, sizeBytes: 9 }],
+          gaps: [{ host: 'Attic', reason: 'away' }],
+        },
         volumes: [],
         skippedDevices: [],
         secrets: { contents: ['workflowKeyring', 'mfaKey'] },
       });
-      expect(reader.entries.map((entry) => entry.name).sort()).toEqual(
+      // Without the passphrase not even the names of the entries show.
+      expect(
+        reader.entries.every(({ name }) =>
+          /^(manifest\.json|content\/(\d+|manifest))$/.test(name),
+        ),
+      ).toBe(true);
+      expect(manifest.entries.map((entry) => entry.name).sort()).toEqual(
         [
           'apks/' + APK_SHA + '.apk',
-          'manifest.json',
+          `build-files/${BUILD_FILE}`,
+          `definitions/${DEFINITION}`,
           'orchestrator/orchestrator-settings.json',
           'orchestrator/orchestrator.sqlite',
           'orchestrator/runtime-snapshots/app-1/snapshot.json',
@@ -281,7 +328,7 @@ describe('BackupJobService', () => {
       await expect(
         openBackupSecrets(
           await readEntry(reader, 'secrets.sealed'),
-          PASSPHRASE,
+          undefined,
           manifest.secrets,
         ),
       ).resolves.toEqual({ workflowKeyring: WORKFLOW_KEY, mfaKey: 'mfa-key' });
@@ -308,7 +355,7 @@ describe('BackupJobService', () => {
   });
 
   it.each([[''], [undefined]])(
-    'stores the keys without a passphrase for %p',
+    'writes a readable backup without a passphrase for %p',
     async (passphrase) => {
       {
         const { service, createAndUpload, backups } = await setup();
@@ -322,9 +369,12 @@ describe('BackupJobService', () => {
           join(backups, done.fileName!),
         );
         try {
-          const manifest = await reader.readManifest();
+          const manifest = await reader.unlock();
           await reader.verify(manifest);
-          expect(manifest.formatVersion).toBe(2);
+          expect(manifest).toMatchObject({
+            formatVersion: 3,
+            encrypted: false,
+          });
           expect(manifest.secrets).toEqual({
             entry: 'secrets.sealed',
             contents: ['workflowKeyring', 'mfaKey'],
@@ -347,7 +397,7 @@ describe('BackupJobService', () => {
     },
   );
 
-  it('leaves uploaded APKs out when asked', async () => {
+  it('leaves uploaded files out when asked', async () => {
     const { service, createAndUpload, backups } = await setup();
     const done = await settled(
       service,
@@ -359,12 +409,13 @@ describe('BackupJobService', () => {
       join(backups, done.fileName!),
     );
     try {
-      const manifest = await reader.readManifest();
+      const manifest = await reader.unlock({ passphrase: PASSPHRASE });
       expect(manifest.options.includeApks).toBe(false);
       expect(manifest.apks).toEqual([]);
-      expect(reader.entries.map((entry) => entry.name)).not.toContain(
-        `apks/${APK_SHA}.apk`,
-      );
+      expect(manifest.buildFiles).toEqual([]);
+      expect(
+        manifest.entries.filter(({ name }) => /^(apks|build-files)/.test(name)),
+      ).toEqual([]);
     } finally {
       reader.close();
     }
@@ -384,7 +435,7 @@ describe('BackupJobService', () => {
       join(backups, done.fileName!),
     );
     try {
-      const manifest = await reader.readManifest();
+      const manifest = await reader.unlock({ passphrase: PASSPHRASE });
       expect(manifest.options.includeExternalAdbKey).toBe(true);
       expect(manifest.secrets.contents).toContain('externalAdbKey');
     } finally {

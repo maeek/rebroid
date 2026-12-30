@@ -22,7 +22,8 @@ const report: RestorePreflightReport = {
       includeApks: true,
       includeExternalAdbKey: false
     },
-    passphraseProtected: true
+    passphraseProtected: true,
+    encrypted: false
   },
   devices: [{ id: 'pixel', name: 'Pixel', dataIncluded: true }],
   externalDevices: [],
@@ -39,7 +40,7 @@ const report: RestorePreflightReport = {
     restoredVolumeBytes: 2 * GiB,
     currentDeviceDataBytes: 3 * GiB,
     volumesFreeBytes: 10 * GiB,
-    apkBytes: 0,
+    uploadBytes: 0,
     uploadsFreeBytes: 50_000_000_000,
     preRestoreCopyBytes: 0,
     fitsKeepingCurrentDeviceData: true,
@@ -204,6 +205,22 @@ describe('RestoreBackupDialog', () => {
     expect(api.requestRestore).toHaveBeenCalledWith(expect.objectContaining({ keepCurrentDeviceData: true }))
   })
 
+  it.each([
+    ['Encrypts the backup', { passphraseProtected: true, encrypted: true }],
+    ['Encrypts the keys only', { passphraseProtected: true, encrypted: false }],
+    ['None, the backup is not encrypted', { passphraseProtected: false, encrypted: false }]
+  ])('says of the passphrase: %s', async (text, passphrase) => {
+    renderDialog(
+      fakeApi({
+        getPreflight: vi
+          .fn()
+          .mockResolvedValue({ ...passed, report: { ...report, backup: { ...report.backup, ...passphrase } } })
+      })
+    )
+    await checkBackup()
+    expect(await screen.findByText(text)).toBeInTheDocument()
+  })
+
   it('warns before restoring that routed devices need their gateway container on this host', async () => {
     const routed: RestorePreflight = {
       ...passed,
@@ -284,7 +301,7 @@ describe('RestoreBackupDialog', () => {
           ...report,
           space: {
             ...report.space,
-            apkBytes: 3 * GiB,
+            uploadBytes: 3 * GiB,
             uploadsFreeBytes: GiB,
             fitsKeepingCurrentDeviceData: false,
             fitsDiscardingCurrentDeviceData: false
@@ -297,7 +314,7 @@ describe('RestoreBackupDialog', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Continue' }))
 
     expect(screen.getByText('Not enough space')).toBeInTheDocument()
-    expect(screen.getByText(/uploaded APKs \(3\.00 GB\)/)).toBeInTheDocument()
+    expect(screen.getByText(/uploaded files \(3\.00 GB\)/)).toBeInTheDocument()
     expect(screen.getByText(/needs at least/)).toBeInTheDocument()
   })
 

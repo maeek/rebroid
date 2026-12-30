@@ -109,6 +109,7 @@
     "restore_in_progress": "A restore is in progress. Try again after Rebroid restarts.",
     "backup_in_progress": "Another backup or restore is running. Wait for it to finish, then try again.",
     "backup_file_invalid": "The file is not a Rebroid backup or is damaged.",
+    "backup_passphrase_wrong": "The passphrase does not open this backup.",
     "backup_helper_unavailable": "Device data cannot be backed up because the volume helper is unavailable. Ask a platform administrator to check the orchestrator.",
     "backup_setup_ineligible": "This instance already has devices or other state, so a backup cannot be restored from setup.",
     "insufficient_space": "There is not enough free space in the backups directory.",

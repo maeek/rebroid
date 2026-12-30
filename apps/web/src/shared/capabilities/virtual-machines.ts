@@ -14,9 +14,9 @@ export const virtualMachines: CapabilityPresentation<typeof capability.virtualMa
       docs: 'deployment#virtual-machine-hosts',
       deployment: ['local-libvirt'],
       backup: {
-        holds: ['virtualMachineHosts', 'virtualMachineTemplates', 'virtualMachineNotes'],
+        holds: ['virtualMachineHosts', 'virtualMachineTemplates', 'virtualMachineNotes', 'virtualMachineDefinitions'],
         keys: ['sshHosts', 'hostAgents', 'savedSignIns'],
-        leavesOut: ['virtualMachines']
+        leavesOut: ['virtualMachineDisks']
       }
     }
   },

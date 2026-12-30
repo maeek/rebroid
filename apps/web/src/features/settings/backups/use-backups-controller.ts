@@ -6,7 +6,9 @@ import { useAction } from '@/hooks/use-action'
 import { useFailureText } from '@/hooks/use-failure-text'
 import { toast } from '@/hooks/use-toast'
 import { useVisibilityAwareInterval } from '@/hooks/use-visibility-aware-interval'
-import { getBff, sendBff } from '@/lib/http/bff'
+import { getBff, readBffFailure, sendBff } from '@/lib/http/bff'
+import { saveBlob } from '@/lib/save-url'
+import { backupDefinitionsFileName, backupDefinitionsHref } from '@/shared/contracts/backups'
 import { activeBackupJob, isActiveBackupJob } from '@/shared/model/backups/backup-presentation'
 import { reportBulkResults } from '@/shared/ui/data-grid/run-bulk-action'
 import { uploadBackupFile } from './model/upload-backup-file'
@@ -26,6 +28,7 @@ const mergeJob = (jobs: BackupJob[], next: BackupJob) =>
 export const useBackupsController = (initial: BackupsOverview) => {
   const t = useTranslations('settingsBackups.toasts')
   const tGrid = useTranslations('settingsBackups.grid')
+  const tDefinitions = useTranslations('settingsBackups.definitions')
   const failureText = useFailureText()
   const [files, setFiles] = useState(initial.files)
   const [jobs, setJobs] = useState(initial.jobs)
@@ -116,6 +119,16 @@ export const useBackupsController = (initial: BackupsOverview) => {
     return deleted
   }
 
+  const downloadDefinitions = async ({ fileName }: BackupFile, passphrase: string) => {
+    const response = await fetch(backupDefinitionsHref(fileName), {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(passphrase ? { passphrase } : {})
+    })
+    if (!response.ok) throw await readBffFailure(response, tDefinitions('failedFallback'))
+    saveBlob(await response.blob(), backupDefinitionsFileName(fileName))
+  }
+
   const uploadFile = async (file: File) => {
     if (uploadAbort.current) return
     const controller = new AbortController()
@@ -165,6 +178,7 @@ export const useBackupsController = (initial: BackupsOverview) => {
     cancelJob,
     deleteFile,
     deleteFiles,
+    downloadDefinitions,
     uploadFile,
     cancelUpload
   }

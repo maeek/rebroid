@@ -32,7 +32,8 @@ const report = {
       includeApks: true,
       includeExternalAdbKey: false
     },
-    passphraseProtected: true
+    passphraseProtected: true,
+    encrypted: false
   },
   devices: [{ id: 'pixel', name: 'Pixel 8', dataIncluded: true }],
   externalDevices: [],
@@ -49,7 +50,7 @@ const report = {
     restoredVolumeBytes: 3 * GiB,
     currentDeviceDataBytes: 4 * GiB,
     volumesFreeBytes: 80 * GiB,
-    apkBytes: 0,
+    uploadBytes: 0,
     uploadsFreeBytes: 120 * GiB,
     preRestoreCopyBytes: 30_000_000,
     fitsKeepingCurrentDeviceData: true,
@@ -72,7 +73,7 @@ test('the create dialog says what the backup holds and where it goes', async ({ 
   const dialog = page.getByRole('dialog', { name: 'Create backup' })
   await expect(dialog.getByText(/saved in the backups directory on the host, ready to download/)).toBeVisible()
   await expect(dialog.getByText(/^Holds accounts, groups, API tokens, settings/)).toBeVisible()
-  await expect(dialog.getByRole('switch', { name: /^Uploaded APKs/ })).toBeChecked()
+  await expect(dialog.getByRole('switch', { name: /^Uploaded files/ })).toBeChecked()
   await expect(dialog.getByText(/^12 files, 7\.00 GB/)).toBeVisible()
   await expect(dialog.getByText(/Estimated size 7\.50 GB/)).toBeVisible()
   await capture(page, 'create-dialog')
@@ -188,7 +189,18 @@ test('a running backup shows its progress in its row, then becomes the new file'
     fileName,
     sizeBytes: 6.4 * GiB,
     modifiedAt: new Date().toISOString(),
-    manifest: { ...report.backup, fileName, skippedDevices: [] }
+    manifest: {
+      ...report.backup,
+      fileName,
+      deviceCount: 1,
+      volumeCount: 1,
+      apkCount: 0,
+      buildFileCount: 0,
+      definitionCount: 0,
+      definitionGapCount: 0,
+      skippedDevices: []
+    },
+    newerVersion: null
   }
   await page.route('**/api/bff/backups', route =>
     route.fulfill({ json: ok({ files: [file], jobs: [job(true)], restoreResult: null }) })

@@ -65,16 +65,14 @@ describe('CreateBackupDialog', () => {
     )
   })
 
-  it('always warns that the file holds sensitive data', () => {
+  it('warns that the file is readable until a passphrase encrypts it', () => {
     renderDialog()
     expect(screen.getByText('No passphrase: keep the backup file private')).toBeInTheDocument()
     type('Passphrase', 'correct horse battery')
-    expect(screen.getByLabelText('Passphrase', { selector: 'input' })).toHaveAccessibleDescription(
-      /other backup data is unencrypted/
-    )
+    expect(screen.queryByText('No passphrase: keep the backup file private')).toBeNull()
   })
 
-  it('creates a backup without a passphrase and warns that the keys are unprotected', async () => {
+  it('creates a backup without a passphrase and warns that anyone can read it', async () => {
     const { onCreate } = renderDialog()
     await screen.findByText(/Estimated size/)
     expect(screen.getByText(/anyone who has the backup can access its keys and all included data/)).toBeInTheDocument()
@@ -90,11 +88,11 @@ describe('CreateBackupDialog', () => {
     expect(screen.getByRole('button', { name: 'Create backup' })).toBeDisabled()
   })
 
-  it('says how much the APKs take, and leaves them out and re-estimates when asked', async () => {
+  it('says how much the uploaded files take, and leaves them out and re-estimates when asked', async () => {
     const { onCreate, load } = renderDialog()
-    expect(await screen.findByText(/^3 files, 1\.50 MB\./)).toBeInTheDocument()
+    expect(await screen.findByText(/^3 APKs and files for image builds, 1\.50 MB\./)).toBeInTheDocument()
 
-    fireEvent.click(screen.getByRole('switch', { name: /^Uploaded APKs/ }))
+    fireEvent.click(screen.getByRole('switch', { name: /^Uploaded files/ }))
     await waitFor(() => expect(load).toHaveBeenLastCalledWith({ includeUploads: false }, expect.anything()))
     fireEvent.click(screen.getByRole('button', { name: 'Create backup' }))
 
@@ -103,33 +101,35 @@ describe('CreateBackupDialog', () => {
     )
   })
 
-  it('offers the APKs only on a server that runs Android or still has some', async () => {
+  it('offers uploaded files only on a server that takes some or still has some', async () => {
     const without = { ...estimate, uploads: { count: 0, sizeBytes: 0 } }
     const { rerender } = render(dialog(vi.fn().mockResolvedValue(without), ['feature.docker']))
     await screen.findByText(/Estimated size/)
     expect(screen.queryByRole('switch')).toBeNull()
 
     rerender(dialog(vi.fn().mockResolvedValue(estimate), ['feature.docker']))
-    expect(await screen.findByRole('switch', { name: /^Uploaded APKs/ })).toBeInTheDocument()
+    expect(await screen.findByRole('switch', { name: /^Uploaded files/ })).toBeInTheDocument()
   })
 
   it('says what is in the backup, what is not and what its keys open, for the features that are on', () => {
     renderDialog(undefined, ['feature.virtual-machines', 'feature.container-workspaces'])
     expect(
       screen.getByText(
-        /^Holds accounts, groups, API tokens, settings, virtual machine hosts, virtual machine templates, tags and notes of virtual machines, container templates, and containers\./
+        /^Holds accounts, groups, API tokens, settings, virtual machine hosts, virtual machine templates, tags and notes of virtual machines, definitions of virtual machines, container templates, and containers\./
       )
     ).toBeInTheDocument()
     expect(
       screen.getByText(
-        /^Leaves out virtual machines with their disks and snapshots and the saved files of containers\. They take much more space/
+        /^Leaves out the disks and snapshots of virtual machines and the saved files of containers\. They take much more space/
       )
     ).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'How to copy them' })).toHaveAttribute(
       'href',
       expect.stringContaining('/docs/operations.md#files-and-disks-of-machines')
     )
-    expect(screen.getByText(/These are the keys for .*virtual machine hosts over SSH, host agents/)).toBeInTheDocument()
+    expect(
+      screen.getByText(/The backup holds the keys for .*virtual machine hosts over SSH, host agents/)
+    ).toBeInTheDocument()
     expect(screen.queryByText(/Android/)).toBeNull()
   })
 
@@ -146,7 +146,7 @@ describe('CreateBackupDialog', () => {
   it('says it in Polish', () => {
     renderWithLocale(dialog(undefined, ['feature.android', 'feature.virtual-machines']), 'pl')
     expect(
-      screen.getByText(/^Kopia nie zawiera danych urządzeń Android i maszyn wirtualnych z ich dyskami i migawkami\./)
+      screen.getByText(/^Kopia nie zawiera danych urządzeń Android i dysków i migawek maszyn wirtualnych\./)
     ).toBeInTheDocument()
   })
 })

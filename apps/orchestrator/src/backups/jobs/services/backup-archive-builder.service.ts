@@ -2,24 +2,32 @@ import { Inject, Injectable, Logger, Optional } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { createReadStream } from 'node:fs';
 import { access, constants, rm } from 'node:fs/promises';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 import {
   APK_BACKUP_SOURCE,
   type ApkBackupSourcePort,
 } from '../../../apk/contracts/apk-backup-source.port';
 import { hasErrnoCode } from '../../../common/errno';
-import { BackupArchiveWriter } from '../../archive/backup-archive-writer';
-import { newBackupOptions } from '../../archive/backup-options';
+import {
+  BUILD_FILE_BACKUP_SOURCE,
+  type BuildFileBackupSourcePort,
+} from '../../../container-images/contracts/build-file-backup-source.port';
+import {
+  MACHINE_DEFINITIONS,
+  type MachineDefinitions,
+} from '../../../machine-definitions/contracts/machine-definitions.port';
+import type { BackupArchiveEntryOptions } from '../../archive/backup-archive-writer';
+import { BackupContentWriter } from '../../archive/backup-content-writer';
 import {
   BACKUP_SECRETS_ENTRY,
-  sealBackupSecrets,
+  serializeBackupSecrets,
 } from '../../archive/backup-secrets';
 import {
-  createBackupManifest,
+  DEFINITIONS_FOLDER,
   isSafeBackupEntryName,
-  serializeBackupManifest,
   type BackupManifest,
 } from '../../archive/manifest';
+import type { PassphraseKeyCost } from '../../archive/passphrase-key';
 import { STATE_ITEMS } from '../../archive/state-items';
 import { BackupFilesService } from '../../files/backup-files.service';
 import type { BackupJobPhase } from '../entities/backup-job.entity';
@@ -27,13 +35,13 @@ import { BackupJobError } from './backup-job-error';
 import { BackupSourcesService } from './backup-sources.service';
 import type { WebSnapshot } from './web-snapshot-receiver';
 
-/** Optional scrypt cost for sealing; tests use a cheaper one. */
-const BACKUP_SECRETS_COST = Symbol('BACKUP_SECRETS_COST');
+/** Optional scrypt cost of the passphrase; tests use a cheaper one. */
+const BACKUP_KEY_COST = Symbol('BACKUP_KEY_COST');
 
 export interface BackupBuildRequest {
-  /** Whether uploaded APKs go in. */
+  /** Whether uploaded APKs and files for image builds go in. */
   includeUploads: boolean;
-  /** Empty or absent stores the keys without passphrase protection. */
+  /** Encrypts the backup. Empty or absent leaves it readable. */
   passphrase: string | undefined;
   createdAt: Date;
   fileName: string;
@@ -43,6 +51,8 @@ export interface BackupBuildRequest {
   signal: AbortSignal;
   onPhase: (phase: BackupJobPhase) => Promise<void>;
   onProgress: (bytesWritten: number) => void;
+  /** Tells people about something that the backup does not hold. */
+  onWarning: (message: string) => void;
 }
 
 export interface BackupBuildResult {
@@ -52,7 +62,7 @@ export interface BackupBuildResult {
 
 /**
  * Writes one backup archive: the databases, settings, runtime snapshots, keys
- * and uploaded APKs, and the manifest last. It stops no machine and copies
+ * and uploaded files, and the manifest last. It stops no machine and copies
  * none of their data. A failed or cancelled build removes its partial file.
  */
 @Injectable()
@@ -61,19 +71,25 @@ export class BackupArchiveBuilder {
 
   constructor(
     @Inject(APK_BACKUP_SOURCE) private readonly apks: ApkBackupSourcePort,
+    @Inject(BUILD_FILE_BACKUP_SOURCE)
+    private readonly buildFiles: BuildFileBackupSourcePort,
+    @Inject(MACHINE_DEFINITIONS)
+    private readonly definitions: readonly MachineDefinitions[],
     private readonly sources: BackupSourcesService,
     private readonly files: BackupFilesService,
     private readonly config: ConfigService,
     @Optional()
-    @Inject(BACKUP_SECRETS_COST)
-    private readonly secretsCost?: { N: number; r: number; p: number },
+    @Inject(BACKUP_KEY_COST)
+    private readonly keyCost?: PassphraseKeyCost,
   ) {}
 
   async build(request: BackupBuildRequest): Promise<BackupBuildResult> {
     await request.onPhase('preparing');
     await this.files.ensureDirectory();
-    const writer = await BackupArchiveWriter.create(
+    const writer = await BackupContentWriter.create(
       join(this.files.directory, request.fileName),
+      request.passphrase,
+      this.keyCost,
     );
     try {
       return await this.write(writer, request);
@@ -89,7 +105,7 @@ export class BackupArchiveBuilder {
   }
 
   private async write(
-    writer: BackupArchiveWriter,
+    writer: BackupContentWriter,
     request: BackupBuildRequest,
   ): Promise<BackupBuildResult> {
     const { includeUploads, signal, webSnapshot } = request;
@@ -98,6 +114,11 @@ export class BackupArchiveBuilder {
       signal,
       onProgress: request.onProgress,
     });
+    const definitions = await this.addDefinitions(
+      writer,
+      request,
+      entryOptions('deflate'),
+    );
     await request.onPhase('databases');
     await writer.addEntry(
       STATE_ITEMS.webDatabase.name,
@@ -135,79 +156,121 @@ export class BackupArchiveBuilder {
         entryOptions('deflate'),
       );
     }
-    const sealed = await sealBackupSecrets(
-      {
-        ...(await this.sources.secrets()),
-        ...(webSnapshot.mfaKey && { mfaKey: webSnapshot.mfaKey }),
-      },
-      request.passphrase,
-      this.secretsCost,
-    );
+    const secrets = serializeBackupSecrets({
+      ...(await this.sources.secrets()),
+      ...(webSnapshot.mfaKey && { mfaKey: webSnapshot.mfaKey }),
+    });
     await writer.addEntry(
       BACKUP_SECRETS_ENTRY,
-      sealed.sealed,
+      secrets.content,
       entryOptions('store'),
     );
 
-    const apks: BackupManifest['apks'] = [];
-    if (includeUploads) {
-      await request.onPhase('apks');
-      for (const apk of await this.apks.listStoredApks()) {
-        signal.throwIfAborted();
-        const name = `apks/${apk.sha256}.apk`;
-        if (!(await isReadableFile(apk.filePath))) {
-          this.logger.warn(
-            `Uploaded APK ${apk.sha256} is missing; the backup leaves it out.`,
-          );
-          continue;
-        }
-        const entry = await writer.addEntry(
-          name,
-          createReadStream(apk.filePath),
-          entryOptions('store'),
-        );
-        if (entry.sha256 !== apk.sha256)
-          throw new BackupJobError(
-            `The uploaded APK ${apk.sha256} is damaged; its content no longer matches its checksum.`,
-          );
-        apks.push({
-          sha256: apk.sha256,
-          entry: name,
-          sizeBytes: entry.sizeBytes,
-        });
-      }
-    }
+    const uploads = includeUploads
+      ? await this.addUploads(writer, request, entryOptions('store'))
+      : { apks: [], buildFiles: [] };
 
     await request.onPhase('finalizing');
     signal.throwIfAborted();
-    const manifest = createBackupManifest({
-      rebroidVersion: this.config.get<string>('app.rebroidVersion') || 'dev',
-      createdAt: request.createdAt.toISOString(),
-      web: { schemaVersion: webSnapshot.schemaVersion },
-      orchestrator: { migrations },
-      options: newBackupOptions({
+    const { sizeBytes } = await writer.finish(
+      {
+        rebroidVersion: this.config.get<string>('app.rebroidVersion') || 'dev',
+        createdAt: request.createdAt.toISOString(),
+        web: { schemaVersion: webSnapshot.schemaVersion },
+        orchestrator: { migrations },
         includeUploads,
-        includeExternalAdbKey: sealed.contents.includes('externalAdbKey'),
-      }),
-      secrets: {
-        entry: BACKUP_SECRETS_ENTRY,
-        contents: sealed.contents,
-        ...sealed.sealing,
+        secretsContents: secrets.contents,
+        ...uploads,
+        definitions,
       },
-      entries: [...writer.entries],
-      apks,
-      volumes: [],
-      skippedDevices: [],
-    });
-    await writer.addEntry(
-      'manifest.json',
-      serializeBackupManifest(manifest),
-      entryOptions('deflate'),
+      { signal, onProgress: request.onProgress },
     );
-    const { sizeBytes } = await writer.finish();
     return { fileName: request.fileName, sizeBytes };
   }
+
+  private async addDefinitions(
+    writer: BackupContentWriter,
+    { signal, onWarning }: BackupBuildRequest,
+    options: BackupArchiveEntryOptions,
+  ): Promise<BackupManifest['definitions']> {
+    const read = await Promise.all(
+      this.definitions.map((definitions) => definitions.read(signal)),
+    );
+    const files: BackupManifest['definitions']['files'] = [];
+    for (const { path, content } of read.flatMap((kind) => kind.files)) {
+      const { name: entry, sizeBytes } = await writer.addEntry(
+        `${DEFINITIONS_FOLDER}${path}`,
+        Buffer.from(content),
+        options,
+      );
+      files.push({ entry, sizeBytes });
+    }
+    const gaps = read.flatMap((kind) => kind.gaps);
+    for (const { host, reason } of gaps) onWarning(gapLines[reason](host));
+    return { files, gaps };
+  }
+
+  private async addUploads(
+    writer: BackupContentWriter,
+    { signal, onPhase }: BackupBuildRequest,
+    options: BackupArchiveEntryOptions,
+  ) {
+    await onPhase('apks');
+    /** Null for a file that is gone from the uploads directory. */
+    const add = async (
+      name: string,
+      what: string,
+      file: { filePath: string; sha256: string },
+    ) => {
+      signal.throwIfAborted();
+      if (!(await isReadableFile(file.filePath))) {
+        this.logger.warn(`${what} is missing; the backup leaves it out.`);
+        return null;
+      }
+      const entry = await writer.addEntry(
+        name,
+        createReadStream(file.filePath),
+        options,
+      );
+      if (entry.sha256 !== file.sha256)
+        throw new BackupJobError(
+          `${what} is damaged; its content no longer matches its checksum.`,
+        );
+      return { entry: name, sizeBytes: entry.sizeBytes };
+    };
+    const apks: BackupManifest['apks'] = [];
+    for (const apk of await this.apks.listStoredApks()) {
+      const { sha256 } = apk;
+      const added = await add(
+        `apks/${sha256}.apk`,
+        `The uploaded APK ${sha256}`,
+        apk,
+      );
+      if (added) apks.push({ sha256, ...added });
+    }
+    const buildFiles: BackupManifest['buildFiles'] = [];
+    for (const file of await this.buildFiles.listStoredBuildFiles()) {
+      const name = basename(file.filePath);
+      const added = await add(
+        `build-files/${name}`,
+        `The image build file ${name}`,
+        file,
+      );
+      if (added) buildFiles.push({ name, ...added });
+    }
+    return { apks, buildFiles };
+  }
 }
+
+const gapLines: Record<
+  BackupManifest['definitions']['gaps'][number]['reason'],
+  (host: string) => string
+> = {
+  away: (host) =>
+    `Host ${host} did not answer, so the definitions of its machines are not in the backup.`,
+  incomplete: (host) =>
+    `Not every definition of host ${host} is in the backup. If it has an agent, check that it is up to date.`,
+};
 
 const isReadableFile = (path: string) =>
   access(path, constants.R_OK).then(

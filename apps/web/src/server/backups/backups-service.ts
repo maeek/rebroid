@@ -82,6 +82,18 @@ export const cancelBackup = async (id: string) => {
   return job
 }
 
+/** The passphrase goes only to the orchestrator and is never logged or audited. */
+export const readBackupDefinitions = async (fileName: string, passphrase?: string, signal?: AbortSignal) => {
+  const admin = await requireAdmin('api')
+  const definitions = await orchestratorBackupsClient.readDefinitions(
+    fileName,
+    passphrase ? { passphrase } : {},
+    signal
+  )
+  recordBackupAudit(admin, 'definitions_downloaded', { type: 'backup_file', id: fileName })
+  return definitions
+}
+
 export const deleteBackupFile = async (fileName: string) => {
   const admin = await requireAdmin('api')
   await orchestratorBackupsClient.deleteFile(fileName)

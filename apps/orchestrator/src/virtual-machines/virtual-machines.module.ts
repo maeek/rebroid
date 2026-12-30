@@ -12,6 +12,11 @@ import { FeatureFlagsService } from '../feature-flags/feature-flags.service';
 import { HealthContributionsModule } from '../health/health-contributions.module';
 import { JobLogModule } from '../job-log/job-log.module';
 import { LibvirtModule } from '../libvirt/libvirt.module';
+import {
+  MACHINE_DEFINITIONS,
+  type MachineDefinitions,
+} from '../machine-definitions/contracts/machine-definitions.port';
+import { MachineDefinitionsModule } from '../machine-definitions/machine-definitions.module';
 import { MetricsModule } from '../metrics/metrics.module';
 import { OpenMachineLedgerModule } from '../open-machine-ledger/open-machine-ledger.module';
 import {
@@ -108,6 +113,7 @@ import { MachineTemplatesService } from './provisioning/machine-templates.servic
 import { MachineProvisioningService } from './provisioning/machine-provisioning.service';
 import { MachineProvisioningController } from './controllers/machine-provisioning.controller';
 import { MachineTemplatesController } from './controllers/machine-templates.controller';
+import { VirtualMachineDefinitions } from './hosts/virtual-machine-definitions';
 import { VirtualMachinesFeatureSupportService } from './hosts/virtual-machines-feature-support.service';
 /** Virtual machines on libvirt hosts, behind `feature.virtual-machines`. */
 @Module({
@@ -118,6 +124,7 @@ import { VirtualMachinesFeatureSupportService } from './hosts/virtual-machines-f
     BrowserEventsModule,
     HealthContributionsModule,
     FeatureFlagsModule,
+    MachineDefinitionsModule,
     MetricsModule,
     ScheduledTaskActionsModule,
     OpenMachineLedgerModule,
@@ -207,6 +214,7 @@ import { VirtualMachinesFeatureSupportService } from './hosts/virtual-machines-f
     ConsoleAutomationService,
     { provide: VM_CONSOLE_AUTOMATION, useExisting: ConsoleAutomationService },
     VirtualMachineSetupStateService,
+    VirtualMachineDefinitions,
   ],
 })
 export class VirtualMachinesModule {
@@ -214,6 +222,8 @@ export class VirtualMachinesModule {
     @Inject(RAW_ROUTES) routes: RawRoutes[],
     @Inject(BROWSER_FEEDS) feeds: BrowserFeed[],
     @Inject(SETUP_STATE) setup: SetupState[],
+    @Inject(MACHINE_DEFINITIONS) definitions: MachineDefinitions[],
+    ownDefinitions: VirtualMachineDefinitions,
     feed: VirtualMachineFeed,
     state: VirtualMachineSetupStateService,
     consoles: ConsoleSessionService,
@@ -223,6 +233,7 @@ export class VirtualMachinesModule {
   ) {
     feeds.push(feed);
     setup.push(() => state.count());
+    definitions.push(ownDefinitions);
     routes.push(
       (fastify) =>
         registerSessionWebSocket(

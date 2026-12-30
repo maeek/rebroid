@@ -11,6 +11,11 @@ import {
   type MultipartUploadRequest,
   consumeSingleFileUpload,
 } from '../../common/http-upload';
+import {
+  BUILD_FILES_DIRECTORY,
+  type BuildFileBackupSourcePort,
+  type StoredBuildFile,
+} from '../contracts/build-file-backup-source.port';
 import { ContainerImageBuildContextFile } from '../entities/container-image-build-context-file.entity';
 import { sanitizeBuildContextPath } from '../utils/container-image-build-paths';
 import { RequestRejectedError } from '../../common/errors/request-rejected.error';
@@ -20,7 +25,7 @@ import {
 } from '../../instance-admission/contracts/instance-admission.port';
 
 @Injectable()
-export class ContainerImageBuildContextService {
+export class ContainerImageBuildContextService implements BuildFileBackupSourcePort {
   private readonly maxUploadBytes = 64 * 1024 * 1024;
 
   constructor(
@@ -33,6 +38,16 @@ export class ContainerImageBuildContextService {
 
   listFiles() {
     return this.files.find({ order: { createdAt: 'DESC' } });
+  }
+
+  async listStoredBuildFiles(): Promise<StoredBuildFile[]> {
+    return (await this.files.find({ order: { id: 'ASC' } })).map(
+      ({ sha256, sizeBytes, storedPath }) => ({
+        sha256,
+        sizeBytes,
+        filePath: storedPath,
+      }),
+    );
   }
 
   findByIds(ids: string[]) {
@@ -125,7 +140,7 @@ export class ContainerImageBuildContextService {
 
   private async contextDirectory() {
     const uploadsDir = this.config.getOrThrow<string>('app.uploadsDir');
-    const directory = join(uploadsDir, 'image-build-context');
+    const directory = join(uploadsDir, BUILD_FILES_DIRECTORY);
     await mkdir(directory, { recursive: true });
     return directory;
   }
