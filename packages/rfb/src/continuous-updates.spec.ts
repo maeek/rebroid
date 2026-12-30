@@ -9,6 +9,7 @@ import { encoding } from "./constants";
 import {
   withContinuousUpdates,
   type ContinuousUpdatesOptions,
+  type PictureEvents,
 } from "./continuous-updates";
 import { upstreamSecurityHandshake } from "./handshake";
 import {
@@ -400,5 +401,161 @@ describe("withContinuousUpdates", () => {
     const stream = withContinuousUpdates(upstream);
     stream.destroy();
     await until(() => upstream.destroyed);
+  });
+
+  describe("with a source of video", () => {
+    const noVncFormat = { ...clientPixelFormat, redShift: 0, blueShift: 16 };
+    const video = [...listed, encoding.tight, encoding.h264];
+    const quality = (level: number) => encoding.qualityLevel0 + level;
+
+    /** A source that notes what it is told, and a viewer that lists `encodings`. */
+    const openWithSource = async (
+      encodings = video,
+      { format = noVncFormat, fails = false } = {},
+    ) => {
+      const told: string[] = [];
+      let events: PictureEvents | undefined;
+      const viewer = await open({
+        isQemu: true,
+        openPictures: async (given) => {
+          told.push("open");
+          events = given;
+          await delay(2);
+          if (fails) throw new Error("no encoder");
+          return {
+            ask: () => told.push("ask"),
+            refresh: () => told.push("refresh"),
+            limit: (kbit, crf) => told.push(`limit ${kbit} ${crf}`),
+            stop: () => told.push("stop"),
+          };
+        },
+      });
+      viewer.stream.write(encodeSetPixelFormat(format));
+      viewer.stream.write(encodeSetEncodings(encodings));
+      viewer.stream.write(encodeFramebufferUpdateRequest(false, area));
+      return {
+        viewer,
+        told,
+        asks: () => told.filter((line) => line === "ask").length,
+        source: () => events as PictureEvents,
+      };
+    };
+    const frame = (bytes = 4) => {
+      const head = Buffer.alloc(24);
+      head.writeUInt16BE(1, 2);
+      head.writeUInt16BE(640, 8);
+      head.writeUInt16BE(480, 10);
+      head.writeInt32BE(encoding.h264, 12);
+      head.writeUInt32BE(bytes, 16);
+      return Buffer.concat([head, Buffer.alloc(bytes, 7)]);
+    };
+    const updates = (viewer: Awaited<ReturnType<typeof open>>) =>
+      viewer.received.filter(({ type }) => type === "framebufferUpdate");
+
+    it("takes every picture from it, and asks the server for none", async () => {
+      const { viewer, told, asks, source } = await openWithSource();
+      for (let count = 1; count < 6; count++) {
+        await until(() => asks() === count);
+        source().update(frame());
+      }
+      await until(() => updates(viewer).length === 5);
+      assert.deepEqual(updates(viewer)[0].bytes, frame());
+      assert.deepEqual(told.slice(0, 3), ["open", "limit 12000 24", "ask"]);
+      assert.equal(requests().length, 0);
+      // The first measures the way while it is empty.
+      assert.equal(viewer.fences().length, 6);
+    });
+
+    it("keeps the server looking for changes, and passes on what else it says", async () => {
+      const { viewer, asks } = await openWithSource();
+      await until(() => asks() === 1);
+      server.sendRaw(bell);
+      pointer();
+      await until(() => viewer.types().includes("framebufferUpdate"));
+      assert.ok(viewer.types().includes("bell"));
+      const keys = () =>
+        server.messages.filter(({ type }) => type === "keyEvent").length;
+      const before = keys();
+      await until(() => keys() > before);
+      assert.equal(requests().length, 0);
+    });
+
+    it("puts no picture inside a message of the server", async () => {
+      const { viewer, asks, source } = await openWithSource();
+      await until(() => asks() === 1);
+      const text = Buffer.from([3, 0, 0, 0, 0, 0, 0, 4, 1, 2, 3, 4]);
+      server.sendRaw(text.subarray(0, 9));
+      await settled();
+      source().update(frame());
+      await settled();
+      assert.equal(updates(viewer).length, 0);
+      server.sendRaw(text.subarray(9));
+      await until(() => updates(viewer).length === 1);
+      const at = viewer.types().indexOf("serverCutText");
+      assert.equal(viewer.types()[at + 1], "framebufferUpdate");
+    });
+
+    it("has the whole screen sent again when the viewer asks for it", async () => {
+      const { viewer, told, asks } = await openWithSource();
+      await until(() => asks() === 1);
+      viewer.stream.write(encodeEnableContinuousUpdates(true, area));
+      await until(() => told.at(-1) === "refresh");
+    });
+
+    it("leaves the pictures to the server when it does not open or ends", async () => {
+      const failed = await openWithSource(video, { fails: true });
+      await until(() => requests().length === 1);
+      assert.partialDeepStrictEqual(requests()[0], { incremental: false });
+      picture();
+      await until(() => requests().length === 2);
+      assert.deepEqual(failed.told, ["open"]);
+      failed.viewer.stream.destroy();
+
+      const ended = await openWithSource();
+      await until(() => ended.asks() === 1);
+      ended.source().end();
+      await until(() => requests().length === 1);
+      assert.partialDeepStrictEqual(requests()[0], { incremental: false });
+      // It stays that way, and nothing late comes through.
+      ended.source().update(frame());
+      ended.viewer.stream.write(encodeSetEncodings(video));
+      await settled();
+      assert.equal(updates(ended.viewer).length, 0);
+      assert.equal(ended.told.filter((line) => line === "open").length, 1);
+    });
+
+    it("goes without it for exact pictures, and back", async () => {
+      const { viewer, told, asks } = await openWithSource();
+      await until(() => asks() === 1);
+      viewer.stream.write(encodeSetEncodings([...video, quality(9)]));
+      await until(() => told.at(-1) === "stop");
+      await until(() => requests().length === 1);
+      assert.partialDeepStrictEqual(requests()[0], { incremental: false });
+      viewer.stream.write(encodeSetEncodings([...video, quality(3)]));
+      await until(() => told.includes("limit 12000 30"));
+      assert.equal(told.filter((line) => line === "open").length, 2);
+    });
+
+    it("is not opened for a viewer without H.264, or with other pixels", async () => {
+      const without = await openWithSource(listed);
+      await until(() => requests().length > 0);
+      assert.deepEqual(without.told, []);
+      without.viewer.stream.destroy();
+      const other = await openWithSource(video, { format: clientPixelFormat });
+      await until(() => requests().length > 0);
+      assert.deepEqual(other.told, []);
+    });
+
+    it("stops it with the connection, also while it opens", async () => {
+      const { viewer, told, asks } = await openWithSource();
+      await until(() => asks() === 1);
+      viewer.stream.destroy();
+      await until(() => told.at(-1) === "stop");
+      const early = await openWithSource();
+      await until(() => early.told.includes("open"));
+      early.viewer.stream.destroy();
+      await until(() => early.told.at(-1) === "stop");
+      assert.equal(early.asks(), 0);
+    });
   });
 });

@@ -155,6 +155,7 @@ const adapterLog: AgentLog = {
                   ? new RelayGuestSockets(relay)
                   : undefined,
                 shrinkPng,
+                consoleVideo: config.getOrThrow('app.libvirt.consoleVideo'),
                 metrics,
               });
             case 'agent':

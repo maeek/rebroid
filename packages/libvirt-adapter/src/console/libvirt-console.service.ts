@@ -4,7 +4,7 @@ import {
   type LibvirtClient,
   type NonnullDomain,
 } from '@rebroid/libvirt-rpc';
-import { withContinuousUpdates } from '@rebroid/rfb';
+import { withContinuousUpdates, type OpenPictures } from '@rebroid/rfb';
 import { withDeadline } from '../connection/abortable';
 import {
   findGuestAddresses,
@@ -45,6 +45,7 @@ import { deriveConsoleInfo } from './console-info';
 import { editConsoleXml, type ConsoleSetupHost } from './console-setup-xml';
 import type { ConsoleSockets } from './console-sockets';
 import { readConsoleXml, type ConsoleXmlFacts } from './console-xml';
+import type { ScreenEncoder } from './screen-encoder';
 import { MAX_PICTURE_BYTES, previewOf, type ShrinkPng } from './screen-picture';
 
 const logger = adapterLogger('LibvirtConsole');
@@ -100,6 +101,7 @@ export class LibvirtConsoleService implements LibvirtConsolePort {
     private readonly sockets: ConsoleSockets,
     private readonly guestSockets?: GuestSockets,
     private readonly shrinkPng?: ShrinkPng,
+    private readonly screenEncoder?: ScreenEncoder,
   ) {}
 
   async getConsoleInfo(
@@ -265,21 +267,31 @@ export class LibvirtConsoleService implements LibvirtConsolePort {
     if (!vnc || vnc.listen !== 'socket' || vnc.socketPath === null) {
       throw new LibvirtAdapterError('InvalidState');
     }
-    if (!this.sockets.reaches(vnc.socketPath)) {
+    const { socketPath, password } = vnc;
+    if (!this.sockets.reaches(socketPath)) {
       throw new LibvirtAdapterError('Unsupported');
     }
-    const stream = await this.sockets.open(vnc.socketPath, signal);
-    try {
-      // A socket at a fixed path could belong to the next run: confirm this one still runs.
-      await this.confirmRun(ref, uuid, runId, signal);
-    } catch (error) {
-      stream.destroy();
-      throw error;
-    }
-    await authenticateVnc(stream, vnc.password, ref.hostId, signal);
+    const connect = async (within?: AbortSignal) => {
+      const stream = await this.sockets.open(socketPath, within);
+      try {
+        // A socket at a fixed path could belong to the next run: confirm this one still runs.
+        await this.confirmRun(ref, uuid, runId, within);
+      } catch (error) {
+        stream.destroy();
+        throw error;
+      }
+      await authenticateVnc(stream, password, ref.hostId, within);
+      return stream;
+    };
+    const encoder = this.screenEncoder;
+    const openPictures: OpenPictures | undefined =
+      encoder && ((events) => encoder.open(() => connect(), events));
     return {
       // Beside QEMU: on a host with an agent, the way from here to Rebroid counts too.
-      stream: withContinuousUpdates(stream, { isQemu: true }),
+      stream: withContinuousUpdates(await connect(signal), {
+        isQemu: true,
+        openPictures,
+      }),
       transport: this.sockets.transport,
     };
   }

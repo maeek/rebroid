@@ -12,6 +12,16 @@ Rebroid ships build tools and package checksums. The optional builder fetches pr
 - **Pion WebRTC**, Copyright Pion contributors, MIT License. It is compiled from the versions recorded in `apps/display-sidecar/webrtc-bridge/go.sum`. Source and license: <https://github.com/pion/webrtc>.
 - **Android Debug Bridge**, copied from the verified scrcpy release archive above and subject to the Android Open Source Project licenses. Source: <https://android.googlesource.com/platform/packages/modules/adb/>.
 
+## Consoles of virtual machines
+
+The app and host-agent images hold `rebroid-screen-encoder`, built from `packages/libvirt-adapter/screen-encoder`.
+
+- **FFmpeg 9.1** (libavcodec, libavutil and libswscale), Copyright the FFmpeg developers. Built with `--enable-gpl`, so GNU General Public License 2.0 or later. The build verifies the official release archive with SHA-256 `1a4d394ae63d190a526cd052eb4415c156b5c5e2df37efab41a7de0b8fde2433`, changes nothing in it, and links the parts chosen in `build-ffmpeg.sh` into the program. [Source and license](https://ffmpeg.org/)
+- **x264**, Copyright x264 project, GNU General Public License 2.0 or later, from the Alpine package `x264-libs`. [Source and license](https://code.videolan.org/videolan/x264)
+- **libva**, the **Intel media driver** and **Mesa**, MIT and similar licenses, with **LLVM** under Apache License 2.0 with LLVM exceptions, from Alpine packages. [Package sources](https://gitlab.alpinelinux.org/alpine/aports)
+
+H.264 is covered by patents in some countries. `VM_CONSOLE_VIDEO=off` turns the encoder off.
+
 ## Container screens
 
 - **Selkies 2.3.1** web client, Copyright the Selkies contributors, Mozilla Public License 2.0. The build verifies the official release archive `selkies-2.3.1.tar.gz` with SHA-256 `b253093c104fa392b4370ae271e067bb574dc3479a60d3c72ca86168b7f52edb` and copies the files listed in `deploy/stream-client/client-files.txt`, unchanged and with their license, into the app image. [Source and license](https://github.com/selkies-project/selkies)

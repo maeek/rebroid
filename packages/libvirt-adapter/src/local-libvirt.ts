@@ -4,7 +4,9 @@ import {
   type HostTransport,
 } from './connection/host-transport';
 import { LocalConsoleSockets } from './console/console-sockets';
+import { ScreenEncoder } from './console/screen-encoder';
 import type { ShrinkPng } from './console/screen-picture';
+import type { ConsoleVideo } from './contracts/console-video';
 import type { HostId } from './contracts/libvirt-host';
 import { createDirectLibvirt } from './direct-libvirt';
 import type { GuestSockets } from './guest/guest-sockets';
@@ -21,15 +23,23 @@ export const createLocalLibvirt = (options: {
   guestSockets?: GuestSockets;
   /** Without it, the pictures of screens are made small on this thread. */
   shrinkPng?: ShrinkPng;
+  /** How the consoles are encoded for a viewer that takes H.264. Off by default. */
+  consoleVideo?: ConsoleVideo;
   metrics?: HostMetricsSink;
   /** Tests only: replaces the socket in `socketDir`. */
   transport?: HostTransport;
-}): LibvirtHost =>
-  createDirectLibvirt({
+}): LibvirtHost => {
+  const { consoleVideo = 'off' } = options;
+  return createDirectLibvirt({
     hostId: options.hostId,
     transport: options.transport ?? new LocalSocketTransport(options.socketDir),
     consoleSockets: new LocalConsoleSockets(options.consoleSocketDirs),
     guestSockets: options.guestSockets,
     shrinkPng: options.shrinkPng,
+    screenEncoder:
+      consoleVideo === 'off'
+        ? undefined
+        : new ScreenEncoder({ video: consoleVideo }),
     metrics: options.metrics ?? noHostMetrics,
   }).host;
+};

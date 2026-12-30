@@ -1318,11 +1318,16 @@ for (const line of [
   ];
   assert.equal(samples.length, 2, "Compose files in README.md");
   const [[, quickStart], [, agentSample]] = samples;
-  // The comments that turn an option on: `# NAME: value` and `# - /host:/path`.
+  // The comments that turn an option on: `# NAME: value`, `# - /host:/path` and
+  // the list of `# devices:`.
   const withOptions = (sample) =>
-    sample.replace(/^( +)# (?=[A-Z_]+: "|- \/)/gm, "$1");
+    sample.replace(/^( +)# (?=[A-Z_]+: "| *- \/|devices:)/gm, "$1");
   assert.notEqual(withOptions(quickStart), quickStart);
   assert.notEqual(withOptions(agentSample), agentSample);
+  const gpusOf = ({ devices = [] }) =>
+    devices.map((device) =>
+      typeof device === "string" ? device : `${device.source}:${device.target}`,
+    );
   const mountsOf = ({ volumes = [] }) =>
     volumes.map(({ type, source, target, read_only: readOnly = false }) =>
       [type, source, target, readOnly].join(" "),
@@ -1403,6 +1408,10 @@ for (const line of [
       rebroid.environment?.LIBVIRT_LOCAL_HOST_ENABLED === "true",
       mountsOf(rebroid).includes(libvirtMounts[0]),
     );
+    assert.equal(
+      gpusOf(rebroid).join(),
+      rebroid.environment.LIBVIRT_LOCAL_HOST_ENABLED ? "/dev/dri:/dev/dri" : "",
+    );
   }
 
   // The agent of another server, as "Add host" shows it (enrolment-command.ts).
@@ -1419,6 +1428,8 @@ for (const line of [
     assert.equal(agent.stop_grace_period, "1m30s");
     assert.equal(agent.network_mode, "host");
     assert.deepEqual(Object.keys(agent.environment), ["REBROID_AGENT_TOKEN"]);
+    // Both are the options of the sample.
+    assert.equal(gpusOf(agent).join(), docker ? "/dev/dri:/dev/dri" : "");
     assert.deepEqual(mountsOf(agent), [
       "volume rebroid-host-agent /var/lib/rebroid-agent false",
       ...libvirtMounts,

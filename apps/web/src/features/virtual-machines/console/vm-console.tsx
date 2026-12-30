@@ -31,6 +31,7 @@ import {
   type ConfirmedVirtualMachineAction
 } from '@/shared/ui/virtual-machine-actions/confirm-virtual-machine-action-dialog'
 import { useVirtualMachineActionLabels } from '@/shared/ui/virtual-machine-actions/virtual-machine-actions'
+import { DocsLink } from '@/shared/ui/docs-link'
 import { ConsoleSwitcher, linkChoice } from './console-switcher'
 import { LinkedConsole } from './linked-console'
 import { RemoteDesktopConsole } from './remote-desktop-console'
@@ -303,6 +304,13 @@ export const VmConsole = ({
       keyboardLayout={consoleInfo.keyboardLayout}
       fullPageHref={fullPageHref}
       createSession={createSession}
+      pictureNote={
+        initial.host.kind === 'ssh'
+          ? t.rich('streaming.overSsh', {
+              docs: text => <DocsLink to='deployment#add-a-host-over-ssh'>{text}</DocsLink>
+            })
+          : undefined
+      }
       block={block}
       blockDetail={block === 'setup-required' && reason ? t(`setupReason.${reason}`) : undefined}
     />

@@ -3,7 +3,12 @@
  * RFB has no message for it, so the compression level that a viewer asks for
  * says it as well: whoever wants more compression has a connection to spare.
  */
-export const updatesPerSecondOf = (compressionLevel: number): number | null => {
+export const updatesPerSecondOf = (
+  compressionLevel: number,
+  isVideo = false,
+): number | null => {
+  // Between two pictures of a video little changes, so more of them cost little.
+  if (isVideo) return compressionLevel >= 6 ? 15 : null;
   if (compressionLevel >= 6) return 8;
   return compressionLevel >= 4 ? 20 : null;
 };

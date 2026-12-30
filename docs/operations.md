@@ -108,6 +108,16 @@ Its page shows the reason:
 - **Container screens need HTTPS, and this address does not use it**: open Rebroid over HTTPS.
 - **The stream relay is not installed** or **The stream relay is not available**: check that the service is part of your `compose.yaml`, look at **Stream relay** on the **Health** page, and read `docker compose logs stream-relay`.
 
+### A console is slow
+
+Open **Picture and connection** in the toolbar. It shows how many pictures come each second and how late.
+
+- **The host is connected over SSH**: the panel says so. Its consoles have no video. [Switch it to an agent](deployment.md#add-a-host-over-ssh).
+- **Rebroid is open over plain HTTP**: browsers decode video only over HTTPS. See [Smooth consoles](deployment.md#smooth-consoles).
+- **The quality is Exact**: choose another one.
+- **The agent is older than Rebroid**: [update it](#virtual-machine-hosts).
+- **The GPU does not work**: look for `The screen encoder` in the log of `rebroid` or of the agent. The CPU encodes meanwhile. `VM_CONSOLE_VIDEO=software` keeps it that way.
+
 ### RDP does not connect
 
 - **There is no choice between Console and RDP.** It is there while the virtual machine runs, for accounts that may control its console and use its clipboard. On the host Rebroid runs on, it needs the `stream-relay` service.

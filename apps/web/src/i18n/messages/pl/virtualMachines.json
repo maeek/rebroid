@@ -1235,7 +1235,7 @@
       },
       "connection": "Połączenie",
       "agentDescription": "Kontener na hoście łączy się z Rebroid.",
-      "sshDescription": "Tylko maszyny wirtualne i wolniej.",
+      "sshDescription": "Tylko maszyny wirtualne. Konsole są wolne, bo nie mają wideo.",
       "notRecommended": "Niezalecane",
       "commandPreview": "Dodanie agenta uzupełnia token.",
       "name": "Nazwa",
@@ -1424,7 +1424,7 @@
       "docker": "Docker",
       "dockerDescription": "Jego kontenery, obrazy, sieci i woluminy.",
       "dockerMissing": "Tego agenta skonfigurowano bez Dockera. Aby go dodać, utwórz poniżej nowe polecenie rejestracji z Dockerem.",
-      "sshDescription": "SSH sięga tylko do maszyn wirtualnych tego hosta i jest wolniejsze. Resztę dodaje agent.",
+      "sshDescription": "SSH sięga tylko do maszyn wirtualnych tego hosta. Ich konsole nie mają wideo i na odległość są wolne. Resztę dodaje agent.",
       "virtualMachinesTurnOn": "Jego maszyny, sieci i magazyny. Jeśli ten agent został dodany tylko dla Dockera, zapisz, a potem utwórz poniżej nowe polecenie rejestracji.",
       "usage": "Użycie w czasie",
       "usageDescription": "Procesor, pamięć, dyski, sieć i temperatury, z zachowaną historią.",
@@ -1520,12 +1520,14 @@
       "presets": {
         "low-latency": "Niskie opóźnienie",
         "balanced": "Zrównoważone",
-        "bandwidth-saver": "Oszczędzanie łącza"
+        "bandwidth-saver": "Oszczędzanie łącza",
+        "exact": "Dokładnie"
       },
       "description": {
-        "low-latency": "Tyle odświeżeń, ile rysuje maszyna, z lekką kompresją.",
-        "balanced": "Do 20 odświeżeń na sekundę, z większą kompresją.",
-        "bandwidth-saver": "Do 8 odświeżeń na sekundę, z silną kompresją. Dla wolnych łączy."
+        "low-latency": "Wideo w najlepszej jakości. Gdy obraz się zatrzyma, jest wierny co do piksela.",
+        "balanced": "Wideo z mniejszą liczbą szczegółów w ruchu. Bez wideo do 20 odświeżeń na sekundę.",
+        "bandwidth-saver": "Najmniej danych: do 15 odświeżeń na sekundę i mniej ostry obraz w ruchu. Dla wolnych łączy.",
+        "exact": "Bez wideo: każdy obraz jest wierny co do piksela. Wymaga szybkiego łącza."
       },
       "connection": "Połączenie",
       "updates": "Odświeżanie",
@@ -1533,7 +1535,8 @@
       "received": "Odbieranie",
       "receivedUnit": "Mbit/s",
       "delay": "Opóźnienie",
-      "delayUnit": "ms"
+      "delayUnit": "ms",
+      "overSsh": "Ten host jest połączony przez SSH, więc jego konsole nie mają wideo, a każde odświeżenie czeka na odpowiedź hosta. Agent na hoście sprawi, że będą płynne. <docs>Hosty przez SSH</docs>"
     },
     "scaling": {
       "label": "Rozmiar na ekranie",

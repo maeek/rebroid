@@ -721,6 +721,28 @@ describe('ConsolePlayer streaming settings', () => {
     await waitFor(() => expect(levels().at(-1)).toBe(6))
     expect(window.localStorage.getItem(consoleQualityKey)).toBe('bandwidth-saver')
   })
+
+  it('asks for the video quality of the preset, and for none with exact pictures', async () => {
+    const { player } = renderPlayer()
+    await connected(player)
+    // The quality pseudo-encodings are -32 (lowest) to -23 (highest).
+    const quality = () =>
+      FakeConsoleSocket.server.messages
+        .flatMap(message => (message.type === 'setEncodings' ? message.encodings : []))
+        .findLast(encoding => encoding >= -32 && encoding <= -23)
+    await waitFor(() => expect(quality()).toBe(-25))
+    await choose('Bandwidth saver')
+    await waitFor(() => expect(quality()).toBe(-29))
+    await choose('Exact')
+    await waitFor(() => expect(quality()).toBe(-23))
+  })
+
+  it('says what the way to the machine does to the picture', async () => {
+    const { player } = renderPlayer({ pictureNote: 'No video here.' })
+    await connected(player)
+    fireEvent.click(screen.getByRole('button', { name: 'Picture and connection' }))
+    expect(await screen.findByText('No video here.')).toBeInTheDocument()
+  })
 })
 
 describe('ConsolePlayer toolbar', () => {

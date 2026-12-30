@@ -345,6 +345,8 @@ services:
 
 The host appears in the list by itself, as **This host**. Give it another name on its **Settings** page.
 
+To encode the consoles of its machines on a GPU, see [Smooth consoles](#smooth-consoles).
+
 ### Add a host with an agent
 
 The host needs Docker and must reach the address you open Rebroid at, directly or through a [reverse proxy](#reverse-proxy). It can be behind NAT.
@@ -368,7 +370,13 @@ The container is named `rebroid-host-agent`. It keeps its key in a volume, uses 
 
 ### Add a host over SSH
 
-SSH is slower and reaches the virtual machines of the host only. Docker, usage over time, temperatures and finding the addresses of machines need an agent. The host needs an SSH server, `virt-ssh-helper`, which comes with libvirt, and a user who may use libvirt's system socket, usually `root` or a member of the `libvirt` group.
+SSH is for hosts where the agent cannot run. It reaches the virtual machines of the host only, with these limits:
+
+- **Consoles are slow.** They have no video. Rebroid gets about one picture for each round trip to the host, and every picture is sent without loss. Expect a few pictures a second when the host is far away or its upload is slow. That is enough to repair a machine, not to work in one.
+- **No RDP or connections without an address.** Rebroid cannot find the addresses of machines, so you enter them.
+- **No Docker, usage over time or temperatures.**
+
+The host needs an SSH server, `virt-ssh-helper`, which comes with libvirt, and a user who may use libvirt's system socket, usually `root` or a member of the `libvirt` group.
 
 1. Choose **Add agent**, then **SSH**, and enter the host's address, port and user. If you know the fingerprint of its host key, enter it under **Advanced**.
 2. On the host, run the command Rebroid shows as that user. It adds Rebroid's key to `authorized_keys`, limited to libvirt and port forwarding.
@@ -377,6 +385,24 @@ SSH is slower and reaches the virtual machines of the host only. Docker, usage o
 To move the host to an agent later, choose **Switch to an agent** on its **Settings** page, where you also see what an agent adds. Its machines keep their owners, tags and notes. There is no way back to SSH except removing the host and adding it again.
 
 If the host's SSH key changes, Rebroid stops connecting until an administrator chooses **Accept new key** on the host's page.
+
+### Smooth consoles
+
+Rebroid encodes the consoles of virtual machines as H.264 video, so that they stay smooth over slow connections. It does so on this host and on hosts with an agent, by itself. The picture is exact as soon as it rests. You need:
+
+- A browser that decodes H.264, as current versions of Chrome, Edge, Firefox and Safari do.
+- HTTPS, or `localhost`. Browsers decode no video on a page over plain HTTP.
+
+Everyone else sees the console without video, as on a [host over SSH](#add-a-host-over-ssh), but without its delay. The **Exact** quality also goes without video.
+
+**Use a GPU.** The CPU encodes by default. While a whole screen of 1520×1040 changes, a console takes about two thirds of a core, and nothing while it rests. An AMD or Intel GPU can do it instead. Pass it to the container and run `docker compose up -d`. For this host that is the `rebroid` service, and for another one the `rebroid-host-agent` service in the Compose file of the agent:
+
+```yaml
+    devices:
+      - /dev/dri:/dev/dri
+```
+
+An agent that you started with `docker run` takes `--device /dev/dri`. Rebroid uses the first GPU it finds. To choose another, or to turn the video off, set [`VM_CONSOLE_VIDEO`](configuration.md#virtual-machines). When the GPU cannot encode H.264, the CPU does, and the log says why. Encoding on a GPU is new and has not been tried on a real one yet. NVIDIA cards are not supported.
 
 ### RDP
 

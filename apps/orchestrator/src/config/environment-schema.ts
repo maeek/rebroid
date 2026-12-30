@@ -2,7 +2,10 @@ import { isAbsolute } from 'node:path';
 import { z } from 'zod';
 import { metricRetentionDays } from '@rebroid/core/contracts/metric-values';
 import { logLevels } from '@rebroid/core/logging/log-level';
-import { isConsoleSocketDirList } from '@rebroid/libvirt-adapter/contracts';
+import {
+  isConsoleSocketDirList,
+  isConsoleVideo,
+} from '@rebroid/libvirt-adapter/contracts';
 import { redroidContainerProfiles } from './redroid-container-profile';
 import { parseWorkspaceSubnets } from './workspace-subnets';
 
@@ -73,6 +76,14 @@ export const orchestratorEnvironmentSchema = z.object({
     .refine(isConsoleSocketDirList, {
       message:
         'must be a comma-separated list of absolute directories other than /',
+    })
+    .optional(),
+  VM_CONSOLE_VIDEO: z
+    .string()
+    .trim()
+    .refine((value) => value === '' || isConsoleVideo(value), {
+      message:
+        'must be auto, software, off or a device such as /dev/dri/renderD128',
     })
     .optional(),
   VM_ORPHAN_GRACE_DAYS: optionalInteger(1, 3_650),

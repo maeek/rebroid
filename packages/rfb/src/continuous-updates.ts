@@ -6,11 +6,34 @@ import {
   encodeFramebufferUpdateRequest,
   encodeKeyEvent,
   encodeServerFence,
+  type PixelFormat,
   type UpdateRequestArea,
 } from "./messages";
 import { ServerMessageParser, type ServerMessageType } from "./server-parser";
-import { UpdatePace } from "./update-pace";
+import { UpdatePace, updatePaceLimits } from "./update-pace";
 import { updateFenceBytes, updatesPerSecondOf } from "./update-rate";
+import { VideoRate, videoQualityOf } from "./video-limits";
+
+/** What a source of pictures tells. */
+export interface PictureEvents {
+  /** The answer to `ask`: one whole FramebufferUpdate. */
+  update(message: Buffer): void;
+  /** There will be no more, and nobody stopped it. */
+  end(): void;
+}
+
+/** Makes the updates of a viewer that takes H.264, in place of the server. */
+export interface PictureSource {
+  /** Wants one update, once there is something new to show. */
+  ask(): void;
+  /** The viewer has nothing any more: the next update holds the whole screen. */
+  refresh(): void;
+  /** What the way to the viewer carries, and x264's quality. */
+  limit(kbit: number, crf: number): void;
+  stop(): void;
+}
+
+export type OpenPictures = (events: PictureEvents) => Promise<PictureSource>;
 
 export interface ContinuousUpdatesOptions {
   /**
@@ -19,6 +42,11 @@ export interface ContinuousUpdatesOptions {
    * waited for until its first update, because one that has them says so before.
    */
   isQemu?: boolean;
+  /**
+   * Opens what encodes the screen as video. It is used for a viewer that takes
+   * H.264, and the server draws when it fails or ends.
+   */
+  openPictures?: OpenPictures;
 }
 
 /**
@@ -66,14 +94,28 @@ const isPointerImage = (start: Buffer) =>
  * QEMU also sends the image of the pointer, 17 kB of it, whenever the guest sets
  * it. Some guests do so each time the pointer moves, so one that the viewer has
  * already is left out.
+ *
+ * For a viewer that takes H.264, the pictures may come from a source of their
+ * own. The server then keeps the rest: the pointer, the clipboard and the size.
  */
 class ContinuousUpdates extends Duplex {
   readonly #server: Duplex;
   readonly #isQemu: boolean;
+  readonly #openPictures: OpenPictures | undefined;
   /** Null once the server's messages are not followed any more. */
   #messages: ServerMessageParser | null = new ServerMessageParser();
   readonly #requests = new ClientMessageParser();
   readonly #pace = new UpdatePace();
+  readonly #rate = new VideoRate();
+  #pixelFormat: PixelFormat | null = null;
+  #compressionLevel = 0;
+  /** Null for a viewer without video. */
+  #videoQuality: number | null = null;
+  #pictures: PictureSource | null = null;
+  /** The use of a source, from opening it on. What an earlier one still says is ignored. */
+  #video: { isAsked: boolean } | null = null;
+  #hasVideoFailed = false;
+  #toldLimit = "";
   #isInitialised = false;
   #isWanted = false;
   #isOffered = false;
@@ -89,7 +131,7 @@ class ContinuousUpdates extends Duplex {
   /** The one that the viewer has. */
   #pointer: Buffer | null = null;
   /** Messages for the viewer that wait for the end of the server's. */
-  #added: Buffer[] = [];
+  #added: { message: Buffer; then?: () => void }[] = [];
   #timer: NodeJS.Timeout | undefined;
   /** The reader paused this stream. */
   #isHeld = false;
@@ -98,6 +140,7 @@ class ContinuousUpdates extends Duplex {
     super({ allowHalfOpen: false, highWaterMark: bufferBytes });
     this.#server = server;
     this.#isQemu = options.isQemu ?? false;
+    this.#openPictures = options.openPictures;
     server.on("data", (chunk: Buffer) => this.#receive(chunk));
     server.on("error", (error) => this.destroy(error));
     server.once("end", () => this.push(null));
@@ -146,6 +189,7 @@ class ContinuousUpdates extends Duplex {
   override _destroy(error: Error | null, done: (error?: Error | null) => void) {
     clearTimeout(this.#timer);
     this.#area = null;
+    this.#stopVideo();
     this.#server.destroy();
     done(error);
   }
@@ -170,22 +214,29 @@ class ContinuousUpdates extends Duplex {
     switch (message.type) {
       case "setPixelFormat":
         this.#messages?.setPixelFormat(message.pixelFormat);
+        this.#pixelFormat = message.pixelFormat;
         return true;
       case "setEncodings": {
         const { encodings } = message;
         this.#isWanted =
           encodings.includes(encoding.continuousUpdates) &&
           encodings.includes(encoding.fence);
-        this.#pace.updatesPerSecond = updatesPerSecondOf(
-          compressionLevelOf(encodings),
-        );
+        this.#compressionLevel = compressionLevelOf(encodings);
+        this.#videoQuality = videoQualityOf(encodings, this.#pixelFormat);
         if (this.#isQemu) this.#offer();
+        this.#chooseVideo();
         return true;
       }
+      case "framebufferUpdateRequest":
+        if (!this.#video) return true;
+        if (!message.incremental) this.#pictures?.refresh();
+        return false;
       case "enableContinuousUpdates": {
         if (!this.#isOffered) return true;
         const { x, y, width, height } = message;
         this.#area = message.enable ? { x, y, width, height } : null;
+        // As a request that is not incremental does.
+        if (message.enable) this.#pictures?.refresh();
         this.#ask();
         if (!message.enable) this.#add(encodeEndOfContinuousUpdates());
         return false;
@@ -193,12 +244,100 @@ class ContinuousUpdates extends Duplex {
       case "clientFence":
         if (!this.#isOffered || message.payload.length !== updateFenceBytes)
           return true;
-        this.#pace.arrived(message.payload.readUInt32BE(0), performance.now());
+        this.#answered(message.payload.readUInt32BE(0));
         this.#ask();
         return false;
       default:
         return true;
     }
+  }
+
+  #answered(fence: number) {
+    const arrived = this.#pace.arrived(fence, performance.now());
+    if (!arrived || !this.#video) return;
+    this.#rate.measured(arrived.bytes, arrived.ms);
+    this.#tellLimit();
+  }
+
+  // ---- the video ----
+
+  /** Starts or ends the video, as the viewer's list says. */
+  #chooseVideo() {
+    const isVideo =
+      this.#videoQuality !== null && this.#isOffered && !this.#hasVideoFailed;
+    if (isVideo && !this.#video) this.#startVideo();
+    else if (!isVideo && this.#video) this.#leaveVideo();
+    this.#setPace();
+    this.#tellLimit();
+  }
+
+  #setPace() {
+    const isVideo = this.#video !== null;
+    this.#pace.updatesPerSecond = updatesPerSecondOf(
+      this.#compressionLevel,
+      isVideo,
+    );
+    this.#pace.leadMs = isVideo
+      ? updatePaceLimits.videoLeadMs
+      : updatePaceLimits.leadMs;
+  }
+
+  #startVideo() {
+    if (!this.#openPictures) return;
+    const video = { isAsked: false };
+    this.#video = video;
+    const isCurrent = () => this.#video === video;
+    const failed = () => {
+      if (!isCurrent()) return;
+      this.#hasVideoFailed = true;
+      this.#leaveVideo();
+      this.#setPace();
+    };
+    this.#openPictures({
+      update: (message) => {
+        if (!isCurrent()) return;
+        video.isAsked = false;
+        this.#add(message, () => {
+          if (this.#area) this.#addFence(this.#bytesSinceFence);
+          this.#ask();
+        });
+      },
+      end: failed,
+    }).then((pictures) => {
+      if (!isCurrent()) {
+        pictures.stop();
+        return;
+      }
+      this.#pictures = pictures;
+      this.#toldLimit = "";
+      this.#tellLimit();
+      this.#ask();
+    }, failed);
+  }
+
+  #stopVideo() {
+    this.#video = null;
+    this.#pictures?.stop();
+    this.#pictures = null;
+  }
+
+  /** The server draws again, all of it, because what the viewer has may not be exact. */
+  #leaveVideo() {
+    this.#stopVideo();
+    if (!this.#area) return;
+    this.#isAsked = true;
+    this.#server.write(encodeFramebufferUpdateRequest(false, this.#area));
+    this.#ask();
+  }
+
+  /** Tells the source what the way carries, when that changed by more than a little. */
+  #tellLimit() {
+    if (!this.#pictures || this.#videoQuality === null) return;
+    const step = Math.round(Math.log(this.#rate.kbit) / Math.log(1.1));
+    const limit = `${step} ${this.#videoQuality}`;
+    if (limit === this.#toldLimit) return;
+    this.#toldLimit = limit;
+    this.#pictures.limit(this.#rate.kbit, this.#videoQuality);
   }
 
   // ---- from the server ----
@@ -299,20 +438,26 @@ class ContinuousUpdates extends Duplex {
     this.#bytesSinceFence = 0;
   }
 
-  #add(message: Buffer) {
-    this.#added.push(message);
+  /** `then` runs when the message has left. */
+  #add(message: Buffer, then?: () => void) {
+    this.#added.push({ message, then });
     if (!this.#messages?.isInMessage) this.#flush();
   }
 
   #flush() {
-    for (const message of this.#added.splice(0)) this.#pass(message);
+    for (let next = this.#added.shift(); next; next = this.#added.shift()) {
+      this.#pass(next.message);
+      next.then?.();
+    }
   }
 
-  /** Asks the server for the next update, now or once the viewer's connection has room. */
+  /** Asks for the next update, now or once the viewer's connection has room. */
   #ask() {
     clearTimeout(this.#timer);
     if (!this.#area) return;
-    if (this.#isAsked) {
+    // It is asked once it is open.
+    if (this.#video && !this.#pictures) return;
+    if (this.#video?.isAsked ?? this.#isAsked) {
       this.#keepAwake();
       return;
     }
@@ -322,8 +467,13 @@ class ContinuousUpdates extends Duplex {
       this.#timer = setTimeout(() => this.#ask(), waitMs);
       return;
     }
-    this.#isAsked = true;
-    this.#server.write(encodeFramebufferUpdateRequest(true, this.#area));
+    if (this.#video) {
+      this.#video.isAsked = true;
+      this.#pictures?.ask();
+    } else {
+      this.#isAsked = true;
+      this.#server.write(encodeFramebufferUpdateRequest(true, this.#area));
+    }
     this.#keepAwake();
   }
 

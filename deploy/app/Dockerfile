@@ -99,8 +99,20 @@ ADD --checksum=sha256:b253093c104fa392b4370ae271e067bb574dc3479a60d3c72ca86168b7
 COPY deploy/stream-client/client-files.txt deploy/stream-client/copy-client.sh ./
 RUN sh copy-client.sh /selkies.tar.gz client-files.txt /client
 
+# Encodes the screens of virtual machines as H.264 (packages/libvirt-adapter/screen-encoder).
+# The same stage is in the Dockerfile of the host agent.
+FROM node:26-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33 AS screen-encoder
+ADD --checksum=sha256:1a4d394ae63d190a526cd052eb4415c156b5c5e2df37efab41a7de0b8fde2433 https://ffmpeg.org/releases/ffmpeg-9.1.tar.xz /ffmpeg.tar.xz
+COPY packages/libvirt-adapter/screen-encoder/build-ffmpeg.sh /build/
+RUN sh /build/build-ffmpeg.sh /ffmpeg.tar.xz
+COPY packages/libvirt-adapter/screen-encoder/build.sh packages/libvirt-adapter/screen-encoder/screen-encoder.c /build/
+RUN sh /build/build.sh /rebroid-screen-encoder
+
 FROM node:26-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33 AS runner
 ENV NODE_ENV=production
+# What the screen encoder runs with: x264, and the drivers of AMD and Intel GPUs, which
+# are most of it. A layer of its own, so an update does not bring them again.
+RUN apk add --no-cache intel-media-driver libva mesa-va-gallium x264-libs
 # tini reaps processes. web: openssl makes the self-signed certificate and
 # su-exec drops root. edge: nginx and envsubst. firewall-agent: iptables,
 # nftables and iproute2 (egress policy routing), which do nothing without the
@@ -158,6 +170,7 @@ COPY --chmod=755 deploy/edge/docker-entrypoint.sh /opt/rebroid-edge/docker-entry
 COPY --from=selkies-client /client /opt/rebroid-stream-client/
 COPY deploy/stream-client/client-files.txt deploy/stream-client/shell.html deploy/stream-client/shell.js deploy/stream-client/shell.css /opt/rebroid-stream-client/
 
+COPY --from=screen-encoder /rebroid-screen-encoder /usr/local/bin/rebroid-screen-encoder
 COPY --chmod=755 deploy/app/rebroid-app.sh /usr/local/bin/rebroid-app
 COPY deploy/app/supervisor.mjs deploy/app/log-lines.mjs ./
 

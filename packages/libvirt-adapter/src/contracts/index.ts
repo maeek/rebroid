@@ -1,5 +1,6 @@
 export { isGuestAddress, rdpAddressesOf } from '../guest/guest-address';
 export * from './console-socket-dirs';
+export * from './console-video';
 export * from './libvirt-console.port';
 export * from './libvirt-error';
 export * from './libvirt-host';

@@ -104,6 +104,18 @@ beforeEach(() => {
 })
 
 describe('VmConsole', () => {
+  it('says that a host on SSH has no video, and nothing on another one', () => {
+    expect(renderConsole(detail('running')).pictureNote).toBeUndefined()
+    const overSsh = detail('running')
+    const props = renderConsole({ ...overSsh, host: { ...overSsh.host, kind: 'ssh' } })
+    render(<>{props.pictureNote}</>)
+    expect(screen.getByText(/connected over SSH, so its consoles have no video/)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'About SSH hosts' })).toHaveAttribute(
+      'href',
+      expect.stringContaining('#add-a-host-over-ssh')
+    )
+  })
+
   it('mints through the console route of its machine', async () => {
     vi.mocked(sendBff).mockResolvedValue({ url: 'wss://rebroid.test/console/vm/sessions/x' })
     const props = renderConsole(detail('running'))

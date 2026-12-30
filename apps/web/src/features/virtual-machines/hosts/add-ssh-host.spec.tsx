@@ -84,7 +84,7 @@ describe('adding an SSH host', () => {
     expect(within(dialog).getByRole('radio', { name: /^SSH/ })).not.toBeChecked()
     const ssh = within(dialog).getByRole('radio', { name: /^SSH/ })
     expect(within(ssh).getByText('Not recommended')).toBeInTheDocument()
-    expect(ssh).toHaveTextContent('Virtual machines only, and slower.')
+    expect(ssh).toHaveTextContent('Virtual machines only. Consoles are slow, because they have no video.')
     expect(within(dialog).queryByLabelText(/^User/)).toBeNull()
   })
 

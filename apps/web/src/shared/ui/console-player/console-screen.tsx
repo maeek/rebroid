@@ -4,7 +4,7 @@ import { useEffect, useImperativeHandle, useLayoutEffect, useRef } from 'react'
 import RFB from '@novnc/novnc'
 import { holdPicture, type HeldPicture } from '@/shared/ui/screen-stage/held-picture'
 import { syncConsoleClipboard } from './console-clipboard-sync'
-import { consoleQualitySettings } from './console-quality'
+import { consoleQualitySettings, type ConsoleQuality } from './console-quality'
 import { consoleTextChords } from './console-text'
 import { watchConsoleTraffic } from './console-traffic'
 import { watchFirstPicture } from './first-picture'
@@ -22,6 +22,12 @@ const socketClosed = 3
 const turnOffClipboardSync = (rfb: RFB) => {
   const { _asyncClipboard: sync } = rfb as unknown as { _asyncClipboard?: { _isAvailable: boolean | null } }
   if (sync) sync._isAvailable = false
+}
+
+const setQuality = (rfb: RFB, quality: ConsoleQuality) => {
+  const { compressionLevel, qualityLevel } = consoleQualitySettings[quality]
+  rfb.compressionLevel = compressionLevel
+  rfb.qualityLevel = qualityLevel
 }
 
 const press = (rfb: RFB, chord: ConsoleChord) => {
@@ -97,7 +103,7 @@ const ConsoleScreen = ({
         sendKey: ({ keysym, code }, down) => rfb.sendKey(keysym, code, down)
       })
       clipboards.current = synced
-      rfb.compressionLevel = consoleQualitySettings[options.current.quality].compressionLevel
+      setQuality(rfb, options.current.quality)
       rfb.background = 'rgb(0, 0, 0)'
       rfb.showDotCursor = true
       rfb.viewOnly = options.current.viewOnly
@@ -189,7 +195,7 @@ const ConsoleScreen = ({
   }, [viewOnly, scaling])
 
   useEffect(() => {
-    if (client.current) client.current.compressionLevel = consoleQualitySettings[quality].compressionLevel
+    if (client.current) setQuality(client.current, quality)
   }, [quality])
 
   useImperativeHandle(

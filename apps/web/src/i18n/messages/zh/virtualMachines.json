@@ -1235,7 +1235,7 @@
       },
       "connection": "连接",
       "agentDescription": "主机上的一个容器会连接到 Rebroid。",
-      "sshDescription": "仅限虚拟机，且速度较慢。",
+      "sshDescription": "仅限虚拟机。控制台没有视频，速度较慢。",
       "notRecommended": "不推荐",
       "commandPreview": "添加代理后会填入令牌。",
       "name": "名称",
@@ -1424,7 +1424,7 @@
       "docker": "Docker",
       "dockerDescription": "其容器、镜像、网络和卷。",
       "dockerMissing": "此代理设置时未包含 Docker。要添加它，请在下方新建包含 Docker 的注册命令。",
-      "sshDescription": "SSH 只能访问此主机的虚拟机，且速度较慢。其余功能需通过代理获得。",
+      "sshDescription": "SSH 只能访问此主机的虚拟机。其控制台没有视频，距离较远时速度较慢。其余功能需通过代理获得。",
       "virtualMachinesTurnOn": "其虚拟机、网络和存储池。如果此代理仅为 Docker 添加，请先保存，然后在下方新建注册命令。",
       "usage": "历史用量",
       "usageDescription": "CPU、内存、磁盘、网络和温度，并保留历史记录。",
@@ -1520,12 +1520,14 @@
       "presets": {
         "low-latency": "低延迟",
         "balanced": "均衡",
-        "bandwidth-saver": "节省带宽"
+        "bandwidth-saver": "节省带宽",
+        "exact": "精确"
       },
       "description": {
-        "low-latency": "机器绘制多少次就更新多少次，轻度压缩。",
-        "balanced": "每秒最多更新 20 次，压缩程度更高。",
-        "bandwidth-saver": "每秒最多更新 8 次，高度压缩。适合慢速连接。"
+        "low-latency": "最佳画质的视频。画面静止后即为精确图像。",
+        "balanced": "画面变化时细节较少的视频。没有视频时每秒最多更新 20 次。",
+        "bandwidth-saver": "数据量最少：每秒最多更新 15 次，画面变化时较模糊。适合慢速连接。",
+        "exact": "不使用视频：每个画面都是精确的。需要快速连接。"
       },
       "connection": "连接",
       "updates": "更新",
@@ -1533,7 +1535,8 @@
       "received": "接收速率",
       "receivedUnit": "Mbit/s",
       "delay": "延迟",
-      "delayUnit": "ms"
+      "delayUnit": "ms",
+      "overSsh": "此主机通过 SSH 连接，因此其控制台没有视频，每次往返主机大约只更新一次。在主机上安装代理可使其流畅。<docs>关于 SSH 主机</docs>"
     },
     "scaling": {
       "label": "屏幕显示大小",

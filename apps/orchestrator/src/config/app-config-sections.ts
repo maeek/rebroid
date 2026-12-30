@@ -9,6 +9,7 @@ import { metricRetentionDays } from '@rebroid/core/contracts/metric-values';
 import {
   consoleSocketDirsOf,
   defaultConsoleSocketDir,
+  defaultConsoleVideo,
 } from '@rebroid/libvirt-adapter/contracts';
 import { redroidContainerProfileFromEnvironment } from './redroid-container-profile';
 import { parseWorkspaceSubnets } from './workspace-subnets';
@@ -224,6 +225,8 @@ const libvirtSection = (env: Environment) => {
     socketDir: env.LIBVIRT_SOCKET_DIR?.trim() || defaultLibvirtSocketDir,
     // Where the local host's VNC sockets can be reached.
     consoleSocketDirs: configured.length > 0 ? configured : defaults,
+    // What encodes the consoles of the local host's machines as H.264.
+    consoleVideo: env.VM_CONSOLE_VIDEO?.trim() || defaultConsoleVideo,
   };
 };
 

@@ -1235,7 +1235,7 @@
       },
       "connection": "Connection",
       "agentDescription": "A container on the host connects to Rebroid.",
-      "sshDescription": "Virtual machines only, and slower.",
+      "sshDescription": "Virtual machines only. Consoles are slow, because they have no video.",
       "notRecommended": "Not recommended",
       "commandPreview": "Adding the agent fills in the token.",
       "name": "Name",
@@ -1424,7 +1424,7 @@
       "docker": "Docker",
       "dockerDescription": "Its containers, images, networks and volumes.",
       "dockerMissing": "This agent was set up without Docker. To add it, make a new enrolment command with Docker below.",
-      "sshDescription": "SSH reaches only the virtual machines of this host, and is slower. An agent adds the rest.",
+      "sshDescription": "SSH reaches only the virtual machines of this host. Its consoles have no video and are slow over a distance. An agent adds the rest.",
       "virtualMachinesTurnOn": "Its machines, networks and storage pools. If you added this agent for Docker alone, save, then make a new enrolment command below.",
       "usage": "Usage over time",
       "usageDescription": "CPU, memory, disks, network and temperatures, kept as history.",
@@ -1520,12 +1520,14 @@
       "presets": {
         "low-latency": "Low latency",
         "balanced": "Balanced",
-        "bandwidth-saver": "Bandwidth saver"
+        "bandwidth-saver": "Bandwidth saver",
+        "exact": "Exact"
       },
       "description": {
-        "low-latency": "As many updates as the machine draws, lightly compressed.",
-        "balanced": "Up to 20 updates a second, with more compression.",
-        "bandwidth-saver": "Up to 8 updates a second, with strong compression. For slow connections."
+        "low-latency": "Video at the best quality. The picture is exact as soon as it rests.",
+        "balanced": "Video with fewer details while the picture moves. Without video, up to 20 updates a second.",
+        "bandwidth-saver": "The least data: up to 15 updates a second and a blurrier picture while it moves. For slow connections.",
+        "exact": "No video: every picture is exact. It needs a fast connection."
       },
       "connection": "Connection",
       "updates": "Updates",
@@ -1533,7 +1535,8 @@
       "received": "Received",
       "receivedUnit": "Mbit/s",
       "delay": "Delay",
-      "delayUnit": "ms"
+      "delayUnit": "ms",
+      "overSsh": "This host is connected over SSH, so its consoles have no video and get about one update for each round trip to the host. An agent on the host makes them smooth. <docs>About SSH hosts</docs>"
     },
     "scaling": {
       "label": "Size on screen",

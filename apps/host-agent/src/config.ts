@@ -3,7 +3,9 @@ import { parseLogLevel } from "@rebroid/core/logging/log-level";
 import {
   consoleSocketDirsOf,
   defaultConsoleSocketDir,
+  defaultConsoleVideo,
   isConsoleSocketDirList,
+  isConsoleVideo,
 } from "@rebroid/libvirt-adapter/contracts";
 import { z } from "zod";
 
@@ -21,6 +23,15 @@ const environmentSchema = z.object({
     .min(1)
     .default(defaultConsoleSocketDir)
     .refine(isConsoleSocketDirList, "must be absolute directories, not /"),
+  VM_CONSOLE_VIDEO: z
+    .string()
+    .trim()
+    .transform((value) => value || defaultConsoleVideo)
+    .refine(
+      isConsoleVideo,
+      "must be auto, software, off or a device such as /dev/dri/renderD128",
+    )
+    .default(defaultConsoleVideo),
   DOCKER_SOCKET_PATH: z.string().min(1).default("/var/run/docker.sock"),
   METRICS_RETENTION_DAYS: z.coerce
     .number()
@@ -39,6 +50,7 @@ export const hostAgentConfig = (env: NodeJS.ProcessEnv = process.env) => {
     stateDir: values.REBROID_AGENT_STATE_DIR,
     socketDir: values.LIBVIRT_SOCKET_DIR,
     consoleSocketDirs: consoleSocketDirsOf(values.LIBVIRT_CONSOLE_SOCKET_DIRS),
+    consoleVideo: values.VM_CONSOLE_VIDEO,
     dockerSocketPath: values.DOCKER_SOCKET_PATH,
     metricsRetentionDays: values.METRICS_RETENTION_DAYS,
     logLevel: parseLogLevel(values.REBROID_LOG_LEVEL),

@@ -41,6 +41,8 @@ export const encoding = {
   /** The first of ten. */
   compressionLevel0: -256,
   cursor: -239,
+  /** The first of ten. */
+  qualityLevel0: -32,
   qemuPointerTypeChange: -257,
   qemuExtendedKeyEvent: -258,
   qemuAudio: -259,

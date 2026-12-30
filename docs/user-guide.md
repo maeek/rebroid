@@ -102,7 +102,8 @@ With the console permission, **Machines** and **Overview** show a small picture 
 The **Console** tab shows the machine's screen, also while it installs or starts. If it says setup is needed, choose **Set up console**; the change applies at the machine's next start. On a machine that is not yours, an administrator chooses **Open console** to connect.
 
 - **Toolbar.** Send keys such as Ctrl+Alt+Del, change the quality under **Picture and connection** or go fullscreen, where the toolbar folds into a small bar you can move. On desktop, pin the console to the mini-player to keep it in view while you browse other pages.
-- **Slow connection.** The picture is always lossless. Choose **Balanced** or **Bandwidth saver** for fewer updates and stronger compression.
+- **Slow connection.** The picture comes as video that adapts to your connection, and is exact as soon as it rests. Choose **Balanced** or **Bandwidth saver** under **Picture and connection** to use less data, or **Exact** for no video at all. The panel shows how much comes and how late.
+- **Slow console.** There is no video for a machine whose host is connected over SSH, and none when you open Rebroid over plain HTTP. See [Smooth consoles](deployment.md#smooth-consoles).
 - **Clipboard.** **⌘V**/**Ctrl+V** pastes your text into the machine, and text copied in the machine goes to your browser. Chrome and Edge may ask for permission first. The guest needs a clipboard agent. Turn **Sync clipboards** off under **Clipboard** to move text only by hand.
 
 ### RDP

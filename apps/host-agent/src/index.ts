@@ -49,6 +49,7 @@ const main = async (): Promise<void> => {
     socketDir: config.socketDir,
     consoleSocketDirs: config.consoleSocketDirs,
     guestSockets: new DirectGuestSockets(),
+    consoleVideo: config.consoleVideo,
   });
   host.start();
   const metrics = hostMetrics({

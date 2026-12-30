@@ -35,6 +35,8 @@ type ConsoleToolbarProps = ConsoleToolbarFrameProps & {
   onScaling: (mode: ConsoleScalingMode) => void
   onReading: () => ConsoleReading | null
   onKeyboard: () => void
+  /** What the way to this machine does to the picture, for the picture's panel. */
+  pictureNote?: ReactNode
   /** What the caller says about this connection. */
   badge?: ReactNode
 }
@@ -58,6 +60,7 @@ export const ConsoleToolbar = ({
   onScaling,
   onReading,
   onKeyboard,
+  pictureNote,
   badge,
   ...frame
 }: ConsoleToolbarProps) => {
@@ -117,6 +120,7 @@ export const ConsoleToolbar = ({
         scaling={scaling}
         onScaling={onScaling}
         resizeDisabled={resizeDisabled}
+        note={pictureNote}
         read={onReading}
       />
     )

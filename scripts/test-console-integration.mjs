@@ -60,9 +60,9 @@ const volumes = [`${daemon}-run`, `${daemon}-qemu`];
 const keyDir = mkdtempSync(join(tmpdir(), "rebroid-console-it-"));
 
 const cleanup = () => {
-  spawnSync(engine, ["rm", "--force", "--time", "0", runner, daemon], {
-    stdio: "ignore",
-  });
+  // Podman would wait for each to stop. Only it knows `rm --time`.
+  spawnSync(engine, ["kill", runner, daemon], { stdio: "ignore" });
+  spawnSync(engine, ["rm", "--force", runner, daemon], { stdio: "ignore" });
   spawnSync(engine, ["volume", "rm", "--force", ...volumes], {
     stdio: "ignore",
   });

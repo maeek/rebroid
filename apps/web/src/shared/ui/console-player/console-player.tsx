@@ -141,6 +141,8 @@ export type ConsolePlayerProps = {
   onOpened?: (signInChecked?: boolean) => void
   /** What the toolbar says about the connection. */
   badge?: ReactNode
+  /** What the way to this machine does to the picture. The panel for the quality shows it. */
+  pictureNote?: ReactNode
   /** Takes the screen's place until it is null again. The player mints nothing meanwhile and then starts over. */
   prompt?: ConsolePrompt | null
   /** What a console that is closed offers beside another connection, such as to sign in as someone else. */
@@ -203,6 +205,7 @@ export const ConsolePlayer = ({
   mayReconnect,
   onOpened,
   badge,
+  pictureNote,
   prompt = null,
   signInAction,
   fallbackAction,
@@ -634,6 +637,7 @@ export const ConsolePlayer = ({
         onScaling={setScaling}
         onReading={readTraffic}
         onKeyboard={() => keyboard.current?.focus()}
+        pictureNote={pictureNote}
         badge={badge}
       />
     )

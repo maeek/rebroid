@@ -94,6 +94,10 @@ Put it as near to the server as possible, because every request it makes crosses
 
 RFB cannot say how many updates a viewer wants, so the compression level that it asks for sets a limit as well (`@rebroid/rfb/update-rate`): 20 a second from level 4, 8 from level 6, none below.
 
+### Video
+
+With `openPictures`, a source of your own makes the updates of a viewer that lists the Open H.264 and Tight encodings, continuous updates and fences, and takes noVNC's 32-bit pixels. The server then only gets the viewer's input and says what is not a picture. `withContinuousUpdates` asks the source for one FramebufferUpdate at a time, tells it what the connection carries (`limit`, in kbit/s and x264's CRF, from the viewer's quality level), and goes back to the server when the source fails or ends. Quality level 9 means exact pixels, so no video. `@rebroid/libvirt-adapter` has the source for QEMU.
+
 ## Keyboard layouts
 
 `@rebroid/rfb/keyboard` turns text into key strokes for a guest whose keyboard layout is known: `us`, `gb`, `de`, `fr`, `es`, `it`, `pl` (programmer), `se` and `ch-de`. It maps each character to a `KeyboardEvent.code` with Shift and AltGr, or to a dead key and the key it combines with (`ê` on `fr` is the circumflex key, then `e`).

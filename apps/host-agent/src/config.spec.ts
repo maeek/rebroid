@@ -10,6 +10,7 @@ describe("hostAgentConfig", () => {
       stateDir: "/var/lib/rebroid-agent",
       socketDir: "/var/run/libvirt",
       consoleSocketDirs: ["/var/lib/libvirt/qemu"],
+      consoleVideo: "auto",
       dockerSocketPath: "/var/run/docker.sock",
       metricsRetentionDays: 7,
       logLevel: "info",
@@ -29,6 +30,16 @@ describe("hostAgentConfig", () => {
       hostAgentConfig({ REBROID_AGENT_TOKEN: " " }).token,
       undefined,
     );
+  });
+
+  it("takes a device for the video of consoles, and nothing else that is a path", () => {
+    const videoOf = (video: string) =>
+      hostAgentConfig({ VM_CONSOLE_VIDEO: video }).consoleVideo;
+    assert.equal(videoOf(" /dev/dri/renderD129 "), "/dev/dri/renderD129");
+    assert.equal(videoOf("off"), "off");
+    assert.equal(videoOf(""), "auto");
+    for (const video of ["yes", "/dev/dri/../sda", "/etc/passwd"])
+      assert.throws(() => videoOf(video));
   });
 
   it("refuses the root as a console directory", () => {

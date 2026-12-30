@@ -59,6 +59,7 @@ describe('appConfig', () => {
       'LIBVIRT_LOCAL_HOST_ENABLED',
       'LIBVIRT_SOCKET_DIR',
       'LIBVIRT_CONSOLE_SOCKET_DIRS',
+      'VM_CONSOLE_VIDEO',
     ] as const;
     const withEnvironment = (
       values: Partial<Record<(typeof keys)[number], string>>,
@@ -86,6 +87,7 @@ describe('appConfig', () => {
             localHostEnabled: false,
             socketDir: '/var/run/libvirt',
             consoleSocketDirs: [],
+            consoleVideo: 'auto',
           },
         }),
       );
@@ -133,7 +135,18 @@ describe('appConfig', () => {
       );
     });
 
+    it.each(['software', 'off', '/dev/dri/renderD129'])(
+      'takes %s for the video of consoles',
+      (consoleVideo) => {
+        withEnvironment({ VM_CONSOLE_VIDEO: consoleVideo }, () =>
+          expect(load()).toMatchObject({ libvirt: { consoleVideo } }),
+        );
+      },
+    );
+
     it.each([
+      [{ VM_CONSOLE_VIDEO: 'gpu' }],
+      [{ VM_CONSOLE_VIDEO: '/dev/dri/../sda' }],
       [{ LIBVIRT_CONSOLE_SOCKET_DIRS: 'qemu' }],
       [{ LIBVIRT_CONSOLE_SOCKET_DIRS: '/var/lib/libvirt/qemu,run' }],
       [{ LIBVIRT_CONSOLE_SOCKET_DIRS: '/' }],

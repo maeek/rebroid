@@ -116,6 +116,8 @@ export const startConsoleHarness = async (): Promise<ConsoleHarness> => {
     hostId: HOST_ID,
     socketDir,
     consoleSocketDirs: [qemuDir],
+    // The runner has no GPU. A device that is none shows that the CPU takes over.
+    consoleVideo: '/dev/dri/renderD128',
   });
   host.start();
   const { info } = await until('the host to connect', () => {

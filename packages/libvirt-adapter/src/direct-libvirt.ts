@@ -4,6 +4,7 @@ import type { HostMetricsSink } from './connection/host-metrics';
 import type { HostTransport } from './connection/host-transport';
 import type { ConsoleSockets } from './console/console-sockets';
 import { LibvirtConsoleService } from './console/libvirt-console.service';
+import type { ScreenEncoder } from './console/screen-encoder';
 import type { ShrinkPng } from './console/screen-picture';
 import type { HostId } from './contracts/libvirt-host';
 import { LibvirtMachineDefinitionService } from './definition/libvirt-machine-definition.service';
@@ -30,6 +31,8 @@ export interface DirectLibvirtOptions {
   guestSockets?: GuestSockets;
   /** Without it, the pictures of screens are made small on this thread. */
   shrinkPng?: ShrinkPng;
+  /** Without it, consoles have no video. It needs the VNC sockets on this machine. */
+  screenEncoder?: ScreenEncoder;
   metrics: HostMetricsSink;
 }
 
@@ -40,6 +43,7 @@ export const createDirectLibvirt = ({
   consoleSockets,
   guestSockets,
   shrinkPng,
+  screenEncoder,
   metrics,
 }: DirectLibvirtOptions): {
   host: LibvirtHost;
@@ -63,6 +67,7 @@ export const createDirectLibvirt = ({
         consoleSockets,
         guestSockets,
         shrinkPng,
+        screenEncoder,
       ),
       machineLifecycle: new LibvirtMachineLifecycleService(connection),
       machineDefinition: new LibvirtMachineDefinitionService(connection),

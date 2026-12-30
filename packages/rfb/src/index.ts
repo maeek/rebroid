@@ -45,6 +45,9 @@ export {
 export {
   withContinuousUpdates,
   type ContinuousUpdatesOptions,
+  type OpenPictures,
+  type PictureEvents,
+  type PictureSource,
 } from "./continuous-updates";
 export { encodePng } from "./png";
 export {

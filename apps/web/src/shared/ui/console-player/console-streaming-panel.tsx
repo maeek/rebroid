@@ -1,6 +1,6 @@
 'use client'
 
-import { useRef } from 'react'
+import { useRef, type ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
 import { ChoiceList } from './choice-list'
 import { ConnectionReadings } from './connection-readings'
@@ -40,6 +40,7 @@ export const ConsoleStreamingPanel = ({
   scaling,
   onScaling,
   resizeDisabled,
+  note,
   read
 }: {
   quality: ConsoleQuality
@@ -48,6 +49,8 @@ export const ConsoleStreamingPanel = ({
   onScaling: (mode: ConsoleScalingMode) => void
   /** Resize guest is unavailable: no control, or an automation holds the resolution. */
   resizeDisabled: boolean
+  /** What the way to this machine does to the picture. */
+  note?: ReactNode
   read: () => ConsoleReading | null
 }) => {
   const t = useTranslations('virtualMachines.console.streaming')
@@ -72,6 +75,7 @@ export const ConsoleStreamingPanel = ({
             ]
           }}
         />
+        {note ? <p className='text-xs text-foreground-muted'>{note}</p> : null}
       </PanelSection>
       <PanelSection title={t('preset')}>
         <ChoiceList

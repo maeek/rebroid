@@ -84,6 +84,9 @@ services:
       STREAM_RELAY_SOCKET: /run/rebroid-stream/relay.sock
       # Virtual machines of this server: uncomment this and the two mounts below
       # LIBVIRT_LOCAL_HOST_ENABLED: "true"
+    # A GPU to encode the consoles of those machines (optional)
+    # devices:
+    #   - /dev/dri:/dev/dri
     ports:
       - "3443:3443"
     volumes:
@@ -204,6 +207,9 @@ services:
       - /var/lib/libvirt/qemu:/var/lib/libvirt/qemu:ro
       # Docker of this server (optional)
       # - /var/run/docker.sock:/var/run/docker.sock
+    # A GPU to encode the consoles of its machines (optional)
+    # devices:
+    #   - /dev/dri:/dev/dri
 
 volumes:
   rebroid-host-agent:
