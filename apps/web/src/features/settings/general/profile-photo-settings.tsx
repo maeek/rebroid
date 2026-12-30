@@ -6,11 +6,10 @@ import { Button } from '@/components/ui/button'
 import { FieldChangesProvider } from '@/components/ui/field-changes'
 import { MutationButton } from '@/components/ui/mutation-button'
 import { UserAvatarInput } from '@/features/settings/general/user-avatar-input'
-import { useAction } from '@/hooks/use-action'
-import { useSaveFeedback } from '@/hooks/use-save-feedback'
 import { updateCurrentProfileAction } from '@/server/users/actions/update-current-profile-action'
 import { unwrapActionResult } from '@/shared/actions/action-result'
 import { SettingsBlock, SettingsSection } from '@/shared/ui/settings/settings-layout'
+import { useSavedDraft } from '@/shared/ui/settings/use-saved-draft'
 import { UnsavedChangesGuard } from '@/shared/ui/unsaved-changes-dialog'
 
 export const ProfilePhotoSettings = ({
@@ -28,62 +27,52 @@ export const ProfilePhotoSettings = ({
   loading?: boolean
 }) => {
   const t = useTranslations('settingsGeneral')
-  const [savedAvatar, setSavedAvatar] = useState(avatar)
-  const [draftAvatar, setDraftAvatar] = useState(avatar)
   const [preparing, setPreparing] = useState(false)
-  const { run, pending: saving } = useAction()
-  const saveFeedback = useSaveFeedback(draftAvatar)
-  const dirty = draftAvatar !== savedAvatar
-  const busy = loading || preparing || saving
-
-  const savePhoto = async () => {
-    if (!dirty || busy) return
-    saveFeedback.resetSaveFeedback()
-    await run(
-      async () => {
-        const user = unwrapActionResult(await updateCurrentProfileAction({ avatarDataUrl: draftAvatar }))
-        setSavedAvatar(user.avatarDataUrl)
-        setDraftAvatar(user.avatarDataUrl)
-        saveFeedback.confirmSaved(user.avatarDataUrl)
-        onSaved()
-      },
-      { failed: t('profile.saveFailed') }
-    )
-  }
+  const form = useSavedDraft({
+    saved: avatar,
+    toDraft: avatarDataUrl => ({ avatarDataUrl }),
+    save: async draft => {
+      const user = unwrapActionResult(await updateCurrentProfileAction(draft))
+      onSaved()
+      return user.avatarDataUrl
+    },
+    failed: t('profile.saveFailed'),
+    loading
+  })
+  const { bar } = form
+  const dirty = bar.changeCount > 0
+  const busy = form.disabled || preparing
 
   return (
-    <FieldChangesProvider
-      value={{ avatarDataUrl: draftAvatar }}
-      baseline={loading ? undefined : { avatarDataUrl: savedAvatar }}
-    >
+    <FieldChangesProvider {...form.fieldChanges}>
       <SettingsSection title={t('profile.title')}>
         <UserAvatarInput
           field='avatarDataUrl'
           name={name}
-          avatar={draftAvatar}
+          avatar={form.draft.avatarDataUrl}
           description={editable ? undefined : t('profile.managedByAdministrator')}
           disabled={busy || !editable}
-          onChange={setDraftAvatar}
+          onChange={avatarDataUrl => form.change({ avatarDataUrl })}
           onPendingChange={setPreparing}
         />
-        {editable && (dirty || saving || saveFeedback.saved) ? (
+        {editable && (dirty || bar.saving || bar.saved) ? (
           <SettingsBlock className='flex flex-wrap items-center justify-end gap-2'>
             <Button
               type='button'
               variant='ghost'
               disabled={!dirty || busy}
-              onClick={() => setDraftAvatar(savedAvatar)}
+              onClick={bar.onDiscard}
             >
               {t('profile.discard')}
             </Button>
             <MutationButton
               type='button'
-              disabled={!dirty || loading || preparing}
-              pending={saving}
+              disabled={!dirty || preparing}
+              pending={bar.saving}
               animate
               pendingLabel={t('profile.saving')}
-              success={saveFeedback.saved}
-              onClick={() => void savePhoto()}
+              success={bar.saved}
+              onClick={bar.onSave}
             >
               {t('profile.save')}
             </MutationButton>
@@ -91,8 +80,8 @@ export const ProfilePhotoSettings = ({
         ) : null}
       </SettingsSection>
       <UnsavedChangesGuard
-        dirty={!loading && dirty}
-        onDiscard={() => setDraftAvatar(savedAvatar)}
+        dirty={dirty}
+        onDiscard={bar.onDiscard}
       />
     </FieldChangesProvider>
   )

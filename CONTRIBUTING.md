@@ -126,7 +126,7 @@ A handler that sends one request runs it through `useAction` (`apps/web/src/hook
 
 A page says what is its own, and these decide the rest. Extend them before you write the same thing in a page.
 
-- **A settings form with a save bar**: `useSavedDraft` (`apps/web/src/shared/ui/settings/use-saved-draft.ts`) keeps what is saved and what the person edits, counts the changes, saves and confirms. When the saved values change elsewhere, the edited fields stay.
+- **A settings form with a save bar**: `useSavedDraft` (`apps/web/src/shared/ui/settings/use-saved-draft.ts`) keeps what is saved and what the person edits, counts the changes, saves and confirms. When the saved values change elsewhere, the edited fields stay. Editors that also create something, or save through several requests, keep their own state.
 - **A page that could not be read**: give `PageLoadFailure` or `PlatformRouteUnavailable` the `failure` of the read and a title. They choose the text, also for a silent container engine and a feature that was turned off.
 - **Rows of an earlier visit**: put `ActionsWait` around everything that shows them. Data grids, machine tiles and machine menus inside wait by themselves; a button of your own asks `useActionsWait`.
 - **What a tab remembers**: `useStreamedPage` and `useStreamedQuery` keep and drop it. `forgetEverythingShown` clears all of it after a refusal or a change of features.

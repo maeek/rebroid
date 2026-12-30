@@ -95,3 +95,43 @@ it('counts nothing while the values are placeholders', () => {
   expect(result.current.disabled).toBe(true)
   expect(result.current.fieldChanges.baseline).toBeUndefined()
 })
+
+it('hands a failure without a title to the form, until the next edit', async () => {
+  mocks.save.mockRejectedValue(new Error('Offline'))
+  const { result } = renderHook(() =>
+    useSavedDraft({
+      saved: { days: 7, detail: 'full' },
+      toDraft: draftOf,
+      save: draft => mocks.save(settingsOf(draft)) as Promise<Settings>
+    })
+  )
+  act(() => result.current.change({ days: '30' }))
+  await act(async () => {
+    await result.current.save()
+  })
+  expect(mocks.toast).not.toHaveBeenCalled()
+  expect(result.current.failure?.message).toBeTruthy()
+  act(() => result.current.change({ days: '31' }))
+  expect(result.current.failure).toBeNull()
+})
+
+it('lets the form handle a failure itself', async () => {
+  const refused = new Error('Refused')
+  const failed = vi.fn()
+  mocks.save.mockRejectedValue(refused)
+  const { result } = renderHook(() =>
+    useSavedDraft({
+      saved: { days: 7, detail: 'full' },
+      toDraft: draftOf,
+      save: draft => mocks.save(settingsOf(draft)) as Promise<Settings>,
+      failed
+    })
+  )
+  act(() => result.current.change({ days: '30' }))
+  await act(async () => {
+    await result.current.save()
+  })
+  expect(failed).toHaveBeenCalledExactlyOnceWith(refused)
+  expect(mocks.toast).not.toHaveBeenCalled()
+  expect(result.current.draft.days).toBe('30')
+})

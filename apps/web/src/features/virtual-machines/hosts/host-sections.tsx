@@ -16,7 +16,6 @@ import { Switch } from '@/components/ui/switch'
 import { useAction } from '@/hooks/use-action'
 import { useFailureText } from '@/hooks/use-failure-text'
 import { useHydrated } from '@/hooks/use-hydrated'
-import { useSaveFeedback } from '@/hooks/use-save-feedback'
 import { toast } from '@/hooks/use-toast'
 import { removeHostAction, updateHostAction } from '@/server/orchestrator/virtual-machines/actions/host-actions'
 import { ActionResultError, unwrapActionResult, type ActionError } from '@/shared/actions/action-result'
@@ -36,6 +35,7 @@ import {
   SettingsSections
 } from '@/shared/ui/settings/settings-layout'
 import { UnsavedChanges } from '@/shared/ui/settings/unsaved-changes'
+import { useSavedDraft } from '@/shared/ui/settings/use-saved-draft'
 import { HostEnrolment, useHostEnrolment } from './host-enrolment'
 import { agentServesDocker, hostServes, hostStateTone, isLocalHost, virtualMachineHostsQueryKey } from './host-model'
 import { useHostCache } from './use-host-cache'
@@ -202,6 +202,11 @@ const changesOf = (draft: Draft, fields: readonly (keyof Draft)[]): UpdateVirtua
   ...(fields.includes('username') && { username: draft.username.trim() })
 })
 
+const changedFields = (draft: Draft, host: VirtualMachineHost) => {
+  const saved = draftOf(host)
+  return fieldsOf[host.kind].filter(key => draft[key] !== saved[key])
+}
+
 const formId = 'host-connection-form'
 
 const descriptionKeys = { local: 'localDescription', agent: 'description', ssh: 'sshDescription' } as const
@@ -291,71 +296,47 @@ export const HostConnectionSection = ({
   const router = useRouter()
   const ssh = host.kind === 'ssh'
   const local = isLocalHost(host)
-  const serverDraft = draftOf(host)
-  const serverKey = JSON.stringify(serverDraft)
-  const [committed, setCommitted] = useState(serverDraft)
-  const [draft, setDraft] = useState(serverDraft)
-  const [seen, setSeen] = useState(serverKey)
-  const [pending, setPending] = useState(false)
-  const [error, setError] = useState<ActionError | null>(null)
-  const saveFeedback = useSaveFeedback(JSON.stringify(draft))
-  const changed = fieldsOf[host.kind].filter(key => draft[key] !== committed[key])
-  const changeCount = changed.length
-  const ready = draft.name.trim() !== '' && (!ssh || (draft.address.trim() !== '' && draft.username.trim() !== ''))
-
-  // A change from outside, such as another admin's save, becomes the baseline; edits in progress stay.
-  if (seen !== serverKey) {
-    setSeen(serverKey)
-    setCommitted(serverDraft)
-    if (changeCount === 0) setDraft(serverDraft)
-  }
-
-  const set = (patch: Partial<Draft>) => {
-    setError(null)
-    setDraft(current => ({ ...current, ...patch }))
-  }
-  const discard = () => {
-    setError(null)
-    setDraft(committed)
-  }
-
-  const save = async () => {
-    if (changeCount === 0 || !ready || pending) return
-    saveFeedback.resetSaveFeedback()
-    setPending(true)
-    setError(null)
-    try {
-      const result = await updateHostAction(host.id, changesOf(draft, changed))
-      if (!result.ok) {
-        setError(result.error)
-        if (!result.error.fieldErrors)
-          toast({
-            title: toasts('saveFailed'),
-            ...failureText.toastFields(new ActionResultError(result.error)),
-            variant: 'danger'
-          })
-        return
-      }
-      const saved = draftOf(result.data)
-      cache.replace(result.data)
+  // What the orchestrator says about single fields, next to them.
+  const [refused, setRefused] = useState<ActionError['fieldErrors']>()
+  const form = useSavedDraft({
+    saved: host,
+    toDraft: draftOf,
+    save: async (draft, before) => {
+      const changed = changedFields(draft, before)
+      const saved = unwrapActionResult(await updateHostAction(host.id, changesOf(draft, changed)))
+      cache.replace(saved)
       // Its name and color show in every list of the console.
       if (changed.includes('name') || changed.includes('color')) router.refresh()
-      setSeen(JSON.stringify(saved))
-      setCommitted(saved)
-      setDraft(saved)
-      saveFeedback.confirmSaved(JSON.stringify(saved))
       void cache.refresh()
-    } finally {
-      setPending(false)
-    }
+      return saved
+    },
+    failed: error => {
+      const fieldErrors = error instanceof ActionResultError ? error.failure.fieldErrors : undefined
+      if (fieldErrors) setRefused(fieldErrors)
+      else failureText.toast(toasts('saveFailed'), error)
+    },
+    countChanges: (draft, saved) => changedFields(draft, saved).length
+  })
+  const { draft, pending } = form
+  const ready = draft.name.trim() !== '' && (!ssh || (draft.address.trim() !== '' && draft.username.trim() !== ''))
+
+  const set = (patch: Partial<Draft>) => {
+    setRefused(undefined)
+    form.change(patch)
+  }
+  const discard = () => {
+    setRefused(undefined)
+    form.discard()
+  }
+  const save = async () => {
+    if (form.bar.changeCount === 0 || !ready) return
+    setRefused(undefined)
+    await form.save()
   }
 
-  const fieldError = (field: string) => error?.fieldErrors?.[field]?.[0]
+  const fieldError = (field: string) => refused?.[field]?.[0]
   return (
-    <FieldChangesProvider
-      value={draft}
-      baseline={committed}
-    >
+    <FieldChangesProvider {...form.fieldChanges}>
       <SettingsSections>
         {lead}
         <SettingsSection
@@ -490,9 +471,7 @@ export const HostConnectionSection = ({
         {children}
       </SettingsSections>
       <UnsavedChanges
-        changeCount={changeCount}
-        saving={pending}
-        saved={saveFeedback.saved}
+        {...form.bar}
         saveDisabled={!ready}
         form={formId}
         note={ssh ? t('applies') : undefined}

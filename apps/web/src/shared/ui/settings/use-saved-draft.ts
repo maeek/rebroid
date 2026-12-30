@@ -13,8 +13,11 @@ interface SavedDraftOptions<Saved, Draft extends object> {
   toDraft: (saved: Saved) => Draft
   /** Sends the draft and resolves to what is saved now. */
   save: (draft: Draft, saved: Saved) => Promise<Saved>
-  /** The title of the toast when saving fails. */
-  failed: string
+  /**
+   * The title of the toast when saving fails, or what the form does itself, such as marking the fields that were
+   * refused. Without it the failure is in `failure` until the next edit.
+   */
+  failed?: string | ((error: unknown) => void)
   /** The values are placeholders until they are read: nothing counts as changed. */
   loading?: boolean
   /** For a form whose fields do not stand for one change each. */
@@ -45,7 +48,7 @@ export const useSavedDraft = <Saved, Draft extends object>({
     const draft = toDraft(source)
     return { saved: source, baseline: draft, draft }
   })
-  const { run, pending, pendingKey } = useAction<'save' | 'replace'>()
+  const { run, pending, pendingKey, failure, clearFailure } = useAction<'save' | 'replace'>()
   const feedback = useSaveFeedback(JSON.stringify(form.draft))
 
   useValueChange([JSON.stringify(source)], () =>
@@ -70,7 +73,10 @@ export const useSavedDraft = <Saved, Draft extends object>({
       { key: 'save', failed }
     )
 
-  const discard = () => setForm(current => ({ ...current, draft: current.baseline }))
+  const discard = () => {
+    clearFailure()
+    setForm(current => ({ ...current, draft: current.baseline }))
+  }
   const changes = countChanges ? countChanges(form.draft, form.saved) : countFieldChanges(form.draft, form.baseline)
   const changeCount = loading ? 0 : changes
 
@@ -78,8 +84,11 @@ export const useSavedDraft = <Saved, Draft extends object>({
     saved: form.saved,
     draft: form.draft,
     change: useCallback(
-      (patch: Partial<Draft>) => setForm(current => ({ ...current, draft: { ...current.draft, ...patch } })),
-      []
+      (patch: Partial<Draft>) => {
+        clearFailure()
+        setForm(current => ({ ...current, draft: { ...current.draft, ...patch } }))
+      },
+      [clearFailure]
     ),
     save,
     discard,
@@ -87,6 +96,7 @@ export const useSavedDraft = <Saved, Draft extends object>({
     replace: (operation: () => Promise<Saved>, options: { failed: string }) =>
       run(async () => accept(await operation()), { key: 'replace', ...options }),
     pending,
+    failure,
     disabled: loading || pending,
     changeCount,
     fieldChanges: { value: form.draft, baseline: loading ? undefined : form.baseline },

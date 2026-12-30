@@ -1,19 +1,34 @@
 'use client'
 
-import { useId, useState, type ReactNode } from 'react'
+import { useId, type ReactNode } from 'react'
 import { useRouter } from 'next/navigation'
 import { useFormatter, useTranslations } from 'next-intl'
 import { Notice } from '@/components/ui/notice'
 import { Section } from '@/components/ui/section'
 import { Skeleton } from '@/components/ui/skeleton'
-import { useAction } from '@/hooks/use-action'
-import { useSaveFeedback } from '@/hooks/use-save-feedback'
 import { updateWebhookSettingsAction } from '@/server/orchestrator/automations/webhook-actions'
 import { unwrapActionResult } from '@/shared/actions/action-result'
 import { UnsavedChanges } from '@/shared/ui/settings/unsaved-changes'
+import { useSavedDraft } from '@/shared/ui/settings/use-saved-draft'
 import { EndpointActions } from './endpoint-actions'
 import { WebhookExpiryField, WebhookMethodField } from './method-field'
 import type { WebhookEndpoint, WebhookSettings } from '@/shared/contracts/webhooks'
+
+const settingsOf = (endpoint: WebhookEndpoint | undefined): WebhookSettings => ({
+  allowedMethods: endpoint?.allowedMethods ?? ['POST'],
+  expiresAt: endpoint?.expiresAt ?? null
+})
+
+/** Only what differs, so that saving one setting leaves the other as somebody else may have changed it. */
+const changesOf = (draft: WebhookSettings, saved: WebhookSettings): Partial<WebhookSettings> => {
+  const methods = new Set(draft.allowedMethods)
+  const sameMethods =
+    methods.size === saved.allowedMethods.length && saved.allowedMethods.every(method => methods.has(method))
+  return {
+    ...(!sameMethods && { allowedMethods: draft.allowedMethods }),
+    ...(draft.expiresAt !== saved.expiresAt && { expiresAt: draft.expiresAt })
+  }
+}
 
 export function DeliverySettings({
   endpoint,
@@ -28,44 +43,29 @@ export function DeliverySettings({
   const t = useTranslations('automationPages.webhooks.settings')
   const format = useFormatter()
   const router = useRouter()
-  const [draft, setDraft] = useState<Partial<WebhookSettings>>({})
-  const { run, pending, failure, clearFailure } = useAction()
-  const methods = draft.allowedMethods ?? endpoint?.allowedMethods ?? ['POST']
-  const expiry = draft.expiresAt === undefined ? (endpoint?.expiresAt ?? null) : draft.expiresAt
-  const changes: Partial<WebhookSettings> = {}
-  if (
-    endpoint &&
-    draft.allowedMethods &&
-    (methods.length !== endpoint.allowedMethods.length ||
-      methods.some(method => !endpoint.allowedMethods.includes(method)))
-  )
-    changes.allowedMethods = methods
-  if (endpoint && expiry !== endpoint.expiresAt) changes.expiresAt = expiry
-  const changeCount = Object.keys(changes).length
-  const canSave = endpoint && !disabled && methods.length > 0 && changeCount > 0
   const formId = useId()
-  const signature = JSON.stringify([methods.slice().sort(), expiry])
-  const { saved, confirmSaved } = useSaveFeedback(signature)
-  const discard = () => {
-    setDraft({})
-    clearFailure()
-  }
-  async function save() {
-    if (!endpoint || !canSave) return
-    await run(async () => {
-      unwrapActionResult(await updateWebhookSettingsAction(endpoint.id, changes))
-      setDraft({})
-      confirmSaved(signature)
+  const form = useSavedDraft({
+    saved: endpoint,
+    toDraft: settingsOf,
+    save: async (draft, saved) => {
+      if (!saved) return saved
+      const changed = unwrapActionResult(
+        await updateWebhookSettingsAction(saved.id, changesOf(draft, settingsOf(saved)))
+      )
       router.refresh()
-    })
-  }
+      return changed
+    },
+    loading: !endpoint,
+    countChanges: (draft, saved) => Object.keys(changesOf(draft, settingsOf(saved))).length
+  })
+  const canSave = !disabled && !form.disabled && form.draft.allowedMethods.length > 0
   return (
     <>
       <form
         id={formId}
         onSubmit={event => {
           event.preventDefault()
-          void save()
+          if (canSave && form.bar.changeCount > 0) void form.save()
         }}
       >
         <Section
@@ -88,19 +88,19 @@ export function DeliverySettings({
             </p>
           ) : null}
           <fieldset
-            disabled={disabled || pending || !endpoint}
+            disabled={disabled || form.disabled}
             className='grid min-w-0 gap-x-form-column gap-y-5 @min-[40rem]/settings:grid-cols-2'
           >
             {endpoint ? (
               <>
                 <WebhookMethodField
-                  disabled={disabled || pending}
-                  value={methods}
-                  onChange={allowedMethods => setDraft(current => ({ ...current, allowedMethods }))}
+                  disabled={disabled || form.pending}
+                  value={form.draft.allowedMethods}
+                  onChange={allowedMethods => form.change({ allowedMethods })}
                 />
                 <WebhookExpiryField
-                  value={expiry}
-                  onChange={expiresAt => setDraft(current => ({ ...current, expiresAt }))}
+                  value={form.draft.expiresAt}
+                  onChange={expiresAt => form.change({ expiresAt })}
                 />
               </>
             ) : (
@@ -110,22 +110,19 @@ export function DeliverySettings({
               </>
             )}
           </fieldset>
-          {failure && (
+          {form.failure && (
             <Notice
               tone='danger'
-              title={failure.message}
+              title={form.failure.message}
             />
           )}
         </Section>
       </form>
       {children}
       <UnsavedChanges
-        changeCount={changeCount}
-        saving={pending}
-        saved={saved}
+        {...form.bar}
         saveDisabled={!canSave}
         form={formId}
-        onDiscard={discard}
       />
     </>
   )

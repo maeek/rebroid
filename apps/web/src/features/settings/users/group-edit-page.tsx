@@ -1,11 +1,8 @@
 'use client'
 
-import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
-import { countFieldChanges, FieldChangesProvider } from '@/components/ui/field-changes'
-import { useAction } from '@/hooks/use-action'
-import { useSaveFeedback } from '@/hooks/use-save-feedback'
+import { FieldChangesProvider } from '@/components/ui/field-changes'
 import { updateUserGroupAction } from '@/server/users/actions/update-user-group-action'
 import { unwrapActionResult } from '@/shared/actions/action-result'
 import { useResourceLimitBounds } from '@/shared/model/settings/use-resource-limit-bounds'
@@ -14,49 +11,33 @@ import { EditorPage } from '@/shared/ui/page/editor-page'
 import { CompactPageHeader } from '@/shared/ui/page/page-header'
 import { PageContent } from '@/shared/ui/page/page-layout'
 import { UnsavedChanges } from '@/shared/ui/settings/unsaved-changes'
+import { useSavedDraft } from '@/shared/ui/settings/use-saved-draft'
 import { StateView } from '@/shared/ui/state-view'
 import { AccessEditorLayout } from './components/access-editor-layout'
 import { GroupDetailsSections } from './components/identity-fields'
 import { PermissionEditor } from './components/permission-editor'
 import { QuotaFields } from './components/quota-fields'
-import { buildGroupUpdateInput, toGroupDraft, type GroupDraft } from './group-edit-page-model'
+import { buildGroupUpdateInput, toGroupDraft } from './group-edit-page-model'
 import type { UserGroup } from '@/shared/contracts/auth-user'
 
 export const GroupEditPage = ({ group }: { group: UserGroup }) => {
   const t = useTranslations('settingsUsers')
   const router = useRouter()
-  const [draft, setDraft] = useState(() => toGroupDraft(group))
-  const [savedDraft, setSavedDraft] = useState(() => toGroupDraft(group))
-  const { run, pending: isSaving } = useAction()
-  const saveFeedback = useSaveFeedback(JSON.stringify(draft))
+  const form = useSavedDraft({
+    saved: group,
+    toDraft: toGroupDraft,
+    save: async draft => {
+      const saved = unwrapActionResult(await updateUserGroupAction(group.id, buildGroupUpdateInput(draft)))
+      router.refresh()
+      return saved
+    },
+    failed: t('groupEditor.saveFailed')
+  })
+  const { draft, change, disabled } = form
   const resourceLimits = useResourceLimitBounds(true)
 
-  const changeCount = countFieldChanges(draft, savedDraft)
-
-  const updateDraft = (patch: Partial<GroupDraft>) => {
-    setDraft(current => ({ ...current, ...patch }))
-  }
-
-  const saveGroup = async () => {
-    saveFeedback.resetSaveFeedback()
-    await run(
-      async () => {
-        const saved = unwrapActionResult(await updateUserGroupAction(group.id, buildGroupUpdateInput(draft)))
-        const next = toGroupDraft(saved)
-        setDraft(next)
-        setSavedDraft(next)
-        saveFeedback.confirmSaved(JSON.stringify(next))
-        router.refresh()
-      },
-      { failed: t('groupEditor.saveFailed') }
-    )
-  }
-
   return (
-    <FieldChangesProvider
-      value={draft}
-      baseline={savedDraft}
-    >
+    <FieldChangesProvider {...form.fieldChanges}>
       <EditorPage className='gap-2'>
         <CompactPageHeader
           page='/admin/security/groups/[id]'
@@ -67,25 +48,23 @@ export const GroupEditPage = ({ group }: { group: UserGroup }) => {
         />
         <PageContent>
           <fieldset
-            disabled={isSaving}
+            disabled={disabled}
             className='min-w-0'
-            aria-busy={isSaving}
+            aria-busy={disabled}
           >
             <AccessEditorLayout
               identity={
                 <GroupDetailsSections
-                  disabled={isSaving}
+                  disabled={disabled}
                   draft={draft}
-                  onChange={updateDraft}
+                  onChange={change}
                 />
               }
               permissions={
                 <PermissionEditor
                   permissions={draft.permissions}
-                  disabled={isSaving}
-                  onChange={
-                    group.id === administratorsGroupId ? undefined : permissions => updateDraft({ permissions })
-                  }
+                  disabled={disabled}
+                  onChange={group.id === administratorsGroupId ? undefined : permissions => change({ permissions })}
                   decisions={
                     group.id === administratorsGroupId
                       ? resolveEffectiveAccess([group], [group.id]).decisions
@@ -107,19 +86,13 @@ export const GroupEditPage = ({ group }: { group: UserGroup }) => {
                   <QuotaFields
                     quotas={draft.quotas}
                     resourceLimits={resourceLimits}
-                    onChange={quotas => updateDraft({ quotas })}
+                    onChange={quotas => change({ quotas })}
                   />
                 )
               }
             />
           </fieldset>
-          <UnsavedChanges
-            changeCount={changeCount}
-            saving={isSaving}
-            saved={saveFeedback.saved}
-            onSave={() => void saveGroup()}
-            onDiscard={() => setDraft(savedDraft)}
-          />
+          <UnsavedChanges {...form.bar} />
         </PageContent>
       </EditorPage>
     </FieldChangesProvider>

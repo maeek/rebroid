@@ -6,9 +6,7 @@ import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
-import { countFieldChanges, FieldChangesProvider } from '@/components/ui/field-changes'
-import { useAction } from '@/hooks/use-action'
-import { useSaveFeedback } from '@/hooks/use-save-feedback'
+import { FieldChangesProvider } from '@/components/ui/field-changes'
 import { getHslColorFromCharCode, getHslColorFromCharCodeForeground } from '@/lib/hsl-from-text'
 import { updateUserAction } from '@/server/users/actions/update-user-action'
 import { unwrapActionResult } from '@/shared/actions/action-result'
@@ -17,13 +15,13 @@ import { EditorPage } from '@/shared/ui/page/editor-page'
 import { CompactPageHeader } from '@/shared/ui/page/page-header'
 import { PageContent } from '@/shared/ui/page/page-layout'
 import { UnsavedChanges } from '@/shared/ui/settings/unsaved-changes'
+import { useSavedDraft } from '@/shared/ui/settings/use-saved-draft'
 import { AccessEditorLayout } from './components/access-editor-layout'
 import { GroupMembershipDialog, GroupMembershipEditor } from './components/group-membership-editor'
 import { UserAccountSections } from './components/identity-fields'
 import { PermissionEditor } from './components/permission-editor'
 import { EffectiveQuotaFields } from './components/quota-fields'
 import { buildUserUpdateInput, toUserDraft } from './user-edit-page-model'
-import type { UserDraft } from './user-edit-page-model'
 import type { PublicUser, UserGroup } from '@/shared/contracts/auth-user'
 
 export const UserEditPage = ({
@@ -37,48 +35,30 @@ export const UserEditPage = ({
 }) => {
   const t = useTranslations('settingsUsers')
   const router = useRouter()
-  const [draft, setDraft] = useState(() => toUserDraft(user))
-  const [savedDraft, setSavedDraft] = useState(() => toUserDraft(user))
-  const { run, pending: isSaving } = useAction()
-  const saveFeedback = useSaveFeedback(JSON.stringify(draft))
+  const form = useSavedDraft({
+    saved: user,
+    toDraft: toUserDraft,
+    save: async draft => {
+      const saved = unwrapActionResult(await updateUserAction(user.id, buildUserUpdateInput(draft)))
+      router.refresh()
+      return saved
+    },
+    failed: t('userEditor.saveFailed')
+  })
+  const { draft, change } = form
   const [avatarPending, setAvatarPending] = useState(false)
-  const busy = isSaving || avatarPending
+  const busy = form.disabled || avatarPending
   const effectiveAccess = useMemo(() => resolveEffectiveAccess(groups, draft.groupIds), [draft.groupIds, groups])
-
-  const changeCount = countFieldChanges(draft, savedDraft)
-
-  const updateDraft = (patch: Partial<UserDraft>) => {
-    setDraft(current => ({ ...current, ...patch }))
-  }
 
   const membership = {
     groups,
     selectedGroupIds: draft.groupIds,
     disabled: busy,
-    onChange: (groupIds: string[]) => updateDraft({ groupIds })
-  }
-
-  const saveUser = async () => {
-    if (busy) return
-    saveFeedback.resetSaveFeedback()
-    await run(
-      async () => {
-        const saved = unwrapActionResult(await updateUserAction(user.id, buildUserUpdateInput(draft)))
-        const next = toUserDraft(saved)
-        setDraft(next)
-        setSavedDraft(next)
-        saveFeedback.confirmSaved(JSON.stringify(next))
-        router.refresh()
-      },
-      { failed: t('userEditor.saveFailed') }
-    )
+    onChange: (groupIds: string[]) => change({ groupIds })
   }
 
   return (
-    <FieldChangesProvider
-      value={draft}
-      baseline={savedDraft}
-    >
+    <FieldChangesProvider {...form.fieldChanges}>
       <EditorPage className='gap-2'>
         <CompactPageHeader
           page='/admin/security/users/[id]'
@@ -128,7 +108,7 @@ export const UserEditPage = ({
                 <UserAccountSections
                   disabled={busy}
                   draft={draft}
-                  onChange={updateDraft}
+                  onChange={change}
                   onAvatarPendingChange={setAvatarPending}
                 />
               }
@@ -151,12 +131,8 @@ export const UserEditPage = ({
           </fieldset>
           {children}
           <UnsavedChanges
-            changeCount={changeCount}
-            saving={isSaving}
-            saved={saveFeedback.saved}
+            {...form.bar}
             saveDisabled={avatarPending}
-            onSave={() => void saveUser()}
-            onDiscard={() => setDraft(savedDraft)}
           />
         </PageContent>
       </EditorPage>

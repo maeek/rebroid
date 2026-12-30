@@ -1,22 +1,21 @@
 'use client'
 
-import { useId, useState } from 'react'
+import { useId } from 'react'
 import { alertKinds, alertRuleDefinitions } from '@rebroid/core/contracts/alert-values'
 import { useTranslations } from 'next-intl'
-import { countFieldChanges, FieldChangesProvider } from '@/components/ui/field-changes'
+import { FieldChangesProvider, fieldValuesEqual } from '@/components/ui/field-changes'
 import { FormField } from '@/components/ui/form-field'
 import { Label } from '@/components/ui/label'
 import { DraftFieldLabel } from '@/components/ui/modified-indicator'
 import { NumberInput } from '@/components/ui/number-input'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Switch } from '@/components/ui/switch'
-import { useAction } from '@/hooks/use-action'
-import { useSaveFeedback } from '@/hooks/use-save-feedback'
 import { cn } from '@/lib/utils'
 import { saveAlertRulesAction } from '@/server/orchestrator/alerts/actions'
 import { unwrapActionResult } from '@/shared/actions/action-result'
 import { SettingsSection, SettingsSections } from '@/shared/ui/settings/settings-layout'
 import { UnsavedChanges } from '@/shared/ui/settings/unsaved-changes'
+import { useSavedDraft } from '@/shared/ui/settings/use-saved-draft'
 import type { AlertKind, AlertRule } from '@/shared/contracts/alerts'
 
 /** What can be set of one kind. An empty box is null, as a number that the kind does not have. */
@@ -162,33 +161,26 @@ export const AlertRules = ({
   onSaved: (rules: AlertRule[]) => void
 }) => {
   const t = useTranslations('alerts.rules')
-  const committed = draftsFrom(rules)
-  const [edits, setEdits] = useState<Partial<RuleDrafts>>({})
-  const drafts: RuleDrafts = { ...committed, ...edits }
-  const { run, pending: saving } = useAction()
-  const feedback = useSaveFeedback(JSON.stringify(drafts))
-  const changes = countFieldChanges(drafts, committed)
+  const form = useSavedDraft({
+    saved: rules,
+    toDraft: draftsFrom,
+    save: async (drafts, before) => {
+      const committed = draftsFrom(before)
+      const changed = alertKinds.filter(kind => !fieldValuesEqual(drafts[kind], committed[kind]))
+      const saved = unwrapActionResult(await saveAlertRulesAction(changed.map(kind => ({ kind, ...drafts[kind] }))))
+      onSaved(saved)
+      return saved
+    },
+    failed: t('saveFailed'),
+    loading
+  })
+  const drafts = form.draft
   const invalid = alertKinds.some(kind => isInvalid(kind, drafts[kind]))
 
-  const save = () =>
-    run(
-      async () => {
-        const changed = alertKinds.filter(kind => JSON.stringify(drafts[kind]) !== JSON.stringify(committed[kind]))
-        const saved = unwrapActionResult(await saveAlertRulesAction(changed.map(kind => ({ kind, ...drafts[kind] }))))
-        onSaved(saved)
-        setEdits({})
-        feedback.confirmSaved(JSON.stringify(draftsFrom(saved)))
-      },
-      { failed: t('saveFailed') }
-    )
-
   return (
-    <FieldChangesProvider
-      value={drafts}
-      baseline={loading ? undefined : committed}
-    >
+    <FieldChangesProvider {...form.fieldChanges}>
       <fieldset
-        disabled={loading || saving}
+        disabled={form.disabled}
         aria-label={t('label')}
         className='min-w-0'
       >
@@ -207,9 +199,7 @@ export const AlertRules = ({
                     kind={kind}
                     draft={drafts[kind]}
                     loading={loading}
-                    onChange={patch =>
-                      setEdits(current => ({ ...current, [kind]: { ...(current[kind] ?? committed[kind]), ...patch } }))
-                    }
+                    onChange={patch => form.change({ [kind]: { ...drafts[kind], ...patch } })}
                   />
                 ))}
             </SettingsSection>
@@ -217,12 +207,8 @@ export const AlertRules = ({
         </SettingsSections>
       </fieldset>
       <UnsavedChanges
-        changeCount={loading ? 0 : changes}
-        saving={saving}
-        saved={feedback.saved}
+        {...form.bar}
         saveDisabled={invalid}
-        onSave={() => void save()}
-        onDiscard={() => setEdits({})}
       />
     </FieldChangesProvider>
   )
