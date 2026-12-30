@@ -16,6 +16,8 @@ uploads
 **/.claude
 .turbo
 **/.turbo
+# The libvirt sources that packages/libvirt-rpc downloads for its generator.
+**/.cache
 .fallow
 **/.fallow
 .pnpm-store
