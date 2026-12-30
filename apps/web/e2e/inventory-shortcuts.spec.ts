@@ -388,8 +388,8 @@ test('overview recent shortcuts preserve visit order and handle empty or unavail
   await expect(shortcuts.first()).toContainText('Warehouse scanner')
   await expect(shortcuts.first()).toHaveAttribute('href', '/machines/android/recent-2')
   await expect(shortcuts.nth(1)).toContainText('Inventory worker')
-  // Recent machines stand as phone frames, the same tiles as the Devices page, with New machine last.
-  await expect(recent.getByRole('link', { name: 'New machine' })).toHaveAttribute('href', '/machines/new')
+  // Recent machines stand as phone frames, the same tiles as the Devices page. New machine stands there only without any.
+  await expect(recent.getByRole('link', { name: 'New machine' })).toHaveCount(0)
   for (const width of [320, 390, 768, 820, 1024, 1440, 2048]) {
     await page.setViewportSize({ width, height: 1000 })
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0)
@@ -397,7 +397,7 @@ test('overview recent shortcuts preserve visit order and handle empty or unavail
   apps = []
   await page.reload()
   await expect(recent.locator('[data-app-tile]')).toHaveCount(0)
-  await expect(recent.getByRole('link', { name: 'New machine' })).toBeVisible()
+  await expect(recent.getByRole('link', { name: 'New machine' })).toHaveAttribute('href', '/machines/new')
   unavailable = true
   await page.reload()
   await expect(recent).toContainText('Recently opened devices could not be loaded', { timeout: 15_000 })

@@ -8,7 +8,7 @@ import type { Route } from 'next'
 
 const tileClassName = cn(focusRingClassName, 'flex w-full flex-col items-center rounded-panel px-1.5 pt-3 pb-2')
 
-/** The last tile in a device gallery: a compact dashed target that starts adding another device. */
+/** A compact dashed tile of a device gallery that starts adding a device. */
 export function AddDeviceTile({ href, label }: { href: Route; label: string }) {
   const gallery = useDeviceGalleryItemProps()
   return (

@@ -89,6 +89,7 @@ This version works with agents from v1.0.0. Until you [update them](docs/operati
 - Backups include files uploaded for image builds. After a restore, recipes that use them build again.
 - A backup made by a newer Rebroid can be uploaded, and the list says which version it needs.
 - The check before a restore shows everything that comes back, such as accounts, containers, hosts and workflows, and names the machines that will start without their files.
+- **Administration** no longer ends its recent machines with a large **New machine** tile, which could end up alone in a row. It still shows while there are no recent machines, and **+** beside **Machines** in the sidebar adds one at any time.
 
 ### Fixed
 

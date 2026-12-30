@@ -41,10 +41,17 @@ beforeEach(() => {
   vi.mocked(getBff).mockReset().mockResolvedValue({ webpBase64: 'UklG' })
 })
 
-it('keeps the order of the visits, with New machine last', () => {
+it.each([
+  {
+    shows: 'the machines in the order of the visits',
+    apps: [container, device],
+    hrefs: ['/machines/containers/workspace-1', '/machines/android/maps']
+  },
+  { shows: 'New machine while there are none', apps: [], hrefs: ['/machines/new'] }
+])('shows $shows', ({ apps, hrefs }) => {
   render(
     <PlatformRecentAppsContent
-      apps={[container, device]}
+      apps={apps}
       addDevice={{ href: pagePath('/machines/new'), label: 'New machine' }}
     />,
     { wrapper: QueryClientWrapper }
@@ -54,7 +61,7 @@ it('keeps the order of the visits, with New machine last', () => {
     within(gallery)
       .getAllByRole('link')
       .map(link => link.getAttribute('href'))
-  ).toEqual(['/machines/containers/workspace-1', '/machines/android/maps', '/machines/new'])
+  ).toEqual(hrefs)
 })
 
 it('shows the live picture of a running container, as Machines does', async () => {

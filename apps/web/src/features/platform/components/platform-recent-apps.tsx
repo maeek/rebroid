@@ -49,7 +49,7 @@ export const useRecentApps = (ownerId: string) => {
 export type OverviewAddDevice = { href: Route; label: string }
 
 /** The recent machines as Machines shows them: the same rows, live screens and menus. */
-const RecentMachineGallery = ({ apps, addTile }: { apps: RecentApp[]; addTile: DeviceGalleryItem[] }) => {
+const RecentMachineGallery = ({ apps }: { apps: RecentApp[] }) => {
   const t = useTranslations('platform.overview.recent')
   const screenRatios = useDeviceScreenRatios()
   const actions = useRecentMachineActions()
@@ -57,26 +57,23 @@ const RecentMachineGallery = ({ apps, addTile }: { apps: RecentApp[]; addTile: D
     <>
       <DeviceGallery
         label={t('galleryLabel')}
-        items={[
-          ...apps.map(app => ({
-            key: app.id,
-            ratio:
-              app.vm || app.workspace || app.remote
-                ? desktopFrameRatio
-                : resolveDeviceScreenRatio(screenRatios[app.id], app.displaySize),
-            node: (
-              <DeviceGalleryTile>
-                <AppGalleryCard
-                  as='div'
-                  app={app}
-                  launcher
-                  groups={actions.groupsFor(app)}
-                />
-              </DeviceGalleryTile>
-            )
-          })),
-          ...addTile
-        ]}
+        items={apps.map(app => ({
+          key: app.id,
+          ratio:
+            app.vm || app.workspace || app.remote
+              ? desktopFrameRatio
+              : resolveDeviceScreenRatio(screenRatios[app.id], app.displaySize),
+          node: (
+            <DeviceGalleryTile>
+              <AppGalleryCard
+                as='div'
+                app={app}
+                launcher
+                groups={actions.groupsFor(app)}
+              />
+            </DeviceGalleryTile>
+          )
+        }))}
       />
       {actions.dialogs}
     </>
@@ -90,6 +87,7 @@ export const PlatformRecentAppsContent = ({
   error = false
 }: {
   apps?: RecentApp[]
+  /** Shown only while there are no recent machines: after them it would wrap to a row of its own. */
   addDevice?: OverviewAddDevice | null
   loading?: boolean
   error?: boolean
@@ -131,12 +129,7 @@ export const PlatformRecentAppsContent = ({
       </div>
     )
   } else if (apps?.length) {
-    content = (
-      <RecentMachineGallery
-        apps={apps}
-        addTile={addTile}
-      />
-    )
+    content = <RecentMachineGallery apps={apps} />
   } else if (addTile.length && !error) {
     content = (
       <DeviceGallery
