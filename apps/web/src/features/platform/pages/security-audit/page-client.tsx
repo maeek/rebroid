@@ -25,7 +25,7 @@ const WaitingSections = () => {
         title={t('summary.title')}
         description={t('summary.description')}
       >
-        <SettingsBlock className='grid gap-3'>
+        <SettingsBlock className='grid grid-cols-1 gap-3'>
           <Skeleton className='h-8 w-40' />
           <Skeleton className='h-3 w-full rounded-full' />
           <Skeleton className='h-4 w-72 max-w-full' />
@@ -41,7 +41,7 @@ const WaitingSections = () => {
           {group.checks.map(id => (
             <SettingsBlock
               key={id}
-              className='grid gap-2'
+              className='grid grid-cols-1 gap-2'
             >
               <div className='flex min-w-0 items-start justify-between gap-2'>
                 <h3 className='min-w-0 text-sm font-medium wrap-anywhere'>{t(`checks.${id}.title`)}</h3>
