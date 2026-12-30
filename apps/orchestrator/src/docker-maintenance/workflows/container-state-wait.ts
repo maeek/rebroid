@@ -1,4 +1,3 @@
-import { setTimeout as delay } from 'node:timers/promises';
 import type { awaitedStates } from '@rebroid/core/automation/target-capabilities';
 import {
   WorkloadContainerError,
@@ -7,6 +6,7 @@ import {
   type WorkloadContainerRef,
 } from '../../docker/contracts/docker-workload-containers.port';
 import { TargetOperationError } from '../../workflow-targets/contracts/machine-ports';
+import { waitUntilReached } from '../../workflow-targets/state-wait';
 import { containerOperationFailure } from './container-failure';
 
 export const lookIntervalMs = 2_000;
@@ -47,7 +47,7 @@ interface ContainerStateWait {
 }
 
 /** Looks at a container until it is in a state. An engine that restarts does not end the wait. */
-export const waitForContainerState = async ({
+export const waitForContainerState = ({
   containers,
   ref,
   removedWhenOff,
@@ -55,35 +55,22 @@ export const waitForContainerState = async ({
   timeoutMs,
   signal,
   assertAllowed,
-}: ContainerStateWait): Promise<void> => {
-  const expiry = AbortSignal.timeout(timeoutMs);
-  const ends = signal ? AbortSignal.any([signal, expiry]) : expiry;
-  const look = async () => {
-    try {
-      return isReached(await containers.read(ref, ends), state);
-    } catch (error) {
-      ends.throwIfAborted();
-      if (!(error instanceof WorkloadContainerError)) throw error;
-      if (error.reason === 'engine-away') return false;
-      const isGone = ['not-found', 'replaced'].includes(error.reason);
-      if (isGone && removedWhenOff && state === 'shut-off') return true;
-      throw containerOperationFailure('Waiting', error);
-    }
-  };
-  try {
-    for (;;) {
-      ends.throwIfAborted();
+}: ContainerStateWait): Promise<void> =>
+  waitUntilReached({
+    label: labels[state],
+    timeoutMs,
+    lookIntervalMs,
+    signal,
+    look: async (ends) => {
       assertAllowed();
-      if (await look()) return;
-      await delay(lookIntervalMs, undefined, { signal: ends });
-    }
-  } catch (error) {
-    signal?.throwIfAborted();
-    if (!expiry.aborted) throw error;
-    throw new TargetOperationError(
-      `Timed out waiting for ${labels[state]}.`,
-      'failed',
-      { timedOut: true },
-    );
-  }
-};
+      try {
+        return isReached(await containers.read(ref, ends), state);
+      } catch (error) {
+        if (!(error instanceof WorkloadContainerError)) throw error;
+        if (error.reason === 'engine-away') return false;
+        const isGone = ['not-found', 'replaced'].includes(error.reason);
+        if (isGone && removedWhenOff && state === 'shut-off') return true;
+        throw containerOperationFailure('Waiting', error);
+      }
+    },
+  });

@@ -16,10 +16,7 @@ import {
   type WorkloadContainerRef,
 } from '../../docker/contracts/docker-workload-containers.port';
 import { DOCKER_FEATURE } from '../../feature-flags/feature-flag.registry';
-import {
-  FeatureDisabledException,
-  FeatureFlagsService,
-} from '../../feature-flags/feature-flags.service';
+import { FeatureFlagsService } from '../../feature-flags/feature-flags.service';
 import {
   requireAwaitedState,
   StepExpiredError,
@@ -37,6 +34,11 @@ import {
   type WorkflowTargetProvider,
   type WorkflowTargetsPort,
 } from '../../workflow-targets/contracts/workflow-targets.port';
+import {
+  assertTargetFeatureOn,
+  holdHostedTarget,
+  type AuthorizeRun,
+} from '../../workflow-targets/hosted-target';
 import {
   ContainerActivityService,
   type ContainerActivity,
@@ -103,77 +105,41 @@ export class ContainerWorkflowTargetProvider implements WorkflowTargetProvider<C
     };
   }
 
-  async prepare({
-    target: { name, id },
-    ownerUserId,
-    runId,
-    workflowName,
-    authorization,
-    signal,
-    onPhase,
-  }: PrepareTarget<ContainerTarget>): Promise<PreparedTarget> {
-    signal.throwIfAborted();
-    await onPhase?.({
-      phase: 'checking-container',
-      message: 'Checking the container.',
-    });
-    const assertHeld = (during?: AbortSignal) => {
-      during?.throwIfAborted();
-      this.assertFeatureOn();
-    };
-    assertHeld(signal);
-    const authorize = (during?: AbortSignal, command?: string) =>
-      authorization.authorize(
-        { operation: 'attach', ...(command && { command }) },
-        during,
-      );
-    const { canUseInternet, defaultAiCapabilities } = await authorize(signal);
-    await authorization.assertWebhookGrant();
-    assertHeld(signal);
-    if (!id) throw new ConflictException(runFailures.containerReplaced);
-    const { removedWhenOff } = await this.containers
-      .read({ id, name }, signal)
-      .catch(rethrowRefusal);
-
-    const adapters = this.adaptersFor(
-      {
-        ref: { id, name },
-        removedWhenOff,
-        work: {
+  prepare(request: PrepareTarget<ContainerTarget>): Promise<PreparedTarget> {
+    const { ownerUserId, runId, workflowName, signal } = request;
+    const { name, id } = request.target;
+    return holdHostedTarget(request, {
+      phase: {
+        phase: 'checking-container',
+        message: 'Checking the container.',
+      },
+      assertHeld: () => this.assertFeatureOn(),
+      open: async (authorize) => {
+        if (!id) throw new ConflictException(runFailures.containerReplaced);
+        const { removedWhenOff } = await this.containers
+          .read({ id, name }, signal)
+          .catch(rethrowRefusal);
+        const work = {
           userId: ownerUserId,
           workflowName: workflowName.slice(0, maxReportedNameLength),
           runId,
-        },
+        };
+        return this.adaptersFor(
+          { ref: { id, name }, removedWhenOff, work },
+          authorize,
+        );
       },
-      authorize,
-    );
-    return {
-      grant: { canUseInternet, defaultAiCapabilities },
-      binding: { targetProfileMode: null, targetProfileName: null },
       conditionValues: () => {
         this.assertFeatureOn();
         return { targetDeviceId: name, target: { id, name, kind: this.kind } };
       },
-      adapters: () => adapters,
       authorizesEveryStep: true,
-      reauthorize: async (during, command) => {
-        await authorize(during, command);
-      },
-      holdsDuring: () => true,
-      use: async (_grant, during, operation) => {
-        assertHeld(during);
-        return operation(adapters);
-      },
-      confirm: async (during) => {
-        await authorize(during);
-        assertHeld(during);
-      },
-    };
+    });
   }
 
   private adaptersFor(
     container: HeldContainer,
-    authorize: (signal?: AbortSignal, command?: string) => Promise<unknown>,
+    authorize: AuthorizeRun,
   ): TargetAdapters {
     const change = (
       action: WorkloadContainerAction,
@@ -280,7 +246,7 @@ export class ContainerWorkflowTargetProvider implements WorkflowTargetProvider<C
     container: HeldContainer,
     action: WorkloadContainerAction,
     subject: string,
-    authorize: (signal?: AbortSignal) => Promise<unknown>,
+    authorize: AuthorizeRun,
     signal?: AbortSignal,
   ) {
     const { changed } = await this.reported(
@@ -356,9 +322,7 @@ export class ContainerWorkflowTargetProvider implements WorkflowTargetProvider<C
   }
 
   private assertFeatureOn() {
-    // Not `assertEnabled`: a missing engine must say the same as Docker turned off.
-    if (!this.features.isEnabled(this.feature))
-      throw new FeatureDisabledException(this.feature, this.featureOffMessage);
+    assertTargetFeatureOn(this.features, this);
   }
 }
 

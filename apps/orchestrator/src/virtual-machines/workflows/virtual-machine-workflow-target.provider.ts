@@ -23,10 +23,7 @@ import {
   type MachineState,
 } from '@rebroid/libvirt-adapter/contracts';
 import { VIRTUAL_MACHINES_FEATURE } from '../../feature-flags/feature-flag.registry';
-import {
-  FeatureDisabledException,
-  FeatureFlagsService,
-} from '../../feature-flags/feature-flags.service';
+import { FeatureFlagsService } from '../../feature-flags/feature-flags.service';
 import {
   OWNER_OPEN_DEVICE_LIMIT,
   type OwnerOpenDeviceLimitPort,
@@ -50,6 +47,10 @@ import {
   type WorkflowTargetProvider,
   type WorkflowTargetsPort,
 } from '../../workflow-targets/contracts/workflow-targets.port';
+import {
+  assertTargetFeatureOn,
+  holdHostedTarget,
+} from '../../workflow-targets/hosted-target';
 import { ConsoleAutomationState } from '../console/automation/console-automation-state';
 import { consoleProblemOf } from '../console/console-problem';
 import {
@@ -227,17 +228,11 @@ export class VirtualMachineWorkflowTargetProvider implements WorkflowTargetProvi
     return { targetKind: this.kind, targetHostId: target.hostId };
   }
 
-  async prepare({
-    target,
-    ownerUserId,
-    definition,
-    needsOf,
-    runId,
-    workflowName,
-    authorization,
-    signal,
-    onPhase,
-  }: PrepareTarget<VirtualMachineTarget>): Promise<PreparedTarget> {
+  prepare(
+    request: PrepareTarget<VirtualMachineTarget>,
+  ): Promise<PreparedTarget> {
+    const { target, ownerUserId, definition, needsOf, signal } = request;
+    const { runId, workflowName } = request;
     const ref = lowerCased(target);
     const machine: HeldMachine = {
       ref,
@@ -256,28 +251,19 @@ export class VirtualMachineWorkflowTargetProvider implements WorkflowTargetProvi
         isPaused: () => this.summaryOf(ref)?.state === 'paused',
       }),
     };
-    signal.throwIfAborted();
-    this.assertUsable(machine);
-    await onPhase?.({
-      phase: 'checking-virtual-machine',
-      message: 'Checking the virtual machine.',
-    });
-    const authorize = (during?: AbortSignal, command?: string) =>
-      authorization.authorize(
-        { operation: 'attach', ...(command && { command }) },
-        during,
-      );
-    const { canUseInternet, defaultAiCapabilities } = await authorize(signal);
-    await authorization.assertWebhookGrant();
-    if (usesConsole(definition, needsOf))
-      await this.assertConsoleSetUp(ref, signal);
-    signal.throwIfAborted();
-    this.assertUsable(machine);
-
-    const adapters = this.adaptersFor(machine);
-    return {
-      grant: { canUseInternet, defaultAiCapabilities },
-      binding: { targetProfileMode: null, targetProfileName: null },
+    return holdHostedTarget(request, {
+      phase: {
+        phase: 'checking-virtual-machine',
+        message: 'Checking the virtual machine.',
+      },
+      assertHeld: () => this.assertUsable(machine),
+      open: async () => {
+        if (usesConsole(definition, needsOf)) {
+          await this.assertConsoleSetUp(ref, signal);
+          this.assertUsable(machine);
+        }
+        return this.adaptersFor(machine);
+      },
       conditionValues: () => {
         // The name is the owner's, who may be somebody else by now.
         this.assertUsable(machine);
@@ -286,24 +272,8 @@ export class VirtualMachineWorkflowTargetProvider implements WorkflowTargetProvi
           target: { id: ref.uuid, name: this.nameOf(ref), kind: this.kind },
         };
       },
-      adapters: () => adapters,
-      reauthorize: async (during, command) => {
-        await authorize(during, command);
-      },
-      // A run that only waits would else keep a machine its account has lost.
-      holdsDuring: () => true,
-      use: async (_grant, during, operation) => {
-        during?.throwIfAborted();
-        this.assertUsable(machine);
-        return operation(adapters);
-      },
-      confirm: async (during) => {
-        await authorize(during);
-        during.throwIfAborted();
-        this.assertUsable(machine);
-      },
       release: () => machine.console.release(),
-    };
+    });
   }
 
   /**
@@ -575,9 +545,7 @@ export class VirtualMachineWorkflowTargetProvider implements WorkflowTargetProvi
   }
 
   private assertFeatureOn() {
-    // A run ends with these words, so they do not name the feature by its key.
-    if (!this.features.isEnabled(this.feature))
-      throw new FeatureDisabledException(this.feature, this.featureOffMessage);
+    assertTargetFeatureOn(this.features, this);
   }
 
   /**

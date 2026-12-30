@@ -47,17 +47,10 @@ const nextLook = () => jest.advanceTimersByTimeAsync(lookIntervalMs);
 describe('waiting for a container', () => {
   beforeEach(() => {
     jest.useFakeTimers();
-    // Node keeps the timers of its own signals.
-    jest.spyOn(AbortSignal, 'timeout').mockImplementation((ms) => {
-      const controller = new AbortController();
-      setTimeout(() => controller.abort(new Error('expired')), ms);
-      return controller.signal;
-    });
   });
 
   afterEach(() => {
     jest.useRealTimers();
-    jest.restoreAllMocks();
   });
 
   it.each<[string, Parameters<typeof waiting>[1], Look[], number]>([

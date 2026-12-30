@@ -5,8 +5,7 @@ import {
   type MachineState,
 } from '@rebroid/libvirt-adapter/contracts';
 import type { awaitedStates } from '@rebroid/core/automation/target-capabilities';
-import { waitForOperation } from '../../common/wait-for-operation';
-import { TargetOperationError } from '../../workflow-targets/contracts/machine-ports';
+import { waitUntilReached } from '../../workflow-targets/state-wait';
 import type { InventoryReadModel } from '../inventory/inventory-read-model.service';
 import { machineOperationFailure } from './machine-operation-failure';
 
@@ -59,7 +58,7 @@ interface MachineStateWait {
  * event of the read model makes this look sooner, but its snapshot, which may
  * be stale, decides nothing.
  */
-export const waitForMachineState = async ({
+export const waitForMachineState = ({
   model,
   insights,
   ref,
@@ -69,25 +68,8 @@ export const waitForMachineState = async ({
   assertAllowed,
   isGoneWhenOff,
 }: MachineStateWait): Promise<void> => {
-  signal?.throwIfAborted();
-  const expiry = new AbortController();
-  const timer = setTimeout(
-    () =>
-      expiry.abort(
-        new TargetOperationError(
-          `Timed out waiting for ${labels[state]}.`,
-          'failed',
-          { timedOut: true },
-        ),
-      ),
-    timeoutMs,
-  );
-  const ends = signal
-    ? AbortSignal.any([signal, expiry.signal])
-    : expiry.signal;
-
   let seen: MachineState | undefined;
-  const isReached = async (): Promise<boolean> => {
+  const isReached = async (ends: AbortSignal): Promise<boolean> => {
     if (state === 'guest-agent')
       return (await insights.guest(ref, ends)).agent === 'connected';
     ({
@@ -95,47 +77,34 @@ export const waitForMachineState = async ({
     } = await model.readFresh(ref, ends));
     return statesOf[state].includes(seen);
   };
-
-  let lookSooner = () => {};
-  const stopListening = model.subscribe((event) => {
-    if (state === 'guest-agent') return;
-    const machines = event.kind === 'machine' ? [event.machine] : [];
-    if (event.kind === 'host-machines') machines.push(...event.machines);
-    const changed = machines.some(
-      (machine) =>
-        machine.hostId === ref.hostId &&
-        machine.uuid === ref.uuid &&
-        machine.state !== seen,
-    );
-    if (changed) lookSooner();
-  });
-  try {
-    for (;;) {
-      ends.throwIfAborted();
+  return waitUntilReached({
+    label: labels[state],
+    timeoutMs,
+    lookIntervalMs,
+    signal,
+    look: async (ends) => {
       assertAllowed();
-      // Set before it looks, so a change in between is not missed.
-      const changed = new Promise<void>((resolve) => {
-        lookSooner = resolve;
-      });
-      const reached = await waitForOperation(isReached(), ends).catch(
-        (error: unknown) => {
-          ends.throwIfAborted();
-          if (isHostAway(error)) return false;
-          if (state === 'shut-off' && isNotFound(error) && isGoneWhenOff())
-            return true;
-          throw machineOperationFailure('Waiting', error, false);
-        },
-      );
-      if (reached) return;
-      const interval = setTimeout(lookSooner, lookIntervalMs);
       try {
-        await waitForOperation(changed, ends);
-      } finally {
-        clearTimeout(interval);
+        return await isReached(ends);
+      } catch (error) {
+        if (isHostAway(error)) return false;
+        if (state === 'shut-off' && isNotFound(error) && isGoneWhenOff())
+          return true;
+        throw machineOperationFailure('Waiting', error, false);
       }
-    }
-  } finally {
-    clearTimeout(timer);
-    stopListening();
-  }
+    },
+    listen: (lookSooner) =>
+      model.subscribe((event) => {
+        if (state === 'guest-agent') return;
+        const machines = event.kind === 'machine' ? [event.machine] : [];
+        if (event.kind === 'host-machines') machines.push(...event.machines);
+        const changed = machines.some(
+          (machine) =>
+            machine.hostId === ref.hostId &&
+            machine.uuid === ref.uuid &&
+            machine.state !== seen,
+        );
+        if (changed) lookSooner();
+      }),
+  });
 };

@@ -3,10 +3,7 @@ import { runFailures } from '@rebroid/core/automation/run-failures';
 import { containerWorkspaceHostId } from '@rebroid/core/automation/target-capabilities';
 import type { WorkspaceState } from '@rebroid/core/contracts/container-workspaces';
 import { waitForOperation } from '../../common/wait-for-operation';
-import {
-  FeatureDisabledException,
-  FeatureFlagsService,
-} from '../../feature-flags/feature-flags.service';
+import { FeatureFlagsService } from '../../feature-flags/feature-flags.service';
 import {
   STREAM_RELAY,
   type StreamRelayPort,
@@ -32,6 +29,10 @@ import {
   type WorkflowTargetProvider,
   type WorkflowTargetsPort,
 } from '../../workflow-targets/contracts/workflow-targets.port';
+import {
+  assertTargetFeatureOn,
+  holdHostedTarget,
+} from '../../workflow-targets/hosted-target';
 import { ContainerWorkspacesService } from '../lifecycle/container-workspaces.service';
 import { WorkspaceChanges } from '../lifecycle/workspace-changes';
 import { WorkspaceStatus } from '../lifecycle/workspace-status';
@@ -47,7 +48,7 @@ interface HeldWorkspace {
   id: string;
   /** Whom the run acts for: the owner, and nobody else. */
   caller: Caller;
-  /** As it was last seen, for conditions. */
+  /** As the last check found it, for conditions. */
   name: string;
   authorization: TargetAuthorization;
   screen: RunScreen;
@@ -119,20 +120,16 @@ export class ContainerWorkspaceWorkflowTargetProvider implements WorkflowTargetP
     return { targetKind: this.kind, targetHostId: containerWorkspaceHostId };
   }
 
-  async prepare({
-    target: { id },
-    ownerUserId,
-    authorization,
-    signal,
-    onPhase,
-  }: PrepareTarget<ContainerWorkspaceTarget>): Promise<PreparedTarget> {
+  prepare(
+    request: PrepareTarget<ContainerWorkspaceTarget>,
+  ): Promise<PreparedTarget> {
+    const { ownerUserId, authorization } = request;
+    const { id } = request.target;
     const caller = ownerOf(ownerUserId);
-    signal.throwIfAborted();
-    const { name } = await this.usable(caller, id);
     const held: HeldWorkspace = {
       id,
       caller,
-      name,
+      name: '',
       authorization,
       screen: new RunScreen({
         relay: this.relay,
@@ -143,23 +140,13 @@ export class ContainerWorkspaceWorkflowTargetProvider implements WorkflowTargetP
         hold: ({ target }, during) => this.holds.hold(id, target, during),
       }),
     };
-    await onPhase?.({
-      phase: 'checking-container-workspace',
-      message: 'Checking the container.',
-    });
-    const authorize = (during?: AbortSignal, command?: string) =>
-      authorization.authorize(
-        { operation: 'attach', ...(command && { command }) },
-        during,
-      );
-    const { canUseInternet, defaultAiCapabilities } = await authorize(signal);
-    await authorization.assertWebhookGrant();
-    await this.refresh(held, signal);
-
-    const adapters = this.adaptersFor(held);
-    return {
-      grant: { canUseInternet, defaultAiCapabilities },
-      binding: { targetProfileMode: null, targetProfileName: null },
+    return holdHostedTarget(request, {
+      phase: {
+        phase: 'checking-container-workspace',
+        message: 'Checking the container.',
+      },
+      assertHeld: () => this.refresh(held),
+      open: () => this.adaptersFor(held),
       conditionValues: () => {
         this.assertFeatureOn();
         return {
@@ -167,22 +154,8 @@ export class ContainerWorkspaceWorkflowTargetProvider implements WorkflowTargetP
           target: { id, name: held.name, kind: this.kind },
         };
       },
-      adapters: () => adapters,
-      reauthorize: async (during, command) => {
-        await authorize(during, command);
-      },
-      // A run that only waits would else keep a workspace its account has lost.
-      holdsDuring: () => true,
-      use: async (_grant, during, operation) => {
-        await this.refresh(held, during);
-        return operation(adapters);
-      },
-      confirm: async (during) => {
-        await authorize(during);
-        await this.refresh(held, during);
-      },
       release: () => held.screen.release(),
-    };
+    });
   }
 
   private adaptersFor(held: HeldWorkspace): TargetAdapters {
@@ -313,8 +286,6 @@ export class ContainerWorkspaceWorkflowTargetProvider implements WorkflowTargetP
   }
 
   private assertFeatureOn() {
-    // A run ends with these words, so they do not name the feature by its key.
-    if (!this.features.isEnabled(this.feature))
-      throw new FeatureDisabledException(this.feature, this.featureOffMessage);
+    assertTargetFeatureOn(this.features, this);
   }
 }
