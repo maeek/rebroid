@@ -1,4 +1,4 @@
-import { containerFailures } from '@rebroid/core/automation/container-failures'
+import { runFailures } from '@rebroid/core/automation/run-failures'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { recordAuditEvent } from '@/server/audit/events'
 import { getCurrentUserContext } from '@/server/orchestrator/current-user'
@@ -217,9 +217,9 @@ describe('workflows for containers and an administrator', () => {
   })
 
   it.each([
-    [containerFailures.engineAway, 409, 'engineAway', 'upstream_unavailable'],
-    [containerFailures.protected, 409, 'protected', 'conflict'],
-    [containerFailures.lost, 404, 'lost', 'not_found']
+    [runFailures.containerEngineAway, 409, 'containerEngineAway', 'upstream_unavailable'],
+    [runFailures.containerProtected, 409, 'containerProtected', 'conflict'],
+    [runFailures.containerLost, 404, 'containerLost', 'not_found']
   ])('say why the container cannot be used: %s', async (message, status, reason, code) => {
     const refusal = new OrchestratorRequestError(message, status, 'request', {
       code: status === 404 ? 'not_found' : 'conflict'
@@ -229,7 +229,7 @@ describe('workflows for containers and an administrator', () => {
     for (const attempt of [attempts.run, attempts['new schedule'], attempts['resumed schedule']])
       await expect(attempt()).resolves.toMatchObject({
         ok: false,
-        error: { code, status, message, messageKey: 'sharedUi.runFailure.container', messageValues: { reason } }
+        error: { code, status, message, messageKey: 'sharedUi.runFailure.reason', messageValues: { reason } }
       })
   })
 

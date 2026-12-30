@@ -10,9 +10,9 @@ import {
 } from '@rebroid/core/automation/definition';
 import type { TargetCapability } from '@rebroid/core/automation/target-capabilities';
 import {
-  machineUnavailable,
+  runFailures,
   virtualMachineNotFound,
-} from '@rebroid/core/automation/schedule-skips';
+} from '@rebroid/core/automation/run-failures';
 import {
   LIBVIRT_CONSOLE,
   LIBVIRT_MACHINE_INSIGHTS,
@@ -182,8 +182,8 @@ export class VirtualMachineWorkflowTargetProvider implements WorkflowTargetProvi
   readonly kind = 'virtual-machine';
   readonly noun = 'a virtual machine';
   readonly feature = VIRTUAL_MACHINES_FEATURE;
-  readonly featureOffMessage = machineUnavailable.virtualMachinesOff;
-  readonly busyMessage = machineUnavailable.virtualMachineBusy;
+  readonly featureOffMessage = runFailures.virtualMachinesOff;
+  readonly busyMessage = runFailures.virtualMachineBusy;
 
   constructor(
     @Inject(WORKFLOW_TARGETS) registry: WorkflowTargetsPort,
@@ -588,16 +588,16 @@ export class VirtualMachineWorkflowTargetProvider implements WorkflowTargetProvi
     this.assertFeatureOn();
     const host = this.hostOf(machine.ref);
     if (!host && this.model.hostsLoaded())
-      throw new NotFoundException(machineUnavailable.hostRemoved);
-    if (!host) throw new ConflictException(machineUnavailable.hostAway);
+      throw new NotFoundException(runFailures.hostRemoved);
+    if (!host) throw new ConflictException(runFailures.hostAway);
     try {
       this.assertUsable(machine);
     } catch (error) {
       if (!(error instanceof NotFoundException)) throw error;
-      throw new NotFoundException(machineUnavailable.virtualMachineLost);
+      throw new NotFoundException(runFailures.virtualMachineLost);
     }
     if (host.state !== 'connected')
-      throw new ConflictException(machineUnavailable.hostAway);
+      throw new ConflictException(runFailures.hostAway);
   }
 
   private hostOf({ hostId }: MachineRef) {

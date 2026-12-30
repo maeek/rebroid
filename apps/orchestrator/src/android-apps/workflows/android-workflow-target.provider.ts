@@ -5,7 +5,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { machineUnavailable } from '@rebroid/core/automation/schedule-skips';
+import { runFailures } from '@rebroid/core/automation/run-failures';
 import {
   ANDROID_APPS_AUTOMATION,
   type AndroidAppsAutomationPort,
@@ -62,7 +62,7 @@ export class AndroidWorkflowTargetProvider implements WorkflowTargetProvider<Dev
   readonly kind = 'device';
   readonly noun = 'a device';
   readonly feature = 'feature.android';
-  readonly featureOffMessage = machineUnavailable.androidOff;
+  readonly featureOffMessage = runFailures.androidOff;
 
   constructor(
     @Inject(WORKFLOW_TARGETS) registry: WorkflowTargetsPort,

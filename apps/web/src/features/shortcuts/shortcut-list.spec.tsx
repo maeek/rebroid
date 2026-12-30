@@ -610,7 +610,7 @@ describe('a shortcut for another machine', () => {
   })
 
   it('says why there are no containers', async () => {
-    await open({}, { ...options, targets: [], missing: { docker: 'engineAway' } })
+    await open({}, { ...options, targets: [], missing: { docker: 'containerEngineAway' } })
     await pick(/^Workflow/, /^For docker/)
     expect(await screen.findByText('Could not load containers')).toBeVisible()
     expect(screen.queryByRole('combobox', { name: /^Machine/ })).toBeNull()

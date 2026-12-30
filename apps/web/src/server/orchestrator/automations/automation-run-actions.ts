@@ -28,7 +28,7 @@ import {
   suggestAdHocAiPromptsInput
 } from './action-input'
 import { orchestratorAutomationsClient } from './client'
-import { containerRefusalError } from './schedule-target'
+import { machineRefusalError } from './run-refusal'
 import { admitDeviceAgent, admitStart } from './start-admission'
 import { startSteps } from './step-runs'
 import { targetAuditDetails } from './target-audit'
@@ -52,7 +52,7 @@ const requestRun = (ownerUserId: string, id: string, input: Parameters<typeof or
     ) {
       return { staleInputs: true } as const
     }
-    throw error
+    throw machineRefusalError(error)
   })
 
 /** Running unsaved changes needs editing as well as running. */
@@ -159,8 +159,6 @@ export const runOnMachineAction = async (workflowId: string, request: RunOnMachi
       const run = await requestRun(user.ownerUserId, id, {
         ...input,
         ...(yaml !== undefined && { draftYaml: yaml })
-      }).catch((error: unknown) => {
-        throw containerRefusalError(error)
       })
       if ('staleInputs' in run) return run
       revalidatePath(pagePath('/automations/workflows'))

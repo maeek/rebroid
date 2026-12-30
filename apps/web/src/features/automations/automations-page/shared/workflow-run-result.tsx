@@ -1,9 +1,9 @@
 'use client'
 
-import { scheduleSkipReason } from '@rebroid/core/automation/schedule-skips'
 import { useTranslations } from 'next-intl'
 import { Badge } from '@/components/ui/badge'
 import { workflowTraceHref } from '@/shared/model/workflow-trace-href'
+import { useRunFailureReason } from '@/shared/ui/automation/use-run-failure-text'
 import { DateTimeValue } from '@/shared/ui/date-time-value'
 import { ResourceLink } from '@/shared/ui/resource-link'
 import type { AutomationLastStatus, AutomationTrigger } from '@/shared/contracts/automation'
@@ -62,11 +62,8 @@ export const WorkflowRunDetailsLink = ({
 
 /** Why a schedule or a webhook delivery started no run, in the active language when the reason is known. */
 export const useSkipReasonText = () => {
-  const t = useTranslations('automationTriggers')
-  return (message: string) => {
-    const reason = scheduleSkipReason(message)
-    return reason ? t('skipReason', { reason }) : message
-  }
+  const reasonOf = useRunFailureReason()
+  return (message: string) => reasonOf(message) ?? message
 }
 
 /** Why the last tick of a schedule started no run. Null when it did. */

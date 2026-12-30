@@ -28,7 +28,7 @@ import {
   NotFoundException,
   OnModuleInit,
 } from '@nestjs/common';
-import { featureOffSkip } from '@rebroid/core/automation/schedule-skips';
+import { featureOffSkip } from '@rebroid/core/automation/run-failures';
 import type { WorkflowTargetRef } from '@rebroid/core/automation/targets';
 import { valueInputs } from '@rebroid/core/automation/workflow-inputs';
 import { Automation } from '../entities/automation.entity';

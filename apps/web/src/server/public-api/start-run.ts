@@ -4,7 +4,7 @@ import { workflowInputKeyPatternField, workflowInputValueField } from '@rebroid/
 import 'server-only'
 import { z } from 'zod'
 import { assertAutomationPermission } from '@/server/orchestrator/automations/action-helpers'
-import { machineRefusalError } from '@/server/orchestrator/automations/schedule-target'
+import { machineRefusalError } from '@/server/orchestrator/automations/run-refusal'
 import { admitStart } from '@/server/orchestrator/automations/start-admission'
 import { jsonRequest } from '@/server/orchestrator/request'
 import { assertNoDeviceOptions, oneMachineInput } from './target-input'

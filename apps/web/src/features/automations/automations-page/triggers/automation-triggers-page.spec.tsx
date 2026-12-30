@@ -1,4 +1,4 @@
-import { machineUnavailable } from '@rebroid/core/automation/schedule-skips'
+import { runFailures } from '@rebroid/core/automation/run-failures'
 import { act, fireEvent, render as renderBase, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { toast } from '@/hooks/use-toast'
@@ -526,7 +526,7 @@ describe('Triggers editor workflow', () => {
     })
 
     it('says when and why the last tick was skipped, and not when the last run was', () => {
-      const lastError = machineUnavailable.hostAway
+      const lastError = runFailures.hostAway
       const times = { lastRunAt: '2026-11-08T09:00:00Z', lastSkippedAt: '2026-11-10T09:00:00Z' }
       render(page(listed({ ...nightly, ...times, lastStatus: 'failed', lastRunId: null, lastError })))
       expect(screen.getByText('The host of the virtual machine was not connected.')).toBeVisible()

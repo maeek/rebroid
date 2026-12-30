@@ -5,8 +5,8 @@ import {
 } from '@nestjs/common';
 import {
   containerChangeUncertain,
-  containerFailures,
-} from '@rebroid/core/automation/container-failures';
+  runFailures,
+} from '@rebroid/core/automation/run-failures';
 import {
   WorkloadContainerError,
   type WorkloadContainerFailure,
@@ -23,29 +23,29 @@ const fixed: Partial<
     { text: string; outcome: TargetFailureOutcome }
   >
 > = {
-  'not-found': { text: containerFailures.lost, outcome: 'not_found' },
-  replaced: { text: containerFailures.replaced, outcome: 'not_found' },
-  renamed: { text: containerFailures.replaced, outcome: 'not_found' },
+  'not-found': { text: runFailures.containerLost, outcome: 'not_found' },
+  replaced: { text: runFailures.containerReplaced, outcome: 'not_found' },
+  renamed: { text: runFailures.containerReplaced, outcome: 'not_found' },
   protected: {
-    text: containerFailures.protected,
+    text: runFailures.containerProtected,
     outcome: 'unsupported',
   },
   unidentified: {
-    text: containerFailures.unidentified,
+    text: runFailures.containersUnidentified,
     outcome: 'failed',
   },
   'host-access': {
-    text: containerFailures.hostAccess,
+    text: runFailures.containerHostAccess,
     outcome: 'unsupported',
   },
-  paused: { text: containerFailures.paused, outcome: 'failed' },
-  'not-running': { text: containerFailures.notRunning, outcome: 'failed' },
+  paused: { text: runFailures.containerPaused, outcome: 'failed' },
+  'not-running': { text: runFailures.containerNotRunning, outcome: 'failed' },
   'too-many': {
-    text: containerFailures.tooMany,
+    text: runFailures.tooManyCommands,
     outcome: 'failed',
   },
   'engine-away': {
-    text: containerFailures.engineAway,
+    text: runFailures.containerEngineAway,
     outcome: 'failed',
   },
 };

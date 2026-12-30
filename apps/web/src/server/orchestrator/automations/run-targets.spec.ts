@@ -1,4 +1,4 @@
-import { containerFailures } from '@rebroid/core/automation/container-failures'
+import { runFailures } from '@rebroid/core/automation/run-failures'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { shortcutUser } from '@/server/shortcuts/access'
 import { shortcutOptionsFor } from '@/server/shortcuts/queries'
@@ -223,11 +223,14 @@ describe('containers', () => {
     expect((await readWorkflowRunTargets()).missing).toEqual({ docker: 'failed' })
   })
 
-  it.each(['engineAway', 'unidentified'] as const)('say that they are missing because of %s', async reason => {
-    signIn(true)
-    vi.mocked(orchestratorPlatformClient.listWorkflowContainers).mockRejectedValue(
-      new OrchestratorRequestError(containerFailures[reason], 409)
-    )
-    expect((await readWorkflowRunTargets()).missing).toEqual({ docker: reason })
-  })
+  it.each(['containerEngineAway', 'containersUnidentified'] as const)(
+    'say that they are missing because of %s',
+    async reason => {
+      signIn(true)
+      vi.mocked(orchestratorPlatformClient.listWorkflowContainers).mockRejectedValue(
+        new OrchestratorRequestError(runFailures[reason], 409)
+      )
+      expect((await readWorkflowRunTargets()).missing).toEqual({ docker: reason })
+    }
+  )
 })

@@ -1,4 +1,4 @@
-import { containerFailures } from '@rebroid/core/automation/container-failures'
+import { runFailures } from '@rebroid/core/automation/run-failures'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { recordAuditEvent } from '@/server/audit/events'
 import { accountContext } from '@/test/orchestrator-fixtures'
@@ -377,12 +377,12 @@ describe('on a virtual machine or a container', () => {
     })
     await expect(validateShortcutExecution(administrator, picked('0'.repeat(64)))).rejects.toMatchObject({
       code: 'conflict',
-      messageValues: { reason: 'replaced' }
+      messageValues: { reason: 'containerReplaced' }
     })
     vi.mocked(platform.listWorkflowContainers).mockResolvedValue([])
     await expect(validateShortcutExecution(administrator, onContainer)).rejects.toMatchObject({
       code: 'not_found',
-      messageValues: { reason: 'lost' }
+      messageValues: { reason: 'containerLost' }
     })
     await expect(
       validateShortcutExecution(administrator, { ...onContainer, presentation: 'open-viewer-on-success' })
@@ -403,10 +403,10 @@ describe('on a virtual machine or a container', () => {
 
   it('says why the engine refused the container of a run', async () => {
     vi.mocked(workflows.get).mockResolvedValue(workflowFor('docker'))
-    vi.mocked(workflows.run).mockRejectedValue(new OrchestratorRequestError(containerFailures.engineAway, 503))
+    vi.mocked(workflows.run).mockRejectedValue(new OrchestratorRequestError(runFailures.containerEngineAway, 503))
     await expect(executeShortcut(administrator, onContainer, invocation)).rejects.toMatchObject({
       code: 'upstream_unavailable',
-      messageValues: { reason: 'engineAway' }
+      messageValues: { reason: 'containerEngineAway' }
     })
   })
 

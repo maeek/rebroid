@@ -1,5 +1,4 @@
 {
-  "skipReason": "{reason, select, androidOff {Android 已关闭。} virtualMachinesOff {虚拟机功能已关闭。} virtualMachineLost {虚拟机已被删除，或不再归你所有。} hostRemoved {虚拟机所在的主机已从 Rebroid 中移除。} hostAway {虚拟机所在的主机未连接。} virtualMachineBusy {该虚拟机上有另一个运行正在进行。} deviceLost {设备已被移除，或不再归你所有。} deviceBusy {该设备上有另一个运行正在进行。} containerWorkspacesOff {容器中的应用和桌面已关闭。} containerWorkspaceLost {容器已被删除，或不再属于你。} containerWorkspaceBusy {该容器上有另一个运行正在进行。} dockerOff {Docker 已关闭或不可用。} containerEngineAway {容器引擎没有响应。} containerLost {没有使用此名称的容器。} containerProtected {该容器属于 Rebroid。} containersUnidentified {Rebroid 无法判断哪些容器是它自己的。} containerBusy {该容器上有另一个运行正在进行。} containerNotAllowed {你的账户无法在容器上运行此工作流。只有管理员可以。} accountNotAllowed {你的账户无法在该机器上运行此工作流。} other {该工作流适用于其他类型的机器。}}",
   "options": {
     "workflowSummary": "{count, plural, other {# 个步骤}} · {id}",
     "verifiedConnection": "已验证连接",

@@ -6,7 +6,7 @@ import {
 } from '@rebroid/core/contracts/workflow-webhooks';
 import { ConflictException, NotFoundException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { machineUnavailable } from '@rebroid/core/automation/schedule-skips';
+import { runFailures } from '@rebroid/core/automation/run-failures';
 import { SerialQueue } from '../../common/serial-queue';
 import { InstanceAdmissionService } from '../../instance-admission/instance-admission.service';
 import { Automation } from '../entities/automation.entity';
@@ -206,18 +206,18 @@ describe('webhooks on virtual machines', () => {
   const refusals: [string, () => unknown, string | undefined][] = [
     [
       'a machine that is gone',
-      refuseMachine(machineUnavailable.virtualMachineLost),
-      machineUnavailable.virtualMachineLost,
+      refuseMachine(runFailures.virtualMachineLost),
+      runFailures.virtualMachineLost,
     ],
     [
       'a host that was removed',
-      refuseMachine(machineUnavailable.hostRemoved),
-      machineUnavailable.hostRemoved,
+      refuseMachine(runFailures.hostRemoved),
+      runFailures.hostRemoved,
     ],
     [
       'a host that is away',
-      refuseMachine(machineUnavailable.hostAway),
-      machineUnavailable.hostAway,
+      refuseMachine(runFailures.hostAway),
+      runFailures.hostAway,
     ],
     [
       'virtual machines that are off',
@@ -235,7 +235,7 @@ describe('webhooks on virtual machines', () => {
             403,
           ),
         ),
-      machineUnavailable.accountNotAllowed,
+      runFailures.accountNotAllowed,
     ],
     [
       'a web service that does not answer',
@@ -304,7 +304,7 @@ describe('webhooks on virtual machines', () => {
   });
 
   it('saves a listener while the host of its machine is away, but none on a machine of somebody else', async () => {
-    refuseMachine(machineUnavailable.hostAway)();
+    refuseMachine(runFailures.hostAway)();
     await expect(world.listen()).resolves.toMatchObject({
       listeners: [{ target: machine }],
     });

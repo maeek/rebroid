@@ -18,9 +18,9 @@ import { randomUUID } from 'node:crypto';
 import type { EntityManager } from 'typeorm';
 import { toAutomationRunStartPolicy } from '../runner/automation-runner-policy';
 import {
-  machineUnavailable,
-  scheduleSkipReason,
-} from '@rebroid/core/automation/schedule-skips';
+  runFailures,
+  runFailureOf,
+} from '@rebroid/core/automation/run-failures';
 import type { WorkflowTargetRef } from '@rebroid/core/automation/targets';
 import { valueInputs } from '@rebroid/core/automation/workflow-inputs';
 import {
@@ -256,7 +256,7 @@ export class WorkflowWebhooksService {
   private refusalReason(kind: WorkflowTargetRef['kind'], error: unknown) {
     if (error instanceof AutomationAuthorizationError)
       return error.code === 'authorization_rejected'
-        ? machineUnavailable.accountNotAllowed
+        ? runFailures.accountNotAllowed
         : undefined;
     if (error instanceof FeatureDisabledException) {
       const { feature } = error.getResponse() as { feature?: string };
@@ -266,7 +266,7 @@ export class WorkflowWebhooksService {
         : undefined;
     }
     const message = getErrorMessage(error);
-    return scheduleSkipReason(message) ? message : undefined;
+    return runFailureOf(message) ? message : undefined;
   }
 
   private async prepare(

@@ -1,4 +1,4 @@
-import { containerFailure } from '@rebroid/core/automation/container-failures'
+import { runFailureOf } from '@rebroid/core/automation/run-failures'
 import { unstable_rethrow } from 'next/navigation'
 import 'server-only'
 import { virtualMachineName } from '@/shared/model/machines/machine-list-item'
@@ -91,8 +91,8 @@ type MissingReason = NonNullable<MissingMachines['docker']>
 
 /** Names the failures of the container list that the console can explain. */
 const containersUnread = (error: unknown): MissingReason => {
-  const reason = error instanceof Error && containerFailure(error.message)?.reason
-  return reason === 'unidentified' || reason === 'engineAway' ? reason : 'failed'
+  const reason = error instanceof Error && runFailureOf(error.message)?.reason
+  return reason === 'containersUnidentified' || reason === 'containerEngineAway' ? reason : 'failed'
 }
 
 /** The containers that do not belong to Rebroid, for an administrator, or why there are none to choose from. */

@@ -19,7 +19,7 @@ import { orchestratorPlatformClient } from '../platform/client'
 import { orchestratorVirtualMachinesClient } from '../virtual-machines/client'
 import { assertAutomationPermission, recordAutomationAudit, type requireAutomationUser } from './action-helpers'
 import { orchestratorAutomationsClient } from './client'
-import { containerRefusalError, pickedContainerError } from './schedule-target'
+import { machineRefusalError, pickedContainerError } from './run-refusal'
 import { admitStart } from './start-admission'
 import { targetAuditDetails } from './target-audit'
 import type { AutomationRun, RunAutomationInput, RunnableAutomationOption } from '@/shared/contracts/automation'
@@ -71,11 +71,11 @@ const hostedTargetName = (user: ShortcutUser, target: HostedTarget) => {
 async function workflowContainerName({ name, id }: Extract<Target, { kind: 'container' }>) {
   await requireFeature('feature.docker', 'api')
   const containers = await orchestratorPlatformClient.listWorkflowContainers().catch((error: unknown) => {
-    throw containerRefusalError(error)
+    throw machineRefusalError(error)
   })
   const container = containers.find(item => item.name === name)
-  if (!container) throw pickedContainerError('lost')
-  if (id && container.id !== id) throw pickedContainerError('replaced')
+  if (!container) throw pickedContainerError('containerLost')
+  if (id && container.id !== id) throw pickedContainerError('containerReplaced')
   return name
 }
 
@@ -198,7 +198,7 @@ export async function executeShortcut(
       ...(Object.keys(values).length > 0 && { inputs: values })
     })
     .catch((error: unknown) => {
-      throw containerRefusalError(error)
+      throw machineRefusalError(error)
     })
   const hosted = isDeviceShortcutTarget(target) ? null : target
   recordAutomationAudit(user.ownerUserId, 'automation.run', workflow.id, workflow.name, {

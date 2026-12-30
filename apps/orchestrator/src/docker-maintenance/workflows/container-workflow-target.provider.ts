@@ -4,9 +4,8 @@ import {
   commandOutputWithheld,
   commandTimeoutMessage,
   containerChangeUnanswered,
-  containerFailures,
-} from '@rebroid/core/automation/container-failures';
-import { machineUnavailable } from '@rebroid/core/automation/schedule-skips';
+  runFailures,
+} from '@rebroid/core/automation/run-failures';
 import { containerEngineHostId } from '@rebroid/core/automation/target-capabilities';
 import type { ContainerCommandsPort } from '../../docker/contracts/container-commands.port';
 import {
@@ -74,10 +73,10 @@ export class ContainerWorkflowTargetProvider implements WorkflowTargetProvider<C
   readonly kind = 'container';
   readonly noun = 'a container';
   readonly feature = DOCKER_FEATURE;
-  readonly featureOffMessage = machineUnavailable.dockerOff;
-  readonly busyMessage = machineUnavailable.containerBusy;
+  readonly featureOffMessage = runFailures.dockerOff;
+  readonly busyMessage = runFailures.containerBusy;
   readonly authorizeBeforeAdmission = {
-    refused: machineUnavailable.containerNotAllowed,
+    refused: runFailures.containerNotAllowed,
   };
 
   constructor(
@@ -96,7 +95,7 @@ export class ContainerWorkflowTargetProvider implements WorkflowTargetProvider<C
     this.assertFeatureOn();
     const { id } = await this.containers.find(name).catch(rethrowRefusal);
     if (pickedId && pickedId !== id)
-      throw new ConflictException(containerFailures.replaced);
+      throw new ConflictException(runFailures.containerReplaced);
     return {
       targetKind: this.kind,
       targetHostId: containerEngineHostId,
@@ -131,7 +130,7 @@ export class ContainerWorkflowTargetProvider implements WorkflowTargetProvider<C
     const { canUseInternet, defaultAiCapabilities } = await authorize(signal);
     await authorization.assertWebhookGrant();
     assertHeld(signal);
-    if (!id) throw new ConflictException(containerFailures.replaced);
+    if (!id) throw new ConflictException(runFailures.containerReplaced);
     const { removedWhenOff } = await this.containers
       .read({ id, name }, signal)
       .catch(rethrowRefusal);

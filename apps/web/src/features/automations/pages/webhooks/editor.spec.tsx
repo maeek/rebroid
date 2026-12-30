@@ -1,4 +1,4 @@
-import { machineUnavailable } from '@rebroid/core/automation/schedule-skips'
+import { runFailures } from '@rebroid/core/automation/run-failures'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { expect, it, vi } from 'vitest'
 import { renameWebhookAction, updateWebhookListenerAction } from '@/server/orchestrator/automations/webhook-actions'
@@ -313,10 +313,7 @@ it('tells one UUID on two hosts apart and says why a machine took no run', () =>
         {
           id: 'delivery',
           createdAt: '2026-03-19T13:00:00Z',
-          outcomes: [
-            outcome('attic', machineUnavailable.hostAway),
-            outcome('gone', machineUnavailable.virtualMachineLost)
-          ]
+          outcomes: [outcome('attic', runFailures.hostAway), outcome('gone', runFailures.virtualMachineLost)]
         }
       ]}
       canRun={false}

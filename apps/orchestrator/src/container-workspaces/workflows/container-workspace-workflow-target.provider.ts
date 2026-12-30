@@ -1,5 +1,5 @@
 import { Inject, Injectable, NotFoundException } from '@nestjs/common';
-import { machineUnavailable } from '@rebroid/core/automation/schedule-skips';
+import { runFailures } from '@rebroid/core/automation/run-failures';
 import { containerWorkspaceHostId } from '@rebroid/core/automation/target-capabilities';
 import type { WorkspaceState } from '@rebroid/core/contracts/container-workspaces';
 import { waitForOperation } from '../../common/wait-for-operation';
@@ -82,8 +82,8 @@ export class ContainerWorkspaceWorkflowTargetProvider implements WorkflowTargetP
   readonly kind = 'container-workspace';
   readonly noun = 'a container workspace';
   readonly feature = CONTAINER_WORKSPACES_FEATURE;
-  readonly featureOffMessage = machineUnavailable.containerWorkspacesOff;
-  readonly busyMessage = machineUnavailable.containerWorkspaceBusy;
+  readonly featureOffMessage = runFailures.containerWorkspacesOff;
+  readonly busyMessage = runFailures.containerWorkspaceBusy;
 
   constructor(
     @Inject(WORKFLOW_TARGETS) registry: WorkflowTargetsPort,
@@ -113,7 +113,7 @@ export class ContainerWorkspaceWorkflowTargetProvider implements WorkflowTargetP
   }: AdmitTarget<ContainerWorkspaceTarget>): Promise<AdmittedTarget> {
     await this.usable(ownerOf(ownerUserId), id).catch((error: unknown) => {
       if (unattended && error instanceof NotFoundException)
-        throw new NotFoundException(machineUnavailable.containerWorkspaceLost);
+        throw new NotFoundException(runFailures.containerWorkspaceLost);
       throw error;
     });
     return { targetKind: this.kind, targetHostId: containerWorkspaceHostId };
@@ -218,7 +218,7 @@ export class ContainerWorkspaceWorkflowTargetProvider implements WorkflowTargetP
           const state = await this.stateNow(held, signal);
           if (state === 'unknown')
             throw new TargetOperationError(
-              machineUnavailable.containerEngineAway,
+              runFailures.containerEngineAway,
               'failed',
             );
           return { state: readingOf[state], health: null };

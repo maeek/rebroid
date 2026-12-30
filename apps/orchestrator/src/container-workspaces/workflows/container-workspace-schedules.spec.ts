@@ -1,5 +1,5 @@
 import { Logger } from '@nestjs/common';
-import { scheduleSkipReason } from '@rebroid/core/automation/schedule-skips';
+import { runFailureOf } from '@rebroid/core/automation/run-failures';
 import { AutomationAuthorizationError } from '../../automations/runner/automation-run-authorization.service';
 import { openScheduleWorld } from '../../automations/testing/schedule-world';
 import {
@@ -87,7 +87,7 @@ it.each<[string, () => unknown]>([
   await change();
   const skipped = await world.tick(id);
   expect(skipped).toMatchObject({ lastRunId: null, lastStatus: 'failed' });
-  expect(scheduleSkipReason(skipped.lastError!)).toBe(reason);
+  expect(runFailureOf(skipped.lastError!)?.reason).toBe(reason);
   expect(await world.allRuns()).toEqual([]);
 });
 

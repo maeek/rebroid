@@ -1,4 +1,4 @@
-import { machineUnavailable } from '@rebroid/core/automation/schedule-skips'
+import { runFailures } from '@rebroid/core/automation/run-failures'
 import { applicationPreview } from '@/shared/testing/application-preview'
 import { previewWorkflowOption } from '@/shared/testing/automation-preview'
 import { AutomationTriggersPage } from './automation-triggers-page'
@@ -49,7 +49,7 @@ const machineTrigger: AutomationTrigger = {
   lastRunAt: '2026-11-07T03:00:00Z',
   lastSkippedAt: '2026-11-07T03:00:00Z',
   lastStatus: 'failed',
-  lastError: machineUnavailable.hostAway
+  lastError: runFailures.hostAway
 }
 
 /** The schedules page. `machines` adds a workflow for virtual machines with a schedule whose last tick was skipped. */

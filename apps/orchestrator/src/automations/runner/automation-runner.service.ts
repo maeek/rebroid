@@ -35,7 +35,7 @@ import { EphemeralAutomationRegistryService } from './ephemeral-automation-regis
 import { adHocStepAutomationIdPrefix } from '@rebroid/core/contracts/automation-runs';
 import { RunnableAutomation } from './automation-runnable';
 import type { AutomationDefinition } from '@rebroid/core/automation/definition';
-import { deviceBusy } from '@rebroid/core/automation/schedule-skips';
+import { deviceBusy } from '@rebroid/core/automation/run-failures';
 import { MetricsService } from '../../metrics/metrics.service';
 import { AutomationEgressRoutesService } from '../egress/automation-egress-routes.service';
 import { getErrorMessage } from '../../common/error-message';

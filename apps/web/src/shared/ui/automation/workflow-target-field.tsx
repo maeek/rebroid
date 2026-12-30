@@ -73,9 +73,7 @@ function MissingMachinesNotice({
   const named = { type: machineTypeWord(type) }
   const describe = () => {
     if (reason === 'failed') return undefined
-    return reason === 'notAllowed'
-      ? tFailure('containerDeniedDescription')
-      : tFailure('container', { reason, value: 0 })
+    return reason === 'notAllowed' ? tFailure('containerDeniedDescription') : tFailure('containersMissing', { reason })
   }
   return (
     <Notice
@@ -83,7 +81,7 @@ function MissingMachinesNotice({
       title={isUnread(reason) ? t('unread', named) : t('emptyTitle', named)}
       description={describe()}
       // Which containers are Rebroid's own depends on how it was started.
-      retry={reason === 'failed' || reason === 'engineAway' ? machineRetry(t('retry'), onRetry) : undefined}
+      retry={reason === 'failed' || reason === 'containerEngineAway' ? machineRetry(t('retry'), onRetry) : undefined}
     />
   )
 }

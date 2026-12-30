@@ -1,4 +1,4 @@
-import { machineUnavailable } from '@rebroid/core/automation/schedule-skips'
+import { runFailures } from '@rebroid/core/automation/run-failures'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen } from '@testing-library/react'
 import { expect, it, vi } from 'vitest'
@@ -96,7 +96,7 @@ it('names the machine of a webhook delivery by its host, and says why no run sta
                 listenerId: 'away',
                 target: { kind: 'virtual-machine', hostId: 'lab', uuid },
                 status: 'unavailable',
-                reason: machineUnavailable.hostAway
+                reason: runFailures.hostAway
               },
               { ...outcome, listenerId: 'busy', targetDeviceId: 'tablet', status: 'target_busy' }
             ]

@@ -1,4 +1,4 @@
-import { machineUnavailable } from '@rebroid/core/automation/schedule-skips'
+import { runFailures } from '@rebroid/core/automation/run-failures'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { recordAuditEvent } from '@/server/audit/events'
 import { getCurrentUserContext } from '@/server/orchestrator/current-user'
@@ -306,17 +306,17 @@ describe('on a virtual machine', () => {
   })
 
   it.each([
-    [machineUnavailable.hostAway, 409, 'conflict', 'hostAway', 'upstream_unavailable'],
-    [machineUnavailable.containerEngineAway, 409, 'conflict', 'containerEngineAway', 'upstream_unavailable'],
-    [machineUnavailable.hostRemoved, 404, 'not_found', 'hostRemoved', 'not_found'],
-    [machineUnavailable.virtualMachinesOff, 409, 'feature_disabled', 'virtualMachinesOff', 'conflict'],
-    [machineUnavailable.virtualMachineBusy, 409, 'workflow_machine_busy', 'virtualMachineBusy', 'conflict']
+    [runFailures.hostAway, 409, 'conflict', 'hostAway', 'upstream_unavailable'],
+    [runFailures.containerEngineAway, 409, 'conflict', 'containerEngineAway', 'upstream_unavailable'],
+    [runFailures.hostRemoved, 404, 'not_found', 'hostRemoved', 'not_found'],
+    [runFailures.virtualMachinesOff, 409, 'feature_disabled', 'virtualMachinesOff', 'conflict'],
+    [runFailures.virtualMachineBusy, 409, 'workflow_machine_busy', 'virtualMachineBusy', 'conflict']
   ])('says why it cannot run now: %s', async (message, status, sent, reason, code) => {
     const refusal = new OrchestratorRequestError(message, status, 'request', { code: sent })
     vi.mocked(orchestratorAutomationsClient.runTrigger).mockRejectedValue(refusal)
     await expect(runAutomationTriggerAction('trigger')).resolves.toMatchObject({
       ok: false,
-      error: { code, status, messageKey: 'automationTriggers.skipReason', messageValues: { reason } }
+      error: { code, status, messageKey: 'sharedUi.runFailure.reason', messageValues: { reason } }
     })
   })
 

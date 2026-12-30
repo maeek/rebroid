@@ -1,5 +1,5 @@
 import { createHmac } from 'node:crypto'
-import { machineUnavailable, virtualMachineNotFound } from '@rebroid/core/automation/schedule-skips'
+import { runFailures, virtualMachineNotFound } from '@rebroid/core/automation/run-failures'
 import { describe, expect, it, vi } from 'vitest'
 import { getDatabase } from '@/server/persistence/database'
 import { apiTokenScopes } from '@/shared/contracts/api-token'
@@ -125,11 +125,7 @@ describe('workflows on virtual machines through the public API', () => {
     const [, upstream, method, path, body] = given
     const credential = tokenFor(apiTokenScopes)
     const answers = []
-    for (const message of [
-      virtualMachineNotFound,
-      machineUnavailable.virtualMachineLost,
-      machineUnavailable.hostRemoved
-    ]) {
+    for (const message of [virtualMachineNotFound, runFailures.virtualMachineLost, runFailures.hostRemoved]) {
       api.answers[upstream] = refusal(404, { code: 'not_found', message })
       const answer = await send(credential, method, path, body)
       delete answer.body.error?.requestId
@@ -217,7 +213,7 @@ describe('workflows on virtual machines through the public API', () => {
   it('keeps a refused request that names a machine in the audit log', async () => {
     api.answers[`POST /automations/${workflowId}/api-runs`] = refusal(409, {
       code: 'workflow_machine_busy',
-      message: machineUnavailable.virtualMachineBusy
+      message: runFailures.virtualMachineBusy
     })
     const credential = tokenFor(apiTokenScopes)
     expect(await send(credential, 'POST', runs, { target })).toMatchObject({

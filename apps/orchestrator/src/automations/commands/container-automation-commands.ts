@@ -1,5 +1,5 @@
 import { containerCommandUses } from '@rebroid/core/automation/command-registry';
-import { commandExitMessage } from '@rebroid/core/automation/container-failures';
+import { commandExitMessage } from '@rebroid/core/automation/run-failures';
 import { z } from 'zod';
 import { TargetOperationError } from '../../workflow-targets/contracts/machine-ports';
 import {

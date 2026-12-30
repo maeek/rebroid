@@ -117,7 +117,7 @@ export interface WorkflowRunTargets {
  * cannot use any. A type whose machines were read is not in it, also when there are none.
  */
 export type MissingMachines = Partial<
-  Record<WorkflowMachineType, 'failed' | 'engineAway' | 'unidentified' | 'dockerOff' | 'notAllowed'>
+  Record<WorkflowMachineType, 'failed' | 'containerEngineAway' | 'containersUnidentified' | 'dockerOff' | 'notAllowed'>
 >
 
 /** Workflow steps run in order on a machine, without a stored workflow. */

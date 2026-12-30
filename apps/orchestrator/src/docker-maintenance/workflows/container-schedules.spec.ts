@@ -4,7 +4,7 @@ import {
   machine,
   step,
 } from '../../automations/testing/virtual-machine-run-world';
-import { scheduleSkipReason } from '@rebroid/core/automation/schedule-skips';
+import { runFailureOf } from '@rebroid/core/automation/run-failures';
 import { randomContainerId } from '../../docker/testing/fake-container-engine';
 import { openContainerTarget } from './testing/container-target';
 
@@ -113,7 +113,7 @@ describe('schedules on containers', () => {
     change();
     const skipped = await world.tick(id);
     expect(skipped).toMatchObject({ lastRunId: null, lastStatus: 'failed' });
-    expect(scheduleSkipReason(skipped.lastError!)).toBe(reason);
+    expect(runFailureOf(skipped.lastError!)?.reason).toBe(reason);
     expect(engine.changes()).toEqual([]);
     expect(await world.allRuns()).toEqual([]);
     if (reason === 'containerNotAllowed') expect(engine.calls).toEqual([]);

@@ -186,8 +186,8 @@ describe('when the machines of the type cannot be read', () => {
 
   it.each([
     ['failed', 'Could not load containers', null, true],
-    ['engineAway', 'Could not load containers', 'The container engine does not answer.', true],
-    ['unidentified', 'Could not load containers', /^Rebroid cannot tell which containers are its own/, false],
+    ['containerEngineAway', 'Could not load containers', 'The container engine does not answer.', true],
+    ['containersUnidentified', 'Could not load containers', /^Rebroid cannot tell which containers are its own/, false],
     ['dockerOff', 'No containers available', /^Docker is turned off or not available/, false],
     ['notAllowed', 'No containers available', 'Only administrators can run workflows on Docker containers.', false]
   ])('says why containers are missing: %s', async (reason, title, description, retry) => {

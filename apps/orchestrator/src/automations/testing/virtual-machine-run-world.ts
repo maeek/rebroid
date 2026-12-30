@@ -1,6 +1,6 @@
 import { NotFoundException } from '@nestjs/common';
 import type { AutomationDefinitionStep } from '@rebroid/core/automation/definition';
-import { machineUnavailable } from '@rebroid/core/automation/schedule-skips';
+import { runFailures } from '@rebroid/core/automation/run-failures';
 import type { WorkflowMachineType } from '@rebroid/core/automation/machine-types';
 import { SerialQueue } from '../../common/serial-queue';
 import type { FeatureFlagKey } from '../../feature-flags/feature-flag.registry';
@@ -131,7 +131,7 @@ export const openVirtualMachineRunWorld = async () => {
     noun: 'a virtual machine',
     feature: 'feature.virtual-machines',
     featureOffMessage: 'Virtual machines are off.',
-    busyMessage: machineUnavailable.virtualMachineBusy,
+    busyMessage: runFailures.virtualMachineBusy,
     admit: async (request) => {
       admit(request);
       const { target } = request;

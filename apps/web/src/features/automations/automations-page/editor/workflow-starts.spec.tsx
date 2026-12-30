@@ -1,4 +1,4 @@
-import { machineUnavailable } from '@rebroid/core/automation/schedule-skips'
+import { runFailures } from '@rebroid/core/automation/run-failures'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, expect, it, vi } from 'vitest'
 import { createAutomationTriggerAction } from '@/server/orchestrator/automations/automation-trigger-actions'
@@ -70,7 +70,7 @@ const section = (schedules: AutomationTrigger[], webhooks: Partial<WorkflowStart
 beforeEach(() => vi.clearAllMocks())
 
 it('names the virtual machine of a schedule and says why its last tick was skipped', () => {
-  const lastError = machineUnavailable.virtualMachineBusy
+  const lastError = runFailures.virtualMachineBusy
   section([{ ...schedule, lastRunAt: '2026-11-08T09:00:00Z', lastStatus: 'failed', lastRunId: null, lastError }])
   expect(screen.getByRole('link', { name: 'Build server' })).toHaveAttribute('href', '/machines/vm/lab/uuid')
   expect(screen.getByText('Last run did not start. Another run was active on the virtual machine.')).toBeVisible()
@@ -93,7 +93,7 @@ it('names the virtual machine of a webhook listener and says why its last delive
     target,
     targetDeviceId: 'uuid',
     status: 'unavailable' as const,
-    reason: machineUnavailable.hostAway
+    reason: runFailures.hostAway
   }
   const createdAt = '2026-11-08T09:00:00Z'
   section([], {
