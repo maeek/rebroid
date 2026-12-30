@@ -1,11 +1,14 @@
 'use client'
 
 import { useState } from 'react'
+import { IconPlus } from '@tabler/icons-react'
+import Link from 'next/link'
 import { useTranslations } from 'next-intl'
+import { Button } from '@/components/ui/button'
 import { useValueChange } from '@/hooks/use-value-change'
+import { pagePath } from '@/shared/navigation/path'
 import { CompactPageHeader } from '@/shared/ui/page/page-header'
 import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
-import { CreateGroupDialog } from './components/create-group-dialog'
 import { GroupsSection } from './components/groups-section'
 import type { UserGroup } from '@/shared/contracts/auth-user'
 
@@ -32,16 +35,18 @@ export const GroupsSettings = ({
         page='/admin/security/groups'
         description={t('groupsDescription')}
         actions={
-          <CreateGroupDialog
-            disabled={loading}
-            onCreated={group =>
-              setGroups(current =>
-                current.some(item => item.id === group.id)
-                  ? current.map(item => (item.id === group.id ? group : item))
-                  : [...current, group]
-              )
-            }
-          />
+          <Button
+            asChild
+            size='sm'
+          >
+            <Link href={pagePath('/admin/security/groups/new')}>
+              <IconPlus
+                aria-hidden
+                className='size-4'
+              />
+              {t('newGroup')}
+            </Link>
+          </Button>
         }
       />
       <PageContent>

@@ -1,222 +1,168 @@
 'use client'
 
 import { useState } from 'react'
-import { IconEye, IconEyeOff, IconPlus } from '@tabler/icons-react'
+import { IconPlus } from '@tabler/icons-react'
 import { useTranslations } from 'next-intl'
-import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { CopyButton } from '@/components/ui/copy-button'
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger
-} from '@/components/ui/dialog'
+import { DialogForm, FormDialog } from '@/components/ui/form-dialog'
 import { FormField } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
-import { MutationButton } from '@/components/ui/mutation-button'
 import { useAction } from '@/hooks/use-action'
 import { toast } from '@/hooks/use-toast'
 import { createUserAction } from '@/server/users/actions/create-user-action'
 import { unwrapActionResult } from '@/shared/actions/action-result'
 import { GroupMembershipPicker } from '@/shared/ui/group-membership-picker'
 import { LanguageSelect } from '@/shared/ui/language/language-select'
+import { NewPasswordField } from './new-password-field'
 import { useCreateDialog } from './use-create-dialog'
+import { useRefusal } from './use-refused-fields'
 import type { PublicUser, UserGroupOption } from '@/shared/contracts/auth-user'
 import type { NewUserPolicy } from '@/shared/model/settings/account-policy'
 
-const passwordAlphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_'
-
-export const CreateUserDialog = ({
-  groups,
-  onCreated,
-  policy,
-  disabled = false
-}: {
-  disabled?: boolean
+type CreateUserProps = {
   groups: UserGroupOption[]
-  onCreated: (user: PublicUser) => void
   policy: NewUserPolicy
-}) => {
-  const { passwordMinimumLength, passwordChangeRequired } = policy
-  const defaultGroupIds = policy.defaultGroupIds.filter(id => groups.some(group => group.id === id))
-  const { open, setOpen } = useCreateDialog(disabled)
-  const [username, setUsername] = useState('')
-  const [password, setPassword] = useState('')
-  const [passwordVisible, setPasswordVisible] = useState(false)
-  const [groupIds, setGroupIds] = useState(defaultGroupIds)
-  const [locale, setLocale] = useState(policy.defaultLocale)
+  onCreated: (user: PublicUser) => void
+}
+
+const CreateUserForm = ({ groups, policy, onCreated }: CreateUserProps) => {
+  const t = useTranslations('settingsUsers.createUser')
   const tCommon = useTranslations('common')
-  const t = useTranslations('settingsUsers')
-  const { run, pending: isSaving } = useAction()
-  const minimumLength = Math.max(1, passwordMinimumLength)
-  const PasswordVisibilityIcon = passwordVisible ? IconEyeOff : IconEye
-
-  const setDialogOpen = (nextOpen: boolean) => {
-    if (!nextOpen) setPasswordVisible(false)
-    setOpen(nextOpen)
+  const refusal = useRefusal()
+  const { run, pending, failure, clearFailure } = useAction()
+  const [draft, setDraft] = useState(() => ({
+    username: '',
+    name: '',
+    password: '',
+    groupIds: policy.defaultGroupIds.filter(id => groups.some(group => group.id === id)),
+    locale: policy.defaultLocale
+  }))
+  const change = (patch: Partial<typeof draft>) => {
+    clearFailure()
+    setDraft(current => ({ ...current, ...patch }))
   }
+  const refused = refusal(failure?.details)
+  const temporary = policy.passwordChangeRequired
 
-  const generatePassword = () => {
-    const bytes = crypto.getRandomValues(new Uint8Array(Math.max(24, passwordMinimumLength)))
-    setPassword(Array.from(bytes, byte => passwordAlphabet.charAt(byte % passwordAlphabet.length)).join(''))
-  }
-
-  const createUser = () =>
-    run(
-      async () => {
-        const user = unwrapActionResult(await createUserAction({ username, password, groupIds, locale }))
-        onCreated(user)
-        setUsername('')
-        setPassword('')
-        setGroupIds(defaultGroupIds)
-        setLocale(policy.defaultLocale)
-        setDialogOpen(false)
-        toast({ title: t('createUser.created'), variant: 'success' })
-      },
-      { failed: t('createUser.createFailed') }
-    )
+  const create = () =>
+    run(async () => {
+      const { name, ...account } = draft
+      const user = unwrapActionResult(
+        await createUserAction({ ...account, ...(name.trim() !== '' && { name: name.trim() }) })
+      )
+      toast({ title: t('created'), variant: 'success' })
+      onCreated(user)
+    })
 
   return (
-    <Dialog
-      modal
-      open={open}
-      onOpenChange={setDialogOpen}
+    <DialogForm
+      onSubmit={() => void create()}
+      submitLabel={t('submit')}
+      pendingLabel={t('creating')}
+      pending={pending}
+      submitDisabled={!draft.username.trim() || !draft.password || draft.groupIds.length === 0}
+      failure={Object.keys(refused).length > 0 ? null : failure}
+      failed={failure !== null}
+      failureTitle={t('createFailed')}
     >
-      <DialogTrigger asChild>
-        <Button
-          size='sm'
-          disabled={disabled}
-        >
-          <IconPlus className='size-4' />
-          {t('createUser.trigger')}
-        </Button>
-      </DialogTrigger>
-      <DialogContent
-        data-editor-dialog=''
-        className='sm:max-w-2xl'
+      <FormField
+        label={t('username')}
+        layout='vertical'
+        error={refused.username}
+        required
       >
-        <DialogHeader>
-          <DialogTitle>{t('createUser.title')}</DialogTitle>
-          <DialogDescription>{t('createUser.description')}</DialogDescription>
-        </DialogHeader>
-        <div className='grid gap-4'>
-          <FormField
-            controlId='create-user-username'
-            label={t('createUser.username')}
-            layout='vertical'
-            required
-          >
-            <Input
-              value={username}
-              required
-              aria-required='true'
-              autoComplete='username'
-              placeholder={t('createUser.usernamePlaceholder')}
-              onChange={event => setUsername(event.target.value)}
-            />
-          </FormField>
-          <FormField
-            controlId='create-user-password'
-            label={passwordChangeRequired ? t('createUser.temporaryPassword') : t('createUser.password')}
-            layout='vertical'
-            contentClassName='flex-row flex-wrap items-center gap-2'
-            description={
-              passwordChangeRequired ? (
-                <span className='flex flex-wrap items-center gap-2'>
-                  <Badge variant='warning'>{t('createUser.changeRequired')}</Badge>
-                  {t('createUser.changeRequiredHint')}
-                </span>
-              ) : (
-                t('createUser.passwordHint')
-              )
-            }
-            required
-          >
-            <div className='relative min-w-36 flex-1'>
-              <Input
-                id='create-user-password'
-                aria-describedby='create-user-password-description'
-                className='pr-11 touch:pr-12'
-                value={password}
-                type={passwordVisible ? 'text' : 'password'}
-                required
-                aria-required='true'
-                autoComplete='new-password'
-                spellCheck={false}
-                placeholder={t('createUser.passwordPlaceholder', { count: minimumLength })}
-                disabled={isSaving}
-                onChange={event => setPassword(event.target.value)}
-              />
-              <Button
-                type='button'
-                variant='ghost'
-                size='icon-sm'
-                className='absolute inset-y-0 right-0.5 my-auto touch:right-0'
-                aria-label={passwordVisible ? t('createUser.hidePassword') : t('createUser.showPassword')}
-                aria-controls='create-user-password'
-                onClick={() => setPasswordVisible(visible => !visible)}
-              >
-                <PasswordVisibilityIcon aria-hidden='true' />
-              </Button>
-            </div>
-            <div className='flex items-center gap-1'>
-              <Button
-                type='button'
-                variant='secondary'
-                aria-label={t('createUser.generatePassword')}
-                disabled={isSaving}
-                onClick={generatePassword}
-              >
-                {t('createUser.generate')}
-              </Button>
-              <CopyButton
-                iconOnly
-                size='icon-md'
-                aria-label={t('createUser.copyPassword')}
-                value={password}
-                disabled={!password}
-              />
-            </div>
-          </FormField>
-          <FormField
-            controlId='create-user-language'
-            label={tCommon('language.label')}
-            description={t('userLanguage.createDescription')}
-            layout='vertical'
-          >
-            <LanguageSelect
-              value={locale}
-              onValueChange={setLocale}
-              disabled={isSaving}
-            />
-          </FormField>
-          <FormField
-            label={t('createUser.groups')}
-            layout='vertical'
-            required
-          >
-            <GroupMembershipPicker
-              groups={groups}
-              selectedGroupIds={groupIds}
-              onChange={setGroupIds}
-            />
-          </FormField>
-        </div>
-        <DialogFooter>
-          <MutationButton
-            pending={isSaving}
-            pendingLabel={t('createUser.creating')}
-            disabled={!username.trim() || !password || groupIds.length === 0}
-            onClick={() => void createUser()}
-          >
-            {t('createUser.submit')}
-          </MutationButton>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+        <Input
+          value={draft.username}
+          required
+          autoComplete='off'
+          autoCapitalize='none'
+          spellCheck={false}
+          onChange={event => change({ username: event.target.value })}
+        />
+      </FormField>
+      <FormField
+        label={t('displayName')}
+        description={t('displayNameHint')}
+        layout='vertical'
+      >
+        <Input
+          value={draft.name}
+          autoComplete='off'
+          onChange={event => change({ name: event.target.value })}
+        />
+      </FormField>
+      <NewPasswordField
+        label={temporary ? t('temporaryPassword') : t('password')}
+        description={temporary ? t('changeRequiredHint') : t('passwordHint')}
+        error={refused.password}
+        value={draft.password}
+        minimumLength={policy.passwordMinimumLength}
+        onChange={password => change({ password })}
+      />
+      <FormField
+        label={tCommon('language.label')}
+        description={t('languageHint')}
+        layout='vertical'
+      >
+        <LanguageSelect
+          value={draft.locale}
+          disabled={pending}
+          onValueChange={locale => change({ locale })}
+        />
+      </FormField>
+      <FormField
+        label={t('groups')}
+        layout='vertical'
+        error={refused.groupIds}
+        required
+      >
+        <GroupMembershipPicker
+          groups={groups}
+          selectedGroupIds={draft.groupIds}
+          disabled={pending}
+          onChange={groupIds => change({ groupIds })}
+        />
+      </FormField>
+    </DialogForm>
+  )
+}
+
+export const CreateUserDialog = ({
+  disabled = false,
+  onCreated,
+  ...props
+}: CreateUserProps & { disabled?: boolean }) => {
+  const t = useTranslations('settingsUsers.createUser')
+  const { open, setOpen } = useCreateDialog(disabled)
+  return (
+    <>
+      <Button
+        type='button'
+        size='sm'
+        disabled={disabled}
+        onClick={() => setOpen(true)}
+      >
+        <IconPlus
+          aria-hidden
+          className='size-4'
+        />
+        {t('trigger')}
+      </Button>
+      <FormDialog
+        open={open}
+        onOpenChange={setOpen}
+        size='xl'
+        title={t('title')}
+        description={t('description')}
+      >
+        <CreateUserForm
+          {...props}
+          onCreated={user => {
+            onCreated(user)
+            setOpen(false)
+          }}
+        />
+      </FormDialog>
+    </>
   )
 }

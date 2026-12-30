@@ -648,7 +648,7 @@ test('console anchor offsets account for the preview inset', async ({ page }) =>
 
 test('the user creation shortcut opens and clears the existing dialog', async ({ page }) => {
   await page.goto('/skeleton-contract-test?editor=users-list&create=1')
-  const dialog = page.getByRole('dialog', { name: 'Create User' })
+  const dialog = page.getByRole('dialog', { name: 'Create user' })
   await expect(dialog).toBeVisible()
   await page.keyboard.press('Escape')
   await expect(dialog).toBeHidden()

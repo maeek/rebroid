@@ -107,99 +107,23 @@
       "pending": "Przywracanie…"
     }
   },
-  "userLanguage": {
-    "createDescription": "Wstępnie wybrany według języka domyślnego w zasadach kont. Użytkownik może go zmienić w Preferencjach.",
-    "editDescription": "Język, w którym ten użytkownik widzi aplikację. Może go zmienić w Preferencjach."
-  },
-  "editor": {
-    "userTabs": "Ustawienia użytkownika",
-    "groupTabs": "Ustawienia grupy",
-    "tabs": {
-      "account": "Konto",
-      "details": "Szczegóły",
-      "groups": "Grupy",
-      "permissions": "Uprawnienia",
-      "quotas": "Limity"
-    },
-    "membership": {
-      "title": "Członkostwo w grupach",
-      "description": "Gdy uprawnienia lub limity są sprzeczne, pierwszeństwo mają grupy położone niżej na liście. Grupa „Administrators” zawsze daje pełny dostęp."
-    },
-    "permissions": {
-      "userDescription": "To, co wolno temu użytkownikowi, wynika z jego grup. Gdy grupy się różnią, decyduje późniejsza.",
-      "groupDescription": "Co członkom wolno robić z własnymi maszynami. Wyłączone uprawnienie może nadal pochodzić z innej grupy."
-    },
-    "quotas": {
-      "description": "Ustaw limity zasobów maszyn i sesji. Zmiany zaczną obowiązywać po zapisaniu."
-    },
-    "loading": "Wczytywanie ustawień"
-  },
-  "createGroup": {
-    "created": "Utworzono grupę",
-    "createFailed": "Nie udało się utworzyć grupy",
-    "trigger": "Nowa grupa",
-    "title": "Utwórz grupę",
-    "description": "Ustaw uprawnienia i limity dziedziczone przez członków grupy.",
-    "progress": "Postęp tworzenia grupy",
-    "stepLabel": "{number, number, ::group-off}. {step}",
-    "steps": {
-      "details": "Szczegóły",
-      "quotas": "Limity",
-      "permissions": "Uprawnienia"
-    },
-    "name": "Nazwa",
-    "namePlaceholder": "Zespół wsparcia",
-    "descriptionLabel": "Opis",
-    "descriptionHint": "Opcjonalny opis widoczny wszędzie tam, gdzie wybiera się tę grupę.",
-    "descriptionPlaceholder": "Opisz, kto powinien należeć do tej grupy.",
-    "back": "Wstecz",
-    "next": "Dalej",
-    "creating": "Tworzenie…",
-    "submit": "Utwórz grupę"
-  },
   "createUser": {
     "created": "Utworzono użytkownika",
     "createFailed": "Nie udało się utworzyć użytkownika",
     "trigger": "Nowy użytkownik",
     "title": "Utwórz użytkownika",
-    "description": "Utwórz konto z nazwą użytkownika i hasłem, a następnie przypisz je do grup.",
+    "description": "Utwórz konto z nazwą użytkownika i hasłem oraz wybierz jego grupy.",
     "username": "Nazwa użytkownika",
+    "displayName": "Wyświetlana nazwa",
+    "displayNameHint": "Opcjonalna. Bez niej konsola pokazuje nazwę użytkownika.",
     "temporaryPassword": "Hasło tymczasowe",
     "password": "Hasło",
-    "changeRequired": "Wymagana zmiana",
     "changeRequiredHint": "Przy pierwszym logowaniu użytkownik musi ustawić nowe hasło.",
     "passwordHint": "Użytkownik loguje się tym hasłem. Może je później zmienić w ustawieniach zabezpieczeń.",
-    "passwordPlaceholder": "Minimum {count, plural, one {# znak} few {# znaki} many {# znaków} other {# znaku}}",
-    "hidePassword": "Ukryj hasło tymczasowe",
-    "showPassword": "Pokaż hasło tymczasowe",
-    "generatePassword": "Wygeneruj hasło",
-    "generate": "Generuj",
-    "copyPassword": "Kopiuj hasło tymczasowe",
+    "languageHint": "Wstępnie wybrany według języka domyślnego w zasadach kont. Użytkownik może go zmienić w Preferencjach.",
     "groups": "Grupy",
     "creating": "Tworzenie…",
-    "submit": "Utwórz użytkownika",
-    "usernamePlaceholder": "admin"
-  },
-  "membership": {
-    "edit": "Edytuj członkostwo",
-    "dialogTitle": "Edytuj członkostwo w grupach",
-    "dialogDescription": "Wybierz grupy tego użytkownika. Ich kolejność możesz zmienić na karcie Grupy.",
-    "groups": "Grupy",
-    "groupsHint": "Jeśli usuniesz wszystkie grupy, zostanie przypisana grupa domyślna. Zapisz użytkownika, aby zastosować zmiany.",
-    "apply": "Zastosuj członkostwo",
-    "assignedCount": "{count, plural, one {# przypisana grupa} few {# przypisane grupy} many {# przypisanych grup} other {# przypisanej grupy}}. Zmiany zostaną zastosowane po zapisaniu.",
-    "search": "Szukaj przypisanych grup",
-    "gridLabel": "Przypisane grupy",
-    "emptyTitle": "Brak przypisanych grup",
-    "emptyDescription": "Użyj opcji Edytuj członkostwo, aby przypisać grupy i nadać dostęp.",
-    "grid": {
-      "moveEarlier": "Przenieś {name} wyżej",
-      "moveLater": "Przenieś {name} niżej",
-      "remove": "Usuń {name}",
-      "group": "Grupa",
-      "priority": "Priorytet",
-      "actions": "Działania na członkostwie"
-    }
+    "submit": "Utwórz użytkownika"
   },
   "groupList": {
     "group": "Grupa",
@@ -222,39 +146,9 @@
       "pending": "Usuwanie…"
     },
     "access": "Dostęp",
-    "members": "Członkowie"
-  },
-  "quotas": {
-    "unlimited": "Bez limitu",
-    "setUnlimited": "Ustaw „{label}” bez limitu",
-    "maxOpenApps": {
-      "label": "Maks. otwartych aplikacji",
-      "description": "Maksymalna liczba uruchomionych lub przygotowywanych aplikacji użytkownika.",
-      "suffix": " apl.",
-      "unit": "apl.",
-      "value": "{value, plural, one {# aplikacja} few {# aplikacje} many {# aplikacji} other {# aplikacji}}"
-    },
-    "maxSessionSeconds": {
-      "label": "Maks. limit sesji",
-      "description": "Maksymalny limit czasu bezczynności, jaki może ustawić użytkownik.",
-      "suffix": " min",
-      "unit": "min",
-      "value": "{value, plural, one {# minuta} few {# minuty} many {# minut} other {# minuty}}"
-    },
-    "maxMemoryMb": {
-      "label": "Maks. RAM",
-      "description": "Maksymalny limit pamięci na kontener.",
-      "suffix": " MB",
-      "unit": "MB",
-      "value": "{value, number} MB"
-    },
-    "maxCpuCpus": {
-      "label": "Maks. CPU",
-      "description": "Maksymalny limit CPU na kontener.",
-      "suffix": " rdz.",
-      "unit": "rdzenie",
-      "value": "{value, plural, one {# rdzeń} few {# rdzenie} many {# rdzeni} other {# rdzenia}}"
-    }
+    "members": "Członkowie",
+    "deletedOne": "Usunięto grupę",
+    "deleteFailedOne": "Nie udało się usunąć grupy"
   },
   "permissionArea": {
     "android": {
@@ -614,8 +508,7 @@
     },
     "noGroup": {
       "title": "Brak dostępu",
-      "description": "Ten użytkownik nie należy do żadnej grupy, więc nic nie jest dozwolone.",
-      "action": "Dodaj do grupy"
+      "description": "Ten użytkownik nie należy do żadnej grupy, więc nic nie jest dozwolone."
     },
     "members": "{count, plural, =0 {nie ma jeszcze członków} one {dotyczy # członka} few {dotyczy # członków} many {dotyczy # członków} other {dotyczy # członka}}",
     "review": {
@@ -667,23 +560,12 @@
     "deleteSelectedCount": "Usuń zaznaczone ({count, number})",
     "enable": "Włącz użytkownika",
     "disable": "Wyłącz użytkownika",
-    "delete": "Usuń"
+    "delete": "Usuń",
+    "resetPassword": "Zresetuj hasło"
   },
   "page": {
-    "groupsDescription": "Grupy określają uprawnienia i limity dziedziczone przez członków."
-  },
-  "groupEditor": {
-    "saveFailed": "Nie udało się zapisać grupy",
-    "description": "Domyślne uprawnienia i limity członków grupy.",
-    "adminQuotasDescription": "Limity zasobów dla aplikacji i sesji.",
-    "adminQuotasTitle": "Limity bez ograniczeń",
-    "adminQuotas": "Administratorzy nie mają limitów. Limity zasobów grup nie ograniczają administratorów."
-  },
-  "userEditor": {
-    "saveFailed": "Nie udało się zapisać użytkownika",
-    "description": "Ustawienia konta, limity, grupy i uprawnienia.",
-    "passwordChangeRequired": "Wymagana zmiana hasła",
-    "quotasDescription": "Efektywne limity wynikające z wybranych grup."
+    "groupsDescription": "Grupy określają uprawnienia i limity dziedziczone przez członków.",
+    "newGroup": "Nowa grupa"
   },
   "users": {
     "deleted": "Usunięto użytkownika",
@@ -707,14 +589,15 @@
     },
     "deleteConfirm": {
       "titleOne": "Usunąć użytkownika {name}?",
-      "titleFallback": "Usunąć użytkownika?",
       "descriptionOne": "Rebroid usunie konto, ale zachowa jego istniejące wdrożenia.",
       "actionOne": "Usuń użytkownika",
       "titleMany": "Usunąć {count, plural, one {# zaznaczonego użytkownika} few {# zaznaczonych użytkowników} many {# zaznaczonych użytkowników} other {# zaznaczonego użytkownika}}?",
       "descriptionMany": "Rebroid usunie zaznaczone konta, ale zachowa ich istniejące wdrożenia.",
       "actionMany": "Usuń użytkowników",
       "pending": "Usuwanie…"
-    }
+    },
+    "updateFailedOne": "Nie udało się zaktualizować użytkownika",
+    "ownWarning": "To Twoje własne konto, więc Ty też stracisz dostęp."
   },
   "notFound": {
     "groupTitle": "Nie znaleziono grupy",
@@ -724,24 +607,166 @@
     "userDescription": "Konto mogło zostać usunięte albo link jest nieaktualny.",
     "userBack": "Wróć do użytkowników"
   },
-  "identity": {
-    "title": "Tożsamość",
-    "username": "Nazwa użytkownika",
-    "displayName": "Wyświetlana nazwa",
-    "password": "Hasło",
-    "newPassword": "Nowe hasło",
-    "newPasswordHint": "Pozostaw puste, aby zachować obecne hasło. Po zresetowaniu użytkownik musi je zmienić przy następnym logowaniu.",
-    "status": "Stan konta",
-    "active": "Aktywne konto",
-    "activeHint": "Pozwól temu użytkownikowi się logować.",
-    "appearance": "Wygląd"
+  "password": {
+    "placeholder": "Minimum {count, plural, one {# znak} few {# znaki} many {# znaków} other {# znaku}}",
+    "hide": "Ukryj hasło",
+    "show": "Pokaż hasło",
+    "generatePassword": "Wygeneruj hasło",
+    "generate": "Generuj",
+    "copy": "Kopiuj hasło"
   },
-  "groupDetails": {
-    "title": "Szczegóły grupy",
-    "name": "Nazwa",
-    "nameHint": "Rozpoznawalna nazwa tej grupy.",
-    "notes": "Notatki",
-    "description": "Opis",
-    "descriptionHint": "Pomóż administratorom wybrać właściwą grupę dla użytkownika."
+  "resetPassword": {
+    "title": "Resetowanie hasła: {name}",
+    "description": "Zaraz po zresetowaniu użytkownik zostanie wszędzie wylogowany.",
+    "password": "Hasło tymczasowe",
+    "passwordHint": "Przekaż je użytkownikowi. Przy następnym logowaniu musi ustawić własne.",
+    "own": "To Twoje własne konto, więc reset wyloguje także Ciebie.",
+    "submit": "Zresetuj hasło",
+    "pending": "Resetowanie…",
+    "done": "Zresetowano hasło",
+    "failed": "Nie udało się zresetować hasła"
+  },
+  "limits": {
+    "title": "Limity",
+    "description": "Ile najwyżej może używać każdy członek. Dotyczą członków, dla których ta grupa jest ostatnia.",
+    "unlimited": "Bez limitu",
+    "outOfRange": "Podaj liczbę od {min, number} do {max, number}.",
+    "outOfRangeWhole": "Podaj liczbę całkowitą od {min, number} do {max, number}.",
+    "maxOpenApps": {
+      "label": "Otwarte maszyny",
+      "description": "Uruchomione urządzenia, podłączone urządzenia zewnętrzne, maszyny wirtualne oraz aplikacje i pulpity liczone razem.",
+      "unit": "{count, plural, one {maszyna} few {maszyny} many {maszyn} other {maszyny}}",
+      "value": "{value, plural, one {# maszyna} few {# maszyny} many {# maszyn} other {# maszyny}}"
+    },
+    "maxSessionSeconds": {
+      "label": "Czas bezczynności",
+      "description": "Najdłuższy czas bez użycia, po którym członek może kazać urządzeniu się zatrzymać.",
+      "unit": "{count, plural, one {minuta} few {minuty} many {minut} other {minuty}}",
+      "value": "{value, plural, one {# minuta} few {# minuty} many {# minut} other {# minuty}}"
+    },
+    "maxMemoryMb": {
+      "label": "Pamięć na urządzenie",
+      "description": "Najwięcej pamięci, jaką członek może dać jednemu urządzeniu z Androidem.",
+      "unit": "GiB"
+    },
+    "maxCpuCpus": {
+      "label": "CPU na urządzenie",
+      "description": "Najwięcej CPU, jakie członek może dać jednemu urządzeniu z Androidem.",
+      "unit": "{count, plural, one {rdzeń} few {rdzenie} many {rdzeni} other {rdzenia}}",
+      "value": "{value, plural, one {# rdzeń} few {# rdzenie} many {# rdzeni} other {# rdzenia}}"
+    }
+  },
+  "user": {
+    "sections": "Sekcje użytkownika",
+    "views": {
+      "overview": "Konto",
+      "access": "Dostęp",
+      "sessions": "Sesje"
+    },
+    "badges": {
+      "own": "Twoje konto",
+      "disabled": "Wyłączone",
+      "passwordChange": "Wymagana zmiana hasła"
+    },
+    "saveFailed": "Nie udało się zapisać użytkownika",
+    "profile": {
+      "title": "Profil",
+      "username": "Nazwa użytkownika",
+      "usernameMissing": "Podaj nazwę użytkownika.",
+      "displayName": "Wyświetlana nazwa",
+      "languageHint": "Język, w którym ten użytkownik widzi aplikację. Może go zmienić w Preferencjach."
+    },
+    "signIn": {
+      "title": "Logowanie",
+      "active": "Aktywne konto",
+      "activeHint": "Wyłączenie wylogowuje użytkownika wszędzie i blokuje nowe logowania.",
+      "password": "Hasło",
+      "passwordHint": "Nowe hasło wylogowuje użytkownika wszędzie. Przy następnym logowaniu ustawi on własne.",
+      "reset": "Zresetuj hasło"
+    },
+    "delete": {
+      "section": "Strefa zagrożenia",
+      "title": "Usuń użytkownika",
+      "description": "Usuwa konto. Jego maszyny pozostają.",
+      "action": "Usuń użytkownika"
+    },
+    "groups": {
+      "title": "Grupy",
+      "description": "To, co wolno użytkownikowi, wynika z jego grup. Grupa Administrators zawsze daje pełny dostęp.",
+      "label": "Należy do",
+      "none": "Bez grupy temu użytkownikowi nic nie wolno.",
+      "order": "Kolejność",
+      "orderHint": "Gdy grupy różnią się co do uprawnienia, decyduje późniejsza. Limity pochodzą z ostatniej grupy.",
+      "moveEarlier": "Przenieś {name} wyżej",
+      "moveLater": "Przenieś {name} niżej",
+      "remove": "Usuń {name}",
+      "screens": "zamyka otwarte ekrany tego użytkownika",
+      "leave": {
+        "title": "Opuścić grupę Administrators?",
+        "description": "To jest Twoje konto. Po zapisaniu nie otworzysz już Administracji, a ponownie dodać Cię może tylko inny administrator.",
+        "action": "Opuść Administrators",
+        "pending": "Zapisywanie…"
+      }
+    },
+    "limits": {
+      "title": "Limity",
+      "from": "Z grupy {group}, ostatniej w kolejności.",
+      "administrator": "Administratorzy nie mają limitów.",
+      "withoutGroup": "Bez grupy obowiązują limity standardowe."
+    },
+    "permissions": {
+      "title": "Uprawnienia",
+      "description": "Co wynika z powyższych grup, także przed zapisaniem."
+    },
+    "ownSessions": {
+      "title": "Twoje własne sesje",
+      "description": "Własne sesje wylogujesz na stronie zabezpieczeń swojego konta.",
+      "action": "Otwórz zabezpieczenia konta"
+    }
+  },
+  "group": {
+    "sections": "Sekcje grupy",
+    "views": {
+      "overview": "Szczegóły",
+      "permissions": "Uprawnienia"
+    },
+    "builtIn": "Wbudowana",
+    "members": "{count, plural, =0 {Brak członków} one {# członek} few {# członków} many {# członków} other {# członka}}",
+    "saveFailed": "Nie udało się zapisać grupy",
+    "details": {
+      "title": "Szczegóły",
+      "name": "Nazwa",
+      "nameMissing": "Podaj nazwę.",
+      "namePlaceholder": "Zespół wsparcia",
+      "description": "Opis",
+      "descriptionHint": "Widoczny tam, gdzie wybiera się grupę.",
+      "descriptionPlaceholder": "Opisz, kto powinien należeć do tej grupy."
+    },
+    "unlimited": {
+      "section": "Limity",
+      "title": "Bez limitu",
+      "description": "Członkowie grupy Administrators nie mają limitów, niezależnie od ustawień innych ich grup."
+    },
+    "delete": {
+      "section": "Strefa zagrożenia",
+      "title": "Usuń grupę",
+      "description": "Członkowie stracą uprawnienia i limity, które mają z tej grupy.",
+      "action": "Usuń grupę"
+    },
+    "permissions": {
+      "title": "Uprawnienia",
+      "description": "Co członkom wolno robić z własnymi maszynami. Wyłączone uprawnienie może nadal pochodzić z innej grupy."
+    }
+  },
+  "newGroup": {
+    "created": "Utworzono grupę {name}",
+    "createFailed": "Nie udało się utworzyć grupy",
+    "description": "Ustaw, co wolno członkom i ile mogą zużywać.",
+    "summary": "Podsumowanie nowej grupy",
+    "unnamed": "Grupa bez nazwy",
+    "correct": "Popraw oznaczone pola",
+    "submit": "Utwórz grupę",
+    "submitShort": "Utwórz",
+    "creating": "Tworzenie…"
   }
 }

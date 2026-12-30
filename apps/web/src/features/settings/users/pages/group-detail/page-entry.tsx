@@ -1,21 +1,18 @@
+import type { ReactNode } from 'react'
 import { getTranslations } from 'next-intl/server'
 import { pagePath } from '@/shared/navigation/path'
 import { PageHeader } from '@/shared/ui/page/page-header'
 import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
 import { StateView } from '@/shared/ui/state-view'
-import { GroupEditPage } from '../../group-edit-page'
 import { getGroupDetailPageData } from './page-data.server'
+import { GroupPageFrame } from './page-frame'
 
-type GroupDetailPageEntryProps = {
-  params: Promise<{ id: string }>
-}
-
-export default async function GroupDetailPageEntry({ params }: GroupDetailPageEntryProps) {
-  const { id } = await params
-  const t = await getTranslations('settingsUsers')
+/** The frame of a group's page: one read for every section, which shows itself at once. */
+export const GroupDetailPageEntry = async ({ id, children }: { id: string; children: ReactNode }) => {
   const { group, memberCount } = await getGroupDetailPageData(id)
 
   if (!group) {
+    const t = await getTranslations('settingsUsers')
     return (
       <StandardPage className='gap-2'>
         <PageHeader page='/admin/security/groups/[id]' />
@@ -38,9 +35,11 @@ export default async function GroupDetailPageEntry({ params }: GroupDetailPageEn
   }
 
   return (
-    <GroupEditPage
-      group={group}
-      memberCount={memberCount}
-    />
+    <GroupPageFrame
+      id={id}
+      data={{ group, memberCount }}
+    >
+      {children}
+    </GroupPageFrame>
   )
 }

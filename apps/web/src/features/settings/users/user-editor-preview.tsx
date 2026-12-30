@@ -1,7 +1,9 @@
+import type { ReactNode } from 'react'
 import { FeatureFlagsProvider } from '@/shared/model/features/feature-flags-context'
 import { defaultUserQuota } from '@/shared/permissions/permissions'
-import { GroupEditPage } from './group-edit-page'
-import { UserEditPage } from './user-edit-page'
+import { GroupPageClient } from './pages/group-detail/page-client'
+import { NewGroupPageClient } from './pages/group-new/page-client'
+import { UserPageClient } from './pages/user-detail/page-client'
 import type { PublicUser, UserGroup } from '@/shared/contracts/auth-user'
 
 const group: UserGroup = {
@@ -51,20 +53,65 @@ const user: PublicUser = {
   updatedAt: '2026-01-01'
 }
 
-export const UserEditorPreview = ({ kind }: { kind: 'user' | 'group' }) => (
+const userData = {
+  user,
+  groups: previewGroups,
+  passwordMinimumLength: 12,
+  currentUserId: 'preview-admin',
+  sessions: []
+}
+
+const editors = {
+  user: (
+    <UserPageClient
+      id={user.id}
+      view='overview'
+      data={userData}
+    />
+  ),
+  'user-access': (
+    <UserPageClient
+      id={user.id}
+      view='access'
+      data={userData}
+    />
+  ),
+  'user-loading': (
+    <UserPageClient
+      id={user.id}
+      view='overview'
+    />
+  ),
+  group: (
+    <GroupPageClient
+      id={group.id}
+      view='overview'
+      data={{ group, memberCount: 3 }}
+    />
+  ),
+  'group-permissions': (
+    <GroupPageClient
+      id={group.id}
+      view='permissions'
+      data={{ group, memberCount: 3 }}
+    />
+  ),
+  'group-loading': (
+    <GroupPageClient
+      id={group.id}
+      view='overview'
+    />
+  ),
+  'group-new': <NewGroupPageClient />
+} satisfies Record<string, ReactNode>
+
+export type UserEditorPreviewKind = keyof typeof editors
+
+export const isUserEditorPreview = (kind: string | undefined): kind is UserEditorPreviewKind =>
+  kind !== undefined && Object.hasOwn(editors, kind)
+
+export const UserEditorPreview = ({ kind }: { kind: UserEditorPreviewKind }) => (
   <main className='min-h-screen bg-background pt-(--console-top-inset)'>
-    <FeatureFlagsProvider>
-      {kind === 'user' ? (
-        <UserEditPage
-          user={user}
-          groups={previewGroups}
-        />
-      ) : (
-        <GroupEditPage
-          group={group}
-          memberCount={3}
-        />
-      )}
-    </FeatureFlagsProvider>
+    <FeatureFlagsProvider>{editors[kind]}</FeatureFlagsProvider>
   </main>
 )

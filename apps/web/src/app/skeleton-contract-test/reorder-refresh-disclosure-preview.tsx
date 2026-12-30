@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button'
 import { Disclosure, DisclosureSummary, DisclosureChevron } from '@/components/ui/disclosure'
 import { Input } from '@/components/ui/input'
 import { Section } from '@/components/ui/section'
-import { GroupMembershipEditor } from '@/features/settings/users/components/group-membership-editor'
+import { GroupOrder } from '@/features/settings/users/pages/user-detail/ui/group-order'
 import { PlatformPageRefreshButton } from '@/shared/ui/actions/platform-page-refresh-button'
 import { PageHeader } from '@/shared/ui/page/page-header'
 import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
@@ -39,9 +39,9 @@ export const ReorderRefreshDisclosurePreview = () => {
           surface='panel'
           title='Group priority'
         >
-          <GroupMembershipEditor
+          <GroupOrder
             groups={[]}
-            selectedGroupIds={groups}
+            groupIds={groups}
             onChange={setGroups}
           />
         </Section>

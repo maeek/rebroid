@@ -6,7 +6,7 @@ import type { UserListEntry } from '@/shared/contracts/auth-user'
 import type { NewUserPolicy } from '@/shared/model/settings/account-policy'
 
 export const getUsersListPageData = async () => {
-  await requireAdmin()
+  const admin = await requireAdmin()
   const [directory, { passwordMinimumLength, defaultLocale }] = await Promise.all([readUsersFile(), getWebSettings()])
   const groups = directory.groups.map(({ id, name, description }) => ({ id, name, description }))
   const knownGroups = new Set(groups.map(group => group.id))
@@ -27,5 +27,5 @@ export const getUsersListPageData = async () => {
     passwordChangeRequired: policy.newUsersChangePassword,
     defaultLocale
   }
-  return { users, groups, newUserPolicy }
+  return { users, groups, newUserPolicy, currentUserId: admin.id }
 }

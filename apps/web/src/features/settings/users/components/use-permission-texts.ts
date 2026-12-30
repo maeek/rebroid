@@ -49,5 +49,3 @@ export const usePermissionTexts = () => {
     }
   }
 }
-
-export type PermissionTexts = ReturnType<typeof usePermissionTexts>

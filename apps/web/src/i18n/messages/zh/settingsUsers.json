@@ -107,99 +107,23 @@
       "pending": "正在恢复…"
     }
   },
-  "userLanguage": {
-    "createDescription": "默认取自账户策略中的默认语言。用户可以在偏好设置中更改。",
-    "editDescription": "此用户看到的语言。他们可以在偏好设置中更改。"
-  },
-  "editor": {
-    "userTabs": "用户设置",
-    "groupTabs": "组设置",
-    "tabs": {
-      "account": "账户",
-      "details": "详情",
-      "groups": "组",
-      "permissions": "权限",
-      "quotas": "配额"
-    },
-    "membership": {
-      "title": "组成员关系",
-      "description": "权限或配额冲突时，靠后的组优先。Administrators 组始终授予完全访问权限。"
-    },
-    "permissions": {
-      "userDescription": "此用户可以执行的操作取决于其所属的组。组之间不一致时，以靠后的组为准。",
-      "groupDescription": "成员可以对自己的机器执行的操作。已关闭的权限仍可能来自其他组。"
-    },
-    "quotas": {
-      "description": "设置机器资源和会话的上限。更改在保存后生效。"
-    },
-    "loading": "正在加载设置"
-  },
-  "createGroup": {
-    "created": "组已创建",
-    "createFailed": "无法创建组",
-    "trigger": "新建组",
-    "title": "创建组",
-    "description": "设置组成员继承的权限和配额。",
-    "progress": "组创建进度",
-    "stepLabel": "{number, number, ::group-off}. {step}",
-    "steps": {
-      "details": "详情",
-      "quotas": "配额",
-      "permissions": "权限"
-    },
-    "name": "名称",
-    "namePlaceholder": "支持运维",
-    "descriptionLabel": "描述",
-    "descriptionHint": "可选，会在任何选中此组的地方显示。",
-    "descriptionPlaceholder": "说明哪些人应属于此组。",
-    "back": "上一步",
-    "next": "下一步",
-    "creating": "正在创建…",
-    "submit": "创建组"
-  },
   "createUser": {
     "created": "用户已创建",
     "createFailed": "无法创建用户",
     "trigger": "新建用户",
     "title": "创建用户",
-    "description": "创建用户名/密码账户并为其分配组。",
+    "description": "使用用户名和密码创建账户，并选择其所属的组。",
     "username": "用户名",
+    "displayName": "显示名称",
+    "displayNameHint": "可选。未填写时，控制台显示用户名。",
     "temporaryPassword": "临时密码",
     "password": "密码",
-    "changeRequired": "需要更改密码",
     "changeRequiredHint": "用户首次登录时必须设置新密码。",
     "passwordHint": "用户使用此密码登录。之后可以在安全设置中更改。",
-    "passwordPlaceholder": "最少 {count, plural, other {# 个字符}}",
-    "hidePassword": "隐藏临时密码",
-    "showPassword": "显示临时密码",
-    "generatePassword": "生成密码",
-    "generate": "生成",
-    "copyPassword": "复制临时密码",
+    "languageHint": "默认取自账户策略中的默认语言。用户可以在偏好设置中更改。",
     "groups": "组",
     "creating": "正在创建…",
-    "submit": "创建用户",
-    "usernamePlaceholder": "admin"
-  },
-  "membership": {
-    "edit": "编辑成员关系",
-    "dialogTitle": "编辑组成员关系",
-    "dialogDescription": "为此用户选择组。可以在「组」标签页中调整它们的优先级。",
-    "groups": "组",
-    "groupsHint": "如果移除所有组，将分配默认组。保存用户以应用更改。",
-    "apply": "应用成员关系",
-    "assignedCount": "{count, plural, other {已分配 # 个组}}。保存后生效。",
-    "search": "搜索已分配的组",
-    "gridLabel": "已分配的组",
-    "emptyTitle": "未分配任何组",
-    "emptyDescription": "使用「编辑成员关系」分配组并授予访问权限。",
-    "grid": {
-      "moveEarlier": "将 {name} 前移",
-      "moveLater": "将 {name} 后移",
-      "remove": "移除 {name}",
-      "group": "组",
-      "priority": "优先级",
-      "actions": "成员关系操作"
-    }
+    "submit": "创建用户"
   },
   "groupList": {
     "group": "组",
@@ -210,51 +134,21 @@
     "deleteSelected": "删除所选",
     "gridLabel": "组",
     "emptyTitle": "还没有组",
-    "emptyDescription": "创建一个组来管理共享的权限和配额。",
+    "emptyDescription": "创建一个组来管理共享的权限和限制。",
     "deleteSelectedCount": "删除所选（{count, number}）",
     "open": "打开组",
     "delete": "删除",
     "confirm": {
       "titleOne": "删除 {name}？",
       "titleMany": "删除所选的 {count, number} 个组？",
-      "description": "成员会失去从被删除的组继承的权限和配额。",
+      "description": "成员会失去从被删除的组继承的权限和限制。",
       "action": "{count, plural, other {删除组}}",
       "pending": "正在删除…"
     },
     "access": "访问权限",
-    "members": "成员"
-  },
-  "quotas": {
-    "unlimited": "无限制",
-    "setUnlimited": "将 {label} 设为无限制",
-    "maxOpenApps": {
-      "label": "最大打开应用数",
-      "description": "用户可同时运行或正在准备的应用的最大数量。",
-      "suffix": " 个应用",
-      "unit": "应用",
-      "value": "{value, plural, other {# 个应用}}"
-    },
-    "maxSessionSeconds": {
-      "label": "最大会话时长",
-      "description": "用户可请求的最大空闲超时时间。",
-      "suffix": " 分钟",
-      "unit": "分钟",
-      "value": "{value, plural, other {# 分钟}}"
-    },
-    "maxMemoryMb": {
-      "label": "最大内存",
-      "description": "每个容器的最大内存限制。",
-      "suffix": " MB",
-      "unit": "MB",
-      "value": "{value, number} MB"
-    },
-    "maxCpuCpus": {
-      "label": "最大 CPU",
-      "description": "每个容器的最大 CPU 限制。",
-      "suffix": " 核",
-      "unit": "核",
-      "value": "{value, plural, other {# 核}}"
-    }
+    "members": "成员",
+    "deletedOne": "组已删除",
+    "deleteFailedOne": "无法删除该组"
   },
   "permissionArea": {
     "android": {
@@ -614,8 +508,7 @@
     },
     "noGroup": {
       "title": "无访问权限",
-      "description": "此用户不属于任何组，因此不允许任何操作。",
-      "action": "添加到组"
+      "description": "此用户不属于任何组，因此不允许任何操作。"
     },
     "members": "{count, plural, =0 {尚无成员} other {影响 # 名成员}}",
     "review": {
@@ -667,23 +560,12 @@
     "deleteSelectedCount": "删除所选（{count, number}）",
     "enable": "启用用户",
     "disable": "禁用用户",
-    "delete": "删除"
+    "delete": "删除",
+    "resetPassword": "重置密码"
   },
   "page": {
-    "groupsDescription": "组提供成员继承的权限和配额。"
-  },
-  "groupEditor": {
-    "saveFailed": "无法保存组",
-    "description": "组成员的默认权限和配额。",
-    "adminQuotasDescription": "应用和会话的资源限制。",
-    "adminQuotasTitle": "无限制配额",
-    "adminQuotas": "管理员拥有无限制配额。组资源限制不会约束管理员用户。"
-  },
-  "userEditor": {
-    "saveFailed": "无法保存用户",
-    "description": "账户设置、配额、组和权限。",
-    "passwordChangeRequired": "需要更改密码",
-    "quotasDescription": "根据所选组得出的有效限制。"
+    "groupsDescription": "组提供成员继承的权限和限制。",
+    "newGroup": "新建组"
   },
   "users": {
     "deleted": "用户已删除",
@@ -707,14 +589,15 @@
     },
     "deleteConfirm": {
       "titleOne": "删除 {name}？",
-      "titleFallback": "删除用户？",
       "descriptionOne": "Rebroid 会移除该账户并保留其现有的部署。",
       "actionOne": "删除用户",
       "titleMany": "删除所选的 {count, number} 个用户？",
       "descriptionMany": "Rebroid 会移除所选账户并保留其现有的部署。",
       "actionMany": "删除用户",
       "pending": "正在删除…"
-    }
+    },
+    "updateFailedOne": "无法更新该用户",
+    "ownWarning": "这是您自己的账户，因此您也会失去访问权限。"
   },
   "notFound": {
     "groupTitle": "找不到组",
@@ -724,24 +607,166 @@
     "userDescription": "该账户可能已被移除，或链接已失效。",
     "userBack": "返回用户列表"
   },
-  "identity": {
-    "title": "身份",
-    "username": "用户名",
-    "displayName": "显示名称",
-    "password": "密码",
-    "newPassword": "新密码",
-    "newPasswordHint": "留空以保留当前密码。重置后用户下次登录时必须更改密码。",
-    "status": "账户状态",
-    "active": "启用账户",
-    "activeHint": "允许此用户登录。",
-    "appearance": "外观"
+  "password": {
+    "placeholder": "最少 {count, plural, other {# 个字符}}",
+    "hide": "隐藏密码",
+    "show": "显示密码",
+    "generatePassword": "生成密码",
+    "generate": "生成",
+    "copy": "复制密码"
   },
-  "groupDetails": {
-    "title": "组详情",
-    "name": "名称",
-    "nameHint": "此组易识别的名称。",
-    "notes": "备注",
-    "description": "描述",
-    "descriptionHint": "帮助管理员为用户选择合适的组。"
+  "resetPassword": {
+    "title": "重置 {name} 的密码",
+    "description": "重置后，用户会立即在所有位置退出登录。",
+    "password": "临时密码",
+    "passwordHint": "请将其告知用户。用户下次登录时必须自行设置密码。",
+    "own": "这是您自己的账户，因此您也会退出登录。",
+    "submit": "重置密码",
+    "pending": "正在重置…",
+    "done": "密码已重置",
+    "failed": "无法重置密码"
+  },
+  "limits": {
+    "title": "限制",
+    "description": "每名成员最多可以使用的资源。适用于以此组为最后一个组的成员。",
+    "unlimited": "无限制",
+    "outOfRange": "请输入 {min, number} 到 {max, number} 之间的数字。",
+    "outOfRangeWhole": "请输入 {min, number} 到 {max, number} 之间的整数。",
+    "maxOpenApps": {
+      "label": "打开的机器",
+      "description": "正在运行的设备、已连接的外部设备、虚拟机以及应用和桌面合并计算。",
+      "unit": "台",
+      "value": "{value, plural, other {# 台机器}}"
+    },
+    "maxSessionSeconds": {
+      "label": "空闲时间",
+      "description": "成员可为设备设置的最长空闲时间，超过后设备会停止。",
+      "unit": "分钟",
+      "value": "{value, plural, other {# 分钟}}"
+    },
+    "maxMemoryMb": {
+      "label": "每台设备的内存",
+      "description": "成员最多可以分配给一台 Android 设备的内存。",
+      "unit": "GiB"
+    },
+    "maxCpuCpus": {
+      "label": "每台设备的 CPU",
+      "description": "成员最多可以分配给一台 Android 设备的 CPU。",
+      "unit": "核",
+      "value": "{value, plural, other {# 核}}"
+    }
+  },
+  "user": {
+    "sections": "用户页面分区",
+    "views": {
+      "overview": "账户",
+      "access": "访问权限",
+      "sessions": "会话"
+    },
+    "badges": {
+      "own": "您的账户",
+      "disabled": "已禁用",
+      "passwordChange": "需要更改密码"
+    },
+    "saveFailed": "无法保存用户",
+    "profile": {
+      "title": "个人资料",
+      "username": "用户名",
+      "usernameMissing": "请输入用户名。",
+      "displayName": "显示名称",
+      "languageHint": "此用户看到的语言。他们可以在偏好设置中更改。"
+    },
+    "signIn": {
+      "title": "登录",
+      "active": "启用账户",
+      "activeHint": "关闭后，用户会在所有位置退出登录，且无法再次登录。",
+      "password": "密码",
+      "passwordHint": "设置新密码会让用户在所有位置退出登录。用户下次登录时需自行设置密码。",
+      "reset": "重置密码"
+    },
+    "delete": {
+      "section": "危险操作",
+      "title": "删除用户",
+      "description": "移除该账户，其机器会保留。",
+      "action": "删除用户"
+    },
+    "groups": {
+      "title": "组",
+      "description": "用户可以执行的操作取决于其所属的组。Administrators 组始终拥有完全访问权限。",
+      "label": "所属组",
+      "none": "不属于任何组时，此用户无法执行任何操作。",
+      "order": "顺序",
+      "orderHint": "组之间的权限不一致时，以靠后的组为准。限制取自最后一个组。",
+      "moveEarlier": "将 {name} 前移",
+      "moveLater": "将 {name} 后移",
+      "remove": "移除 {name}",
+      "screens": "会关闭此用户打开的屏幕",
+      "leave": {
+        "title": "退出 Administrators 组？",
+        "description": "这是您自己的账户。保存后您将无法再打开管理页面，只有其他管理员才能重新添加您。",
+        "action": "退出 Administrators",
+        "pending": "正在保存…"
+      }
+    },
+    "limits": {
+      "title": "限制",
+      "from": "来自 {group}，即顺序中的最后一个组。",
+      "administrator": "管理员没有限制。",
+      "withoutGroup": "不属于任何组时，适用标准限制。"
+    },
+    "permissions": {
+      "title": "权限",
+      "description": "上述各组合并后的结果，保存前也会显示。"
+    },
+    "ownSessions": {
+      "title": "您自己的会话",
+      "description": "请在您账户的安全页面让自己的会话退出登录。",
+      "action": "打开账户安全"
+    }
+  },
+  "group": {
+    "sections": "组页面分区",
+    "views": {
+      "overview": "详情",
+      "permissions": "权限"
+    },
+    "builtIn": "内置",
+    "members": "{count, plural, =0 {没有成员} other {# 名成员}}",
+    "saveFailed": "无法保存组",
+    "details": {
+      "title": "详情",
+      "name": "名称",
+      "nameMissing": "请输入名称。",
+      "namePlaceholder": "支持运维",
+      "description": "描述",
+      "descriptionHint": "在选择组的地方显示。",
+      "descriptionPlaceholder": "说明哪些人应属于此组。"
+    },
+    "unlimited": {
+      "section": "限制",
+      "title": "无限制",
+      "description": "Administrators 组的成员没有限制，无论其他组如何设置。"
+    },
+    "delete": {
+      "section": "危险操作",
+      "title": "删除组",
+      "description": "成员会失去从此组获得的权限和限制。",
+      "action": "删除组"
+    },
+    "permissions": {
+      "title": "权限",
+      "description": "成员可以对自己的机器执行的操作。已关闭的权限仍可能来自其他组。"
+    }
+  },
+  "newGroup": {
+    "created": "已创建 {name}",
+    "createFailed": "无法创建组",
+    "description": "设置成员可以执行的操作和可以使用的资源。",
+    "summary": "新组摘要",
+    "unnamed": "未命名的组",
+    "correct": "请更正标出的字段",
+    "submit": "创建组",
+    "submitShort": "创建",
+    "creating": "正在创建…"
   }
 }

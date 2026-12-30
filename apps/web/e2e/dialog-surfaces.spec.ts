@@ -48,10 +48,8 @@ test('model picker lists models on a raised surface and keeps the dialog actions
 })
 
 test('membership options have no blank status row and retain an announced empty state', async ({ page }) => {
-  await page.goto('/skeleton-contract-test?editor=user')
-  await page.getByRole('tab', { name: 'Groups', exact: true }).click()
-  await page.getByRole('button', { name: 'Edit membership', exact: true }).click()
-  const input = page.getByRole('dialog').getByRole('combobox')
+  await page.goto('/skeleton-contract-test?editor=user-access')
+  const input = page.getByRole('combobox', { name: /^Member of/ })
   await input.fill('Operations')
   const popup = page.getByRole('listbox').locator('..')
   expect((await popup.getByRole('status').boundingBox())!.height).toBe(0)

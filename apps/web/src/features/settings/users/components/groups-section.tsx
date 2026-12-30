@@ -1,28 +1,21 @@
 'use client'
 
-import { useState } from 'react'
 import { IconPencil, IconTrash } from '@tabler/icons-react'
-import Link from 'next/link'
-import { useRouter } from 'next/navigation'
 import { useFormatter, useTranslations } from 'next-intl'
-import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
-import { ContextMenuItem, ContextMenuSeparator } from '@/components/ui/context-menu'
 import { Section } from '@/components/ui/section'
-import { useAction } from '@/hooks/use-action'
-import { useFailureText } from '@/hooks/use-failure-text'
-import { deleteUserGroupsAction } from '@/server/users/actions/bulk-account-actions'
 import { pagePath } from '@/shared/navigation/path'
 import { isBuiltInGroup } from '@/shared/permissions/effective-access'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
 import { DataGridEmptyState } from '@/shared/ui/data-grid/data-grid-empty-state'
 import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
-import { runBulkAction } from '@/shared/ui/data-grid/run-bulk-action'
 import { useGridDetails } from '@/shared/ui/data-grid/use-grid-details'
 import { useAddressGridSearch } from '@/shared/ui/data-grid/use-local-grid-search'
 import { useRowSelection } from '@/shared/ui/data-grid/use-row-selection'
+import { MachineContextMenuItems } from '@/shared/ui/machine-actions/machine-action-menus'
 import { ResourceLink } from '@/shared/ui/resource-link'
 import { ResourceNameCell } from '@/shared/ui/resource-tile/resource-tile'
 import { GroupAccessCell } from './group-access-cell'
+import { useGroupActions } from './use-group-actions'
 import type { UserGroup } from '@/shared/contracts/auth-user'
 import type { DataGridColumnDef } from '@/shared/ui/data-grid/data-grid-features'
 
@@ -40,11 +33,8 @@ export const GroupsSection = ({
   const t = useTranslations('settingsUsers.groupList')
   const format = useFormatter()
   const details = useGridDetails()
-  const router = useRouter()
-  const failureText = useFailureText()
-  const { run, pending: isSaving } = useAction()
   const { selectedIds, setSelectedIds, deselect } = useRowSelection(groups)
-  const [pendingDeleteGroups, setPendingDeleteGroups] = useState<UserGroup[]>([])
+  const actions = useGroupActions({ deselect, onDeleted: onGroupsDeleted })
   const { rows: visibleGroups, search } = useAddressGridSearch(groups, group => ({
     key: group.id,
     title: group.name,
@@ -95,25 +85,6 @@ export const GroupsSection = ({
     }
   ]
 
-  const deleteGroups = async (targets: UserGroup[]) => {
-    if (targets.length === 0) return
-    await run(async () => {
-      const { succeededIds: deletedIds } = await runBulkAction(
-        failureText,
-        targets,
-        items => deleteUserGroupsAction(items.map(group => group.id)),
-        {
-          successTitle: t('deleted'),
-          failureTitle: t('deleteFailed'),
-          deselect,
-          refresh: router.refresh
-        }
-      )
-      onGroupsDeleted(deletedIds)
-      setPendingDeleteGroups([])
-    })
-  }
-
   return (
     <>
       <Section
@@ -135,8 +106,8 @@ export const GroupsSection = ({
                 label: t('deleteSelected'),
                 menuLabel: t('deleteSelectedCount', { count: selectedGroups.length }),
                 tone: 'danger',
-                disabled: isSaving,
-                onSelect: () => setPendingDeleteGroups(selectedGroups)
+                disabled: actions.pending,
+                onSelect: () => actions.askDelete(selectedGroups)
               }
             ]
           }}
@@ -169,49 +140,28 @@ export const GroupsSection = ({
                 description={t('emptyDescription')}
               />
             }
-            rowContextMenu={row => (
-              <>
-                <ContextMenuItem asChild>
-                  <Link href={pagePath('/admin/security/groups/[id]', { id: row.original.id })}>
-                    <IconPencil className='size-4' />
-                    {t('open')}
-                  </Link>
-                </ContextMenuItem>
-                {!isBuiltInGroup(row.original.id) ? (
-                  <>
-                    <ContextMenuSeparator />
-                    <ContextMenuItem
-                      variant='danger'
-                      disabled={isSaving}
-                      onSelect={() => setPendingDeleteGroups([row.original])}
-                    >
-                      <IconTrash className='size-4' />
-                      {t('delete')}
-                    </ContextMenuItem>
-                  </>
-                ) : null}
-              </>
+            rowContextMenu={({ original: group }) => (
+              <MachineContextMenuItems
+                groups={[
+                  {
+                    id: 'open',
+                    actions: [
+                      {
+                        id: 'open',
+                        label: t('open'),
+                        icon: IconPencil,
+                        href: pagePath('/admin/security/groups/[id]', { id: group.id })
+                      }
+                    ]
+                  },
+                  ...actions.groupsFor(group)
+                ]}
+              />
             )}
           />
         </DataGridWorkspace>
       </Section>
-      <ConfirmMutationDialog
-        open={pendingDeleteGroups.length > 0}
-        title={
-          pendingDeleteGroups.length === 1
-            ? t('confirm.titleOne', { name: pendingDeleteGroups[0]?.name ?? '' })
-            : t('confirm.titleMany', { count: pendingDeleteGroups.length })
-        }
-        description={t('confirm.description')}
-        confirmLabel={t('confirm.action', { count: pendingDeleteGroups.length })}
-        pending={isSaving}
-        pendingLabel={t('confirm.pending')}
-        confirmDisabled={pendingDeleteGroups.length === 0}
-        onConfirm={() => void deleteGroups(pendingDeleteGroups)}
-        onOpenChange={open => {
-          if (!open) setPendingDeleteGroups([])
-        }}
-      />
+      {actions.dialogs}
     </>
   )
 }

@@ -107,99 +107,23 @@
       "pending": "Restoring…"
     }
   },
-  "userLanguage": {
-    "createDescription": "Preselected from the default language in Account policy. The user can change it in Preferences.",
-    "editDescription": "The language this user sees. They can change it in Preferences."
-  },
-  "editor": {
-    "userTabs": "User settings",
-    "groupTabs": "Group settings",
-    "tabs": {
-      "account": "Account",
-      "details": "Details",
-      "groups": "Groups",
-      "permissions": "Permissions",
-      "quotas": "Quotas"
-    },
-    "membership": {
-      "title": "Group membership",
-      "description": "Later groups take precedence when permissions or quotas conflict. The Administrators group always grants full access."
-    },
-    "permissions": {
-      "userDescription": "What this user may do follows from their groups. Where groups disagree, the later one decides.",
-      "groupDescription": "What members may do with the machines they own. A permission that is off can still come from another group."
-    },
-    "quotas": {
-      "description": "Set limits for machine resources and sessions. Changes apply when saved."
-    },
-    "loading": "Loading settings"
-  },
-  "createGroup": {
-    "created": "Group created",
-    "createFailed": "Could not create group",
-    "trigger": "New group",
-    "title": "Create group",
-    "description": "Set the permissions and quotas inherited by group members.",
-    "progress": "Group creation progress",
-    "stepLabel": "{number, number, ::group-off}. {step}",
-    "steps": {
-      "details": "Details",
-      "quotas": "Quotas",
-      "permissions": "Permissions"
-    },
-    "name": "Name",
-    "namePlaceholder": "Support operators",
-    "descriptionLabel": "Description",
-    "descriptionHint": "Optional context shown anywhere this group is selected.",
-    "descriptionPlaceholder": "Describe who should belong to this group.",
-    "back": "Back",
-    "next": "Next",
-    "creating": "Creating…",
-    "submit": "Create group"
-  },
   "createUser": {
     "created": "User created",
     "createFailed": "Could not create user",
     "trigger": "New user",
-    "title": "Create User",
-    "description": "Create a username/password account and assign its groups.",
+    "title": "Create user",
+    "description": "Create an account with a username and password, and choose its groups.",
     "username": "Username",
-    "temporaryPassword": "Temporary Password",
+    "displayName": "Display name",
+    "displayNameHint": "Optional. Without one, the console shows the username.",
+    "temporaryPassword": "Temporary password",
     "password": "Password",
-    "changeRequired": "Change required",
-    "changeRequiredHint": "The user must set a new password on first login.",
+    "changeRequiredHint": "The user must set a new password at the first sign-in.",
     "passwordHint": "The user signs in with this password. They can change it later in their security settings.",
-    "passwordPlaceholder": "Minimum {count, plural, one {# character} other {# characters}}",
-    "hidePassword": "Hide temporary password",
-    "showPassword": "Show temporary password",
-    "generatePassword": "Generate password",
-    "generate": "Generate",
-    "copyPassword": "Copy temporary password",
+    "languageHint": "Preselected from the default language in Account policy. The user can change it in Preferences.",
     "groups": "Groups",
     "creating": "Creating…",
-    "submit": "Create User",
-    "usernamePlaceholder": "admin"
-  },
-  "membership": {
-    "edit": "Edit membership",
-    "dialogTitle": "Edit group membership",
-    "dialogDescription": "Choose groups for this user. You can adjust their priority in the Groups tab.",
-    "groups": "Groups",
-    "groupsHint": "If you remove all groups, the default group is assigned. Save the user to apply changes.",
-    "apply": "Apply membership",
-    "assignedCount": "{count, plural, one {# assigned group} other {# assigned groups}}. Changes apply when you save.",
-    "search": "Search assigned groups",
-    "gridLabel": "Assigned groups",
-    "emptyTitle": "No groups assigned",
-    "emptyDescription": "Use Edit membership to assign groups and grant access.",
-    "grid": {
-      "moveEarlier": "Move {name} earlier",
-      "moveLater": "Move {name} later",
-      "remove": "Remove {name}",
-      "group": "Group",
-      "priority": "Priority",
-      "actions": "Membership actions"
-    }
+    "submit": "Create user"
   },
   "groupList": {
     "group": "Group",
@@ -210,51 +134,21 @@
     "deleteSelected": "Delete selected",
     "gridLabel": "Groups",
     "emptyTitle": "No groups yet",
-    "emptyDescription": "Create a group to manage shared permissions and quotas.",
+    "emptyDescription": "Create a group to manage shared permissions and limits.",
     "deleteSelectedCount": "Delete selected ({count, number})",
     "open": "Open group",
     "delete": "Delete",
     "confirm": {
       "titleOne": "Delete {name}?",
       "titleMany": "Delete {count, number} selected groups?",
-      "description": "Members lose the permissions and quotas they inherit from the deleted groups.",
+      "description": "Members lose the permissions and limits they inherit from the deleted groups.",
       "action": "{count, plural, one {Delete group} other {Delete groups}}",
       "pending": "Deleting…"
     },
     "access": "Access",
-    "members": "Members"
-  },
-  "quotas": {
-    "unlimited": "Unlimited",
-    "setUnlimited": "Set {label} to unlimited",
-    "maxOpenApps": {
-      "label": "Max Open Apps",
-      "description": "Maximum running or provisioning apps for the user.",
-      "suffix": " apps",
-      "unit": "apps",
-      "value": "{value, plural, one {# app} other {# apps}}"
-    },
-    "maxSessionSeconds": {
-      "label": "Max Session Limit",
-      "description": "Maximum inactivity timeout the user can request.",
-      "suffix": " min",
-      "unit": "minutes",
-      "value": "{value, plural, one {# minute} other {# minutes}}"
-    },
-    "maxMemoryMb": {
-      "label": "Max RAM",
-      "description": "Maximum per-container memory limit.",
-      "suffix": " MB",
-      "unit": "MB",
-      "value": "{value, number} MB"
-    },
-    "maxCpuCpus": {
-      "label": "Max CPU",
-      "description": "Maximum per-container CPU limit.",
-      "suffix": " cores",
-      "unit": "cores",
-      "value": "{value, plural, one {# core} other {# cores}}"
-    }
+    "members": "Members",
+    "deletedOne": "Group deleted",
+    "deleteFailedOne": "Could not delete the group"
   },
   "permissionArea": {
     "android": {
@@ -614,8 +508,7 @@
     },
     "noGroup": {
       "title": "No access",
-      "description": "This user is in no group, so nothing is allowed.",
-      "action": "Add to a group"
+      "description": "This user is in no group, so nothing is allowed."
     },
     "members": "{count, plural, =0 {no members yet} one {affects # member} other {affects # members}}",
     "review": {
@@ -667,23 +560,12 @@
     "deleteSelectedCount": "Delete selected ({count, number})",
     "enable": "Enable user",
     "disable": "Disable user",
-    "delete": "Delete"
+    "delete": "Delete",
+    "resetPassword": "Reset password"
   },
   "page": {
-    "groupsDescription": "Groups provide the permissions and quotas that members inherit."
-  },
-  "groupEditor": {
-    "saveFailed": "Could not save group",
-    "description": "Default permissions and quotas for group members.",
-    "adminQuotasDescription": "Resource limits for applications and sessions.",
-    "adminQuotasTitle": "Unlimited quotas",
-    "adminQuotas": "Administrators have unlimited quotas. Group resource limits do not restrict administrator users."
-  },
-  "userEditor": {
-    "saveFailed": "Could not save user",
-    "description": "Account settings, quotas, groups, and permissions.",
-    "passwordChangeRequired": "Password change required",
-    "quotasDescription": "Effective limits from the selected groups."
+    "groupsDescription": "Groups provide the permissions and limits that members inherit.",
+    "newGroup": "New group"
   },
   "users": {
     "deleted": "User deleted",
@@ -707,14 +589,15 @@
     },
     "deleteConfirm": {
       "titleOne": "Delete {name}?",
-      "titleFallback": "Delete user?",
       "descriptionOne": "Rebroid removes the account and keeps its existing deployments.",
       "actionOne": "Delete user",
       "titleMany": "Delete {count, number} selected users?",
       "descriptionMany": "Rebroid removes the selected accounts and keeps their existing deployments.",
       "actionMany": "Delete users",
       "pending": "Deleting…"
-    }
+    },
+    "updateFailedOne": "Could not update the user",
+    "ownWarning": "This is your own account, so you lose access as well."
   },
   "notFound": {
     "groupTitle": "Group not found",
@@ -724,24 +607,166 @@
     "userDescription": "The account may have been removed or the link may be stale.",
     "userBack": "Back to users"
   },
-  "identity": {
-    "title": "Identity",
-    "username": "Username",
-    "displayName": "Display name",
-    "password": "Password",
-    "newPassword": "New password",
-    "newPasswordHint": "Leave empty to keep the current password. A reset requires a change at the next sign-in.",
-    "status": "Account status",
-    "active": "Active account",
-    "activeHint": "Allow this user to sign in.",
-    "appearance": "Appearance"
+  "password": {
+    "placeholder": "Minimum {count, plural, one {# character} other {# characters}}",
+    "hide": "Hide password",
+    "show": "Show password",
+    "generatePassword": "Generate password",
+    "generate": "Generate",
+    "copy": "Copy password"
   },
-  "groupDetails": {
-    "title": "Group details",
-    "name": "Name",
-    "nameHint": "A recognizable name for this group.",
-    "notes": "Notes",
-    "description": "Description",
-    "descriptionHint": "Help administrators choose the right group for a user."
+  "resetPassword": {
+    "title": "Reset the password of {name}",
+    "description": "The user is signed out everywhere as soon as you reset it.",
+    "password": "Temporary password",
+    "passwordHint": "Pass it on to the user. They must choose their own at the next sign-in.",
+    "own": "This is your own account, so you are signed out too.",
+    "submit": "Reset password",
+    "pending": "Resetting…",
+    "done": "Password reset",
+    "failed": "Could not reset the password"
+  },
+  "limits": {
+    "title": "Limits",
+    "description": "What each member may use at most. They apply to members whose last group is this one.",
+    "unlimited": "Unlimited",
+    "outOfRange": "Enter a number from {min, number} to {max, number}.",
+    "outOfRangeWhole": "Enter a whole number from {min, number} to {max, number}.",
+    "maxOpenApps": {
+      "label": "Open machines",
+      "description": "Running devices, connected external devices, virtual machines, apps and desktops, counted together.",
+      "unit": "{count, plural, one {machine} other {machines}}",
+      "value": "{value, plural, one {# machine} other {# machines}}"
+    },
+    "maxSessionSeconds": {
+      "label": "Idle time",
+      "description": "The longest time without use after which a member may let a device stop.",
+      "unit": "{count, plural, one {minute} other {minutes}}",
+      "value": "{value, plural, one {# minute} other {# minutes}}"
+    },
+    "maxMemoryMb": {
+      "label": "Memory per device",
+      "description": "The most memory that a member may give one Android device.",
+      "unit": "GiB"
+    },
+    "maxCpuCpus": {
+      "label": "CPU per device",
+      "description": "The most CPU that a member may give one Android device.",
+      "unit": "{count, plural, one {core} other {cores}}",
+      "value": "{value, plural, one {# core} other {# cores}}"
+    }
+  },
+  "user": {
+    "sections": "User sections",
+    "views": {
+      "overview": "Account",
+      "access": "Access",
+      "sessions": "Sessions"
+    },
+    "badges": {
+      "own": "Your account",
+      "disabled": "Disabled",
+      "passwordChange": "Password change required"
+    },
+    "saveFailed": "Could not save user",
+    "profile": {
+      "title": "Profile",
+      "username": "Username",
+      "usernameMissing": "Enter a username.",
+      "displayName": "Display name",
+      "languageHint": "The language this user sees. They can change it in Preferences."
+    },
+    "signIn": {
+      "title": "Sign-in",
+      "active": "Active account",
+      "activeHint": "Turning it off signs the user out everywhere and stops new sign-ins.",
+      "password": "Password",
+      "passwordHint": "A new password signs the user out everywhere. They choose their own at the next sign-in.",
+      "reset": "Reset password"
+    },
+    "delete": {
+      "section": "Danger zone",
+      "title": "Delete user",
+      "description": "Removes the account. Its machines stay.",
+      "action": "Delete user"
+    },
+    "groups": {
+      "title": "Groups",
+      "description": "What a user may do comes from their groups. Administrators always have full access.",
+      "label": "Member of",
+      "none": "Without a group this user may do nothing.",
+      "order": "Order",
+      "orderHint": "Where groups disagree about a permission, the later one decides. The limits are those of the last group.",
+      "moveEarlier": "Move {name} earlier",
+      "moveLater": "Move {name} later",
+      "remove": "Remove {name}",
+      "screens": "closes the open screens of this user",
+      "leave": {
+        "title": "Leave Administrators?",
+        "description": "This is your account. Once you save, you can no longer open Administration, and only another administrator can add you again.",
+        "action": "Leave Administrators",
+        "pending": "Saving…"
+      }
+    },
+    "limits": {
+      "title": "Limits",
+      "from": "From {group}, the last group in the order.",
+      "administrator": "Administrators have no limits.",
+      "withoutGroup": "Without a group, the standard limits apply."
+    },
+    "permissions": {
+      "title": "Permissions",
+      "description": "What the groups above come to, also before you save."
+    },
+    "ownSessions": {
+      "title": "Your own sessions",
+      "description": "You sign out your own sessions on the security page of your account.",
+      "action": "Open account security"
+    }
+  },
+  "group": {
+    "sections": "Group sections",
+    "views": {
+      "overview": "Details",
+      "permissions": "Permissions"
+    },
+    "builtIn": "Built-in",
+    "members": "{count, plural, =0 {No members} one {# member} other {# members}}",
+    "saveFailed": "Could not save group",
+    "details": {
+      "title": "Details",
+      "name": "Name",
+      "nameMissing": "Enter a name.",
+      "namePlaceholder": "Support operators",
+      "description": "Description",
+      "descriptionHint": "Shown where a group is chosen.",
+      "descriptionPlaceholder": "Describe who should belong to this group."
+    },
+    "unlimited": {
+      "section": "Limits",
+      "title": "Unlimited",
+      "description": "Members of Administrators have no limits, whatever their other groups set."
+    },
+    "delete": {
+      "section": "Danger zone",
+      "title": "Delete group",
+      "description": "Members lose the permissions and limits they have from this group.",
+      "action": "Delete group"
+    },
+    "permissions": {
+      "title": "Permissions",
+      "description": "What members may do with the machines they own. A permission that is off can still come from another group."
+    }
+  },
+  "newGroup": {
+    "created": "Created {name}",
+    "createFailed": "Could not create group",
+    "description": "Set what members may do and how much they may use.",
+    "summary": "New group summary",
+    "unnamed": "Unnamed group",
+    "correct": "Correct the marked fields",
+    "submit": "Create group",
+    "submitShort": "Create",
+    "creating": "Creating…"
   }
 }

@@ -929,8 +929,13 @@ A shell in an Android container, or in one that is privileged or has the Docker 
 
 - **Account → Security** changes your password, sets up MFA and recovery codes, and signs out other sessions.
 - **Administration → Security → Users** and **Groups** manage accounts.
-  Permissions are granted through groups; a user's **Permissions** tab shows what they come to and which group decides each one.
+  Permissions and limits are given through groups.
+  A user's **Access** section sets the groups and their order, and shows what they come to and which group decides each permission.
+  A user without a group may do nothing.
   A new group starts with permissions to look only, or with a copy of another group's.
+- Disabling a user and **Reset password** apply at once and sign the user out everywhere.
+  After a reset, the user chooses a new password at the next sign-in.
+- The limits of a group say how many machines each member may have open, and how much memory and CPU one Android device of theirs may use.
 - **Administration → Security → Audit log** records sign-ins and administrative actions.
 - **Administration → Security → Security audit** checks how Android containers, containers with a screen, virtual machine hosts, the container engine and the host are set up, and shows what to change for each finding.
   It lists only the parts this deployment uses.

@@ -94,7 +94,7 @@ describe('FeaturesPage', () => {
       'Image builder',
       'Firewall enforcement',
       'Egress gateways',
-      'Resource quota'
+      'Resource limits'
     ])
   })
 

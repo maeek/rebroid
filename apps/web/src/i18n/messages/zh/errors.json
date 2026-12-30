@@ -53,7 +53,7 @@
     "avatarInvalid": "头像必须是 PNG、JPEG 或 WebP 图片，且不超过 2 MB。",
     "groupsInvalid": "请选择已存在的组。",
     "vmOwnerNotEligible": "此账户不能拥有虚拟机。请选择一个可以查看虚拟机的已启用账户，或选择管理员。",
-    "groupPolicyInvalid": "请检查组的权限和配额。",
+    "groupPolicyInvalid": "请检查组权限和限制。",
     "groupNotFound": "未找到组。",
     "builtInGroup": "内置组无法删除。",
     "groupNameRequired": "组名为必填项。",

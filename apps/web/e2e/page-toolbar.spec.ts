@@ -128,8 +128,7 @@ test('phone settings show the title once and save from the bar', async ({ page }
       ['features', 'Features'],
       ['activity', 'Audit log'],
       ['console-defaults', 'Viewer'],
-      ['group', 'Operators'],
-      ['group-loading', 'Group']
+      ['group', 'Operators']
     ]) {
       await page.goto(`/skeleton-contract-test?editor=${editor}`)
       const crumb = page.getByRole('navigation', { name: 'breadcrumb' })
@@ -426,11 +425,12 @@ test('list headers share the breadcrumb row on phones and wrap actions together'
         const titleBox = (await heading.boundingBox())!
         const nav = (await breadcrumb.boundingBox())!
         const primaryAction =
-          loading || editor !== 'workflows'
-            ? page.getByRole('button', { name: actionLabel, exact: true })
-            : page.getByRole('link', { name: actionLabel, exact: true }).first()
+          editor === 'groups-list' || (editor === 'workflows' && !loading)
+            ? page.getByRole('link', { name: actionLabel, exact: true }).first()
+            : page.getByRole('button', { name: actionLabel, exact: true })
         await expect(primaryAction).toBeVisible()
-        if (loading) await expect(primaryAction).toBeDisabled()
+        // A new group has a page of its own, which needs nothing of the list.
+        if (loading && editor !== 'groups-list') await expect(primaryAction).toBeDisabled()
         const action = (await primaryAction.boundingBox())!
 
         if (width < 640) {

@@ -87,13 +87,8 @@ import {
   ScheduledTasksPreview
 } from '@/features/settings/scheduled-tasks/scheduled-tasks-page/scheduled-tasks-preview'
 import { GroupsSettings } from '@/features/settings/users/groups-settings'
-import { UserEditorPreview } from '@/features/settings/users/user-editor-preview'
-import {
-  UsersPageSkeleton,
-  GroupsPageSkeleton,
-  UserEditPageSkeleton,
-  GroupEditPageSkeleton
-} from '@/features/settings/users/user-page-skeletons'
+import { isUserEditorPreview, UserEditorPreview } from '@/features/settings/users/user-editor-preview'
+import { UsersPageSkeleton, GroupsPageSkeleton } from '@/features/settings/users/user-page-skeletons'
 import { ConsoleShellPreview } from '@/features/shell/components/console-shell-preview'
 import { ShortcutSidebar } from '@/features/shortcuts/shortcut-sidebar'
 import { ShortcutsPreview } from '@/features/shortcuts/shortcuts-preview'
@@ -731,18 +726,6 @@ export default async function SkeletonContractPage({
     )
   if (editor === 'users-list-loading') return <UsersPageSkeleton />
   if (editor === 'groups-list-loading') return <GroupsPageSkeleton />
-  if (editor === 'user-loading')
-    return (
-      <FeatureFlagsProvider manifest={servicesPreviewManifest(true)}>
-        <UserEditPageSkeleton />
-      </FeatureFlagsProvider>
-    )
-  if (editor === 'group-loading')
-    return (
-      <FeatureFlagsProvider manifest={servicesPreviewManifest(true)}>
-        <GroupEditPageSkeleton />
-      </FeatureFlagsProvider>
-    )
   if (editor === 'ai-connection-loading') return <AiProviderEditPageSkeleton />
 
   if (editor === 'console-shell') {
@@ -885,7 +868,7 @@ export default async function SkeletonContractPage({
     return <SecuritySettingsPreview loading={editor === 'security-loading'} />
   if (editor === 'console-defaults' || editor === 'console-defaults-loading')
     return <ConsoleDefaultsPreview loading={editor === 'console-defaults-loading'} />
-  if (editor === 'user' || editor === 'group') return <UserEditorPreview kind={editor} />
+  if (isUserEditorPreview(editor)) return <UserEditorPreview kind={editor} />
   if (editor === 'vm-raw-machines')
     return (
       <ConsoleShellPreview>

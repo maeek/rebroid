@@ -28,21 +28,20 @@ it('generates a masked temporary password that meets the policy and submits the 
 
   fireEvent.click(screen.getByRole('button', { name: 'New user' }))
   fireEvent.change(screen.getByRole('textbox', { name: /Username/ }), { target: { value: user.username } })
-  const password = screen.getByLabelText<HTMLInputElement>(/Temporary Password/)
+  const password = screen.getByLabelText<HTMLInputElement>(/Temporary password/)
   const generate = screen.getByRole('button', { name: 'Generate password' })
-  const copy = screen.getByRole('button', { name: 'Copy temporary password' })
+  const copy = screen.getByRole('button', { name: 'Copy password' })
   expect(password).toHaveAttribute('type', 'password')
-  expect(password).toHaveAccessibleDescription(/new password on first login/)
-  expect(screen.getByText('Change required')).toBeInstanceOf(HTMLSpanElement)
+  expect(password).toHaveAccessibleDescription(/new password at the first sign-in/)
   expect(copy).toBeDisabled()
   fireEvent.click(generate)
   const firstPassword = password.value
   expect(firstPassword).toMatch(/^[A-Za-z0-9_-]{128}$/)
   expect(copy).toBeEnabled()
-  fireEvent.click(screen.getByRole('button', { name: 'Show temporary password' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Show password' }))
   expect(password).toHaveAttribute('type', 'text')
   expect(password).toHaveValue(firstPassword)
-  fireEvent.click(screen.getByRole('button', { name: 'Hide temporary password' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Hide password' }))
   expect(password).toHaveAttribute('type', 'password')
   expect(password).toHaveValue(firstPassword)
 
@@ -50,7 +49,7 @@ it('generates a masked temporary password that meets the policy and submits the 
   const latestPassword = password.value
   expect(latestPassword).not.toBe(firstPassword)
   expect(createUserAction).not.toHaveBeenCalled()
-  fireEvent.click(screen.getByRole('button', { name: 'Create User' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Create user' }))
 
   expect(createUserAction).toHaveBeenCalledExactlyOnceWith({
     username: user.username,
@@ -85,8 +84,8 @@ it('starts a new account in the instance default language unless the administrat
   fireEvent.pointerDown(english, { pointerType: 'mouse' })
   fireEvent.click(english)
   fireEvent.change(screen.getByRole('textbox', { name: /Username/ }), { target: { value: 'jan' } })
-  fireEvent.change(screen.getByLabelText(/Temporary Password/), { target: { value: 'secret' } })
-  fireEvent.click(screen.getByRole('button', { name: 'Create User' }))
+  fireEvent.change(screen.getByLabelText(/Temporary password/), { target: { value: 'secret' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Create user' }))
 
   expect(createUserAction).toHaveBeenLastCalledWith(expect.objectContaining({ username: 'jan', locale: 'en' }))
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())

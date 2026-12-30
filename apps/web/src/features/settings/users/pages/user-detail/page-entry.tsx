@@ -1,22 +1,18 @@
+import type { ReactNode } from 'react'
 import { getTranslations } from 'next-intl/server'
 import { pagePath } from '@/shared/navigation/path'
 import { PageHeader } from '@/shared/ui/page/page-header'
 import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
 import { StateView } from '@/shared/ui/state-view'
-import { AccountSessionsSection } from '../../../security/ui/account-sessions-section'
-import { UserEditPage } from '../../user-edit-page'
 import { getUserDetailPageData } from './page-data.server'
+import { UserPageFrame } from './page-frame'
 
-type UserDetailPageEntryProps = {
-  params: Promise<{ id: string }>
-}
-
-export default async function UserDetailPageEntry({ params }: UserDetailPageEntryProps) {
-  const { id } = await params
-  const t = await getTranslations('settingsUsers')
-  const { user, groups, sessions } = await getUserDetailPageData(id)
+/** The frame of a user's page: one read for every section, which shows itself at once. */
+export const UserDetailPageEntry = async ({ id, children }: { id: string; children: ReactNode }) => {
+  const { user, ...data } = await getUserDetailPageData(id)
 
   if (!user) {
+    const t = await getTranslations('settingsUsers')
     return (
       <StandardPage className='gap-2'>
         <PageHeader page='/admin/security/users/[id]' />
@@ -39,16 +35,11 @@ export default async function UserDetailPageEntry({ params }: UserDetailPageEntr
   }
 
   return (
-    <UserEditPage
-      user={user}
-      groups={groups}
+    <UserPageFrame
+      id={id}
+      data={{ user, ...data }}
     >
-      {sessions ? (
-        <AccountSessionsSection
-          userId={id}
-          sessions={sessions}
-        />
-      ) : null}
-    </UserEditPage>
+      {children}
+    </UserPageFrame>
   )
 }

@@ -31,9 +31,8 @@ await withDeviceBenchmark({}, async ({ browser, origin, signedIn, databasePath }
         const context = await browser.newContext({ baseURL: origin, storageState: signedIn })
         try {
           const page = await context.newPage()
-          await page.goto('/admin/security/groups/' + target, { waitUntil: 'commit' })
+          await page.goto('/admin/security/groups/' + target + '/permissions', { waitUntil: 'commit' })
           await page.getByRole('heading', { name: 'Team 00007', exact: true }).waitFor()
-          await page.getByRole('tab', { name: 'Permissions' }).click()
           const setting = page.getByRole('region', { name: 'Android devices' })
           await setting.getByText('1 denied').waitFor()
           assert.equal(await setting.getByRole('radio', { checked: true }).count(), 0)

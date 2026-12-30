@@ -20,7 +20,7 @@
     "virtualMachines": "虚拟机",
     "containerWorkspaces": "容器",
     "remoteDesktops": "远程桌面",
-    "resourceQuota": "资源配额"
+    "resourceQuota": "资源限制"
   },
   "groups": {
     "usage": {

@@ -1,15 +1,11 @@
 'use client'
 
 import { useMemo } from 'react'
-import { cutText } from '@rebroid/core/text/cut-text'
-import { IconLogout, IconPencil, IconTrash, IconUserCheck, IconUserOff } from '@tabler/icons-react'
-import Link from 'next/link'
+import { IconPencil, IconTrash, IconUserCheck, IconUserOff } from '@tabler/icons-react'
 import { useTranslations } from 'next-intl'
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
-import { ContextMenuItem, ContextMenuSeparator } from '@/components/ui/context-menu'
-import { getHslColorFromCharCode, getHslColorFromCharCodeForeground } from '@/lib/hsl-from-text'
 import { pagePath } from '@/shared/navigation/path'
+import { AccountAvatar } from '@/shared/ui/account-avatar'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
 import { DataGridStatus, DataGridTags } from '@/shared/ui/data-grid/data-grid-cells'
 import { DataGridEmptyState } from '@/shared/ui/data-grid/data-grid-empty-state'
@@ -18,7 +14,9 @@ import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
 import { useAddressFilters } from '@/shared/ui/data-grid/use-address-filters'
 import { useGridDetails } from '@/shared/ui/data-grid/use-grid-details'
 import { useAddressGridSearch } from '@/shared/ui/data-grid/use-local-grid-search'
+import { MachineContextMenuItems } from '@/shared/ui/machine-actions/machine-action-menus'
 import { ResourceLink } from '@/shared/ui/resource-link'
+import type { UserActions } from './use-user-actions'
 import type { UserListEntry, UserGroupOption } from '@/shared/contracts/auth-user'
 import type { DataGridColumnDef } from '@/shared/ui/data-grid/data-grid-features'
 
@@ -34,17 +32,11 @@ const defaultSorting = [{ id: 'name', desc: false }]
 const UserIdentity = ({ user }: { user: UserListEntry }) => (
   <ResourceLink href={pagePath('/admin/security/users/[id]', { id: user.id })}>
     <div className='flex min-w-0 items-center gap-3'>
-      <Avatar className='size-9'>
-        <AvatarImage src={user.avatarDataUrl ?? ''} />
-        <AvatarFallback
-          style={{
-            backgroundColor: getHslColorFromCharCode(user.name),
-            color: getHslColorFromCharCodeForeground(user.name)
-          }}
-        >
-          {cutText(user.name, 2).toUpperCase()}
-        </AvatarFallback>
-      </Avatar>
+      <AccountAvatar
+        name={user.name}
+        src={user.avatarDataUrl}
+        className='size-9'
+      />
       <div className='min-w-0'>
         <div className='truncate font-medium'>{user.name}</div>
         <div className='truncate text-xs text-foreground-muted'>{user.username}</div>
@@ -107,30 +99,20 @@ export const UsersGrid = ({
   users,
   loading = false,
   groups,
-  busyUserId,
+  actions,
   selectedIds,
-  setSelectedIds,
-  onDisable,
-  onEnable,
-  onSignOut,
-  onDelete,
-  onDeleteSelected
+  setSelectedIds
 }: {
   loading?: boolean
   users: UserListEntry[]
   groups: UserGroupOption[]
-  busyUserId: string | null
+  actions: UserActions
   selectedIds: Set<string>
   setSelectedIds: React.Dispatch<React.SetStateAction<Set<string>>>
-  onDisable: (users: UserListEntry[]) => void
-  onEnable: (users: UserListEntry[]) => void
-  onSignOut: (user: UserListEntry) => void
-  onDelete: (user: UserListEntry) => void
-  onDeleteSelected: (users: UserListEntry[]) => void
 }) => {
   const t = useTranslations('settingsUsers.userList')
   const details = useGridDetails()
-  const sessionsText = useTranslations('settingsSecurity.sessions')
+  const { pending, pendingKey } = actions
   const { filters, setFilters, resetFilters } = useAddressFilters(filterChoices)
   const { status: statusFilter, mfa: mfaFilter } = filters
   const names = useMemo(() => new Map(groups.map(group => [group.id, group.name])), [groups])
@@ -195,12 +177,12 @@ export const UsersGrid = ({
         cell: ({ row }) => (
           <UserStatus
             user={row.original}
-            busy={busyUserId === row.original.id}
+            busy={pendingKey === row.original.id}
           />
         )
       }
     ],
-    [busyUserId, names, t]
+    [names, pendingKey, t]
   )
 
   return (
@@ -246,16 +228,16 @@ export const UsersGrid = ({
               icon: IconUserCheck,
               label: t('enableSelected'),
               menuLabel: t('enableSelectedCount', { count: selectedUsers.length }),
-              disabled: busyUserId !== null || !selectedUsers.some(user => user.disabled),
-              onSelect: () => onEnable(selectedUsers)
+              disabled: pending || !selectedUsers.some(user => user.disabled),
+              onSelect: () => actions.enable(selectedUsers)
             },
             {
               id: 'disable',
               icon: IconUserOff,
               label: t('disableSelected'),
               menuLabel: t('disableSelectedCount', { count: selectedUsers.length }),
-              disabled: busyUserId !== null || !selectedUsers.some(user => !user.disabled),
-              onSelect: () => onDisable(selectedUsers)
+              disabled: pending || !selectedUsers.some(user => !user.disabled),
+              onSelect: () => actions.askDisable(selectedUsers)
             },
             {
               id: 'delete',
@@ -263,8 +245,8 @@ export const UsersGrid = ({
               label: t('deleteSelected'),
               menuLabel: t('deleteSelectedCount', { count: selectedUsers.length }),
               tone: 'danger',
-              disabled: busyUserId !== null,
-              onSelect: () => onDeleteSelected(selectedUsers)
+              disabled: pending,
+              onSelect: () => actions.askDelete(selectedUsers)
             }
           ]
         }}
@@ -300,41 +282,23 @@ export const UsersGrid = ({
               description={t('emptyDescription')}
             />
           }
-          rowContextMenu={row => (
-            <>
-              <ContextMenuItem asChild>
-                <Link href={pagePath('/admin/security/users/[id]', { id: row.original.id })}>
-                  <IconPencil className='size-4' />
-                  {t('edit')}
-                </Link>
-              </ContextMenuItem>
-              <ContextMenuItem
-                disabled={busyUserId !== null}
-                onSelect={() => {
-                  if (row.original.disabled) onEnable([row.original])
-                  else onDisable([row.original])
-                }}
-              >
-                {row.original.disabled ? <IconUserCheck className='size-4' /> : <IconUserOff className='size-4' />}
-                {row.original.disabled ? t('enable') : t('disable')}
-              </ContextMenuItem>
-              <ContextMenuItem
-                disabled={busyUserId !== null}
-                onSelect={() => onSignOut(row.original)}
-              >
-                <IconLogout className='size-4' />
-                {sessionsText('signOutAll')}
-              </ContextMenuItem>
-              <ContextMenuSeparator />
-              <ContextMenuItem
-                variant='danger'
-                disabled={busyUserId !== null}
-                onSelect={() => onDelete(row.original)}
-              >
-                <IconTrash className='size-4' />
-                {t('delete')}
-              </ContextMenuItem>
-            </>
+          rowContextMenu={({ original: user }) => (
+            <MachineContextMenuItems
+              groups={[
+                {
+                  id: 'open',
+                  actions: [
+                    {
+                      id: 'open',
+                      label: t('edit'),
+                      icon: IconPencil,
+                      href: pagePath('/admin/security/users/[id]', { id: user.id })
+                    }
+                  ]
+                },
+                ...actions.groupsFor(user)
+              ]}
+            />
           )}
         />
       </DataGridWorkspace>

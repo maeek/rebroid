@@ -84,6 +84,7 @@ const loaders = [
     'users list',
     getUsersListPageData,
     {
+      currentUserId: account.id,
       users: [listEntry],
       groups: [{ id: group.id, name: group.name, description: group.description }],
       newUserPolicy: {

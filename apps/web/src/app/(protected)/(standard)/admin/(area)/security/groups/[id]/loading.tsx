@@ -1,1 +1,1 @@
-export { GroupEditPageSkeleton as default } from '@/features/settings/users/user-page-skeletons'
+export { GroupPageLoading as default } from '@/features/settings/users/pages/group-detail/page-frame'

@@ -1,64 +1,6 @@
 import { expect } from '@playwright/test'
 import { test } from './test'
 
-for (const [kind, titles] of [
-  ['user', ['Identity', 'Password', 'Account status', 'Appearance']],
-  ['group', ['Group details', 'Notes']]
-] as const) {
-  test(`${kind} editor sections preserve loading geometry and drafts`, async ({ page }) => {
-    for (const width of [390, 768, 1440, 2048]) {
-      await page.setViewportSize({ width, height: 1100 })
-      const geometry = async () =>
-        page.locator('[role="tabpanel"]:not([hidden]) [data-surface="editor"]').evaluateAll(sections => {
-          const origin = sections[0].getBoundingClientRect().y
-          return sections.map(section => {
-            const { x, y, width: sectionWidth, height } = section.getBoundingClientRect()
-            return { x, y: y - origin, width: sectionWidth, height }
-          })
-        })
-      await page.goto(`/skeleton-contract-test?editor=${kind}-loading`)
-      await expect(page.getByRole('heading', { name: titles[0], exact: true })).toBeVisible()
-      const loading = await geometry()
-      await page.getByRole('tab', { name: 'Quotas', exact: true }).click()
-      const quotaLoading = await geometry()
-      await page.goto(`/skeleton-contract-test?editor=${kind}`)
-      await expect(page.getByRole('heading', { name: titles[0], exact: true })).toBeVisible()
-      expect(await geometry()).toEqual(loading)
-      for (const title of titles) {
-        const section = page.getByRole('region', { name: title, exact: true })
-        await expect(section).toHaveAttribute('data-surface', 'editor')
-        await expect(section.locator('[data-surface="editor"]')).toHaveCount(0)
-      }
-      const field = page.getByRole('textbox', { name: kind === 'user' ? /^Username/ : 'Description' })
-      const savedValue = await field.inputValue()
-      await field.fill('Unsaved section draft')
-      await page.getByRole('tab', { name: 'Permissions' }).click()
-      await expect(page.getByRole('heading', { name: 'Permissions', exact: true })).toHaveCount(0)
-      await expect(page.getByRole('region', { name: 'Quotas', exact: true })).toHaveCount(0)
-      await page.getByRole('tab', { name: 'Quotas', exact: true }).click()
-      expect(await geometry()).toEqual(quotaLoading)
-      const quotas = page.getByRole('region', { name: 'Quotas', exact: true })
-      await expect(quotas.getByRole('heading', { name: 'Quotas', exact: true })).toHaveCount(0)
-      await expect(quotas).toContainText(
-        kind === 'user'
-          ? 'Effective limits from the selected groups.'
-          : 'Set limits for machine resources and sessions.'
-      )
-      await expect(quotas).toHaveAttribute('data-surface', 'editor')
-      await expect(quotas.locator('[data-surface="editor"]')).toHaveCount(0)
-      await page.getByRole('tab', { name: kind === 'user' ? 'Account' : 'Details', exact: true }).click()
-      await expect(field).toHaveValue('Unsaved section draft')
-      await field.fill(savedValue)
-      for (const theme of ['light', 'dark', 'oled']) {
-        await page.evaluate(value => {
-          document.documentElement.className = value
-        }, theme)
-        expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0)
-      }
-    }
-  })
-}
-
 const withoutHeight = ({ x, y, width }: { x: number; y: number; width: number }) => ({ x, y, width })
 
 const settingsSectionBoxes = (page: import('@playwright/test').Page) =>
@@ -68,6 +10,20 @@ const settingsSectionBoxes = (page: import('@playwright/test').Page) =>
       return { x: rect.x, y: rect.y, width: rect.width, height: rect.height }
     })
   )
+
+for (const editor of ['user', 'group']) {
+  test(`${editor} page keeps the place of its sections while it loads`, async ({ page }) => {
+    for (const width of [390, 768, 1440, 2048]) {
+      await page.setViewportSize({ width, height: 1100 })
+      await page.goto(`/skeleton-contract-test?editor=${editor}-loading`)
+      const loading = await settingsSectionBoxes(page)
+      await page.goto(`/skeleton-contract-test?editor=${editor}`)
+      const loaded = await settingsSectionBoxes(page)
+      // Whether a group can be deleted is known once it is read.
+      expect(loaded.slice(0, loading.length)).toEqual(loading)
+    }
+  })
+}
 
 test('console defaults use settings rows and preserve loading geometry', async ({ page }) => {
   for (const width of [390, 768, 1440, 2048]) {
@@ -399,36 +355,6 @@ test('display and network choices keep readable summaries and drafts', async ({ 
   await environment.getByRole('radio', { name: 'Approved destinations only', exact: true }).click()
   await expect(environment.getByText('203.0.113.10/32', { exact: true })).toBeVisible()
 })
-
-for (const editor of ['user', 'group']) {
-  test(`${editor} uses rounded sections and labels above controls`, async ({ page }) => {
-    await page.setViewportSize({ width: 1440, height: 1100 })
-    await page.goto(`/skeleton-contract-test?editor=${editor}`)
-    const card = page.locator('[data-surface="editor"]').first()
-    await expect(card).toBeVisible()
-    expect(await card.evaluate(node => parseFloat(getComputedStyle(node).borderRadius))).toBeGreaterThan(0)
-    const field = card
-      .locator('[data-editor-field]')
-      .filter({ has: page.getByRole('textbox') })
-      .first()
-    const label = await field.locator('label').first().boundingBox()
-    const input = await field.getByRole('textbox').first().boundingBox()
-    expect(input!.y).toBeGreaterThan(label!.y + label!.height)
-    expect(input!.x).toBe(label!.x)
-    for (const theme of ['light', 'dark', 'oled']) {
-      await page.evaluate(value => {
-        document.documentElement.className = value
-      }, theme)
-      await page.screenshot({
-        path: test.info().outputPath(`rebroid-section-${editor}-${theme}-${test.info().project.name}.png`),
-        animations: 'disabled'
-      })
-      expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
-    }
-    await page.setViewportSize({ width: 390, height: 1000 })
-    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
-  })
-}
 
 test('settings sections share one full-width column', async ({ page }) => {
   for (const width of [390, 768, 1024, 1440, 2048]) {

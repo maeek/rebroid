@@ -57,11 +57,11 @@ describe('GroupsSettings', () => {
     )
 
     expect(screen.getAllByRole('heading', { name: /^Groups$/ })).toHaveLength(1)
-    expect(screen.getByText(/Groups provide the permissions and quotas that members inherit/)).toBeVisible()
+    expect(screen.getByText(/Groups provide the permissions and limits that members inherit/)).toBeVisible()
     expect(screen.getByRole('region', { name: 'Group list' })).toBeVisible()
 
     expect(screen.getByRole('heading', { name: 'Groups', level: 1 })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'New group' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'New group' })).toHaveAttribute('href', '/admin/security/groups/new')
     if (!loading) {
       expect(screen.getByText('Administrators')).toBeInTheDocument()
       expect(screen.getByText('Users')).toBeInTheDocument()

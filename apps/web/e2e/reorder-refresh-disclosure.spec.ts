@@ -26,16 +26,16 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const) {
   test(`reorder follows the item and retains focus (${reducedMotion})`, async ({ page }) => {
     await page.emulateMedia({ reducedMotion })
     await page.goto('/skeleton-contract-test?editor=reorder-refresh-disclosure')
-    const table = page.getByRole('table')
+    const list = page.getByRole('list', { name: 'Order' })
     const firstMove = page.getByRole('button', { name: 'Move Group 1 later' })
     await firstMove.focus()
-    const bounds = await table.boundingBox()
+    const bounds = await list.boundingBox()
     await page.keyboard.press('Enter')
     await expect(firstMove).toBeFocused()
     await expect(page.getByRole('status').filter({ hasText: 'Group 1 moved' })).toHaveText(
       'Group 1 moved to position 2.'
     )
-    expect(await table.boundingBox()).toEqual(bounds)
+    expect(await list.boundingBox()).toEqual(bounds)
     const row = page.locator('[data-reorder-id="Group 1"]')
     await expect(row).not.toHaveCSS('box-shadow', 'none')
     if (reducedMotion === 'reduce') await expect(row).toHaveCSS('animation-name', 'none')

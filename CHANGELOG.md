@@ -53,6 +53,9 @@ This version works with agents from v1.0.0. Until you [update them](docs/operati
 - The permissions of a group are in seven areas, such as **Virtual machines** or **Workflows and AI**, and each has a level: **None**, **View**, **Standard** or **Full**. Open an area to turn single permissions on or off, or to deny one. Turning one on also turns on what it needs, and one without effect says what is missing. **Review** lists the changes and how many members they affect before you save. The page of a user shows what the groups come to and which group decides each permission. What your groups grant stays the same.
 - A new group starts with permissions to look only: its members see their machines and watch the screens. You can also copy the permissions of another group. A group created through the public API without `permissions` still gets the earlier defaults.
 - Permissions have shorter and clearer names, and Android devices are no longer called applications in them. **Groups** also shows what each group grants and how many members it has, and the activity log records which permissions a change granted, denied or unset.
+- The pages of users and groups look like the other settings, and each section has its own address. **Access** of a user shows the limits and permissions of the chosen groups before you save. A new group is made on a page of its own, and the display name can be set for a new user.
+- Disabling a user and the new **Reset password** ask first and apply at once, on the page of the user and in the menu of the list. They were part of the form, and saving it signed the user out.
+- Quotas of groups are called limits. Memory is set in GiB, and each limit has a switch.
 - The name of a group under **Administration**, such as **System** or **Security**, opens a page that lists what is in it. Each entry shows the most important thing about it at a glance: how full the disk is, how many alerts are open, when the next maintenance task runs, the risk score of the security audit and so on.
 - The form for an API token starts with a preset and asks for each area what the token may do, in place of a list of scopes. Tokens you have keep their scopes.
 - The clean-up tasks for Docker follow the **Clean-up** page. **Full Docker cleanup** no longer removes volumes unless you turn them on there, networks of stopped containers stay, and so do images from the last hour. The option **Dangling images only** of a task is gone: it never had an effect when it was off.
@@ -100,6 +103,7 @@ This version works with agents from v1.0.0. Until you [update them](docs/operati
 - For accounts that review APKs, a link to an APK from the search or from the page of a device opens that APK, and no longer only the list.
 - A restore stops running containers too, and starts them again if it is abandoned. The check names those that lose files which they do not save.
 - After a restore, the saved files of containers are no longer listed as volumes that Rebroid does not track, and containers restored on a server with another `REBROID_RESOURCE_PREFIX` get volumes and networks with its prefix.
+- The page of a user no longer says that a user without groups gets the default group. Such a user has no permissions.
 
 ## v1.0.0 - 2026-12-28
 

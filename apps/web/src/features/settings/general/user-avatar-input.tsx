@@ -1,15 +1,13 @@
 'use client'
 
 import { useState, type ChangeEvent } from 'react'
-import { cutText } from '@rebroid/core/text/cut-text'
 import { IconTrash } from '@tabler/icons-react'
 import { useTranslations } from 'next-intl'
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
 import { FileUploadField } from '@/components/ui/file-upload-field'
 import { FormField } from '@/components/ui/form-field'
-import { getHslColorFromCharCode, getHslColorFromCharCodeForeground } from '@/lib/hsl-from-text'
 import { optimizeIconFile } from '@/shared/model/media/icon-metadata'
+import { AccountAvatar } from '@/shared/ui/account-avatar'
 import { SettingsBlock } from '@/shared/ui/settings/settings-layout'
 import type { FieldPath } from '@/components/ui/field-changes'
 
@@ -61,18 +59,12 @@ export const UserAvatarInput = ({
 
   return (
     <SettingsBlock className='flex items-center gap-4 @max-[34rem]/settings-panel:items-start'>
-      <Avatar className='size-11 shrink-0 touch:size-12'>
-        <AvatarImage
-          src={avatar ?? ''}
-          alt={name ? t('avatar.alt', { name }) : t('avatar.altUnnamed')}
-        />
-        <AvatarFallback
-          className='text-sm'
-          style={{ backgroundColor: getHslColorFromCharCode(name), color: getHslColorFromCharCodeForeground(name) }}
-        >
-          {cutText(name, 2).toUpperCase() || '?'}
-        </AvatarFallback>
-      </Avatar>
+      <AccountAvatar
+        name={name}
+        src={avatar}
+        alt={name ? t('avatar.alt', { name }) : t('avatar.altUnnamed')}
+        className='size-11 touch:size-12'
+      />
       <FormField
         field={field}
         label={t('avatar.label')}

@@ -20,7 +20,7 @@
     "virtualMachines": "Virtual machines",
     "containerWorkspaces": "Containers",
     "remoteDesktops": "Remote desktops",
-    "resourceQuota": "Resource quota"
+    "resourceQuota": "Resource limits"
   },
   "groups": {
     "usage": {

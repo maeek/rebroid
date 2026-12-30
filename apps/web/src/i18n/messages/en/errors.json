@@ -53,7 +53,7 @@
     "avatarInvalid": "Avatar must be a PNG, JPEG, or WebP image no larger than 2 MB.",
     "groupsInvalid": "Select existing groups.",
     "vmOwnerNotEligible": "This account cannot own virtual machines. Choose an enabled account that can view them, or an administrator.",
-    "groupPolicyInvalid": "Check the group permissions and quotas.",
+    "groupPolicyInvalid": "Check the group permissions and limits.",
     "groupNotFound": "Group not found.",
     "builtInGroup": "Built-in groups cannot be deleted.",
     "groupNameRequired": "Group name is required.",

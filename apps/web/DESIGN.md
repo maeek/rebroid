@@ -720,6 +720,8 @@ Never ask for `-1` or `0`.
   Its buttons stay in view on a laptop.
 - A dialog has its own Cancel and Save.
   A switch that applies at once uses `MutationSwitch`.
+- What signs somebody out, such as disabling an account or a new password, is an action that asks first and applies at once.
+  It is never part of a draft, where saving another field would do it too.
 
 ### Notifications and notices
 
