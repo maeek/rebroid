@@ -8,7 +8,6 @@ import {
   type ScryptOptions,
 } from 'node:crypto';
 import { z } from 'zod';
-import type { BackupOptions } from './backup-options';
 
 /** The archive entry that holds the sealed secrets. */
 export const BACKUP_SECRETS_ENTRY = 'secrets.sealed';
@@ -96,23 +95,6 @@ const payloadSchema = z.strictObject({
     )
     .optional(),
 });
-
-/**
- * Picks the secrets a backup with these options carries. The external ADB key
- * is opt-in; secrets this host does not have are left out.
- */
-export function backupSecretsPayload(
-  sources: BackupSecretsPayload,
-  options: Pick<BackupOptions, 'includeExternalAdbKey'>,
-): BackupSecretsPayload {
-  const payload: BackupSecretsPayload = {};
-  if (sources.workflowKeyring)
-    payload.workflowKeyring = sources.workflowKeyring;
-  if (sources.mfaKey) payload.mfaKey = sources.mfaKey;
-  if (options.includeExternalAdbKey && sources.externalAdbKey?.length)
-    payload.externalAdbKey = sources.externalAdbKey;
-  return payload;
-}
 
 /** True for a passphrase that is set but shorter than the minimum. */
 export function isTooShortBackupPassphrase(passphrase: string | undefined) {

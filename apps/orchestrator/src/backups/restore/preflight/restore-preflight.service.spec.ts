@@ -14,11 +14,6 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pipeline } from 'node:stream/promises';
 import { setTimeout as delay } from 'node:timers/promises';
-import {
-  AndroidApplicationLifecycleStage,
-  AndroidApplicationStatus,
-} from '../../../android-apps/contracts/android-application-status';
-import type { BackupDevice } from '../../../android-apps/contracts/android-apps-backup.port';
 import { BackupArchiveReader } from '../../archive/backup-archive-reader';
 import { BackupArchiveWriter } from '../../archive/backup-archive-writer';
 import { DEFAULT_BACKUP_OPTIONS } from '../../archive/backup-options';
@@ -114,23 +109,6 @@ class TestBackupFiles extends BackupFilesService {
     return this.free ?? super.freeBytes();
   }
 }
-
-const currentDevice = (
-  id: string,
-  name: string,
-  status: AndroidApplicationStatus,
-): BackupDevice => ({
-  id,
-  name,
-  ownerUserId: 'fixture-owner',
-  status,
-  lifecycleStage:
-    status === AndroidApplicationStatus.Running
-      ? AndroidApplicationLifecycleStage.Ready
-      : AndroidApplicationLifecycleStage.Stopped,
-  containerImage: fixtureImage,
-  persistentVolumes: [],
-});
 
 let directory: string;
 let backupsDir: string;
@@ -233,16 +211,26 @@ async function setup(
       backupListeners.push(listener);
     },
   };
-  const devices = {
-    listDevices: async () => [
-      currentDevice(signalId, 'Signal', AndroidApplicationStatus.Running),
-      currentDevice(
-        'local-only',
-        'Local only',
-        AndroidApplicationStatus.Stopped,
-      ),
-    ],
-  };
+  const machines = [
+    {
+      kind: 'android' as const,
+      list: async () => [
+        { id: signalId, name: 'Signal', running: true, losesFiles: false },
+        {
+          id: 'local-only',
+          name: 'Local only',
+          running: false,
+          losesFiles: false,
+        },
+      ],
+    },
+    {
+      kind: 'container-workspace' as const,
+      list: async () => [
+        { id: 'browser', name: 'Browser', running: true, losesFiles: true },
+      ],
+    },
+  ];
   const externalDevices = {
     listExternalDevices: async () => [
       { id: 'external-pixel-8', name: 'Pixel 8' },
@@ -273,7 +261,7 @@ async function setup(
     stager,
     files,
     jobs,
-    devices,
+    machines,
     externalDevices,
     volumes,
     volumeSizes,
@@ -385,11 +373,28 @@ describe('RestorePreflightService', () => {
         { id: signalId, name: 'Signal', dataIncluded: true },
       ],
       externalDevices: [{ id: 'external-pixel-8', name: 'Pixel 8' }],
-      devicesOnlyHere: [
-        { id: 'local-only', name: 'Local only', kind: 'managed' },
+      containers: [],
+      counts: {
+        accounts: expect.any(Number),
+        workflows: expect.any(Number),
+        virtualMachineHosts: expect.any(Number),
+        containerTemplates: expect.any(Number),
+        remoteDesktops: expect.any(Number),
+      },
+      onlyHere: [
+        { id: 'local-only', name: 'Local only', kind: 'android' },
+        { id: 'browser', name: 'Browser', kind: 'container-workspace' },
         { id: 'external-local', name: 'Desk phone', kind: 'external' },
       ],
-      runningDevices: [{ id: signalId, name: 'Signal', status: 'running' }],
+      runningMachines: [
+        { kind: 'android', id: signalId, name: 'Signal', losesFiles: false },
+        {
+          kind: 'container-workspace',
+          id: 'browser',
+          name: 'Browser',
+          losesFiles: true,
+        },
+      ],
       space: {
         stagingBytes: manifest.entries
           .filter(({ name }) => !name.startsWith('volumes/'))
@@ -415,6 +420,7 @@ describe('RestorePreflightService', () => {
         reattachDevices: [{ deviceId: 'external-pixel-8', name: 'Pixel 8' }],
         egressRoutes: [],
         agentHosts: [],
+        startsEmpty: [{ kind: 'android', id: bankingId, name: 'Banking' }],
       },
     });
     // The current state is unchanged: only the preflight's own staging was added.
@@ -623,7 +629,7 @@ describe('RestorePreflightService', () => {
       id,
       fileName: backupName,
       stagingDir: join(backupsDir, '.restore/preflights', id),
-      report: expect.objectContaining({ runningDevices: expect.any(Array) }),
+      report: expect.objectContaining({ runningMachines: expect.any(Array) }),
     });
     await expect(service.claim(id)).rejects.toMatchObject({
       response: { code: 'restore_preflight_unavailable' },

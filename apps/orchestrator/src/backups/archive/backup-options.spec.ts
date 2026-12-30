@@ -1,6 +1,7 @@
 import {
   BackupOptionsError,
   DEFAULT_BACKUP_OPTIONS,
+  newBackupOptions,
   parseBackupOptions,
 } from './backup-options';
 
@@ -42,5 +43,18 @@ describe('parseBackupOptions', () => {
     ['a repeated device ID', { deviceIds: ['device-a', 'device-a'] }],
   ])('rejects %s', (_label, input) => {
     expect(() => parseBackupOptions(input)).toThrow(BackupOptionsError);
+  });
+});
+
+describe('newBackupOptions', () => {
+  it('records the uploads and the ADB key, and never device data', () => {
+    expect(
+      newBackupOptions({ includeUploads: false, includeExternalAdbKey: true }),
+    ).toEqual({
+      ...DEFAULT_BACKUP_OPTIONS,
+      includeDeviceData: false,
+      includeApks: false,
+      includeExternalAdbKey: true,
+    });
   });
 });

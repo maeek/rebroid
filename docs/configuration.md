@@ -240,8 +240,8 @@ How Rebroid uses `ocr-sidecar`.
 | Variable                | Default                                | Values                | Description                                                                                                                            |
 | ----------------------- | -------------------------------------- | --------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
 | `BACKUPS_DIR`           | `/app/backups`                         | Path in the container | Where backups are kept. To use another disk, mount a host directory at the default path instead. See [Backups](operations.md#backups). |
-| `EXTERNAL_ADB_KEYS_DIR` | `/app/external-adb-keys`, if it exists | Path in the container | ADB key of `external-adb`, for backups and restores. Compose mounts its volume here.                                                   |
-| `BACKUP_HELPER_IMAGE`   | the image of the `rebroid` container   | Image reference       | Image that copies device data for backups and measures volume sizes. It needs `du`, GNU `tar` and `zstd`.                              |
+| `EXTERNAL_ADB_KEYS_DIR` | `/app/external-adb-keys`, if it exists | Path in the container | ADB key of `external-adb`, which every backup includes and a restore puts back. Compose mounts its volume here.                                                   |
+| `BACKUP_HELPER_IMAGE`   | the image of the `rebroid` container   | Image reference       | Image that measures volume sizes and restores the device data of older backups. It needs `du`, GNU `tar` and `zstd`.                              |
 
 ### Optional services
 

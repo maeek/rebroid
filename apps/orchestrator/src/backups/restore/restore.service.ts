@@ -10,10 +10,6 @@ import {
   type OnModuleDestroy,
 } from '@nestjs/common';
 import {
-  ANDROID_APPS_BACKUP,
-  type AndroidAppsBackupPort,
-} from '../../android-apps/contracts/android-apps-backup.port';
-import {
   CHANGE_BUS,
   type ChangeBus,
 } from '../../browser-events/contracts/change-bus.port';
@@ -25,16 +21,17 @@ import {
   type InstanceAdmissionPort,
 } from '../../instance-admission/contracts/instance-admission.port';
 import {
+  RESTORE_MACHINES,
+  type RestoreMachines,
+} from '../../restore-machines/contracts/restore-machines.port';
+import {
   BACKUP_SETUP_ELIGIBILITY,
   type BackupSetupEligibilityPort,
 } from '../contracts/backup-setup-eligibility.port';
-import {
-  startDevicesAgain,
-  type DeviceNotRestarted,
-} from '../devices/start-devices-again';
 import { BackupFilesService } from '../files/backup-files.service';
 import { BackupJobService } from '../jobs/services/backup-job.service';
-import { devicesToStop } from './preflight/restore-preflight-report';
+import { startMachinesAgain } from '../machines/start-machines-again';
+import type { RestoredMachine } from './empty-machines';
 import {
   RestorePreflightService,
   type ClaimedRestorePreflight,
@@ -57,11 +54,16 @@ export interface RestoreServiceRequest {
 
 /** What stopped the last restore before it could restart Rebroid. */
 export interface RestoreBlocker {
-  deviceId: string | null;
-  name: string | null;
+  /** The machine that did not stop, if it was one. */
+  machine: RestoredMachine | null;
   message: string;
-  /** Devices the restore stopped and could not start again when it was abandoned. */
-  devicesNotRestarted?: DeviceNotRestarted[];
+  /** Machines the restore stopped and could not start again when it was abandoned. */
+  notRestarted: Array<RestoredMachine & { message: string }>;
+}
+
+/** A machine the restore stopped, with the list it came from. */
+interface StoppedMachine extends RestoredMachine {
+  machines: RestoreMachines;
 }
 
 export interface RestoreStatus {
@@ -109,11 +111,11 @@ const restoreInProgress = () =>
 
 /**
  * Schedules an in-place restore from a passed preflight. It closes instance
- * admission, waits for admitted work, stops every running device through the
+ * admission, waits for admitted work, stops every running machine through its
  * normal Stop path, writes the restore-pending marker and asks the
  * supervisor to restart, which applies the restore before anything else
- * starts. If a device does not stop, the restore is abandoned: admission
- * reopens, devices it stopped start again and no marker is written.
+ * starts. If a machine does not stop, the restore is abandoned: admission
+ * reopens, machines it stopped start again and no marker is written.
  */
 @Injectable()
 export class RestoreService implements OnModuleDestroy {
@@ -132,11 +134,8 @@ export class RestoreService implements OnModuleDestroy {
     >,
     @Inject(BackupJobService)
     private readonly jobs: Pick<BackupJobService, 'active'>,
-    @Inject(ANDROID_APPS_BACKUP)
-    private readonly devices: Pick<
-      AndroidAppsBackupPort,
-      'listDevices' | 'stopAndWait' | 'start'
-    >,
+    @Inject(RESTORE_MACHINES)
+    private readonly machines: readonly RestoreMachines[],
     @Inject(INSTANCE_ADMISSION)
     private readonly admission: Pick<InstanceAdmissionPort, 'close' | 'reopen'>,
     @Inject(BACKUP_SETUP_ELIGIBILITY)
@@ -242,32 +241,33 @@ export class RestoreService implements OnModuleDestroy {
     request: RestoreServiceRequest,
     pid: number,
   ) {
-    const stopped: Array<{ id: string; name: string }> = [];
+    const stopped: StoppedMachine[] = [];
     try {
       try {
         await this.admission.close({ timeoutMs: this.timing.drainTimeoutMs });
       } catch (error) {
         return await this.abandon(claimed, stopped, {
-          deviceId: null,
-          name: null,
+          machine: null,
           message:
             error instanceof InstanceAdmissionDrainTimeoutError
               ? `Work already running did not finish in time: ${error.pending.join(', ')}. Cancel it or wait for it to finish, then restore again.`
               : `Running work could not be drained: ${getErrorMessage(error)}`,
         });
       }
-      for (const device of devicesToStop(await this.devices.listDevices())) {
-        try {
-          await this.devices.stopAndWait(device.id, this.shutdown.signal);
-          stopped.push({ id: device.id, name: device.name });
-        } catch (error) {
-          return await this.abandon(claimed, stopped, {
-            deviceId: device.id,
-            name: device.name,
-            message: getErrorMessage(error),
-          });
+      for (const machines of this.machines)
+        for (const { id, name, running } of await machines.list()) {
+          if (!running) continue;
+          const machine = { kind: machines.kind, id, name };
+          try {
+            await machines.stopAndWait(id, this.shutdown.signal);
+            stopped.push({ ...machine, machines });
+          } catch (error) {
+            return await this.abandon(claimed, stopped, {
+              machine,
+              message: getErrorMessage(error),
+            });
+          }
         }
-      }
       await writeRestoreMarker(this.files.directory, {
         preflightId: claimed.id,
         fileName: claimed.fileName,
@@ -292,8 +292,7 @@ export class RestoreService implements OnModuleDestroy {
         error instanceof Error ? error.stack : undefined,
       );
       await this.abandon(claimed, stopped, {
-        deviceId: null,
-        name: null,
+        machine: null,
         message: 'Rebroid could not be asked to restart for the restore.',
       });
     }
@@ -301,8 +300,8 @@ export class RestoreService implements OnModuleDestroy {
 
   private async abandon(
     claimed: ClaimedRestorePreflight,
-    stopped: ReadonlyArray<{ id: string; name: string }>,
-    blockedBy: RestoreBlocker,
+    stopped: readonly StoppedMachine[],
+    blockedBy: Omit<RestoreBlocker, 'notRestarted'>,
   ) {
     this.admission.reopen();
     await this.preflights
@@ -312,18 +311,23 @@ export class RestoreService implements OnModuleDestroy {
           `Could not remove restore staging ${claimed.id}: ${getErrorMessage(error)}`,
         ),
       );
-    const devicesNotRestarted = await startDevicesAgain(
-      this.devices,
+    const notRestarted = await startMachinesAgain(
       stopped,
+      ({ machines, id }) => machines.start(id),
       'an abandoned restore',
       this.logger,
     );
-    this.setState(
-      'idle',
-      devicesNotRestarted.length
-        ? { ...blockedBy, devicesNotRestarted }
-        : blockedBy,
-    );
+    this.setState('idle', {
+      ...blockedBy,
+      notRestarted: notRestarted.map(
+        ({ machine: { kind, id, name }, message }) => ({
+          kind,
+          id,
+          name,
+          message,
+        }),
+      ),
+    });
   }
 
   private setState(

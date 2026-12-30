@@ -474,10 +474,13 @@ describe('AppModule', () => {
       method: 'POST',
       headers,
       url: '/api/v1/backups/estimate',
-      payload: { includeApks: false },
+      payload: { includeUploads: false },
     });
     expect(estimate.statusCode).toBe(200);
-    expect(estimate.json()).toMatchObject({ devices: [], fits: true });
+    expect(estimate.json()).toMatchObject({
+      uploads: { count: 0, sizeBytes: 0 },
+      fits: true,
+    });
 
     const unknownOption = await app.inject({
       method: 'POST',
@@ -496,7 +499,7 @@ describe('AppModule', () => {
       headers,
       url: '/api/v1/backups/jobs',
       payload: {
-        options: { includeApks: false },
+        options: { includeUploads: false },
         passphrase: 'correct horse battery',
         requestedBy,
       },
@@ -506,7 +509,6 @@ describe('AppModule', () => {
     expect(created.json()).toMatchObject({
       status: 'queued',
       phase: 'awaiting_web_snapshot',
-      options: { includeApks: false, includeDeviceData: false },
       ownerLabel: 'Admin',
     });
     const busy = await app.inject({

@@ -112,8 +112,6 @@ const RunningJobCell = ({ job, now }: { job: BackupJob; now: number }) => {
   const t = useTranslations('settingsBackups.grid')
   const presentation = useBackupPresentation()
   const percent = backupJobProgress(job)
-  const details = [presentation.jobProgressText(job, now)]
-  if (job.stoppedDeviceIds.length) details.push(t('stoppedDevices', { count: job.stoppedDeviceIds.length }))
   return (
     <div className={cn('grid min-w-0 gap-1', styles.settingsStack)}>
       <span className='flex min-w-0 items-center gap-2'>
@@ -133,7 +131,7 @@ const RunningJobCell = ({ job, now }: { job: BackupJob; now: number }) => {
           aria-live='polite'
           className='truncate text-xs text-foreground-muted'
         >
-          {details.join(' · ')}
+          {presentation.jobProgressText(job, now)}
         </span>
       </span>
     </div>

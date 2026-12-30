@@ -1,6 +1,5 @@
 import type { NestFastifyApplication } from '@nestjs/platform-fastify';
 import { serveControllers } from '../../../feature-flags/testing/serve-controllers';
-import { DEFAULT_BACKUP_OPTIONS } from '../../archive/backup-options';
 import type { BackupJobsRepository } from '../persistence/backup-jobs.repository';
 import { BackupJobService } from '../services/backup-job.service';
 import { BackupJobsController } from './backup-jobs.controller';
@@ -37,14 +36,14 @@ describe('BackupJobsController', () => {
       estimatedBytes: 100,
       freeBytes: null,
       fits: true,
-      devices: [],
+      configurationBytes: 100,
+      uploads: { count: 0, sizeBytes: 0 },
     });
     const unused = {} as never;
     service = new BackupJobService(
       { findActive: async () => null, createIfIdle } as never,
       { directory: '/backups' } as never,
       { estimate } as never,
-      unused,
       unused,
       unused,
       { assertOpen: () => undefined } as never,
@@ -74,18 +73,18 @@ describe('BackupJobsController', () => {
   const post = (url: string, payload: object) =>
     server.inject({ method: 'POST', url: `/backups/${url}`, payload });
 
-  it('fills in the default of every option left out', async () => {
+  it('includes uploads unless asked not to', async () => {
     const estimated = await post('estimate', {});
     expect(estimated.statusCode).toBe(200);
-    expect(estimate).toHaveBeenCalledWith(DEFAULT_BACKUP_OPTIONS);
+    expect(estimate).toHaveBeenLastCalledWith(true);
+    await post('estimate', { includeUploads: false });
+    expect(estimate).toHaveBeenLastCalledWith(false);
 
     for (const body of [{ requestedBy }, { requestedBy, options: {} }]) {
       const created = await post('jobs', body);
       expect(created.statusCode).toBe(201);
-      expect(created.json()).toMatchObject({
-        options: DEFAULT_BACKUP_OPTIONS,
-        ownerLabel: 'Ada',
-      });
+      expect(estimate).toHaveBeenLastCalledWith(true);
+      expect(created.json()).toMatchObject({ ownerLabel: 'Ada' });
     }
   });
 
@@ -100,6 +99,15 @@ describe('BackupJobsController', () => {
     });
     expect(created.statusCode).toBe(400);
     expect(created.json()).toMatchObject({ fields: ['options'] });
+    expect(createIfIdle).not.toHaveBeenCalled();
+  });
+
+  it('refuses to copy device data, which backups no longer hold', async () => {
+    const created = await post('jobs', {
+      requestedBy,
+      options: { includeDeviceData: true },
+    });
+    expect(created.statusCode).toBe(400);
     expect(createIfIdle).not.toHaveBeenCalled();
   });
 

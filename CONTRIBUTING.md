@@ -800,10 +800,10 @@ The rest registers with the platform.
 
 1. **Core.** Add `packages/core/src/capabilities/<name>.ts` with `defineCapability` and a line in `index.ts`, after the capabilities it depends on.
    Its permission ids go to `packages/core/src/access/permissions.ts`, and its requests and answers to `packages/core/src/contracts/<name>.ts`.
-2. **Orchestrator.** Add a module, import it in `app.module.ts` and register what it has from the module's constructor: `RAW_ROUTES`, `BROWSER_FEEDS`, `HEALTH_CONTRIBUTIONS`, `SECURITY_AUDIT_CONTRIBUTIONS`, `SCHEDULED_TASK_ACTIONS` (each action names the feature it is listed under, if it belongs to one, and checks it itself), `ALERT_SOURCES` (see [Alerts](#alerts)), `OPEN_MACHINE_LEDGER`, `NETWORK_POLICY_TARGETS` (its containers get firewall rules), `MANAGED_RUNTIMES` (its containers belong to a machine, and the image cleanup keeps the digests in its `imagesInUse`), `SETUP_STATE` (what people set up, so that no backup is restored over it from the setup screen), `WORKFLOW_TARGETS`, and a shutdown handler for its feature.
+2. **Orchestrator.** Add a module, import it in `app.module.ts` and register what it has from the module's constructor: `RAW_ROUTES`, `BROWSER_FEEDS`, `HEALTH_CONTRIBUTIONS`, `SECURITY_AUDIT_CONTRIBUTIONS`, `SCHEDULED_TASK_ACTIONS` (each action names the feature it is listed under, if it belongs to one, and checks it itself), `ALERT_SOURCES` (see [Alerts](#alerts)), `OPEN_MACHINE_LEDGER`, `NETWORK_POLICY_TARGETS` (its containers get firewall rules), `MANAGED_RUNTIMES` (its containers belong to a machine, and the image cleanup keeps the digests in its `imagesInUse`), `SETUP_STATE` (what people set up, so that no backup is restored over it from the setup screen), `RESTORE_MACHINES` (its machines that run from Rebroid's state, which a restore stops first), `WORKFLOW_TARGETS`, and a shutdown handler for its feature.
    A machine with a screen makes its own `ConsoleSessions`.
    Add the module to the rules in `.dependency-cruiser.cjs`.
-3. **Web, shared.** Describe the feature and its setup choice in `shared/capabilities/<name>.ts` and `index.ts`: icon, group, order, message keys, its guide (`docs`) and what it needs from the Compose file (`deployment`, by the names in `shared/model/deployment/compose-parts.ts`).
+3. **Web, shared.** Describe the feature and its setup choice in `shared/capabilities/<name>.ts` and `index.ts`: icon, group, order, message keys, its guide (`docs`), what it needs from the Compose file (`deployment`, by the names in `shared/model/deployment/compose-parts.ts`), and what a backup holds and leaves out of it (`backup`).
    The compiler refuses a feature without a presentation.
    Then add the groups to `features/platform/features/feature-presentation.spec.ts` and the permissions to `shared/permissions`.
 4. **Web, pages.** Add an area in `shared/navigation/areas` and its pages, a search source in `server/search/sources`, and a new search area to `shared/contracts/workspace-search.ts` with its name and icon in `shared/ui/workspace-search`.
@@ -1003,12 +1003,14 @@ The orchestrator's `backups` module owns the jobs, the archive and the restore.
 Neither app opens the other's database.
 
 - **Backup.** One job runs at a time.
+  It holds what brings Rebroid itself back, stops nothing and copies no data of a machine.
   Databases are copied online, never as files.
-  Devices that must stop are started again however the job ends.
-  The archive is a zip with a SHA-256 for each entry and `manifest.json` written last; it names device volumes by application and profile, not by Docker volume.
+  The archive is a zip with a SHA-256 for each entry and `manifest.json` written last.
+  Backups of v1.0.0 and earlier can also hold device volumes, named by application and profile, and could stop devices for the copy.
+  The restore of those volumes, the start of devices after an interrupted backup and the columns of `backup_jobs` about them stay for that reason.
 - **Checks before a restore.** The stager checks the manifest, compatibility and free space, extracts and verifies the files, and prepares copies of both databases: it migrates them, clears what belonged to the old host, such as sessions and external device connections, and marks active runs as failed.
   Nothing live changes yet.
-- **Restore.** The console closes `INSTANCE_ADMISSION`, waits for admitted work, stops the devices, writes `restore-pending.json` and signals the supervisor, which runs `rebroid-app restore --pending` before it starts any role.
+- **Restore.** The console closes `INSTANCE_ADMISSION`, waits for admitted work, stops the machines in `RESTORE_MACHINES`, writes `restore-pending.json` and signals the supervisor, which runs `rebroid-app restore --pending` before it starts any role.
   The coordinator moves the current state to `pre-restore-<timestamp>` and puts the prepared state in place.
   Each change is written to `restore-journal.json` before it is made, so a failed or interrupted restore is undone in reverse order.
 

@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { AndroidAppsModule } from '../../android-apps/android-apps.module';
 import { BrowserEventsModule } from '../../browser-events/browser-events.module';
 import { DockerModule } from '../../docker/docker.module';
+import { RestoreMachinesModule } from '../../restore-machines/restore-machines.module';
 import { BackupFilesModule } from '../files/backup-files.module';
 import { BackupJobsModule } from '../jobs/backup-jobs.module';
 import { BackupTransferModule } from '../transfer/backup-transfer.module';
@@ -20,6 +21,7 @@ import { RestoreService } from './restore.service';
     BackupJobsModule,
     BackupTransferModule,
     BrowserEventsModule,
+    RestoreMachinesModule,
   ],
   controllers: [RestoreController],
   providers: [

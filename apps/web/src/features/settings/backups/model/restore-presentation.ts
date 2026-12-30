@@ -5,10 +5,12 @@ import type {
   RestorePreflightReport,
   RestoreResult
 } from '@/shared/contracts/backups'
-import type { useTranslations } from 'next-intl'
+import type { useFormatter, useTranslations } from 'next-intl'
 
 /** The translator for the Backups settings copy. */
 export type BackupsTranslator = ReturnType<typeof useTranslations<'settingsBackups'>>
+
+type ListFormatter = Pick<ReturnType<typeof useFormatter>, 'list'>
 
 export interface RestorePreflightFailure {
   title: string
@@ -95,6 +97,10 @@ export const restoreCheckProgress = (
 /** The backup's creation time in the reader's language and time zone. */
 export const formatBackupTime = (value: string, formatters: Formatters) => formatters.dateTime(value)
 
+/** Only a backup of an older release may hold device data. The choices about it are for those alone. */
+export const holdsDeviceData = ({ devices, space }: RestorePreflightReport) =>
+  space.restoredVolumeBytes > 0 || devices.some(({ dataIncluded }) => dataIncluded)
+
 /** Whether the restore fits on the Docker volume filesystem with the chosen device data option. */
 export const restoreFits = (space: RestorePreflightReport['space'], keepCurrentDeviceData: boolean) =>
   keepCurrentDeviceData ? space.fitsKeepingCurrentDeviceData : space.fitsDiscardingCurrentDeviceData
@@ -127,8 +133,32 @@ export const egressRouteWarning = (t: BackupsTranslator, route: EgressRouteWarni
     container: route.containerName
   })
 
+const nameList = (t: BackupsTranslator, format: ListFormatter, names: readonly string[]) =>
+  names.length > 4
+    ? t('restoreResult.namesAndMore', { names: names.slice(0, 3).join(', '), count: names.length - 3 })
+    : format.list(names)
+
+/** The machines that come back without their files, in one line, or none when there are no such machines. */
+export const startsEmptyWarning = (
+  t: BackupsTranslator,
+  format: ListFormatter,
+  machines: RestoreResult['warnings']['startsEmpty']
+) =>
+  machines?.length
+    ? [
+        t('restoreResult.startsEmpty', {
+          names: nameList(
+            t,
+            format,
+            machines.map(({ name }) => name)
+          ),
+          count: machines.length
+        })
+      ]
+    : []
+
 /** What still needs attention after a restore, one line each. */
-export const restoreResultWarnings = (t: BackupsTranslator, result: RestoreResult) => {
+export const restoreResultWarnings = (t: BackupsTranslator, format: ListFormatter, result: RestoreResult) => {
   const { warnings } = result
   const lines: string[] = []
   if (warnings.apiTokens > 0) lines.push(t('restoreResult.warnings.apiTokens', { count: warnings.apiTokens }))
@@ -139,6 +169,7 @@ export const restoreResultWarnings = (t: BackupsTranslator, result: RestoreResul
   for (const device of warnings.reattachDevices) lines.push(t('restoreResult.warnings.reattach', { name: device.name }))
   for (const route of warnings.egressRoutes ?? []) lines.push(egressRouteWarning(t, route, 'after'))
   for (const host of warnings.agentHosts ?? []) lines.push(t('restoreResult.agentHost', { name: host.name }))
+  lines.push(...startsEmptyWarning(t, format, warnings.startsEmpty))
   for (const volume of warnings.untrackedVolumes) lines.push(t('restoreResult.warnings.untrackedVolume', { volume }))
   if (result.status === 'succeeded' && !result.deviceDataRollbackAvailable)
     lines.push(t('restoreResult.warnings.noRollback'))

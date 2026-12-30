@@ -28,7 +28,7 @@ Losing it loses sealed workflow inputs and means entering the keys of AI provide
 
 - Backups without a passphrase carry the keyring in the clear, so sealed values are only as safe as the backup file.
   With the authority's key and control of the address agents use, whoever has such a file can act as Rebroid on every agent host.
-  A passphrase isn't required: the backup dialog says what the keyring opens once SSH or agent hosts exist.
+  A passphrase isn't required: the backup dialog says what the keyring opens.
 - Rotating an SSH key means generating a new one for that host.
   An agent makes its own key and Rebroid stores only its hash, so replacing it means a new enrolment command.
   Rotating the keyring stays manual.

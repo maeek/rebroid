@@ -50,8 +50,6 @@ const job = (overrides: Partial<BackupJob>): BackupJob =>
     estimatedBytes: null,
     fileName: null,
     error: null,
-    skippedDevices: [],
-    stoppedDeviceIds: [],
     devicesNotRestarted: [],
     createdAt: '2026-12-15T10:00:00Z',
     startedAt: '2026-12-15T10:00:00Z',

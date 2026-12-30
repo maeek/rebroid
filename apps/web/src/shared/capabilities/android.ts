@@ -13,7 +13,8 @@ export const android: CapabilityPresentation<typeof capability.android, 'android
       group: 'usage',
       docs: 'deployment#redroid-host-checks',
       deployment: ['display-sidecar'],
-      destination: { label: 'android', href: pagePath('/admin/android/defaults') }
+      destination: { label: 'android', href: pagePath('/admin/android/defaults') },
+      backup: { holds: ['androidDevices'], leavesOut: ['deviceData'] }
     },
     'feature.display-virtual': {
       name: 'displayVirtual',
@@ -38,7 +39,8 @@ export const android: CapabilityPresentation<typeof capability.android, 'android
       group: 'devices',
       docs: 'deployment#external-android-devices',
       deployment: ['external-adb'],
-      destination: { label: 'externalDevices', href: pagePath('/machines') }
+      destination: { label: 'externalDevices', href: pagePath('/machines') },
+      backup: { holds: ['externalDevices'], keys: ['externalDevices'] }
     }
   },
   setup: { android: { Icon: IconBrandAndroid, messages: 'options.android' } },

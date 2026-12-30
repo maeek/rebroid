@@ -26,8 +26,13 @@ const report: RestorePreflightReport = {
   },
   devices: [{ id: 'pixel', name: 'Pixel', dataIncluded: true }],
   externalDevices: [],
-  devicesOnlyHere: [{ id: 'tablet', name: 'Tablet', kind: 'managed' }],
-  runningDevices: [{ id: 'phone', name: 'Phone', status: 'running' }],
+  containers: [{ id: 'browser', name: 'Browser' }],
+  counts: { accounts: 4, workflows: 12, virtualMachineHosts: 0, containerTemplates: 2, remoteDesktops: 0 },
+  onlyHere: [{ id: 'tablet', name: 'Tablet', kind: 'android' }],
+  runningMachines: [
+    { kind: 'android', id: 'phone', name: 'Phone', losesFiles: false },
+    { kind: 'container-workspace', id: 'desk', name: 'Desk', losesFiles: true }
+  ],
   space: {
     stagingBytes: 1_000_000,
     backupsFreeBytes: 50_000_000_000,
@@ -138,9 +143,15 @@ describe('RestoreBackupDialog', () => {
     await checkBackup()
     expect(api.startPreflight).toHaveBeenCalledWith({ fileName, passphrase: 'correct horse battery' })
     expect(await screen.findByText('v0.8.0')).toBeInTheDocument()
-    expect(screen.getByText('Pixel')).toBeInTheDocument()
+    expect(screen.getByText('1 · Pixel')).toBeInTheDocument()
+    expect(screen.getByText('1 · Browser')).toBeInTheDocument()
+    expect(screen.getByText('Workflows')).toBeInTheDocument()
+    expect(screen.getAllByRole('definition').map(part => part.textContent)).toContain('12')
+    expect(screen.queryByText('Remote desktops')).toBeNull()
     expect(screen.getByText('Tablet')).toBeInTheDocument()
-    expect(screen.getByText('Phone')).toBeInTheDocument()
+    const machines = screen.getAllByRole('listitem').map(machine => machine.textContent)
+    expect(machines).toContain('Phone')
+    expect(machines).toContain('Desk · loses the files it has now')
     expect(screen.getByText(/2 API tokens/)).toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('button', { name: 'Continue' }))
@@ -163,6 +174,34 @@ describe('RestoreBackupDialog', () => {
       password: 'admin password',
       confirmation: 'RESTORE'
     })
+  })
+
+  it('asks nothing about device data for a backup without any, and names what starts without files', async () => {
+    const without: RestorePreflight = {
+      ...passed,
+      report: {
+        ...report,
+        devices: [{ id: 'pixel', name: 'Pixel', dataIncluded: false }],
+        space: { ...report.space, restoredVolumeBytes: 0, currentDeviceDataBytes: 0 },
+        warnings: { ...report.warnings, startsEmpty: [{ kind: 'android', id: 'pixel', name: 'Pixel' }] }
+      }
+    }
+    const api = fakeApi({ getPreflight: vi.fn().mockResolvedValue(without) })
+    const { onRestoreStarted } = renderDialog(api)
+    await checkBackup()
+
+    expect(await screen.findByText(/^Pixel starts without its files/)).toBeInTheDocument()
+    expect(screen.queryByText(/without device data/)).toBeNull()
+    expect(screen.queryByText(/Device data in the backup/)).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }))
+    expect(screen.queryByRole('switch')).toBeNull()
+    expect(screen.queryByText('Device data cannot be rolled back')).toBeNull()
+
+    fireEvent.change(field(/^Your password/), { target: { value: 'admin password' } })
+    fireEvent.change(field(/^Confirmation text/), { target: { value: 'RESTORE' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Restore backup' }))
+    await waitFor(() => expect(onRestoreStarted).toHaveBeenCalled())
+    expect(api.requestRestore).toHaveBeenCalledWith(expect.objectContaining({ keepCurrentDeviceData: true }))
   })
 
   it('warns before restoring that routed devices need their gateway container on this host', async () => {

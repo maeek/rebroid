@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { isMissingFileError } from '../../common/errno';
 import { writePrivateFile } from '../../common/write-private-file';
 import type { BackupManifest } from '../archive/manifest';
+import type { RestoredMachine } from './empty-machines';
 import type { RestoreStagingResult } from './restore-stager.port';
 
 const RESTORE_PENDING_MARKER = 'restore-pending.json';
@@ -51,6 +52,8 @@ export interface RestoreResult {
     }>;
     /** Libvirt hosts that came back with the agent they had at the time of the backup. */
     agentHosts: Array<{ id: string; name: string }>;
+    /** Machines whose files are neither in the backup nor on this server. Absent when the volumes could not be listed. */
+    startsEmpty?: RestoredMachine[];
     untrackedVolumes: string[];
   };
   error?: string;

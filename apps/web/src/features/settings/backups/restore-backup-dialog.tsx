@@ -1,7 +1,7 @@
 'use client'
 
-import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { useTranslations } from 'next-intl'
+import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react'
+import { useFormatter, useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -30,11 +30,13 @@ import { useBackupPresentation } from '@/shared/ui/backups/use-backup-presentati
 import {
   egressRouteWarning,
   formatBackupTime,
+  holdsDeviceData,
   restoreCheckProgress,
   restoreFits,
   restoreSpaceShortfall,
   restorePreflightFailure,
   restoreSpaceNeeded,
+  startsEmptyWarning,
   type BackupsTranslator,
   RestorePreflightFailure
 } from './model/restore-presentation'
@@ -95,19 +97,65 @@ const volumesFree = (t: BackupsTranslator, formatters: Formatters, space: Restor
     ? t('restoreDialog.report.freeUnknown')
     : t('restoreDialog.report.free', { size: formatters.bytes(space.volumesFreeBytes) })
 
+/** What the backup brings back, by part. A part that it has nothing of is left out. */
+const RestoredParts = ({ report }: { report: RestorePreflightReport }) => {
+  const t = useTranslations('settingsBackups.restoreDialog.report')
+  const format = useFormatter()
+  const formatters = useFormatters()
+  const { devices, externalDevices, containers, counts } = report
+  const withoutData = holdsDeviceData(report) ? devices.filter(({ dataIncluded }) => !dataIncluded) : []
+  const parts = [
+    { id: 'accounts', count: counts.accounts, names: [] },
+    { id: 'devices', count: devices.length, names: devices },
+    { id: 'externalDevices', count: externalDevices.length, names: externalDevices },
+    { id: 'containers', count: containers.length, names: containers },
+    { id: 'containerTemplates', count: counts.containerTemplates, names: [] },
+    { id: 'virtualMachineHosts', count: counts.virtualMachineHosts, names: [] },
+    { id: 'remoteDesktops', count: counts.remoteDesktops, names: [] },
+    { id: 'workflows', count: counts.workflows, names: [] }
+  ] as const
+  const list = (machines: ReadonlyArray<{ name: string }>) => format.list(machines.map(({ name }) => name))
+  return (
+    <ReportSection
+      title={t('partsTitle')}
+      description={t('partsDescription')}
+    >
+      <dl className='grid max-h-60 grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1 overflow-y-auto text-sm'>
+        {parts
+          .filter(({ count }) => count > 0)
+          .map(({ id, count, names }) => (
+            <Fragment key={id}>
+              <dt className='text-foreground-muted'>{t(`parts.${id}`)}</dt>
+              <dd className='tabular-nums [overflow-wrap:anywhere]'>
+                {names.length > 0 ? t('named', { count, names: list(names) }) : formatters.number(count)}
+                {id === 'devices' && withoutData.length > 0 ? (
+                  <span className='block text-foreground-muted'>
+                    {t('withoutDataNote', { names: list(withoutData) })}
+                  </span>
+                ) : null}
+              </dd>
+            </Fragment>
+          ))}
+      </dl>
+    </ReportSection>
+  )
+}
+
 const RestoreReport = ({ report }: { report: RestorePreflightReport }) => {
   const presentation = useBackupPresentation()
   const tBackups = useTranslations('settingsBackups')
   const t = useTranslations('settingsBackups.restoreDialog.report')
+  const format = useFormatter()
   const formatters = useFormatters()
-  const { backup, devices, externalDevices, devicesOnlyHere, runningDevices, space, warnings } = report
+  const { backup, onlyHere, runningMachines, space, warnings } = report
   const warningLines = [
     ...(warnings.apiTokens > 0 ? [t('apiTokens', { count: warnings.apiTokens })] : []),
     ...warnings.imagesToRebuild.map(device => t('imageRebuild', { name: device.name, image: device.image })),
     ...warnings.skippedDevices.map(device => t('skippedDevice', { name: device.name, message: device.message })),
     ...warnings.reattachDevices.map(device => t('reattach', { name: device.name })),
     ...(warnings.egressRoutes ?? []).map(route => egressRouteWarning(tBackups, route, 'before')),
-    ...(warnings.agentHosts ?? []).map(host => tBackups('restoreResult.agentHost', { name: host.name }))
+    ...(warnings.agentHosts ?? []).map(host => tBackups('restoreResult.agentHost', { name: host.name })),
+    ...startsEmptyWarning(tBackups, format, warnings.startsEmpty)
   ]
   return (
     <div className='grid gap-5'>
@@ -121,67 +169,47 @@ const RestoreReport = ({ report }: { report: RestorePreflightReport }) => {
         <dt className='text-foreground-muted'>{t('passphrase')}</dt>
         <dd>{backup.passphraseProtected ? t('passphraseProtected') : t('passphraseNone')}</dd>
       </dl>
-      <ReportSection
-        title={t('devicesTitle', { count: devices.length + externalDevices.length })}
-        description={t('devicesDescription')}
-      >
-        {devices.length + externalDevices.length > 0 ? (
-          <NameList label={t('devicesList')}>
-            {devices.map(device => (
-              <li key={device.id}>
-                <span className='font-medium'>{device.name}</span>
-                {device.dataIncluded ? null : <span className='text-foreground-muted'>{t('withoutData')}</span>}
-              </li>
-            ))}
-            {externalDevices.map(device => (
-              <li key={device.id}>
-                <span className='font-medium'>{device.name}</span>
-                <span className='text-foreground-muted'>{t('external')}</span>
-              </li>
-            ))}
-          </NameList>
-        ) : null}
-      </ReportSection>
-      {devicesOnlyHere.length > 0 ? (
+      <RestoredParts report={report} />
+      {onlyHere.length > 0 ? (
         <ReportSection
-          title={t('onlyHereTitle', { count: devicesOnlyHere.length })}
+          title={t('onlyHereTitle', { count: onlyHere.length })}
           description={t('onlyHereDescription')}
         >
           <NameList label={t('onlyHereList')}>
-            {devicesOnlyHere.map(device => (
+            {onlyHere.map(machine => (
               <li
-                key={device.id}
+                key={machine.id}
                 className='font-medium'
               >
-                {device.name}
+                {machine.name}
               </li>
             ))}
           </NameList>
         </ReportSection>
       ) : null}
-      {runningDevices.length > 0 ? (
+      {runningMachines.length > 0 ? (
         <ReportSection
-          title={t('runningTitle', { count: runningDevices.length })}
+          title={t('runningTitle', { count: runningMachines.length })}
           description={t('runningDescription')}
         >
           <NameList label={t('runningList')}>
-            {runningDevices.map(device => (
-              <li
-                key={device.id}
-                className='font-medium'
-              >
-                {device.name}
+            {runningMachines.map(machine => (
+              <li key={machine.id}>
+                <span className='font-medium'>{machine.name}</span>
+                {machine.losesFiles ? <span className='text-warning'>{t('losesFiles')}</span> : null}
               </li>
             ))}
           </NameList>
         </ReportSection>
       ) : null}
-      <p className='text-sm text-foreground-muted tabular-nums'>
-        {t('space', {
-          size: formatters.bytes(space.restoredVolumeBytes),
-          free: volumesFree(tBackups, formatters, space)
-        })}
-      </p>
+      {holdsDeviceData(report) ? (
+        <p className='text-sm text-foreground-muted tabular-nums'>
+          {t('space', {
+            size: formatters.bytes(space.restoredVolumeBytes),
+            free: volumesFree(tBackups, formatters, space)
+          })}
+        </p>
+      ) : null}
       {warningLines.length > 0 ? (
         <Notice
           tone='warning'
@@ -300,7 +328,10 @@ export const RestoreBackupDialog = ({
           return
         }
         if (preflight.status === 'passed' && preflight.report) {
-          setKeepCurrentDeviceData(preflight.report.space.fitsKeepingCurrentDeviceData)
+          // Without device data there is nothing to choose, and what the restore replaces is always kept.
+          setKeepCurrentDeviceData(
+            !holdsDeviceData(preflight.report) || preflight.report.space.fitsKeepingCurrentDeviceData
+          )
           setStep({ kind: 'review', preflightId, report: preflight.report })
           return
         }
@@ -483,17 +514,19 @@ export const RestoreBackupDialog = ({
             }}
           >
             <p className='text-sm text-foreground-muted'>{t('confirmIntro')}</p>
-            <FormField
-              label={t('keepDeviceData')}
-              layout='horizontal'
-              description={t('keepDeviceDataDescription', { spaceNeed })}
-            >
-              <Switch
-                checked={keepCurrentDeviceData}
-                disabled={pending}
-                onCheckedChange={setKeepCurrentDeviceData}
-              />
-            </FormField>
+            {report && holdsDeviceData(report) ? (
+              <FormField
+                label={t('keepDeviceData')}
+                layout='horizontal'
+                description={t('keepDeviceDataDescription', { spaceNeed })}
+              >
+                <Switch
+                  checked={keepCurrentDeviceData}
+                  disabled={pending}
+                  onCheckedChange={setKeepCurrentDeviceData}
+                />
+              </FormField>
+            ) : null}
             {keepCurrentDeviceData ? null : (
               <Notice
                 tone='warning'

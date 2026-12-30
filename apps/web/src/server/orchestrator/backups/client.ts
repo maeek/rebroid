@@ -1,4 +1,4 @@
-import { backupFileSchema, type BackupOptions } from '@rebroid/core/contracts/backup-files'
+import { backupFileSchema } from '@rebroid/core/contracts/backup-files'
 import {
   backupEstimateSchema,
   backupJobSchema,
@@ -14,6 +14,7 @@ import {
 import { z } from 'zod'
 import { encodePathSegment } from '../path-segment'
 import { emptyRequest, jsonRequest, OrchestratorRequestError, requestVoid } from '../request'
+import type { BackupChoices } from '@/shared/contracts/backups'
 
 const jobPath = (id: string) => `/backups/jobs/${encodePathSegment(id)}`
 
@@ -24,7 +25,7 @@ const nullWhenMissing = <T>(read: Promise<T>) =>
   })
 
 export const orchestratorBackupsClient = {
-  estimate(options: BackupOptions) {
+  estimate(options: BackupChoices) {
     return jsonRequest('/backups/estimate', 'POST', options, backupEstimateSchema)
   },
 

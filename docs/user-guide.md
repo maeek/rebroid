@@ -358,7 +358,7 @@ A container marked **Ephemeral** also deletes the profile when it stops, and **S
 Some workspaces are always ephemeral.
 In the others you choose: **Start without saving files**, in the menu of the workspace, makes an ephemeral container, and **Start without saved files**, on the page of a stopped container, leaves your files out once and keeps them for the next start.
 **Reset profile** deletes them for good.
-Profiles are not part of [backups](operations.md#backups).
+Profiles are not part of [backups](operations.md#backups); an administrator can [copy their volumes](operations.md#files-and-disks-of-machines).
 When you delete a container, a persistent profile stays on the server unless you select **Also delete the profile**.
 
 **Stopping by itself.** A container that nobody watches and no workflow uses stops after an hour, unless your administrator chose another time.

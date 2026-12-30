@@ -119,8 +119,7 @@ export class BackupJobsController {
   @Post('jobs/:id/cancel')
   @HttpCode(200)
   @ApiOperation({
-    summary:
-      'Cancel a backup job. Its partial file is removed and stopped devices start again.',
+    summary: 'Cancel a backup job. Its partial file is removed.',
   })
   @ApiOkResponse({ standardSchema: backupJobSchema })
   @ApiConflictResponse({ description: 'The job is no longer active.' })

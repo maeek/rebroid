@@ -12,7 +12,8 @@ export const remoteDesktops: CapabilityPresentation<typeof capability.remoteDesk
       order: 97,
       group: 'usage',
       docs: 'deployment#remote-desktops',
-      deployment: ['stream-relay']
+      deployment: ['stream-relay'],
+      backup: { holds: ['remoteDesktops'], keys: ['savedSignIns'] }
     }
   },
   machineKinds: {

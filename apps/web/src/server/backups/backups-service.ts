@@ -12,10 +12,10 @@ import { logger } from '@/server/observability/logger'
 import { orchestratorBackupsClient } from '@/server/orchestrator/backups/client'
 import { recordBackupAudit } from './backup-audit'
 import { sendWebSnapshot } from './web-snapshot'
-import type { BackupOptions, BackupsOverview, CreateBackupInput } from '@/shared/contracts/backups'
+import type { BackupChoices, BackupsOverview, CreateBackupInput } from '@/shared/contracts/backups'
 
-/** The console sends every option, so that a default never decides for the administrator. */
-export const backupOptionsInput = backupOptionsRequestSchema.required() satisfies z.ZodType<BackupOptions>
+/** The console sends every choice, so that a default never decides for the administrator. */
+export const backupOptionsInput = backupOptionsRequestSchema.required() satisfies z.ZodType<BackupChoices>
 
 export const createBackupInput = z.strictObject({
   options: backupOptionsInput,
@@ -41,7 +41,7 @@ export const loadBackupsOverview = async (): Promise<BackupsOverview> => {
   return { files, jobs, restoreResult }
 }
 
-export const estimateBackup = async (options: BackupOptions) => {
+export const estimateBackup = async (options: BackupChoices) => {
   await requireAdmin('api')
   return orchestratorBackupsClient.estimate(options)
 }

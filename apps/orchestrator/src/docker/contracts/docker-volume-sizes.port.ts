@@ -8,7 +8,7 @@ export const DOCKER_VOLUME_SIZES = Symbol('DOCKER_VOLUME_SIZES');
 
 /**
  * Cached Docker volume sizes. Reads never measure: they return the last stored
- * size with its age and state, so callers such as backup estimates stay fast.
+ * size with its age and state, so callers stay fast.
  * Sizes are measured only on request, one measurement at a time.
  */
 export interface DockerVolumeSizesPort {

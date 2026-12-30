@@ -41,6 +41,13 @@ const staging = {
     appliedMigrations: [],
     devices: [],
     externalDevices: [],
+    workspaces: [],
+    counts: {
+      workflows: 2,
+      virtualMachineHosts: 1,
+      containerTemplates: 3,
+      remoteDesktops: 0,
+    },
     interruptedRuns: 0,
     egressRoutes: [],
     agentHosts: [],
@@ -49,9 +56,10 @@ const staging = {
 } satisfies RestoreStagingResult;
 
 const current: RestorePreflightCurrentState = {
-  devices: [],
+  machines: [],
   externalDevices: [],
   collidingVolumes: [],
+  volumeNames: new Set(),
   backupsFreeBytes: 1_000,
   volumesFreeBytes: 1_000_000,
   uploadsFreeBytes: 1_000,
@@ -143,6 +151,88 @@ describe('buildRestorePreflightReport warnings', () => {
     ]);
     expect(report.warnings.agentHosts).toEqual([
       { id: 'far', name: 'Lab server' },
+    ]);
+  });
+});
+
+describe('buildRestorePreflightReport machines', () => {
+  const restored = {
+    ...staging,
+    orchestrator: {
+      ...staging.orchestrator,
+      workspaces: [
+        { id: 'kept', name: 'Kept', homeVolume: 'home-kept' },
+        { id: 'lost', name: 'Lost', homeVolume: 'home-lost' },
+        { id: 'clean', name: 'Clean', homeVolume: null },
+      ],
+    },
+  };
+
+  it('lists containers, counts the other parts and names the containers without files here', () => {
+    const report = buildRestorePreflightReport('backup.zip', restored, {
+      ...current,
+      volumeNames: new Set(['home-kept']),
+    });
+
+    expect(report.containers).toEqual([
+      { id: 'kept', name: 'Kept' },
+      { id: 'lost', name: 'Lost' },
+      { id: 'clean', name: 'Clean' },
+    ]);
+    expect(report.counts).toEqual({
+      accounts: 1,
+      workflows: 2,
+      virtualMachineHosts: 1,
+      containerTemplates: 3,
+      remoteDesktops: 0,
+    });
+    expect(report.warnings.startsEmpty).toEqual([
+      { kind: 'container-workspace', id: 'lost', name: 'Lost' },
+    ]);
+  });
+
+  it('says nothing about files when Docker does not list the volumes', () => {
+    const report = buildRestorePreflightReport('backup.zip', restored, {
+      ...current,
+      volumeNames: null,
+    });
+
+    expect(report.warnings).not.toHaveProperty('startsEmpty');
+  });
+
+  it('names what only this instance has, and running machines that lose files', () => {
+    const report = buildRestorePreflightReport('backup.zip', restored, {
+      ...current,
+      machines: [
+        {
+          kind: 'container-workspace',
+          id: 'kept',
+          name: 'Kept',
+          running: true,
+          losesFiles: true,
+        },
+        {
+          kind: 'android',
+          id: 'local',
+          name: 'Local',
+          running: false,
+          losesFiles: false,
+        },
+      ],
+      externalDevices: [{ id: 'desk', name: 'Desk phone' }],
+    });
+
+    expect(report.onlyHere).toEqual([
+      { id: 'local', name: 'Local', kind: 'android' },
+      { id: 'desk', name: 'Desk phone', kind: 'external' },
+    ]);
+    expect(report.runningMachines).toEqual([
+      {
+        kind: 'container-workspace',
+        id: 'kept',
+        name: 'Kept',
+        losesFiles: true,
+      },
     ]);
   });
 });

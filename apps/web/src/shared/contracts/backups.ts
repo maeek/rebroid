@@ -1,6 +1,7 @@
-import type { BackupFile, BackupOptions } from '@rebroid/core/contracts/backup-files'
+import type { BackupFile } from '@rebroid/core/contracts/backup-files'
 import type {
   BackupJob,
+  BackupOptionsRequest,
   RequestRestore,
   RestorePreflight,
   RestoreResult,
@@ -47,9 +48,12 @@ export interface ConsoleRestoreStatus {
   blockedBy?: RestoreBlocker
 }
 
+/** What an administrator chooses about a new backup. `BackupOptions` is what a backup in the list was made with. */
+export type BackupChoices = Required<BackupOptionsRequest>
+
 /** What the browser sends to create a backup. Web adds the requester. */
 export interface CreateBackupInput {
-  options: BackupOptions
+  options: BackupChoices
   /** Empty stores the keys in the backup without passphrase protection. */
   passphrase: string
 }

@@ -4,12 +4,11 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
-import {
-  AndroidApplicationLifecycleStage,
-  AndroidApplicationStatus,
-} from '../../android-apps/contracts/android-application-status';
-import type { BackupDevice } from '../../android-apps/contracts/android-apps-backup.port';
 import { InstanceAdmissionService } from '../../instance-admission/instance-admission.service';
+import type {
+  RestoreMachine,
+  RestoreMachines,
+} from '../../restore-machines/contracts/restore-machines.port';
 import type { RestorePreflightReport } from './preflight/restore-preflight-report';
 import type { ClaimedRestorePreflight } from './preflight/restore-preflight.service';
 import type { RestoreResult } from './restore-files';
@@ -17,20 +16,11 @@ import { RestoreService, type RestoreServiceRequest } from './restore.service';
 
 const requestedBy = { userId: 'admin', label: 'Admin' };
 
-const device = (
-  id: string,
-  status: AndroidApplicationStatus,
-): BackupDevice => ({
+const machine = (id: string, running: boolean): RestoreMachine => ({
   id,
-  name: `Device ${id}`,
-  ownerUserId: 'admin',
-  status,
-  lifecycleStage:
-    status === AndroidApplicationStatus.Running
-      ? AndroidApplicationLifecycleStage.Ready
-      : AndroidApplicationLifecycleStage.Stopped,
-  containerImage: 'redroid/redroid:14',
-  persistentVolumes: [],
+  name: `Machine ${id}`,
+  running,
+  losesFiles: false,
 });
 
 const space = (
@@ -78,23 +68,23 @@ class FakePreflights {
   }
 }
 
-class FakeDevices {
+class FakeMachines implements RestoreMachines {
   readonly stopped: string[] = [];
   readonly started: string[] = [];
   stopFailures = new Set<string>();
   readonly startFailures = new Map<string, string>();
-  constructor(readonly devices: BackupDevice[]) {}
-  async listDevices() {
-    return this.devices.map((entry) => ({ ...entry }));
+  constructor(
+    readonly kind: RestoreMachines['kind'],
+    private readonly machines: RestoreMachine[],
+  ) {}
+  async list() {
+    return this.machines;
   }
   async stopAndWait(id: string, signal: AbortSignal) {
     signal.throwIfAborted();
     if (this.stopFailures.has(id))
-      throw new Error(`Device ${id} did not stop.`);
+      throw new Error(`Machine ${id} did not stop.`);
     this.stopped.push(id);
-    const entry = this.devices.find((candidate) => candidate.id === id)!;
-    entry.status = AndroidApplicationStatus.Stopped;
-    entry.lifecycleStage = AndroidApplicationLifecycleStage.Stopped;
   }
   async start(id: string) {
     const failure = this.startFailures.get(id);
@@ -123,7 +113,6 @@ afterEach(async () => {
 
 function setup(
   options: {
-    devices?: BackupDevice[];
     supervisorPid?: number | null;
     activeBackup?: boolean;
     setupEmpty?: boolean;
@@ -132,13 +121,15 @@ function setup(
   } = {},
 ) {
   const preflights = new FakePreflights(stagingDir);
-  const devices = new FakeDevices(
-    options.devices ?? [
-      device('running-1', AndroidApplicationStatus.Running),
-      device('stopped-1', AndroidApplicationStatus.Stopped),
-      device('running-2', AndroidApplicationStatus.Running),
-    ],
-  );
+  const devices = new FakeMachines('android', [
+    machine('running-1', true),
+    machine('stopped-1', false),
+    machine('running-2', true),
+  ]);
+  const containers = new FakeMachines('container-workspace', [
+    machine('container-1', true),
+    machine('container-2', false),
+  ]);
   const admission = new InstanceAdmissionService();
   const signals: number[] = [];
   /** The state each published change could be read with. */
@@ -146,7 +137,7 @@ function setup(
   const service: RestoreService = new RestoreService(
     preflights,
     { active: async () => (options.activeBackup ? ({} as never) : null) },
-    devices,
+    [devices, containers],
     admission,
     {
       check: async () =>
@@ -168,7 +159,15 @@ function setup(
     },
     { drainTimeoutMs: options.drainTimeoutMs ?? 1_000 },
   );
-  return { service, preflights, devices, admission, signals, published };
+  return {
+    service,
+    preflights,
+    devices,
+    containers,
+    admission,
+    signals,
+    published,
+  };
 }
 
 const request = (
@@ -193,8 +192,9 @@ async function quiesced(service: RestoreService) {
 const markerPath = () => join(backupsDir, 'restore-pending.json');
 
 describe('RestoreService', () => {
-  it('stops admitting work, stops running devices, writes the marker and asks the supervisor to restart', async () => {
-    const { service, devices, admission, signals, published } = setup();
+  it('stops admitting work, stops the running machines of every kind, writes the marker and asks the supervisor to restart', async () => {
+    const { service, devices, containers, admission, signals, published } =
+      setup();
 
     await expect(service.request(request())).resolves.toEqual({
       state: 'quiescing',
@@ -211,6 +211,7 @@ describe('RestoreService', () => {
       ['restore', { state: 'restarting' }],
     ]);
     expect(devices.stopped).toEqual(['running-1', 'running-2']);
+    expect(containers.stopped).toEqual(['container-1']);
     expect(signals).toEqual([4242]);
     expect(JSON.parse(await readFile(markerPath(), 'utf8'))).toEqual({
       preflightId: 'preflight-1',
@@ -264,10 +265,10 @@ describe('RestoreService', () => {
     await expect(quiesced(service)).resolves.toEqual({
       state: 'idle',
       blockedBy: {
-        deviceId: null,
-        name: null,
+        machine: null,
         message:
           'Work already running did not finish in time: workflow run run-1 (Open settings). Cancel it or wait for it to finish, then restore again.',
+        notRestarted: [],
       },
     });
     expect(admission.state).toBe('open');
@@ -287,9 +288,13 @@ describe('RestoreService', () => {
     await expect(quiesced(service)).resolves.toEqual({
       state: 'idle',
       blockedBy: {
-        deviceId: 'running-2',
-        name: 'Device running-2',
-        message: 'Device running-2 did not stop.',
+        machine: {
+          kind: 'android',
+          id: 'running-2',
+          name: 'Machine running-2',
+        },
+        message: 'Machine running-2 did not stop.',
+        notRestarted: [],
       },
     });
     expect(admission.state).toBe('open');
@@ -300,9 +305,9 @@ describe('RestoreService', () => {
     expect(existsSync(stagingDir)).toBe(false);
   });
 
-  it('reports the stopped devices an abandoned restore could not start again', async () => {
-    const { service, devices } = setup();
-    devices.stopFailures.add('running-2');
+  it('starts the machines of every kind again when a later one does not stop, and reports those it could not start', async () => {
+    const { service, devices, containers } = setup();
+    containers.stopFailures.add('container-1');
     devices.startFailures.set('running-1', 'Open device limit reached (1/1).');
 
     await service.request(request());
@@ -310,19 +315,23 @@ describe('RestoreService', () => {
     await expect(quiesced(service)).resolves.toEqual({
       state: 'idle',
       blockedBy: {
-        deviceId: 'running-2',
-        name: 'Device running-2',
-        message: 'Device running-2 did not stop.',
-        devicesNotRestarted: [
+        machine: {
+          kind: 'container-workspace',
+          id: 'container-1',
+          name: 'Machine container-1',
+        },
+        message: 'Machine container-1 did not stop.',
+        notRestarted: [
           {
-            deviceId: 'running-1',
-            name: 'Device running-1',
+            kind: 'android',
+            id: 'running-1',
+            name: 'Machine running-1',
             message: 'Open device limit reached (1/1).',
           },
         ],
       },
     });
-    expect(devices.started).toEqual([]);
+    expect(devices.started).toEqual(['running-2']);
   });
 
   it('abandons the restore when the supervisor cannot be signalled', async () => {
@@ -333,7 +342,7 @@ describe('RestoreService', () => {
     const abandoned = await quiesced(service);
     expect(abandoned).toMatchObject({
       state: 'idle',
-      blockedBy: { deviceId: null },
+      blockedBy: { machine: null },
     });
     expect(published).toEqual([
       ['restore', { state: 'quiescing' }],

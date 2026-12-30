@@ -26,6 +26,7 @@ import {
   INSTANCE_ADMISSION,
   type InstanceAdmissionPort,
 } from '../../instance-admission/contracts/instance-admission.port';
+import { workspaceResourceNames } from '../contracts/workspace-resource-naming';
 import type { ContainerWorkspace } from '../persistence/container-workspace.entity';
 import {
   ContainerWorkspacesRepository,
@@ -129,6 +130,7 @@ export class ContainerWorkspacesService {
     await this.disk.assertRoom();
     const host = await this.quota.hostMemory();
     const id = randomUUID();
+    const names = workspaceResourceNames(this.prefix, id);
     const ownerUserId = caller.userId;
     const { row, plan } = await this.admit(async (manager) => {
       const plan = await this.plans.read(manager, caller, templateId);
@@ -153,11 +155,9 @@ export class ContainerWorkspacesService {
         templateId,
         desiredState: 'running',
         containerId: null,
-        networkName: `${this.prefix}-workspace-${id}`,
+        networkName: names.network,
         ...(await this.freeSubnet(manager)),
-        homeVolume: keepsHome
-          ? `${this.prefix}-workspace-home-${id}`
-          : this.temporaryHomeOf(id),
+        homeVolume: keepsHome ? names.keptHome : names.temporaryHome,
         keepHome: keepsHome,
         cleanRun: false,
         ownIdleMinutes: null,
@@ -388,9 +388,8 @@ export class ContainerWorkspacesService {
     );
   }
 
-  /** The name says that it goes with its container, also when no row says so anymore. */
   private temporaryHomeOf(id: string) {
-    return `${this.prefix}-workspace-temp-${id}`;
+    return workspaceResourceNames(this.prefix, id).temporaryHome;
   }
 
   /**

@@ -72,14 +72,11 @@ export const RestoringScreen = ({
         <Notice
           tone='danger'
           title={t('stopped')}
-          description={t(
-            progress.blockedBy.devicesNotRestarted?.length ? 'blockedOthersDescription' : 'blockedDescription',
-            {
-              reason: progress.blockedBy.name
-                ? t('blockedBy', { name: progress.blockedBy.name, message: progress.blockedBy.message })
-                : progress.blockedBy.message
-            }
-          )}
+          description={t(progress.blockedBy.notRestarted.length ? 'blockedOthersDescription' : 'blockedDescription', {
+            reason: progress.blockedBy.machine
+              ? t('blockedBy', { name: progress.blockedBy.machine.name, message: progress.blockedBy.message })
+              : progress.blockedBy.message
+          })}
           actions={
             <Button
               size='sm'
@@ -90,15 +87,15 @@ export const RestoringScreen = ({
             </Button>
           }
         >
-          {progress.blockedBy.devicesNotRestarted?.length ? (
+          {progress.blockedBy.notRestarted.length ? (
             <>
               <p className='mt-1'>{t('notRestarted')}</p>
               <ul className='mt-1 grid gap-0.5 text-foreground-muted'>
-                {progress.blockedBy.devicesNotRestarted.map(device => (
-                  <li key={device.deviceId}>
-                    {t.rich('deviceMessage', {
-                      name: device.name,
-                      message: device.message,
+                {progress.blockedBy.notRestarted.map(machine => (
+                  <li key={machine.id}>
+                    {t.rich('machineMessage', {
+                      name: machine.name,
+                      message: machine.message,
                       strong: chunks => <span className='font-medium text-foreground'>{chunks}</span>
                     })}
                   </li>
@@ -110,7 +107,7 @@ export const RestoringScreen = ({
       ) : (
         <Notice
           tone='info'
-          title={progress.phase === 'quiescing' ? t('stoppingDevices') : t('restarting')}
+          title={progress.phase === 'quiescing' ? t('stoppingMachines') : t('restarting')}
           description={t(`phase.${progress.phase}`)}
         >
           <OperationProgress

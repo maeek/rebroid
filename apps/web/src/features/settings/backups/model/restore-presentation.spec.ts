@@ -1,4 +1,4 @@
-import { createTranslator } from 'next-intl'
+import { createFormatter, createTranslator } from 'next-intl'
 import { describe, expect, it } from 'vitest'
 import { loadMessages } from '@/i18n/load-messages'
 import { formatBytes, type FormatBytesPrecision } from '@/lib/format-bytes'
@@ -114,6 +114,8 @@ describe('restorePreflightFailure', () => {
   })
 })
 
+const format = createFormatter({ locale: 'en', timeZone: 'UTC' })
+
 describe('restoreSpaceNeeded', () => {
   it('adds the copy of current device data only when it is kept', () => {
     expect(restoreSpaceNeeded(space, true)).toBe(5_000_000_000)
@@ -136,7 +138,7 @@ describe('restoreSpaceShortfall', () => {
 describe('restoreResultWarnings', () => {
   it('lists everything that still needs attention', () => {
     expect(
-      restoreResultWarnings(t, {
+      restoreResultWarnings(t, format, {
         ...result,
         deviceDataRollbackAvailable: false,
         warnings: {
@@ -159,7 +161,7 @@ describe('restoreResultWarnings', () => {
 
   it('says which devices stay on an egress gateway and need its container to run here', () => {
     expect(
-      restoreResultWarnings(t, {
+      restoreResultWarnings(t, format, {
         ...result,
         warnings: {
           ...result.warnings,
@@ -173,7 +175,7 @@ describe('restoreResultWarnings', () => {
 
   it('names each host with an agent', () => {
     expect(
-      restoreResultWarnings(t, {
+      restoreResultWarnings(t, format, {
         ...result,
         warnings: { ...result.warnings, agentHosts: [{ id: 'lab-1', name: 'Lab server' }] }
       })
@@ -182,8 +184,24 @@ describe('restoreResultWarnings', () => {
     ])
   })
 
+  it('names the machines that come back without their files, and counts the rest of a long list', () => {
+    const lines = (...names: string[]) =>
+      restoreResultWarnings(t, format, {
+        ...result,
+        warnings: {
+          ...result.warnings,
+          startsEmpty: names.map(name => ({ kind: 'android' as const, id: name, name }))
+        }
+      })
+    expect(lines('Pixel')).toEqual(['Pixel starts without its files: neither the backup nor this server has them.'])
+    expect(lines('A', 'B', 'C', 'D', 'E')).toEqual([
+      'A, B, C and 2 more start without their files: neither the backup nor this server has them.'
+    ])
+    expect(lines()).toEqual([])
+  })
+
   it('has nothing to say about a clean restore', () => {
-    expect(restoreResultWarnings(t, result)).toEqual([])
+    expect(restoreResultWarnings(t, format, result)).toEqual([])
   })
 })
 
@@ -200,7 +218,7 @@ describe('restore check wording in Polish', () => {
   })
 
   it('counts API tokens with Polish plural forms', () => {
-    expect(restoreResultWarnings(pl, { ...result, warnings: { ...result.warnings, apiTokens: 5 } })[0]).toMatch(
+    expect(restoreResultWarnings(pl, format, { ...result, warnings: { ...result.warnings, apiTokens: 5 } })[0]).toMatch(
       /^5 tokenów API z kopii zapasowej znów działa/
     )
   })

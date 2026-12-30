@@ -1,6 +1,6 @@
 'use client'
 
-import { useTranslations } from 'next-intl'
+import { useFormatter, useTranslations } from 'next-intl'
 import { MutationButton } from '@/components/ui/mutation-button'
 import { Notice } from '@/components/ui/notice'
 import { useFormatters } from '@/lib/use-formatters'
@@ -27,6 +27,7 @@ export const RestoreResultNotice = ({
 }) => {
   const t = useTranslations('settingsBackups')
   const formatters = useFormatters()
+  const format = useFormatter()
   const dismiss = (
     <MutationButton
       size='sm'
@@ -55,7 +56,7 @@ export const RestoreResultNotice = ({
       </Notice>
     )
   }
-  const warnings = restoreResultWarnings(t, result)
+  const warnings = restoreResultWarnings(t, format, result)
   const source = restoredFrom(t, formatters, result)
   return (
     <Notice

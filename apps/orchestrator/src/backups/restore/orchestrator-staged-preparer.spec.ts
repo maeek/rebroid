@@ -345,27 +345,40 @@ describe('prepareStagedOrchestratorDatabase', () => {
     });
   });
 
-  it('stops the container workspaces, whose containers stayed behind', async () => {
+  it('stops the container workspaces and names their resources under the prefix of this host', async () => {
     const staged = await stage('v0.7.0');
     await query(
       staged,
       `INSERT INTO container_workspaces
          (id, name, ownerUserId, imageId, imageDigest, selkiesVersion, desiredState, containerId,
-          networkName, subnet, address, homeVolume, memoryMb, cpus, reservation)
+          networkName, subnet, address, homeVolume, memoryMb, cpus, reservation, keepHome, cleanRun)
        VALUES ('one', 'Browser', 'fixture-owner', 'browser', 'sha256:a', '2.3.1', 'running', 'container',
-               'network', '10.213.0.0/28', '10.213.0.2', 'home', 2048, 1, 'starting')`,
+               'rebroid-workspace-one', '10.213.0.0/28', '10.213.0.2', 'rebroid-workspace-home-one',
+               2048, 1, 'starting', 1, 1),
+              ('two', 'Desktop', 'fixture-owner', 'desktop', 'sha256:a', '2.3.1', 'stopped', NULL,
+               'rebroid-workspace-two', '10.213.0.16/28', '10.213.0.18', 'rebroid-workspace-temp-two',
+               2048, 1, NULL, 0, 0)`,
       true,
     );
 
-    await prepareStagedOrchestratorDatabase(staged, {
-      resourcePrefix: 'rebroid',
+    const { workspaces } = await prepareStagedOrchestratorDatabase(staged, {
+      resourcePrefix: 'other',
       imageExists: () => true,
     });
+    expect(workspaces).toEqual([
+      {
+        id: 'one',
+        name: 'Browser',
+        homeVolume: 'other-workspace-home-one',
+      },
+      { id: 'two', name: 'Desktop', homeVolume: null },
+    ]);
 
     expect(
       await query(
         staged,
-        'SELECT id, ownerUserId, desiredState, containerId, reservation, homeVolume FROM container_workspaces',
+        `SELECT id, ownerUserId, desiredState, containerId, reservation, cleanRun, networkName, homeVolume
+         FROM container_workspaces ORDER BY id`,
       ),
     ).toEqual([
       {
@@ -374,7 +387,19 @@ describe('prepareStagedOrchestratorDatabase', () => {
         desiredState: 'stopped',
         containerId: null,
         reservation: null,
-        homeVolume: 'home',
+        cleanRun: 0,
+        networkName: 'other-workspace-one',
+        homeVolume: 'other-workspace-home-one',
+      },
+      {
+        id: 'two',
+        ownerUserId: 'fixture-owner',
+        desiredState: 'stopped',
+        containerId: null,
+        reservation: null,
+        cleanRun: 0,
+        networkName: 'other-workspace-two',
+        homeVolume: 'other-workspace-temp-two',
       },
     ]);
   });

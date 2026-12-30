@@ -1,7 +1,5 @@
 import { Inject, Injectable, Optional } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
 import { setTimeout as delay } from 'node:timers/promises';
-import { AndroidAppsLifecycleTransitionService } from '../../common/services/android-apps-lifecycle-transition.service';
 import { AndroidAppsQueryService } from '../../common/services/android-apps-query.service';
 import {
   OWNER_OPEN_DEVICE_LIMIT,
@@ -11,12 +9,12 @@ import {
   AndroidApplicationLifecycleStage,
   AndroidApplicationStatus,
 } from '../../contracts/android-application-status';
+import type { AndroidAppsBackupPort } from '../../contracts/android-apps-backup.port';
 import type {
-  AndroidAppsBackupPort,
-  BackupDevice,
-} from '../../contracts/android-apps-backup.port';
+  RestoreMachine,
+  RestoreMachines,
+} from '../../../restore-machines/contracts/restore-machines.port';
 import { AndroidApplicationsRepository } from '../../persistence/android-applications.repository';
-import { backupDeviceVolumes } from '../policies/backup-device-volumes';
 import { AndroidAppsLifecycleService } from './android-apps-lifecycle.service';
 
 const ANDROID_APPS_BACKUP_TIMING = Symbol('ANDROID_APPS_BACKUP_TIMING');
@@ -31,16 +29,18 @@ const defaultTiming: BackupTiming = {
   stopTimeoutMs: 10 * 60_000,
 };
 
+/** The managed devices as backups and restores see them. */
 @Injectable()
-export class AndroidAppsBackupService implements AndroidAppsBackupPort {
+export class AndroidAppsBackupService
+  implements AndroidAppsBackupPort, RestoreMachines
+{
+  readonly kind = 'android';
   private readonly timing: BackupTiming;
 
   constructor(
     private readonly applications: AndroidApplicationsRepository,
-    private readonly config: ConfigService,
     private readonly lifecycle: AndroidAppsLifecycleService,
     private readonly queries: AndroidAppsQueryService,
-    private readonly transitions: AndroidAppsLifecycleTransitionService,
     @Inject(OWNER_OPEN_DEVICE_LIMIT)
     private readonly limits: OwnerOpenDeviceLimitPort,
     @Optional()
@@ -50,34 +50,32 @@ export class AndroidAppsBackupService implements AndroidAppsBackupPort {
     this.timing = timing ?? defaultTiming;
   }
 
-  async listDevices(): Promise<BackupDevice[]> {
-    const prefix = this.config.getOrThrow<string>('app.docker.resourcePrefix');
+  /** The managed devices that are not being removed. */
+  async list(): Promise<RestoreMachine[]> {
     return (await this.applications.findAll())
       .filter(
-        (app) =>
-          app.status !== AndroidApplicationStatus.Removing &&
-          app.status !== AndroidApplicationStatus.Removed,
+        ({ status }) =>
+          status !== AndroidApplicationStatus.Removing &&
+          status !== AndroidApplicationStatus.Removed,
       )
-      .map((app) => ({
-        id: app.id,
-        name: app.name,
-        ownerUserId: app.ownerUserId,
-        status: app.status,
-        lifecycleStage: app.lifecycleStage,
-        containerImage: app.containerImage,
-        persistentVolumes: backupDeviceVolumes(app, prefix),
+      .map(({ id, name, status, lifecycleStage }) => ({
+        id,
+        name,
+        running:
+          status !== AndroidApplicationStatus.Stopped ||
+          lifecycleStage !== AndroidApplicationLifecycleStage.Stopped,
+        losesFiles: false,
       }));
   }
 
   async stopAndWait(id: string, signal: AbortSignal) {
     signal.throwIfAborted();
-    await this.lifecycle.stop(id, { reason: 'backup' });
+    await this.lifecycle.stop(id, { reason: 'restore' });
     const deadline = AbortSignal.timeout(this.timing.stopTimeoutMs);
     const waiting = AbortSignal.any([signal, deadline]);
     for (;;) {
       signal.throwIfAborted();
-      if (deadline.aborted)
-        throw new Error('The device did not stop in time for the backup.');
+      if (deadline.aborted) throw new Error('The device did not stop in time.');
       const app = await this.queries.getStored(id);
       if (
         app.status === AndroidApplicationStatus.Stopped &&
@@ -94,15 +92,6 @@ export class AndroidAppsBackupService implements AndroidAppsBackupPort {
       await delay(this.timing.pollIntervalMs, undefined, {
         signal: waiting,
       }).catch(() => undefined);
-    }
-  }
-
-  async withBackupReservation<T>(id: string, operation: () => Promise<T>) {
-    const reservation = await this.transitions.reserveBackup(id);
-    try {
-      return await operation();
-    } finally {
-      await this.transitions.discardJob(reservation);
     }
   }
 

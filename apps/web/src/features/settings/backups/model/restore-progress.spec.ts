@@ -3,7 +3,11 @@ import { nextRestoreProgress, type RestoreProgress } from './restore-progress'
 
 const quiescing: RestoreProgress = { phase: 'quiescing' }
 const restarting: RestoreProgress = { phase: 'restarting' }
-const blocker = { deviceId: 'pixel', name: 'Pixel', message: 'The device did not stop.' }
+const blocker = {
+  machine: { kind: 'android' as const, id: 'pixel', name: 'Pixel' },
+  message: 'The device did not stop.',
+  notRestarted: []
+}
 
 describe('nextRestoreProgress', () => {
   it('waits while devices stop, then follows Rebroid into its restart', () => {

@@ -172,7 +172,7 @@ const entryName = z
   .refine((name) => name !== BACKUP_MANIFEST_ENTRY, 'Reserved entry name.');
 
 /** A device a backup left out, as manifests and backup jobs record it. */
-export const skippedDeviceSchema = z.object({
+const skippedDeviceSchema = z.object({
   applicationId: z.string().min(1),
   name: z.string(),
   reason: z.enum(['running', 'busy', 'stop_failed', 'volume_missing']),

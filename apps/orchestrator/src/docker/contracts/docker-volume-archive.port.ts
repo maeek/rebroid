@@ -15,6 +15,7 @@ export interface DockerVolumeArchivePort {
    * Streams `tar | zstd` of the volume (read-only mount, CAP_DAC_READ_SEARCH
    * only). `excludes` are GNU tar patterns relative to the volume root, each
    * starting with `./`. The helper is removed after consume settles.
+   * Backups no longer call it: the helper test makes archives like those of older releases with it.
    */
   exportVolume(request: {
     volumeName: string;

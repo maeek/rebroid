@@ -14,7 +14,12 @@ export const containerWorkspaces: CapabilityPresentation<typeof capability.conta
         group: 'usage',
         docs: 'deployment#containers',
         deployment: ['firewall-agent', 'stream-relay'],
-        destination: { label: 'workspaces', href: pagePath('/admin/workspaces/templates') }
+        destination: { label: 'workspaces', href: pagePath('/admin/workspaces/templates') },
+        backup: {
+          holds: ['containerTemplates', 'containers'],
+          keys: ['containerEnvironments'],
+          leavesOut: ['containerFiles']
+        }
       }
     },
     machineKinds: {

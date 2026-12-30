@@ -208,16 +208,21 @@ See [Reverse proxy](deployment.md#reverse-proxy).
 ## Backups
 
 Administrators back up and restore Rebroid under **Administration → System → Backups**.
-A backup is one zip file with accounts, devices, workflows, run history, settings and the keys that protect stored secrets.
-Device data, uploaded APKs and the external ADB key are optional.
+A backup is one zip file that brings back this Rebroid, but not the machines that it runs.
+It is small, and making one stops nothing.
 
-Not included:
+| Part                | In every backup                                                                                             | Not included                                                     |
+| ------------------- | ----------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| Rebroid             | Accounts, groups, API tokens, settings, activity log, alerts, maintenance tasks and the keys for stored secrets | Sessions: everyone signs in again                                |
+| Android             | Devices, profiles, egress gateways, external devices and their ADB key                                      | The data of devices. Uploaded APKs only if you leave them turned on |
+| Virtual machines    | Hosts, their SSH keys, templates, owners, tags and notes                                                    | The machines themselves, with their disks and snapshots          |
+| Containers          | Workspaces, registries and containers                                                                       | The profiles of containers                                       |
+| Remote desktops     | All, with saved sign-ins                                                                                    |                                                                  |
+| Workflows           | Workflows, schedules, webhooks, run history and AI providers                                                |                                                                  |
+| Docker              | Settings, agents and measurements                                                                           | Containers, images and volumes                                   |
+| Image builds        | Recipes and history                                                                                         | Files uploaded for a build                                       |
 
-- Virtual machines and their disks, which stay on their hosts.
-  See [Virtual machines](user-guide.md#virtual-machines) for backing them up.
-- The profiles of [containers](user-guide.md#containers).
-  Copy their volumes yourself.
-  `docker volume ls --filter label=com.rebroid.kind=container-workspace` lists them.
+What is not included takes much more space, so [back it up on its own](#files-and-disks-of-machines).
 
 Backups are kept in the `backups` volume.
 To keep them on another disk, mount a folder of the host instead, for example in `compose.override.yaml`:
@@ -229,22 +234,15 @@ services:
       - /srv/rebroid-backups:/app/backups
 ```
 
-**Keep backup files private.** Anyone who has the file can read accounts, workflows and device data.
+**Keep backup files private.** Anyone who has the file can read accounts, workflows and settings.
 A passphrase protects only the keys inside; without one, the keys can be read too.
+They open sign-ins saved for remote desktops, SSH keys of hosts, workflow inputs, webhook URLs, the variables of containers, and the keys of AI providers and agents.
 
 ### Create a backup
 
 1. Choose **Create backup**.
-2. Choose what to include:
-   - **Device data** copies each device's Android data.
-     Without it, restored devices start empty.
-     **Skip user files** leaves out Downloads, photos, videos and music, and keeps app data.
-     You can limit the copy to some devices, or to the profile each one uses now.
-   - **Running devices**: skip them, or stop them for the copy and start them again afterwards.
-     Devices can't start while their data is being copied.
-     If a device can't start again, for example because its owner reached the limit for open machines, the finished backup lists it.
-   - **Uploaded APKs** keeps the APK library and reinstalls working.
-   - **External ADB key** keeps phones from asking for approval again after a restore.
+2. Choose whether to include **Uploaded APKs**.
+   They keep the APK library and reinstalls working after a restore.
 3. Optionally enter a passphrase of at least 12 characters to protect the keys.
    You then need it to restore, and it cannot be recovered.
    Rebroid before v0.8.0 cannot restore backups without a passphrase.
@@ -272,9 +270,11 @@ Nothing changes until the file and its passphrase have been checked.
 
 **From the console.** Under **Administration → System → Backups**, choose **Restore** on a backup, or **Upload** a backup from another host first.
 Rebroid checks the backup and shows what will change.
-When you confirm, it waits up to five minutes for running workflows, image builds and image pulls to finish, stops every device, restarts and applies the restore.
+When you confirm, it waits up to five minutes for running workflows, image builds and image pulls to finish, stops every device and container, restarts and applies the restore.
+A container that does not save its files loses them, and the check names it.
 If that work takes longer, the restore stops and names it, and nothing changes.
-**Keep current device data** copies the devices' current data first, so that a failed restore can put it back.
+A backup made by v1.0.0 or earlier may hold the data of devices, and its restore puts that back too.
+For such a backup, **Keep current device data** copies the current data of the devices first, so that a failed restore can put it back.
 Turn it off only when there isn't enough space.
 
 **On a new host.** Install Rebroid, sign in with the initial administrator password and choose **Restore from backup**.
@@ -300,7 +300,7 @@ docker compose run --rm --no-deps -v "$PWD/backup.zip:/tmp/backup.zip:ro" rebroi
 | Option                          | Effect                                                                       |
 | ------------------------------- | ---------------------------------------------------------------------------- |
 | `--passphrase-file <file>`      | Reads the passphrase from a file, which you mount the same way.              |
-| `--discard-current-device-data` | Keeps no copy of the current device data, for when there isn't space for it. |
+| `--discard-current-device-data` | Keeps no copy of the device data that an older backup replaces, for when there isn't space for it. |
 | `--force`                       | Skips the check that Rebroid, its devices and containers are stopped.        |
 
 The command exits with `0` when the restore succeeded, `1` when it failed and was rolled back, and `2` when it refused to start and changed nothing.
@@ -309,22 +309,69 @@ Run the restore again afterwards.
 
 **After a restore:**
 
-- Every device is stopped.
-  Devices whose Android image is not on this host, such as a Google Play image built on the old host, need the image built again before they start.
+- Every device and container is stopped.
+  Those whose volumes are on this host have their files as before.
+  The others start empty, and the result of the restore names them.
+  To bring files from another host, [copy their volumes](#files-and-disks-of-machines).
+- Devices whose Android image is not on this host, such as a Google Play image built on the old host, need the image built again before they start.
   Phones and VMs must be connected and verified again.
 - Devices keep their egress gateway, which Rebroid finds by the name of its VPN container.
   Until a container with that name runs on this host, those devices have no internet.
   Start it, or set the devices to **Direct**.
-- Containers come back, but the files in their profiles do not, unless their volumes are still on this host.
 - API tokens revoked after the backup was made work again.
   Revoke them again.
 - Virtual machine hosts are the ones of the time of the backup.
   Add hosts that were added since, and remove hosts that were removed since.
   Agents reconnect by themselves if the address they use leads to this instance.
   A host whose agent was replaced since needs a [new command](#replace-an-agent).
-- If the backup included the external ADB key and you did not use the command line, run `docker compose restart external-adb` so that the broker uses it.
+- If the backup holds an external ADB key and you did not use the command line, run `docker compose restart external-adb` so that the broker uses it.
 - The replaced state is kept in a `pre-restore-<time>` folder in the `backups` volume, and replaced device data in volumes with the label `com.rebroid.component=pre-restore`.
   Delete them once you no longer need them.
+
+### Files and disks of machines
+
+These are not in a backup of Rebroid.
+Copy them while the machine is stopped.
+
+**Virtual machines.** Their disks stay on their hosts.
+See [Machine backups](user-guide.md#machine-backups).
+
+**Android devices and containers** keep their files in Docker volumes.
+List those of a device or of all containers.
+The ID of a machine is in the address of its page, and the volume of a container has it in its name:
+
+```bash
+docker volume ls --filter label=com.rebroid.application-id=<device ID>
+docker volume ls --filter label=com.rebroid.kind=container-workspace
+```
+
+A device has one volume for each profile.
+To write a volume to a file in the current folder, run this next to your `compose.yaml`:
+
+```bash
+volume=<name of the volume>
+image=$(docker compose images -q rebroid)
+docker run --rm --entrypoint tar -v "$volume:/data:ro" -v "$PWD:/backup" "$image" \
+  --create --file="/backup/$volume.tar" --directory=/data --numeric-owner --xattrs --xattrs-include='*' --acls --sparse .
+```
+
+To put the files back, on the same host or on a new one:
+
+1. On a new host, [restore the backup of Rebroid](#restore-a-backup) first.
+   Then start the machine and stop it again, so that Rebroid makes its volume.
+2. Find the volume with the commands above.
+   Its name can differ from the one on the old host.
+3. Empty the volume and unpack the file into it.
+   This deletes what the volume holds now:
+
+```bash
+archive=<name of the file>
+volume=<name of the volume>
+image=$(docker compose images -q rebroid)
+docker run --rm --entrypoint sh -v "$volume:/data" "$image" -c 'find /data -mindepth 1 -delete'
+docker run --rm --entrypoint tar -v "$volume:/data" -v "$PWD:/backup:ro" "$image" \
+  --extract --file="/backup/$archive" --directory=/data --numeric-owner --same-owner --preserve-permissions --xattrs --xattrs-include='*' --acls
+```
 
 ### Manual copy
 
@@ -342,8 +389,7 @@ Their names start with the name of the folder with your `compose.yaml`, such as 
 
 Copy `web-data`, `orchestrator-data` and `orchestrator-keys` together, because they reference each other.
 
-Android data is in one volume per device and profile.
-`docker volume ls --filter label=com.rebroid.application-id=<device ID>` lists the volumes of a device.
+The files of devices and containers are in [volumes of their own](#files-and-disks-of-machines).
 
 ## Maintenance tasks
 
@@ -370,7 +416,6 @@ Remote desktops leave nothing behind and have no task.
 **Administration → Docker → Volumes** shows the size of each volume on Rebroid's own host.
 Measuring reads every file, so Rebroid measures only when you ask: choose **Measure sizes** for the volumes in the list, select some and choose **Measure selected**, or open one and choose **Measure**.
 To measure on a schedule, turn on the task **Measure Docker volume sizes** under [**Maintenance tasks**](#maintenance-tasks).
-The estimated size of a backup uses the same numbers.
 
 If a volume shows **Couldn't measure**, open it to see the reason, for example a host folder that no longer exists.
 

@@ -1,6 +1,10 @@
 import { z } from 'zod';
 
-/** What a backup contains. Stored in the manifest; never holds the passphrase. */
+/**
+ * What a backup contains, as its manifest and its job record it; never holds
+ * the passphrase. Older releases could also copy device data, so their
+ * manifests and jobs set the fields about it. New ones keep the defaults.
+ */
 export interface BackupOptions {
   includeDeviceData: boolean;
   /** Leaves out shared storage apart from Android/data, obb and media. Ignored unless includeDeviceData. */
@@ -42,6 +46,16 @@ const backupOptionsSchema = z.strictObject({
 });
 
 const partialBackupOptionsSchema = backupOptionsSchema.partial();
+
+/** What a new backup records about itself. */
+export const newBackupOptions = (contents: {
+  includeUploads: boolean;
+  includeExternalAdbKey: boolean;
+}): BackupOptions => ({
+  ...DEFAULT_BACKUP_OPTIONS,
+  includeApks: contents.includeUploads,
+  includeExternalAdbKey: contents.includeExternalAdbKey,
+});
 
 /** Validates untrusted options and fills in the defaults for options left out. */
 export function parseBackupOptions(input: unknown): BackupOptions {

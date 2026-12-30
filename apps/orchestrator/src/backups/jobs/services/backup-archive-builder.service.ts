@@ -4,24 +4,14 @@ import { createReadStream } from 'node:fs';
 import { access, constants, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import {
-  ANDROID_APPS_BACKUP,
-  type AndroidAppsBackupPort,
-} from '../../../android-apps/contracts/android-apps-backup.port';
-import {
   APK_BACKUP_SOURCE,
   type ApkBackupSourcePort,
 } from '../../../apk/contracts/apk-backup-source.port';
-import { getErrorMessage } from '../../../common/error-message';
 import { hasErrnoCode } from '../../../common/errno';
-import {
-  DOCKER_VOLUME_ARCHIVE,
-  type DockerVolumeArchivePort,
-} from '../../../docker/contracts/docker-volume-archive.port';
 import { BackupArchiveWriter } from '../../archive/backup-archive-writer';
-import type { BackupOptions } from '../../archive/backup-options';
+import { newBackupOptions } from '../../archive/backup-options';
 import {
   BACKUP_SECRETS_ENTRY,
-  backupSecretsPayload,
   sealBackupSecrets,
 } from '../../archive/backup-secrets';
 import {
@@ -31,24 +21,18 @@ import {
   type BackupManifest,
 } from '../../archive/manifest';
 import { STATE_ITEMS } from '../../archive/state-items';
-import { volumeExclusions } from '../../archive/volume-exclusions';
 import { BackupFilesService } from '../../files/backup-files.service';
 import type { BackupJobPhase } from '../entities/backup-job.entity';
 import { BackupJobError } from './backup-job-error';
-import {
-  selectBackupDevices,
-  type SelectedBackupDevice,
-} from './backup-device-selection';
 import { BackupSourcesService } from './backup-sources.service';
 import type { WebSnapshot } from './web-snapshot-receiver';
-
-export type BackupSkippedDevice = BackupManifest['skippedDevices'][number];
 
 /** Optional scrypt cost for sealing; tests use a cheaper one. */
 const BACKUP_SECRETS_COST = Symbol('BACKUP_SECRETS_COST');
 
 export interface BackupBuildRequest {
-  options: BackupOptions;
+  /** Whether uploaded APKs go in. */
+  includeUploads: boolean;
   /** Empty or absent stores the keys without passphrase protection. */
   passphrase: string | undefined;
   createdAt: Date;
@@ -59,32 +43,23 @@ export interface BackupBuildRequest {
   signal: AbortSignal;
   onPhase: (phase: BackupJobPhase) => Promise<void>;
   onProgress: (bytesWritten: number) => void;
-  /** Called with every device the build stopped so far, before it is copied. */
-  onDevicesStopped: (deviceIds: string[]) => Promise<void>;
 }
 
 export interface BackupBuildResult {
   fileName: string;
   sizeBytes: number;
-  skippedDevices: BackupSkippedDevice[];
 }
 
 /**
- * Writes one backup archive: stops or skips running devices, then adds the
- * databases, settings, runtime snapshots, sealed secrets, APKs and each
- * device's profile volumes (under a backup reservation), and the manifest
- * last. A failed or cancelled build removes its partial file. Starting the
- * devices it stopped again is the caller's job.
+ * Writes one backup archive: the databases, settings, runtime snapshots, keys
+ * and uploaded APKs, and the manifest last. It stops no machine and copies
+ * none of their data. A failed or cancelled build removes its partial file.
  */
 @Injectable()
 export class BackupArchiveBuilder {
   private readonly logger = new Logger(BackupArchiveBuilder.name);
 
   constructor(
-    @Inject(ANDROID_APPS_BACKUP)
-    private readonly devices: AndroidAppsBackupPort,
-    @Inject(DOCKER_VOLUME_ARCHIVE)
-    private readonly volumes: DockerVolumeArchivePort,
     @Inject(APK_BACKUP_SOURCE) private readonly apks: ApkBackupSourcePort,
     private readonly sources: BackupSourcesService,
     private readonly files: BackupFilesService,
@@ -95,22 +70,13 @@ export class BackupArchiveBuilder {
   ) {}
 
   async build(request: BackupBuildRequest): Promise<BackupBuildResult> {
-    const { options } = request;
     await request.onPhase('preparing');
-    const selected = selectBackupDevices(
-      await this.devices.listDevices(),
-      options,
-    );
-    if (selected.length && !(await this.volumes.helperAvailable()))
-      throw new BackupJobError(
-        'Device data cannot be backed up because no volume helper image is available.',
-      );
     await this.files.ensureDirectory();
     const writer = await BackupArchiveWriter.create(
       join(this.files.directory, request.fileName),
     );
     try {
-      return await this.write(writer, request, selected);
+      return await this.write(writer, request);
     } catch (error) {
       await writer.abort();
       if (hasErrnoCode(error, 'ENOSPC'))
@@ -125,59 +91,13 @@ export class BackupArchiveBuilder {
   private async write(
     writer: BackupArchiveWriter,
     request: BackupBuildRequest,
-    selected: SelectedBackupDevice[],
   ): Promise<BackupBuildResult> {
-    const { options, signal, webSnapshot } = request;
+    const { includeUploads, signal, webSnapshot } = request;
     const entryOptions = (compression: 'deflate' | 'store') => ({
       compression,
       signal,
       onProgress: request.onProgress,
     });
-    const skipped: BackupSkippedDevice[] = [];
-    const skip = (
-      device: { id: string; name: string },
-      reason: BackupSkippedDevice['reason'],
-      message: string,
-    ) =>
-      skipped.push({
-        applicationId: device.id,
-        name: device.name,
-        reason,
-        message,
-      });
-
-    const copied: SelectedBackupDevice[] = [];
-    if (selected.length) {
-      await request.onPhase('stopping_devices');
-      const stopped: string[] = [];
-      for (const entry of selected) {
-        signal.throwIfAborted();
-        if (entry.stopped) {
-          copied.push(entry);
-          continue;
-        }
-        if (options.runningDevices === 'skip') {
-          skip(entry.device, 'running', 'The device was running.');
-          continue;
-        }
-        try {
-          await this.devices.stopAndWait(entry.device.id, signal);
-          stopped.push(entry.device.id);
-          copied.push(entry);
-        } catch (error) {
-          signal.throwIfAborted();
-          // A failed stop may still have stopped it; starting it again is harmless.
-          stopped.push(entry.device.id);
-          skip(
-            entry.device,
-            'stop_failed',
-            `The device could not be stopped: ${getErrorMessage(error)}`,
-          );
-        }
-        await request.onDevicesStopped([...stopped]);
-      }
-    }
-
     await request.onPhase('databases');
     await writer.addEntry(
       STATE_ITEMS.webDatabase.name,
@@ -216,13 +136,10 @@ export class BackupArchiveBuilder {
       );
     }
     const sealed = await sealBackupSecrets(
-      backupSecretsPayload(
-        {
-          ...(await this.sources.secrets()),
-          mfaKey: webSnapshot.mfaKey ?? undefined,
-        },
-        options,
-      ),
+      {
+        ...(await this.sources.secrets()),
+        ...(webSnapshot.mfaKey && { mfaKey: webSnapshot.mfaKey }),
+      },
       request.passphrase,
       this.secretsCost,
     );
@@ -233,7 +150,7 @@ export class BackupArchiveBuilder {
     );
 
     const apks: BackupManifest['apks'] = [];
-    if (options.includeApks) {
+    if (includeUploads) {
       await request.onPhase('apks');
       for (const apk of await this.apks.listStoredApks()) {
         signal.throwIfAborted();
@@ -261,65 +178,6 @@ export class BackupArchiveBuilder {
       }
     }
 
-    const volumes: BackupManifest['volumes'] = [];
-    if (copied.length) {
-      await request.onPhase('volumes');
-      const excludes = volumeExclusions({
-        skipUserFiles: options.skipUserFiles,
-      });
-      for (const { device, volumes: deviceVolumes } of copied) {
-        signal.throwIfAborted();
-        if (!deviceVolumes.length) continue;
-        let copying = false;
-        try {
-          await this.devices.withBackupReservation(device.id, async () => {
-            copying = true;
-            for (const volume of deviceVolumes) {
-              signal.throwIfAborted();
-              if (!(await this.volumes.volumeExists(volume.volumeName))) {
-                skip(
-                  device,
-                  'volume_missing',
-                  `The data volume of profile ${volume.profiles.join(', ')} does not exist.`,
-                );
-                continue;
-              }
-              const name = `volumes/${volumes.length}.tar.zst`;
-              await this.volumes.exportVolume({
-                volumeName: volume.volumeName,
-                excludes,
-                signal,
-                consume: async (archive, helperSignal) => {
-                  const entry = await writer.addEntry(name, archive, {
-                    ...entryOptions('store'),
-                    signal: helperSignal,
-                  });
-                  volumes.push({
-                    entry: name,
-                    applicationId: device.id,
-                    applicationName: device.name,
-                    profiles: [...volume.profiles],
-                    sizeBytes: entry.sizeBytes,
-                  });
-                },
-              });
-            }
-          });
-        } catch (error) {
-          // The reservation refused the device before anything was copied.
-          if (copying || signal.aborted) throw error;
-          this.logger.warn(
-            `Skipped the data of ${device.id} in a backup: ${getErrorMessage(error)}`,
-          );
-          skip(
-            device,
-            'busy',
-            'The device was busy and could not be reserved for the backup.',
-          );
-        }
-      }
-    }
-
     await request.onPhase('finalizing');
     signal.throwIfAborted();
     const manifest = createBackupManifest({
@@ -327,7 +185,10 @@ export class BackupArchiveBuilder {
       createdAt: request.createdAt.toISOString(),
       web: { schemaVersion: webSnapshot.schemaVersion },
       orchestrator: { migrations },
-      options,
+      options: newBackupOptions({
+        includeUploads,
+        includeExternalAdbKey: sealed.contents.includes('externalAdbKey'),
+      }),
       secrets: {
         entry: BACKUP_SECRETS_ENTRY,
         contents: sealed.contents,
@@ -335,8 +196,8 @@ export class BackupArchiveBuilder {
       },
       entries: [...writer.entries],
       apks,
-      volumes,
-      skippedDevices: skipped,
+      volumes: [],
+      skippedDevices: [],
     });
     await writer.addEntry(
       'manifest.json',
@@ -344,7 +205,7 @@ export class BackupArchiveBuilder {
       entryOptions('deflate'),
     );
     const { sizeBytes } = await writer.finish();
-    return { fileName: request.fileName, sizeBytes, skippedDevices: skipped };
+    return { fileName: request.fileName, sizeBytes };
   }
 }
 

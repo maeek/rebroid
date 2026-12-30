@@ -20,7 +20,9 @@ import {
   preflightStagingDir,
   readRestoreMarker,
   readRestoreResult,
+  readRestoreStaging,
   writeRestoreMarker,
+  writeRestoreStaging,
 } from './restore-files';
 import { RestoreRefusedError } from './restore-stager.port';
 import { RestoreStager } from './restore-stager';
@@ -373,6 +375,7 @@ describe('RestoreCoordinator', () => {
           egressRoutes: [],
           agentHosts: [],
           untrackedVolumes: [UNTRACKED],
+          startsEmpty: [],
         },
       }),
     );
@@ -464,6 +467,39 @@ describe('RestoreCoordinator', () => {
     expect(
       await readFile(join(layout.uploadsDir, `apks/${TEST_APK_SHA}.apk`)),
     ).toEqual(TEST_APK);
+  });
+
+  it('knows the saved files of restored containers, and names machines without any', async () => {
+    const home = 'restored-workspace-home-kept';
+    volumes.volumes.set(home, {
+      labels: {
+        'com.rebroid.managed': 'true',
+        'com.rebroid.component': 'volume',
+        'com.rebroid.resource-prefix': PREFIX,
+      },
+      content: 'saved files',
+    });
+    volumes.volumes.delete(SIGNAL_DEFAULT);
+    volumes.volumes.delete(SIGNAL_WORK);
+    await schedule({});
+    const stagingDir = preflightStagingDir(layout.backupsDir, 'preflight-1');
+    const record = (await readRestoreStaging(stagingDir))!;
+    record.orchestrator.workspaces.push(
+      { id: 'kept', name: 'Kept', homeVolume: home },
+      { id: 'lost', name: 'Lost', homeVolume: 'restored-workspace-home-lost' },
+    );
+    await writeRestoreStaging(record);
+
+    const result = await coordinator().applyPending(signal());
+
+    expect(result?.status).toBe('succeeded');
+    expect(result?.warnings.untrackedVolumes).toEqual([UNTRACKED]);
+    expect(result?.warnings.startsEmpty).toEqual([
+      { kind: 'android', id: FIXTURE_DEVICES.banking, name: 'Banking' },
+      { kind: 'android', id: FIXTURE_DEVICES.signal, name: 'Signal' },
+      { kind: 'container-workspace', id: 'lost', name: 'Lost' },
+    ]);
+    expect(volumes.content(home)).toBe('saved files');
   });
 
   it('lists device volumes the restored database does not use, even of a device it tracks', async () => {

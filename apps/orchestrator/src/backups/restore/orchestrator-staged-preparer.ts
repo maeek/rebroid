@@ -9,6 +9,7 @@ import {
 import type { ApplicationFailureCode } from '../../android-apps/contracts/application-failure';
 import { ApplicationProfileMode } from '../../android-apps/contracts/application-profile-mode';
 import { orchestratorMigrations } from '../../database/migrations';
+import { workspaceResourceNames } from '../../container-workspaces/contracts/workspace-resource-naming';
 import { egressNetworkNameFor } from '../../docker/contracts/docker-egress-naming';
 
 export interface PreparedOrchestratorSummary {
@@ -21,7 +22,21 @@ export interface PreparedOrchestratorSummary {
     volumes: Array<{ volumeName: string; profiles: string[] }>;
     imageMissing: boolean;
   }>;
+  /** The containers with a desktop or an app. */
+  workspaces: Array<{
+    id: string;
+    name: string;
+    /** The volume with its saved files, or null when it keeps none. */
+    homeVolume: string | null;
+  }>;
   externalDevices: Array<{ id: string; name: string }>;
+  /** How much else there is. */
+  counts: {
+    workflows: number;
+    virtualMachineHosts: number;
+    containerTemplates: number;
+    remoteDesktops: number;
+  };
   interruptedRuns: number;
   /**
    * Devices that keep routing through an egress gateway. They have no internet until the
@@ -239,6 +254,33 @@ const forgetEgressContainers = async (
 };
 
 /**
+ * The containers stayed behind, so every workspace is stopped without one. Its network and its home
+ * are named under this host's resource prefix, where a home that is already here is found again.
+ */
+const stopWorkspaces = async (
+  manager: EntityManager,
+  resourcePrefix: string,
+): Promise<PreparedOrchestratorSummary['workspaces']> => {
+  const rows = (await manager.query(
+    'SELECT id, name, keepHome FROM container_workspaces ORDER BY name, id',
+  )) as Array<{ id: string; name: string; keepHome: number }>;
+  const workspaces: PreparedOrchestratorSummary['workspaces'] = [];
+  for (const { id, name, keepHome } of rows) {
+    const names = workspaceResourceNames(resourcePrefix, id);
+    const homeVolume = keepHome ? names.keptHome : names.temporaryHome;
+    await manager.query(
+      `UPDATE container_workspaces
+       SET desiredState = 'stopped', containerId = NULL, reservation = NULL, cleanRun = 0,
+           networkName = ?, homeVolume = ?
+       WHERE id = ?`,
+      [names.network, homeVolume, id],
+    );
+    workspaces.push({ id, name, homeVolume: keepHome ? homeVolume : null });
+  }
+  return workspaces;
+};
+
+/**
  * Interrupted runs do not resume after a restore, so the routes they switched go back now, the
  * way recovery after a restart puts them back: newest record first, so a device ends on the
  * route it had before its earliest run. A gateway deleted since leaves the device on its
@@ -284,6 +326,21 @@ const listAgentHosts = async (manager: EntityManager) =>
     `SELECT id, name FROM libvirt_hosts WHERE kind = 'agent' ORDER BY name, id`,
   )) as PreparedOrchestratorSummary['agentHosts'];
 
+const countRest = async (manager: EntityManager) => {
+  const count = async (table: string) => {
+    const [row] = (await manager.query(
+      `SELECT COUNT(*) AS total FROM ${table}`,
+    )) as Array<{ total: number }>;
+    return row?.total ?? 0;
+  };
+  return {
+    workflows: await count('automations'),
+    virtualMachineHosts: await count('libvirt_hosts'),
+    containerTemplates: await count('container_workspace_templates'),
+    remoteDesktops: await count('remote_desktops'),
+  };
+};
+
 /**
  * Caches measured on the source host describe nothing here. Unfinished image builds ran
  * there, so they fail the way a restart fails them; their recipes and history stay.
@@ -294,11 +351,6 @@ const clearHostLocalState = async (manager: EntityManager) => {
   await manager.query('DELETE FROM backup_jobs');
   // Claims follow the machines seen running; one of a host that stays out of reach would count for ever.
   await manager.query('DELETE FROM virtual_machine_claims');
-  // Their containers stayed behind. A home volume of this host is found again by its name.
-  await manager.query(
-    `UPDATE container_workspaces
-     SET desiredState = 'stopped', containerId = NULL, reservation = NULL`,
-  );
   // A host keeps the key of its agent, but a token that was open then must not enrol another.
   await manager.query(
     `UPDATE host_agents
@@ -339,8 +391,8 @@ export const prepareStagedOrchestratorDatabase = async (
        FROM android_devices ORDER BY name, id`,
     )) as StagedDeviceRow[];
     const missing = await missingImages(devices, options.imageExists);
-    const { interruptedRuns, externalDevices, egressRoutes, agentHosts } =
-      await db.transaction(async (manager) => {
+    const { interruptedRuns, ...listed } = await db.transaction(
+      async (manager) => {
         await stopDevices(manager, devices, missing, options.resourcePrefix);
         await clearHostLocalState(manager);
         await forgetEgressContainers(manager, options.resourcePrefix);
@@ -348,11 +400,14 @@ export const prepareStagedOrchestratorDatabase = async (
         await applyPendingEgressRestores(manager);
         return {
           interruptedRuns,
+          workspaces: await stopWorkspaces(manager, options.resourcePrefix),
           externalDevices: await detachExternalDevices(manager),
           egressRoutes: await routedDevices(manager),
           agentHosts: await listAgentHosts(manager),
+          counts: await countRest(manager),
         };
-      });
+      },
+    );
     return {
       appliedMigrations: applied.map(({ name }) => name),
       devices: devices.map((device) => {
@@ -369,10 +424,8 @@ export const prepareStagedOrchestratorDatabase = async (
           imageMissing: missing.has(device.containerImage),
         };
       }),
-      externalDevices,
+      ...listed,
       interruptedRuns,
-      egressRoutes,
-      agentHosts,
     };
   } finally {
     await db.destroy();

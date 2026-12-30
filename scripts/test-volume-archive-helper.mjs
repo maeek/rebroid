@@ -5,7 +5,6 @@ import { spawnSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import {
   closeSync,
-  existsSync,
   mkdtempSync,
   openSync,
   rmSync,
@@ -45,19 +44,8 @@ const run = (args, options = {}) => {
   return result.stdout ?? "";
 };
 
-/** The exclusion policy (ticket 03) when present, otherwise the patterns it is expected to produce. */
-const exclusions = async () => {
-  const policy = join(
-    repoRoot,
-    "apps/orchestrator/src/backups/archive/volume-exclusions.ts",
-  );
-  if (existsSync(policy)) {
-    const { volumeExclusions } = await import(policy);
-    return {
-      source: "volumeExclusions",
-      patterns: volumeExclusions({ skipUserFiles: true }),
-    };
-  }
+/** Patterns as rich as an export can get: caches, and all of the shared storage but some directories. */
+const exclusions = () => {
   // Every single path component except `names` (names must start with distinct letters).
   const allBut = (prefix, names) => [
     `${prefix}[!${names.map((name) => name[0]).join("")}]*`,
@@ -69,23 +57,20 @@ const exclusions = async () => {
       `${prefix}${name}?*`,
     ]),
   ];
-  return {
-    source: "inline patterns (volume-exclusions.ts not merged)",
-    patterns: [
-      "./data/*/cache",
-      "./data/*/code_cache",
-      "./user/*/*/cache",
-      "./user/*/*/code_cache",
-      "./user_de/*/*/cache",
-      "./user_de/*/*/code_cache",
-      "./dalvik-cache",
-      "./tombstones",
-      "./anr",
-      "./system/dropbox",
-      ...allBut("./media/*/", ["Android"]),
-      ...allBut("./media/*/Android/", ["data", "obb", "media"]),
-    ],
-  };
+  return [
+    "./data/*/cache",
+    "./data/*/code_cache",
+    "./user/*/*/cache",
+    "./user/*/*/code_cache",
+    "./user_de/*/*/cache",
+    "./user_de/*/*/code_cache",
+    "./dalvik-cache",
+    "./tombstones",
+    "./anr",
+    "./system/dropbox",
+    ...allBut("./media/*/", ["Android"]),
+    ...allBut("./media/*/Android/", ["data", "obb", "media"]),
+  ];
 };
 
 // Android-like /data: app files owned by an app uid, a symlink, xattrs, an
@@ -273,11 +258,10 @@ try {
     populate,
   ]);
 
-  const { source, patterns } = await exclusions();
   const archive = join(temporary, "volume.tar.zst");
   const output = openSync(archive, "w");
   try {
-    run(helperArgs("export", [volumes.source], patterns), {
+    run(helperArgs("export", [volumes.source], exclusions()), {
       stdio: ["ignore", output, "pipe"],
     });
   } finally {
@@ -337,7 +321,7 @@ try {
   ]);
   if (left.trim()) fail(`empty left files behind:\n${left}`);
 
-  console.log(`Volume archive helper passed with ${engine} using ${source}.`);
+  console.log(`Volume archive helper passed with ${engine}.`);
 } finally {
   for (const name of created.volumes) {
     spawnSync(engine, ["volume", "rm", "--force", name], { stdio: "ignore" });

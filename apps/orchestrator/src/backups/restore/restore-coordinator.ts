@@ -22,6 +22,7 @@ import {
   stateItems,
 } from '../archive/state-items';
 import { compactTimestamp, isBackupFileName } from '../files/backup-file-names';
+import { machinesStartingEmpty } from './empty-machines';
 import type { RestoreLayout } from './restore-layout';
 import {
   preflightStagingDir,
@@ -311,7 +312,7 @@ export class RestoreCoordinator {
         deviceDataRollbackAvailable: !emptiedWithoutCopy,
         warnings: this.warnings(
           staging,
-          await this.untrackedVolumes(staging, restored),
+          await this.volumesAfter(staging, restored),
         ),
       });
     } catch (error) {
@@ -333,7 +334,7 @@ export class RestoreCoordinator {
         completedAt: this.now().toISOString(),
         deviceDataRollbackAvailable:
           status === 'rolled_back' && request.keepCurrentDeviceData,
-        warnings: this.warnings(staging, []),
+        warnings: this.warnings(staging, { untrackedVolumes: [] }),
         error: message,
       });
     } finally {
@@ -636,35 +637,47 @@ export class RestoreCoordinator {
   }
 
   /**
-   * Device data volumes under this prefix that the restored database does
-   * not use, such as volumes of devices it lacks or a device's volume under
-   * an older name. They are left alone.
+   * What the volumes on this host mean for the restored state: those with this
+   * resource prefix that it does not use, such as volumes of machines it lacks
+   * or a device's volume under an older name, which are left alone, and the
+   * machines that have none.
    */
-  private async untrackedVolumes(
+  private async volumesAfter(
     staging: RestoreStagingRecord,
     restored: RestoredVolume[],
-  ) {
+  ): Promise<
+    Pick<RestoreResult['warnings'], 'untrackedVolumes' | 'startsEmpty'>
+  > {
+    const { devices, workspaces } = staging.orchestrator;
     const tracked = new Set([
-      ...staging.orchestrator.devices.flatMap(({ volumes }) =>
+      ...devices.flatMap(({ volumes }) =>
         volumes.map(({ volumeName }) => volumeName),
       ),
+      ...workspaces.flatMap(({ homeVolume }) => homeVolume ?? []),
       ...restored.map(({ volumeName }) => volumeName),
     ]);
     try {
-      return (await this.deps.volumes.listVolumes())
-        .filter(
-          ({ name, labels }) =>
-            labels['com.rebroid.managed'] === 'true' &&
-            labels['com.rebroid.component'] === 'volume' &&
-            labels['com.rebroid.resource-prefix'] ===
-              this.layout.resourcePrefix &&
-            !tracked.has(name),
-        )
-        .map(({ name }) => name)
-        .sort();
+      const volumes = await this.deps.volumes.listVolumes();
+      return {
+        untrackedVolumes: volumes
+          .filter(
+            ({ name, labels }) =>
+              labels['com.rebroid.managed'] === 'true' &&
+              labels['com.rebroid.component'] === 'volume' &&
+              labels['com.rebroid.resource-prefix'] ===
+                this.layout.resourcePrefix &&
+              !tracked.has(name),
+          )
+          .map(({ name }) => name)
+          .sort(),
+        startsEmpty: machinesStartingEmpty(
+          staging,
+          new Set(volumes.map(({ name }) => name)),
+        ),
+      };
     } catch (error) {
-      this.log(`Could not list untracked volumes: ${getErrorMessage(error)}`);
-      return [];
+      this.log(`Could not list the volumes: ${getErrorMessage(error)}`);
+      return { untrackedVolumes: [] };
     }
   }
 
@@ -800,7 +813,10 @@ export class RestoreCoordinator {
 
   private warnings(
     staging: RestoreStagingRecord,
-    untrackedVolumes: string[],
+    volumes: Pick<
+      RestoreResult['warnings'],
+      'untrackedVolumes' | 'startsEmpty'
+    >,
   ): RestoreResult['warnings'] {
     return {
       apiTokens: staging.web.apiTokenCount,
@@ -819,7 +835,7 @@ export class RestoreCoordinator {
         ({ id, ...route }) => ({ deviceId: id, ...route }),
       ),
       agentHosts: staging.orchestrator.agentHosts,
-      untrackedVolumes,
+      ...volumes,
     };
   }
 

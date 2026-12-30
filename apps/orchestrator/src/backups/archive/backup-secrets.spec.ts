@@ -1,7 +1,5 @@
-import { DEFAULT_BACKUP_OPTIONS } from './backup-options';
 import {
   BACKUP_PASSPHRASE_MIN_LENGTH,
-  backupSecretsPayload,
   openBackupSecrets,
   PassphraseRequiredError,
   sealBackupSecrets,
@@ -73,11 +71,7 @@ describe('backup secrets', () => {
   });
 
   it('seals with scrypt and AES-256-GCM, and opens with the passphrase', async () => {
-    const payload = backupSecretsPayload(sources, {
-      ...DEFAULT_BACKUP_OPTIONS,
-      includeExternalAdbKey: true,
-    });
-    const sealed = await sealBackupSecrets(payload, passphrase);
+    const sealed = await sealBackupSecrets(sources, passphrase);
 
     expect(sealed.sealing).toEqual({
       protection: 'passphrase',
@@ -150,35 +144,24 @@ describe('backup secrets', () => {
     ).rejects.toThrow('key derivation');
   });
 
-  it.each([
-    [
-      'leaves the external ADB key out by default',
-      DEFAULT_BACKUP_OPTIONS,
-      ['workflowKeyring', 'mfaKey'],
-    ],
-    [
-      'includes the external ADB key when asked',
-      { ...DEFAULT_BACKUP_OPTIONS, includeExternalAdbKey: true },
-      ['workflowKeyring', 'mfaKey', 'externalAdbKey'],
-    ],
-  ])('%s and lists the contents', async (_label, options, contents) => {
-    const payload = backupSecretsPayload(sources, options);
-    const sealed = await sealBackupSecrets(payload, passphrase, testCost);
-    expect(sealed.contents).toEqual(contents);
-    const opened = await openBackupSecrets(
-      sealed.sealed,
-      passphrase,
-      sealed.sealing,
-    );
-    expect(Object.keys(opened).sort()).toEqual([...contents].sort());
+  it('lists what it holds', async () => {
+    const sealed = await sealBackupSecrets(sources, passphrase, testCost);
+    expect(sealed.contents).toEqual([
+      'workflowKeyring',
+      'mfaKey',
+      'externalAdbKey',
+    ]);
+    await expect(
+      openBackupSecrets(sealed.sealed, passphrase, sealed.sealing),
+    ).resolves.toEqual(sources);
   });
 
   it('lists only the secrets this host has', async () => {
-    const payload = backupSecretsPayload(
-      { mfaKey: sources.mfaKey, externalAdbKey: [] },
-      { ...DEFAULT_BACKUP_OPTIONS, includeExternalAdbKey: true },
+    const sealed = await sealBackupSecrets(
+      { mfaKey: sources.mfaKey },
+      passphrase,
+      testCost,
     );
-    const sealed = await sealBackupSecrets(payload, passphrase, testCost);
     expect(sealed.contents).toEqual(['mfaKey']);
   });
 });

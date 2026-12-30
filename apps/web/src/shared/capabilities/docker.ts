@@ -12,7 +12,8 @@ export const docker: CapabilityPresentation<typeof capability.docker> = {
       group: 'usage',
       docs: 'user-guide#docker-hosts',
       deployment: ['docker-socket'],
-      destination: { label: 'docker', href: pagePath('/admin/docker') }
+      destination: { label: 'docker', href: pagePath('/admin/docker') },
+      backup: { holds: ['dockerSchedules'], keys: ['hostAgents'], leavesOut: ['docker'] }
     }
   },
   setup: { docker: { Icon: IconBrandDocker, messages: 'options.docker' } }

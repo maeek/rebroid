@@ -1,38 +1,31 @@
 'use client'
 
-import { useEffect, useMemo, useState, type ReactNode } from 'react'
-import { useTranslations } from 'next-intl'
-import { Checkbox } from '@/components/ui/checkbox'
+import { useEffect, useMemo, useState } from 'react'
+import { useFormatter, useTranslations } from 'next-intl'
 import { DialogForm, FormDialog } from '@/components/ui/form-dialog'
 import { FormField } from '@/components/ui/form-field'
 import { Hint } from '@/components/ui/hint'
 import { Input } from '@/components/ui/input'
 import { Notice } from '@/components/ui/notice'
-import { RadioGroup, RadioOption } from '@/components/ui/radio-group'
 import { Section } from '@/components/ui/section'
-import { SegmentedControl } from '@/components/ui/segmented-control'
 import { Switch } from '@/components/ui/switch'
 import { useAction } from '@/hooks/use-action'
 import { useFailureText } from '@/hooks/use-failure-text'
 import { useFormatters } from '@/lib/use-formatters'
-import {
-  backupCreateFormErrors,
-  backupOptionsFromForm,
-  defaultBackupCreateForm,
-  runningDevicesNote,
-  type BackupCreateForm
-} from './model/backup-create-form'
+import { useFeatureFlags } from '@/shared/model/features/feature-flags-context'
+import { DocsLink } from '@/shared/ui/docs-link'
+import { backupCreateFormErrors, defaultBackupCreateForm, type BackupCreateForm } from './model/backup-create-form'
+import { backupParts } from './model/backup-parts'
 import type { BackupsTranslator } from './model/restore-presentation'
 import type { Formatters } from '@/lib/formatters'
-import type { BackupEstimate, BackupOptions, CreateBackupInput } from '@/shared/contracts/backups'
-import type { VirtualMachineHost } from '@/shared/contracts/virtual-machines'
+import type { BackupChoices, BackupEstimate, CreateBackupInput } from '@/shared/contracts/backups'
 
-export type LoadBackupEstimate = (options: BackupOptions, signal: AbortSignal) => Promise<BackupEstimate>
+export type LoadBackupEstimate = (options: BackupChoices, signal: AbortSignal) => Promise<BackupEstimate>
 
 const estimateDelayMs = 300
 
 /** Re-estimates whenever the options change, dropping answers for options that changed since. */
-const useBackupEstimate = (options: BackupOptions, load: LoadBackupEstimate) => {
+const useBackupEstimate = (options: BackupChoices, load: LoadBackupEstimate) => {
   const t = useTranslations('settingsBackups.createDialog')
   const failureText = useFailureText()
   const key = JSON.stringify(options)
@@ -44,7 +37,7 @@ const useBackupEstimate = (options: BackupOptions, load: LoadBackupEstimate) => 
   useEffect(() => {
     const controller = new AbortController()
     const timer = window.setTimeout(() => {
-      load(JSON.parse(key) as BackupOptions, controller.signal).then(
+      load(JSON.parse(key) as BackupChoices, controller.signal).then(
         estimate => {
           if (!controller.signal.aborted) setState({ key, estimate, error: null })
         },
@@ -64,38 +57,12 @@ const useBackupEstimate = (options: BackupOptions, load: LoadBackupEstimate) => 
     }
   }, [failureText, key, load, t])
   return {
-    // Devices and free space barely change between options, so the last answer stays on screen while loading.
+    // The sizes barely change between options, so the last answer stays on screen while loading.
     estimate: state.estimate,
     current: state.key === key && state.estimate !== null,
     error: state.key === key ? state.error : null
   }
 }
-
-const SwitchField = ({
-  label,
-  description,
-  checked,
-  onCheckedChange,
-  disabled
-}: {
-  label: string
-  description: ReactNode
-  checked: boolean
-  onCheckedChange: (checked: boolean) => void
-  disabled?: boolean
-}) => (
-  <FormField
-    label={label}
-    layout='horizontal'
-    description={description}
-  >
-    <Switch
-      checked={checked}
-      disabled={disabled}
-      onCheckedChange={onCheckedChange}
-    />
-  </FormField>
-)
 
 const estimateSummary = (
   t: BackupsTranslator,
@@ -116,18 +83,19 @@ type CreateBackupProps = {
   onOpenChange: (open: boolean) => void
   loadEstimate: LoadBackupEstimate
   onCreate: (input: CreateBackupInput) => Promise<void>
-  /** The kinds of virtual machine host there are: the backup also holds the keys Rebroid uses for agents and SSH. */
-  hostKinds?: readonly VirtualMachineHost['kind'][]
 }
 
-const CreateBackupForm = ({ onOpenChange, loadEstimate, onCreate, hostKinds = [] }: CreateBackupProps) => {
+const CreateBackupForm = ({ onOpenChange, loadEstimate, onCreate }: CreateBackupProps) => {
   const tBackups = useTranslations('settingsBackups')
   const t = useTranslations('settingsBackups.createDialog')
   const formatters = useFormatters()
+  const format = useFormatter()
+  const { isFeatureEnabled } = useFeatureFlags()
+  const parts = useMemo(() => backupParts(isFeatureEnabled), [isFeatureEnabled])
   const [form, setForm] = useState<BackupCreateForm>(defaultBackupCreateForm)
   const [submitted, setSubmitted] = useState(false)
   const { run, pending, failure, clearFailure } = useAction()
-  const options = useMemo(() => backupOptionsFromForm(form), [form])
+  const options = useMemo(() => ({ includeUploads: form.includeUploads }), [form.includeUploads])
   const { estimate, current, error: estimateError } = useBackupEstimate(options, loadEstimate)
   const errors = backupCreateFormErrors(tBackups, form, current ? estimate : null)
   const update = (patch: Partial<BackupCreateForm>) => setForm(previous => ({ ...previous, ...patch }))
@@ -145,8 +113,8 @@ const CreateBackupForm = ({ onOpenChange, loadEstimate, onCreate, hostKinds = []
     )
   }
 
-  const devices = estimate?.devices ?? []
-  const runningNote = runningDevicesNote(tBackups, form, estimate)
+  const uploads = estimate?.uploads
+  const offersUploads = isFeatureEnabled('feature.android') || Boolean(uploads?.count)
   return (
     <DialogForm
       submitLabel={t('title')}
@@ -159,127 +127,68 @@ const CreateBackupForm = ({ onOpenChange, loadEstimate, onCreate, hostKinds = []
     >
       <div className='grid gap-6'>
         <Section
-          title={t('contents')}
+          title={t('included')}
           surface='plain'
           headingSpacing='compact'
         >
           <div className='grid gap-4'>
-            <SwitchField
-              label={t('deviceData')}
-              description={t('deviceDataDescription')}
-              checked={form.includeDeviceData}
-              onCheckedChange={includeDeviceData => update({ includeDeviceData })}
-            />
-            {form.includeDeviceData ? (
-              <div className='grid gap-4 border-l border-surface-border pl-4'>
-                <SwitchField
-                  label={t('skipUserFiles')}
-                  description={t('skipUserFilesDescription')}
-                  checked={form.skipUserFiles}
-                  onCheckedChange={skipUserFiles => update({ skipUserFiles })}
-                />
-                <FormField
-                  label={t('profiles')}
-                  layout='vertical'
-                >
-                  <SegmentedControl
-                    value={form.profiles}
-                    options={[
-                      { value: 'all', label: t('profilesAll') },
-                      { value: 'active', label: t('profilesActive') }
-                    ]}
-                    onValueChange={profiles => update({ profiles })}
-                  />
-                </FormField>
-                <FormField
-                  label={t('runningDevices')}
-                  layout='vertical'
-                  description={
-                    <>
-                      {runningNote ? <span className='block text-foreground'>{runningNote}</span> : null}
-                      {t('runningDevicesDescription')}
-                    </>
-                  }
-                >
-                  <SegmentedControl
-                    value={form.runningDevices}
-                    options={[
-                      { value: 'skip', label: t('runningSkip') },
-                      { value: 'stop', label: t('runningStop') }
-                    ]}
-                    onValueChange={runningDevices => update({ runningDevices })}
-                  />
-                </FormField>
-                <FormField
-                  label={t('devices')}
-                  layout='vertical'
-                  error={submitted ? errors.devices : undefined}
-                >
-                  <div className='grid w-full gap-2'>
-                    <RadioGroup
-                      aria-label={t('devices')}
-                      value={form.deviceSelection}
-                      onValueChange={value => update({ deviceSelection: value })}
-                      className='grid gap-1'
-                    >
-                      <RadioOption value='all'>{t('everyDevice')}</RadioOption>
-                      <RadioOption value='chosen'>{t('chosenDevices')}</RadioOption>
-                    </RadioGroup>
-                    {form.deviceSelection === 'chosen' ? (
-                      <ul
-                        aria-label={t('devicesToInclude')}
-                        className='grid max-h-56 gap-1 overflow-y-auto rounded-control border border-surface-border/60 p-2'
-                      >
-                        {devices.length === 0 ? (
-                          <li className='px-2 py-1 text-foreground-muted'>
-                            {estimate ? t('noDevices') : t('loadingDevices')}
-                          </li>
-                        ) : null}
-                        {devices.map(device => (
-                          <li key={device.id}>
-                            <label className='flex min-h-9 cursor-pointer items-center gap-3 rounded-control px-2 hover:bg-control-hover'>
-                              <Checkbox
-                                aria-label={device.name}
-                                checked={form.deviceIds.includes(device.id)}
-                                onCheckedChange={checked =>
-                                  update({
-                                    deviceIds: checked
-                                      ? [...form.deviceIds, device.id]
-                                      : form.deviceIds.filter(id => id !== device.id)
-                                  })
-                                }
-                              />
-                              <span className='min-w-0 flex-1 truncate'>{device.name}</span>
-                              <span className='text-xs text-foreground-muted tabular-nums'>
-                                {device.status === 'running' ? t('deviceRunning') : ''}
-                                {device.sizeBytes === null ? t('sizeUnknown') : formatters.bytes(device.sizeBytes)}
-                              </span>
-                            </label>
-                          </li>
-                        ))}
-                      </ul>
-                    ) : null}
-                  </div>
-                </FormField>
+            <div className='grid gap-1'>
+              <div className='flex items-baseline justify-between gap-4 text-sm'>
+                <h3 className='font-medium'>{t('rebroid')}</h3>
+                {estimate ? (
+                  <span className='shrink-0 text-foreground-muted tabular-nums'>
+                    {formatters.bytes(estimate.configurationBytes)}
+                  </span>
+                ) : null}
               </div>
+              <p className='text-sm text-foreground-muted'>
+                {t('rebroidDescription', {
+                  parts: format.list(parts.holds.map(part => tBackups(`parts.holds.${part}`)))
+                })}
+                {parts.featuresOff ? ` ${t('featuresOff')}` : null}
+              </p>
+            </div>
+            {offersUploads ? (
+              <FormField
+                label={t('apks')}
+                layout='horizontal'
+                description={
+                  uploads
+                    ? t('apksDescription', { count: uploads.count, size: formatters.bytes(uploads.sizeBytes) })
+                    : t('apksUnknown')
+                }
+              >
+                <Switch
+                  checked={form.includeUploads}
+                  onCheckedChange={includeUploads => update({ includeUploads })}
+                />
+              </FormField>
             ) : null}
-            <SwitchField
-              label={t('apks')}
-              description={t('apksDescription')}
-              checked={form.includeApks}
-              onCheckedChange={includeApks => update({ includeApks })}
-            />
-            <SwitchField
-              label={t('adbKey')}
-              description={t('adbKeyDescription')}
-              checked={form.includeExternalAdbKey}
-              onCheckedChange={includeExternalAdbKey => update({ includeExternalAdbKey })}
-            />
           </div>
         </Section>
+        {parts.leavesOut.length > 0 ? (
+          <Section
+            title={t('leftOut')}
+            surface='plain'
+            headingSpacing='compact'
+            description={
+              <>
+                {t('leftOutDescription', {
+                  parts: format.list(parts.leavesOut.map(part => tBackups(`parts.leavesOut.${part}`)))
+                })}{' '}
+                <DocsLink to='operations#files-and-disks-of-machines'>{t('leftOutGuide')}</DocsLink>
+              </>
+            }
+          />
+        ) : null}
         <Section
           title={t('passphraseSection')}
-          description={t('passphraseSectionDescription')}
+          description={
+            <>
+              {t('passphraseSectionDescription')}{' '}
+              {t('keysOpen', { parts: format.list(parts.keys.map(part => tBackups(`parts.keys.${part}`))) })}
+            </>
+          }
           surface='plain'
           headingSpacing='compact'
         >
@@ -311,8 +220,6 @@ const CreateBackupForm = ({ onOpenChange, loadEstimate, onCreate, hostKinds = []
               />
             </FormField>
           </div>
-          {hostKinds.includes('agent') ? <Hint>{t('hostAgents')}</Hint> : null}
-          {hostKinds.includes('ssh') ? <Hint>{t('sshHostKeys')}</Hint> : null}
         </Section>
         <div className='grid gap-3'>
           {estimate || !estimateError ? (

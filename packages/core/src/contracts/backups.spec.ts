@@ -52,9 +52,6 @@ const job = {
   estimatedBytes: null,
   fileName: null,
   error: null,
-  options,
-  skippedDevices,
-  stoppedDeviceIds: ["device-a"],
   devicesNotRestarted: [
     { deviceId: "device-a", name: "Checkout", message: "Limit reached." },
   ],
@@ -79,6 +76,7 @@ const warnings = {
     },
   ],
   agentHosts: [{ id: "workshop", name: "Workshop" }],
+  startsEmpty: [{ kind: "container-workspace", id: "web", name: "Browser" }],
 };
 const report = {
   backup: {
@@ -90,8 +88,18 @@ const report = {
   },
   devices: [{ id: "device-a", name: "Checkout", dataIncluded: true }],
   externalDevices: [{ id: "phone", name: "Pixel" }],
-  devicesOnlyHere: [{ id: "device-c", name: "Till", kind: "managed" }],
-  runningDevices: [{ id: "device-c", name: "Till", status: "running" }],
+  containers: [{ id: "web", name: "Browser" }],
+  counts: {
+    accounts: 3,
+    workflows: 2,
+    virtualMachineHosts: 1,
+    containerTemplates: 1,
+    remoteDesktops: 0,
+  },
+  onlyHere: [{ id: "device-c", name: "Till", kind: "android" }],
+  runningMachines: [
+    { id: "device-c", name: "Till", kind: "android", losesFiles: false },
+  ],
   space: {
     stagingBytes: 10,
     backupsFreeBytes: null,
@@ -120,25 +128,21 @@ const result = {
   warnings: { ...warnings, untrackedVolumes: ["rebroid-device-c"] },
 };
 
-test("every backup option can be left out", () => {
+test("the one backup option can be left out", () => {
   assert.deepEqual(backupOptionsRequestSchema.parse({}), {});
   accepts(backupOptionsRequestSchema, [
-    options,
-    { deviceIds: [] },
-    { deviceIds: Array(10_000).fill("a".repeat(200)) },
+    { includeUploads: true },
+    { includeUploads: false },
   ]);
 });
 
-test("backup options refuse unknown options and values, and null except for the devices", () => {
+test("backup options refuse other values and the options of older releases", () => {
   refuses(backupOptionsRequestSchema, [
+    options,
     { encryptEverything: true },
-    { includeApks: "yes" },
-    { includeApks: null },
-    { profiles: "some" },
-    { runningDevices: null },
-    { deviceIds: [""] },
-    { deviceIds: ["a".repeat(201)] },
-    { deviceIds: Array(10_001).fill("device-a") },
+    { includeDeviceData: true },
+    { includeUploads: "yes" },
+    { includeUploads: null },
   ]);
 });
 
@@ -216,16 +220,8 @@ test("the answers keep every field they are built with", () => {
     estimatedBytes: 100,
     freeBytes: null,
     fits: true,
-    devices: [
-      {
-        id: "device-a",
-        name: "Checkout",
-        status: "stopped",
-        included: true,
-        sizeBytes: null,
-        measuredAt: null,
-      },
-    ],
+    configurationBytes: 60,
+    uploads: { count: 2, sizeBytes: 40 },
   };
   assert.deepEqual(backupEstimateSchema.parse(estimate), estimate);
 
@@ -235,10 +231,16 @@ test("the answers keep every field they are built with", () => {
   const blocked = {
     state: "idle",
     blockedBy: {
-      deviceId: null,
-      name: null,
+      machine: null,
       message: "Running work could not be drained.",
-      devicesNotRestarted: job.devicesNotRestarted,
+      notRestarted: [
+        {
+          kind: "container-workspace",
+          id: "web",
+          name: "Browser",
+          message: "Limit reached.",
+        },
+      ],
     },
   };
   assert.deepEqual(restoreStatusSchema.parse(blocked), blocked);
@@ -274,10 +276,11 @@ test("a running check reports its progress and a failed one its error", () => {
   }
 });
 
-test("a result stored by an older version has no gateway routes and no agent hosts", () => {
+test("a result stored by an older version has no gateway routes, agent hosts or empty machines", () => {
   const {
     egressRoutes: _routes,
     agentHosts: _hosts,
+    startsEmpty: _empty,
     ...older
   } = result.warnings;
   accepts(restoreResultSchema, [{ ...result, warnings: older }]);
@@ -286,7 +289,6 @@ test("a result stored by an older version has no gateway routes and no agent hos
 test("nested answers are checked", () => {
   refuses(backupJobSchema, [
     { ...job, phase: "polishing" },
-    { ...job, options: {} },
     { ...job, devicesNotRestarted: [{ deviceId: "device-a" }] },
   ]);
   const passed = { id, status: "passed", fileName, expiresAt: at };

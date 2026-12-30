@@ -20,7 +20,8 @@ export const networking: CapabilityPresentation<typeof capability.networking> = 
       order: 120,
       group: 'platform',
       docs: 'egress-gateways',
-      destination: { label: 'egressGateways', href: pagePath('/admin/networking/egress-gateways') }
+      destination: { label: 'egressGateways', href: pagePath('/admin/networking/egress-gateways') },
+      backup: { holds: ['egressGateways'] }
     }
   }
 }

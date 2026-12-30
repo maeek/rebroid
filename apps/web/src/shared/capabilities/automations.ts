@@ -12,7 +12,8 @@ export const automations: CapabilityPresentation<typeof capability.automations> 
       order: 30,
       group: 'automation',
       docs: 'user-guide#workflows',
-      destination: { label: 'workflows', href: pagePath('/automations/workflows') }
+      destination: { label: 'workflows', href: pagePath('/automations/workflows') },
+      backup: { holds: ['workflows'], keys: ['workflowInputs', 'webhooks'] }
     },
     'feature.ai': {
       name: 'ai',
@@ -20,7 +21,8 @@ export const automations: CapabilityPresentation<typeof capability.automations> 
       order: 40,
       group: 'automation',
       docs: 'operations#ai-providers',
-      destination: { label: 'ai', href: pagePath('/admin/integrations/ai-providers') }
+      destination: { label: 'ai', href: pagePath('/admin/integrations/ai-providers') },
+      backup: { holds: ['aiProviders'], keys: ['aiProviders'] }
     },
     'feature.ocr': {
       name: 'ocr',

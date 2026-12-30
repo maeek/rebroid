@@ -6,7 +6,6 @@ import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { Notice } from '@/components/ui/notice'
 import { OperationProgress } from '@/components/ui/operation-progress'
-import { useStreamed } from '@/hooks/use-streamed'
 import { sendBff } from '@/lib/http/bff'
 import { authPageHref, loginPath } from '@/shared/model/auth-return-path'
 import { recentBackupOutcome } from '@/shared/model/backups/backup-presentation'
@@ -23,8 +22,6 @@ import { RestoreResultNotice } from './restore-result-notice'
 import { RestoringScreen } from './restoring-screen'
 import { useBackupsController } from './use-backups-controller'
 import type { BackupEstimate, BackupsOverview } from '@/shared/contracts/backups'
-import type { VirtualMachineHost } from '@/shared/contracts/virtual-machines'
-import type { Streamed } from '@/shared/model/streamed'
 
 const loadEstimate: LoadBackupEstimate = (options, signal) =>
   sendBff<BackupEstimate>('/api/bff/backups/estimate', options, 'POST', signal)
@@ -32,13 +29,8 @@ const loadEstimate: LoadBackupEstimate = (options, signal) =>
 /** After the restart every session is gone; sign-in returns here, where the restore result waits. */
 const signInAfterRestore = () => window.location.assign(authPageHref(loginPath, pagePath('/admin/system/backups')))
 
-export function BackupsPage({
-  loading = false,
-  hostKinds: hostKindsSource,
-  ...initial
-}: BackupsOverview & { loading?: boolean; hostKinds?: Streamed<readonly VirtualMachineHost['kind'][]> }) {
+export function BackupsPage({ loading = false, ...initial }: BackupsOverview & { loading?: boolean }) {
   const t = useTranslations('settingsBackups.page')
-  const { data: hostKinds } = useStreamed(hostKindsSource)
   const controller = useBackupsController(initial)
   const { activeJob, upload } = controller
   const [createOpen, setCreateOpen] = useState(false)
@@ -163,7 +155,6 @@ export function BackupsPage({
         onOpenChange={setCreateOpen}
         loadEstimate={loadEstimate}
         onCreate={controller.createBackup}
-        hostKinds={hostKinds}
       />
       <RestoreBackupDialog
         open={restoreOpen}

@@ -6,7 +6,7 @@ import { orchestratorBackupsClient } from '@/server/orchestrator/backups/client'
 import { OrchestratorRequestError } from '@/server/orchestrator/request'
 import { cancelBackup, createBackup, createBackupInput, deleteBackupFile, loadBackupsOverview } from './backups-service'
 import { sendWebSnapshot } from './web-snapshot'
-import type { BackupJob, BackupOptions } from '@/shared/contracts/backups'
+import type { BackupJob, BackupChoices } from '@/shared/contracts/backups'
 
 vi.mock('@/server/audit/events', () => ({ recordAuditEvent: vi.fn() }))
 vi.mock('@/server/auth/authorization', () => ({ requireAdmin: vi.fn() }))
@@ -27,15 +27,7 @@ const admin = { id: 'admin-1', name: 'Ada', username: 'ada', isPlatformAdmin: tr
   ReturnType<typeof requireAdmin>
 >
 
-const options: BackupOptions = {
-  includeDeviceData: true,
-  skipUserFiles: true,
-  profiles: 'all',
-  deviceIds: null,
-  runningDevices: 'skip',
-  includeApks: true,
-  includeExternalAdbKey: false
-}
+const options: BackupChoices = { includeUploads: true }
 
 const job: BackupJob = {
   id: '00000000-0000-4000-8000-000000000001',
@@ -45,9 +37,6 @@ const job: BackupJob = {
   estimatedBytes: 100,
   fileName: null,
   error: null,
-  options,
-  skippedDevices: [],
-  stoppedDeviceIds: [],
   devicesNotRestarted: [],
   createdAt: '2026-12-13T10:00:00.000Z',
   startedAt: null,
@@ -105,11 +94,11 @@ describe('backups service', () => {
     expect(createBackupInput.safeParse({ options, passphrase: 'eleven char' }).success).toBe(false)
   })
 
-  it('takes a backup only with every option chosen', () => {
-    for (const option of Object.keys(options))
-      expect(
-        createBackupInput.safeParse({ options: { ...options, [option]: undefined }, passphrase: '' }).success
-      ).toBe(false)
+  it('takes a backup only with the uploads chosen, and none of the choices of older releases', () => {
+    expect(createBackupInput.safeParse({ options: {}, passphrase: '' }).success).toBe(false)
+    expect(
+      createBackupInput.safeParse({ options: { ...options, includeDeviceData: true }, passphrase: '' }).success
+    ).toBe(false)
   })
 
   it('cancels the job when the web snapshot cannot be handed over', async () => {

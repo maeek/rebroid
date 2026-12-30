@@ -1,18 +1,13 @@
 import { z } from "zod";
-import { deviceStatuses } from "./android-devices";
 import {
   backupOptionsSchema,
   backupPassphraseMinLength,
-  backupProfileChoices,
-  backupRunningDeviceChoices,
   backupSkippedDeviceSchema,
 } from "./backup-files";
 import { isoDateTimeField } from "./fields";
 import { named, openEnum, request } from "./schema";
 
 /** The requests and answers of backup jobs and restores. A web snapshot is a multipart body. */
-
-const deviceStatusField = openEnum(deviceStatuses);
 
 const notRestartedDeviceSchema = named("BackupNotRestartedDeviceDto", {
   deviceId: z.string(),
@@ -46,12 +41,9 @@ export const backupJobSchema = named("BackupJobDto", {
     description: "A finished backup file only once the job completed.",
   }),
   error: z.string().nullable(),
-  options: backupOptionsSchema,
-  skippedDevices: z.array(backupSkippedDeviceSchema),
-  stoppedDeviceIds: z.array(z.string()),
   devicesNotRestarted: z.array(notRestartedDeviceSchema).meta({
     description:
-      "Devices the job stopped but could not start again, for example because their owner is at the open-device limit.",
+      "Devices that a backup of an older release stopped and that could not be started again, for example because their owner is at the open-device limit.",
   }),
   createdAt: isoDateTimeField,
   startedAt: isoDateTimeField.nullable(),
@@ -64,46 +56,23 @@ export const backupEstimateSchema = named("BackupEstimateDto", {
   estimatedBytes: z.number(),
   freeBytes: z.number().nullable(),
   fits: z.boolean(),
-  devices: z.array(
-    named("BackupEstimateDeviceDto", {
-      id: z.string(),
-      name: z.string(),
-      status: deviceStatusField,
-      included: z.boolean().meta({
-        description:
-          "Whether the backup copies this device's data with these options.",
-      }),
-      sizeBytes: z.number().nullable(),
-      measuredAt: isoDateTimeField.nullable(),
-    }),
-  ),
+  configurationBytes: z.number().meta({
+    description:
+      "The part of everything that every backup holds: databases, settings, icons and keys.",
+  }),
+  uploads: named("BackupEstimateUploadsDto", {
+    count: z.number(),
+    sizeBytes: z.number(),
+  }).meta({ description: "The uploaded APKs, whether or not they go in." }),
 });
 export type BackupEstimate = z.output<typeof backupEstimateSchema>;
 
-/** Backup options as requested; options left out take their defaults. */
+/** Backup options as requested; an option left out takes its default. */
 export const backupOptionsRequestSchema = request("BackupOptionsDto", {
-  includeDeviceData: z.boolean().optional().meta({ default: false }),
-  skipUserFiles: z.boolean().optional().meta({
-    default: true,
-    description:
-      "Leaves out shared storage apart from Android/data, obb and media. Ignored unless includeDeviceData.",
-  }),
-  profiles: z.enum(backupProfileChoices).optional().meta({ default: "all" }),
-  deviceIds: z
-    .array(z.string().min(1).max(200))
-    .max(10_000)
-    .nullable()
+  includeUploads: z
+    .boolean()
     .optional()
-    .meta({
-      description:
-        "Devices whose data is included; null includes every managed device.",
-    }),
-  runningDevices: z
-    .enum(backupRunningDeviceChoices)
-    .optional()
-    .meta({ default: "skip" }),
-  includeApks: z.boolean().optional().meta({ default: true }),
-  includeExternalAdbKey: z.boolean().optional().meta({ default: false }),
+    .meta({ default: true, description: "Whether uploaded APKs go in." }),
 });
 export type BackupOptionsRequest = z.output<typeof backupOptionsRequestSchema>;
 
@@ -135,6 +104,12 @@ export type CreateBackupJob = z.output<typeof createBackupJobSchema>;
 const namedDeviceFields = { id: z.string(), name: z.string() };
 const namedDeviceSchema = named("RestoreNamedDeviceDto", namedDeviceFields);
 
+/** A machine that runs from Rebroid's own state. */
+const restoreMachineFields = {
+  ...namedDeviceFields,
+  kind: z.enum(["android", "container-workspace"]),
+};
+
 const restoreWarningFields = {
   apiTokens: z.number().meta({
     description:
@@ -154,7 +129,7 @@ const restoreWarningFields = {
       name: z.string(),
     }),
   ),
-  // A result stored by an older version has neither of these two.
+  // A result stored by an older version has none of these three.
   egressRoutes: z
     .array(
       named("RestoreEgressRouteDto", {
@@ -176,6 +151,13 @@ const restoreWarningFields = {
     description:
       "Libvirt hosts that return with the agent they had at the time of the backup.",
   }),
+  startsEmpty: z
+    .array(named("RestoreEmptyMachineDto", restoreMachineFields))
+    .optional()
+    .meta({
+      description:
+        "Machines that keep files, but whose files are neither in the backup nor on this server. Left out when the volumes could not be listed.",
+    }),
 };
 
 const restorePreflightReportSchema = named("RestorePreflightReportDto", {
@@ -198,25 +180,35 @@ const restorePreflightReportSchema = named("RestorePreflightReportDto", {
     }),
   ),
   externalDevices: z.array(namedDeviceSchema),
-  devicesOnlyHere: z
+  containers: z.array(namedDeviceSchema),
+  counts: named("RestorePreflightCountsDto", {
+    accounts: z.number(),
+    workflows: z.number(),
+    virtualMachineHosts: z.number(),
+    containerTemplates: z.number(),
+    remoteDesktops: z.number(),
+  }).meta({ description: "How much else the backup brings back." }),
+  onlyHere: z
     .array(
-      named("RestoreLocalDeviceDto", {
+      named("RestoreLocalMachineDto", {
         ...namedDeviceFields,
-        kind: z.enum(["managed", "external"]),
+        kind: z.enum(["android", "container-workspace", "external"]),
       }),
     )
     .meta({
       description:
-        "Devices on this instance the backup does not contain. They become untracked; their volumes are kept.",
+        "Machines on this instance the backup does not contain. They become untracked; their volumes are kept.",
     }),
-  runningDevices: z
+  runningMachines: z
     .array(
-      named("RestoreRunningDeviceDto", {
-        ...namedDeviceFields,
-        status: deviceStatusField,
+      named("RestoreRunningMachineDto", {
+        ...restoreMachineFields,
+        losesFiles: z.boolean().meta({
+          description: "Whether stopping it deletes the files it has now.",
+        }),
       }),
     )
-    .meta({ description: "Devices the restore stops first." }),
+    .meta({ description: "Machines the restore stops first." }),
   space: named("RestorePreflightSpaceDto", {
     stagingBytes: z.number().meta({
       description:
@@ -346,13 +338,23 @@ export type RestoreRequested = z.output<typeof restoreRequestedSchema>;
 export const restoreStatusSchema = named("RestoreStatusDto", {
   state: z.enum(["idle", "preflight", "quiescing", "restarting"]),
   blockedBy: named("RestoreBlockerDto", {
-    deviceId: z.string().nullable(),
-    name: z.string().nullable(),
+    machine: named("RestoreBlockingMachineDto", restoreMachineFields)
+      .nullable()
+      .meta({ description: "The machine that did not stop, if it was one." }),
     message: z.string(),
-    devicesNotRestarted: z.array(notRestartedDeviceSchema).optional().meta({
-      description:
-        "Devices the restore stopped but could not start again, for example because their owner is at the open-device limit.",
-    }),
+    notRestarted: z
+      .array(
+        named("RestoreNotRestartedMachineDto", {
+          ...restoreMachineFields,
+          message: z
+            .string()
+            .meta({ description: "Why the machine was not started again." }),
+        }),
+      )
+      .meta({
+        description:
+          "Machines the restore stopped but could not start again, for example because their owner is at the open-machine limit.",
+      }),
   })
     .optional()
     .meta({

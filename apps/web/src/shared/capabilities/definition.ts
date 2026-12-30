@@ -1,6 +1,7 @@
 import type { ComponentType } from 'react'
 import type authMessages from '@/i18n/messages/en/auth.json'
 import type featureMessages from '@/i18n/messages/en/platformFeatures.json'
+import type backupMessages from '@/i18n/messages/en/settingsBackups.json'
 import type { FeatureFlagKey } from '@/shared/contracts/feature-flags'
 import type { ComposePartId } from '@/shared/model/deployment/compose-parts'
 import type { DocsReference } from '@/shared/model/docs-links'
@@ -8,6 +9,18 @@ import type { PermissionMap } from '@/shared/permissions/permissions'
 import type { Route } from 'next'
 
 type CapabilityIcon = ComponentType<{ className?: string; 'aria-hidden'?: boolean }>
+
+type BackupParts = (typeof backupMessages)['parts']
+
+/** What the console says about a feature before it makes a backup, as keys of `settingsBackups.parts`. */
+export type BackupPresentation = {
+  /** What a backup holds of it. */
+  holds?: ReadonlyArray<keyof BackupParts['holds']>
+  /** What the keys in a backup open. */
+  keys?: ReadonlyArray<keyof BackupParts['keys']>
+  /** What people have to back up on their own. */
+  leavesOut?: ReadonlyArray<keyof BackupParts['leavesOut']>
+}
 
 export type FeaturePresentation = {
   /** `platformFeatures.names.*`. */
@@ -29,6 +42,8 @@ export type FeaturePresentation = {
     /** The link stays while the feature is off. */
     whileOff?: true
   }
+  /** Left out where a backup has nothing of the feature alone. */
+  backup?: BackupPresentation
 }
 
 export type SetupPresentation = {

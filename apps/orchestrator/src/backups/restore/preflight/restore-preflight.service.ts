@@ -13,10 +13,6 @@ import { randomUUID } from 'node:crypto';
 import { mkdir, readdir, rm } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import {
-  ANDROID_APPS_BACKUP,
-  type AndroidAppsBackupPort,
-} from '../../../android-apps/contracts/android-apps-backup.port';
-import {
   EXTERNAL_DEVICE_INVENTORY,
   type ExternalDeviceInventoryPort,
 } from '../../../android-apps/contracts/external-device-inventory.port';
@@ -35,6 +31,10 @@ import {
   INSTANCE_ADMISSION,
   type InstanceAdmissionPort,
 } from '../../../instance-admission/contracts/instance-admission.port';
+import {
+  RESTORE_MACHINES,
+  type RestoreMachines,
+} from '../../../restore-machines/contracts/restore-machines.port';
 import { BackupArchiveError } from '../../archive/backup-archive-error';
 import { BackupArchiveReader } from '../../archive/backup-archive-reader';
 import { BackupFilesService } from '../../files/backup-files.service';
@@ -166,8 +166,10 @@ export class RestorePreflightService implements OnModuleInit, OnModuleDestroy {
       BackupJobService,
       'active' | 'onBackupStarting'
     >,
-    @Inject(ANDROID_APPS_BACKUP)
-    private readonly devices: Pick<AndroidAppsBackupPort, 'listDevices'>,
+    @Inject(RESTORE_MACHINES)
+    private readonly machines: ReadonlyArray<
+      Pick<RestoreMachines, 'kind' | 'list'>
+    >,
     @Inject(EXTERNAL_DEVICE_INVENTORY)
     private readonly externalDevices: ExternalDeviceInventoryPort,
     @Inject(DOCKER_VOLUME_ARCHIVE)
@@ -404,15 +406,16 @@ export class RestorePreflightService implements OnModuleInit, OnModuleDestroy {
 
   private async report(fileName: string, staging: RestoreStagingResult) {
     const layout = restoreLayoutFromConfig(this.config);
+    const volumeNames = await this.volumeNames();
     const [
-      devices,
+      machines,
       externalDevices,
       backupsFreeBytes,
       volumesFreeBytes,
       uploadsFreeBytes,
       replacedState,
     ] = await Promise.all([
-      this.devices.listDevices(),
+      this.currentMachines(),
       this.externalDevices.listExternalDevices(),
       this.files.freeBytes(),
       this.volumes.volumeFilesystemFreeBytes().catch(() => null),
@@ -425,9 +428,10 @@ export class RestorePreflightService implements OnModuleInit, OnModuleDestroy {
       }),
     ]);
     return buildRestorePreflightReport(fileName, staging, {
-      devices,
+      machines,
       externalDevices,
-      collidingVolumes: await this.collidingVolumes(staging),
+      collidingVolumes: await this.collidingVolumes(staging, volumeNames),
+      volumeNames,
       backupsFreeBytes,
       volumesFreeBytes,
       uploadsFreeBytes,
@@ -435,17 +439,23 @@ export class RestorePreflightService implements OnModuleInit, OnModuleDestroy {
     });
   }
 
-  /** Current volumes the restore writes into, or null when Docker cannot list them. */
-  private async collidingVolumes(staging: RestoreStagingResult) {
+  private async currentMachines() {
+    const listed = await Promise.all(
+      this.machines.map(async (machines) =>
+        (await machines.list()).map((machine) => ({
+          kind: machines.kind,
+          ...machine,
+        })),
+      ),
+    );
+    return listed.flat();
+  }
+
+  /** Every volume on this server, or null when Docker cannot list them. */
+  private async volumeNames(): Promise<ReadonlySet<string> | null> {
     try {
-      const existing = new Set(
+      return new Set(
         (await this.volumes.listVolumes()).map(({ name }) => name),
-      );
-      const colliding = [...new Set(restoredVolumeNames(staging))].filter(
-        (name) => existing.has(name),
-      );
-      return (await this.volumeSizes.getCachedVolumeSizes(colliding)).map(
-        ({ volumeName, bytes }) => ({ volumeName, bytes }),
       );
     } catch (error) {
       this.logger.warn(
@@ -453,6 +463,20 @@ export class RestorePreflightService implements OnModuleInit, OnModuleDestroy {
       );
       return null;
     }
+  }
+
+  /** The volumes the restore writes into, or null when that is not known. */
+  private async collidingVolumes(
+    staging: RestoreStagingResult,
+    volumeNames: ReadonlySet<string> | null,
+  ) {
+    if (!volumeNames) return null;
+    const colliding = [...new Set(restoredVolumeNames(staging))].filter(
+      (name) => volumeNames.has(name),
+    );
+    return (await this.volumeSizes.getCachedVolumeSizes(colliding)).map(
+      ({ volumeName, bytes }) => ({ volumeName, bytes }),
+    );
   }
 
   private view(preflight: Preflight): RestorePreflightView {

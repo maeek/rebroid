@@ -21,6 +21,11 @@ import { AppConfigModule } from '../config/app-config.module';
 import { DockerModule } from '../docker/docker.module';
 import { SecurityAuditContributionsModule } from '../security-audit/security-audit-contributions.module';
 import {
+  RESTORE_MACHINES,
+  type RestoreMachines,
+} from '../restore-machines/contracts/restore-machines.port';
+import { RestoreMachinesModule } from '../restore-machines/restore-machines.module';
+import {
   SETUP_STATE,
   type SetupState,
 } from '../setup-state/contracts/setup-state.port';
@@ -51,6 +56,7 @@ const androidAppsAutomationProvider = {
     DockerModule,
     SecurityAuditContributionsModule,
     SettingsModule,
+    RestoreMachinesModule,
     SetupStateModule,
     AndroidAppsPersistenceModule,
     WorkflowTargetsModule,
@@ -81,12 +87,14 @@ const androidAppsAutomationProvider = {
 })
 export class AndroidAppsModule {
   constructor(
+    @Inject(RESTORE_MACHINES) restoreMachines: RestoreMachines[],
     @Inject(SETUP_STATE) setup: SetupState[],
     devices: AndroidAppsBackupService,
     external: ExternalAndroidDevicesService,
   ) {
+    restoreMachines.push(devices);
     setup.push(async () => ({
-      device: (await devices.listDevices()).length,
+      device: (await devices.list()).length,
       'external device': (await external.listExternalDevices()).length,
     }));
   }

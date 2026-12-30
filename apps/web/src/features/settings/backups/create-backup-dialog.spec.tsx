@@ -1,36 +1,43 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
+import { FeatureFlagsProvider } from '@/shared/model/features/feature-flags-context'
 import { renderWithLocale } from '@/test/i18n'
 import { CreateBackupDialog, type LoadBackupEstimate } from './create-backup-dialog'
 import type { BackupEstimate } from '@/shared/contracts/backups'
-import type { VirtualMachineHost } from '@/shared/contracts/virtual-machines'
+import type { FeatureFlagKey, FeatureFlagManifest } from '@/shared/contracts/feature-flags'
 
 const estimate: BackupEstimate = {
   estimatedBytes: 2 * 1024 * 1024,
   freeBytes: 10 * 1024 * 1024 * 1024,
   fits: true,
-  devices: [
-    { id: 'pixel', name: 'Pixel', status: 'stopped', included: false, sizeBytes: 1024, measuredAt: null },
-    { id: 'tablet', name: 'Tablet', status: 'running', included: false, sizeBytes: null, measuredAt: null }
-  ]
+  configurationBytes: 512 * 1024,
+  uploads: { count: 3, sizeBytes: 1536 * 1024 }
 }
+
+const featuresOn = (keys: readonly FeatureFlagKey[]) =>
+  ({ revision: 1, features: keys.map(key => ({ key, effective: true })) }) as FeatureFlagManifest
+
+const dialog = (
+  load: LoadBackupEstimate = vi.fn().mockResolvedValue(estimate),
+  features: readonly FeatureFlagKey[] = ['feature.android'],
+  handlers = { onCreate: vi.fn().mockResolvedValue(undefined), onOpenChange: vi.fn() }
+) => (
+  <FeatureFlagsProvider manifest={featuresOn(features)}>
+    <CreateBackupDialog
+      open
+      loadEstimate={load}
+      {...handlers}
+    />
+  </FeatureFlagsProvider>
+)
 
 const renderDialog = (
   load: LoadBackupEstimate = vi.fn().mockResolvedValue(estimate),
-  hostKinds: VirtualMachineHost['kind'][] = []
+  features?: readonly FeatureFlagKey[]
 ) => {
-  const onCreate = vi.fn().mockResolvedValue(undefined)
-  const onOpenChange = vi.fn()
-  render(
-    <CreateBackupDialog
-      open
-      onOpenChange={onOpenChange}
-      loadEstimate={load}
-      onCreate={onCreate}
-      hostKinds={hostKinds}
-    />
-  )
-  return { onCreate, onOpenChange, load }
+  const handlers = { onCreate: vi.fn().mockResolvedValue(undefined), onOpenChange: vi.fn() }
+  render(dialog(load, features, handlers))
+  return { ...handlers, load }
 }
 
 const type = (label: string, value: string) =>
@@ -54,18 +61,7 @@ describe('CreateBackupDialog', () => {
     type('Confirm passphrase', 'correct horse battery')
     fireEvent.click(screen.getByRole('button', { name: 'Create backup' }))
     await waitFor(() =>
-      expect(onCreate).toHaveBeenCalledWith({
-        passphrase: 'correct horse battery',
-        options: {
-          includeDeviceData: false,
-          skipUserFiles: true,
-          profiles: 'all',
-          deviceIds: null,
-          runningDevices: 'skip',
-          includeApks: true,
-          includeExternalAdbKey: false
-        }
-      })
+      expect(onCreate).toHaveBeenCalledWith({ passphrase: 'correct horse battery', options: { includeUploads: true } })
     )
   })
 
@@ -94,30 +90,47 @@ describe('CreateBackupDialog', () => {
     expect(screen.getByRole('button', { name: 'Create backup' })).toBeDisabled()
   })
 
-  it('sends only the chosen devices and re-estimates for them', async () => {
+  it('says how much the APKs take, and leaves them out and re-estimates when asked', async () => {
     const { onCreate, load } = renderDialog()
-    fireEvent.click(screen.getByRole('switch', { name: /^Device data/ }))
-    fireEvent.click(screen.getByRole('radio', { name: 'Chosen devices' }))
-    type('Passphrase', 'correct horse battery')
-    type('Confirm passphrase', 'correct horse battery')
+    expect(await screen.findByText(/^3 files, 1\.50 MB\./)).toBeInTheDocument()
 
+    fireEvent.click(screen.getByRole('switch', { name: /^Uploaded APKs/ }))
+    await waitFor(() => expect(load).toHaveBeenLastCalledWith({ includeUploads: false }, expect.anything()))
     fireEvent.click(screen.getByRole('button', { name: 'Create backup' }))
-    expect(await screen.findByText('Choose at least one device.')).toBeInTheDocument()
 
-    const list = await screen.findByRole('list', { name: 'Devices to include' })
-    fireEvent.click(await within(list).findByRole('checkbox', { name: 'Pixel' }))
     await waitFor(() =>
-      expect(load).toHaveBeenLastCalledWith(expect.objectContaining({ deviceIds: ['pixel'] }), expect.anything())
+      expect(onCreate).toHaveBeenCalledWith(expect.objectContaining({ options: { includeUploads: false } }))
     )
-    fireEvent.click(screen.getByRole('button', { name: 'Create backup' }))
+  })
 
-    await waitFor(() =>
-      expect(onCreate).toHaveBeenCalledWith(
-        expect.objectContaining({
-          options: expect.objectContaining({ includeDeviceData: true, deviceIds: ['pixel'] })
-        })
+  it('offers the APKs only on a server that runs Android or still has some', async () => {
+    const without = { ...estimate, uploads: { count: 0, sizeBytes: 0 } }
+    const { rerender } = render(dialog(vi.fn().mockResolvedValue(without), ['feature.docker']))
+    await screen.findByText(/Estimated size/)
+    expect(screen.queryByRole('switch')).toBeNull()
+
+    rerender(dialog(vi.fn().mockResolvedValue(estimate), ['feature.docker']))
+    expect(await screen.findByRole('switch', { name: /^Uploaded APKs/ })).toBeInTheDocument()
+  })
+
+  it('says what is in the backup, what is not and what its keys open, for the features that are on', () => {
+    renderDialog(undefined, ['feature.virtual-machines', 'feature.container-workspaces'])
+    expect(
+      screen.getByText(
+        /^Holds accounts, groups, API tokens, settings, virtual machine hosts, virtual machine templates, tags and notes of virtual machines, container templates, and containers\./
       )
+    ).toBeInTheDocument()
+    expect(
+      screen.getByText(
+        /^Leaves out virtual machines with their disks and snapshots and the saved files of containers\. They take much more space/
+      )
+    ).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'How to copy them' })).toHaveAttribute(
+      'href',
+      expect.stringContaining('/docs/operations.md#files-and-disks-of-machines')
     )
+    expect(screen.getByText(/These are the keys for .*virtual machine hosts over SSH, host agents/)).toBeInTheDocument()
+    expect(screen.queryByText(/Android/)).toBeNull()
   })
 
   it('keeps the dialog open and shows why the backup did not start', async () => {
@@ -130,53 +143,10 @@ describe('CreateBackupDialog', () => {
     expect(onOpenChange).not.toHaveBeenCalledWith(false)
   })
 
-  const sshLine = 'The keyring in a backup also opens the SSH keys of virtual machine hosts.'
-
-  it('says what the backup holds for agents only while a host has one', () => {
-    const line =
-      'The backup includes the host agent certificate authority and the keyring needed to decrypt it. Agents enrolled before the backup can reconnect if their configured address points to the restored instance.'
-    const { unmount } = render(
-      <CreateBackupDialog
-        open
-        onOpenChange={vi.fn()}
-        loadEstimate={vi.fn().mockResolvedValue(estimate)}
-        onCreate={vi.fn()}
-      />
-    )
-    expect(screen.queryByText(line)).toBeNull()
-    unmount()
-
-    renderDialog(undefined, ['local', 'agent'])
-    expect(screen.getByText(line)).toBeInTheDocument()
-    expect(screen.queryByText(sshLine)).toBeNull()
-    // The passphrase stays optional.
-    expect(screen.getByText('No passphrase: keep the backup file private')).toBeInTheDocument()
-  })
-
-  it('says the keyring also opens SSH keys only while an SSH host exists', () => {
-    renderDialog(undefined, ['local', 'ssh'])
-    expect(screen.getByText(sshLine)).toBeInTheDocument()
-    expect(screen.queryByText(/host agent certificate authority/)).toBeNull()
-  })
-
   it('says it in Polish', () => {
-    renderWithLocale(
-      <CreateBackupDialog
-        open
-        onOpenChange={vi.fn()}
-        loadEstimate={vi.fn().mockResolvedValue(estimate)}
-        onCreate={vi.fn()}
-        hostKinds={['agent', 'ssh']}
-      />,
-      'pl'
-    )
+    renderWithLocale(dialog(undefined, ['feature.android', 'feature.virtual-machines']), 'pl')
     expect(
-      screen.getByText(
-        'Kopia zawiera urząd certyfikacji agentów hostów i pęk kluczy potrzebny do jego odszyfrowania. Agenci zarejestrowani przed utworzeniem kopii mogą połączyć się ponownie, jeśli ich skonfigurowany adres wskazuje na przywróconą instancję.'
-      )
-    ).toBeInTheDocument()
-    expect(
-      screen.getByText('Pęk kluczy w kopii zapasowej otwiera także klucze SSH hostów maszyn wirtualnych.')
+      screen.getByText(/^Kopia nie zawiera danych urządzeń Android i maszyn wirtualnych z ich dyskami i migawkami\./)
     ).toBeInTheDocument()
   })
 })

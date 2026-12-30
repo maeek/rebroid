@@ -9,15 +9,7 @@ vi.mock('@/server/backups/backups-service', async importOriginal => ({
 }))
 vi.mock('@/server/backups/web-snapshot', () => ({ sendWebSnapshot: vi.fn() }))
 
-const options = {
-  includeDeviceData: false,
-  skipUserFiles: true,
-  profiles: 'all',
-  deviceIds: null,
-  runningDevices: 'skip',
-  includeApks: true,
-  includeExternalAdbKey: false
-}
+const options = { includeUploads: true }
 
 const post = (body: unknown) =>
   POST(

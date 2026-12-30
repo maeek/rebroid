@@ -20,22 +20,22 @@ export const backupPassphraseMinLength = 12;
 export const isTooShortBackupPassphrase = (passphrase: string) =>
   passphrase !== "" && [...passphrase].length < backupPassphraseMinLength;
 
-export const backupProfileChoices = ["all", "active"] as const;
-export const backupRunningDeviceChoices = ["stop", "skip"] as const;
-
-/** The options a backup was made with, defaults filled in. */
+/**
+ * What a backup was made with, defaults filled in. Only backups of older
+ * releases may hold device data, so the fields about it describe those.
+ */
 export const backupOptionsSchema = named("BackupOptionsResponseDto", {
   includeDeviceData: z.boolean(),
   skipUserFiles: z.boolean(),
-  profiles: z.enum(backupProfileChoices),
+  profiles: z.enum(["all", "active"]),
   deviceIds: z.array(z.string()).nullable(),
-  runningDevices: z.enum(backupRunningDeviceChoices),
+  runningDevices: z.enum(["stop", "skip"]),
   includeApks: z.boolean(),
   includeExternalAdbKey: z.boolean(),
 });
 export type BackupOptions = z.output<typeof backupOptionsSchema>;
 
-/** A device whose data a backup left out. */
+/** A device whose data a backup of an older release left out. */
 export const backupSkippedDeviceSchema = named("BackupSkippedDeviceDto", {
   applicationId: z.string(),
   name: z.string(),
@@ -48,9 +48,10 @@ export const backupManifestSummarySchema = named("BackupManifestSummaryDto", {
   rebroidVersion: z.string().meta({ example: "v0.8.0" }),
   createdAt: isoDateTimeField,
   options: backupOptionsSchema,
-  deviceCount: z
-    .number()
-    .meta({ description: "Devices whose data the backup holds." }),
+  deviceCount: z.number().meta({
+    description:
+      "Devices whose data the backup holds. Only one of an older release has any.",
+  }),
   volumeCount: z.number(),
   apkCount: z.number(),
   skippedDevices: z.array(backupSkippedDeviceSchema),

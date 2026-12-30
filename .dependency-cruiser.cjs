@@ -50,6 +50,7 @@ const platformModules = [
   "open-machine-ledger",
   "raw-routes",
   "release-check",
+  "restore-machines",
   "scheduled-tasks",
   "security-audit",
   "setup-state",
@@ -184,7 +185,7 @@ const standsBesideTheDomains = [
       pathNot: notFromSpecs,
     },
     to: {
-      path: "^apps/orchestrator/src/(?:alerts|browser-events|health|host-disk|instance-admission|open-machine-ledger|raw-routes|scheduled-tasks|security-audit|setup-state|workflow-targets)/(?!contracts/|dto/|[^/]+\\.module\\.ts$)",
+      path: "^apps/orchestrator/src/(?:alerts|browser-events|health|host-disk|instance-admission|open-machine-ledger|raw-routes|restore-machines|scheduled-tasks|security-audit|setup-state|workflow-targets)/(?!contracts/|dto/|[^/]+\\.module\\.ts$)",
     },
   },
 ];
@@ -252,7 +253,12 @@ const sharedModuleConsumers = [
       path: "^apps/orchestrator/src/(?!container-workspaces/|app\\.module\\.(?:spec\\.)?ts$)",
       pathNot: "^apps/orchestrator/src/automations/.*\\.spec\\.ts$",
     },
-    to: { path: orchestratorDomainPath(["container-workspaces"]) },
+    to: {
+      path: orchestratorDomainPath(["container-workspaces"]),
+      // Pure names, which a restore gives the networks and volumes it prepares.
+      pathNot:
+        "^apps/orchestrator/src/container-workspaces/contracts/workspace-resource-naming\\.ts$",
+    },
   },
   {
     // As for container workspaces.
@@ -302,6 +308,7 @@ const kindsRegisterThemselves = [
         "network-policy",
         "raw-routes",
         "release-check",
+        "restore-machines",
         "security-audit",
         "setup-state",
         "system-resources",

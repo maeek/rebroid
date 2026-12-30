@@ -3,8 +3,6 @@ import {
   AndroidApplicationLifecycleStage,
   AndroidApplicationStatus,
 } from '../../contracts/android-application-status';
-import { ApplicationProfileMode } from '../../contracts/application-profile-mode';
-import { AndroidAppLifecycleJobKind } from '../../persistence/android-app-lifecycle-job.entity';
 import { AndroidAppsBackupService } from './android-apps-backup.service';
 
 const stored = (
@@ -16,6 +14,11 @@ const stored = (
   lifecycleStage: stage,
   statusMessage: 'Stop failed.',
 });
+
+const stopped = {
+  status: AndroidApplicationStatus.Stopped,
+  lifecycleStage: AndroidApplicationLifecycleStage.Stopped,
+};
 
 const createService = () => {
   const states: ReturnType<typeof stored>[] = [];
@@ -33,68 +36,49 @@ const createService = () => {
       async (): Promise<number | undefined> => undefined,
     ),
   };
-  const reservation = {
-    id: 'job-1',
-    applicationId: 'app-1',
-    kind: AndroidAppLifecycleJobKind.Backup,
-  };
-  const transitions = {
-    reserveBackup: jest.fn(async () => reservation),
-    discardJob: jest.fn(async () => undefined),
-  };
   const applications = {
     findAll: jest.fn(async () => [
       {
-        id: '98a530d6-1b2c-4e5f-8a9b-0c1d2e3f4a5b',
+        id: 'app-1',
         name: 'Phone',
-        ownerUserId: 'user-1',
+        ...stopped,
+      },
+      {
+        id: 'app-2',
+        name: 'Tablet',
+        status: AndroidApplicationStatus.Running,
+        lifecycleStage: AndroidApplicationLifecycleStage.Ready,
+      },
+      {
+        id: 'app-3',
+        name: 'Stopping',
         status: AndroidApplicationStatus.Stopped,
-        lifecycleStage: AndroidApplicationLifecycleStage.Stopped,
-        containerImage: 'redroid/redroid:14',
-        networkName: 'rebroid-net-98a530d61b2c',
-        volumeName: 'rebroid-data-98a530d61b2c-default',
-        profileMode: ApplicationProfileMode.Persistent,
-        profileName: null,
-        savedProfilesJson: '[]',
+        lifecycleStage: AndroidApplicationLifecycleStage.Stopping,
       },
       {
         id: 'removed',
+        name: 'Old',
         status: AndroidApplicationStatus.Removing,
       },
     ]),
   };
-  const config = { getOrThrow: () => 'rebroid' };
   const service = new AndroidAppsBackupService(
     applications as never,
-    config as never,
     lifecycle as never,
     queries as never,
-    transitions as never,
     limits,
     { pollIntervalMs: 1, stopTimeoutMs: 30_000 },
   );
-  return { service, states, lifecycle, transitions, reservation, limits };
+  return { service, states, lifecycle, limits };
 };
 
 describe('AndroidAppsBackupService', () => {
-  it('lists devices that are not being removed with their persistent volumes', async () => {
+  it('lists the devices that are not being removed, and which of them a restore must stop', async () => {
     const { service } = createService();
-    await expect(service.listDevices()).resolves.toEqual([
-      {
-        id: '98a530d6-1b2c-4e5f-8a9b-0c1d2e3f4a5b',
-        name: 'Phone',
-        ownerUserId: 'user-1',
-        status: AndroidApplicationStatus.Stopped,
-        lifecycleStage: AndroidApplicationLifecycleStage.Stopped,
-        containerImage: 'redroid/redroid:14',
-        persistentVolumes: [
-          {
-            volumeName: 'rebroid-data-98a530d61b2c-default',
-            profiles: ['default'],
-            active: true,
-          },
-        ],
-      },
+    await expect(service.list()).resolves.toEqual([
+      { id: 'app-1', name: 'Phone', running: false, losesFiles: false },
+      { id: 'app-2', name: 'Tablet', running: true, losesFiles: false },
+      { id: 'app-3', name: 'Stopping', running: true, losesFiles: false },
     ]);
   });
 
@@ -115,7 +99,7 @@ describe('AndroidAppsBackupService', () => {
       ),
     );
     await service.stopAndWait('app-1', new AbortController().signal);
-    expect(lifecycle.stop).toHaveBeenCalledWith('app-1', { reason: 'backup' });
+    expect(lifecycle.stop).toHaveBeenCalledWith('app-1', { reason: 'restore' });
     expect(states).toHaveLength(1);
   });
 
@@ -144,31 +128,6 @@ describe('AndroidAppsBackupService', () => {
     const waiting = service.stopAndWait('app-1', controller.signal);
     controller.abort(new Error('cancelled'));
     await expect(waiting).rejects.toThrow('cancelled');
-  });
-
-  it('releases the backup reservation after the operation succeeds or fails', async () => {
-    const { service, transitions, reservation } = createService();
-    await expect(
-      service.withBackupReservation('app-1', async () => 'copied'),
-    ).resolves.toBe('copied');
-    await expect(
-      service.withBackupReservation('app-1', async () => {
-        throw new Error('copy failed');
-      }),
-    ).rejects.toThrow('copy failed');
-    expect(transitions.discardJob).toHaveBeenCalledTimes(2);
-    expect(transitions.discardJob).toHaveBeenCalledWith(reservation);
-  });
-
-  it('does not run the operation when the device cannot be reserved', async () => {
-    const { service, transitions } = createService();
-    transitions.reserveBackup.mockRejectedValueOnce(new ConflictException());
-    const operation = jest.fn();
-    await expect(
-      service.withBackupReservation('app-1', operation),
-    ).rejects.toBeInstanceOf(ConflictException);
-    expect(operation).not.toHaveBeenCalled();
-    expect(transitions.discardJob).not.toHaveBeenCalled();
   });
 
   it("starts through the lifecycle service within the owner's open-device limit", async () => {

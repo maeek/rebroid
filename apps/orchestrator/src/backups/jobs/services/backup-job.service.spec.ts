@@ -5,23 +5,16 @@ import { DatabaseSync } from 'node:sqlite';
 import { mkdir, mkdtemp, readdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { PassThrough, Readable } from 'node:stream';
+import { Readable } from 'node:stream';
 import { setTimeout as delay } from 'node:timers/promises';
 import type { DataSource } from 'typeorm';
-import {
-  AndroidApplicationLifecycleStage,
-  AndroidApplicationStatus,
-} from '../../../android-apps/contracts/android-application-status';
-import type {
-  AndroidAppsBackupPort,
-  BackupDevice,
-} from '../../../android-apps/contracts/android-apps-backup.port';
+import type { BackupJob as BackupJobView } from '@rebroid/core/contracts/backups';
+import type { AndroidAppsBackupPort } from '../../../android-apps/contracts/android-apps-backup.port';
 import {
   knownOrchestratorMigrationNames,
   orchestratorMigrations,
 } from '../../../database/migrations';
 import { SerializedSqliteDataSource } from '../../../database/serialized-sqlite-data-source';
-import type { DockerVolumeArchivePort } from '../../../docker/contracts/docker-volume-archive.port';
 import {
   diskLowRefusal,
   FakeHostDisk,
@@ -34,7 +27,7 @@ import { BackupJob } from '../entities/backup-job.entity';
 import { BackupJobsRepository } from '../persistence/backup-jobs.repository';
 import { BackupArchiveBuilder } from './backup-archive-builder.service';
 import { BackupEstimateService } from './backup-estimate.service';
-import { BackupJobService, type BackupJobView } from './backup-job.service';
+import { BackupJobService } from './backup-job.service';
 import { BackupSourcesService } from './backup-sources.service';
 import { setWorkflowKeyring } from '../../../database/workflow-keyring';
 import { jobLogRecorder } from '../../../job-log/testing/job-log-recorder';
@@ -45,36 +38,14 @@ const APK = Buffer.from('apk-bytes');
 const APK_SHA = createHash('sha256').update(APK).digest('hex');
 const boundary = 'rebroid-backup-test';
 
+type Device = { id: string; name: string };
+
 class FakeDevices implements AndroidAppsBackupPort {
-  readonly stopped: string[] = [];
   readonly started: string[] = [];
-  readonly reserved: string[] = [];
-  readonly reservations = new Set<string>();
-  stopFailures = new Set<string>();
   readonly startFailures = new Map<string, string>();
-  constructor(readonly devices: BackupDevice[]) {}
-  async listDevices() {
-    return this.devices.map((device) => ({ ...device }));
-  }
-  async stopAndWait(id: string, signal: AbortSignal) {
-    signal.throwIfAborted();
-    if (this.stopFailures.has(id)) throw new Error('Stop failed.');
-    this.stopped.push(id);
-    const device = this.devices.find((candidate) => candidate.id === id)!;
-    device.status = AndroidApplicationStatus.Stopped;
-    device.lifecycleStage = AndroidApplicationLifecycleStage.Stopped;
-  }
-  async withBackupReservation<T>(id: string, operation: () => Promise<T>) {
-    const device = this.devices.find((candidate) => candidate.id === id)!;
-    if (device.status !== AndroidApplicationStatus.Stopped)
-      throw new Error('busy');
-    this.reserved.push(id);
-    this.reservations.add(id);
-    try {
-      return await operation();
-    } finally {
-      this.reservations.delete(id);
-    }
+  constructor(readonly devices: Device[]) {}
+  async list() {
+    return this.devices;
   }
   async start(id: string) {
     const failure = this.startFailures.get(id);
@@ -82,27 +53,6 @@ class FakeDevices implements AndroidAppsBackupPort {
     this.started.push(id);
   }
 }
-
-const device = (
-  id: string,
-  status: AndroidApplicationStatus,
-  volumeNames: string[],
-): BackupDevice => ({
-  id,
-  name: `Device ${id}`,
-  ownerUserId: 'user-1',
-  status,
-  lifecycleStage:
-    status === AndroidApplicationStatus.Running
-      ? AndroidApplicationLifecycleStage.Ready
-      : AndroidApplicationLifecycleStage.Stopped,
-  containerImage: 'redroid/redroid:14',
-  persistentVolumes: volumeNames.map((volumeName, index) => ({
-    volumeName,
-    profiles: [index === 0 ? 'default' : `profile-${index}`],
-    active: index === 0,
-  })),
-});
 
 function snapshotRequest(databasePath: string) {
   const database = readFileSync(databasePath);
@@ -150,16 +100,18 @@ afterEach(async () => {
 });
 
 async function setup(
-  devices: BackupDevice[],
+  devices: Device[] = [],
   overrides: {
-    volumeBytes?: number;
-    exportVolume?: DockerVolumeArchivePort['exportVolume'];
-    missingVolumes?: string[];
+    /** The size the library names; the file keeps its own. */
+    apkBytes?: number;
+    /** Runs when the build asks for the APKs, after the databases. */
+    onApks?: () => Promise<void>;
+    externalAdbKeysDir?: string;
   } = {},
 ) {
   const settings = {
     'app.backups.dir': join(directory, 'backups'),
-    'app.backups.externalAdbKeysDir': '',
+    'app.backups.externalAdbKeysDir': overrides.externalAdbKeysDir ?? '',
     'app.databasePath': join(directory, 'orchestrator.sqlite'),
     'app.settingsPath': join(directory, 'orchestrator-settings.json'),
     'app.runtimeSnapshotsDir': join(directory, 'runtime-snapshots'),
@@ -182,52 +134,19 @@ async function setup(
     getOrThrow: (key: keyof typeof settings) => settings[key],
   };
   const fakeDevices = new FakeDevices(devices);
-  const exported: string[] = [];
-  const volumes = {
-    helperAvailable: async () => true,
-    volumeExists: async (name: string) =>
-      !overrides.missingVolumes?.includes(name),
-    exportVolume:
-      overrides.exportVolume ??
-      (async ({ volumeName, consume, signal }) => {
-        exported.push(volumeName);
-        await consume(
-          Readable.from([Buffer.from(`tar:${volumeName}`)]),
-          signal,
-        );
-      }),
-  } as unknown as DockerVolumeArchivePort;
-  const volumeSizes = {
-    getCachedVolumeSizes: async (names: readonly string[]) =>
-      names.map((volumeName) => ({
-        volumeName,
-        bytes: overrides.volumeBytes ?? 1024,
-        measuredAt: '2026-12-13T00:00:00.000Z',
-        state: 'measured',
-        failure: null,
-      })),
-  };
   const apks = {
     listStoredApks: async () => [
       {
         sha256: APK_SHA,
-        sizeBytes: APK.length,
+        sizeBytes: overrides.apkBytes ?? APK.length,
         filePath: join(directory, `${APK_SHA}.apk`),
       },
     ],
   };
   const files = new BackupFilesService(config as never);
   const sources = new BackupSourcesService(dataSource, config as never);
-  const estimates = new BackupEstimateService(
-    fakeDevices,
-    volumeSizes as never,
-    apks,
-    sources,
-    files,
-  );
+  const estimates = new BackupEstimateService(apks, sources, files);
   const builder = new BackupArchiveBuilder(
-    fakeDevices,
-    volumes,
     apks,
     sources,
     files,
@@ -242,12 +161,22 @@ async function setup(
     estimates,
     builder,
     fakeDevices,
-    volumes,
     admission,
     disk,
     jobLogRecorder().log,
     { snapshotTimeoutMs: 60_000, progressIntervalMs: 0 },
   );
+  if (overrides.onApks) {
+    const build = builder.build.bind(builder);
+    builder.build = (request) =>
+      build({
+        ...request,
+        onPhase: async (phase) => {
+          await request.onPhase(phase);
+          if (phase === 'apks') await overrides.onApks?.();
+        },
+      });
+  }
   await service.onModuleInit();
 
   const webDatabase = join(directory, 'web-source.sqlite');
@@ -259,12 +188,11 @@ async function setup(
   return {
     service,
     devices: fakeDevices,
-    exported,
     admission,
     disk,
     backups: settings['app.backups.dir'],
     createAndUpload: async (
-      options: Record<string, unknown>,
+      options: { includeUploads?: boolean },
       ...passphrase: [string | undefined] | []
     ) => {
       const job = await service.create({
@@ -304,26 +232,19 @@ async function filesIn(path: string) {
 
 describe('BackupJobService', () => {
   it('writes a complete backup that reads back with every entry, the manifest and the sealed secrets', async () => {
-    const { service, createAndUpload, backups, devices, exported } =
-      await setup([
-        device('app-1', AndroidApplicationStatus.Stopped, ['vol-1', 'vol-1b']),
-      ]);
-    const job = await createAndUpload({ includeDeviceData: true });
+    const { service, createAndUpload, backups } = await setup();
+    const job = await createAndUpload({});
     const done = await settled(service, job.id);
 
     expect(done).toMatchObject({
       status: 'completed',
       phase: 'done',
       error: null,
-      skippedDevices: [],
-      stoppedDeviceIds: [],
+      devicesNotRestarted: [],
       ownerLabel: 'Admin',
     });
     expect(done.fileName).toMatch(/^rebroid-backup-\d{8}T\d{6}Z\.zip$/);
     expect(await filesIn(backups)).toEqual([done.fileName]);
-    expect(exported).toEqual(['vol-1', 'vol-1b']);
-    expect(devices.reserved).toEqual(['app-1']);
-    expect(devices.reservations.size).toBe(0);
 
     const reader = await BackupArchiveReader.open(
       join(backups, done.fileName!),
@@ -335,20 +256,14 @@ describe('BackupJobService', () => {
         rebroidVersion: 'v0.9.0',
         web: { schemaVersion: 7 },
         orchestrator: { migrations: knownOrchestratorMigrationNames() },
-        options: { includeDeviceData: true, includeApks: true },
+        options: {
+          includeDeviceData: false,
+          includeApks: true,
+          includeExternalAdbKey: false,
+        },
         apks: [{ sha256: APK_SHA, entry: `apks/${APK_SHA}.apk` }],
-        volumes: [
-          {
-            entry: 'volumes/0.tar.zst',
-            applicationId: 'app-1',
-            profiles: ['default'],
-          },
-          {
-            entry: 'volumes/1.tar.zst',
-            applicationId: 'app-1',
-            profiles: ['profile-1'],
-          },
-        ],
+        volumes: [],
+        skippedDevices: [],
         secrets: { contents: ['workflowKeyring', 'mfaKey'] },
       });
       expect(reader.entries.map((entry) => entry.name).sort()).toEqual(
@@ -359,14 +274,9 @@ describe('BackupJobService', () => {
           'orchestrator/orchestrator.sqlite',
           'orchestrator/runtime-snapshots/app-1/snapshot.json',
           'secrets.sealed',
-          'volumes/0.tar.zst',
-          'volumes/1.tar.zst',
           'web/device-icons/device-1.png',
           'web/web.sqlite',
         ].sort(),
-      );
-      await expect(readEntry(reader, 'volumes/1.tar.zst')).resolves.toEqual(
-        Buffer.from('tar:vol-1b'),
       );
       await expect(
         openBackupSecrets(
@@ -401,7 +311,7 @@ describe('BackupJobService', () => {
     'stores the keys without a passphrase for %p',
     async (passphrase) => {
       {
-        const { service, createAndUpload, backups } = await setup([]);
+        const { service, createAndUpload, backups } = await setup();
         const done = await settled(
           service,
           (await createAndUpload({}, passphrase)).id,
@@ -437,177 +347,100 @@ describe('BackupJobService', () => {
     },
   );
 
-  it('stops running devices for the copy and starts them again', async () => {
-    const { service, createAndUpload, devices } = await setup([
-      device('app-1', AndroidApplicationStatus.Running, ['vol-1']),
-      device('app-2', AndroidApplicationStatus.Stopped, ['vol-2']),
-    ]);
-    const job = await createAndUpload({
-      includeDeviceData: true,
-      runningDevices: 'stop',
-    });
-    const done = await settled(service, job.id);
-
-    expect(done).toMatchObject({
-      status: 'completed',
-      stoppedDeviceIds: ['app-1'],
-      skippedDevices: [],
-    });
-    expect(devices.stopped).toEqual(['app-1']);
-    expect(devices.reserved.sort()).toEqual(['app-1', 'app-2']);
-    expect(devices.started).toEqual(['app-1']);
-    expect(devices.reservations.size).toBe(0);
-  });
-
-  it('records the stopped devices it could not start again, such as an owner at the open-device limit', async () => {
-    const { service, createAndUpload, devices } = await setup([
-      device('app-1', AndroidApplicationStatus.Running, ['vol-1']),
-      device('app-2', AndroidApplicationStatus.Running, ['vol-2']),
-    ]);
-    devices.startFailures.set(
-      'app-1',
-      'Open device limit reached (1/1). Disconnect or stop a device before opening another.',
-    );
-    const job = await createAndUpload({
-      includeDeviceData: true,
-      runningDevices: 'stop',
-    });
-    const done = await settled(service, job.id);
-
-    expect(done).toMatchObject({
-      status: 'completed',
-      devicesNotRestarted: [
-        {
-          deviceId: 'app-1',
-          name: 'Device app-1',
-          message:
-            'Open device limit reached (1/1). Disconnect or stop a device before opening another.',
-        },
-      ],
-    });
-    expect(devices.started).toEqual(['app-2']);
-  });
-
-  it('skips running devices, and devices that fail to stop, with the reason', async () => {
-    const { service, createAndUpload, devices, exported } = await setup([
-      device('app-1', AndroidApplicationStatus.Running, ['vol-1']),
-      device('app-2', AndroidApplicationStatus.Stopped, ['vol-2']),
-    ]);
-    const skipped = await settled(
-      service,
-      (await createAndUpload({ includeDeviceData: true })).id,
-    );
-    expect(skipped.skippedDevices).toEqual([
-      expect.objectContaining({ applicationId: 'app-1', reason: 'running' }),
-    ]);
-    expect(devices.stopped).toEqual([]);
-    expect(devices.started).toEqual([]);
-    expect(exported).toEqual(['vol-2']);
-
-    devices.stopFailures.add('app-1');
-    const failedStop = await settled(
-      service,
-      (
-        await createAndUpload({
-          includeDeviceData: true,
-          runningDevices: 'stop',
-        })
-      ).id,
-    );
-    expect(failedStop.skippedDevices).toEqual([
-      expect.objectContaining({
-        applicationId: 'app-1',
-        reason: 'stop_failed',
-      }),
-    ]);
-  });
-
-  it('records a missing volume as a skipped device', async () => {
-    const { service, createAndUpload } = await setup(
-      [device('app-1', AndroidApplicationStatus.Stopped, ['vol-1'])],
-      { missingVolumes: ['vol-1'] },
-    );
+  it('leaves uploaded APKs out when asked', async () => {
+    const { service, createAndUpload, backups } = await setup();
     const done = await settled(
       service,
-      (await createAndUpload({ includeDeviceData: true })).id,
+      (await createAndUpload({ includeUploads: false })).id,
     );
-    expect(done).toMatchObject({
-      status: 'completed',
-      skippedDevices: [
-        expect.objectContaining({
-          applicationId: 'app-1',
-          reason: 'volume_missing',
-        }),
-      ],
-    });
+    expect(done.status).toBe('completed');
+
+    const reader = await BackupArchiveReader.open(
+      join(backups, done.fileName!),
+    );
+    try {
+      const manifest = await reader.readManifest();
+      expect(manifest.options.includeApks).toBe(false);
+      expect(manifest.apks).toEqual([]);
+      expect(reader.entries.map((entry) => entry.name)).not.toContain(
+        `apks/${APK_SHA}.apk`,
+      );
+    } finally {
+      reader.close();
+    }
   });
 
-  it('fails without leaving a file, releases claims and starts stopped devices again', async () => {
-    const { service, createAndUpload, devices, backups } = await setup(
-      [device('app-1', AndroidApplicationStatus.Running, ['vol-1'])],
-      {
-        exportVolume: async () => {
-          throw new Error('helper exploded at /secret/path');
-        },
+  it('includes the external ADB key of a server that has one', async () => {
+    const externalAdbKeysDir = join(directory, 'adb-keys');
+    await mkdir(externalAdbKeysDir);
+    await writeFile(join(externalAdbKeysDir, 'adbkey'), 'private');
+    const { service, createAndUpload, backups } = await setup([], {
+      externalAdbKeysDir,
+    });
+    const done = await settled(service, (await createAndUpload({})).id);
+    expect(done.status).toBe('completed');
+
+    const reader = await BackupArchiveReader.open(
+      join(backups, done.fileName!),
+    );
+    try {
+      const manifest = await reader.readManifest();
+      expect(manifest.options.includeExternalAdbKey).toBe(true);
+      expect(manifest.secrets.contents).toContain('externalAdbKey');
+    } finally {
+      reader.close();
+    }
+  });
+
+  it('fails without leaving a file or a detail of the server', async () => {
+    const { service, createAndUpload, backups } = await setup([], {
+      onApks: async () => {
+        throw new Error('disk exploded at /secret/path');
       },
-    );
-    const done = await settled(
-      service,
-      (
-        await createAndUpload({
-          includeDeviceData: true,
-          runningDevices: 'stop',
-        })
-      ).id,
-    );
+    });
+    const done = await settled(service, (await createAndUpload({})).id);
 
     expect(done).toMatchObject({
       status: 'failed',
       error: 'The backup failed. Check the orchestrator log for details.',
     });
-    expect(await readdir(backups)).not.toContainEqual(
-      expect.stringMatching(/zip/),
-    );
-    expect(devices.reservations.size).toBe(0);
-    expect(devices.started).toEqual(['app-1']);
+    expect(await filesIn(backups)).toEqual([]);
   });
 
-  it('cancels a running backup, removes its partial file and starts stopped devices again', async () => {
-    let exporting!: () => void;
+  it('cancels a running backup and removes its partial file', async () => {
+    let building!: () => void;
+    let goOn!: () => void;
     const started = new Promise<void>((resolve) => {
-      exporting = resolve;
+      building = resolve;
     });
-    const { service, createAndUpload, devices, backups } = await setup(
-      [device('app-1', AndroidApplicationStatus.Running, ['vol-1'])],
-      {
-        exportVolume: async ({ consume, signal }) => {
-          const stream = new PassThrough();
-          stream.write(Buffer.alloc(1024));
-          exporting();
-          await consume(stream, signal);
-        },
+    const { service, createAndUpload, backups } = await setup([], {
+      onApks: () => {
+        building();
+        return new Promise<void>((resolve) => {
+          goOn = resolve;
+        });
       },
-    );
-    const job = await createAndUpload({
-      includeDeviceData: true,
-      runningDevices: 'stop',
     });
+    const job = await createAndUpload({});
     await started;
-    const partial = (await readdir(backups)).find((name) =>
-      name.endsWith('.partial'),
-    );
-    expect(partial).toBeDefined();
+    expect(await filesIn(backups)).toEqual([
+      expect.stringMatching(/\.partial$/),
+    ]);
 
-    const cancelled = await service.cancel(job.id);
+    const cancelling = service.cancel(job.id);
+    // The cancellation reaches the build before the build goes on.
+    await delay(20);
+    goOn();
 
-    expect(cancelled).toMatchObject({ status: 'cancelled', phase: 'done' });
+    expect(await cancelling).toMatchObject({
+      status: 'cancelled',
+      phase: 'done',
+    });
     expect(await filesIn(backups)).toEqual([]);
-    expect(devices.reservations.size).toBe(0);
-    expect(devices.started).toEqual(['app-1']);
   });
 
   it('cancels a job still waiting for the web snapshot', async () => {
-    const { service } = await setup([]);
+    const { service } = await setup();
     const job = await service.create({
       options: {},
       passphrase: PASSPHRASE,
@@ -620,7 +453,7 @@ describe('BackupJobService', () => {
   });
 
   it('runs one job at a time', async () => {
-    const { service } = await setup([]);
+    const { service } = await setup();
     const request = {
       options: {},
       passphrase: PASSPHRASE,
@@ -633,7 +466,7 @@ describe('BackupJobService', () => {
   });
 
   it('tells listeners when a backup starts, so a restore check is discarded', async () => {
-    const { service } = await setup([]);
+    const { service } = await setup();
     const starts: string[] = [];
     service.onBackupStarting(async () => {
       starts.push('started');
@@ -654,13 +487,12 @@ describe('BackupJobService', () => {
   });
 
   it('refuses a backup that will not fit before creating a job', async () => {
-    const { service } = await setup(
-      [device('app-1', AndroidApplicationStatus.Stopped, ['vol-1'])],
-      { volumeBytes: Number.MAX_SAFE_INTEGER / 2 },
-    );
+    const { service } = await setup([], {
+      apkBytes: Number.MAX_SAFE_INTEGER / 2,
+    });
     await expect(
       service.create({
-        options: { includeDeviceData: true },
+        options: {},
         passphrase: PASSPHRASE,
         requestedBy: { userId: 'admin', label: 'Admin' },
       }),
@@ -669,10 +501,17 @@ describe('BackupJobService', () => {
       response: { code: 'insufficient_space' },
     });
     await expect(service.list()).resolves.toEqual([]);
+    await expect(
+      service.create({
+        options: { includeUploads: false },
+        passphrase: PASSPHRASE,
+        requestedBy: { userId: 'admin', label: 'Admin' },
+      }),
+    ).resolves.toMatchObject({ status: 'queued' });
   });
 
   it('refuses short passphrases and new backups while a restore holds admission', async () => {
-    const { service, admission } = await setup([]);
+    const { service, admission } = await setup();
     await expect(
       service.create({
         options: {},
@@ -691,7 +530,7 @@ describe('BackupJobService', () => {
   });
 
   it('refuses a backup on a full disk, asking about the backups directory', async () => {
-    const { service, disk, backups } = await setup([]);
+    const { service, disk, backups } = await setup();
     disk.full = true;
 
     await expect(
@@ -706,7 +545,7 @@ describe('BackupJobService', () => {
   });
 
   it('fails a job whose snapshot never arrives', async () => {
-    const { service } = await setup([]);
+    const { service } = await setup();
     (
       service as unknown as { timing: { snapshotTimeoutMs: number } }
     ).timing.snapshotTimeoutMs = 5;
@@ -721,17 +560,16 @@ describe('BackupJobService', () => {
     });
   });
 
-  it('reads back only well-formed skipped devices from a stored job', async () => {
-    const { service } = await setup([]);
+  it('lists jobs of older releases, whatever they recorded about devices', async () => {
+    const { service } = await setup();
     const repository = dataSource.getRepository(BackupJob);
-    const skipped = {
-      applicationId: 'app-1',
+    const notRestarted = {
+      deviceId: 'app-1',
       name: 'Signal',
-      reason: 'running',
-      message: 'The device was running.',
+      message: 'Open device limit reached (1/1).',
     };
-    for (const [id, skippedDevicesJson] of [
-      ['mixed', JSON.stringify([skipped, { name: 1 }, 'app-2'])],
+    for (const [id, notRestartedDevicesJson] of [
+      ['mixed', JSON.stringify([notRestarted, { name: 1 }, 'app-2'])],
       ['garbled', '{not json'],
     ])
       await repository.save(
@@ -739,23 +577,25 @@ describe('BackupJobService', () => {
           id,
           ownerUserId: 'admin',
           ownerLabel: 'Admin',
-          optionsJson: '{}',
+          optionsJson: '{"includeDeviceData":true,"runningDevices":"stop"}',
           status: 'completed',
           phase: 'done',
-          skippedDevicesJson,
+          skippedDevicesJson: '[{"applicationId":"app-3"}]',
+          notRestartedDevicesJson,
         }),
       );
 
+    expect(await service.list()).toHaveLength(2);
     await expect(service.get('mixed')).resolves.toMatchObject({
-      skippedDevices: [skipped],
+      devicesNotRestarted: [notRestarted],
     });
     await expect(service.get('garbled')).resolves.toMatchObject({
-      skippedDevices: [],
+      devicesNotRestarted: [],
     });
   });
 
-  it('fails jobs a restart interrupted, removes their partial file and starts their stopped devices', async () => {
-    const { service, devices, backups } = await setup([]);
+  it('fails jobs a restart interrupted, removes their partial file and starts the devices an older release stopped', async () => {
+    const { service, devices, backups } = await setup();
     const repository = dataSource.getRepository(BackupJob);
     await repository.save(
       repository.create({
@@ -787,7 +627,7 @@ describe('BackupJobService', () => {
 
   it('records the devices of an interrupted job it could not start again', async () => {
     const { service, devices } = await setup([
-      device('app-1', AndroidApplicationStatus.Stopped, ['vol-1']),
+      { id: 'app-1', name: 'Device app-1' },
     ]);
     devices.startFailures.set('app-1', 'Open device limit reached (1/1).');
     const repository = dataSource.getRepository(BackupJob);

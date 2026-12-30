@@ -12,17 +12,6 @@ const job = (overrides: Partial<BackupJob>): BackupJob => ({
   estimatedBytes: null,
   fileName: 'rebroid-backup-20261213T100000Z.zip',
   error: null,
-  options: {
-    includeDeviceData: true,
-    skipUserFiles: true,
-    profiles: 'all',
-    deviceIds: null,
-    runningDevices: 'stop',
-    includeApks: true,
-    includeExternalAdbKey: false
-  },
-  skippedDevices: [],
-  stoppedDeviceIds: ['signal'],
   devicesNotRestarted: [],
   createdAt: '2026-12-13T10:00:00.000Z',
   startedAt: '2026-12-13T10:00:01.000Z',

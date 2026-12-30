@@ -98,7 +98,7 @@ The repository keeps no roadmap: ask the user what comes next, and treat somethi
   Container screens, remote desktops with a typed address, and guests on Rebroid's own host go through `stream-relay`, never through a connection of the orchestrator's own.
   Neither module imports a kind.
 - Platform code does not name a machine kind.
-  A module adds itself to the list the platform module owns: `RAW_ROUTES`, `BROWSER_FEEDS`, `HEALTH_CONTRIBUTIONS`, `SECURITY_AUDIT_CONTRIBUTIONS`, `SCHEDULED_TASK_ACTIONS`, `ALERT_SOURCES`, `OPEN_MACHINE_LEDGER`, `NETWORK_POLICY_TARGETS`, `MANAGED_RUNTIMES`, `SETUP_STATE` or `WORKFLOW_TARGETS`.
+  A module adds itself to the list the platform module owns: `RAW_ROUTES`, `BROWSER_FEEDS`, `HEALTH_CONTRIBUTIONS`, `SECURITY_AUDIT_CONTRIBUTIONS`, `SCHEDULED_TASK_ACTIONS`, `ALERT_SOURCES`, `OPEN_MACHINE_LEDGER`, `NETWORK_POLICY_TARGETS`, `MANAGED_RUNTIMES`, `SETUP_STATE`, `RESTORE_MACHINES` or `WORKFLOW_TARGETS`.
   Do not edit `main.ts` or the platform service for it.
 - Docker callers use `docker/contracts` and `DockerModule`.
   Kinds other than Android create their containers, networks and volumes through `MANAGED_CONTAINERS`.

@@ -9,22 +9,11 @@ const file = (fileName: string): BackupFile =>
 const job = (overrides: Partial<BackupJob>): BackupJob => ({
   id: '00000000-0000-4000-8000-000000000001',
   status: 'running',
-  phase: 'volumes',
+  phase: 'apks',
   bytesWritten: 1024 ** 3,
   estimatedBytes: 2 * 1024 ** 3,
   fileName: null,
   error: null,
-  options: {
-    includeDeviceData: true,
-    skipUserFiles: true,
-    profiles: 'all',
-    deviceIds: null,
-    runningDevices: 'stop',
-    includeApks: true,
-    includeExternalAdbKey: false
-  },
-  skippedDevices: [],
-  stoppedDeviceIds: ['signal'],
   devicesNotRestarted: [],
   createdAt: '2026-12-14T10:00:00.000Z',
   startedAt: '2026-12-14T10:00:00.000Z',
@@ -51,9 +40,7 @@ describe('BackupFilesGrid', () => {
     const row = screen.getByRole('row', { name: /Creating backup/ })
     expect(within(row).getByRole('progressbar', { name: 'Backup progress' })).toHaveAttribute('aria-valuenow', '50')
     expect(within(row).getByText('50%')).toBeInTheDocument()
-    expect(
-      within(row).getByText(/Copying device data · 1 GB of up to 2 GB written · about 1 min left · 1 device stopped/)
-    ).toBeInTheDocument()
+    expect(within(row).getByText(/Copying APKs · 1 GB of up to 2 GB written · about 1 min left/)).toBeInTheDocument()
     expect(within(row).queryByRole('checkbox')).toBeNull()
     const rows = screen.getAllByRole('row')
     expect(rows.indexOf(row)).toBeLessThan(rows.indexOf(screen.getByRole('row', { name: /a\.zip/ })))

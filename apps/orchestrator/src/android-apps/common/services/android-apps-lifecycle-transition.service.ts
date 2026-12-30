@@ -139,49 +139,6 @@ export class AndroidAppsLifecycleTransitionService {
     );
   }
 
-  /**
-   * Reserves a stopped app for a backup of its data. The running Backup job
-   * refuses Start, Stop, configuration and profile changes and Remove until
-   * the caller discards it.
-   */
-  reserveBackup(applicationId: string) {
-    return this.transaction(async (manager) => {
-      const app = await this.getApplication(manager, applicationId);
-      if (
-        app.status !== AndroidApplicationStatus.Stopped ||
-        app.lifecycleStage === AndroidApplicationLifecycleStage.Stopping
-      ) {
-        throw new ConflictException(
-          errorBody(
-            'application_busy',
-            'Stop the app before its data is backed up.',
-            { retryable: true },
-          ),
-        );
-      }
-      const existing = await this.jobs.findForApplication(
-        manager,
-        applicationId,
-      );
-      if (existing) {
-        throw new ConflictException(
-          errorBody(
-            'application_busy',
-            `Wait for the current ${lifecycleJobLabel(existing.kind)} to finish, then try again.`,
-            { retryable: true },
-          ),
-        );
-      }
-      const job = await this.jobs.insertPending(manager, {
-        applicationId,
-        kind: AndroidAppLifecycleJobKind.Backup,
-      });
-      if (!(await this.jobs.claim(manager, job)))
-        throw new AndroidAppReservationLostError();
-      return { id: job.id, applicationId, kind: job.kind };
-    });
-  }
-
   updateConfiguration(
     applicationId: string,
     prepare: (app: AndroidApplication) => ConfigurationPatch,
@@ -498,15 +455,6 @@ export class AndroidAppsLifecycleTransitionService {
   }
 
   private assertRecreateNotActive(job: AndroidAppLifecycleJob | null) {
-    if (job?.kind === AndroidAppLifecycleJobKind.Backup) {
-      throw new ConflictException(
-        errorBody(
-          'application_busy',
-          'The app data is being backed up. Wait for the backup to finish, then try again.',
-          { retryable: true },
-        ),
-      );
-    }
     if (job?.kind === AndroidAppLifecycleJobKind.Recreate) {
       throw new ConflictException(
         errorBody(

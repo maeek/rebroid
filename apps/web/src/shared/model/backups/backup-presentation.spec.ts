@@ -1,16 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { activeBackupJob, backupJobProgress, recentBackupOutcome } from './backup-presentation'
-import type { BackupJob, BackupOptions } from '@/shared/contracts/backups'
-
-const options: BackupOptions = {
-  includeDeviceData: false,
-  skipUserFiles: true,
-  profiles: 'all',
-  deviceIds: null,
-  runningDevices: 'skip',
-  includeApks: true,
-  includeExternalAdbKey: false
-}
+import type { BackupJob } from '@/shared/contracts/backups'
 
 const job = (overrides: Partial<BackupJob>): BackupJob => ({
   id: '00000000-0000-4000-8000-000000000001',
@@ -20,9 +10,6 @@ const job = (overrides: Partial<BackupJob>): BackupJob => ({
   estimatedBytes: null,
   fileName: null,
   error: null,
-  options,
-  skippedDevices: [],
-  stoppedDeviceIds: [],
   devicesNotRestarted: [],
   createdAt: '2026-12-13T10:00:00.000Z',
   startedAt: '2026-12-13T10:00:01.000Z',

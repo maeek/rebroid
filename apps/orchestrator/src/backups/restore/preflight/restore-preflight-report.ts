@@ -1,10 +1,8 @@
-import {
-  AndroidApplicationLifecycleStage,
-  AndroidApplicationStatus,
-} from '../../../android-apps/contracts/android-application-status';
-import type { BackupDevice } from '../../../android-apps/contracts/android-apps-backup.port';
+import type { RestoreMachine } from '../../../restore-machines/contracts/restore-machines.port';
 import type { BackupManifest } from '../../archive/manifest';
+import { machinesStartingEmpty, type RestoredMachine } from '../empty-machines';
 import type { RestoreResult } from '../restore-files';
+import type { PreparedOrchestratorSummary } from '../orchestrator-staged-preparer';
 import type { RestoreStagingResult } from '../restore-stager.port';
 import { stagedEntryBytes, type ReplacedStateSpace } from './restore-space';
 
@@ -40,18 +38,16 @@ export interface RestorePreflightReport {
   /** Managed devices in the backup and whether their data is included. */
   devices: Array<{ id: string; name: string; dataIncluded: boolean }>;
   externalDevices: Array<{ id: string; name: string }>;
-  /** Devices on this instance the backup does not contain; their volumes are kept. */
-  devicesOnlyHere: Array<{
+  containers: Array<{ id: string; name: string }>;
+  counts: { accounts: number } & PreparedOrchestratorSummary['counts'];
+  /** Machines on this instance the backup does not contain; their volumes are kept. */
+  onlyHere: Array<{
     id: string;
     name: string;
-    kind: 'managed' | 'external';
+    kind: RestoredMachine['kind'] | 'external';
   }>;
-  /** Devices the restore stops first. */
-  runningDevices: Array<{
-    id: string;
-    name: string;
-    status: AndroidApplicationStatus;
-  }>;
+  /** Machines the restore stops first. */
+  runningMachines: Array<RestoredMachine & { losesFiles: boolean }>;
   space: RestorePreflightSpace;
   warnings: Pick<
     RestoreResult['warnings'],
@@ -60,32 +56,27 @@ export interface RestorePreflightReport {
     | 'reattachDevices'
     | 'egressRoutes'
     | 'agentHosts'
+    | 'startsEmpty'
   > & { apiTokens: number };
 }
 
 /** The current instance as the preflight saw it. */
 export interface RestorePreflightCurrentState {
-  devices: readonly BackupDevice[];
+  machines: ReadonlyArray<RestoredMachine & RestoreMachine>;
   externalDevices: ReadonlyArray<{ id: string; name: string }>;
   /** Current volume names the restore writes into, with their last measured sizes. */
   collidingVolumes: ReadonlyArray<{
     volumeName: string;
     bytes: number | null;
   }> | null;
+  /** Every volume on this server, or null when Docker cannot list them. */
+  volumeNames: ReadonlySet<string> | null;
   backupsFreeBytes: number | null;
   volumesFreeBytes: number | null;
   uploadsFreeBytes: number | null;
   /** Null when the current state could not be measured. */
   replacedState: ReplacedStateSpace | null;
 }
-
-const isStopped = (device: BackupDevice) =>
-  device.status === AndroidApplicationStatus.Stopped &&
-  device.lifecycleStage === AndroidApplicationLifecycleStage.Stopped;
-
-/** The devices a restore must stop before it can replace the current state. */
-export const devicesToStop = (devices: readonly BackupDevice[]) =>
-  devices.filter((device) => !isStopped(device));
 
 /**
  * The volume names, under this host's prefix, that the backup's volume
@@ -124,6 +115,7 @@ export const buildRestorePreflightReport = (
   const { manifest, orchestrator } = staging;
   const backedUp = new Set([
     ...orchestrator.devices.map(({ id }) => id),
+    ...orchestrator.workspaces.map(({ id }) => id),
     ...orchestrator.externalDevices.map(({ id }) => id),
   ]);
   const withData = new Set(
@@ -163,17 +155,24 @@ export const buildRestorePreflightReport = (
       id,
       name,
     })),
-    devicesOnlyHere: [
-      ...current.devices
+    containers: orchestrator.workspaces.map(({ id, name }) => ({ id, name })),
+    counts: { accounts: staging.web.userCount, ...orchestrator.counts },
+    onlyHere: [
+      ...current.machines
         .filter(({ id }) => !backedUp.has(id))
-        .map(({ id, name }) => ({ id, name, kind: 'managed' as const })),
+        .map(({ id, name, kind }) => ({ id, name, kind })),
       ...current.externalDevices
         .filter(({ id }) => !backedUp.has(id))
         .map(({ id, name }) => ({ id, name, kind: 'external' as const })),
     ],
-    runningDevices: devicesToStop(current.devices).map(
-      ({ id, name, status }) => ({ id, name, status }),
-    ),
+    runningMachines: current.machines
+      .filter(({ running }) => running)
+      .map(({ kind, id, name, losesFiles }) => ({
+        kind,
+        id,
+        name,
+        losesFiles,
+      })),
     space: {
       stagingBytes: stagedEntryBytes(manifest),
       backupsFreeBytes: current.backupsFreeBytes,
@@ -211,6 +210,9 @@ export const buildRestorePreflightReport = (
         ...route,
       })),
       agentHosts: orchestrator.agentHosts,
+      ...(current.volumeNames && {
+        startsEmpty: machinesStartingEmpty(staging, current.volumeNames),
+      }),
     },
   };
 };

@@ -56,14 +56,11 @@ const job = (overrides: Partial<BackupJob>): BackupJob => {
   return {
     id: '00000000-0000-4000-8000-0000000000b1',
     status: 'running',
-    phase: 'volumes',
+    phase: 'apks',
     bytesWritten: 2.1 * GiB,
     estimatedBytes: 7.5 * GiB,
     fileName: 'rebroid-backup-20261213T101500Z.zip',
     error: null,
-    options: withDeviceData,
-    skippedDevices: [],
-    stoppedDeviceIds: ['pixel', 'tablet'],
     devicesNotRestarted: [],
     createdAt: new Date(now - 4 * 60_000).toISOString(),
     startedAt: new Date(now - 4 * 60_000).toISOString(),
@@ -135,11 +132,5 @@ export const BackupsPreview = ({ state }: { state: string }) => {
         />
       </AuthPage>
     )
-  const overview = (overviews[state === 'remote' ? 'list' : state] ?? overviews.list)()
-  return (
-    <BackupsPage
-      {...overview}
-      hostKinds={{ value: state === 'remote' ? ['local', 'agent', 'ssh'] : [] }}
-    />
-  )
+  return <BackupsPage {...(overviews[state] ?? overviews.list)()} />
 }

@@ -27,6 +27,11 @@ import {
   type RawRoutes,
 } from '../raw-routes/contracts/raw-routes.port';
 import { RawRoutesModule } from '../raw-routes/raw-routes.module';
+import {
+  RESTORE_MACHINES,
+  type RestoreMachines,
+} from '../restore-machines/contracts/restore-machines.port';
+import { RestoreMachinesModule } from '../restore-machines/restore-machines.module';
 import { ScheduledTaskActionsModule } from '../scheduled-tasks/scheduled-task-actions.module';
 import { SecurityAuditContributionsModule } from '../security-audit/security-audit-contributions.module';
 import {
@@ -64,6 +69,7 @@ import { WorkspaceRegistryRow } from './persistence/workspace-registry.entity';
 import { WorkspaceTemplate } from './persistence/workspace-template.entity';
 import { WorkspaceTemplatesRepository } from './persistence/workspace-templates.repository';
 import { ContainerWorkspacesHealthContribution } from './platform/container-workspaces-health.contribution';
+import { ContainerWorkspacesRestoreMachines } from './platform/container-workspaces-restore-machines';
 import { ContainerWorkspacesSecurityAuditContribution } from './platform/container-workspaces-security-audit.contribution';
 import { WorkspaceRegistriesService } from './registries/workspace-registries.service';
 import { WorkspacePolicyTargets } from './runtime/workspace-policy-targets';
@@ -96,6 +102,7 @@ import { ContainerWorkspaceWorkflowTargetProvider } from './workflows/container-
     NetworkPolicyTargetsModule,
     OpenMachineLedgerModule,
     RawRoutesModule,
+    RestoreMachinesModule,
     ScheduledTaskActionsModule,
     SecurityAuditContributionsModule,
     SetupStateModule,
@@ -142,6 +149,7 @@ import { ContainerWorkspaceWorkflowTargetProvider } from './workflows/container-
     ContainerWorkspacesScheduledTaskActions,
     ContainerWorkspaceFeed,
     ContainerWorkspacesHealthContribution,
+    ContainerWorkspacesRestoreMachines,
     ContainerWorkspacesSecurityAuditContribution,
     WorkspaceStreamMetrics,
     WorkspaceStreamAccessClient,
@@ -160,6 +168,7 @@ export class ContainerWorkspacesModule {
     @Inject(MANAGED_RUNTIMES) runtimes: ManagedRuntimeOwner[],
     @Inject(NETWORK_POLICY_TARGETS) policies: NetworkPolicyTargetsPort[],
     @Inject(RAW_ROUTES) routes: RawRoutes[],
+    @Inject(RESTORE_MACHINES) restoreMachines: RestoreMachines[],
     @Inject(SETUP_STATE) setup: SetupState[],
     feed: ContainerWorkspaceFeed,
     workspaces: ContainerWorkspacesRepository,
@@ -168,6 +177,7 @@ export class ContainerWorkspacesModule {
     images: WorkspaceImagesInUse,
     targets: WorkspacePolicyTargets,
     streams: WorkspaceStreamsService,
+    restored: ContainerWorkspacesRestoreMachines,
   ) {
     feeds.push(feed);
     runtimes.push({
@@ -176,6 +186,7 @@ export class ContainerWorkspacesModule {
       imagesInUse: () => images.all(),
     });
     policies.push(targets);
+    restoreMachines.push(restored);
     setup.push(async () => ({
       container: await workspaces.count(),
       'container template': await templates.count(),

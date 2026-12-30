@@ -179,7 +179,11 @@ describe('startRestorePreflight', () => {
 })
 
 describe('restore status', () => {
-  const blockedBy = { deviceId: 'pixel', name: 'Pixel', message: 'Did not stop.' }
+  const blockedBy = {
+    machine: { kind: 'android' as const, id: 'pixel', name: 'Pixel' },
+    message: 'Did not stop.',
+    notRestarted: []
+  }
 
   it('tells every signed-in user that a restore is running and only administrators what blocked it', async () => {
     vi.mocked(orchestratorBackupsClient.restoreStatus).mockResolvedValue({ state: 'idle', blockedBy })

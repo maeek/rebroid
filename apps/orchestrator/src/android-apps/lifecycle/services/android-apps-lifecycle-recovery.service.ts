@@ -66,7 +66,7 @@ export class AndroidAppsLifecycleRecoveryService implements OnModuleInit {
         continue;
       }
       if (job.kind === AndroidAppLifecycleJobKind.Backup) {
-        // The backup that held its stopped device ended with the restart.
+        // A backup of an older release held its stopped device, and ended with the restart.
         await this.transitions.discardJob(job);
         continue;
       }

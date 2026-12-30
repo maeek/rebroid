@@ -21,6 +21,7 @@ export const activeBackupJobStatuses: readonly BackupJobStatus[] = [
   'running',
 ];
 
+/** Only rows of older releases hold the phases about devices and volumes. */
 const backupJobPhases = [
   'awaiting_web_snapshot',
   'preparing',
@@ -45,6 +46,7 @@ export class BackupJob {
   @Column({ type: 'text' })
   ownerLabel!: string;
 
+  /** What was asked for, as a record only. The options changed between releases. */
   @Column({ type: 'text' })
   optionsJson!: string;
 
@@ -67,14 +69,15 @@ export class BackupJob {
   @Column({ type: 'text', nullable: true })
   error!: string | null;
 
-  /** Devices this job stopped and must start again. */
+  /** Devices a job of an older release stopped, which must start again. */
   @Column({ type: 'text', default: '[]' })
   stoppedDeviceIdsJson!: string;
 
+  /** Devices a job of an older release left out. */
   @Column({ type: 'text', default: '[]' })
   skippedDevicesJson!: string;
 
-  /** Stopped devices the job could not start again, for example because the owner is at the open-device limit. */
+  /** Stopped devices that could not be started again, for example because the owner is at the open-device limit. */
   @Column({ type: 'text', default: '[]' })
   notRestartedDevicesJson!: string;
 

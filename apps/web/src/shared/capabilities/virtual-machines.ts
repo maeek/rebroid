@@ -12,7 +12,12 @@ export const virtualMachines: CapabilityPresentation<typeof capability.virtualMa
       order: 90,
       group: 'usage',
       docs: 'deployment#virtual-machine-hosts',
-      deployment: ['local-libvirt']
+      deployment: ['local-libvirt'],
+      backup: {
+        holds: ['virtualMachineHosts', 'virtualMachineTemplates', 'virtualMachineNotes'],
+        keys: ['sshHosts', 'hostAgents', 'savedSignIns'],
+        leavesOut: ['virtualMachines']
+      }
     }
   },
   setup: { 'virtual-machines': { Icon: IconDeviceDesktop, messages: 'options.virtualMachines' } },

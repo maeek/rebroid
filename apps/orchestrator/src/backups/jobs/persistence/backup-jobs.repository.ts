@@ -19,8 +19,6 @@ export type BackupJobPatch = Partial<
     | 'estimatedBytes'
     | 'fileName'
     | 'error'
-    | 'stoppedDeviceIdsJson'
-    | 'skippedDevicesJson'
     | 'notRestartedDevicesJson'
     | 'startedAt'
     | 'completedAt'

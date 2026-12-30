@@ -8284,7 +8284,7 @@
             "description": "The job is no longer active."
           }
         },
-        "summary": "Cancel a backup job. Its partial file is removed and stopped devices start again.",
+        "summary": "Cancel a backup job. Its partial file is removed.",
         "tags": [
           "backups"
         ]
@@ -31001,7 +31001,7 @@
           },
           "deviceCount": {
             "type": "number",
-            "description": "Devices whose data the backup holds."
+            "description": "Devices whose data the backup holds. Only one of an older release has any."
           },
           "volumeCount": {
             "type": "number"
@@ -31110,48 +31110,9 @@
       "BackupOptionsDto": {
         "type": "object",
         "properties": {
-          "includeDeviceData": {
-            "default": false,
-            "type": "boolean"
-          },
-          "skipUserFiles": {
+          "includeUploads": {
             "default": true,
-            "description": "Leaves out shared storage apart from Android/data, obb and media. Ignored unless includeDeviceData.",
-            "type": "boolean"
-          },
-          "profiles": {
-            "default": "all",
-            "type": "string",
-            "enum": [
-              "all",
-              "active"
-            ]
-          },
-          "deviceIds": {
-            "description": "Devices whose data is included; null includes every managed device.",
-            "nullable": true,
-            "maxItems": 10000,
-            "type": "array",
-            "items": {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": 200
-            }
-          },
-          "runningDevices": {
-            "default": "skip",
-            "type": "string",
-            "enum": [
-              "stop",
-              "skip"
-            ]
-          },
-          "includeApks": {
-            "default": true,
-            "type": "boolean"
-          },
-          "includeExternalAdbKey": {
-            "default": false,
+            "description": "Whether uploaded APKs go in.",
             "type": "boolean"
           }
         },
@@ -31170,61 +31131,40 @@
           "fits": {
             "type": "boolean"
           },
-          "devices": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/BackupEstimateDeviceDto"
-            }
+          "configurationBytes": {
+            "type": "number",
+            "description": "The part of everything that every backup holds: databases, settings, icons and keys."
+          },
+          "uploads": {
+            "description": "The uploaded APKs, whether or not they go in.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/BackupEstimateUploadsDto"
+              }
+            ]
           }
         },
         "required": [
           "estimatedBytes",
           "freeBytes",
           "fits",
-          "devices"
+          "configurationBytes",
+          "uploads"
         ]
       },
-      "BackupEstimateDeviceDto": {
+      "BackupEstimateUploadsDto": {
         "type": "object",
         "properties": {
-          "id": {
-            "type": "string"
-          },
-          "name": {
-            "type": "string"
-          },
-          "status": {
-            "type": "string",
-            "enum": [
-              "provisioning",
-              "running",
-              "stopped",
-              "error",
-              "removing",
-              "removed"
-            ]
-          },
-          "included": {
-            "type": "boolean",
-            "description": "Whether the backup copies this device's data with these options."
-          },
-          "sizeBytes": {
-            "nullable": true,
+          "count": {
             "type": "number"
           },
-          "measuredAt": {
-            "nullable": true,
-            "type": "string",
-            "format": "date-time"
+          "sizeBytes": {
+            "type": "number"
           }
         },
         "required": [
-          "id",
-          "name",
-          "status",
-          "included",
-          "sizeBytes",
-          "measuredAt"
+          "count",
+          "sizeBytes"
         ]
       },
       "CreateBackupJobDto": {
@@ -31321,27 +31261,12 @@
             "nullable": true,
             "type": "string"
           },
-          "options": {
-            "$ref": "#/components/schemas/BackupOptionsResponseDto"
-          },
-          "skippedDevices": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/BackupSkippedDeviceDto"
-            }
-          },
-          "stoppedDeviceIds": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
           "devicesNotRestarted": {
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/BackupNotRestartedDeviceDto"
             },
-            "description": "Devices the job stopped but could not start again, for example because their owner is at the open-device limit."
+            "description": "Devices that a backup of an older release stopped and that could not be started again, for example because their owner is at the open-device limit."
           },
           "createdAt": {
             "type": "string",
@@ -31369,9 +31294,6 @@
           "estimatedBytes",
           "fileName",
           "error",
-          "options",
-          "skippedDevices",
-          "stoppedDeviceIds",
           "devicesNotRestarted",
           "createdAt",
           "startedAt",
@@ -31563,19 +31485,33 @@
               "$ref": "#/components/schemas/RestoreNamedDeviceDto"
             }
           },
-          "devicesOnlyHere": {
+          "containers": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/RestoreLocalDeviceDto"
-            },
-            "description": "Devices on this instance the backup does not contain. They become untracked; their volumes are kept."
+              "$ref": "#/components/schemas/RestoreNamedDeviceDto"
+            }
           },
-          "runningDevices": {
+          "counts": {
+            "description": "How much else the backup brings back.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RestorePreflightCountsDto"
+              }
+            ]
+          },
+          "onlyHere": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/RestoreRunningDeviceDto"
+              "$ref": "#/components/schemas/RestoreLocalMachineDto"
             },
-            "description": "Devices the restore stops first."
+            "description": "Machines on this instance the backup does not contain. They become untracked; their volumes are kept."
+          },
+          "runningMachines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RestoreRunningMachineDto"
+            },
+            "description": "Machines the restore stops first."
           },
           "space": {
             "$ref": "#/components/schemas/RestorePreflightSpaceDto"
@@ -31588,8 +31524,10 @@
           "backup",
           "devices",
           "externalDevices",
-          "devicesOnlyHere",
-          "runningDevices",
+          "containers",
+          "counts",
+          "onlyHere",
+          "runningMachines",
           "space",
           "warnings"
         ]
@@ -31659,7 +31597,34 @@
           "name"
         ]
       },
-      "RestoreLocalDeviceDto": {
+      "RestorePreflightCountsDto": {
+        "type": "object",
+        "properties": {
+          "accounts": {
+            "type": "number"
+          },
+          "workflows": {
+            "type": "number"
+          },
+          "virtualMachineHosts": {
+            "type": "number"
+          },
+          "containerTemplates": {
+            "type": "number"
+          },
+          "remoteDesktops": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "accounts",
+          "workflows",
+          "virtualMachineHosts",
+          "containerTemplates",
+          "remoteDesktops"
+        ]
+      },
+      "RestoreLocalMachineDto": {
         "type": "object",
         "properties": {
           "id": {
@@ -31671,7 +31636,8 @@
           "kind": {
             "type": "string",
             "enum": [
-              "managed",
+              "android",
+              "container-workspace",
               "external"
             ]
           }
@@ -31682,7 +31648,7 @@
           "kind"
         ]
       },
-      "RestoreRunningDeviceDto": {
+      "RestoreRunningMachineDto": {
         "type": "object",
         "properties": {
           "id": {
@@ -31691,22 +31657,23 @@
           "name": {
             "type": "string"
           },
-          "status": {
+          "kind": {
             "type": "string",
             "enum": [
-              "provisioning",
-              "running",
-              "stopped",
-              "error",
-              "removing",
-              "removed"
+              "android",
+              "container-workspace"
             ]
+          },
+          "losesFiles": {
+            "type": "boolean",
+            "description": "Whether stopping it deletes the files it has now."
           }
         },
         "required": [
           "id",
           "name",
-          "status"
+          "kind",
+          "losesFiles"
         ]
       },
       "RestorePreflightSpaceDto": {
@@ -31807,6 +31774,13 @@
             "items": {
               "$ref": "#/components/schemas/RestoreNamedDeviceDto"
             }
+          },
+          "startsEmpty": {
+            "description": "Machines that keep files, but whose files are neither in the backup nor on this server. Left out when the volumes could not be listed.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RestoreEmptyMachineDto"
+            }
           }
         },
         "required": [
@@ -31872,6 +31846,29 @@
           "name",
           "gatewayName",
           "containerName"
+        ]
+      },
+      "RestoreEmptyMachineDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "android",
+              "container-workspace"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "kind"
         ]
       },
       "RequestRestoreDto": {
@@ -31951,28 +31948,80 @@
       "RestoreBlockerDto": {
         "type": "object",
         "properties": {
-          "deviceId": {
+          "machine": {
             "nullable": true,
-            "type": "string"
-          },
-          "name": {
-            "nullable": true,
-            "type": "string"
+            "description": "The machine that did not stop, if it was one.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RestoreBlockingMachineDto"
+              }
+            ]
           },
           "message": {
             "type": "string"
           },
-          "devicesNotRestarted": {
-            "description": "Devices the restore stopped but could not start again, for example because their owner is at the open-device limit.",
+          "notRestarted": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/BackupNotRestartedDeviceDto"
-            }
+              "$ref": "#/components/schemas/RestoreNotRestartedMachineDto"
+            },
+            "description": "Machines the restore stopped but could not start again, for example because their owner is at the open-machine limit."
           }
         },
         "required": [
-          "deviceId",
+          "machine",
+          "message",
+          "notRestarted"
+        ]
+      },
+      "RestoreBlockingMachineDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "android",
+              "container-workspace"
+            ]
+          }
+        },
+        "required": [
+          "id",
           "name",
+          "kind"
+        ]
+      },
+      "RestoreNotRestartedMachineDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "android",
+              "container-workspace"
+            ]
+          },
+          "message": {
+            "type": "string",
+            "description": "Why the machine was not started again."
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "kind",
           "message"
         ]
       },
@@ -32127,6 +32176,13 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/RestoreNamedDeviceDto"
+            }
+          },
+          "startsEmpty": {
+            "description": "Machines that keep files, but whose files are neither in the backup nor on this server. Left out when the volumes could not be listed.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RestoreEmptyMachineDto"
             }
           },
           "untrackedVolumes": {

@@ -12,6 +12,10 @@ import {
   type OnModuleDestroy,
   type OnModuleInit,
 } from '@nestjs/common';
+import type {
+  BackupJob as BackupJobView,
+  BackupOptionsRequest,
+} from '@rebroid/core/contracts/backups';
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import { mkdir, rm, stat } from 'node:fs/promises';
@@ -24,10 +28,6 @@ import { errorBody } from '../../../common/errors/error-body';
 import type { MultipartUploadRequest } from '../../../common/http-upload';
 import { getErrorMessage } from '../../../common/error-message';
 import {
-  DOCKER_VOLUME_ARCHIVE,
-  type DockerVolumeArchivePort,
-} from '../../../docker/contracts/docker-volume-archive.port';
-import {
   HOST_DISK,
   type HostDiskPort,
 } from '../../../host-disk/contracts/host-disk.port';
@@ -36,29 +36,17 @@ import {
   type InstanceAdmissionPort,
 } from '../../../instance-admission/contracts/instance-admission.port';
 import {
-  BackupOptionsError,
-  parseBackupOptions,
-  type BackupOptions,
-} from '../../archive/backup-options';
-import {
   BACKUP_PASSPHRASE_MIN_LENGTH,
   isTooShortBackupPassphrase,
 } from '../../archive/backup-secrets';
-import { skippedDeviceSchema } from '../../archive/manifest';
-import {
-  startDevicesAgain,
-  type DeviceNotRestarted,
-} from '../../devices/start-devices-again';
 import { BackupFilesService } from '../../files/backup-files.service';
-import type { BackupJob, BackupJobPhase } from '../entities/backup-job.entity';
+import { startMachinesAgain } from '../../machines/start-machines-again';
+import type { BackupJob } from '../entities/backup-job.entity';
 import {
   BackupJobsRepository,
   type BackupJobPatch,
 } from '../persistence/backup-jobs.repository';
-import {
-  BackupArchiveBuilder,
-  type BackupSkippedDevice,
-} from './backup-archive-builder.service';
+import { BackupArchiveBuilder } from './backup-archive-builder.service';
 import { BackupEstimateService } from './backup-estimate.service';
 import { BackupJobError } from './backup-job-error';
 import { receiveWebSnapshot, type WebSnapshot } from './web-snapshot-receiver';
@@ -68,26 +56,8 @@ import {
   type OpenJob,
 } from '../../../job-log/contracts/job-log.port';
 
-export interface BackupJobView {
-  id: string;
-  status: BackupJob['status'];
-  phase: BackupJobPhase;
-  bytesWritten: number;
-  estimatedBytes: number | null;
-  fileName: string | null;
-  error: string | null;
-  options: BackupOptions;
-  skippedDevices: BackupSkippedDevice[];
-  stoppedDeviceIds: string[];
-  devicesNotRestarted: DeviceNotRestarted[];
-  createdAt: string;
-  startedAt: string | null;
-  completedAt: string | null;
-  ownerLabel: string;
-}
-
 export interface CreateBackupJobRequest {
-  options: unknown;
+  options: BackupOptionsRequest;
   /** Empty or absent stores the keys without passphrase protection. */
   passphrase?: string;
   requestedBy: { userId: string; label: string };
@@ -111,26 +81,12 @@ const GENERIC_FAILURE =
   'The backup failed. Check the orchestrator log for details.';
 
 interface WaitingJob {
+  includeUploads: boolean;
   passphrase: string | undefined;
   createdAt: Date;
   timer: NodeJS.Timeout;
   receiving: boolean;
 }
-
-/** Stored skipped devices; anything malformed is left out. */
-const parseSkippedDevices = (json: string): BackupSkippedDevice[] => {
-  try {
-    const value: unknown = JSON.parse(json);
-    return Array.isArray(value)
-      ? value.flatMap((item) => {
-          const device = skippedDeviceSchema.safeParse(item);
-          return device.success ? [device.data] : [];
-        })
-      : [];
-  } catch {
-    return [];
-  }
-};
 
 const notRestartedDeviceSchema = z.object({
   deviceId: z.string(),
@@ -139,7 +95,9 @@ const notRestartedDeviceSchema = z.object({
 });
 
 /** Stored devices that were not started again; anything malformed is left out. */
-const parseNotRestartedDevices = (json: string): DeviceNotRestarted[] => {
+const parseNotRestartedDevices = (
+  json: string,
+): BackupJobView['devicesNotRestarted'] => {
   try {
     const value: unknown = JSON.parse(json);
     return Array.isArray(value)
@@ -172,9 +130,6 @@ const present = (job: BackupJob): BackupJobView => ({
   estimatedBytes: job.estimatedBytes,
   fileName: job.fileName,
   error: job.error,
-  options: parseBackupOptions(JSON.parse(job.optionsJson)),
-  skippedDevices: parseSkippedDevices(job.skippedDevicesJson),
-  stoppedDeviceIds: parseIds(job.stoppedDeviceIdsJson),
   devicesNotRestarted: parseNotRestartedDevices(job.notRestartedDevicesJson),
   createdAt: job.createdAt.toISOString(),
   startedAt: job.startedAt?.toISOString() ?? null,
@@ -183,26 +138,12 @@ const present = (job: BackupJob): BackupJobView => ({
 });
 
 const phaseLines: Partial<Record<BackupJob['phase'], string>> = {
-  stopping_devices: 'Stopping devices.',
   databases: 'Saving the databases.',
   apks: 'Saving the APK library.',
-  volumes: 'Saving the volumes.',
   finalizing: 'Finishing the file.',
 };
 
-const countOf = (json: string | undefined) =>
-  json === undefined ? 0 : (JSON.parse(json) as unknown[]).length;
-
 const endLog = (log: OpenJob, outcome: BackupJobPatch) => {
-  const skipped = countOf(outcome.skippedDevicesJson);
-  if (skipped > 0)
-    log.line(`Devices that were left out: ${skipped}.`, 'warning');
-  const stillStopped = countOf(outcome.notRestartedDevicesJson);
-  if (stillStopped > 0)
-    log.line(
-      `Devices that could not be started again: ${stillStopped}.`,
-      'warning',
-    );
   if (outcome.status === 'cancelled') log.cancel();
   else if (outcome.status === 'failed')
     log.fail(outcome.error ?? GENERIC_FAILURE);
@@ -210,11 +151,11 @@ const endLog = (log: OpenJob, outcome: BackupJobPatch) => {
 };
 
 /**
- * Backup jobs, one at a time. Creating a job checks the options, the
- * passphrase and the space, then waits for web's database snapshot; the
- * upload starts the build in the background, admitted as `backup` work so a
- * restore waits for it. Devices the job stopped are started again however it
- * ends, also after an orchestrator restart interrupted it.
+ * Backup jobs, one at a time. Creating a job checks the passphrase and the
+ * space, then waits for web's database snapshot; the upload starts the build
+ * in the background, admitted as `backup` work so a restore waits for it.
+ * Backups of older releases could stop devices, so after an update that
+ * interrupted one of them its devices are started again.
  */
 @Injectable()
 export class BackupJobService
@@ -237,8 +178,6 @@ export class BackupJobService
     private readonly builder: BackupArchiveBuilder,
     @Inject(ANDROID_APPS_BACKUP)
     private readonly devices: AndroidAppsBackupPort,
-    @Inject(DOCKER_VOLUME_ARCHIVE)
-    private readonly volumes: DockerVolumeArchivePort,
     @Inject(INSTANCE_ADMISSION)
     private readonly admission: InstanceAdmissionPort,
     @Inject(HOST_DISK) private readonly disk: HostDiskPort,
@@ -290,16 +229,7 @@ export class BackupJobService
 
   async create(request: CreateBackupJobRequest): Promise<BackupJobView> {
     this.admission.assertOpen('backup');
-    let options: BackupOptions;
-    try {
-      options = parseBackupOptions(request.options);
-    } catch (error) {
-      if (error instanceof BackupOptionsError)
-        throw new BadRequestException(
-          errorBody('validation', error.message, { fields: ['options'] }),
-        );
-      throw error;
-    }
+    const includeUploads = request.options.includeUploads ?? true;
     if (isTooShortBackupPassphrase(request.passphrase))
       throw new BadRequestException(
         errorBody(
@@ -309,15 +239,8 @@ export class BackupJobService
         ),
       );
     if (await this.jobs.findActive()) throw this.busy();
-    if (options.includeDeviceData && !(await this.volumes.helperAvailable()))
-      throw new ConflictException(
-        errorBody(
-          'backup_helper_unavailable',
-          'Device data cannot be backed up because no volume helper image is available.',
-        ),
-      );
     await this.disk.assertRoom({ writesTo: this.files.directory });
-    const estimate = await this.estimates.estimate(options);
+    const estimate = await this.estimates.estimate(includeUploads);
     if (!estimate.fits)
       throw new HttpException(
         errorBody(
@@ -334,7 +257,7 @@ export class BackupJobService
       id: randomUUID(),
       ownerUserId: request.requestedBy.userId,
       ownerLabel: request.requestedBy.label,
-      optionsJson: JSON.stringify(options),
+      optionsJson: JSON.stringify({ includeUploads }),
       estimatedBytes: estimate.estimatedBytes,
     });
     if (!job) throw this.busy();
@@ -344,6 +267,7 @@ export class BackupJobService
     }, this.timing.snapshotTimeoutMs);
     timer.unref();
     this.waiting.set(job.id, {
+      includeUploads,
       passphrase: request.passphrase,
       createdAt: new Date(),
       timer,
@@ -459,16 +383,8 @@ export class BackupJobService
     return job ? present(job) : null;
   }
 
-  estimate(options: unknown) {
-    try {
-      return this.estimates.estimate(parseBackupOptions(options));
-    } catch (error) {
-      if (error instanceof BackupOptionsError)
-        throw new BadRequestException(
-          errorBody('validation', error.message, { fields: ['options'] }),
-        );
-      throw error;
-    }
+  estimate({ includeUploads = true }: BackupOptionsRequest) {
+    return this.estimates.estimate(includeUploads);
   }
 
   private async run(
@@ -479,9 +395,8 @@ export class BackupJobService
     controller: AbortController,
   ) {
     const job = await this.getJob(id);
-    const options = parseBackupOptions(JSON.parse(job.optionsJson));
+    const { includeUploads } = waiting;
     const fileName = this.files.freeFileName(waiting.createdAt);
-    let stopped: string[] = [];
     let lastProgress = 0;
     let progressWrite = Promise.resolve();
     let outcome: BackupJobPatch;
@@ -493,7 +408,7 @@ export class BackupJobService
     try {
       await this.jobs.update(id, { fileName });
       const estimate = await this.estimates.estimate(
-        options,
+        includeUploads,
         await this.snapshotBytes(snapshot),
       );
       if (!estimate.fits)
@@ -502,7 +417,7 @@ export class BackupJobService
           'insufficient_space',
         );
       const result = await this.builder.build({
-        options,
+        includeUploads,
         passphrase: waiting.passphrase,
         createdAt: waiting.createdAt,
         fileName,
@@ -522,18 +437,8 @@ export class BackupJobService
             .then(() => this.jobs.update(id, { bytesWritten }))
             .catch(() => undefined);
         },
-        onDevicesStopped: async (ids) => {
-          stopped = ids;
-          await this.jobs.update(id, {
-            stoppedDeviceIdsJson: JSON.stringify(ids),
-          });
-        },
       });
-      outcome = {
-        status: 'completed',
-        bytesWritten: result.sizeBytes,
-        skippedDevicesJson: JSON.stringify(result.skippedDevices),
-      };
+      outcome = { status: 'completed', bytesWritten: result.sizeBytes };
     } catch (error) {
       if (controller.signal.aborted) {
         outcome = { status: 'cancelled' };
@@ -554,36 +459,32 @@ export class BackupJobService
     await rm(stagingDir, { recursive: true, force: true }).catch(
       () => undefined,
     );
-    if (stopped.length) {
-      await this.jobs.update(id, { phase: 'starting_devices' });
-      const notRestarted = await this.startDevices(stopped);
-      if (notRestarted.length)
-        outcome = {
-          ...outcome,
-          notRestartedDevicesJson: JSON.stringify(notRestarted),
-        };
-    }
     await this.finish(id, 'running', outcome);
     endLog(log, outcome);
   }
 
-  /** Starts the devices a job stopped, and returns those it could not start. */
+  /** Starts the devices that a backup of an older release stopped, and returns those it could not start. */
   private async startDevices(
     ids: readonly string[],
-  ): Promise<DeviceNotRestarted[]> {
+  ): Promise<BackupJobView['devicesNotRestarted']> {
     if (!ids.length) return [];
     const names = new Map(
-      (await this.devices.listDevices().catch(() => [])).map((device) => [
-        device.id,
-        device.name,
+      (await this.devices.list().catch(() => [])).map(({ id, name }) => [
+        id,
+        name,
       ]),
     );
-    return startDevicesAgain(
-      this.devices,
+    const notRestarted = await startMachinesAgain(
       [...new Set(ids)].map((id) => ({ id, name: names.get(id) ?? id })),
+      ({ id }) => this.devices.start(id),
       'a backup',
       this.logger,
     );
+    return notRestarted.map(({ machine, message }) => ({
+      deviceId: machine.id,
+      name: machine.name,
+      message,
+    }));
   }
 
   private async snapshotBytes(snapshot: WebSnapshot) {

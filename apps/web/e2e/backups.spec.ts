@@ -14,10 +14,8 @@ const estimate = {
   estimatedBytes: 7.5 * GiB,
   freeBytes: 120 * GiB,
   fits: true,
-  devices: [
-    { id: 'pixel', name: 'Pixel 8', status: 'running', included: false, sizeBytes: 3 * GiB, measuredAt: null },
-    { id: 'tablet', name: 'Tablet', status: 'stopped', included: false, sizeBytes: 2 * GiB, measuredAt: null }
-  ]
+  configurationBytes: 0.5 * GiB,
+  uploads: { count: 12, sizeBytes: 7 * GiB }
 }
 
 const report = {
@@ -38,8 +36,13 @@ const report = {
   },
   devices: [{ id: 'pixel', name: 'Pixel 8', dataIncluded: true }],
   externalDevices: [],
-  devicesOnlyHere: [{ id: 'scratch', name: 'Scratch device', kind: 'managed' }],
-  runningDevices: [{ id: 'pixel', name: 'Pixel 8', status: 'running' }],
+  containers: [{ id: 'browser', name: 'Browser' }],
+  counts: { accounts: 4, workflows: 12, virtualMachineHosts: 1, containerTemplates: 2, remoteDesktops: 3 },
+  onlyHere: [{ id: 'scratch', name: 'Scratch device', kind: 'android' }],
+  runningMachines: [
+    { kind: 'android', id: 'pixel', name: 'Pixel 8', losesFiles: false },
+    { kind: 'container-workspace', id: 'browser', name: 'Browser', losesFiles: true }
+  ],
   space: {
     stagingBytes: 50_000_000,
     backupsFreeBytes: 120 * GiB,
@@ -62,20 +65,15 @@ const openBackups = async (page: Page, state: string) => {
   await expect(page.getByRole('heading', { name: 'Backups', exact: true })).toBeVisible()
 }
 
-test('the create dialog says what happens to running devices and where the backup goes', async ({ page }) => {
+test('the create dialog says what the backup holds and where it goes', async ({ page }) => {
   await page.route('**/api/bff/backups/estimate', route => route.fulfill({ json: ok(estimate) }))
   await openBackups(page, 'list')
   await page.getByRole('button', { name: 'Create backup' }).click()
   const dialog = page.getByRole('dialog', { name: 'Create backup' })
   await expect(dialog.getByText(/saved in the backups directory on the host, ready to download/)).toBeVisible()
-  await dialog.getByRole('switch', { name: /^Device data/ }).click()
-  await expect(
-    dialog.getByText('Pixel 8 is running, so its data is left out. Stop it first to include it.')
-  ).toBeVisible()
-  await dialog.getByRole('radio', { name: 'Stop, then start again' }).click()
-  await expect(
-    dialog.getByText('Pixel 8 stops once its running work finishes, and starts again when its data is copied.')
-  ).toBeVisible()
+  await expect(dialog.getByText(/^Holds accounts, groups, API tokens, settings/)).toBeVisible()
+  await expect(dialog.getByRole('switch', { name: /^Uploaded APKs/ })).toBeChecked()
+  await expect(dialog.getByText(/^12 files, 7\.00 GB/)).toBeVisible()
   await expect(dialog.getByText(/Estimated size 7\.50 GB/)).toBeVisible()
   await capture(page, 'create-dialog')
 })

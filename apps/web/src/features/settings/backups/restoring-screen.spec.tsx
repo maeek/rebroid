@@ -44,7 +44,14 @@ describe('RestoringScreen', () => {
     const { onBack, onBlockedClose } = renderScreen(
       observing({
         kind: 'status',
-        status: { state: 'idle', blockedBy: { deviceId: 'pixel', name: 'Pixel', message: 'It did not stop.' } }
+        status: {
+          state: 'idle',
+          blockedBy: {
+            machine: { kind: 'android', id: 'pixel', name: 'Pixel' },
+            message: 'It did not stop.',
+            notRestarted: []
+          }
+        }
       })
     )
 
@@ -55,24 +62,25 @@ describe('RestoringScreen', () => {
     expect(onBack).not.toHaveBeenCalled()
   })
 
-  it('names the stopped devices an abandoned restore could not start again', async () => {
+  it('names the stopped machines an abandoned restore could not start again', async () => {
     renderScreen(
       observing({
         kind: 'status',
         status: {
           state: 'idle',
           blockedBy: {
-            deviceId: 'pixel',
-            name: 'Pixel',
+            machine: { kind: 'container-workspace', id: 'pixel', name: 'Pixel' },
             message: 'It did not stop.',
-            devicesNotRestarted: [{ deviceId: 'signal', name: 'Signal', message: 'Open device limit reached (1/1).' }]
+            notRestarted: [
+              { kind: 'android', id: 'signal', name: 'Signal', message: 'Open device limit reached (1/1).' }
+            ]
           }
         }
       })
     )
 
     expect(await screen.findByText('Restore stopped')).toBeInTheDocument()
-    expect(screen.getByText(/Some stopped devices could not be started again/)).toBeInTheDocument()
+    expect(screen.getByText(/Some stopped machines could not be started again/)).toBeInTheDocument()
     expect(screen.getByText('Signal')).toBeInTheDocument()
     expect(screen.getByText(/Open device limit reached \(1\/1\)\./)).toBeInTheDocument()
   })

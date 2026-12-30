@@ -47,7 +47,7 @@ export const useBackupPresentation = () => {
 
     /**
      * The running job in one line: phase, bytes written and the time left at the rate so far. The estimate is
-     * an upper bound (device data is measured uncompressed), so a backup usually finishes before it.
+     * an upper bound (the databases are measured uncompressed), so a backup usually finishes before it.
      */
     const jobProgressText = (job: BackupJob, now: number) => {
       const parts = [t(`phase.${phaseKeys[job.phase]}`)]
