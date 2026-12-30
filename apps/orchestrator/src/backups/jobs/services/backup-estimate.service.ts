@@ -11,13 +11,10 @@ import {
 import { BackupFilesService } from '../../files/backup-files.service';
 import { BackupSourcesService } from './backup-sources.service';
 
-/** Room for web's database and icons, which web hands over only once the job starts, and the zip records. */
-const BACKUP_ESTIMATE_OVERHEAD_BYTES = 64 * 1024 * 1024;
-
 /**
- * Estimates a backup's size from the files it copies: the database and
- * settings files, runtime snapshots and uploaded files. They are measured uncompressed,
- * so it is an upper bound.
+ * Estimates a backup's size from what it copies: the databases, settings,
+ * icons, runtime snapshots and uploaded files. They are measured uncompressed,
+ * so a backup usually gets smaller.
  */
 @Injectable()
 export class BackupEstimateService {
@@ -29,10 +26,10 @@ export class BackupEstimateService {
     private readonly files: BackupFilesService,
   ) {}
 
-  /** `webBytes` replaces the room kept for what web hands over, once that is known. */
+  /** `webBytes` is what web handed over, once it did. */
   async estimate(
     includeUploads: boolean,
-    webBytes = BACKUP_ESTIMATE_OVERHEAD_BYTES,
+    webBytes?: number,
   ): Promise<BackupEstimate> {
     const files = [
       ...(await this.apks.listStoredApks()),
@@ -44,7 +41,7 @@ export class BackupEstimateService {
       (await this.sources.databaseBytes()) +
       (settings?.sizeBytes ?? 0) +
       total(await this.sources.runtimeSnapshotFiles()) +
-      webBytes;
+      (webBytes ?? (await this.sources.webBytes()));
     const estimatedBytes =
       configurationBytes + (includeUploads ? uploads.sizeBytes : 0);
     const freeBytes = await this.files.freeBytes();

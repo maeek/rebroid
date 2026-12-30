@@ -117,6 +117,7 @@ This version works with agents from v1.0.0. Until you [update them](docs/operati
 - For accounts that review APKs, a link to an APK from the search or from the page of a device opens that APK, and no longer only the list.
 - A restore stops running containers too, and starts them again if it is abandoned. The check names those that lose files which they do not save.
 - After a restore, the saved files of containers are no longer listed as volumes that Rebroid does not track, and containers restored on a server with another `DOCKER_RESOURCE_PREFIX` get volumes and networks with its prefix.
+- The estimated size of a backup counts what Rebroid holds. Before, it was always at least 64 MB, also for a backup of less than 1 MB.
 - The restore command refuses to run while Rebroid runs, as the guide says. Before, the documented command did not notice it and replaced the databases under the running console.
 - The page of a user no longer says that a user without groups gets the default group. Such a user has no permissions.
 

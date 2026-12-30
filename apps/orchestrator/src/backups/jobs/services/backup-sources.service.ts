@@ -39,16 +39,35 @@ export class BackupSourcesService {
     return { migrations: rows.map(({ name }) => name) };
   }
 
-  /** Bytes the database files hold now, for estimates. */
+  /** Bytes a snapshot of the database holds, which has no free pages and no WAL. */
   async databaseBytes() {
-    const path = this.config.getOrThrow<string>('app.databasePath');
-    let total = 0;
-    for (const file of [path, `${path}-wal`])
-      total += await lstat(file).then(
-        (info) => info.size,
+    const [{ bytes }] = await this.dataSource.query<Array<{ bytes: number }>>(
+      `SELECT (page_count - freelist_count) * page_size AS bytes
+         FROM pragma_page_count, pragma_freelist_count, pragma_page_size`,
+    );
+    return bytes;
+  }
+
+  /**
+   * About the bytes that web hands over: its database and icons. Web owns that
+   * database, so only the size of its file is read. The WAL beside it mostly
+   * holds newer versions of the same pages.
+   */
+  async webBytes() {
+    const database = this.config.getOrThrow<string>(
+      'app.backups.web.databasePath',
+    );
+    const icons = await regularFiles(
+      this.config.getOrThrow<string>('app.backups.web.deviceIconsDir'),
+      false,
+    );
+    return icons.reduce(
+      (sum, { sizeBytes }) => sum + sizeBytes,
+      await lstat(database).then(
+        ({ size }) => size,
         () => 0,
-      );
-    return total;
+      ),
+    );
   }
 
   /** The settings file, or null when the host has none. */

@@ -114,6 +114,8 @@ async function setup(
   const settings = {
     'app.backups.dir': join(directory, 'backups'),
     'app.backups.externalAdbKeysDir': overrides.externalAdbKeysDir ?? '',
+    'app.backups.web.databasePath': join(directory, 'web', 'web.sqlite'),
+    'app.backups.web.deviceIconsDir': join(directory, 'web', 'device-icons'),
     'app.databasePath': join(directory, 'orchestrator.sqlite'),
     'app.settingsPath': join(directory, 'orchestrator-settings.json'),
     'app.runtimeSnapshotsDir': join(directory, 'runtime-snapshots'),
@@ -535,6 +537,45 @@ describe('BackupJobService', () => {
     await service.create(request);
 
     expect(starts).toEqual(['started']);
+  });
+
+  it('estimates from what the databases, icons and uploads hold', async () => {
+    const { service } = await setup();
+    const empty = await service.estimate({});
+    expect(empty.configurationBytes).toBeLessThan(2 * 1024 * 1024);
+    expect(empty.uploads).toEqual({ count: 3, sizeBytes: APK.length + 12 });
+    expect(empty.estimatedBytes).toBe(
+      empty.configurationBytes + empty.uploads.sizeBytes,
+    );
+
+    await mkdir(join(directory, 'web', 'device-icons'), { recursive: true });
+    await writeFile(join(directory, 'web', 'web.sqlite'), Buffer.alloc(5_000));
+    await writeFile(
+      join(directory, 'web', 'device-icons', 'app.png'),
+      Buffer.alloc(300),
+    );
+    const withWeb = await service.estimate({ includeUploads: false });
+    expect(withWeb.estimatedBytes).toBe(empty.configurationBytes + 5_300);
+  });
+
+  it('leaves out the WAL and the free pages of the database, which a backup does not hold', async () => {
+    const { service } = await setup();
+    const before = await service.estimate({});
+    await dataSource.query('CREATE TABLE filler (content BLOB)');
+    await dataSource.query(
+      'INSERT INTO filler (content) VALUES (zeroblob(1000000))',
+    );
+    const filled = await service.estimate({});
+    expect(
+      filled.configurationBytes - before.configurationBytes,
+    ).toBeGreaterThanOrEqual(1_000_000);
+    expect(filled.configurationBytes - before.configurationBytes).toBeLessThan(
+      1_100_000,
+    );
+
+    await dataSource.query('DROP TABLE filler');
+    const dropped = await service.estimate({});
+    expect(dropped.configurationBytes).toBe(before.configurationBytes);
   });
 
   it('refuses a backup that will not fit before creating a job', async () => {
