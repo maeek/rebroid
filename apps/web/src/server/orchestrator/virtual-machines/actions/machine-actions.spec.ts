@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import en from '@/i18n/messages/en/errors.json'
 import { PublicActionError } from '@/server/errors/public-action-error'
 import { fullPermissions, type PermissionMap } from '@/shared/permissions/permissions'
 import { accountContext, machineSummary, virtualMachineHostStatus } from '@/test/orchestrator-fixtures'
@@ -182,7 +183,7 @@ describe('lifecycle actions', () => {
     const result = await startVirtualMachineAction(hostId, uuid)
     expect(result).toMatchObject({
       ok: false,
-      error: { code: 'conflict', status: 409, message: 'Open machine limit reached.' }
+      error: { code: 'conflict', status: 409, message: en.orchestrator.open_machine_quota_exceeded }
     })
   })
 

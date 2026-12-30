@@ -42,12 +42,7 @@ const renderTable = (machineTypes: WorkflowMachineType[], items = rows) =>
       }}
       gridQuery={{}}
       machineTypes={machineTypes}
-      renderPage={(toolbar, content) => (
-        <>
-          {toolbar}
-          {content}
-        </>
-      )}
+      renderPage={content => content}
     />,
     { wrapper: QueryClientWrapper }
   )

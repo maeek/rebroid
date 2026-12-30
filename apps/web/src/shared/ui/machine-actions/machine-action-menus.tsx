@@ -14,8 +14,8 @@ import {
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu'
 import { MutationButton } from '@/components/ui/mutation-button'
+import { useActionsWait } from '@/shared/ui/actions-wait'
 import { HeaderActionLabel, useInPhoneBar } from '@/shared/ui/device-page/header-action-label'
-import { useMachineActionsWait } from './machine-actions-wait'
 import type { MachineAction, MachineActionGroup, MachinePrimaryAction } from './machine-action'
 
 type Navigate = (action: MachineAction, event: { preventDefault: () => void }) => void
@@ -67,7 +67,7 @@ const Groups = ({
   separator: ReactNode
   children: (action: MachineAction, danger: boolean) => ReactNode
 }) => {
-  const waiting = useMachineActionsWait()
+  const waiting = useActionsWait()
   return groups.map(({ id, actions }, index) => (
     <Fragment key={id}>
       {id === 'danger' && index > 0 ? separator : null}
@@ -198,7 +198,7 @@ export const MachineHeaderActions = ({
 }) => {
   const PrimaryIcon = primary?.icon
   const inPhoneBar = useInPhoneBar()
-  const waiting = useMachineActionsWait()
+  const waiting = useActionsWait()
   return (
     <>
       {primary && PrimaryIcon ? (

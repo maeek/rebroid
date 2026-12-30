@@ -12,9 +12,12 @@ vi.mock('next/navigation', async importOriginal => ({
 }))
 vi.mock('@/lib/http/bff', () => ({ getBff: vi.fn() }))
 
-const TrySteps = (machine: WorkflowStepToolsTarget) => (
-  <p>Trying steps on {'deviceId' in machine ? machine.deviceId : machine.uuid}</p>
-)
+const machineName = (machine: WorkflowStepToolsTarget) => {
+  if ('deviceId' in machine) return machine.deviceId
+  return machine.kind === 'virtual-machine' ? machine.uuid : machine.id
+}
+
+const TrySteps = (machine: WorkflowStepToolsTarget) => <p>Trying steps on {machineName(machine)}</p>
 
 const renderSection = (stepTarget?: WorkflowStepToolsTarget) =>
   render(
