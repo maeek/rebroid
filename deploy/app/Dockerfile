@@ -11,8 +11,17 @@ WORKDIR /workspace
 # Node.js 25 and later no longer bundle Corepack.
 RUN npm install --global corepack@0.37.0 && corepack enable
 
-FROM base AS orchestrator-deps
-RUN apk add --no-cache --virtual .build-deps python3 make g++
+# What compiles native Node.js modules, for the orchestrator and web. The
+# download is large, and one failed lookup fails apk, so it gets three tries.
+# Another `apk add` installs only what is still missing.
+FROM base AS build-tools
+RUN for delay in 5 15 0; do \
+    apk add --no-cache libc6-compat python3 make g++ && exit 0; \
+    sleep "$delay"; \
+  done; \
+  exit 1
+
+FROM build-tools AS orchestrator-deps
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml tsconfig.base.json ./
 COPY apps/orchestrator/package.json apps/orchestrator/package.json
 COPY packages/core/package.json packages/core/package.json
@@ -43,9 +52,8 @@ COPY apps/orchestrator /workspace/apps/orchestrator
 WORKDIR /workspace/apps/orchestrator
 RUN pnpm build
 
-FROM base AS web-deps
+FROM build-tools AS web-deps
 ENV NEXT_TELEMETRY_DISABLED=1
-RUN apk add --no-cache libc6-compat python3 make g++
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml tsconfig.base.json ./
 COPY apps/web/package.json apps/web/package.json
 COPY packages/core/package.json packages/core/package.json
