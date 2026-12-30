@@ -87,9 +87,7 @@ const inventory = (
   virtualMachines: ComponentProps<typeof MachineInventoryPreview>['virtualMachines'] = 'hidden'
 ) =>
   show(
-    <WorkspaceSearchContext.Provider
-      value={{ register: onRegister, open: vi.fn(), host: null, gridReaders: new Map() }}
-    >
+    <WorkspaceSearchContext.Provider value={{ register: onRegister, open: vi.fn(), gridReaders: new Map() }}>
       <MachineInventoryPreview
         partial={partial}
         enrollOnly={enrollOnly}

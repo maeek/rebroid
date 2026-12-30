@@ -33,7 +33,6 @@ export type UnregisteredPage = {
 
 type PageHeaderProps = {
   actions?: ReactNode
-  breadcrumbTools?: ReactNode
   breadcrumbRefresh?: ReactNode
   className?: string
   description?: ReactNode
@@ -50,7 +49,6 @@ type PageHeaderProps = {
 
 export const PageHeader = ({
   actions,
-  breadcrumbTools,
   breadcrumbRefresh,
   className,
   description,
@@ -75,7 +73,7 @@ export const PageHeader = ({
   const title = givenTitle ?? pageName
   const resourceName = resource ?? (typeof title === 'string' ? title : undefined)
   const currentLabel = detail ?? (page && !isResourcePage(page) ? pageName : (resourceName ?? pageName))
-  const showBreadcrumbs = Boolean(page || compact || breadcrumbTools)
+  const showBreadcrumbs = Boolean(page || compact)
   const showBreadcrumbRow = showBreadcrumbs || Boolean(breadcrumbRefresh)
   const showCompactTitle =
     compact ??
@@ -150,7 +148,7 @@ export const PageHeader = ({
     >
       <div className={cn('grid grid-cols-[minmax(0,1fr)] gap-3', styles.headerLayout)}>
         {showBreadcrumbRow ? (
-          <PageBreadcrumbRow className={cn(styles.breadcrumbRow, breadcrumbTools && styles.listBreadcrumbRow)}>
+          <PageBreadcrumbRow className={styles.breadcrumbRow}>
             {showBreadcrumbs && page ? (
               <PageTrail
                 className='min-w-0 flex-1'
@@ -166,7 +164,6 @@ export const PageHeader = ({
                 items={[{ label: title }]}
               />
             ) : null}
-            {breadcrumbTools}
             {breadcrumbRefresh ? (
               <div
                 className={cn(

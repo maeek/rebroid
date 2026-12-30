@@ -8,7 +8,6 @@ import { pagePath } from '@/shared/navigation/path'
 import { canBrowseApks } from '@/shared/permissions/applications'
 import { hasPermission } from '@/shared/permissions/permissions'
 import { PlatformRouteUnavailable } from '@/shared/ui/page/platform-route-unavailable'
-import { RegistryApksFrame } from '../registry/registry-apks-frame'
 import { OperatorApksClient } from './operator-client'
 
 export async function OperatorApksPage() {
@@ -32,14 +31,12 @@ export async function OperatorApksPage() {
       )}
     >
       {entries => (
-        <RegistryApksFrame>
-          <OperatorApksClient
-            entries={entries}
-            canCreate={canCreate}
-            canUpload={canUpload}
-            canPublish={canUpload && isPlatformAdmin}
-          />
-        </RegistryApksFrame>
+        <OperatorApksClient
+          entries={entries}
+          canCreate={canCreate}
+          canUpload={canUpload}
+          canPublish={canUpload && isPlatformAdmin}
+        />
       )}
     </OrchestratorPageBoundary>
   )

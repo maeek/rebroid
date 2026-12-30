@@ -18,6 +18,7 @@ import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
 import { useRowSelection } from '@/shared/ui/data-grid/use-row-selection'
 import { ApkListEmptyState } from '../apk-list-empty-state'
 import { useApkUploadControls } from '../catalog/apk-upload-controls'
+import { RegistryApksFrame } from '../registry/registry-apks-frame'
 import { useInspectedApk } from '../registry/use-inspected-apk'
 import {
   availableBlockScopes,
@@ -196,9 +197,8 @@ export const ApkLibraryPageClient = ({
   }
 
   return (
-    <>
+    <RegistryApksFrame actions={upload.button}>
       <DataGridWorkspace
-        actions={upload.button}
         search={{
           value: search,
           applied: query,
@@ -366,6 +366,6 @@ export const ApkLibraryPageClient = ({
         close={() => setAction(null)}
         confirm={() => void runAction()}
       />
-    </>
+    </RegistryApksFrame>
   )
 }

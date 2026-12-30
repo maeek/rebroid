@@ -39,6 +39,7 @@ Changes that matter to people running Rebroid. Each release starts with its upgr
 - A choice between a few options, such as the container profile, looks like a field with a soft accent edge around the chosen option, and no longer like a primary button.
 - Radio cards, icon and screen size tiles, memory nodes, webhook methods and the options of a log show what is chosen in the same way, with an edge that is easy to see in every theme and accent color.
 - The switch between **Visual editor** and **YAML** in the workflow editor is a grey pill like the other controls of its toolbar, so only **Save** stands out.
+- Every list has its controls in one row right above it: what it shows, **Filters** and the search on the left, actions, **Refresh** and the choice between a table and cards on the right. What adds to a list, such as **Upload APK**, is beside the page title.
 
 ### Fixed
 

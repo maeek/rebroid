@@ -3,6 +3,7 @@
 import { useCallback, useState, type ReactNode } from 'react'
 import { useQueryClient, type QueryKey } from '@tanstack/react-query'
 import { PlatformPageRefreshButton } from '@/shared/ui/actions/platform-page-refresh-button'
+import { ListPageProvider } from '@/shared/ui/page/list-page-context'
 import { CompactPageHeader } from '@/shared/ui/page/page-header'
 import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
 import type { useInventoryRefresh } from '@/hooks/use-router-refresh'
@@ -25,8 +26,8 @@ export const useQueriesRefresh = (queryKeys: readonly QueryKey[], version: unkno
 }
 
 /**
- * A Virtual machines administration page as Docker's inventory pages draw it: the breadcrumb row ends with Refresh,
- * the grid's Filters sit beside it, and the grid fills the rest of the page.
+ * A Virtual machines administration page as Docker's inventory pages draw it: the grid has Refresh in its row of
+ * controls and fills the rest of the page.
  */
 export const VmInventoryPage = ({
   page,
@@ -50,7 +51,9 @@ export const VmInventoryPage = ({
       page={page}
       description={description}
       actions={actions}
-      breadcrumbRefresh={
+    />
+    <ListPageProvider
+      refresh={
         refresh === false ? undefined : (
           <PlatformPageRefreshButton
             disabled={!refresh}
@@ -60,7 +63,8 @@ export const VmInventoryPage = ({
           />
         )
       }
-    />
-    <PageContent>{children}</PageContent>
+    >
+      <PageContent>{children}</PageContent>
+    </ListPageProvider>
   </StandardPage>
 )

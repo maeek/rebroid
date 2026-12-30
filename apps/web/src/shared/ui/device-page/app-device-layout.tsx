@@ -188,7 +188,7 @@ export const AppDeviceLayout = ({
         role='group'
         aria-label={workspaceLabel}
         className={cn(
-          'col-start-1 row-start-1 mt-(--page-header-top-inset) px-(--page-inline-gutter) max-lg:gap-x-0 max-lg:[&_[data-workspace-search-controls]]:ms-2',
+          'col-start-1 row-start-1 mt-(--page-header-top-inset) px-(--page-inline-gutter) max-lg:gap-x-0',
           pane === 'device' && 'max-lg:hidden'
         )}
       >

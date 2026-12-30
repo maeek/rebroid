@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { cn } from '@/lib/utils'
+import { ListPageProvider } from './list-page-context'
 import styles from './page-toolbar.module.css'
 
 export const StandardPage = ({
@@ -9,13 +10,14 @@ export const StandardPage = ({
 }: {
   children: ReactNode
   className?: string
+  /** The page is about one list, whose row of controls takes the search of the header. */
   gridToolbar?: boolean
 }) => (
   <div
     data-slot='standard-page'
     className={cn('flex w-full flex-col', gridToolbar && styles.page, className)}
   >
-    {children}
+    {gridToolbar ? <ListPageProvider>{children}</ListPageProvider> : children}
   </div>
 )
 

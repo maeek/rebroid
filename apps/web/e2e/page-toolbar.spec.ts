@@ -63,11 +63,6 @@ for (const width of [320, 390, 768, 1440]) {
       })
       expect(position.x, editor).toBeCloseTo(width < 640 ? 16 : 24)
       expect(position.center, editor).toBeCloseTo(breadcrumbCenter)
-      if (width === 1440 && editor === 'services') {
-        const search = (await page.getByRole('button', { name: 'Filters' }).boundingBox())!
-        const trail = (await firstCrumb.boundingBox())!
-        expect(search.y + search.height / 2).toBeCloseTo(trail.y + trail.height / 2)
-      }
     }
   })
 }
@@ -341,7 +336,10 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const) {
     await page.emulateMedia({ reducedMotion })
     await page.goto('/skeleton-contract-test?editor=scheduler')
     const toolbar = page.locator('[data-slot="data-grid-toolbar"]')
-    const active = toolbar.locator(':scope > div').filter({ has: page.getByRole('button', { name: /^Filters/ }) })
+    const active = toolbar
+      .locator('div')
+      .filter({ has: page.getByRole('button', { name: /^Filters/ }) })
+      .first()
     await expect(active).toHaveCSS('animation-name', 'none')
     const rows = page.getByRole('table').locator('tbody').getByRole('checkbox')
     const first = rows.nth(0)
@@ -372,16 +370,19 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const) {
   })
 }
 
-test('schedule filters stay in the header and selection actions stay next to the grid', async ({ page }) => {
+test('schedule filters stand right above the grid and stay there while selecting', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.goto('/skeleton-contract-test?editor=triggers')
 
   const filters = page.getByRole('button', { name: 'Filters', exact: true })
-  const breadcrumb = page.getByRole('navigation', { name: 'breadcrumb' })
+  const heading = page.getByRole('heading', { name: 'Schedules', exact: true, level: 1 })
   const table = page.getByRole('table')
   const gridTop = (await table.boundingBox())!.y
 
-  expect((await filters.boundingBox())!.y).toBeLessThan((await breadcrumb.boundingBox())!.y + 10)
+  const filtersBox = (await filters.boundingBox())!
+  const headingBox = (await heading.boundingBox())!
+  expect(filtersBox.y).toBeGreaterThanOrEqual(headingBox.y + headingBox.height)
+  expect(filtersBox.y + filtersBox.height).toBeLessThanOrEqual(gridTop)
   await filters.click()
   const sheet = page.getByRole('dialog', { name: 'Filters' })
   await expect(sheet.getByRole('searchbox', { name: 'Search schedules' })).toBeVisible()
@@ -434,7 +435,8 @@ test('list headers share the breadcrumb row on phones and wrap actions together'
 
         if (width < 640) {
           expect(titleBox.width).toBeLessThanOrEqual(1)
-          if (editor === 'workflows' || editor === 'triggers') {
+          // The two actions of Workflows fit beside the trail from 390px.
+          if (editor === 'workflows' && width === 320) {
             expect(action.y).toBeGreaterThanOrEqual(nav.y + nav.height)
           } else {
             expect(action.y + action.height / 2, editor).toBeCloseTo(nav.y + nav.height / 2)
@@ -531,7 +533,7 @@ test('Firewall filters and the current sync action stay with Network policies', 
     const policies = page.getByRole('region', { name: 'Network policies' })
     const filters = policies.getByRole('button', { name: /^Filters/ })
     await expect(filters).toBeVisible()
-    await expect(page.locator('[data-filter-host] button')).toHaveCount(0)
+    await expect(page.locator('[data-workspace-search-slot]').getByRole('button', { name: /^Filters/ })).toHaveCount(0)
     await expect(policies.getByRole('group', { name: 'Selection actions' })).toHaveCount(0)
     const syncAll = policies.getByRole('button', { name: 'Sync all rules' })
     await expect(syncAll).toBeVisible()
@@ -571,9 +573,9 @@ test('Firewall filters and the current sync action stay with Network policies', 
 test('both sidebar toggles share the toolbar height and panel insets', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.goto('/skeleton-contract-test?editor=apps-shortcuts-saved')
-  const search = page.getByRole('button', { name: /^Filters?( |$)/ }).first()
-  await expect(search).toBeVisible()
-  const tool = (await search.boundingBox())!
+  const filters = page.getByRole('button', { name: /^Filters?( |$)/ }).first()
+  await expect(filters).toBeVisible()
+  const tool = (await filters.boundingBox())!
   // Touch screens give header rows a taller hit target; buttons sit centred in it.
   const row = await page.evaluate(() => {
     const probe = document.body.appendChild(document.createElement('div'))
@@ -595,7 +597,6 @@ test('both sidebar toggles share the toolbar height and panel insets', async ({ 
       const box = (await button.boundingBox())!
       const rail = (await panel.boundingBox())!
       expect(box.y - rail.y, `${region} toggle inset`).toBe(8 + rowInset)
-      expect(box.y).toBe(tool.y)
       expect(box.width).toBe(tool.height)
       expect(box.height).toBe(tool.height)
       if (expanded || region === 'My shortcuts')

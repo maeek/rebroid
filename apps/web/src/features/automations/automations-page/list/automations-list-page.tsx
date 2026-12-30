@@ -37,7 +37,7 @@ export function AutomationsListPage({
       automationsPage={automationsPage}
       gridQuery={gridQuery}
       machineTypes={machineTypes}
-      renderPage={(toolbar, content) => (
+      renderPage={content => (
         <StandardPage
           gridToolbar
           className='gap-2'
@@ -45,7 +45,6 @@ export function AutomationsListPage({
           <CompactPageHeader
             page='/automations/workflows'
             description={t('list.description')}
-            breadcrumbTools={toolbar}
             actions={
               <>
                 {workflowHistoryRetention || (loading && canManageHistoryRetention) ? (

@@ -207,7 +207,7 @@ export function MachineList({
     { label: t('filters.sort.label'), param: 'sort', value: sort, choices: labels.sort },
     { label: t('filters.view.label'), param: 'view', value: gallery ? 'gallery' : 'list', choices: labels.view }
   ]
-  const renderPage = (toolbar: ReactNode, results: ReactNode) => (
+  const renderPage = (results: ReactNode) => (
     <StandardPage>
       <PageHeader
         page='/machines'
@@ -225,7 +225,6 @@ export function MachineList({
             )
           )
         }
-        breadcrumbTools={toolbar}
         actions={
           <>
             {headerActions}
@@ -364,7 +363,6 @@ export function MachineList({
           }
           selection={{ count: bulk.count, mode: selection.active, actions: selectable && bulk.menu }}
           actions={selectionToggle}
-          toolbarLayout='compact'
         >
           <div
             aria-label={t('results')}
@@ -429,7 +427,7 @@ export function MachineList({
           {selectable && <MachineSelectionBar onClear={selection.end} />}
         </DataGridWorkspace>
       ) : (
-        renderPage(null, null)
+        renderPage(null)
       )}
       {kinds.map(kind => (
         <Fragment key={kind.id}>{kind.dialogs}</Fragment>

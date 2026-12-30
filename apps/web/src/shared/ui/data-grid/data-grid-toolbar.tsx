@@ -1,51 +1,48 @@
 'use client'
 
-import { type ReactNode } from 'react'
+import type { ReactNode, Ref } from 'react'
 import { cn } from '@/lib/utils'
 import styles from '@/shared/ui/page/page-toolbar.module.css'
 
-type DataGridToolbarProps = {
-  filterControl?: ReactNode
-  searchActions?: ReactNode
-  actions?: ReactNode
-  refresh?: ReactNode
-  disabled?: boolean
-  layout?: 'spread' | 'compact'
-}
-
+/** The row above a list: what it shows at the start, and what can be done with the list as a whole at the end. */
 export function DataGridToolbar({
-  filterControl,
-  searchActions,
+  ref,
+  scope,
+  filter,
   actions,
   refresh,
-  disabled = false,
-  layout = 'spread'
-}: DataGridToolbarProps) {
+  view,
+  disabled = false
+}: {
+  ref?: Ref<HTMLDivElement>
+  scope?: ReactNode
+  filter: ReactNode
+  actions?: ReactNode
+  refresh?: ReactNode
+  /** How the list is shown. */
+  view?: ReactNode
+  disabled?: boolean
+}) {
   return (
     <div
+      ref={ref}
+      data-slot='data-grid-toolbar'
       aria-busy={disabled || undefined}
-      className={cn(styles.controls, 'flex flex-wrap items-end gap-2', layout === 'spread' && 'justify-between')}
+      className={cn(styles.toolbar, '[&_button]:transition-none')}
     >
       <fieldset
         className='contents'
         disabled={disabled}
       >
-        <div className={styles.tools}>
-          <div className={cn(styles.searchControls, 'flex min-w-0 items-center gap-2 empty:hidden')}>
-            {filterControl}
-            {searchActions}
-          </div>
-          <div
-            className={cn(
-              styles.actions,
-              layout === 'spread' && 'ms-auto',
-              'flex max-w-full shrink-0 flex-wrap items-center gap-2 empty:hidden sm:justify-end'
-            )}
-          >
-            {actions}
-          </div>
+        <div className={styles.toolbarStart}>
+          {scope}
+          {filter}
         </div>
-        {refresh ? <div className={styles.refresh}>{refresh}</div> : null}
+        <div className={styles.toolbarEnd}>
+          {actions}
+          {refresh}
+          {view}
+        </div>
       </fieldset>
     </div>
   )

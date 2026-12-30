@@ -54,7 +54,6 @@ export function WorkspaceSearchProvider({ children, user }: { children: ReactNod
   const pageName = useTranslations('shell.navigation.pages')
   const pathname = usePathname()
   const { isFeatureEnabled } = useFeatureFlags()
-  const [host, setHost] = useState<HTMLDivElement | null>(null)
   const [shortcutHost, setShortcutHost] = useState<HTMLDivElement | null>(null)
   const [header, setHeader] = useState<HTMLElement | null>()
   const [headerSlots] = useState(() => new Set<HTMLElement>())
@@ -163,10 +162,7 @@ export function WorkspaceSearchProvider({ children, user }: { children: ReactNod
     if (session) setSession(null)
     if (payload) onOpenChangeComplete(false)
   }
-  const context = useMemo(
-    () => ({ register, gridReaders, host, primary: scopes[0], open }),
-    [register, gridReaders, host, scopes, open]
-  )
+  const context = useMemo(() => ({ register, gridReaders, open }), [register, gridReaders, open])
   const pages = searchablePages(user, isFeatureEnabled).map<LocalSearchItem>(({ title, href, Icon }) => ({
     key: href,
     title: pageName(title),
@@ -175,10 +171,7 @@ export function WorkspaceSearchProvider({ children, user }: { children: ReactNod
     navigation: 'page',
     href
   }))
-  const headerControls = useMemo(
-    () => ({ mount: mountHeader, header, setFilterHost: setHost, setShortcutHost }),
-    [header, mountHeader]
-  )
+  const headerControls = useMemo(() => ({ mount: mountHeader, header, setShortcutHost }), [header, mountHeader])
   const drawerSearch = { snapshot, pages }
   return (
     <WorkspaceSearchContext.Provider value={context}>

@@ -31,10 +31,11 @@ export const DataGridViewSwitch = ({
   return (
     <SegmentedControl
       size='sm'
+      look='view'
       aria-label={t('label')}
-      // As tall as the other controls of the toolbar; on touch screens the hit area reaches past it, as theirs does.
+      // As tall as the group it stands in; on touch screens the hit area reaches past it, as that of the buttons does.
       // An icon has no text to underline, so high contrast gets an outline instead.
-      className="flex-nowrap max-md:hidden [&_[role=radio]]:min-h-9 [&_[role=radio]]:min-w-10 touch:[&_[role=radio]]:min-w-11 touch:[&_[role=radio]]:after:absolute touch:[&_[role=radio]]:after:inset-x-0 touch:[&_[role=radio]]:after:-inset-y-1 touch:[&_[role=radio]]:after:content-[''] forced-colors:[&_[role=radio][data-checked]]:outline-2"
+      className="h-(--page-header-control-visual-size) flex-nowrap bg-transparent [&_[role=radio]]:min-h-0 [&_[role=radio]]:min-w-9 [&_[role=radio]]:px-0 touch:[&_[role=radio]]:min-w-11 touch:[&_[role=radio]]:after:absolute touch:[&_[role=radio]]:after:inset-x-0 touch:[&_[role=radio]]:after:-inset-y-2 touch:[&_[role=radio]]:after:content-[''] forced-colors:[&_[role=radio][data-checked]]:outline-2"
       value={value}
       disabled={disabled}
       options={[option('table', IconList), option('cards', IconLayoutGrid)]}

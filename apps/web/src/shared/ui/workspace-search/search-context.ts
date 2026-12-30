@@ -101,8 +101,6 @@ type GridReader = (query: string) => LocalSearchItem[]
 export const WorkspaceSearchContext = createContext<{
   register: (scope: RegisteredScope) => () => void
   gridReaders: Map<Anchor, GridReader>
-  primary?: RegisteredScope
-  host: HTMLElement | null
   open: (anchor?: Anchor) => void
 } | null>(null)
 
@@ -119,8 +117,8 @@ export function useWorkspaceSearchScope(scope: SearchScope) {
   useLayoutEffect(() => register?.({ anchor: anchorRef, read: () => latest.current }), [register])
   return {
     anchorRef,
-    filterHost: context?.primary?.anchor === anchorRef ? context.host : null,
-    openSearch: () => context?.open(anchorRef)
+    /** Missing where the console has no search. */
+    openSearch: context ? () => context.open(anchorRef) : undefined
   }
 }
 

@@ -27,13 +27,6 @@
   }
 }
 
-.refresh {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  block-size: var(--page-header-control-visual-size);
-}
-
 :is(.headingActions, .breadcrumbRefresh, .toolbar) :is([data-slot='button'], [data-slot$='-trigger']) svg {
   block-size: 1rem;
   inline-size: 1rem;
@@ -130,25 +123,73 @@
 .page {
   position: relative;
   container-type: inline-size;
-  --breadcrumb-refresh-space: 0rem;
-  --page-toolbar-width: initial;
-  --page-search-space: 0px;
 }
 
 .page > header {
   padding-block-end: 0.5rem;
 }
 
-/* Only dock grid controls into a header with a visible, reserved breadcrumb row. */
-.page:has(> header[data-toolbar-row='always']):not(:has(> header .toolbar)) {
-  container-name: page-toolbar;
+/* The row above a list: what it shows at the start, what can be done with it at the end. */
+.toolbar {
+  display: flex;
+  min-inline-size: 0;
+  min-block-size: var(--page-header-control-size);
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
 }
 
-.tools {
-  display: contents;
+.toolbarStart,
+.toolbarEnd {
+  display: flex;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  align-items: center;
+  gap: 0.5rem;
 }
+
+.toolbarEnd {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  margin-inline-start: auto;
+}
+
+.toolbarEnd:empty {
+  display: none;
+}
+
+/* A choice shortens its text before the end of the row moves to a line of its own. */
+.toolbarStart:has([data-slot='select-trigger']) {
+  flex: 1 1 12rem;
+}
+
+.toolbarStart [data-slot='select-value'] {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* A choice in the row is a pill like the buttons beside it. */
 .toolbar [data-slot='select-trigger'] {
   border-radius: 999px;
+}
+
+.toolbar [data-slot='select-trigger']:not(:focus-visible) {
+  border-color: transparent;
+  background-color: hsl(var(--surface-band));
+}
+
+.toolbar [data-slot='select-trigger']:not(:disabled):hover {
+  background-color: hsl(var(--surface-band-hover));
+}
+
+/* The search of a page about a list stands in the row of that list. */
+:global([data-slot='standard-page']):has(.toolbar :global([data-workspace-search-trigger]))
+  > header
+  :global([data-header-search]) {
+  display: none;
 }
 
 /* Give the primary list the remaining height after headers, notices, filters and row controls. */
@@ -174,81 +215,6 @@
   max-block-size: none;
 }
 
-.page:has(> header .breadcrumbRefresh) {
-  --breadcrumb-refresh-space: calc(var(--page-header-control-size) + 0.5rem);
-}
-
-@container page-toolbar (min-width: 52rem) {
-  .page:has(.toolbar) > header .breadcrumbRow > nav {
-    max-inline-size: calc(
-      100% - var(--page-toolbar-width, 60%) - var(--breadcrumb-refresh-space) - var(--page-search-space) - 0.5rem
-    );
-  }
-
-  .toolbarArea {
-    display: contents;
-  }
-
-  .toolbar {
-    position: absolute;
-    inset-block-start: var(--page-header-top-inset);
-    inset-inline-end: calc(var(--page-inline-gutter) + var(--breadcrumb-refresh-space) + var(--page-search-space));
-    inline-size: max-content;
-    /* The trail gives way to the controls, which would otherwise run over the refresh button beside them. */
-    max-inline-size: calc(100% - 10rem - var(--breadcrumb-refresh-space) - var(--page-search-space));
-    min-block-size: var(--page-header-control-size);
-    z-index: 1;
-  }
-
-  .controls {
-    inline-size: fit-content;
-    margin-inline-start: auto;
-    flex-wrap: nowrap;
-    align-items: center;
-    justify-content: end;
-    gap: 0.5rem;
-  }
-
-  /* Each control has a fill of its own, so nothing lies behind them. */
-  .tools {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-  }
-
-  .actions:not(:empty) {
-    display: contents;
-  }
-
-  .actions > :not(.refresh) {
-    order: -1;
-  }
-
-  .searchControls {
-    display: contents;
-  }
-}
-
-/* Keep list utilities in normal flow beside the trail as the available pane width changes. */
-.listBreadcrumbRow,
-.compactHeader .listBreadcrumbRow {
-  flex: 1 1 100%;
-  flex-wrap: wrap;
-  align-items: flex-start;
-}
-
-.listBreadcrumbRow > nav {
-  flex: 1 1 7rem;
-}
-
-/* As tall as the header's search slot, so its controls share a center line with the filter docked there. */
-.listBreadcrumbRow .toolbar {
-  flex: 0 1 auto;
-  max-inline-size: 100%;
-  min-block-size: var(--page-header-control-size);
-  margin-inline-start: auto;
-}
-
 /* On desktop refresh leads the search slot; one auto margin keeps the pair together at the end of the row. */
 @media (width >= 64rem) {
   .breadcrumbRefresh + [data-workspace-search-slot] {
@@ -256,42 +222,11 @@
   }
 }
 
-/* Below desktop the search slot only holds the docked filter, so refresh stays the last control, at the top right. */
+/* Below desktop the search slot is empty, so refresh stays the last control, at the top right. */
 @media (width < 64rem) {
-  .breadcrumbRow:has(> [data-workspace-search-slot]) > :is(.toolbar, .breadcrumbRefresh) {
+  .breadcrumbRow:has(> [data-workspace-search-slot]) > .breadcrumbRefresh {
     order: 1;
     margin-inline-start: 0;
-  }
-}
-
-.listBreadcrumbRow .controls {
-  justify-content: flex-end;
-  align-items: center;
-  gap: 0.5rem;
-}
-
-.listBreadcrumbRow .tools {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-}
-
-.listBreadcrumbRow .searchControls,
-.listBreadcrumbRow .actions:not(:empty) {
-  display: contents;
-}
-
-@media (width < 40rem) {
-  .listBreadcrumbRow {
-    flex-wrap: nowrap;
-  }
-
-  .listBreadcrumbRow .toolbar {
-    max-inline-size: calc(100% - 5rem);
-  }
-
-  .listBreadcrumbRow .controls {
-    flex-wrap: nowrap;
   }
 }
 

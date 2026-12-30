@@ -37,7 +37,6 @@ export const RuntimeInventoryGrid = <TItem extends { hostId: string; hostName: s
   details?: (item: TItem) => ReactNode
   bulkActions: readonly DataGridBulkAction[]
   selectAllLimit?: number
-  /** Controls in front of the choice between Rebroid's resources and all of them. */
   actions?: ReactNode
   /** Notices above the list. */
   children?: ReactNode
@@ -79,15 +78,13 @@ export const RuntimeInventoryGrid = <TItem extends { hostId: string; hostName: s
         }}
         selection={{ count: inventory.selected.length, bulkActions }}
         updating={inventory.isNavigating || inventory.outdated}
-        actions={
-          <>
-            {actions}
-            <PlatformResourceScopeFilter
-              value={inventory.ownership}
-              onValueChange={inventory.showOwnership}
-            />
-          </>
+        scope={
+          <PlatformResourceScopeFilter
+            value={inventory.ownership}
+            onValueChange={inventory.showOwnership}
+          />
         }
+        actions={actions}
       >
         <DataGrid
           columns={columns}

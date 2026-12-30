@@ -3,6 +3,7 @@
 import { IconCloudSearch, IconLoader2 } from '@tabler/icons-react'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
+import { ControlGroup, ControlGroupDivider } from '@/components/ui/control-group'
 import { useUpdateCheck, type CheckedResource } from '../hooks/use-container-update-check'
 import { AutomaticCheckSettings } from './automatic-check-settings'
 
@@ -11,10 +12,10 @@ export const CheckUpdatesButton = ({ resource, onChecked }: { resource: CheckedR
   const t = useTranslations('platform.containers.updates')
   const { checking, check } = useUpdateCheck(resource, onChecked)
   return (
-    <div className='flex items-center gap-1'>
+    <ControlGroup>
       <Button
         type='button'
-        variant='secondary'
+        variant='ghost'
         disabled={checking}
         onClick={() => void check()}
       >
@@ -25,7 +26,8 @@ export const CheckUpdatesButton = ({ resource, onChecked }: { resource: CheckedR
         )}
         {t(checking ? 'checking' : 'check')}
       </Button>
+      <ControlGroupDivider />
       <AutomaticCheckSettings />
-    </div>
+    </ControlGroup>
   )
 }

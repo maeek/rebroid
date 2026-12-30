@@ -141,7 +141,7 @@ export const PermissionEditor = ({
             placeholder: t('permissionEditor.search')
           }}
           disabled={loading || disabled}
-          actions={
+          scope={
             <DataGridFilterSelect
               label={t('permissionEditor.category')}
               className='w-52 max-w-full'

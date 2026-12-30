@@ -107,8 +107,7 @@ const ActivityEventsContent = () => {
           }}
           disabled={loading}
           updating={controller.isNavigating}
-          searchActions={application ? <ActivityEventsActions /> : undefined}
-          actions={application ? undefined : <ActivityEventsActions />}
+          actions={<ActivityEventsActions />}
           refresh={<ActivityEventsRefresh />}
         >
           <div

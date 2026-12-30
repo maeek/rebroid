@@ -47,9 +47,7 @@ const idle: InventorySelection = { active: false, ids: new Set(), toggle: vi.fn(
 const show = (overrides: Partial<ComponentProps<typeof MachineList>> = {}) =>
   render(
     <TooltipProvider>
-      <WorkspaceSearchContext.Provider
-        value={{ register: () => () => {}, open: vi.fn(), host: null, gridReaders: new Map() }}
-      >
+      <WorkspaceSearchContext.Provider value={{ register: () => () => {}, open: vi.fn(), gridReaders: new Map() }}>
         <MachineList
           kinds={[kindOf(machinesOf(2))]}
           openedAt={{}}

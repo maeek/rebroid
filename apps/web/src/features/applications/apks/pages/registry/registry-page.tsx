@@ -8,7 +8,6 @@ import { OperatorApksLoading } from '../catalog/operator-loading'
 import { OperatorApksPage } from '../catalog/operator-page'
 import { ApkLibraryPageEntry } from '../library/page-entry'
 import { hasRegistryAccess, registryAccess, registryApkList } from './registry-access'
-import { RegistryApksFrame } from './registry-apks-frame'
 
 /** What the account may see in the registry; people with none of it go back to their machines. */
 export async function readRegistryAccess() {
@@ -39,8 +38,4 @@ export async function RegistryApksPage() {
 }
 
 /** Holds the list's place while it loads. */
-export const RegistryApksLoading = () => (
-  <RegistryApksFrame>
-    <OperatorApksLoading />
-  </RegistryApksFrame>
-)
+export const RegistryApksLoading = () => <OperatorApksLoading />

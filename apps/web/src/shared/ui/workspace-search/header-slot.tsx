@@ -4,62 +4,54 @@ import { createContext, useContext, useId, type ReactNode } from 'react'
 import { IconSearch } from '@tabler/icons-react'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
+import { ControlGroup } from '@/components/ui/control-group'
 import { WorkspaceSearchContext } from './search-context'
 
 const DockContext = createContext(false)
 export const CollapsedShortcutsTarget = createContext<HTMLDivElement | null>(null)
-/**
- * A page's filter control, rendered straight into the header until the header registers and the page can portal it
- * there. Server HTML then already has the control in its final place, so nothing shifts when the portal takes over.
- */
-export const PendingHeaderFilter = createContext<ReactNode>(null)
-
 export const WorkspaceHeaderContext = createContext<{
   mount: (node: HTMLDivElement | null) => void | (() => void)
   // Undefined before registration, null when every mounted header is hidden.
   header: HTMLElement | null | undefined
-  setFilterHost: (host: HTMLDivElement | null) => void
   setShortcutHost: (host: HTMLDivElement | null) => void
 } | null>(null)
 
-function WorkspaceSearchControls({ active }: { active: boolean }) {
+/** Opens the search of the console. Phones have it in the navigation instead. */
+export const WorkspaceSearchTrigger = ({ onOpen }: { onOpen: () => void }) => {
   const t = useTranslations('sharedUi.workspaceSearch')
+  return (
+    <Button
+      type='button'
+      variant='ghost'
+      size='icon-header'
+      className='max-lg:hidden'
+      data-workspace-search-trigger=''
+      aria-label={t('open')}
+      aria-haspopup='dialog'
+      aria-keyshortcuts='Meta+K Control+K'
+      title={t('openWithShortcut')}
+      onClick={onOpen}
+    >
+      <IconSearch aria-hidden />
+    </Button>
+  )
+}
+
+function WorkspaceSearchControls({ active }: { active: boolean }) {
   const search = useContext(WorkspaceSearchContext)
   const hosts = useContext(WorkspaceHeaderContext)
-  const pendingFilter = useContext(PendingHeaderFilter)
   if (!search || !hosts) return null
-  const { setFilterHost, setShortcutHost } = hosts
   return (
     <div
       data-workspace-search-controls=''
-      className='flex min-h-(--page-header-control-size) shrink-0 items-center gap-1 max-lg:has-[[data-filter-host]:empty]:hidden'
+      className='flex min-h-(--page-header-control-size) shrink-0 items-center gap-1 max-lg:hidden'
     >
-      {/* Same visual size as the other header controls; on touch the hit area grows to 44px tall. */}
-      <div className="flex shrink-0 items-center gap-0.5 rounded-full bg-surface-band [&_button]:h-(--page-header-control-visual-size) [&_button]:min-h-(--page-header-control-visual-size) [&_button]:rounded-full [&_[data-icon-only]]:w-(--page-header-control-visual-size) [&_[data-icon-only]]:min-w-(--page-header-control-visual-size) touch:[&_button]:relative touch:[&_button]:after:absolute touch:[&_button]:after:inset-x-0 touch:[&_button]:after:-inset-y-1 touch:[&_button]:after:content-['']">
-        <div
-          data-filter-host=''
-          ref={active ? setFilterHost : undefined}
-          className='empty:hidden'
-        >
-          {hosts.header === undefined && pendingFilter}
-        </div>
-        <Button
-          type='button'
-          variant='ghost'
-          size='icon-header'
-          className='max-lg:hidden'
-          data-workspace-search-trigger=''
-          aria-label={t('open')}
-          aria-haspopup='dialog'
-          aria-keyshortcuts='Meta+K Control+K'
-          title={t('openWithShortcut')}
-          onClick={() => search.open()}
-        >
-          <IconSearch aria-hidden />
-        </Button>
-      </div>
+      {/* Gives way to the search in the row of the list, on a page about one: see page-toolbar.module.css. */}
+      <ControlGroup data-header-search=''>
+        <WorkspaceSearchTrigger onOpen={() => search.open()} />
+      </ControlGroup>
       <div
-        ref={active ? setShortcutHost : undefined}
+        ref={active ? hosts.setShortcutHost : undefined}
         data-shortcut-host=''
         className='flex items-center empty:hidden'
       />
@@ -94,7 +86,7 @@ export function WorkspaceSearchDock({ children }: { children: ReactNode }) {
       {!hosts.header && (
         <div
           data-before-registration={hosts.header === undefined ? '' : undefined}
-          className='flex justify-end px-(--page-inline-gutter) pt-(--page-header-top-inset) data-before-registration:has-[~_*_[data-workspace-search-slot]]:hidden max-lg:has-[[data-filter-host]:empty]:hidden'
+          className='flex justify-end px-(--page-inline-gutter) pt-(--page-header-top-inset) data-before-registration:has-[~_*_[data-workspace-search-slot]]:hidden max-lg:hidden'
         >
           <WorkspaceSearchControls active />
         </div>

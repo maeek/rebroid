@@ -2,7 +2,7 @@ import { expect } from '@playwright/test'
 import { test } from './test'
 import { hitArea } from './touch-target'
 
-test('places search at the same edge with and without a grid', async ({ page, isMobile }) => {
+test('places search beside the filters of a list, and in the header of any other page', async ({ page, isMobile }) => {
   const search = page.getByRole('button', { name: 'Search workspace', exact: true })
   const breadcrumb = page.getByRole('navigation', { name: 'breadcrumb' }).getByRole('listitem').first()
   await page.goto('/skeleton-contract-test?editor=workspace-search-baseline')
@@ -11,9 +11,8 @@ test('places search at the same edge with and without a grid', async ({ page, is
   const originalY = (await breadcrumb.boundingBox())!.y
   await page.goto('/skeleton-contract-test?editor=workspace-search')
   const filters = page.getByRole('button', { name: 'Filter & sort', exact: true })
-  await expect(
-    page.locator('[data-workspace-search-slot]').getByRole('button', { name: 'Filter & sort' })
-  ).toBeVisible()
+  const toolbar = page.locator('[data-slot="data-grid-toolbar"]')
+  await expect(toolbar.getByRole('button', { name: 'Filter & sort' })).toBeVisible()
   expect((await breadcrumb.boundingBox())!.y).toBeCloseTo(originalY)
   if (isMobile) {
     await expect(search).toBeHidden()
@@ -24,7 +23,9 @@ test('places search at the same edge with and without a grid', async ({ page, is
   }
   const shortcuts = page.locator('[data-workspace-search-slot]').getByRole('button', { name: 'Show shortcuts' })
   await expect(shortcuts).toBeVisible()
-  await expect(search).toBeVisible()
+  // One search only: the header hides its own where the list has it.
+  await expect(search).toHaveCount(1)
+  await expect(toolbar.getByRole('button', { name: 'Search workspace' })).toBeVisible()
   const filterBounds = (await filters.boundingBox())!
   const bounds = (await search.boundingBox())!
   expect(filterBounds.y + filterBounds.height / 2).toBeCloseTo(bounds.y + bounds.height / 2)
@@ -35,14 +36,16 @@ test('places search at the same edge with and without a grid', async ({ page, is
   ).toBeVisible()
   await expect(filters).toHaveCount(0)
   await expect(shortcuts).toBeVisible()
-  await expect.poll(() => search.boundingBox()).toEqual(bounds)
+  await expect(search).toHaveCount(1)
+  const headerBounds = (await search.boundingBox())!
+  expect(headerBounds.y).toBeLessThan(bounds.y)
   const surface = (await search.locator('..').boundingBox())!
-  expect(surface).toEqual(bounds)
+  expect(surface).toEqual(headerBounds)
   expect(surface.width).toBe(surface.height)
   await page.goto('/skeleton-contract-test?editor=workspace-search-overview')
   const overviewSearch = page.locator('[data-workspace-search-slot]').getByRole('button', { name: 'Search workspace' })
   await expect(overviewSearch).toBeVisible()
-  expect((await overviewSearch.boundingBox())!.y).toBe(bounds.y)
+  expect((await overviewSearch.boundingBox())!.y).toBe(headerBounds.y)
 })
 
 test('keeps header controls at their server-rendered height through hydration', async ({
@@ -56,7 +59,7 @@ test('keeps header controls at their server-rendered height through hydration', 
   await page.setViewportSize(viewport)
   const serverPage = await browser.newPage({ baseURL, viewport, javaScriptEnabled: false })
   try {
-    let firstTop: number | undefined
+    let headerTop: number | undefined
     for (const editor of [
       'workspace-search-overview',
       'workspace-search',
@@ -70,9 +73,11 @@ test('keeps header controls at their server-rendered height through hydration', 
       await expect(page.getByRole('button', { name: 'Show shortcuts', exact: true })).toBeVisible()
       const initial = await searchIn(serverPage).boundingBox()
       expect(initial, editor).toBeTruthy()
-      firstTop ??= initial!.y
-      expect(initial!.y, editor).toBe(firstTop)
-      expect((await searchIn(page).boundingBox())!.y, editor).toBe(firstTop)
+      expect((await searchIn(page).boundingBox())!.y, editor).toBe(initial!.y)
+      // The machines are a list, which has the search in its own row.
+      if (editor === 'workspace-search') continue
+      headerTop ??= initial!.y
+      expect(initial!.y, editor).toBe(headerTop)
     }
   } finally {
     await serverPage.close()
@@ -111,20 +116,14 @@ test('keeps the Docker inventory tools clear of refresh, filters, and search', a
   await page.setViewportSize({ width: isMobile ? 390 : 1440, height: 900 })
   await page.goto('/skeleton-contract-test?editor=workspace-search-containers')
   const toolbar = page.locator('[data-slot="data-grid-toolbar"]')
-  const refresh = page.getByRole('button', { name: 'Refresh', exact: true })
-  const filters = page.locator('[data-workspace-search-slot]').getByRole('button', { name: 'Filters' })
+  const refresh = toolbar.getByRole('button', { name: 'Refresh', exact: true })
+  const filters = toolbar.getByRole('button', { name: 'Filters' })
   await expect(filters).toBeVisible()
   await expect(toolbar.getByRole('combobox', { name: 'Docker inventory scope' })).toBeVisible()
-  if (!isMobile) {
-    await expect
-      .poll(async () => {
-        const dock = (await toolbar.boundingBox())!
-        const button = (await refresh.boundingBox())!
-        return button.x - dock.x - dock.width
-      })
-      .toBeGreaterThanOrEqual(4)
-    expect((await toolbar.boundingBox())!.y).toBeCloseTo((await refresh.boundingBox())!.y)
-  }
+  const filtersBox = (await filters.boundingBox())!
+  const refreshBox = (await refresh.boundingBox())!
+  expect(refreshBox.y).toBeCloseTo(filtersBox.y)
+  expect(refreshBox.x - filtersBox.x - filtersBox.width).toBeGreaterThanOrEqual(8)
   await refresh.click({ trial: true })
   // Phones list compact records, which have no columns to choose.
   if (!isMobile) await page.getByRole('table').getByRole('button', { name: 'Toggle columns' }).click({ trial: true })

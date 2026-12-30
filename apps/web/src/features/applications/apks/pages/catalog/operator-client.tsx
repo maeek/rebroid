@@ -22,6 +22,7 @@ import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
 import { DetailFields } from '@/shared/ui/detail-fields'
 import { ApkListEmptyState } from '../apk-list-empty-state'
 import { ApkLibraryFilter } from '../library/ui/library-filter'
+import { RegistryApksFrame } from '../registry/registry-apks-frame'
 import { useInspectedApk } from '../registry/use-inspected-apk'
 import { useApkUploadControls } from './apk-upload-controls'
 import { useCatalogColumns } from './operator-columns'
@@ -106,9 +107,8 @@ export function OperatorApksClient({
     })
   }
   return (
-    <>
+    <RegistryApksFrame actions={upload.button}>
       <DataGridWorkspace
-        actions={upload.button}
         search={{
           value: search,
           items: searchApks,
@@ -240,6 +240,6 @@ export function OperatorApksClient({
         </SheetContent>
       </Sheet>
       {upload.layers}
-    </>
+    </RegistryApksFrame>
   )
 }

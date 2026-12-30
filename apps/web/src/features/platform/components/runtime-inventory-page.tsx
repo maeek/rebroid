@@ -3,6 +3,7 @@
 import type { ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
 import { PlatformPageRefreshButton } from '@/shared/ui/actions/platform-page-refresh-button'
+import { ListPageProvider } from '@/shared/ui/page/list-page-context'
 import { PageHeader } from '@/shared/ui/page/page-header'
 import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
 import { PlatformRouteUnavailable } from '@/shared/ui/page/platform-route-unavailable'
@@ -41,15 +42,18 @@ export const RuntimeInventoryPage = ({
         page={`/admin/docker/${resource}`}
         description={t(`${resource}.description`)}
         actions={actions}
-        breadcrumbRefresh={
+      />
+      <ListPageProvider
+        refresh={
           <PlatformPageRefreshButton
             isRefreshing={refresh.isRefreshing}
             refreshResult={refresh.refreshResult}
             onRefresh={refresh.onRefresh}
           />
         }
-      />
-      <PageContent>{children}</PageContent>
+      >
+        <PageContent>{children}</PageContent>
+      </ListPageProvider>
     </StandardPage>
   )
 }

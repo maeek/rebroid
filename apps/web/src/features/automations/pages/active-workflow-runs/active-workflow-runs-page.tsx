@@ -17,7 +17,10 @@ export const ActiveWorkflowRunsPage = ({
 }) => {
   const t = useTranslations('automationPages')
   return (
-    <StandardPage gridToolbar>
+    <StandardPage
+      gridToolbar
+      className='gap-2'
+    >
       <PageHeader
         page='/automations/runs/active'
         description={t('activeRuns.description')}

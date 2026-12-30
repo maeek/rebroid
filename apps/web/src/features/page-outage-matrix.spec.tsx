@@ -223,9 +223,7 @@ describe('runtime page outage matrix', () => {
     render(
       <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { enabled: false } } })}>
         <TooltipProvider>
-          <WorkspaceSearchContext.Provider
-            value={{ register: () => () => {}, open: vi.fn(), host: null, gridReaders: new Map() }}
-          >
+          <WorkspaceSearchContext.Provider value={{ register: () => () => {}, open: vi.fn(), gridReaders: new Map() }}>
             {await MachinesPage()}
           </WorkspaceSearchContext.Provider>
         </TooltipProvider>

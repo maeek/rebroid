@@ -141,12 +141,14 @@ export function AutomationTriggersPage({
           onEnable={() => void updateSelectedEnabled(true)}
           onRun={canRun ? () => void mutations.runSelected() : undefined}
           triggersPage={triggersPage}
-          renderPage={(toolbar, content) => (
-            <StandardPage gridToolbar>
+          renderPage={content => (
+            <StandardPage
+              gridToolbar
+              className='gap-2'
+            >
               <CompactPageHeader
                 page='/automations/schedules'
                 description={t('description')}
-                breadcrumbTools={toolbar}
                 actions={
                   <>
                     {canCreate || loading ? (

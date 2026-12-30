@@ -3,7 +3,6 @@ import { notFound } from 'next/navigation'
 import { MachineInventory } from '@/app/(protected)/(standard)/machines/(inventory)/machine-inventory'
 import { MachineInventoryPreview } from '@/app/(protected)/(standard)/machines/(inventory)/machine-inventory-preview'
 import { OperatorApksClient } from '@/features/applications/apks/pages/catalog/operator-client'
-import { RegistryApksFrame } from '@/features/applications/apks/pages/registry/registry-apks-frame'
 import { CreateAppPageLoading } from '@/features/applications/create/create-app-page-loading'
 import { CreateAppPreview } from '@/features/applications/create/create-app-preview'
 import { AppLoadingDisplayContext } from '@/features/applications/detail/app-loading-display-context'
@@ -224,14 +223,12 @@ export default async function SkeletonContractPage({
   if (editor === 'apk-library-empty')
     return (
       <ConsoleShellPreview>
-        <RegistryApksFrame>
-          <OperatorApksClient
-            entries={[]}
-            canCreate
-            canUpload
-            canPublish
-          />
-        </RegistryApksFrame>
+        <OperatorApksClient
+          entries={[]}
+          canCreate
+          canUpload
+          canPublish
+        />
       </ConsoleShellPreview>
     )
   if (editor?.startsWith('backups-')) return <BackupsPreview state={editor.slice('backups-'.length)} />

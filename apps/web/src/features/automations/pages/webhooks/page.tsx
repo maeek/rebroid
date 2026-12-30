@@ -113,9 +113,7 @@ export function WebhooksPage({
   const { actionsFor, dialogs } = useWebhookActions(enabled, () =>
     menuTrigger.current?.isConnected
       ? menuTrigger.current
-      : grid.current
-          ?.closest('main')
-          ?.querySelector<HTMLButtonElement>('[data-workspace-search-trigger], [data-slot="data-grid-toolbar"] button')
+      : grid.current?.closest('main')?.querySelector<HTMLButtonElement>('[data-slot="data-grid-toolbar"] button')
   )
   const { rows: visible, search } = useLocalGridSearch(endpoints, endpoint => {
     const state = stateLabel(webhookState(endpoint, now))
@@ -134,12 +132,14 @@ export function WebhooksPage({
   const empty = !loading && endpoints.length === 0 && !query
   return (
     <DataGridWorkspace
-      renderPage={(toolbar, content) => (
-        <StandardPage gridToolbar>
+      renderPage={content => (
+        <StandardPage
+          gridToolbar
+          className='gap-2'
+        >
           <CompactPageHeader
             page='/automations/webhooks'
             description={tw('list.description')}
-            breadcrumbTools={toolbar}
             actions={
               <>
                 <CreateWebhookDialog disabled={!enabled || loading} />

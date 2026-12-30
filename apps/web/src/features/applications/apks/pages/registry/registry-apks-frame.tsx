@@ -1,10 +1,13 @@
+'use client'
+
 import type { ReactNode } from 'react'
-import { getTranslations } from 'next-intl/server'
+import { useTranslations } from 'next-intl'
 import { CompactPageHeader } from '@/shared/ui/page/page-header'
 import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
 
-export const RegistryApksFrame = async ({ children }: { children: ReactNode }) => {
-  const t = await getTranslations('applications.apks')
+/** The page around either list of APKs. */
+export const RegistryApksFrame = ({ actions, children }: { actions?: ReactNode; children: ReactNode }) => {
+  const t = useTranslations('applications.apks')
   return (
     <StandardPage
       gridToolbar
@@ -13,6 +16,7 @@ export const RegistryApksFrame = async ({ children }: { children: ReactNode }) =
       <CompactPageHeader
         page='/registry/apks'
         description={t('description')}
+        actions={actions}
       />
       <PageContent>{children}</PageContent>
     </StandardPage>

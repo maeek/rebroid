@@ -167,7 +167,7 @@ export const AutomaticCheckSettings = () => {
           <PopoverTrigger asChild>
             <Button
               type='button'
-              variant='secondary'
+              variant='ghost'
               size='icon-md'
               aria-label={t('open')}
             >

@@ -1,6 +1,7 @@
 import { useState, type ReactElement } from 'react'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
+import { ListPageProvider } from '@/shared/ui/page/list-page-context'
 import { WorkspaceSearchContext, type RegisteredScope } from '@/shared/ui/workspace-search/search-context'
 import { renderWithLocale } from '@/test/i18n'
 import { DataGrid } from './data-grid'
@@ -21,7 +22,6 @@ const registeredScope = (
           return () => undefined
         },
         open: vi.fn(),
-        host: null,
         gridReaders: new Map()
       }}
     >
@@ -33,8 +33,82 @@ const registeredScope = (
   return scope!.read()
 }
 
+const searchContext = () => ({ register: () => () => undefined, open: vi.fn(), gridReaders: new Map() })
+const resourceSearch = {
+  value: '',
+  scope: 'resources' as const,
+  placeholder: 'Search',
+  onChange: () => undefined,
+  onSubmit: () => undefined
+}
+
+describe('the row of controls above a list', () => {
+  it('starts with what the list shows and ends with what can be done with it', () => {
+    render(
+      <DataGridWorkspace
+        search={resourceSearch}
+        scope={<button type='button'>All resources</button>}
+        actions={<button type='button'>Export</button>}
+        refresh={<button type='button'>Refresh</button>}
+      >
+        <div>Grid content</div>
+      </DataGridWorkspace>
+    )
+    expect(screen.getAllByRole('button').map(button => button.textContent)).toEqual([
+      'All resources',
+      'Filters',
+      'Export',
+      'Refresh'
+    ])
+  })
+
+  it('has the search and the refresh of a page about the list', () => {
+    const context = searchContext()
+    render(
+      <WorkspaceSearchContext value={context}>
+        <ListPageProvider refresh={<button type='button'>Refresh</button>}>
+          <DataGridWorkspace search={resourceSearch}>
+            <div>Grid content</div>
+          </DataGridWorkspace>
+        </ListPageProvider>
+      </WorkspaceSearchContext>
+    )
+    expect(screen.getByRole('button', { name: 'Refresh' })).toBeVisible()
+    fireEvent.click(screen.getByRole('button', { name: 'Search workspace' }))
+    expect(context.open).toHaveBeenCalledOnce()
+  })
+
+  it('leaves the search to the header on a page about something else', () => {
+    render(
+      <WorkspaceSearchContext value={searchContext()}>
+        <DataGridWorkspace search={resourceSearch}>
+          <div>Grid content</div>
+        </DataGridWorkspace>
+      </WorkspaceSearchContext>
+    )
+    expect(screen.queryByRole('button', { name: 'Search workspace' })).toBeNull()
+  })
+
+  it('keeps the controls of the page out of a list inside the list', () => {
+    render(
+      <WorkspaceSearchContext value={searchContext()}>
+        <ListPageProvider refresh={<button type='button'>Refresh</button>}>
+          <DataGridWorkspace search={resourceSearch}>
+            <DataGridWorkspace search={resourceSearch}>
+              <div>Grid content</div>
+            </DataGridWorkspace>
+          </DataGridWorkspace>
+        </ListPageProvider>
+      </WorkspaceSearchContext>
+    )
+    expect(screen.getAllByRole('button', { name: 'Filters' })).toHaveLength(2)
+    expect(screen.getAllByRole('button', { name: 'Refresh' })).toHaveLength(1)
+    expect(screen.getAllByRole('button', { name: 'Search workspace' })).toHaveLength(1)
+  })
+})
+
 describe('DataGridWorkspace', () => {
-  it('gives the filter button a fill of its own while no header holds it', () => {
+  it('gives the filter button a fill of its own while it stands alone', () => {
     render(
       <DataGridWorkspace
         search={{ value: '', scope: 'resources', placeholder: 'Search', onChange: vi.fn(), onSubmit: vi.fn() }}

@@ -2,12 +2,13 @@
 
 import { useContext, useRef, useState, type ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
-import { createPortal } from 'react-dom'
+import { ControlGroup, ControlGroupDivider } from '@/components/ui/control-group'
 import { FormField } from '@/components/ui/form-field'
 import { Sheet } from '@/components/ui/sheet'
 import { cn } from '@/lib/utils'
+import { ListPageContext } from '@/shared/ui/page/list-page-context'
 import { SearchField } from '@/shared/ui/search-field'
-import { PendingHeaderFilter, WorkspaceHeaderContext } from '@/shared/ui/workspace-search/header-slot'
+import { WorkspaceSearchTrigger } from '@/shared/ui/workspace-search/header-slot'
 import {
   SearchGridContext,
   useWorkspaceSearchScope,
@@ -39,7 +40,7 @@ export type DataGridFilterEntry = {
   onRemove: () => void
 }
 
-export type DataGridPageLayout = (toolbar: ReactNode, content: ReactNode) => ReactNode
+export type DataGridPageLayout = (content: ReactNode) => ReactNode
 
 /** What a grid lists, as the workspace search names it, and the search category it belongs to, if any. */
 const searchScopes = {
@@ -121,39 +122,18 @@ type DataGridWorkspaceProps = (
   search: DataGridWorkspaceSearch
   filter?: DataGridWorkspaceFilter
   selection?: DataGridWorkspaceSelection
-  searchActions?: ReactNode
+  /** What the list covers, such as every resource or only Rebroid's. It stands in front of the filters. */
+  scope?: ReactNode
+  /** What can be done with the list as a whole. What adds to it stands beside the title of the page. */
   actions?: ReactNode
   refresh?: ReactNode
   notice?: ReactNode
   disabled?: boolean
   updating?: boolean
-  toolbarLayout?: 'spread' | 'compact'
   /** Lets the person show the grid as cards, and remembers the choice under this name. */
   cards?: CardList
   children: ReactNode
   className?: string
-}
-
-const reservePageToolbarSpace = (toolbar: HTMLDivElement | null) => {
-  if (!toolbar || toolbar.closest('header')) return
-  const page = toolbar.closest<HTMLElement>(`.${styles.page}`)
-  if (!page) return
-
-  const searchSlot = page.querySelector<HTMLElement>(`header .${styles.breadcrumbRow} [data-workspace-search-slot]`)
-  const measure = () => {
-    page.style.setProperty('--page-toolbar-width', `${toolbar.getBoundingClientRect().width}px`)
-    const width = searchSlot?.getBoundingClientRect().width ?? 0
-    page.style.setProperty('--page-search-space', width ? `calc(${width}px + 0.5rem)` : '0px')
-  }
-  measure()
-  const observer = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(measure)
-  observer?.observe(toolbar, { box: 'border-box' })
-  if (searchSlot) observer?.observe(searchSlot, { box: 'border-box' })
-  return () => {
-    observer?.disconnect()
-    page.style.removeProperty('--page-toolbar-width')
-    page.style.removeProperty('--page-search-space')
-  }
 }
 
 export const DataGridWorkspace = ({
@@ -162,13 +142,12 @@ export const DataGridWorkspace = ({
   search: searchControl,
   filter = {},
   selection = {},
-  searchActions,
+  scope,
   actions,
   refresh,
   notice,
   disabled = false,
   updating,
-  toolbarLayout = 'spread',
   cards,
   children,
   className
@@ -233,8 +212,7 @@ export const DataGridWorkspace = ({
   const filterCount = activeFilters.length + Number(Boolean(appliedSearch.trim()))
   const hasSelection = selectionMode || selectedCount > 0
   const clearSelection = useClearSelectionHandle()
-  const compact = toolbarLayout === 'compact'
-  const { anchorRef, filterHost } = useWorkspaceSearchScope({
+  const { anchorRef, openSearch } = useWorkspaceSearchScope({
     localByDefault: searchLocallyByDefault,
     label: t(`scopes.${searchScope}`),
     category: searchScopes[searchScope],
@@ -244,14 +222,15 @@ export const DataGridWorkspace = ({
     items: searchItems,
     loadItems: searchRemoteItems
   })
-  const headerHosts = useContext(WorkspaceHeaderContext)
-  // A page header renders the trigger itself until it registers (see PendingHeaderFilter); keep one copy.
-  const headerPending = Boolean(renderPage) && headerHosts !== null && headerHosts.header === undefined
+  const listPage = useContext(ListPageContext)
+  const isPageList = !sectionTitle && (renderPage !== undefined || listPage !== null)
+  // The search of a page about a list stands with the filters of that list, instead of in the header.
+  const searchHere = isPageList && openSearch !== undefined
   const filterTrigger = (
     <DataGridFilterTrigger
       label={filterButton?.label}
       filterCount={filterCount}
-      docked={!sectionTitle && (Boolean(filterHost) || headerPending)}
+      grouped={searchHere}
       disabled={disabled}
       triggerRef={filterTriggerRef}
     />
@@ -265,51 +244,45 @@ export const DataGridWorkspace = ({
       onBeforeRemove={() => filterTriggerRef.current?.focus()}
     />
   )
+  const viewControls = viewSelectable ? (
+    <ControlGroup className='max-md:hidden'>
+      {/* In front of the switch, which stays where it is as the options come and go. */}
+      {view === 'cards' ? (
+        <>
+          <span
+            ref={setViewOptionsHost}
+            className='peer inline-flex empty:hidden'
+          >
+            {viewOptionsHost ? null : <DataGridViewOptionsButton />}
+          </span>
+          <ControlGroupDivider className='peer-empty:hidden' />
+        </>
+      ) : null}
+      <DataGridViewSwitch
+        value={view}
+        onChange={chooseView}
+      />
+    </ControlGroup>
+  ) : null
   const toolbar = (
-    <div
-      ref={reservePageToolbarSpace}
-      data-slot='data-grid-toolbar'
-      className={cn(
-        'grid min-w-0 items-center [&_button]:transition-none',
-        styles.toolbar,
-        compact && 'sm:w-fit sm:max-w-full'
-      )}
-    >
-      <div
-        ref={anchorRef}
-        className='col-start-1 row-start-1 min-w-0'
-      >
-        <DataGridToolbar
-          filterControl={filterHost ? createPortal(filterTrigger, filterHost) : !headerPending && filterTrigger}
-          searchActions={searchActions}
-          actions={
-            viewSelectable ? (
-              <>
-                {/* In front of the switch, which stays where it is as the options come and go. */}
-                {view === 'cards' ? (
-                  <span
-                    ref={setViewOptionsHost}
-                    className='inline-flex empty:hidden max-md:hidden'
-                  >
-                    {viewOptionsHost ? null : <DataGridViewOptionsButton />}
-                  </span>
-                ) : null}
-                <DataGridViewSwitch
-                  value={view}
-                  onChange={chooseView}
-                />
-                {actions}
-              </>
-            ) : (
-              actions
-            )
-          }
-          refresh={refresh}
-          disabled={disabled}
-          layout={toolbarLayout}
-        />
-      </div>
-    </div>
+    <DataGridToolbar
+      ref={anchorRef}
+      scope={scope}
+      filter={
+        searchHere ? (
+          <ControlGroup>
+            {filterTrigger}
+            <WorkspaceSearchTrigger onOpen={openSearch} />
+          </ControlGroup>
+        ) : (
+          filterTrigger
+        )
+      }
+      actions={actions}
+      refresh={refresh ?? listPage?.refresh}
+      view={viewControls}
+      disabled={disabled}
+    />
   )
   const Container = sectionTitle ? 'section' : 'div'
   const content = (
@@ -330,14 +303,13 @@ export const DataGridWorkspace = ({
             {filterSummary}
           </div>
           <div className={styles.gridSectionActions}>
-            {searchActions}
             {hasSelection && barContent ? barContent : actions}
             {refresh}
           </div>
         </div>
       ) : (
-        <div className={cn('grid min-w-0 gap-1', styles.toolbarArea, renderPage && 'empty:hidden')}>
-          {!renderPage && toolbar}
+        <div className='grid min-w-0 gap-2'>
+          {toolbar}
           {filterSummary}
         </div>
       )}
@@ -383,7 +355,7 @@ export const DataGridWorkspace = ({
                 <DataGridViewContext value={view}>
                   <DataGridViewOptionsHost value={viewOptionsHost}>
                     <DataGridBulkActionsContext value={bulkActions ?? noBulkActions}>
-                      {children}
+                      <ListPageContext value={null}>{children}</ListPageContext>
                     </DataGridBulkActionsContext>
                   </DataGridViewOptionsHost>
                 </DataGridViewContext>
@@ -399,9 +371,7 @@ export const DataGridWorkspace = ({
       open={filtersOpen}
       onOpenChange={changeSheet}
     >
-      <PendingHeaderFilter.Provider value={headerPending ? filterTrigger : null}>
-        {renderPage ? renderPage(toolbar, content) : content}
-      </PendingHeaderFilter.Provider>
+      {renderPage ? renderPage(content) : content}
       <DataGridFilterSheetContent
         title={filterTitle}
         description={filterDescription}

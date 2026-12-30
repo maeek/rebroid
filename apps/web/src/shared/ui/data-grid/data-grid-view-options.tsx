@@ -25,7 +25,7 @@ export const DataGridViewOptionsButton = (props: ComponentProps<typeof Button>) 
   return (
     <Button
       type='button'
-      variant='outline'
+      variant='ghost'
       size='icon-md'
       title={t('options')}
       aria-label={t('options')}

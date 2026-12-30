@@ -53,11 +53,13 @@ export function AllRunsContent({
           />
         ) : undefined
       }
-      renderPage={(toolbar, content) => (
-        <StandardPage gridToolbar>
+      renderPage={content => (
+        <StandardPage
+          gridToolbar
+          className='gap-2'
+        >
           <PageHeader
             page='/automations/runs'
-            breadcrumbTools={toolbar}
             actions={
               <>
                 {empty && (
