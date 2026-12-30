@@ -1,23 +1,10 @@
 import { containerFailure, containerFailures } from '@rebroid/core/automation/container-failures'
-import { machineTypeTargets } from '@rebroid/core/automation/machine-types'
 import { isLostVirtualMachine, machineUnavailable, scheduleSkipReason } from '@rebroid/core/automation/schedule-skips'
 import 'server-only'
 import { PublicActionError } from '@/server/errors/public-action-error'
-import { workflowMachineType } from '@/shared/model/workflows/workflow-machine'
 import { OrchestratorRequestError } from '../request'
-import {
-  assertMayViewTarget,
-  assertDefinitionPermissions,
-  requireRunnableWorkflow,
-  type ProfileChoice,
-  type requireAutomationUser
-} from './action-helpers'
-import { orchestratorAutomationsClient } from './client'
-import { assertMayUseKind } from './target-permissions'
 import type { SaveAutomationTriggerInput } from '@/shared/contracts/automation'
 import type { WorkflowTargetRef } from '@rebroid/core/automation/targets'
-
-type AutomationUser = Awaited<ReturnType<typeof requireAutomationUser>>
 
 /** The machine a schedule request names. Undefined when it leaves the saved one. */
 export const scheduleTarget = ({
@@ -25,31 +12,6 @@ export const scheduleTarget = ({
   targetDeviceId
 }: Pick<SaveAutomationTriggerInput, 'target' | 'targetDeviceId'>): WorkflowTargetRef | undefined =>
   target ?? (targetDeviceId === undefined ? undefined : { kind: 'device', id: targetDeviceId })
-
-/**
- * Checks that the account may run the workflow on the machine. A schedule that already has both is `stored`: it can be
- * edited after its machine was removed or its workflow changed type, and its ticks are skipped until it can run again.
- */
-export const requireSchedulableWorkflow = async (
-  user: AutomationUser,
-  automationId: string,
-  target: WorkflowTargetRef | undefined,
-  options: ProfileChoice,
-  stored = false
-) => {
-  if (!target || target.kind === 'device') {
-    await requireRunnableWorkflow(user, automationId, { ...options, targetDeviceId: target?.id ?? '' }, { stored })
-    return
-  }
-  if (!stored) {
-    assertMayUseKind(user, target.kind)
-    assertMayViewTarget(user, target.kind)
-  }
-  // The orchestrator decides whether the machine is there for the account and whether its feature is on.
-  const workflow = await orchestratorAutomationsClient.get(user.ownerUserId, automationId)
-  if (stored && machineTypeTargets[workflowMachineType(workflow)] !== target.kind) return
-  await assertDefinitionPermissions(user, workflow.definition, target.kind)
-}
 
 const skipCode = ({ message, status }: Pick<OrchestratorRequestError, 'message' | 'status'>) => {
   if (message === machineUnavailable.hostAway || message === machineUnavailable.containerEngineAway)

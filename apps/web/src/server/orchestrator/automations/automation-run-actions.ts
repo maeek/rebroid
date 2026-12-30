@@ -9,13 +9,8 @@ import { pagePath } from '@/shared/navigation/path'
 import { OrchestratorRequestError } from '../request'
 import {
   assertAutomationPermission,
-  assertMayViewTarget,
-  requireRunnableWorkflow,
   assertRunProfilePermission,
-  assertDefinitionPermissions,
-  assertTargetApplication,
   assertExternalCommandPermission,
-  assertCurrentExternalAttachment,
   assertRawShellPermission,
   listPermittedDefaultAiCapabilities,
   recordAutomationAudit,
@@ -34,6 +29,7 @@ import {
 } from './action-input'
 import { orchestratorAutomationsClient } from './client'
 import { containerRefusalError } from './schedule-target'
+import { admitDeviceAgent, admitStart } from './start-admission'
 import { startSteps } from './step-runs'
 import { targetAuditDetails } from './target-audit'
 import type {
@@ -78,7 +74,12 @@ export const runAutomationAction = async (workflowId: string, request: RunAutoma
         { fieldMessages: { 'input.shortcutInvocation': shortcutOnlyRunMessage } }
       )
       const user = await requireAutomationUser('automations:run')
-      const automation = await requireRunnableWorkflow(user, id, input, { manualRun: true })
+      const { workflow: automation } = await admitStart(user, {
+        workflowId: id,
+        target: { kind: 'device', id: input.targetDeviceId },
+        device: input,
+        by: 'person'
+      })
       const run = await requestRun(user.ownerUserId, id, input)
       if ('staleInputs' in run) return run
       revalidatePath(pagePath('/automations/workflows'))
@@ -109,12 +110,18 @@ export const runAutomationFromEditorAction = async (workflowId: string, request:
       )
       const user = await requireAutomationUser('automations:run')
       const definition = yaml === undefined ? undefined : await readDraftDefinition(user, yaml)
-      const external = await assertTargetApplication(input.targetDeviceId)
-      const readyAttachment = external?.connection.state === 'ready' ? external.connection.attachmentId : null
-      const target =
-        readyAttachment && input.attachmentId === undefined ? { ...input, attachmentId: readyAttachment } : input
-      const automation = await requireRunnableWorkflow(user, id, target, { manualRun: true, definition })
-      const run = await requestRun(user.ownerUserId, id, { ...target, ...(yaml !== undefined && { draftYaml: yaml }) })
+      const { workflow: automation, attachmentId } = await admitStart(user, {
+        workflowId: id,
+        target: { kind: 'device', id: input.targetDeviceId },
+        device: input,
+        by: 'editor',
+        draft: definition
+      })
+      const run = await requestRun(user.ownerUserId, id, {
+        ...input,
+        ...(attachmentId && { attachmentId }),
+        ...(yaml !== undefined && { draftYaml: yaml })
+      })
       if ('staleInputs' in run) return run
       revalidatePath(pagePath('/automations/workflows/[id]', { id }))
       recordAutomationAudit(user.ownerUserId, 'automation.run', automation.id, automation.name, {
@@ -142,10 +149,13 @@ export const runOnMachineAction = async (workflowId: string, request: RunOnMachi
         { id: workflowId, input: request, yaml: draft }
       )
       const user = await requireAutomationUser('automations:run')
-      assertMayViewTarget(user, input.target.kind)
-      const draftDefinition = yaml === undefined ? undefined : await readDraftDefinition(user, yaml)
-      const automation = await orchestratorAutomationsClient.get(user.ownerUserId, id)
-      await assertDefinitionPermissions(user, draftDefinition ?? automation.definition, input.target.kind)
+      const definition = yaml === undefined ? undefined : await readDraftDefinition(user, yaml)
+      const { workflow: automation } = await admitStart(user, {
+        workflowId: id,
+        target: input.target,
+        by: 'person',
+        draft: definition
+      })
       const run = await requestRun(user.ownerUserId, id, {
         ...input,
         ...(yaml !== undefined && { draftYaml: yaml })
@@ -200,9 +210,8 @@ export const runAdHocAiAutomationAction = async (request: RunAdHocAiAutomationIn
       }
       const rawShellRequested = input.rawShellPolicy === 'allowlisted'
       if (rawShellRequested) assertRawShellPermission(user, await orchestratorAutomationsClient.listCommands())
-      const external = await assertTargetApplication(input.targetDeviceId)
-      assertCurrentExternalAttachment(external, input.attachmentId)
-      if (external) {
+      const offer = await admitDeviceAgent(user, input.targetDeviceId, input.attachmentId)
+      if (offer === 'external-device') {
         await assertExternalCommandPermission(user, 'ai.run')
         if (
           input.startPolicy === 'start-if-needed' ||
@@ -215,7 +224,7 @@ export const runAdHocAiAutomationAction = async (request: RunAdHocAiAutomationIn
           })
         }
       }
-      const capabilities = await listPermittedDefaultAiCapabilities(user, external ? 'external-device' : 'device')
+      const capabilities = await listPermittedDefaultAiCapabilities(user, offer)
       const run = await orchestratorAutomationsClient.runAdHocAi(user.ownerUserId, {
         ...input,
         capabilities,
@@ -238,14 +247,13 @@ export const suggestAdHocAiPromptsAction = async (request: SuggestAdHocAiPrompts
       const input = parseActionInput(suggestAdHocAiPromptsInput, request)
       const user = await requireAutomationUser('automations:run')
       assertAutomationPermission(user, 'automations:run-ai')
-      const external = await assertTargetApplication(input.targetDeviceId)
-      assertCurrentExternalAttachment(external, input.attachmentId)
-      if (external) {
+      const offer = await admitDeviceAgent(user, input.targetDeviceId, input.attachmentId)
+      if (offer === 'external-device') {
         await assertExternalCommandPermission(user, 'ai.run')
       }
       return orchestratorAutomationsClient.suggestAdHocAiPrompts(user.ownerUserId, {
         ...input,
-        allowedTools: await listPermittedDefaultAiCapabilities(user, external ? 'external-device' : 'device')
+        allowedTools: await listPermittedDefaultAiCapabilities(user, offer)
       })
     },
     { fallbackMessage: 'Prompt suggestions could not be generated.', logLabel: 'Suggest AI prompts failed' }
@@ -277,8 +285,7 @@ export const listAdHocAiAutomationRunHistoryAction = async (
       )
       const user = await requireAutomationUser('automations:run')
       assertAutomationPermission(user, 'automations:run-ai')
-      const external = await assertTargetApplication(targetDeviceId)
-      assertCurrentExternalAttachment(external, attachmentId)
+      await admitDeviceAgent(user, targetDeviceId, attachmentId)
       return attachmentId
         ? orchestratorAutomationsClient.listAdHocAiRunHistory(user.ownerUserId, targetDeviceId, limit, attachmentId)
         : orchestratorAutomationsClient.listAdHocAiRunHistory(user.ownerUserId, targetDeviceId, limit)
@@ -298,8 +305,7 @@ export const clearAdHocAiAutomationRunsAction = async (
       })
       const user = await requireAutomationUser('automations:run')
       assertAutomationPermission(user, 'automations:run-ai')
-      const external = await assertTargetApplication(targetDeviceId)
-      assertCurrentExternalAttachment(external, attachmentId)
+      await admitDeviceAgent(user, targetDeviceId, attachmentId)
       return attachmentId
         ? orchestratorAutomationsClient.clearAdHocAiRuns(user.ownerUserId, targetDeviceId, attachmentId)
         : orchestratorAutomationsClient.clearAdHocAiRuns(user.ownerUserId, targetDeviceId)

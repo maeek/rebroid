@@ -9,14 +9,9 @@ import { recordAuditEvent } from '@/server/audit/events'
 import { assertPermission } from '@/server/auth/permission-errors'
 import { PublicActionError } from '@/server/errors/public-action-error'
 import { getCurrentUserContext } from '@/server/orchestrator/current-user'
-import { isAndroidWorkflow } from '@/shared/model/workflows/workflow-machine'
-import { canTargetExternalDevice } from '@/shared/permissions/external-devices'
 import { allPermissionIds, hasPermission, type PermissionId } from '@/shared/permissions/permissions'
 import { targetPermissions } from '@/shared/permissions/workflows'
-import { requireOwnedRuntimeContext, ownedRuntimeControlMessage } from '../applications/actions/common/action-helpers'
-import { externalDeviceClient } from '../external-devices/client'
 import { requireFeature } from '../features'
-import { isFeatureOffError, OrchestratorRequestError } from '../request'
 import { orchestratorAutomationsClient } from './client'
 import { assertShellRules } from './shell-rules'
 import {
@@ -28,7 +23,7 @@ import {
   mayRunOnSomeKind,
   targetKindOf
 } from './target-permissions'
-import type { AutomationCommand, RunAutomationInput } from '@/shared/contracts/automation'
+import type { AutomationCommand } from '@/shared/contracts/automation'
 
 type CurrentAutomationUser = Pick<
   Awaited<ReturnType<typeof getCurrentUserContext>>,
@@ -189,25 +184,6 @@ export const listPermittedDefaultAiCapabilities = async (
 ) =>
   defaultAiCapabilitiesFor((await listPermittedAutomationCommands(user)).filter(command => mayRunOn(user, on, command)))
 
-export const assertTargetApplication = async (targetDeviceId: string) => {
-  if (!targetDeviceId) throw new PublicActionError('Choose a target device.', { code: 'validation', status: 400 })
-  try {
-    await requireOwnedRuntimeContext(targetDeviceId, ownedRuntimeControlMessage)
-  } catch (error) {
-    if (!(error instanceof OrchestratorRequestError) || error.status !== 404) throw error
-    const user = await getCurrentUserContext()
-    assertAutomationPermission(user, 'devices:use-external')
-    const device = await externalDeviceClient.get(targetDeviceId, {
-      userId: user.ownerUserId,
-      administrator: user.isPlatformAdmin
-    })
-    if (!canTargetExternalDevice(user, device)) {
-      throw new PublicActionError('Target device was not found.', { code: 'not_found', status: 404 })
-    }
-    return device
-  }
-}
-
 /** The profile that a request, or a stored schedule, picks for its device. */
 export interface ProfileChoice {
   profileMode?: string | null
@@ -222,68 +198,6 @@ export const assertRunProfilePermission = (user: CurrentAutomationUser, input: P
     throw new PublicActionError('You do not have permission to switch application profiles.', {
       code: 'forbidden',
       status: 403
-    })
-  }
-}
-
-/** The device was removed, its feature is off, or the account may no longer use it. */
-const isLostTarget = (error: unknown) =>
-  isFeatureOffError(error) ||
-  ((error instanceof OrchestratorRequestError || error instanceof PublicActionError) &&
-    (error.status === 403 || error.status === 404))
-
-export const requireRunnableWorkflow = async (
-  user: CurrentAutomationUser & { ownerUserId: string },
-  automationId: string,
-  target: Pick<RunAutomationInput, 'targetDeviceId' | 'startPolicy' | 'attachmentId'> & ProfileChoice,
-  options?: {
-    manualRun?: true
-    unattended?: true
-    definition?: AutomationDefinition
-    /** A schedule that already has this workflow and this device, also one that can no longer run. */
-    stored?: boolean
-  }
-) => {
-  if (options?.manualRun && target.startPolicy === 'start-if-needed') {
-    assertAutomationPermission(user, 'applications:start')
-  }
-  assertRunProfilePermission(user, target)
-  const external = await assertTargetApplication(target.targetDeviceId).catch((error: unknown) => {
-    if (options?.stored && isLostTarget(error)) return undefined
-    throw error
-  })
-  // An API run may omit the attachment when the owner lets workflows connect the device.
-  const connectsForRun = options?.unattended && external?.unattendedConnect && target.attachmentId === undefined
-  if (options?.manualRun && !connectsForRun) assertCurrentExternalAttachment(external, target.attachmentId)
-  if (external && (target.startPolicy === 'start-if-needed' || target.profileMode || target.profileName)) {
-    throw new PublicActionError('External devices use their verified connection without startup or profiles.', {
-      code: 'validation'
-    })
-  }
-  const workflow = await orchestratorAutomationsClient.get(user.ownerUserId, automationId)
-  // A schedule cannot run once its workflow is for another type, but it can still be renamed or turned off.
-  if (options?.stored && !isAndroidWorkflow(workflow)) return workflow
-  // A draft run checks the steps it will actually run.
-  await assertDefinitionPermissions(
-    user,
-    options?.definition ?? workflow.definition,
-    external ? 'external-device' : 'device'
-  )
-  return workflow
-}
-
-export const assertCurrentExternalAttachment = (
-  external: Awaited<ReturnType<typeof assertTargetApplication>>,
-  attachmentId?: string
-) => {
-  if (
-    external
-      ? !attachmentId || external.connection.state !== 'ready' || attachmentId !== external.connection.attachmentId
-      : attachmentId !== undefined
-  ) {
-    throw new PublicActionError('The verified attachment changed. Open the device viewer again.', {
-      code: 'conflict',
-      status: 409
     })
   }
 }

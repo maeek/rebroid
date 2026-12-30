@@ -7,15 +7,26 @@ import { runSafeAction } from '@/server/actions/safe-action'
 import { parseActionInput } from '@/server/actions/validated-action'
 import { workflowTargetKey } from '@/shared/model/workflows/workflow-machine'
 import { pagePath } from '@/shared/navigation/path'
-import { assertAutomationPermission, recordAutomationAudit, requireAutomationUser } from './action-helpers'
+import {
+  assertAutomationPermission,
+  recordAutomationAudit,
+  requireAutomationUser,
+  type ProfileChoice
+} from './action-helpers'
 import { automationId, createTriggerInput, updateTriggerInput } from './action-input'
 import { orchestratorAutomationsClient } from './client'
-import { machineRefusalError, requireSchedulableWorkflow, runNowError, scheduleTarget } from './schedule-target'
+import { machineRefusalError, runNowError, scheduleTarget } from './schedule-target'
+import { admitStart } from './start-admission'
 import { targetAuditDetails } from './target-audit'
 import { assertMayUseKind } from './target-permissions'
 import type { SaveAutomationTriggerInput, UpdateAutomationTriggerInput } from '@/shared/contracts/automation'
 
 const triggerTarget = z.object({ id: automationId })
+
+/** Refused with the message for a device that was not chosen. */
+const noDevice = { kind: 'device', id: '' } as const
+
+const profileOf = ({ profileMode, profileName }: ProfileChoice): ProfileChoice => ({ profileMode, profileName })
 
 /** The form adds the revision it was opened with. */
 const isPause = ({ enabled, inputRevision: _, ...rest }: UpdateAutomationTriggerInput) =>
@@ -26,7 +37,12 @@ export const createAutomationTriggerAction = async (request: SaveAutomationTrigg
     async () => {
       const input = parseActionInput(createTriggerInput, request)
       const user = await requireAutomationUser('automations:manage')
-      await requireSchedulableWorkflow(user, input.automationId, scheduleTarget(input), input)
+      await admitStart(user, {
+        workflowId: input.automationId,
+        target: scheduleTarget(input) ?? noDevice,
+        device: profileOf(input),
+        by: 'plan'
+      })
       const trigger = await orchestratorAutomationsClient
         .createTrigger(user.ownerUserId, input)
         .catch((error: unknown) => {
@@ -60,7 +76,13 @@ export const updateAutomationTriggerAction = async (triggerId: string, request: 
         const stored =
           effective.automationId === current.automationId &&
           workflowTargetKey(target) === workflowTargetKey(current.target)
-        await requireSchedulableWorkflow(user, effective.automationId, target, effective, stored)
+        await admitStart(user, {
+          workflowId: effective.automationId,
+          target,
+          device: profileOf(effective),
+          by: 'plan',
+          stored
+        })
       }
       const trigger = await orchestratorAutomationsClient
         .updateTrigger(user.ownerUserId, id, patch)
@@ -99,7 +121,12 @@ export const runAutomationTriggerAction = async (triggerId: string) =>
       const trigger = await orchestratorAutomationsClient.getTrigger(user.ownerUserId, id)
       if (trigger.target.kind === 'device' && trigger.triggerConfig.startPolicy !== 'require-running')
         assertAutomationPermission(user, 'applications:start')
-      await requireSchedulableWorkflow(user, trigger.automationId, trigger.target, trigger)
+      await admitStart(user, {
+        workflowId: trigger.automationId,
+        target: trigger.target,
+        device: profileOf(trigger),
+        by: 'plan'
+      })
       const run = await orchestratorAutomationsClient.runTrigger(user.ownerUserId, id).catch((error: unknown) => {
         throw runNowError(error)
       })

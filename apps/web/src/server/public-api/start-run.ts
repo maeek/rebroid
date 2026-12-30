@@ -3,15 +3,9 @@ import { apiRunReceiptSchema } from '@rebroid/core/contracts/automation-runs'
 import { workflowInputKeyPatternField, workflowInputValueField } from '@rebroid/core/contracts/automations'
 import 'server-only'
 import { z } from 'zod'
-import {
-  assertAutomationPermission,
-  assertDefinitionPermissions,
-  assertMayViewTarget,
-  requireRunnableWorkflow
-} from '@/server/orchestrator/automations/action-helpers'
-import { orchestratorAutomationsClient as client } from '@/server/orchestrator/automations/client'
+import { assertAutomationPermission } from '@/server/orchestrator/automations/action-helpers'
 import { machineRefusalError } from '@/server/orchestrator/automations/schedule-target'
-import { assertMayUseKind } from '@/server/orchestrator/automations/target-permissions'
+import { admitStart } from '@/server/orchestrator/automations/start-admission'
 import { jsonRequest } from '@/server/orchestrator/request'
 import { assertNoDeviceOptions, oneMachineInput } from './target-input'
 import type { ApiTokenActor } from '@/server/auth/api-tokens'
@@ -38,28 +32,6 @@ const withDeviceId = ({ target, ...input }: RunInput): RunInput => {
   return target.kind === 'device' ? { targetDeviceId: target.id, ...input } : { ...input, target }
 }
 
-/** Checks a run on the machine as one by hand. The orchestrator then decides whether the machine is there. */
-const assertMayRun = async (
-  actor: ApiTokenActor,
-  workflowId: string,
-  { target, targetDeviceId = '', ...options }: RunInput
-) => {
-  if (!target || target.kind === 'device') {
-    await requireRunnableWorkflow(
-      actor,
-      workflowId,
-      { ...options, targetDeviceId },
-      { manualRun: true, unattended: true }
-    )
-    return
-  }
-  assertMayUseKind(actor, target.kind)
-  assertNoDeviceOptions(target, options)
-  assertMayViewTarget(actor, target.kind)
-  const { definition } = await client.get(actor.ownerUserId, workflowId)
-  await assertDefinitionPermissions(actor, definition, target.kind)
-}
-
 /** The token of a request that `authenticateApiToken` let in. */
 export const bearerOf = (request: Request) => request.headers.get('authorization')!.split(/\s+/).at(-1)!
 
@@ -75,7 +47,10 @@ export const startSavedWorkflow = async (
 ) => {
   assertAutomationPermission(actor, 'automations:run')
   const input = withDeviceId(request)
-  await assertMayRun(actor, workflowId, input)
+  const { target = { kind: 'device', id: input.targetDeviceId ?? '' }, ...options } = input
+  assertNoDeviceOptions(target, options)
+  // The orchestrator then decides whether the machine is there.
+  await admitStart(actor, { workflowId, target, device: options, by: 'token' })
   const sortedInputs = Object.entries(input.inputs ?? {}).sort(([a], [b]) => (a < b ? -1 : Number(a > b)))
   const canonical = JSON.stringify([workflowId, { ...input, inputs: sortedInputs }])
   // The caller's high-entropy bearer keys this fingerprint so low-entropy secret inputs resist offline guessing.

@@ -20,7 +20,7 @@ vi.mock('../platform/client', () => ({ orchestratorPlatformClient: { listWorkflo
 vi.mock('../container-workspaces/client', () => ({ containerWorkspacesClient: { list: vi.fn() } }))
 vi.mock('../virtual-machines/client', () => ({ orchestratorVirtualMachinesClient: { listMachines: vi.fn() } }))
 vi.mock('../applications/catalog-client', () => ({
-  orchestratorAppCatalogClient: { listApplicationSummaries: vi.fn() }
+  orchestratorAppCatalogClient: { listApplicationSummaries: vi.fn(), getViewerRuntime: vi.fn() }
 }))
 vi.mock('../external-devices/client', () => ({ externalDeviceClient: { get: vi.fn() } }))
 vi.mock('./client', () => ({ orchestratorAutomationsClient: { get: vi.fn(), listCommands: vi.fn(), run: vi.fn() } }))
@@ -77,11 +77,16 @@ beforeEach(() => {
   } as never)
   vi.mocked(workflows.listCommands).mockResolvedValue([])
   vi.mocked(apps.listApplicationSummaries).mockResolvedValue([target] as never)
+  vi.mocked(apps.getViewerRuntime, { partial: true }).mockResolvedValue({ ownerUserId: 'owner' })
   vi.mocked(devices.get).mockResolvedValue(device as never)
   vi.mocked(workflows.run).mockResolvedValue({ id: 'run', targetDeviceId: 'target' } as never)
 })
 
+const notManaged = () =>
+  vi.mocked(apps.getViewerRuntime).mockRejectedValue(new OrchestratorRequestError('Unknown managed device', 404))
+
 it('saves an offline device but binds a run and viewer to its verified attachment', async () => {
+  notManaged()
   await expect(validateShortcutExecution(user, external)).resolves.toEqual({
     targetName: 'Phone',
     workflowName: 'Show card'
@@ -156,11 +161,20 @@ it('does not save a shortcut for a workflow for virtual machines', async () => {
     ...inputWorkflow,
     definition: { spec: { inputs: [{ key: 'machine', type: 'virtual-machine', required: true }], steps: [] } }
   } as never)
-  for (const shortcut of [managed, external])
+  for (const shortcut of [managed, external]) {
+    if (shortcut === external) notManaged()
     await expect(validateShortcutExecution(user, shortcut)).rejects.toMatchObject({
       code: 'validation',
       message: 'This workflow is for virtual machines and cannot run on a device.'
     })
+  }
+})
+
+it('does not run on a device that is managed by now instead of connected, or the other way around', async () => {
+  await expect(executeShortcut(user, { ...external }, invocation)).rejects.toMatchObject({ code: 'not_found' })
+  notManaged()
+  await expect(validateShortcutExecution(user, managed)).rejects.toThrow()
+  expect(workflows.run).not.toHaveBeenCalled()
 })
 
 it('rejects saved secret, undeclared and stale text fields before persistence', async () => {
@@ -209,6 +223,7 @@ it('uses saved text without a prompt when defaults satisfy required inputs', asy
 })
 
 it('discards one-run values and reopens review when workflow declarations or the verified attachment change', async () => {
+  notManaged()
   vi.mocked(workflows.get).mockResolvedValue(inputWorkflow as never)
   vi.mocked(devices.get).mockResolvedValue({
     ...device,

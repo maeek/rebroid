@@ -17,7 +17,8 @@ import { OrchestratorRequestError } from '@/server/orchestrator/request'
 import { pagePath } from '@/shared/navigation/path'
 import { requireAutomationUser, assertAutomationPermission, recordAutomationAudit } from './action-helpers'
 import { automationId } from './action-input'
-import { machineRefusalError, requireSchedulableWorkflow, scheduleTarget } from './schedule-target'
+import { machineRefusalError, scheduleTarget } from './schedule-target'
+import { admitStart } from './start-admission'
 import { targetAuditDetails } from './target-audit'
 import { assertMayUseKind } from './target-permissions'
 import { webhookClient } from './webhook-client'
@@ -36,7 +37,7 @@ const assertPickedMachine = async (
   user: AutomationUser,
   workflowId: string,
   target: WorkflowTargetRef,
-  options: WebhookMachine
+  { profileMode, profileName, startPolicy }: WebhookMachine
 ) => {
   if (target.kind === 'container') {
     throw new PublicActionError('Webhooks cannot start workflows for Docker containers.', {
@@ -45,8 +46,7 @@ const assertPickedMachine = async (
     })
   }
   assertAutomationPermission(user, 'automations:run')
-  if (options.startPolicy === 'start-if-needed') assertAutomationPermission(user, 'applications:start')
-  await requireSchedulableWorkflow(user, workflowId, target, options)
+  await admitStart(user, { workflowId, target, device: { profileMode, profileName, startPolicy }, by: 'plan' })
 }
 
 const refuseMachine = (error: unknown) => {
