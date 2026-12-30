@@ -11,9 +11,11 @@ const restoreConflict = expect.objectContaining({
 });
 
 const setup = () => {
-  const configuration = {
+  const creation = {
     create: jest.fn(() => Promise.resolve({ id: 'created' })),
     clone: jest.fn(() => Promise.resolve({ id: 'cloned' })),
+  };
+  const configuration = {
     update: jest.fn(() => Promise.resolve({ id: 'app-1' })),
     deleteSavedProfile: jest.fn(() => Promise.resolve({ id: 'app-1' })),
     updateApk: jest.fn(() => Promise.resolve({ id: 'app-1' })),
@@ -32,19 +34,30 @@ const setup = () => {
   const admission = new InstanceAdmissionService();
   const disk = new FakeHostDisk();
   const lifecycle = new AndroidAppsLifecycleService(
+    creation as never,
     configuration as never,
     power as never,
     removal as never,
     runtimeOperations as never,
     admission,
     disk,
+    {} as never,
   );
-  return { admission, disk, configuration, lifecycle, power, removal };
+  return {
+    admission,
+    disk,
+    creation,
+    configuration,
+    lifecycle,
+    power,
+    removal,
+  };
 };
 
 describe('AndroidAppsLifecycleService admission', () => {
   it('refuses new device work with the restore conflict once admission closes', async () => {
-    const { admission, configuration, lifecycle, power, removal } = setup();
+    const { admission, creation, configuration, lifecycle, power, removal } =
+      setup();
     await admission.close();
 
     const commands = [
@@ -60,7 +73,7 @@ describe('AndroidAppsLifecycleService admission', () => {
     for (const command of commands)
       await expect(command()).rejects.toEqual(restoreConflict);
 
-    for (const service of [configuration, power, removal])
+    for (const service of [creation, configuration, power, removal])
       for (const method of Object.values(service))
         expect(method).not.toHaveBeenCalled();
   });
@@ -101,7 +114,8 @@ describe('AndroidAppsLifecycleService admission', () => {
 
 describe('AndroidAppsLifecycleService on a full disk', () => {
   it('refuses to create, clone or recreate a device, and still stops and removes one', async () => {
-    const { disk, configuration, lifecycle, power, removal } = setup();
+    const { disk, creation, configuration, lifecycle, power, removal } =
+      setup();
     disk.full = true;
 
     for (const command of [
@@ -111,8 +125,8 @@ describe('AndroidAppsLifecycleService on a full disk', () => {
       () => lifecycle.stopForRestart('app-1'),
     ])
       await expect(command()).rejects.toEqual(diskLowRefusal);
-    expect(configuration.create).not.toHaveBeenCalled();
-    expect(configuration.clone).not.toHaveBeenCalled();
+    expect(creation.create).not.toHaveBeenCalled();
+    expect(creation.clone).not.toHaveBeenCalled();
     expect(power.recreate).not.toHaveBeenCalled();
     expect(power.stop).not.toHaveBeenCalled();
 

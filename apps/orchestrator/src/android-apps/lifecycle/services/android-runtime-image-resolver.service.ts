@@ -3,6 +3,7 @@ import {
   Injectable,
   ServiceUnavailableException,
 } from '@nestjs/common';
+import { resolveContainerImage } from '../../../common/container-image-reference';
 import { isEngineUnavailable } from '../../../common/errors/engine-unavailable';
 import {
   RUNTIME_ERROR_CLASSIFIER,
@@ -16,6 +17,11 @@ import {
   DOCKER_IMAGE_RUNTIME,
   type DockerImageRuntimePort,
 } from '../../../docker/contracts/docker-image-runtime.port';
+import {
+  ENGINE_PAGE_READS,
+  type EnginePageReadsPort,
+} from '../../../docker/contracts/engine-page-reads.port';
+import { SettingsService } from '../../../settings/settings.service';
 import {
   resolveRuntimeImageMetadata,
   imageIncludesGooglePlayServices,
@@ -31,7 +37,26 @@ export class AndroidRuntimeImageResolverService {
     private readonly images: DockerImageRuntimePort,
     @Inject(DOCKER_IMAGE_RUNTIME_METADATA)
     private readonly metadata: DockerImageRuntimeMetadataPort,
+    private readonly settings: SettingsService,
+    @Inject(ENGINE_PAGE_READS)
+    private readonly engine: EnginePageReadsPort,
   ) {}
+
+  /** Whether the image of new devices brings Google Play. */
+  async defaultImagePlayServices() {
+    const { defaultContainerImage, dockerImageRegistry } =
+      await this.settings.getSettings();
+    const reference = resolveContainerImage(
+      defaultContainerImage,
+      dockerImageRegistry,
+    );
+    return {
+      image: defaultContainerImage,
+      includesGooglePlay: await this.engine.readForPage(() =>
+        this.includesGooglePlay(reference),
+      ),
+    };
+  }
 
   async includesGooglePlay(image: string): Promise<boolean | null> {
     const inspect = await this.inspectImage(image);

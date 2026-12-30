@@ -27,7 +27,8 @@ export type InsightMarkers = {
   unsupportedElsewhere: Check[]
 }
 
-const areaSections: Partial<Record<string, ResourceSection>> = { processor: 'cpu', memory: 'ram', boot: 'boot' }
+/** The panel that shows an area of the definition. */
+export const areaSections: Partial<Record<string, ResourceSection>> = { processor: 'cpu', memory: 'ram', boot: 'boot' }
 
 const settingSections: Partial<Record<string, ResourceSection>> = {
   'setting:cpu': 'cpu',

@@ -11,6 +11,8 @@ import type { InactivityCandidate } from '../../common/utils/android-apps-inacti
 import { AndroidAppsRuntimeOperationGate } from '../../common/services/android-apps-runtime-operation-gate.service';
 import type { ApplicationImageAccess } from '../utils/application-image-access';
 import { AndroidAppsConfigurationService } from './android-apps-configuration.service';
+import { AndroidAppsCreationService } from './android-apps-creation.service';
+import { AndroidRuntimeImageResolverService } from './android-runtime-image-resolver.service';
 import { AndroidAppsPowerService } from './android-apps-power.service';
 import { AndroidAppsRemovalService } from './android-apps-removal.service';
 import { errorBody } from '../../../common/errors/error-body';
@@ -29,6 +31,7 @@ export class AndroidAppsLifecycleService {
   private readonly pendingCommands = new Set<string>();
 
   constructor(
+    private readonly creation: AndroidAppsCreationService,
     private readonly configuration: AndroidAppsConfigurationService,
     private readonly power: AndroidAppsPowerService,
     private readonly removal: AndroidAppsRemovalService,
@@ -36,10 +39,11 @@ export class AndroidAppsLifecycleService {
     @Inject(INSTANCE_ADMISSION)
     private readonly admission: InstanceAdmissionPort,
     @Inject(HOST_DISK) private readonly disk: HostDiskPort,
+    private readonly runtimeImages: AndroidRuntimeImageResolverService,
   ) {}
 
   defaultImagePlayServices() {
-    return this.configuration.defaultImagePlayServices();
+    return this.runtimeImages.defaultImagePlayServices();
   }
 
   create(
@@ -48,7 +52,7 @@ export class AndroidAppsLifecycleService {
     imageAccess?: ApplicationImageAccess,
   ) {
     return this.admitWithRoom('device_change', () =>
-      this.configuration.create(dto, maxOpenApps, imageAccess),
+      this.creation.create(dto, maxOpenApps, imageAccess),
     );
   }
 
@@ -59,7 +63,7 @@ export class AndroidAppsLifecycleService {
     imageAccess?: ApplicationImageAccess,
   ) {
     return this.admitWithRoom('device_change', () =>
-      this.configuration.clone(id, dto, maxOpenApps, imageAccess),
+      this.creation.clone(id, dto, maxOpenApps, imageAccess),
     );
   }
 

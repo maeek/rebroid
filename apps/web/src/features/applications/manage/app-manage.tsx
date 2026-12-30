@@ -1,8 +1,7 @@
 'use client'
 
-import { useEffect, useRef, useState, type ChangeEvent } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { isRedroidRuntime } from '@rebroid/core/android/redroid-runtime'
-import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { Badge } from '@/components/ui/badge'
 import { EditorFormContext } from '@/components/ui/editor-form-context'
@@ -21,32 +20,16 @@ import {
 import { AppResourceNavigation } from '@/features/applications/detail/app-resource-navigation'
 import { AppViewerStatusSection } from '@/features/applications/detail/app-viewer-status-section'
 import { useApplicationViewerApp } from '@/features/applications/detail/application-viewer-context'
-import { mapAndroidApplicationToAppDefinition } from '@/features/applications/domain/app-mapper'
 import { useAppRuntimeValidation } from '@/features/applications/hooks/use-app-runtime-validation'
 import { AppViewerActions } from '@/features/applications/viewer/actions/app-viewer-actions'
 import { AppViewerHeading } from '@/features/applications/viewer/components/heading'
-import { useAction } from '@/hooks/use-action'
-import { useFailureText } from '@/hooks/use-failure-text'
-import { useSaveFeedback } from '@/hooks/use-save-feedback'
-import { setAppIconAction } from '@/server/app-icons/actions/set-app-icon-action'
-import {
-  updateApkAction,
-  updateApplicationAction
-} from '@/server/orchestrator/applications/actions/configuration/create-update-actions'
 import { listSelectableRuntimeImagesAction } from '@/server/orchestrator/platform/image-actions'
-import { unwrapActionResult } from '@/shared/actions/action-result'
 import { appResourceHref } from '@/shared/model/applications/app-resource-links'
-import { optimizeIconFile } from '@/shared/model/media/icon-metadata'
-import { notifyRecentAppsUpdated } from '@/shared/model/recent-apps/recent-apps'
 import {
   findPlatformImageByReference,
   runtimeKindForImageReference
 } from '@/shared/model/runtime-image/runtime-image-metadata'
-import {
-  apkSizeLabel,
-  isFileWithinApkLimit,
-  useOrchestratorUiSettings
-} from '@/shared/model/settings/use-orchestrator-ui-settings'
+import { useOrchestratorUiSettings } from '@/shared/model/settings/use-orchestrator-ui-settings'
 import { useResourceLimitBounds } from '@/shared/model/settings/use-resource-limit-bounds'
 import { resolveDeviceSettingsAccess } from '@/shared/permissions/device-config'
 import { hasPermission } from '@/shared/permissions/permissions'
@@ -55,16 +38,11 @@ import { EditorPage } from '@/shared/ui/page/editor-page'
 import { PageContent } from '@/shared/ui/page/page-layout'
 import { SettingsSection, SettingsSections } from '@/shared/ui/settings/settings-layout'
 import { UnsavedChanges } from '@/shared/ui/settings/unsaved-changes'
-import { appRuntimeFields, type AppRuntimeFieldErrors } from '../model/app-runtime-settings'
 import { AppManageEnvironmentSection } from './app-manage-environment-section'
+import { useAppIconEdit } from './use-app-icon-edit'
 import { useAppManageApk } from './use-app-manage-apk'
-import {
-  appManageDraftFromApp,
-  buildAppManageUpdateInput,
-  mergeAppConfiguration,
-  useAppManageDraft,
-  type AppConfigurationSettings
-} from './use-app-manage-draft'
+import { useAppManageDraft, type AppConfigurationSettings } from './use-app-manage-draft'
+import { useAppManageSave } from './use-app-manage-save'
 import type { PlatformImage } from '@/shared/contracts/platform'
 
 const sameDisplay = (left: DeviceDisplayValues, right: DeviceDisplayValues) => {
@@ -90,7 +68,6 @@ type AppManageProps = {
 export const AppManage = ({ loadRuntimeImages = listSelectableRuntimeImagesAction }: AppManageProps = {}) => {
   const t = useTranslations('applications.manage.form')
   const tDetail = useTranslations('applications.detail')
-  const failureText = useFailureText()
   const {
     app: currentApp,
     setApp,
@@ -99,45 +76,37 @@ export const AppManage = ({ loadRuntimeImages = listSelectableRuntimeImagesActio
     isForeignOwnedApp,
     canViewAuditActivity
   } = useApplicationViewerApp()
-  const { run, pending: isSaving } = useAction()
-  const [isPreparingIcon, setIsPreparingIcon] = useState(false)
-  const [iconError, setIconError] = useState<string>()
-  const [nameError, setNameError] = useState<string>()
-  const [runtimeErrors, setRuntimeErrors] = useState<AppRuntimeFieldErrors>({})
   const [displayEdit, setDisplayEdit] = useState<DeviceDisplayValues | null>(null)
   const [images, setImages] = useState<PlatformImage[]>([])
   const nameInput = useRef<HTMLInputElement>(null)
   const configurationFields = useRef<HTMLFieldSetElement>(null)
-  const router = useRouter()
   const settings = useOrchestratorUiSettings(initialSettings)
   const { canChangeSessionLimit, canChangeResources, canChangeContainerArgs, canChangeBaseImage } =
     resolveDeviceSettingsAccess(permissions)
   const canViewBackendDetails = hasPermission(permissions, 'applications:view-backend-details')
   const canViewLogs = hasPermission(permissions, 'applications:view-logs')
-  const {
-    discardChanges,
-    displayApp,
-    draft,
-    modified,
-    isDirty: isDraftDirty,
-    isIconDirty,
-    isSettingsDirty,
-    resetIcon,
-    resetSettings,
-    updateForm,
-    updateIcon
-  } = useAppManageDraft(currentApp, {
+  const configuration = useAppManageDraft(currentApp, {
     canChangeBaseImage,
     canChangeSessionLimit,
     canChangeResources,
     canChangeContainerArgs
   })
+  const { displayApp, draft, modified, isIconDirty, updateForm, updateIcon } = configuration
+  const icon = useAppIconEdit({ maxSizeMb: settings.maxApkUploadSizeMb, onIcon: updateIcon })
   const apk = useAppManageApk({
     maxApkUploadSizeMb: settings.maxApkUploadSizeMb,
     canReplace: !isForeignOwnedApp && hasPermission(permissions, 'applications:update-apk'),
     canUpload: hasPermission(permissions, 'applications:upload-apk')
   })
-  const saveFeedback = useSaveFeedback(JSON.stringify(draft))
+  const saving = useAppManageSave({
+    app: currentApp,
+    setApp,
+    configuration,
+    icon,
+    apk,
+    onSettingsSaved: () => setDisplayEdit(null)
+  })
+  const { nameError } = saving
   const resourceLimits = useResourceLimitBounds(canChangeResources)
   const runtimeValidation = useAppRuntimeValidation(
     configurationFields,
@@ -160,8 +129,8 @@ export const AppManage = ({ loadRuntimeImages = listSelectableRuntimeImagesActio
   const displayErrors = displayEdit ? customDisplayErrors(displayEdit, t('displayNumberError')) : {}
   const isDisplayInvalid = Object.keys(displayErrors).length > 0
   const displayModified = isDisplayInvalid || !sameDisplay(display, savedDisplay)
-  const isDirty = isDraftDirty || apk.selected !== null
-  const hasUnsavedChanges = isDirty || isRuntimeInvalid || isPreparingIcon || apk.uploading
+  const isDirty = configuration.isDirty || apk.selected !== null
+  const hasUnsavedChanges = isDirty || isRuntimeInvalid || icon.preparing || apk.uploading
   // Starting uses the saved configuration, so unsaved edits would silently not apply.
   const startBlockedReason = hasUnsavedChanges ? t('startBlocked') : undefined
   const changeCount = Object.values(modified).filter(Boolean).length + (isIconDirty ? 1 : 0) + (apk.selected ? 1 : 0)
@@ -190,13 +159,7 @@ export const AppManage = ({ loadRuntimeImages = listSelectableRuntimeImagesActio
   }, [nameError])
 
   const updateRuntime = (patch: Partial<AppConfigurationSettings>) => {
-    setRuntimeErrors(current => {
-      const next = { ...current }
-      for (const field of appRuntimeFields) {
-        if (patch[field] !== undefined) delete next[field]
-      }
-      return next
-    })
+    saving.clearRuntimeErrors(patch)
     updateForm(patch)
   }
 
@@ -207,97 +170,21 @@ export const AppManage = ({ loadRuntimeImages = listSelectableRuntimeImagesActio
     if (config) updateForm({ customContainerArgs: withDisplayArgs(draft.customContainerArgs, config) })
   }
 
-  const changeIcon = async (event: ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0]
-    event.target.value = ''
-    if (!file || isPreparingIcon) return
-    if (!isFileWithinApkLimit(file, settings.maxApkUploadSizeMb)) {
-      setIconError(t('iconTooLarge', { size: apkSizeLabel(settings.maxApkUploadSizeMb) }))
-      return
-    }
-    setIconError(undefined)
-    setIsPreparingIcon(true)
-    try {
-      updateIcon(await optimizeIconFile(file))
-    } catch (cause) {
-      setIconError(failureText.message(cause, t('iconPrepareFailed')))
-    } finally {
-      setIsPreparingIcon(false)
-    }
-  }
-
   let iconAction: { label: string; run: () => void } | undefined
-  if (isIconDirty) iconAction = { label: t('undoIcon'), run: resetIcon }
+  if (isIconDirty) iconAction = { label: t('undoIcon'), run: configuration.resetIcon }
   else if (draft.icon) iconAction = { label: t('removeIcon'), run: () => updateIcon(null) }
 
   const discard = () => {
-    discardChanges()
+    configuration.discardChanges()
     apk.clear()
     setDisplayEdit(null)
-    setRuntimeErrors({})
-    setNameError(undefined)
-    setIconError(undefined)
+    saving.clearErrors()
   }
 
   const handleSave = async () => {
-    if (!isDirty || isSaving || isPreparingIcon || isDisplayInvalid) return
+    if (!isDirty || saving.saving || icon.preparing || isDisplayInvalid) return
     if (Object.keys(runtimeValidation.validate()).length > 0) return
-    await run(
-      async () => {
-        saveFeedback.resetSaveFeedback()
-        setNameError(undefined)
-        setRuntimeErrors({})
-        setIconError(undefined)
-        let savedApp = currentApp
-        if (isSettingsDirty) {
-          const result = await updateApplicationAction(currentApp.id, buildAppManageUpdateInput(draft, modified))
-          if (!result.ok && result.error.fieldErrors) {
-            const errors = result.error.fieldErrors
-            const nextRuntimeErrors: AppRuntimeFieldErrors = {}
-            for (const field of appRuntimeFields) {
-              if (errors[field]?.length) nextRuntimeErrors[field] = errors[field].join(' ')
-            }
-            if (errors.name?.length || Object.keys(nextRuntimeErrors).length > 0) {
-              setNameError(errors.name?.join(' '))
-              setRuntimeErrors(nextRuntimeErrors)
-              return
-            }
-          }
-          const nextApp = mapAndroidApplicationToAppDefinition(unwrapActionResult(result))
-          savedApp = mergeAppConfiguration(nextApp, currentApp)
-          setApp(current => mergeAppConfiguration(nextApp, current ?? currentApp))
-          resetSettings()
-          setDisplayEdit(null)
-          if (nextApp.name !== currentApp.name) notifyRecentAppsUpdated()
-        }
-        if (isIconDirty) {
-          try {
-            const icon = unwrapActionResult(await setAppIconAction(currentApp.id, draft.icon))
-            savedApp = { ...savedApp, icon }
-            setApp(current => (current ? { ...current, icon } : current))
-            resetIcon()
-            notifyRecentAppsUpdated()
-          } catch (error) {
-            const message = failureText.message(error, t('iconSaveFailed'))
-            setIconError(isSettingsDirty ? t('otherSettingsSaved', { message }) : message)
-            return
-          }
-        }
-        if (apk.selected) {
-          try {
-            unwrapActionResult(await updateApkAction(currentApp.id, apk.selected.id))
-            apk.clear()
-          } catch (error) {
-            const message = failureText.message(error, t('apkChangeFailed'))
-            apk.setError(isSettingsDirty || isIconDirty ? t('otherSettingsSaved', { message }) : message)
-            return
-          }
-        }
-        saveFeedback.confirmSaved(JSON.stringify(appManageDraftFromApp(savedApp)))
-        router.refresh()
-      },
-      { failed: t('saveFailed') }
-    )
+    await saving.save()
   }
 
   return (
@@ -345,7 +232,7 @@ export const AppManage = ({ loadRuntimeImages = listSelectableRuntimeImagesActio
           <fieldset
             ref={configurationFields}
             className='w-full min-w-0 pb-16'
-            disabled={isSaving}
+            disabled={saving.saving}
             onInput={runtimeValidation.onInput}
           >
             <SettingsSections>
@@ -354,19 +241,19 @@ export const AppManage = ({ loadRuntimeImages = listSelectableRuntimeImagesActio
                   name={draft.name}
                   modified={modified.name || isIconDirty}
                   error={nameError}
-                  disabled={isSaving}
+                  disabled={saving.saving}
                   inputRef={nameInput}
                   onNameChange={value => {
-                    setNameError(undefined)
+                    saving.clearNameError()
                     updateForm({ name: value })
                   }}
                   icon={{
                     iconPreview: draft.icon,
                     autoExtractIcon: false,
-                    pending: isPreparingIcon,
+                    pending: icon.preparing,
                     disabled: isForeignOwnedApp,
-                    error: iconError,
-                    onIconChange: event => void changeIcon(event),
+                    error: icon.error,
+                    onIconChange: event => void icon.pick(event),
                     action: iconAction
                   }}
                 />
@@ -392,7 +279,9 @@ export const AppManage = ({ loadRuntimeImages = listSelectableRuntimeImagesActio
                   onSavedApkSelect={apk.choose}
                   onClearApk={apk.selected ? apk.clear : undefined}
                   uploadDisabled={isForeignOwnedApp || !hasPermission(permissions, 'applications:upload-apk')}
-                  disabled={isSaving || isForeignOwnedApp || !hasPermission(permissions, 'applications:update-apk')}
+                  disabled={
+                    saving.saving || isForeignOwnedApp || !hasPermission(permissions, 'applications:update-apk')
+                  }
                   error={apk.error}
                 />
               </SettingsSection>
@@ -412,7 +301,7 @@ export const AppManage = ({ loadRuntimeImages = listSelectableRuntimeImagesActio
                 canChangeContainerArgs={canChangeContainerArgs}
                 canViewBackendDetails={canViewBackendDetails}
                 networkHref={appResourceHref(currentApp.id, 'network')}
-                disabled={isSaving}
+                disabled={saving.saving}
                 onContainerImageChange={value => {
                   const saved = findPlatformImageByReference(images, currentApp.containerImage)
                   const same = saved !== null && saved.id === findPlatformImageByReference(images, value)?.id
@@ -428,14 +317,14 @@ export const AppManage = ({ loadRuntimeImages = listSelectableRuntimeImagesActio
               {canChangeSessionLimit || canChangeResources ? (
                 <SettingsSection title={t('sectionLifecycle')}>
                   <AppLifecycleFields
-                    disabled={isSaving}
+                    disabled={saving.saving}
                     showSession={canChangeSessionLimit}
                     showResources={canChangeResources}
                     values={draft}
                     resourceLimits={resourceLimits}
                     onChange={updateRuntime}
                     modified={modified}
-                    errors={{ ...runtimeErrors, ...runtimeValidation.errors }}
+                    errors={{ ...saving.runtimeErrors, ...runtimeValidation.errors }}
                   />
                 </SettingsSection>
               ) : null}
@@ -446,9 +335,9 @@ export const AppManage = ({ loadRuntimeImages = listSelectableRuntimeImagesActio
           changeCount={changeCount}
           dirty={hasUnsavedChanges}
           note={saveNote}
-          saving={isSaving}
-          saved={saveFeedback.saved}
-          saveDisabled={isPreparingIcon || isRuntimeInvalid || isDisplayInvalid || apk.uploading}
+          saving={saving.saving}
+          saved={saving.saved}
+          saveDisabled={icon.preparing || isRuntimeInvalid || isDisplayInvalid || apk.uploading}
           onSave={() => void handleSave()}
           onDiscard={discard}
         />

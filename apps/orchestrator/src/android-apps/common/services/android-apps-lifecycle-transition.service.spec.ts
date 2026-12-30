@@ -359,11 +359,13 @@ describe('committed application changes', () => {
     );
     const lifecycle = new AndroidAppsLifecycleService(
       {} as never,
+      {} as never,
       power,
       {} as never,
       new AndroidAppsRuntimeOperationGate(queries, docker as never),
       new InstanceAdmissionService(),
       new FakeHostDisk(),
+      {} as never,
     );
     const sweep = new InactivityService(queries, lifecycle, {
       has: () => false,

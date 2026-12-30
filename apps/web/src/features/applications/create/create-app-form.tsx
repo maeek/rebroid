@@ -1,11 +1,8 @@
 'use client'
 
 import { FormEvent, useEffect, useId, useRef, useState } from 'react'
-import { getRedroidDisplayProfile, imageIncludesGooglePlayServices } from '@rebroid/core/android/redroid-runtime'
-import { useRouter } from 'next/navigation'
+import { getRedroidDisplayProfile } from '@rebroid/core/android/redroid-runtime'
 import { useTranslations } from 'next-intl'
-import { useTopLoader } from 'nextjs-toploader'
-import { Button } from '@/components/ui/button'
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
 import { EditorFormContext } from '@/components/ui/editor-form-context'
 import { Notice } from '@/components/ui/notice'
@@ -18,23 +15,11 @@ import { DefinitionFileButton } from '@/features/applications/definition/definit
 import { describeDefinitionError } from '@/features/applications/definition/device-definition'
 import { useAppRuntimeValidation } from '@/features/applications/hooks/use-app-runtime-validation'
 import { useEgressGatewayOptions } from '@/hooks/use-egress-gateways'
-import { useFailureText } from '@/hooks/use-failure-text'
 import { toast } from '@/hooks/use-toast'
 import { useValueChange } from '@/hooks/use-value-change'
-import { sendBff } from '@/lib/http/bff'
-import { submitCreateApplicationAction } from '@/server/orchestrator/applications/actions/configuration/create-update-actions'
-import { isActionResult } from '@/shared/actions/action-result'
-import { unconfirmedAppCreationMessage } from '@/shared/contracts/application'
-import { isApplicationId } from '@/shared/model/application-id'
 import { useFeatureFlags } from '@/shared/model/features/feature-flags-context'
-import {
-  findPlatformImageByReference,
-  resolvePlatformImageRuntimeMetadata,
-  runtimeKindForImageReference
-} from '@/shared/model/runtime-image/runtime-image-metadata'
 import { useOrchestratorUiSettings } from '@/shared/model/settings/use-orchestrator-ui-settings'
 import { useResourceLimitBounds } from '@/shared/model/settings/use-resource-limit-bounds'
-import { pagePath } from '@/shared/navigation/path'
 import { resolveDeviceConfigAccess } from '@/shared/permissions/device-config'
 import { hasPermission, type PermissionMap } from '@/shared/permissions/permissions'
 import { createPageClassName, createPageGridClassName } from '@/shared/ui/create-summary'
@@ -42,18 +27,22 @@ import { CompactPageHeader } from '@/shared/ui/page/page-header'
 import { PageContent } from '@/shared/ui/page/page-layout'
 import { SettingsBlock, SettingsSection, SettingsSections } from '@/shared/ui/settings/settings-layout'
 import { CreateAppEnvironmentSection } from './create-app-environment-section'
+import { CreateAppFailureNotice } from './create-app-failure-notice'
 import {
   appNameFromApk,
   buildCreateApplicationInput,
+  fieldsAffectedBy,
   getInitialCreateAppFormValues,
   validateCreateAppDraft
 } from './create-app-form-model'
 import { CreateAppGooglePlayGuidance } from './create-app-google-play-guidance'
 import { CreateAppImportNotice, type CreateAppImport } from './create-app-import-notice'
-import { getCreateAppReadiness, type CreateAppReadinessInput } from './create-app-readiness'
+import { getCreateAppReadiness } from './create-app-readiness'
 import { CreateAppSummary } from './create-app-summary'
 import { useCreateAppMediaDraft } from './hooks/use-create-app-media-draft'
 import { useDeviceDefinitionImport } from './hooks/use-device-definition-import'
+import { describeSelectedImage, googlePlayFit } from './selected-image'
+import { useCreateAppSubmission } from './use-create-app-submission'
 import type { CreateAppFormValues } from './create-app-form.types'
 import type { UploadedApk } from '@/shared/contracts/application'
 import type { PlatformImage } from '@/shared/contracts/platform'
@@ -161,8 +150,8 @@ const CreateAppFormContent = ({
   const tValidation = useTranslations('applications.create.validation')
   const tDestinations = useTranslations('applications.components.outboundDestinations')
   const tReadiness = useTranslations('applications.create.readiness')
-  const failureText = useFailureText()
-  const topLoader = useTopLoader()
+  const submission = useCreateAppSubmission()
+  const { creating: isCreating, failure, fieldErrors, clearFieldErrors } = submission
   const createFormId = useId()
   const settings = useOrchestratorUiSettings(initialSettings)
   const { isFeatureEnabled, getFeature } = useFeatureFlags()
@@ -186,43 +175,23 @@ const CreateAppFormContent = ({
       containerImage: initialImage
     }
   })
-  const [creationPhase, setCreationPhase] = useState<'idle' | 'creating' | 'opening'>('idle')
-  const isCreating = creationPhase !== 'idle'
   const [nameEdited, setNameEdited] = useState(Boolean(initialValues?.name))
   const [destinationDraft, setDestinationDraft] = useState(
     () => initialValues?.networkPolicyAllowCidrs.join('\n') ?? ''
   )
-  const [failure, setFailure] = useState<{
-    message: string
-    requestId?: string
-    hasFieldErrors?: boolean
-    focusName?: boolean
-  } | null>(null)
-  const [fieldErrors, setFieldErrors] = useState<Record<string, string[]>>({})
-  const submitting = useRef(false)
   const form = useRef<HTMLFormElement>(null)
-  const failureSummary = useRef<HTMLDivElement>(null)
   const nameInput = useRef<HTMLInputElement>(null)
-  const router = useRouter()
   // The loading form keeps the field's shape without asking the server.
   const egressGateways = useEgressGatewayOptions(canUseEgressGateways && !loading)
-  const selectedImage = findPlatformImageByReference(images, formValues.containerImage)
-  const selectedImageMetadata = selectedImage ? resolvePlatformImageRuntimeMetadata(selectedImage) : null
-  const runtimeKind =
-    selectedImageMetadata?.metadata.runtimeKind ?? runtimeKindForImageReference(images, formValues.containerImage)
-  const isRedroidRuntime = runtimeKind === 'redroid'
-  let imageIncludesGooglePlay: boolean | null = null
-  if (
-    formValues.containerImage === settings.defaultContainerImage &&
-    defaultImagePlayServices?.image === settings.defaultContainerImage
-  ) {
-    imageIncludesGooglePlay = defaultImagePlayServices.includesGooglePlay
-  } else if (selectedImage && selectedImageMetadata && formValues.containerImage !== settings.defaultContainerImage) {
-    imageIncludesGooglePlay = imageIncludesGooglePlayServices(
-      { ...selectedImageMetadata, source: selectedImage.runtimeMetadataSource ?? selectedImageMetadata.source },
-      selectedImage.labels
-    )
-  }
+  const {
+    runtimeKind,
+    isRedroid: isRedroidRuntime,
+    androidVersion,
+    includesGooglePlay: imageIncludesGooglePlay
+  } = describeSelectedImage(images, formValues.containerImage, {
+    image: settings.defaultContainerImage,
+    playServices: defaultImagePlayServices
+  })
   const imagesWaiting = imagesRead === 'waiting'
   // Says nothing about Google Play services before the image is known.
   const imageUnread = imageIncludesGooglePlay === null && (imagesWaiting || playServicesWaiting)
@@ -256,35 +225,12 @@ const CreateAppFormContent = ({
 
   useEffect(() => {
     if (failure?.focusName) nameInput.current?.focus()
-    else if (failure) failureSummary.current?.focus()
   }, [failure])
-
-  const clearFieldErrors = (...fields: string[]) => {
-    setFieldErrors(current => Object.fromEntries(Object.entries(current).filter(([field]) => !fields.includes(field))))
-  }
 
   const updateFormValues = (patch: Partial<CreateAppFormValues>) => {
     setFormValues(current => ({ ...current, ...patch }))
     if (patch.name !== undefined) setNameEdited(true)
-    const keys = Object.keys(patch)
-    if (
-      (patch.redroidDisplayProfileId && patch.redroidDisplayProfileId !== 'custom') ||
-      patch.containerImage !== undefined
-    ) {
-      keys.push('redroidCustomDisplayWidth', 'redroidCustomDisplayHeight', 'redroidCustomDisplayDpi')
-    }
-    if (
-      patch.redroidDisplayProfileId !== undefined ||
-      patch.redroidExtraArgs !== undefined ||
-      patch.redroidCustomDisplayWidth !== undefined ||
-      patch.redroidCustomDisplayHeight !== undefined ||
-      patch.redroidCustomDisplayDpi !== undefined ||
-      patch.customContainerArgs !== undefined ||
-      patch.containerImage !== undefined
-    ) {
-      keys.push('containerArgs')
-    }
-    clearFieldErrors(...keys)
+    clearFieldErrors(...fieldsAffectedBy(patch))
   }
 
   const { apk, icon } = useCreateAppMediaDraft({
@@ -302,13 +248,7 @@ const CreateAppFormContent = ({
   })
   const { uploadedApk } = apk
   const { iconPreview } = icon
-  const apkVerdict = uploadedApk?.googlePlayServices.verdict
-  const apkNeedsGooglePlay = apkVerdict === 'required' || apkVerdict === 'likely'
-  // A satisfied requirement shows inline on the APK; anything else needs the guidance and its next step.
-  const showGooglePlayGuidance =
-    uploadedApk !== null &&
-    !imageUnread &&
-    (apkNeedsGooglePlay ? imageIncludesGooglePlay !== true : !imageIncludesGooglePlay)
+  const googlePlay = googlePlayFit(uploadedApk, imageIncludesGooglePlay, imageUnread)
   const firewall = getFeature('feature.firewall')
   const firewallUnavailable = firewall !== undefined && (!firewall.enabled || !firewall.supported)
   const needsInternetPermission = firewallUnavailable && !canUseInternet
@@ -318,7 +258,6 @@ const CreateAppFormContent = ({
   const customDisplay = formValues.redroidDisplayProfileId === 'custom'
   const display = customDisplay ? (customDisplayConfig ?? null) : displayProfile
   const displayKindLabel = t(`displayKind.${displayKind(formValues.redroidDisplayProfileId)}`)
-  const androidVersion = selectedImageMetadata?.metadata.androidVersion ?? null
   const networkSummary = restrictedNetwork ? t('networkSummary.restricted') : null
   const trimmedName = formValues.name.trim()
   const isBusy = isCreating || apk.isUploadingApk || icon.pending || definitionImport.pending
@@ -346,92 +285,34 @@ const CreateAppFormContent = ({
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
 
-    if (isBusy || submitting.current || loading || imagesWaiting || needsInternetPermission) return
+    if (isBusy || submission.isSubmitting() || loading || imagesWaiting || needsInternetPermission) return
 
     const runtimeErrors = runtimeValidation.validate()
-    setFieldErrors(draftErrors)
     if (Object.keys(draftErrors).length > 0 || Object.keys(runtimeErrors).length > 0) {
-      setFailure({ message: t('reviewFields'), hasFieldErrors: true })
+      submission.refuse(draftErrors, t('reviewFields'))
       return
     }
 
-    setFailure(null)
-    submitting.current = true
-    setCreationPhase('creating')
-    topLoader.start()
-    topLoader.setProgress(0.1)
-
-    try {
-      const result = await submitCreateApplicationAction(
-        buildCreateApplicationInput({
-          canChangeBaseImage,
-          canChangeContainerArgs,
-          canChangeResources,
-          canChangeSessionLimit,
-          canConfigureEgress,
-          canUseInternet,
-          canUseEgressGateways,
-          customDisplayConfig,
-          isRedroidRuntime,
-          runtimeKind,
-          trimmedName,
-          uploadedApk,
-          values: { ...formValues, networkPolicyAllowCidrs: destinations.cidrs ?? formValues.networkPolicyAllowCidrs }
-        })
-      )
-
-      if (!isActionResult(result)) throw new Error('Invalid create-app action result')
-      if (!result.ok) {
-        topLoader.done(true)
-        const errors = result.error.fieldErrors ?? {}
-        setFailure({ ...result.error, hasFieldErrors: Object.keys(errors).length > 0, focusName: Boolean(errors.name) })
-        setFieldErrors(errors)
-        return
-      }
-      const createdApp = result.data
-      if (!isApplicationId(createdApp?.id)) {
-        topLoader.done(true)
-        setFailure({ message: unconfirmedAppCreationMessage, requestId: result.requestId })
-        return
-      }
-      const destination = pagePath('/machines/android/[slug]', { slug: createdApp.id })
-      setCreationPhase('opening')
-      topLoader.setProgress(1)
-      toast({
-        title: t('created'),
-        description: iconPreview ? t('createdIconSaving') : t('createdTrack'),
-        variant: 'success'
-      })
-      router.push(destination)
-      if (iconPreview) {
-        void sendBff<string | null>(`/api/bff/devices/${createdApp.id}/icon`, { icon: iconPreview }, 'PATCH').then(
-          savedIcon => {
-            if (!savedIcon) return
-            if (window.location.pathname === destination) router.refresh()
-            toast({ title: t('iconSaved'), variant: 'success' })
-          },
-          error => {
-            toast({
-              title: t('iconSaveFailed'),
-              ...failureText.toastFields(error, t('iconSaveFailedHint')),
-              variant: 'danger'
-            })
-          }
-        )
-      }
-    } catch {
-      topLoader.done(true)
-      setFailure({ message: unconfirmedAppCreationMessage })
-    } finally {
-      submitting.current = false
-      setCreationPhase(current => (current === 'opening' ? current : 'idle'))
-    }
+    await submission.create(
+      buildCreateApplicationInput({
+        canChangeBaseImage,
+        canChangeContainerArgs,
+        canChangeResources,
+        canChangeSessionLimit,
+        canConfigureEgress,
+        canUseInternet,
+        canUseEgressGateways,
+        customDisplayConfig,
+        isRedroidRuntime,
+        runtimeKind,
+        trimmedName,
+        uploadedApk,
+        values: { ...formValues, networkPolicyAllowCidrs: destinations.cidrs ?? formValues.networkPolicyAllowCidrs }
+      }),
+      iconPreview
+    )
   }
 
-  let googlePlay: CreateAppReadinessInput['googlePlay'] = 'not-needed'
-  if (apkNeedsGooglePlay && imageIncludesGooglePlay === true) googlePlay = 'included'
-  else if (apkNeedsGooglePlay && imageIncludesGooglePlay === false) googlePlay = 'missing'
-  else if (apkNeedsGooglePlay && !imageUnread) googlePlay = 'unconfirmed'
   const invalidFields = new Set(
     [...Object.keys(visibleErrors), ...Object.keys(runtimeValidation.errors)].filter(field => field !== 'name')
   )
@@ -439,7 +320,7 @@ const CreateAppFormContent = ({
     name: formValues.name,
     nameValid: !visibleErrors.name,
     apk: { name: uploadedApk?.originalName ?? null, uploadingName: apk.isUploadingApk ? apk.pendingApkName : null },
-    googlePlay,
+    googlePlay: googlePlay.status,
     iconPending: icon.pending,
     needsInternetPermission,
     invalidFieldCount: invalidFields.size
@@ -491,38 +372,11 @@ const CreateAppFormContent = ({
             <div className={createPageGridClassName}>
               <SettingsSections>
                 {failure ? (
-                  <div
-                    ref={failureSummary}
-                    tabIndex={-1}
-                  >
-                    <Notice
-                      tone='danger'
-                      title={t('failureTitle')}
-                      description={failure.hasFieldErrors && !hasFieldErrors ? t('retryWithUpdates') : failure.message}
-                      actions={
-                        hasFieldErrors ? (
-                          <Button
-                            type='button'
-                            variant='outline'
-                            size='sm'
-                            onClick={() => {
-                              const controls = form.current?.querySelectorAll<HTMLElement>('[aria-invalid="true"]')
-                              const first = Array.from(controls ?? []).find(
-                                control => !control.closest('[hidden], [inert], [aria-hidden="true"], :disabled')
-                              )
-                              first?.focus()
-                            }}
-                          >
-                            {t('goToFirstError')}
-                          </Button>
-                        ) : null
-                      }
-                    >
-                      {failure.requestId ? (
-                        <p className='text-xs text-foreground-muted'>{t('requestId', { id: failure.requestId })}</p>
-                      ) : null}
-                    </Notice>
-                  </div>
+                  <CreateAppFailureNotice
+                    failure={failure}
+                    form={form}
+                    hasFieldErrors={hasFieldErrors}
+                  />
                 ) : null}
                 {importNotice ? <CreateAppImportNotice notice={importNotice} /> : null}
                 {needsInternetPermission && (
@@ -551,9 +405,9 @@ const CreateAppFormContent = ({
                     onClearApk={apk.onClearApk}
                     disabled={loading || isCreating}
                     error={apk.apkError ?? fieldError('uploadedApkId')}
-                    status={googlePlay === 'included' ? <GooglePlayIncluded /> : null}
+                    status={googlePlay.status === 'included' ? <GooglePlayIncluded /> : null}
                   />
-                  {showGooglePlayGuidance ? (
+                  {googlePlay.showGuidance && uploadedApk ? (
                     <SettingsBlock>
                       <CreateAppGooglePlayGuidance
                         uploadedApk={uploadedApk}
@@ -619,7 +473,7 @@ const CreateAppFormContent = ({
                 installsApk={uploadedApk !== null}
                 readiness={readiness}
                 creating={isCreating}
-                pendingLabel={creationPhase === 'opening' ? t('opening') : t('creating')}
+                pendingLabel={submission.phase === 'opening' ? t('opening') : t('creating')}
                 disabled={loading || imagesWaiting || isBusy}
                 takeover={edited || isCreating}
                 onDiscard={edited && !isCreating ? onDiscard : undefined}

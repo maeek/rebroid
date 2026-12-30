@@ -5,6 +5,7 @@ import { getCustomDisplayConfig } from '../components/device-form/display-values
 import {
   appNameFromApk,
   buildCreateApplicationInput,
+  fieldsAffectedBy,
   getInitialCreateAppFormValues,
   validateCreateAppDraft
 } from './create-app-form-model'
@@ -43,6 +44,23 @@ describe('create app form model', () => {
     ).toEqual({ width: 1080, height: 2340, dpi: 440 })
     expect(getCustomDisplayConfig(values({ redroidCustomDisplayWidth: '0' }))).toBeNull()
     expect(getCustomDisplayConfig(values({ redroidCustomDisplayDpi: '440.5' }))).toBeNull()
+  })
+
+  it('drops the errors that a change makes out of date', () => {
+    expect(fieldsAffectedBy({ name: 'Calendar' })).toEqual(['name'])
+    expect(fieldsAffectedBy({ redroidCustomDisplayDpi: '320' })).toEqual(['redroidCustomDisplayDpi', 'containerArgs'])
+    expect(fieldsAffectedBy({ redroidDisplayProfileId: 'custom' })).toEqual([
+      'redroidDisplayProfileId',
+      'containerArgs'
+    ])
+    // Another image has its own display, so the custom size no longer applies.
+    expect(fieldsAffectedBy({ containerImage: 'redroid/redroid:14.0.0' })).toEqual([
+      'containerImage',
+      'redroidCustomDisplayWidth',
+      'redroidCustomDisplayHeight',
+      'redroidCustomDisplayDpi',
+      'containerArgs'
+    ])
   })
 
   it('identifies each invalid name and custom display field', () => {

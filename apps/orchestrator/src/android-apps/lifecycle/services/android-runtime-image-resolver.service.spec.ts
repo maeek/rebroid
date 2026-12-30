@@ -13,8 +13,29 @@ describe('AndroidRuntimeImageResolverService', () => {
     } as unknown as RuntimeErrorClassifierPort,
     { inspectImage } as unknown as DockerImageRuntimePort,
     { resolveForReference } as unknown as DockerImageRuntimeMetadataPort,
+    {
+      getSettings: async () => ({
+        defaultContainerImage: 'redroid/android:14',
+        dockerImageRegistry: 'registry.example.com',
+      }),
+    } as never,
+    { readForPage: (read: () => Promise<unknown>) => read() } as never,
   );
   const image = 'redroid/redroid:14.0.0-latest';
+
+  it('checks Play support for the same registry-qualified image used during creation', async () => {
+    const includesGooglePlay = jest
+      .spyOn(resolver, 'includesGooglePlay')
+      .mockResolvedValueOnce(true);
+    await expect(resolver.defaultImagePlayServices()).resolves.toEqual({
+      image: 'redroid/android:14',
+      includesGooglePlay: true,
+    });
+    expect(includesGooglePlay).toHaveBeenCalledWith(
+      'registry.example.com/redroid/android:14',
+    );
+    includesGooglePlay.mockRestore();
+  });
 
   it.each([
     ['name', 'none', {}, null],

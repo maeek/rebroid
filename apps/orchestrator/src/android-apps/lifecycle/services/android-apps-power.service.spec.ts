@@ -193,11 +193,13 @@ describe.each([false, true])('cleanup on stop %s', (removeRuntimeOnStop) => {
       );
       const commands = new AndroidAppsLifecycleService(
         {} as never,
+        {} as never,
         power,
         {} as never,
         new AndroidAppsRuntimeOperationGate(queries as never, docker as never),
         new InstanceAdmissionService(),
         new FakeHostDisk(),
+        {} as never,
       );
 
       await commands.start(app.id);

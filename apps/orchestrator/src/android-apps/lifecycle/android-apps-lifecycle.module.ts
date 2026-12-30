@@ -16,14 +16,17 @@ import { AndroidAppsViewerModule } from '../viewer/android-apps-viewer.module';
 import { AndroidApplicationFactory } from './services/android-application.factory';
 import { AndroidAppsBackupService } from './services/android-apps-backup.service';
 import { AndroidAppsConfigurationService } from './services/android-apps-configuration.service';
+import { AndroidAppsCreationService } from './services/android-apps-creation.service';
 import { AndroidAppsLifecycleRecoveryService } from './services/android-apps-lifecycle-recovery.service';
 import { AndroidAppsLifecycleService } from './services/android-apps-lifecycle.service';
 import { AndroidAppsPowerService } from './services/android-apps-power.service';
+import { AndroidAppsRegistrationService } from './services/android-apps-registration.service';
 import { AndroidAppsRemovalCleanupService } from './services/android-apps-removal-cleanup.service';
 import { AndroidAppsRemovalService } from './services/android-apps-removal.service';
 import { AndroidAppsRuntimePreparationService } from './services/android-apps-runtime-preparation.service';
 import { AndroidAppsStartLifecycleService } from './services/android-apps-start-lifecycle.service';
 import { AndroidRuntimeImageResolverService } from './services/android-runtime-image-resolver.service';
+import { OwnerAppNamesService } from './services/owner-app-names.service';
 
 @Module({
   imports: [
@@ -46,14 +49,17 @@ import { AndroidRuntimeImageResolverService } from './services/android-runtime-i
     AndroidApplicationFactory,
     AndroidAppsBackupService,
     AndroidAppsConfigurationService,
+    AndroidAppsCreationService,
     AndroidAppsLifecycleRecoveryService,
     AndroidAppsLifecycleService,
     AndroidAppsPowerService,
+    AndroidAppsRegistrationService,
     AndroidAppsRemovalCleanupService,
     AndroidAppsRemovalService,
     AndroidAppsRuntimePreparationService,
     AndroidAppsStartLifecycleService,
     AndroidRuntimeImageResolverService,
+    OwnerAppNamesService,
   ],
   exports: [AndroidAppsLifecycleService, AndroidAppsBackupService],
 })

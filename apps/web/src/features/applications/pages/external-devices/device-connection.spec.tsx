@@ -227,3 +227,109 @@ it('warns when the device could not be remembered', async () => {
     )
   )
 })
+
+const conflict = () =>
+  new ActionResultError({ message: 'The attempt changed.', code: 'conflict', status: 409, requestId: 'r-3' })
+const actionOf = (body: unknown) => (body as { action: string }).action
+const codeOf = (body: unknown) => (body as { code?: string }).code
+const disconnected: ExternalDevice = {
+  ...device,
+  connection: { ...device.connection, state: 'disconnected', attemptId: null }
+}
+
+it('sends the notification once by itself, and again only when asked', async () => {
+  send.mockResolvedValue(device)
+  renderSetup()
+  expect(await screen.findByText('Notification sent.')).toBeVisible()
+  expect(send).toHaveBeenCalledExactlyOnceWith(expect.any(String), {
+    action: 'verify',
+    attemptId,
+    proof: 'phone_code'
+  })
+  fireEvent.click(screen.getByRole('button', { name: 'Resend code' }))
+  await vi.waitFor(() => expect(send).toHaveBeenCalledTimes(2))
+})
+
+it('says that delivery is not confirmed when the answer to sending was lost', async () => {
+  send.mockRejectedValue(new TypeError('fetch failed'))
+  renderSetup()
+  expect(await screen.findByText(/Delivery could not be confirmed/)).toBeVisible()
+  expect(toast).not.toHaveBeenCalled()
+})
+
+it('keeps a wrong code at its field, and tries the same code again when asked', async () => {
+  send.mockImplementation((_path, body) => (codeOf(body) ? Promise.reject(conflict()) : Promise.resolve(device)))
+  renderSetup()
+  await screen.findByText('Notification sent.')
+  verifyWithCode()
+  expect(await screen.findByText(/Verification did not complete/)).toBeVisible()
+  // The attempt may have expired, so the device is read again.
+  expect(send.mock.calls.map(([, body]) => actionOf(body))).toEqual(['verify', 'verify', 'refresh'])
+  fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
+  await vi.waitFor(() => expect(send.mock.calls.filter(([, body]) => codeOf(body))).toHaveLength(2))
+})
+
+it('follows the device when the attempt ended while the code was typed', async () => {
+  send.mockImplementation((_path, body) => {
+    if (codeOf(body)) return Promise.reject(conflict())
+    return Promise.resolve(actionOf(body) === 'refresh' ? disconnected : device)
+  })
+  const { onChange } = renderSetup()
+  await screen.findByText('Notification sent.')
+  verifyWithCode()
+  await vi.waitFor(() => expect(onChange).toHaveBeenLastCalledWith(disconnected))
+  expect(screen.queryByText(/Verification did not complete/)).not.toBeInTheDocument()
+})
+
+it('connects to a new address once it is complete', async () => {
+  send.mockResolvedValue({ ...device, connection: { ...device.connection, state: 'connecting' } })
+  renderSetup({ device: disconnected })
+  fireEvent.click(screen.getByRole('button', { name: 'Use a new address or port' }))
+  const address = screen.getByRole('textbox', { name: 'Current IP address and connection port' })
+  expect(screen.getByRole('button', { name: 'Connect' })).toBeDisabled()
+  fireEvent.change(address, { target: { value: ' 192.168.1.20:38115 ' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Connect' }))
+  await vi.waitFor(() =>
+    expect(send).toHaveBeenCalledExactlyOnceWith(expect.any(String), {
+      action: 'connect',
+      endpoint: '192.168.1.20:38115'
+    })
+  )
+})
+
+it('says in its dialog why a device was not forgotten', async () => {
+  send.mockRejectedValue(new ActionResultError({ message: 'Still in use.', code: 'internal', requestId: 'r-4' }))
+  const onForget = vi.fn()
+  renderSetup({ device: disconnected, onForget })
+  fireEvent.pointerDown(screen.getByRole('button', { name: 'Device actions' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Device actions' }))
+  fireEvent.click(await screen.findByRole('menuitem', { name: 'Forget device' }))
+  const dialog = await screen.findByRole('dialog')
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Forget device' }))
+  expect(await within(dialog).findByText(/Still in use/)).toBeVisible()
+  expect(toast).not.toHaveBeenCalled()
+  expect(onForget).not.toHaveBeenCalled()
+
+  send.mockResolvedValue(undefined)
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Forget device' }))
+  await vi.waitFor(() => expect(onForget).toHaveBeenCalledOnce())
+})
+
+it('shows the instructions for the other ways to verify', async () => {
+  send.mockImplementation((_path, body) =>
+    Promise.resolve(
+      actionOf(body) === 'instructions'
+        ? { challenge: 'challenge-text', fingerprint: 'AA:BB', androidPromptObserved: true }
+        : device
+    )
+  )
+  renderSetup()
+  await screen.findByText('Notification sent.')
+  fireEvent.click(screen.getByText('Other verification methods'))
+  fireEvent.click(screen.getByRole('button', { name: 'Show VM or Android prompt instructions' }))
+  expect(await screen.findByText('challenge-text')).toBeVisible()
+  fireEvent.click(screen.getByRole('button', { name: 'Confirm matching Android prompt' }))
+  await vi.waitFor(() =>
+    expect(send).toHaveBeenCalledWith(expect.any(String), { action: 'verify', attemptId, proof: 'android_prompt' })
+  )
+})

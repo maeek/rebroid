@@ -9,11 +9,11 @@ import {
   type FilterPolicy,
 } from '@rebroid/rfb';
 import type { Duplex } from 'node:stream';
+import { BrowserBackpressure } from '../browser-backpressure';
 import {
   reasonOfSignal,
   type ConsoleCloseReason,
 } from '../console-close-reasons';
-import { ConsoleQueueLimit } from '../console-queue-limit';
 import { TextFrameError, WebSocketDuplex } from '../websocket-duplex';
 import { HeldInput } from './console-held-input';
 
@@ -62,6 +62,9 @@ const isViolation = (error: unknown) =>
 const isProtocolError = (error: unknown): boolean =>
   isViolation(error) || (error instanceof Error && isViolation(error.cause));
 
+const reasonOfBrowserError = (error: unknown): ConsoleCloseReason =>
+  isProtocolError(error) ? 'protocol_error' : 'closed';
+
 /** What viewers send that counts as presence; framebuffer requests do not. */
 const userInputTypes: ReadonlySet<string> = new Set([
   'keyEvent',
@@ -69,6 +72,100 @@ const userInputTypes: ReadonlySet<string> = new Set([
   'clientCutText',
   'qemuExtendedKeyEvent',
 ]);
+
+/** What the two directions of an open console share. */
+interface OpenPipe {
+  options: ConsolePipeOptions;
+  /** The machine's connection, with continuous updates. */
+  upstream: Duplex;
+  isFinished: () => boolean;
+  finish: (reason: ConsoleCloseReason) => void;
+}
+
+/**
+ * Passes the viewer's messages that the policy allows to the machine. Returns
+ * the way to stop listening for a changed policy.
+ */
+const copyToMachine = (
+  { options, upstream, isFinished, finish }: OpenPipe,
+  downstream: Duplex,
+): (() => void) => {
+  const parser = new ClientMessageParser();
+  const held = new HeldInput();
+  const toGuest = (bytes: Buffer) => {
+    upstream.write(bytes);
+    options.onBytes('to_guest', bytes.length);
+  };
+  const passAllowed = (chunk: Buffer) => {
+    for (const message of parser.push(chunk)) {
+      if (userInputTypes.has(message.type)) options.onInput();
+      const decision = filterClientMessage(message, options.policy());
+      if (decision.action === 'drop') continue;
+      held.passed(message);
+      toGuest(decision.action === 'rewrite' ? decision.bytes : message.raw);
+    }
+  };
+  // The viewer's own releases are dropped from here on, so the machine would keep the keys pressed.
+  const stopPolicy = options.onPolicyChange(() => {
+    if (isFinished() || options.policy().control) return;
+    for (const release of held.release()) toGuest(release);
+  });
+  downstream.on('data', (chunk: Buffer) => {
+    if (isFinished()) return;
+    try {
+      passAllowed(chunk);
+    } catch (error) {
+      finish(reasonOfBrowserError(error));
+      return;
+    }
+    if (upstream.writableLength > consolePipeLimits.upstreamBufferBytes) {
+      finish('upstream_failed');
+    }
+  });
+  return stopPolicy;
+};
+
+/** Passes the machine's bytes to the browser, a part at a time. */
+const copyToBrowser = (
+  { options, upstream, isFinished, finish }: OpenPipe,
+  backpressure: BrowserBackpressure,
+) => {
+  const { socket } = options;
+  const waiting: Buffer[] = [];
+  /** Bytes handed to the browser connection and not taken yet. */
+  let writing = 0;
+  const send = () => {
+    while (
+      waiting.length > 0 &&
+      (writing === 0 ||
+        writing + waiting[0].length <= consolePipeLimits.writeBytes)
+    ) {
+      const chunk = waiting.shift() as Buffer;
+      writing += chunk.length;
+      socket.send(chunk, { binary: true }, (error) =>
+        sent(chunk.length, error),
+      );
+    }
+  };
+  const sent = (bytes: number, error?: Error) => {
+    if (isFinished()) return;
+    if (error) {
+      finish('closed');
+      return;
+    }
+    writing -= bytes;
+    backpressure.taken(bytes);
+    options.onDrained();
+    send();
+  };
+  upstream.on('data', (chunk: Buffer) => {
+    if (isFinished() || socket.readyState !== 1) return;
+    options.onBytes('to_browser', chunk.length);
+    backpressure.queued(chunk.length);
+    waiting.push(chunk);
+    send();
+  });
+};
 
 /**
  * The console's byte pipe. Opens in the order of the spec: the rest of the
@@ -86,19 +183,22 @@ export const runConsolePipe = (
   options: ConsolePipeOptions,
 ): Promise<ConsoleCloseReason> =>
   new Promise((resolve) => {
-    const { socket, signal, onBytes } = options;
+    const { socket, signal } = options;
     const upstream = withContinuousUpdates(options.upstream);
     const downstream = new WebSocketDuplex(socket);
     let finished = false;
-    let paused = false;
-    let slowTimer: NodeJS.Timeout | undefined;
     let endTimer: NodeJS.Timeout | undefined;
     let stopPolicy: (() => void) | undefined;
+    const backpressure = new BrowserBackpressure({
+      source: upstream,
+      slowMs: consolePipeLimits.slowClientMs,
+      onSlow: () => finish('slow_client'),
+    });
 
     const finish = (reason: ConsoleCloseReason) => {
       if (finished) return;
       finished = true;
-      clearTimeout(slowTimer);
+      backpressure.stop();
       clearTimeout(endTimer);
       stopPolicy?.();
       signal.removeEventListener('abort', onAbort);
@@ -116,7 +216,7 @@ export const runConsolePipe = (
       );
     };
     const downstreamEnded = () => {
-      finish(isProtocolError(downstream.errored) ? 'protocol_error' : 'closed');
+      finish(reasonOfBrowserError(downstream.errored));
     };
 
     signal.addEventListener('abort', onAbort, { once: true });
@@ -131,96 +231,13 @@ export const runConsolePipe = (
     }
 
     const splice = () => {
-      const parser = new ClientMessageParser();
-      const held = new HeldInput();
-      const toGuest = (bytes: Buffer) => {
-        upstream.write(bytes);
-        onBytes('to_guest', bytes.length);
-      };
-      // The viewer's own releases are dropped from here on, so the machine would keep the keys pressed.
-      stopPolicy = options.onPolicyChange(() => {
-        if (finished || options.policy().control) return;
-        for (const release of held.release()) toGuest(release);
-      });
-      downstream.on('data', (chunk: Buffer) => {
-        if (finished) return;
-        try {
-          for (const message of parser.push(chunk)) {
-            if (userInputTypes.has(message.type)) options.onInput();
-            const decision = filterClientMessage(message, options.policy());
-            if (decision.action === 'drop') continue;
-            held.passed(message);
-            toGuest(
-              decision.action === 'rewrite' ? decision.bytes : message.raw,
-            );
-          }
-        } catch (error) {
-          finish(isProtocolError(error) ? 'protocol_error' : 'closed');
-          return;
-        }
-        if (upstream.writableLength > consolePipeLimits.upstreamBufferBytes) {
-          finish('upstream_failed');
-        }
-      });
+      const pipe = { options, upstream, isFinished: () => finished, finish };
+      stopPolicy = copyToMachine(pipe, downstream);
       downstream.once('end', downstreamEnded);
       downstream.once('close', downstreamEnded);
       downstream.on('error', downstreamEnded);
       downstream.resume();
-
-      const queueLimit = new ConsoleQueueLimit();
-      const waiting: Buffer[] = [];
-      /** Bytes handed to the browser connection and not taken yet. */
-      let writing = 0;
-      /** `writing` and what waits here. */
-      let unsent = 0;
-      const send = () => {
-        while (
-          waiting.length > 0 &&
-          (writing === 0 ||
-            writing + waiting[0].length <= consolePipeLimits.writeBytes)
-        ) {
-          const chunk = waiting.shift() as Buffer;
-          writing += chunk.length;
-          socket.send(chunk, { binary: true }, (error) =>
-            sent(chunk.length, error),
-          );
-        }
-      };
-      const sent = (bytes: number, error?: Error) => {
-        if (finished) return;
-        if (error) {
-          finish('closed');
-          return;
-        }
-        writing -= bytes;
-        unsent -= bytes;
-        queueLimit.drained(bytes, performance.now());
-        options.onDrained();
-        if (paused && unsent <= queueLimit.bytes / 2) {
-          paused = false;
-          clearTimeout(slowTimer);
-          upstream.resume();
-        } else if (paused) {
-          slowTimer?.refresh();
-        }
-        send();
-      };
-      upstream.on('data', (chunk: Buffer) => {
-        if (finished || socket.readyState !== 1) return;
-        onBytes('to_browser', chunk.length);
-        if (unsent === 0) queueLimit.started(performance.now());
-        unsent += chunk.length;
-        waiting.push(chunk);
-        send();
-        if (!paused && unsent > queueLimit.bytes) {
-          paused = true;
-          upstream.pause();
-          slowTimer = setTimeout(
-            () => finish('slow_client'),
-            consolePipeLimits.slowClientMs,
-          );
-        }
-      });
+      copyToBrowser(pipe, backpressure);
       options.onEstablished();
     };
 
@@ -237,7 +254,7 @@ export const runConsolePipe = (
       } catch (error) {
         if (signal.aborted) finish(reasonOfSignal(signal));
         else if (stage === 'machine') finish('upstream_failed');
-        else finish(isProtocolError(error) ? 'protocol_error' : 'closed');
+        else finish(reasonOfBrowserError(error));
         return;
       }
       if (!finished) splice();

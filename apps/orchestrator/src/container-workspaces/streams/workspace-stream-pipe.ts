@@ -3,7 +3,7 @@ import {
   type ConsoleCloseReason,
   reasonOfSignal,
 } from '../../console-sessions/console-close-reasons';
-import { ConsoleQueueLimit } from '../../console-sessions/console-queue-limit';
+import { BrowserBackpressure } from '../../console-sessions/browser-backpressure';
 import type { StreamGate } from './workspace-screen-holds';
 import type { StreamDirection } from './workspace-stream-metrics';
 
@@ -58,11 +58,17 @@ export const runStreamPipe = ({
 }: StreamPipeOptions): Promise<ConsoleCloseReason> =>
   new Promise((resolve) => {
     let finished = false;
+    const backpressure = new BrowserBackpressure({
+      source: workspace,
+      slowMs: streamPipeLimits.slowBrowserMs,
+      onSlow: () => finish('slow_client'),
+      onPaused,
+    });
     const finish = (reason: ConsoleCloseReason) => {
       if (finished) return;
       finished = true;
       clearTimeout(slowWorkspace);
-      endPause();
+      backpressure.stop();
       stopGate();
       signal.removeEventListener('abort', onAbort);
       browser.off('message', fromBrowser);
@@ -73,47 +79,17 @@ export const runStreamPipe = ({
 
     // ---- to the browser ----
 
-    const queue = new ConsoleQueueLimit();
-    /** Bytes handed to the browser's connection and not taken yet. */
-    let toBrowser = 0;
-    let pausedAt = 0;
-    let slowBrowser: NodeJS.Timeout | undefined;
-    const endPause = () => {
-      if (!slowBrowser) return;
-      clearTimeout(slowBrowser);
-      slowBrowser = undefined;
-      onPaused(performance.now() - pausedAt);
-    };
-    const takenByBrowser = (bytes: number, error?: Error) => {
-      if (finished) return;
-      if (error) return finish('closed');
-      toBrowser -= bytes;
-      queue.drained(bytes, performance.now());
-      onDrained();
-      if (!slowBrowser) return;
-      if (toBrowser > queue.bytes / 2) {
-        slowBrowser.refresh();
-        return;
-      }
-      endPause();
-      workspace.resume();
-    };
     workspace.on('message', (message: Message, isBinary: boolean) => {
       if (finished) return;
       const bytes = sizeOf(message);
       onBytes('to_browser', bytes);
-      if (toBrowser === 0) queue.started(performance.now());
-      toBrowser += bytes;
-      browser.send(message, { binary: isBinary }, (error) =>
-        takenByBrowser(bytes, error),
-      );
-      if (slowBrowser || toBrowser <= queue.bytes) return;
-      workspace.pause();
-      pausedAt = performance.now();
-      slowBrowser = setTimeout(
-        () => finish('slow_client'),
-        streamPipeLimits.slowBrowserMs,
-      );
+      backpressure.queued(bytes);
+      browser.send(message, { binary: isBinary }, (error) => {
+        if (finished) return;
+        if (error) return finish('closed');
+        backpressure.taken(bytes);
+        onDrained();
+      });
     });
 
     // ---- to the workspace ----

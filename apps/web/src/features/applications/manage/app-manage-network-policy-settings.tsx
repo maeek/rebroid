@@ -6,7 +6,6 @@ import { useTranslations } from 'next-intl'
 import { MutationButton } from '@/components/ui/mutation-button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { AppNetworkPolicyEditorSection } from '@/features/applications/components/app-network-policy-editor-section'
-import { useEgressRouteApi } from '@/features/applications/components/egress-route/egress-route-api'
 import {
   EgressRouteDownNotice,
   EgressRouteSection
@@ -15,54 +14,17 @@ import {
   outboundDestinationEntries,
   parseOutboundDestinations
 } from '@/features/applications/components/outbound-destinations'
-import { mapAndroidApplicationToAppDefinition } from '@/features/applications/domain/app-mapper'
 import { appOutboundAccessMode } from '@/features/applications/domain/app-outbound-access'
 import { useEgressGatewayOptions } from '@/hooks/use-egress-gateways'
 import { useSaveFeedback } from '@/hooks/use-save-feedback'
-import { toast } from '@/hooks/use-toast'
-import { getBff } from '@/lib/http/bff'
 import { cn } from '@/lib/utils'
-import {
-  applyNetworkPolicyAction,
-  updateNetworkPolicyAction
-} from '@/server/orchestrator/applications/actions/configuration/network-policy-actions'
-import { ActionResultError, unwrapActionResult } from '@/shared/actions/action-result'
 import { reachesOnlyLocalAddresses } from '@/shared/model/network/egress-route'
-import {
-  outboundAccessPolicy,
-  outboundEnforcement,
-  type OutboundAccessMode
-} from '@/shared/model/network/outbound-policy'
 import { SettingsItem, SettingsSection, SettingsSections } from '@/shared/ui/settings/settings-layout'
 import { UnsavedChanges } from '@/shared/ui/settings/unsaved-changes'
+import { networkFormKey, networkPolicyUpdate, savedGatewayId, savedNetworkFormKey } from './network-policy-draft'
+import { enforcementForApp, needsEnforcementRetry, useNetworkPolicySave } from './use-network-policy-save'
 import type { AppDefinition } from '@/features/applications/domain/app-definition'
-import type { AndroidApplication, UpdateNetworkPolicyInput } from '@/shared/contracts/application'
-
-const sameDestinations = (left: string[], right: string[]) =>
-  left.length === right.length && left.every((cidr, index) => cidr === right[index])
-
-const enforcementForApp = (app: AppDefinition) =>
-  outboundEnforcement(app.status, { enabled: app.networkPolicyEnabled, result: app.networkPolicyResult })
-
-const savedGatewayId = (app: AppDefinition) => app.egressRoute?.gatewayId ?? null
-
-type Failure = {
-  title?: string
-  message: string
-  requestId?: string
-  saved?: boolean
-  recovery?: { requestId?: string }
-}
-
-type NetworkTranslator = ReturnType<typeof useTranslations<'applications.manage.network'>>
-
-const failureTitle = (t: NetworkTranslator, failure: Failure) => {
-  if (failure.title) return failure.title
-  return failure.saved ? t('savedCheckEnforcement') : t('updateFailed')
-}
-
-/** One save: a network access change, an internet route change, or neither to retry enforcement. */
-type SaveRequest = { policy?: UpdateNetworkPolicyInput; route?: string | null }
+import type { OutboundAccessMode } from '@/shared/model/network/outbound-policy'
 
 export const AppManageNetworkPolicySettings = ({
   app,
@@ -83,11 +45,8 @@ export const AppManageNetworkPolicySettings = ({
   const [destinationsError, setDestinationsError] = useState<string>()
   const [routeDraft, setRouteDraft] = useState<string | null>()
   const [routeError, setRouteError] = useState<string>()
-  const [pending, setPending] = useState<'save' | 'retry'>()
-  const routeApi = useEgressRouteApi()
   const routeEditable = egressRoute?.editable === true
   const gateways = useEgressGatewayOptions(routeEditable)
-  const submitting = useRef(false)
   const formRef = useRef<HTMLFormElement>(null)
   const savedMode = appOutboundAccessMode(app)
   const mode = accessDraft ?? savedMode
@@ -96,25 +55,10 @@ export const AppManageNetworkPolicySettings = ({
   const savedRoute = savedGatewayId(app)
   const route = routeDraft === undefined ? savedRoute : routeDraft
   const routeChanged = routeEditable && route !== savedRoute
-  const saveFeedback = useSaveFeedback(`${mode}:${destinations}:${route ?? ''}`)
+  const saveFeedback = useSaveFeedback(networkFormKey(mode, destinations, route))
   const destinationsChanged = mode !== 'unrestricted' && destinations !== savedDestinations
   const dirty = mode !== savedMode || destinationsChanged || routeChanged
   const enforcement = enforcementForApp(app)
-  const canRetry = enforcement.tone === 'danger' || enforcement.tone === 'warning'
-
-  const showFailure = (failure: Failure) => {
-    const { recovery } = failure
-    toast({
-      title: failureTitle(t, failure),
-      description: failure.message,
-      detail:
-        recovery &&
-        [t('verifyFailed'), ...(recovery.requestId ? [t('requestId', { id: recovery.requestId })] : [])].join(' '),
-      requestId: failure.requestId,
-      // Saved, but not enforced yet.
-      variant: failure.saved ? 'warning' : 'danger'
-    })
-  }
 
   const resetPolicyDraft = () => {
     setAccessDraft(undefined)
@@ -128,120 +72,39 @@ export const AppManageNetworkPolicySettings = ({
     setRouteError(undefined)
   }
 
-  /** Sends the route change; on failure keeps the draft and says why. Returns the updated device. */
-  const saveRoute = async (gatewayId: string | null, policySaved: boolean) => {
-    const result = await routeApi.setRoute(app.id, gatewayId).catch(() => null)
-    if (result?.ok) {
-      const next = mapAndroidApplicationToAppDefinition(result.data)
-      onUpdated(next)
-      setRouteDraft(undefined)
-      return { next, requestId: result.requestId }
+  const { pending, submit, isSubmitting } = useNetworkPolicySave({
+    app,
+    onUpdated,
+    onPolicySaved: resetPolicyDraft,
+    onRouteSaved: () => setRouteDraft(undefined),
+    onSaved: saved => saveFeedback.confirmSaved(savedNetworkFormKey(saved)),
+    onDestinationsRefused: setDestinationsError,
+    onRouteRefused: error => {
+      setRouteError(error)
+      if (error !== undefined) gateways.retry()
     }
-    showFailure({
-      title: policySaved ? t('routeFailedAfterPolicy') : t('routeFailed'),
-      message: result?.error.message ?? t('routeFailedRetry'),
-      requestId: result?.error.requestId
-    })
-    setRouteError(result?.error.fieldErrors?.gatewayId?.join(' '))
-    if (result?.error.fieldErrors?.gatewayId) gateways.retry()
-    return null
-  }
-
-  const submit = async ({ policy, route: nextRoute }: SaveRequest = {}) => {
-    if (submitting.current) return
-    const saving = policy !== undefined || nextRoute !== undefined
+  })
+  const start = (request?: Parameters<typeof submit>[0]) => {
     saveFeedback.resetSaveFeedback()
-    submitting.current = true
-    setPending(saving ? 'save' : 'retry')
-    try {
-      let next: AppDefinition | undefined
-      let requestId: string | undefined
-      if (policy || !saving) {
-        const result = policy ? await updateNetworkPolicyAction(app.id, policy) : await applyNetworkPolicyAction(app.id)
-        next = mapAndroidApplicationToAppDefinition(unwrapActionResult(result))
-        requestId = result.requestId
-        onUpdated(next)
-        if (policy) resetPolicyDraft()
-      }
-      if (nextRoute !== undefined) {
-        const routed = await saveRoute(nextRoute, Boolean(policy))
-        if (!routed) return
-        next = routed.next
-        requestId = routed.requestId
-      }
-      if (!next) return
-      const state = enforcementForApp(next)
-      if (state.tone === 'danger' || state.tone === 'warning') {
-        showFailure({ message: state.description, requestId, saved: saving })
-      } else {
-        if (saving)
-          saveFeedback.confirmSaved(
-            `${appOutboundAccessMode(next)}:${next.networkPolicyAllowCidrs.join('\n')}:${savedGatewayId(next) ?? ''}`
-          )
-        else toast({ title: t('refreshed'), description: state.description, variant: 'success' })
-      }
-    } catch (error) {
-      const input = policy
-      const details = error instanceof ActionResultError ? error.failure : undefined
-      let saved = false
-      let recovery: { requestId?: string } | undefined
-      // The orchestrator can persist the draft before live enforcement fails.
-      if (!details || ['upstream_error', 'upstream_unavailable', 'internal'].includes(details.code)) {
-        try {
-          const current = await getBff<AndroidApplication>(`/api/bff/devices/${encodeURIComponent(app.id)}`)
-          const next = mapAndroidApplicationToAppDefinition(current)
-          onUpdated(next)
-          saved = Boolean(
-            input &&
-            (input.networkPolicyEnabled === undefined || input.networkPolicyEnabled === next.networkPolicyEnabled) &&
-            (input.networkPolicyAllowInternet === undefined ||
-              input.networkPolicyAllowInternet === next.networkPolicyAllowInternet) &&
-            (input.networkPolicyAllowCidrs === undefined ||
-              sameDestinations(input.networkPolicyAllowCidrs, next.networkPolicyAllowCidrs))
-          )
-          if (saved) resetPolicyDraft()
-        } catch (readError) {
-          recovery = { requestId: readError instanceof ActionResultError ? readError.failure.requestId : undefined }
-        }
-      }
-      showFailure({
-        message: details?.message ?? t('requestFailed'),
-        requestId: details?.requestId,
-        saved,
-        recovery
-      })
-      setDestinationsError(details?.fieldErrors?.networkPolicyAllowCidrs?.join(' '))
-    } finally {
-      submitting.current = false
-      setPending(undefined)
-    }
+    void submit(request)
   }
 
   const handleSave = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
-    if (!dirty || submitting.current) return
-    const input: UpdateNetworkPolicyInput = {}
-    if (mode !== savedMode) {
-      const policy = outboundAccessPolicy(mode)
-      if (policy.networkPolicyEnabled !== app.networkPolicyEnabled)
-        input.networkPolicyEnabled = policy.networkPolicyEnabled
-      // Unrestricted leaves the internet flag alone: it only applies while the policy is enforced.
-      if (mode !== 'unrestricted' && policy.networkPolicyAllowInternet !== app.networkPolicyAllowInternet) {
-        input.networkPolicyAllowInternet = policy.networkPolicyAllowInternet
-      }
-    }
+    if (!dirty || isSubmitting()) return
+    let cidrs: string[] | undefined
     if (destinationsChanged) {
       const parsed = parseOutboundDestinations(destinations, canUseInternet, tDestinations)
       setDestinationsError(parsed.error)
       if (!parsed.cidrs) return
-      if (!sameDestinations(parsed.cidrs, app.networkPolicyAllowCidrs)) input.networkPolicyAllowCidrs = parsed.cidrs
+      cidrs = parsed.cidrs
     }
     if (routeChanged && route === '') {
       setRouteError(t('chooseGateway'))
       return
     }
-    const policy = Object.keys(input).length > 0 ? input : undefined
-    if (policy || routeChanged) void submit({ policy, route: routeChanged ? route : undefined })
+    const policy = networkPolicyUpdate(app, mode, cidrs)
+    if (policy || routeChanged) start({ policy, route: routeChanged ? route : undefined })
     else resetDraft()
   }
 
@@ -253,7 +116,7 @@ export const AppManageNetworkPolicySettings = ({
       <NetworkPolicyLayout
         enforcement={enforcement}
         actions={
-          canRetry && !dirty ? (
+          needsEnforcementRetry(enforcement) && !dirty ? (
             <MutationButton
               type='button'
               variant='outline'
@@ -261,7 +124,7 @@ export const AppManageNetworkPolicySettings = ({
               pending={pending === 'retry'}
               pendingLabel={t('retrying')}
               disabled={Boolean(pending)}
-              onClick={() => void submit()}
+              onClick={() => start()}
             >
               {t('retry')}
             </MutationButton>
@@ -315,9 +178,7 @@ export const AppManageNetworkPolicySettings = ({
         saved={saveFeedback.saved}
         disabled={pending === 'retry'}
         onSave={() => formRef.current?.requestSubmit()}
-        onDiscard={() => {
-          resetDraft()
-        }}
+        onDiscard={resetDraft}
       />
     </form>
   )
@@ -341,7 +202,7 @@ const FirewallEnforcementSection = ({
   state,
   actions
 }: {
-  state?: ReturnType<typeof outboundEnforcement>
+  state?: ReturnType<typeof enforcementForApp>
   actions?: ReactNode
 }) => {
   const t = useTranslations('applications.manage.network')

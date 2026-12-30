@@ -3,22 +3,14 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { machineInputs, machineTypeOf, valueInputs } from '@rebroid/core/automation/workflow-inputs'
 import { IconPlayerPlay } from '@tabler/icons-react'
-import { usePathname, useRouter, useSearchParams } from 'next/navigation'
+import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
 import { FieldChangesProvider } from '@/components/ui/field-changes'
 import { Notice } from '@/components/ui/notice'
-import { useFailureText } from '@/hooks/use-failure-text'
-import { useSaveFeedback } from '@/hooks/use-save-feedback'
 import { toast } from '@/hooks/use-toast'
 import { useUnsavedNavigation } from '@/hooks/use-unsaved-navigation'
-import { afterClosingBackEntry } from '@/lib/navigation/back-layers'
-import {
-  deleteAutomationAction,
-  saveAutomationAction
-} from '@/server/orchestrator/automations/automation-management-actions'
-import { unwrapActionResult } from '@/shared/actions/action-result'
 import {
   clearPendingAutomationDraft,
   readPendingAutomationDraft,
@@ -37,7 +29,6 @@ import { AiDraftDialog } from './automation-editor-dialogs'
 import { AutomationYamlEditorSection } from './automation-yaml-editor-section'
 import {
   automationToForm,
-  buildYaml,
   defaultForm,
   firstWorkflowAction,
   definitionToForm,
@@ -49,30 +40,16 @@ import { useAutomationEditorDraft } from './use-automation-editor-draft'
 import { useAutomationEditorHistory } from './use-automation-editor-history'
 import { useAutomationEditorSelection } from './use-automation-editor-selection'
 import { downloadWorkflowYaml, useAutomationWorkflowFiles } from './use-automation-workflow-files'
+import { useTestRequest } from './use-test-request'
+import { useWorkflowSave } from './use-workflow-save'
 import { WorkflowEditorWorkspace } from './workflow-editor-workspace'
 import { WorkflowInputsProvider } from './workflow-input-settings'
+import { countStarts, startChipsOf } from './workflow-start-summary'
 import { WorkflowStartSection } from './workflow-starts'
-import type { WorkflowStartCounts } from './change-type-dialog'
 import type { AutomationStepForm } from './step-form'
 import type { AutomationEditorPageProps, WorkflowLastRun } from './types'
-import type { WorkflowStartChip } from '../steps/canvas/workflow-canvas-model'
 import type { Automation } from '@/shared/contracts/automation'
-import type { WorkflowInputDeclaration } from '@rebroid/core/automation/definition'
 import type { WorkflowMachineType } from '@rebroid/core/automation/machine-types'
-import type { WorkflowTargetKind } from '@rebroid/core/automation/target-capabilities'
-import type { WorkflowTargetRef } from '@rebroid/core/automation/targets'
-
-/** The schedules and webhook listeners of a workflow. Null when they could not be read. */
-const countStarts = (starts: AutomationEditorPageProps['starts']): WorkflowStartCounts | null => {
-  if (starts && !starts.ok) return null
-  const { schedules, endpoints } = starts?.data ?? { schedules: [], endpoints: [] }
-  const byKind = (items: readonly { target: WorkflowTargetRef }[]): Record<WorkflowTargetKind, number> => {
-    const counts = { device: 0, 'virtual-machine': 0, 'container-workspace': 0, container: 0 }
-    for (const { target } of items) counts[target.kind] += 1
-    return counts
-  }
-  return { schedules: byKind(schedules), listeners: byKind(endpoints.flatMap(({ listeners }) => listeners)) }
-}
 
 export function AutomationEditorPage({
   initialAutomation,
@@ -86,7 +63,6 @@ export function AutomationEditorPage({
   canManageAi
 }: AutomationEditorPageProps) {
   const t = useTranslations('automationEditor.page')
-  const failureText = useFailureText()
   const router = useRouter()
   const [automation, setAutomation] = useState<Automation | null>(initialAutomation ?? null)
   const [initialForm] = useState(() =>
@@ -103,8 +79,7 @@ export function AutomationEditorPage({
     commitEditorChange,
     changeEditorView,
     hasUnsavedChanges,
-    secretChanges,
-    markEditorSaved
+    secretChanges
   } = history
   const referenceIssues = useMemo(
     () => collectStepReferenceIssues(form.steps, initialCommands, valueInputs(form.inputs)),
@@ -118,34 +93,8 @@ export function AutomationEditorPage({
   const { resetSelectionForSteps, selectedStepKey, setSelectedStepKey, setYamlStepKey, yamlStepKey } =
     useAutomationEditorSelection(form.steps)
   const [deleteOpen, setDeleteOpen] = useState(false)
-  const startChips = useMemo<WorkflowStartChip[]>(
-    () =>
-      starts?.ok
-        ? [
-            ...starts.data.schedules.map(schedule => ({
-              kind: 'schedule' as const,
-              label: schedule.name,
-              paused: !schedule.enabled
-            })),
-            ...starts.data.endpoints
-              .filter(endpoint => endpoint.listeners.length > 0)
-              .map(endpoint => ({ kind: 'webhook' as const, label: endpoint.name }))
-          ]
-        : [],
-    [starts]
-  )
-  const [removal, setRemoval] = useState<{ keys: string[]; review: boolean } | null>(null)
-  const searchParams = useSearchParams()
-  const pathname = usePathname()
-  // A new workflow saved with "Save and test" reopens here with ?test=1 to open the test dialog.
-  const [reviewRunOpen, setReviewRunOpen] = useState(() => searchParams?.get('test') === '1')
-  useEffect(() => {
-    if (searchParams?.get('test') !== '1' || !pathname) return
-    const params = new URLSearchParams(searchParams.toString())
-    params.delete('test')
-    const query = params.toString()
-    window.history.replaceState(window.history.state, '', query ? `${pathname}?${query}` : pathname)
-  }, [pathname, searchParams])
+  const startChips = useMemo(() => startChipsOf(starts), [starts])
+  const [reviewRunOpen, setReviewRunOpen] = useTestRequest()
   // A run started from here: the canvas follows it in place of the latest run from page load.
   const [testRun, setTestRun] = useState<WorkflowLastRun | null>(null)
   const [busy, setBusy] = useState(false)
@@ -175,8 +124,21 @@ export function AutomationEditorPage({
   // A handed-over draft that is refused leaves no answer at all, so the type of the page stands in.
   const machineType = currentType ?? lastType ?? (yamlError === null ? null : visualType)
   if (machineType !== lastType) setLastType(machineType)
-  const saveInFlight = useRef(false)
-  const saveFeedback = useSaveFeedback(currentYaml)
+  const workflowSave = useWorkflowSave({
+    automation,
+    history,
+    draft,
+    busy,
+    setBusy,
+    setSaving,
+    onSaved: (saved, { thenTest }) => {
+      if (incomingDraft) clearPendingAutomationDraft(incomingDraft)
+      setIncomingDraft(null)
+      setAutomation(saved)
+      if (thenTest) setReviewRunOpen(true)
+    }
+  })
+  const { removal } = workflowSave
   const navigation = useUnsavedNavigation({
     hasUnsavedChanges,
     push: router.push,
@@ -269,101 +231,6 @@ export function AutomationEditorPage({
     updateSteps(form.steps.map((item, itemIndex) => (itemIndex === index ? step : item)))
   }
 
-  const persistAutomation = async (input: { yaml: string }, confirmedRemovals: string[], review: boolean) => {
-    const wasNew = !automation
-    const configuredSecrets = automation?.configuredSecrets ?? []
-    let declarations: WorkflowInputDeclaration[] | undefined = form.inputs
-    if (yamlOpen && (configuredSecrets.length || Object.keys(secretChanges).length)) {
-      const checked = await draft.validateYamlNow()
-      if (checked.error !== null) return
-      declarations = checked.definition.spec.inputs
-    }
-    const secretInputs = (declarations ?? []).filter(({ type }) => type === 'secret')
-    const removed = configuredSecrets.filter(key => !secretInputs.some(declaration => declaration.key === key))
-    if (removed.some(key => !confirmedRemovals.includes(key))) {
-      setRemoval({ keys: removed, review })
-      return
-    }
-    const pendingSecrets = secretInputs
-      .filter(({ key }) => Object.hasOwn(secretChanges, key))
-      .map(({ key }) => [key, secretChanges[key]] as const)
-    const result = await saveAutomationAction(automation?.id ?? null, {
-      ...input,
-      ...(automation?.inputRevision !== undefined && { inputRevision: automation.inputRevision }),
-      ...(pendingSecrets.length > 0 && { secretChanges: Object.fromEntries(pendingSecrets) })
-    })
-    if (!result.ok) {
-      const validationError = result.error.fieldErrors?.yaml?.[0]
-      if (yamlOpen && validationError) {
-        draft.reportSaveError(validationError)
-        return
-      }
-      throw new Error(validationError ?? result.error.message)
-    }
-    if (incomingDraft) {
-      clearPendingAutomationDraft(incomingDraft)
-      setIncomingDraft(null)
-    }
-    const saved = result.data
-    const savedForm = definitionToForm(saved.definition, saved.id, form.steps)
-    const savedVisualYaml = buildYaml(savedForm)
-    const nextForm = visualYaml === savedVisualYaml ? { ...form, id: saved.id } : savedForm
-    saveFeedback.confirmSaved(yamlOpen ? saved.yaml : savedVisualYaml)
-    setAutomation(saved)
-    markEditorSaved({
-      form: nextForm,
-      yamlOpen,
-      yamlDraft: yamlOpen ? saved.yaml : ''
-    })
-    if (wasNew) toast({ title: t('created'), variant: 'success' })
-    if (review) setReviewRunOpen(true)
-    if (wasNew) {
-      afterClosingBackEntry(() =>
-        router.replace(
-          withQuery(pagePath('/automations/workflows/[id]', { id: saved.id }), { test: review ? '1' : undefined })
-        )
-      )
-    }
-  }
-
-  const save = async (confirmedRemovals: string[] = [], review = false) => {
-    if (busy || saveInFlight.current || draft.switchingToVisual || !draft.canSave) return
-    saveInFlight.current = true
-    setBusy(true)
-    saveFeedback.resetSaveFeedback()
-    setSaving(true)
-    try {
-      if (currentYaml !== null) await persistAutomation({ yaml: currentYaml }, confirmedRemovals, review)
-    } catch (error) {
-      toast({
-        title: t('saveFailed'),
-        ...failureText.toastFields(error),
-        variant: 'danger'
-      })
-    } finally {
-      setBusy(false)
-      setSaving(false)
-      saveInFlight.current = false
-    }
-  }
-
-  const remove = async () => {
-    if (!automation) return
-    setBusy(true)
-    try {
-      unwrapActionResult(await deleteAutomationAction(automation.id))
-      toast({ title: t('deleted'), variant: 'success' })
-      afterClosingBackEntry(() => router.replace(pagePath('/automations/workflows')))
-    } catch (error) {
-      toast({
-        title: t('deleteFailed'),
-        ...failureText.toastFields(error),
-        variant: 'danger'
-      })
-      setBusy(false)
-    }
-  }
-
   const followTestRun = ({ run, target }: WorkflowTestRun) => {
     setTestRun({
       id: run.id,
@@ -404,7 +271,7 @@ export function AutomationEditorPage({
         variant='secondary'
         data-workflow-run-on-device=''
         disabled={busy || draft.switchingToVisual || !draft.canSave}
-        onClick={() => void save([], true)}
+        onClick={() => void workflowSave.save({ thenTest: true })}
       >
         <IconPlayerPlay
           aria-hidden
@@ -438,7 +305,7 @@ export function AutomationEditorPage({
             busy={busy || draft.switchingToVisual}
             saving={saving}
             canSave={draft.canSave}
-            saved={saveFeedback.saved}
+            saved={workflowSave.saved}
             canSaveOrExport={yamlForSaveOrExport !== null}
             canDraftFromPrompt={canDraftFromPrompt}
             canDelete={Boolean(automation)}
@@ -456,7 +323,7 @@ export function AutomationEditorPage({
             }
             onRunHistory={workflowId ? () => navigation.requestNavigation(workflowTraceHref(workflowId)) : undefined}
             onImport={importWorkflow}
-            onSave={() => void save()}
+            onSave={() => void workflowSave.save()}
             onToggleYaml={toggleYamlEditor}
           />
         }
@@ -578,12 +445,9 @@ export function AutomationEditorPage({
         title={t('removeSecretsTitle')}
         description={t('removeSecretsDescription', { keys: removal?.keys.join(', ') ?? '' })}
         confirmLabel={t('removeAndSave')}
-        onConfirm={() => {
-          if (removal) void save(removal.keys, removal.review)
-          setRemoval(null)
-        }}
+        onConfirm={() => removal?.confirm()}
         onOpenChange={open => {
-          if (!open) setRemoval(null)
+          if (!open) removal?.cancel()
         }}
       />
 
@@ -594,7 +458,7 @@ export function AutomationEditorPage({
         confirmLabel={t('deleteConfirm')}
         pendingLabel={t('deleting')}
         pending={busy}
-        onConfirm={() => void remove()}
+        onConfirm={() => void workflowSave.remove()}
         onOpenChange={setDeleteOpen}
       />
 

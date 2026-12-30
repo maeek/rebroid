@@ -1,8 +1,8 @@
 'use client'
 
-import { useEffect, useRef, useMemo, useState, type ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { IconCode, IconClockHour4, IconPlus, IconSearch, IconSettings } from '@tabler/icons-react'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { Hint } from '@/components/ui/hint'
@@ -13,23 +13,17 @@ import { Tooltip, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip
 import { useAction } from '@/hooks/use-action'
 import { useFailureText } from '@/hooks/use-failure-text'
 import { useSaveFeedback } from '@/hooks/use-save-feedback'
-import { toast } from '@/hooks/use-toast'
 import { getBff } from '@/lib/http/bff'
-import {
-  discardVirtualMachinePendingChangesAction,
-  updateVirtualMachineDefinitionAction
-} from '@/server/orchestrator/virtual-machines/actions/machine-actions'
-import { ActionResultError, unwrapActionResult } from '@/shared/actions/action-result'
+import { unwrapActionResult } from '@/shared/actions/action-result'
 import { isVirtualMachineHostCurrent } from '@/shared/model/machines/machine-list-item'
 import { UnsavedChanges } from '@/shared/ui/settings/unsaved-changes'
-import { XmlEditor } from '@/shared/ui/xml-editor'
 import { noHardwareLinks, type MachineHardwareLinks } from '../../admin/hardware-links'
 import { DiskStoragePanel } from '../storage/disk-storage-panel'
 import { problemPlaces } from '../tuning/tuning-model'
 import { tuningReview } from '../tuning/tuning-review'
 import { InterfaceBandwidth } from '../tuning/tuning-sections'
 import { useTuningDraft, type TuningEditor } from '../tuning/use-tuning-draft'
-import { machineInsightsQueryKey, useMachineCompatibility, usePendingChanges } from '../use-machine-insights'
+import { useMachineCompatibility, usePendingChanges } from '../use-machine-insights'
 import { AddDeviceDialog } from './add-device-dialog'
 import {
   addDevice,
@@ -37,7 +31,6 @@ import {
   countChanges,
   effectiveFields,
   emptyDraft,
-  isChangeTooLarge,
   removeDevice,
   resourcesRowId,
   restoreDevice,
@@ -52,7 +45,7 @@ import {
 import { DefinitionReviewDialog } from './definition-review-dialog'
 import { DeviceDetail } from './device-detail'
 import { deviceFieldErrors } from './device-fields'
-import { domainXmlOutline, domainXmlSectionAt } from './domain-xml-outline'
+import { DomainXmlPane } from './domain-xml-pane'
 import { HardwareNavigation, type HardwarePanel, type PanelEntry } from './hardware-navigation'
 import {
   domainXmlRows,
@@ -68,7 +61,10 @@ import { insightMarkers, pendingCount, type ResourceSection } from './insight-ma
 import { PendingChangesNotice } from './pending-changes-notice'
 import { previewDefinition } from './preview-definition'
 import { ResourcePanel, resourceState } from './resource-panels'
-import { machineDefinitionQueryKey, useMachineDefinition } from './use-machine-definition'
+import { useDefinitionWrites } from './use-definition-writes'
+import { useDomainXml } from './use-domain-xml'
+import { useInsightPlaces } from './use-insight-places'
+import { useMachineDefinition } from './use-machine-definition'
 import { useMachineWorkspaceHeight } from './use-machine-workspace-height'
 import { xmlWellFormed } from './xml-well-formed'
 import type { DeviceChoice } from './device-catalog'
@@ -76,9 +72,7 @@ import type { DomainFacts } from '../domain-facts'
 import type {
   VirtualMachineHostResources,
   HostReadStatus,
-  VirtualMachineDefinition,
-  VirtualMachineDefinitionUpdate,
-  VirtualMachinePendingChange
+  VirtualMachineDefinition
 } from '@/shared/contracts/virtual-machines'
 
 const mergeErrors = (local: DraftErrors, server: DraftErrors): DraftErrors => {
@@ -90,7 +84,6 @@ const mergeErrors = (local: DraftErrors, server: DraftErrors): DraftErrors => {
 }
 
 const resourceSections: readonly ResourceSection[] = ['cpu', 'ram', 'boot']
-const areaSections: Partial<Record<string, ResourceSection>> = { processor: 'cpu', memory: 'ram', boot: 'boot' }
 
 /** What a saved disk or interface has beyond its definition: the disk's storage, the interface's rate limits. */
 const DeviceTuning = ({
@@ -158,31 +151,22 @@ const DefinitionEditor = ({
   const e = useTranslations('virtualMachines.machine.devices.editor')
   const tHost = useTranslations('virtualMachines.machine.devices.host')
   const failureText = useFailureText()
-  const queryClient = useQueryClient()
   const [draft, setDraftState] = useState<Draft>(emptyDraft)
-  const [domainBase, setDomainBase] = useState<{ xml: string; definition: VirtualMachineDefinition } | null>(null)
-  const [domainView, setDomainView] = useState(false)
-  const [domainText, setDomainText] = useState('')
-  const [domainBaseline, setDomainBaseline] = useState('')
-  const [xmlSelection, setXmlSelection] = useState<{ id: string | null; request: number; reveal: boolean } | null>(null)
-  const navigationRef = useRef<HTMLElement>(null)
   const { run: runPreview, pending: previewing } = useAction()
-  const definition = domainBase?.definition ?? savedDefinition
-  const domainEdited = domainView && domainText !== domainBaseline
-  const outline = useMemo(() => (domainView ? domainXmlOutline(domainText) : null), [domainView, domainText])
-  const [lastOutline, setLastOutline] = useState<ReturnType<typeof domainXmlOutline>>(null)
-  if (outline && outline !== lastOutline) setLastOutline(outline)
+  const domain = useDomainXml({
+    hostId,
+    uuid,
+    saved: savedDefinition,
+    opensFirst: allowXml && initialDomainXml && hostCurrent
+  })
+  const { shown: domainView, edited: domainEdited } = domain
+  const domainInvalid = domain.problem !== null
+  const definition = domain.base?.definition ?? savedDefinition
   const pendingChange = () =>
     domainEdited
-      ? { expectedRevision: savedDefinition.revision, devices: [], domainXml: domainText }
-      : { ...buildChange(definition, draft), ...(domainBase ? { domainXml: domainBase.xml } : {}) }
-  let domainProblem: 'xml_too_large' | 'xml_invalid' | null = null
-  if (domainEdited && isChangeTooLarge(pendingChange())) domainProblem = 'xml_too_large'
-  else if (domainEdited && !xmlWellFormed(domainText)) domainProblem = 'xml_invalid'
-  const domainInvalid = domainProblem !== null
+      ? { expectedRevision: savedDefinition.revision, devices: [], domainXml: domain.text }
+      : { ...buildChange(definition, draft), ...(domain.base ? { domainXml: domain.base.xml } : {}) }
 
-  const [serverErrors, setServerErrors] = useState<DraftErrors>({})
-  const [conflict, setConflict] = useState(false)
   const [selectedId, setSelectedId] = useState(resourcesRowId)
   const [browse, setBrowse] = useState(false)
   const [review, setReview] = useState(false)
@@ -205,34 +189,30 @@ const DefinitionEditor = ({
   const markers = insightMarkers(pending.data, compatibility.data)
   const supportedOptions = compatibility.data?.options
 
-  const initialPreview = useQuery({
-    queryKey: ['virtual-machines', 'domain-xml-preview', hostId, uuid, savedDefinition.revision],
-    enabled: allowXml && initialDomainXml && hostCurrent,
-    retry: false,
-    queryFn: () => previewDefinition(hostId, uuid, { expectedRevision: savedDefinition.revision, devices: [] })
-  })
-  const [initialPreviewLoaded, setInitialPreviewLoaded] = useState(false)
-  if (!initialPreviewLoaded && initialPreview.data?.ok) {
-    setInitialPreviewLoaded(true)
-    setDomainText(initialPreview.data.data.xml)
-    setDomainBaseline(initialPreview.data.data.xml)
-    setDomainView(true)
-  }
-
   const [filter, setFilter] = useState('')
   const [addOpen, setAddOpen] = useState(false)
-  const { run: runSave, pending: saving } = useAction()
-  const { run: runReload, pending: reloading } = useAction()
+  const writes = useDefinitionWrites({
+    hostId,
+    uuid,
+    revision: savedDefinition.revision,
+    tuning,
+    onReload,
+    onRefusedField: field => {
+      const target = devices.find(item => field.startsWith(`${item.id}/`))
+      if (target) select(target.id)
+    }
+  })
+  const { saving } = writes
   const saveFeedback = useSaveFeedback(draft)
 
   const update = (change: (current: Draft) => Draft) => {
     setDraftState(change)
-    setServerErrors({})
+    writes.clearFieldErrors()
   }
   const localErrors = validateDraft(definition, draft, { xmlWellFormed })
-  const errors = mergeErrors(localErrors, serverErrors)
+  const errors = mergeErrors(localErrors, writes.fieldErrors)
   const localInvalid = domainEdited ? domainInvalid : Object.keys(localErrors).length > 0
-  const definitionChanges = domainEdited ? 1 : countChanges(draft) + (domainBase ? 1 : 0)
+  const definitionChanges = domainEdited ? 1 : countChanges(draft) + (domain.base ? 1 : 0)
   const changeCount = definitionChanges + (tuning?.count ?? 0)
   const tuningInvalid = tuning?.invalid ?? false
   /** The sections of the tuning are left out while it could not be read. The rest of the editor works. */
@@ -262,31 +242,12 @@ const DefinitionEditor = ({
     invalidMacs: invalidTuning.macs
   })
   const hardwareRows: HardwareRow[] = [...devices.map(device => device.row), ...(allowXml ? [] : readOnlyRows(facts))]
-  const shownOutline = outline ?? lastOutline
-  const xmlRows = shownOutline ? domainXmlRows(shownOutline, Boolean(outline), labels) : []
+  const xmlRows = domain.shownOutline ? domainXmlRows(domain.shownOutline, Boolean(domain.outline), labels) : []
   const visibleRows = filterRows(domainView ? xmlRows : hardwareRows, filter)
-  const selectedXmlRanges = xmlSelection?.id && outline?.ranges.get(xmlSelection.id)
   const selectXml = (id: string) => {
-    setXmlSelection(previous => ({ id, request: (previous?.request ?? 0) + 1, reveal: true }))
+    domain.select(id)
     setBrowse(false)
   }
-  const selectAtCursor = (offset: number) => {
-    if (!outline) return
-    const id = domainXmlSectionAt(outline, offset)
-    setXmlSelection(previous =>
-      previous?.id === id && !previous.reveal ? previous : { id, request: previous?.request ?? 0, reveal: false }
-    )
-  }
-  useEffect(() => {
-    if (!domainView || !xmlSelection?.id || xmlSelection.reveal) return
-    const sidebar = navigationRef.current
-    const item = sidebar?.querySelector('[aria-current="true"]')
-    if (!sidebar || !item) return
-    const bounds = sidebar.getBoundingClientRect()
-    const row = item.getBoundingClientRect()
-    if (row.top < bounds.top) sidebar.scrollTop += row.top - bounds.top
-    else if (row.bottom > bounds.bottom) sidebar.scrollTop += row.bottom - bounds.bottom
-  }, [domainView, xmlSelection])
   const current = selectedId === resourcesRowId ? null : (devices.find(item => item.id === selectedId) ?? null)
   const savedDevice = definition.devices.find(item => item.id === current?.id)
   const addedDevice = draft.added.find(added => added.id === current?.id)
@@ -304,40 +265,27 @@ const DefinitionEditor = ({
   const discardAll = () => {
     tuning?.reset()
     update(emptyDraft)
-    setDomainBase(null)
-    setDomainView(false)
-    setDomainText('')
-    setDomainBaseline('')
-  }
-  /** Handles a failed request: a conflict also offers to reload the definition. */
-  const failedWith = (title: string) => (error: unknown) => {
-    if (error instanceof ActionResultError && error.failure.code === 'conflict') setConflict(true)
-    failureText.toast(title, error)
+    domain.reset()
   }
   const switchDomain = async (next: 'hardware' | 'domain') => {
     if ((next === 'domain') === domainView) return true
     if (previewing) return false
     if (next === 'hardware' && !domainEdited) {
-      setDomainView(false)
+      domain.close()
       return true
     }
     return runPreview(
       async () => {
         const preview = unwrapActionResult(await previewDefinition(hostId, uuid, pendingChange()))
         if (next === 'domain') {
-          setDomainText(preview.xml)
-          setDomainBaseline(preview.xml)
-          setXmlSelection(null)
-          setLastOutline(null)
-          setDomainView(true)
+          domain.open(preview)
         } else {
-          setDomainBase(preview)
+          domain.close(preview)
           setDraftState(emptyDraft())
-          setDomainView(false)
           setSelectedId(resourcesRowId)
         }
       },
-      { failed: failedWith(t('failed.title')) }
+      { failed: writes.failedWith(t('failed.title')) }
     )
   }
 
@@ -354,101 +302,21 @@ const DefinitionEditor = ({
     select(added.id)
   }
 
-  /** Applies tuning alone, which needs no review: each change shows where it is made. */
-  const applyTuning = async () => {
-    if (!tuning) return
-    await runSave(async () => {
-      saveFeedback.resetSaveFeedback()
-      if (await tuning.apply()) toast({ title: e('tuningApplied'), variant: 'success' })
+  const save = () => {
+    saveFeedback.resetSaveFeedback()
+    // Tuning alone needs no change of the definition.
+    if (definitionChanges === 0) {
+      void writes.saveTuning()
+      return
+    }
+    void writes.save(pendingChange(), () => {
+      const fresh = emptyDraft()
+      setDraftState(fresh)
+      domain.reset()
+      setSelectedId(resourcesRowId)
+      saveFeedback.confirmSaved(fresh)
     })
   }
-
-  /** Keeps the saved definition from a write's result, and says when the write takes effect. */
-  const storeDefinition = ({ appliesAt, ...next }: VirtualMachineDefinitionUpdate) => {
-    queryClient.setQueryData(machineDefinitionQueryKey(hostId, uuid), next)
-    return appliesAt
-  }
-
-  const apply = () =>
-    runSave(
-      async () => {
-        saveFeedback.resetSaveFeedback()
-        setServerErrors({})
-        setConflict(false)
-        const appliesAt = storeDefinition(
-          unwrapActionResult(await updateVirtualMachineDefinitionAction(hostId, uuid, pendingChange()))
-        )
-        void queryClient.invalidateQueries({ queryKey: machineInsightsQueryKey(hostId, uuid) })
-        void queryClient.invalidateQueries({ queryKey: ['virtual-machines'], exact: false, refetchType: 'inactive' })
-        const fresh = emptyDraft()
-        setDraftState(fresh)
-        setDomainBase(null)
-        setDomainView(false)
-        setDomainText('')
-        setDomainBaseline('')
-        setSelectedId(resourcesRowId)
-        saveFeedback.confirmSaved(fresh)
-        // The definition's new revision remounts this editor; tuning kept above it is applied after.
-        if (tuning && tuning.count > 0) await tuning.apply()
-        if (appliesAt === 'next-start') {
-          toast({
-            title: t('appliedNextStart.title'),
-            description: t('appliedNextStart.description'),
-            variant: 'success'
-          })
-        }
-      },
-      {
-        failed: error => {
-          const refusal = error instanceof ActionResultError ? error.failure : undefined
-          if (refusal?.code === 'conflict') {
-            setConflict(true)
-            return
-          }
-          if (refusal?.code === 'validation') {
-            const fieldErrors = refusal.fieldErrors ?? {}
-            setServerErrors(fieldErrors)
-            const first = Object.keys(fieldErrors)[0]
-            const target = first === undefined ? undefined : devices.find(item => first.startsWith(`${item.id}/`))
-            if (target) select(target.id)
-            const wholeChange = fieldErrors['/']
-            if (wholeChange) {
-              toast({
-                title: t('failed.title'),
-                description: wholeChange.map(code => t(`errors.${code}` as never)).join(' '),
-                requestId: refusal.requestId,
-                variant: 'danger'
-              })
-              return
-            }
-          }
-          failureText.toast(t('failed.title'), error)
-        }
-      }
-    )
-
-  const { run: runDiscard, pending: discarding } = useAction()
-  /** Stores the hardware the machine runs with again, so nothing waits for its next start. */
-  const discardPending = () =>
-    runDiscard(
-      async () => {
-        const stored = unwrapActionResult(
-          await discardVirtualMachinePendingChangesAction(hostId, uuid, savedDefinition.revision)
-        )
-        tuning?.reset()
-        storeDefinition(stored)
-        void queryClient.invalidateQueries({ queryKey: machineInsightsQueryKey(hostId, uuid) })
-        void tuning?.refresh()
-        toast({ title: t('pending.discarded'), variant: 'success' })
-      },
-      { failed: failedWith(t('pending.discardFailed')) }
-    )
-
-  const reload = () =>
-    runReload(async () => {
-      await onReload()
-      setConflict(false)
-    })
 
   const detailErrors = deviceFieldErrors(errors, current?.id ?? '')
   const resources = resourceState(definition, draft, capacity, allowXml)
@@ -473,8 +341,8 @@ const DefinitionEditor = ({
       .map((section): PanelEntry => ({
         id: section,
         label: e(section),
-        current: domainView ? xmlSelection?.id === `resource:${section}` : !current && panel === section,
-        disabled: domainView && !outline?.ranges.get(`resource:${section}`)?.length,
+        current: domainView ? domain.selectedId === `resource:${section}` : !current && panel === section,
+        disabled: domainView && !domain.outline?.ranges.get(`resource:${section}`)?.length,
         marker: domainView ? undefined : markers.sections.get(section),
         invalid: !domainView && section !== 'boot' && invalidTuning[section]
       })),
@@ -494,32 +362,12 @@ const DefinitionEditor = ({
         ])
   ].filter(entry => `${entry.label} ${entry.id}`.toLowerCase().includes(needle))
 
-  const deviceName = (id: string) => devices.find(item => item.id === id)?.row.name
-  const settingNames: Record<string, string> = {
-    'setting:cpu': e('model'),
-    'setting:vcpus': t('resources.vcpus'),
-    'setting:firmware': tHost('firmware'),
-    'setting:launchSecurity': tHost('launchSecurity')
-  }
-  const areaNames: Record<string, string> = {
-    processor: e('cpu'),
-    memory: e('ram'),
-    boot: e('boot'),
-    platform: t('pending.platform')
-  }
-  const pendingName = (change: VirtualMachinePendingChange) => {
-    if (change.scope === 'device') return deviceName(change.id) ?? change.summary ?? change.id
-    return areaNames[change.area ?? 'platform'] ?? change.id
-  }
-  const pendingTarget = (change: VirtualMachinePendingChange) => {
-    if (change.scope === 'device') return deviceName(change.id) ? () => select(change.id) : undefined
-    const section = change.area ? areaSections[change.area] : undefined
-    return section && panelEntries.some(entry => entry.id === section) ? () => openPanel(section) : undefined
-  }
-  const checkTarget = (subject: string) => {
-    if (subject === 'setting:cpu' || subject === 'setting:vcpus') return () => openPanel('cpu')
-    return deviceName(subject) ? () => select(subject) : undefined
-  }
+  const places = useInsightPlaces({
+    devices,
+    hasSection: section => panelEntries.some(entry => entry.id === section),
+    onDevice: select,
+    onSection: openPanel
+  })
 
   const add = allowXml ? (
     <Button
@@ -570,7 +418,7 @@ const DefinitionEditor = ({
       panels={panelEntries}
       onPanel={next => (domainView ? selectXml(`resource:${next}`) : openPanel(next))}
       rows={visibleRows}
-      isCurrent={id => (domainView ? xmlSelection?.id === id : current?.id === id)}
+      isCurrent={id => (domainView ? domain.selectedId === id : current?.id === id)}
       onRow={id => (domainView ? selectXml(id) : select(id))}
       markers={domainView ? undefined : markers.devices}
     />
@@ -603,7 +451,7 @@ const DefinitionEditor = ({
               const preview = unwrapActionResult(await previewDefinition(hostId, uuid, pendingChange()))
               xml = preview.definition.devices.find(item => item.id === device.id)?.xml ?? null
             },
-            { failed: failedWith(t('failed.title')) }
+            { failed: writes.failedWith(t('failed.title')) }
           )
           return xml
         }}
@@ -639,8 +487,8 @@ const DefinitionEditor = ({
         </div>
         <HostSupportPanel
           query={compatibility}
-          nameOf={subject => settingNames[subject] ?? deviceName(subject) ?? subject}
-          onSelect={checkTarget}
+          nameOf={places.subjectName}
+          onSelect={places.openSubject}
         />
       </>
     )
@@ -674,12 +522,12 @@ const DefinitionEditor = ({
 
   return (
     <>
-      {conflict ? (
+      {writes.conflict ? (
         <Notice
           tone='warning'
           title={t('conflict.title')}
           description={t('conflict.description')}
-          retry={{ onRetry: () => void reload(), pending: reloading, label: t('conflict.reload') }}
+          retry={{ onRetry: () => void writes.reload(), pending: writes.reloading, label: t('conflict.reload') }}
         />
       ) : null}
       {tuningUnread ? (
@@ -692,10 +540,10 @@ const DefinitionEditor = ({
       ) : null}
       <PendingChangesNotice
         pending={pending.data}
-        nameOf={pendingName}
-        onSelect={domainView ? undefined : pendingTarget}
-        onDiscard={hostCurrent ? discardPending : undefined}
-        discarding={discarding}
+        nameOf={places.changeName}
+        onSelect={domainView ? undefined : places.openChange}
+        onDiscard={hostCurrent ? writes.discardPending : undefined}
+        discarding={writes.discarding}
         unsavedEdits={changeCount > 0}
       />
       <div
@@ -706,22 +554,17 @@ const DefinitionEditor = ({
         <div className='@min-[640px]:lg:flex @min-[640px]:lg:min-h-0 @min-[640px]:lg:h-[var(--device-editor-height,calc(100dvh-16rem))] @min-[640px]:lg:flex-col'>
           <div className='grid items-start gap-8 @min-[640px]:lg:min-h-0 @min-[640px]:lg:flex-1 @min-[640px]:lg:grid-rows-[minmax(0,1fr)] @min-[640px]:lg:items-stretch @min-[640px]:grid-cols-[14.5rem_minmax(0,1fr)] @min-[1024px]:grid-cols-[17.5rem_minmax(0,1fr)] @min-[1024px]:gap-12'>
             <aside
-              ref={navigationRef}
+              ref={domain.listRef}
               className='scrollbar-thin hidden @min-[640px]:block min-w-0 pe-4 [scrollbar-gutter:stable] @min-[640px]:lg:min-h-0 @min-[640px]:lg:overflow-x-hidden @min-[640px]:lg:overflow-y-auto @min-[640px]:lg:overscroll-contain'
             >
               {/* Each pane scrolls to the window's edge, so it ends with the page's own bottom space. */}
               <div className='@min-[640px]:lg:pb-16'>{navigation}</div>
             </aside>
             {domainView ? (
-              <div
-                data-machine-device-detail
-                className='flex min-h-0 min-w-0 flex-1 flex-col gap-3 @min-[640px]:lg:pb-2'
-              >
-                <div className='flex shrink-0 items-center justify-between gap-3'>
-                  <div className='grid gap-1'>
-                    <h2 className='text-xl font-medium'>{e('domainXml')}</h2>
-                    <p className='text-xs text-foreground-muted'>{e('domainXmlHint')}</p>
-                  </div>
+              <DomainXmlPane
+                domain={domain}
+                disabled={disabled}
+                browse={
                   <Button
                     variant='secondary'
                     className='@min-[640px]:hidden'
@@ -730,29 +573,10 @@ const DefinitionEditor = ({
                     <IconSearch className='size-4' />
                     {e('browse')}
                   </Button>
-                </div>
-                <XmlEditor
-                  value={domainText}
-                  highlight={
-                    xmlSelection && selectedXmlRanges
-                      ? { ranges: selectedXmlRanges, request: xmlSelection.reveal ? xmlSelection.request : undefined }
-                      : undefined
-                  }
-                  label={e('domainXml')}
-                  onChange={disabled ? undefined : setDomainText}
-                  onCursorOffsetChange={selectAtCursor}
-                  className='@min-[640px]:lg:h-auto @min-[640px]:lg:min-h-0 @min-[640px]:lg:flex-1'
-                />
-                {domainProblem ? (
-                  <p
-                    role='alert'
-                    className='text-danger text-sm'
-                  >
-                    {t(`errors.${domainProblem}`)}
-                  </p>
-                ) : null}
+                }
+              >
                 {invalidElsewhereHint}
-              </div>
+              </DomainXmlPane>
             ) : (
               <div
                 data-machine-device-detail
@@ -819,14 +643,14 @@ const DefinitionEditor = ({
           ...Object.fromEntries(devices.map(item => [item.id, item.reviewName]))
         }}
         domainEdited={domainEdited}
-        localDomainBefore={domainBaseline}
-        localDomainAfter={domainText}
+        localDomainBefore={domain.baseline}
+        localDomainAfter={domain.text}
         tuningItems={tuningItems}
         disabled={disabled || (!domainEdited && invalid) || localInvalid || tuningInvalid}
         onClose={() => setReview(false)}
         onSave={() => {
           setReview(false)
-          void (definitionChanges === 0 ? applyTuning() : apply())
+          save()
         }}
       />
       {allowXml ? (

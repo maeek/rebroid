@@ -1,9 +1,9 @@
 import type { Duplex } from 'node:stream';
+import { BrowserBackpressure } from '../browser-backpressure';
 import {
   reasonOfSignal,
   type ConsoleCloseReason,
 } from '../console-close-reasons';
-import { ConsoleQueueLimit } from '../console-queue-limit';
 import { TextFrameError, WebSocketDuplex } from '../websocket-duplex';
 import {
   consolePipeLimits,
@@ -45,14 +45,18 @@ export const runRdpPipe = (
     const { socket, guest, signal, onBytes } = options;
     const browser = new WebSocketDuplex(socket);
     let finished = false;
-    let slowBrowser: NodeJS.Timeout | undefined;
     let slowGuest: NodeJS.Timeout | undefined;
     let endTimer: NodeJS.Timeout | undefined;
+    const backpressure = new BrowserBackpressure({
+      source: guest,
+      slowMs: consolePipeLimits.slowClientMs,
+      onSlow: () => finish('slow_client'),
+    });
 
     const finish = (reason: ConsoleCloseReason) => {
       if (finished) return;
       finished = true;
-      clearTimeout(slowBrowser);
+      backpressure.stop();
       clearTimeout(slowGuest);
       clearTimeout(endTimer);
       signal.removeEventListener('abort', onAbort);
@@ -126,41 +130,19 @@ export const runRdpPipe = (
 
     // ---- to the browser ----
 
-    const queueLimit = new ConsoleQueueLimit();
-    /** Bytes handed to the browser connection and not taken yet. */
-    let unsent = 0;
-    const sent = (bytes: number, error?: Error) => {
-      if (finished) return;
-      if (error) {
-        finish('closed');
-        return;
-      }
-      unsent -= bytes;
-      queueLimit.drained(bytes, performance.now());
-      options.onDrained();
-      if (!slowBrowser) return;
-      if (unsent > queueLimit.bytes / 2) {
-        slowBrowser.refresh();
-        return;
-      }
-      clearTimeout(slowBrowser);
-      slowBrowser = undefined;
-      guest.resume();
-    };
     guest.on('data', (chunk: Buffer) => {
       if (finished || socket.readyState !== 1) return;
       onBytes('to_browser', chunk.length);
-      if (unsent === 0) queueLimit.started(performance.now());
-      unsent += chunk.length;
-      socket.send(chunk, { binary: true }, (error) =>
-        sent(chunk.length, error),
-      );
-      if (slowBrowser || unsent <= queueLimit.bytes) return;
-      guest.pause();
-      slowBrowser = setTimeout(
-        () => finish('slow_client'),
-        consolePipeLimits.slowClientMs,
-      );
+      backpressure.queued(chunk.length);
+      socket.send(chunk, { binary: true }, (error) => {
+        if (finished) return;
+        if (error) {
+          finish('closed');
+          return;
+        }
+        backpressure.taken(chunk.length);
+        options.onDrained();
+      });
     });
 
     // ---- how it ends ----

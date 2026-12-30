@@ -40,6 +40,25 @@ export const appNameFromApk = (fileName: string, uploaded?: Pick<UploadedApk, 'd
     .replace(/\s+/g, ' ')
     .trim()
 
+const customDisplayFieldNames = customDisplayFields.map(([, field]) => field)
+const containerArgsSources: readonly (keyof CreateAppFormValues)[] = [
+  'redroidDisplayProfileId',
+  'redroidExtraArgs',
+  ...customDisplayFieldNames,
+  'customContainerArgs',
+  'containerImage'
+]
+
+/** The fields whose errors a change makes out of date: those it sets, and those that the server derives from them. */
+export const fieldsAffectedBy = (patch: Partial<CreateAppFormValues>): string[] => {
+  const leavesCustomDisplay = patch.redroidDisplayProfileId && patch.redroidDisplayProfileId !== 'custom'
+  return [
+    ...Object.keys(patch),
+    ...(leavesCustomDisplay || patch.containerImage !== undefined ? customDisplayFieldNames : []),
+    ...(containerArgsSources.some(field => patch[field] !== undefined) ? ['containerArgs'] : [])
+  ]
+}
+
 export type CreateAppValidationTranslator = ReturnType<typeof useTranslations<'applications.create.validation'>>
 
 export const validateCreateAppDraft = (
