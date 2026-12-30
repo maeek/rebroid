@@ -9,10 +9,12 @@ import { StateTransition } from '@/components/ui/state-transition'
 import { cn } from '@/lib/utils'
 import { getAppStatusKey, getAppStatusLabel, getAppStatusTone } from '@/shared/model/applications/app-status-label'
 import { displayNameLength } from '@/shared/model/input-limits'
+import { deviceRef } from '@/shared/model/workflows/machine-refs'
 import { AppIcon } from '@/shared/ui/app-icon/app-icon'
 import { ExternalDeviceArtwork } from '@/shared/ui/app-icon/external-device-artwork'
 import { AppIconSkeleton } from '@/shared/ui/device-page/app-icon-skeleton'
 import { MobileDeviceActionSlot } from '@/shared/ui/device-page/mobile-device-action-slot'
+import { MachineRunMark } from '@/shared/ui/machine-state/machine-run-mark'
 import { EditableTitle } from '@/shared/ui/page/editable-title'
 import { PageHeadingRow } from '@/shared/ui/page/page-heading-row'
 import type { AppDefinition } from '@/features/applications/domain/app-definition'
@@ -26,7 +28,7 @@ export const AppViewerHeading = ({
   showStatusBadge = false,
   loading: reading = false
 }: {
-  externalDevice?: { name: string; status: string; ready: boolean }
+  externalDevice?: { id?: string; name: string; status: string; ready: boolean }
   app?: Pick<AppDefinition, 'id' | 'name' | 'icon' | 'status' | 'lifecycleStage'>
   /** Lets a click on the name change it. */
   onRename?: (name: string) => Promise<void>
@@ -78,25 +80,34 @@ export const AppViewerHeading = ({
             )}
           </h1>
           {loading && showStatusBadge ? <Skeleton className='h-5.5 w-16 max-sm:h-4 max-sm:w-14' /> : null}
-          {externalDevice && !loading && (
-            <Badge variant={externalDevice.ready ? 'success' : 'neutral'}>{externalDevice.status}</Badge>
-          )}
-          {showStatusBadge && app && !loading ? (
-            <Badge
-              variant={getAppStatusTone(app.status, getAppStatusKey(app.status, app.lifecycleStage))}
-              className={cn(
-                'max-w-full whitespace-normal max-sm:px-2 max-sm:py-0 max-sm:text-2xs/3.5',
-                app.status === 'error' && 'border-danger/40 bg-danger/22 text-foreground shadow-none hover:bg-danger/22'
+          {loading ? null : (
+            <div className='flex max-w-full min-w-0 flex-wrap items-center gap-x-3 gap-y-1'>
+              {externalDevice && (
+                <Badge variant={externalDevice.ready ? 'success' : 'neutral'}>{externalDevice.status}</Badge>
               )}
-            >
-              <StateTransition
-                identity={app.id}
-                state={statusLabel ?? app.status}
-              >
-                {statusLabel}
-              </StateTransition>
-            </Badge>
-          ) : null}
+              {showStatusBadge && app ? (
+                <Badge
+                  variant={getAppStatusTone(app.status, getAppStatusKey(app.status, app.lifecycleStage))}
+                  className={cn(
+                    'max-w-full whitespace-normal max-sm:px-2 max-sm:py-0 max-sm:text-2xs/3.5',
+                    app.status === 'error' &&
+                      'border-danger/40 bg-danger/22 text-foreground shadow-none hover:bg-danger/22'
+                  )}
+                >
+                  <StateTransition
+                    identity={app.id}
+                    state={statusLabel ?? app.status}
+                  >
+                    {statusLabel}
+                  </StateTransition>
+                </Badge>
+              ) : null}
+              <MachineRunMark
+                machine={deviceRef(externalDevice, app)}
+                linked
+              />
+            </div>
+          )}
         </div>
       </div>
     </PageHeadingRow>

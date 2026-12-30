@@ -7,6 +7,7 @@ import { useTranslations } from 'next-intl'
 import { ContextMenu, ContextMenuTrigger } from '@/components/ui/context-menu'
 import { focusRingClassName } from '@/components/ui/surface'
 import { cn } from '@/lib/utils'
+import { useBusyMachine } from '@/shared/model/workflows/busy-machines'
 import { useActionsWait } from '@/shared/ui/actions-wait'
 import { useDeviceGalleryItemProps } from '@/shared/ui/app-icon/device-gallery'
 import { desktopFrameRatio, DesktopFrameSlot } from '@/shared/ui/desktop-frame/desktop-frame'
@@ -17,6 +18,8 @@ import {
   type MachineActionGroup
 } from '@/shared/ui/machine-actions/machine-action'
 import { MachineContextMenu } from '@/shared/ui/machine-actions/machine-action-menus'
+import { MachineCaption } from '@/shared/ui/machine-state/machine-caption'
+import type { WorkflowMachineRef } from '@/shared/contracts/automation'
 import type { MachineSelectionState } from '@/shared/model/machines/machine-inventory'
 import type { Route } from 'next'
 
@@ -34,6 +37,7 @@ export function MachineTile({
   identifier,
   monitor,
   caption,
+  machine,
   badge,
   status,
   note,
@@ -50,6 +54,8 @@ export function MachineTile({
   monitor: ReactNode
   /** What it is, in a few words. */
   caption: string
+  /** Marks it while a run uses it. Left out for a machine that no workflow can use. */
+  machine?: WorkflowMachineRef
   /** Follows the caption, and describes the machine to assistive technology too. */
   badge?: ReactNode
   /** Its state in words. The monitor shows it as a light. */
@@ -69,6 +75,7 @@ export function MachineTile({
   const screen = deviceScreenProps(machineTileRatio)
   /** The menu closes onto a link that Select replaces, so the toggle takes the focus. */
   const [focusToggle, setFocusToggle] = useState(false)
+  const busy = useBusyMachine(machine)
   const excluded = selection === 'excluded'
   const toggle = excluded ? undefined : selection
   const detail = [caption, identifier].filter(Boolean).join(' · ')
@@ -83,10 +90,13 @@ export function MachineTile({
       </span>
       <span className='flex h-4 w-full min-w-0 items-center justify-center gap-1.5'>
         <span
-          className='truncate text-xs leading-4 text-foreground-muted'
-          title={detail}
+          id={`${descriptionId}-caption`}
+          className='flex min-w-0'
         >
-          {detail}
+          <MachineCaption
+            machine={machine}
+            detail={detail}
+          />
         </span>
         {badge ? (
           <span
@@ -117,7 +127,13 @@ export function MachineTile({
       onSelect()
     }
   }
-  const describedBy = [status && `${descriptionId}-status`, badge && `${descriptionId}-badge`].filter(Boolean).join(' ')
+  const describedBy = [
+    status && `${descriptionId}-status`,
+    busy && `${descriptionId}-caption`,
+    badge && `${descriptionId}-badge`
+  ]
+    .filter(Boolean)
+    .join(' ')
   return (
     <li
       data-machine={id}

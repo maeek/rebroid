@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl'
 import { type VirtualMachineListItem } from '@/shared/model/machines/machine-list-item'
 import { isVirtualMachineRunning } from '@/shared/model/machines/virtual-machine-power-actions'
 import { virtualMachineState } from '@/shared/model/machines/virtual-machine-state'
+import { virtualMachineRef } from '@/shared/model/workflows/machine-refs'
 import { DataGridTags } from '@/shared/ui/data-grid/data-grid-cells'
 import { InventoryRow } from '@/shared/ui/inventory-row'
 import { MachineIconTile } from '@/shared/ui/machine-icon/machine-icon'
@@ -32,6 +33,7 @@ export function VirtualMachineInventoryRow({
       {...row}
       device={item}
       href={item.href}
+      machine={virtualMachineRef(machine)}
       facts={[t('vm'), host?.name ?? machine.hostId, showOwner ? item.ownerDisplayName : null]
         .filter(Boolean)
         .join(' · ')}

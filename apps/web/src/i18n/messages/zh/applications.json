@@ -804,7 +804,11 @@
       "failedTitle": "无法断开设备连接",
       "failedFallback": "请检查连接后重试。",
       "pending": "正在断开…",
-      "action": "断开连接"
+      "action": "断开连接",
+      "confirm": {
+        "title": "断开此设备？",
+        "description": "在有人重新连接之前，Rebroid 无法使用该设备。"
+      }
     },
     "profile": {
       "notReported": "未上报",

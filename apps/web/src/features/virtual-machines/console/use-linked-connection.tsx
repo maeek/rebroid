@@ -39,7 +39,7 @@ export const useLinkedConnection = ({
   const route = `${connectionsRoute(hostId, uuid)}/${encodeURIComponent(connection.id)}`
   const sessionsUrl = `${route}/sessions`
   const { protocol, host, port, name, username, signInId, options } = connection
-  const workflow = useWorkflowQuestion({ protocol, automation, asksAtOnce })
+  const workflow = useWorkflowQuestion({ machine: { hostId, uuid }, protocol, automation, asksAtOnce })
 
   /** Someone may have changed or deleted the connection. The page then goes on without it. */
   const readList = () => queryClient.fetchQuery({ ...query, staleTime: 0 })

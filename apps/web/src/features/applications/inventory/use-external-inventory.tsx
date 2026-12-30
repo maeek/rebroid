@@ -60,7 +60,7 @@ export function useExternalInventory({
   const tActions = useTranslations('sharedUi.machineActions')
   const tDisconnect = useTranslations('applications.externalDevices.disconnect')
   const stateLabel = useExternalDeviceStateLabel()
-  const { pending: disconnecting, disconnect } = useDeviceDisconnect()
+  const { pending: disconnecting, disconnect, dialog } = useDeviceDisconnect()
   const inventory = read?.external ?? null
   const failed = read?.error === true
   const all = inventory?.devices ?? noDevices
@@ -126,6 +126,7 @@ export function useExternalInventory({
           href={externalDeviceModel.href(device)}
           facts={`${t('source.external')} · ${device.transport.toUpperCase()}`}
           status={stateLabel(device.connection.state)}
+          machine={{ kind: 'external', id: device.id }}
           quickAction={primary}
           groups={groups}
         />
@@ -146,6 +147,7 @@ export function useExternalInventory({
         />
       )
     },
+    dialogs: dialog,
     notices: inventory && unavailableStatus && (
       <AvailabilityNotice
         status={unavailableStatus}

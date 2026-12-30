@@ -18,6 +18,8 @@ import { containerResourceHref } from '@/shared/model/container-resource-href'
 import { containerProject } from '@/shared/model/platform/container-status'
 import { dockerRowId, withHostName } from '@/shared/model/platform/docker-host'
 import { shortImageReference } from '@/shared/model/runtime-image/image-display-name'
+import { containerRef } from '@/shared/model/workflows/machine-refs'
+import { RunAwareDescription } from '@/shared/ui/machine-state/machine-run-warning'
 import { ContainerActionDialogs } from '../details/runtime-container-detail/container-action-dialogs'
 import { containerChanges } from '../details/runtime-container-detail/container-detail-utils'
 import { useContainerUpdates } from '../hooks/use-container-updates'
@@ -288,7 +290,11 @@ export const RuntimeContainersSection = (
       <ConfirmMutationDialog
         open={Boolean(pendingBulkAction)}
         title={t(`containers.confirm.${bulkText.title}`, { count: pendingBulkCount })}
-        description={t(`containers.confirm.${bulkText.description}`)}
+        description={
+          <RunAwareDescription machines={pendingBulkAction ? bulkTargets[pendingBulkAction].map(containerRef) : []}>
+            {t(`containers.confirm.${bulkText.description}`)}
+          </RunAwareDescription>
+        }
         tone={bulkText.tone}
         confirmLabel={t(`containers.confirm.${bulkText.confirm}`)}
         pendingLabel={t(bulkText.pending)}

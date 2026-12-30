@@ -19,6 +19,7 @@ import { ownerName } from '@/shared/model/machines/virtual-machine-owners'
 import { isVirtualMachineOff, isVirtualMachineRunning } from '@/shared/model/machines/virtual-machine-power-actions'
 import { virtualMachineState, type VirtualMachineState } from '@/shared/model/machines/virtual-machine-state'
 import { hostResourceKey } from '@/shared/model/virtual-machines/host-resource-key'
+import { virtualMachineRef } from '@/shared/model/workflows/machine-refs'
 import { virtualMachineAbilities } from '@/shared/permissions/virtual-machines'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
 import { DataGridEmpty } from '@/shared/ui/data-grid/data-grid-cells'
@@ -33,6 +34,7 @@ import { useRowSelection } from '@/shared/ui/data-grid/use-row-selection'
 import { HostName } from '@/shared/ui/host-name'
 import { MachineIconTile } from '@/shared/ui/machine-icon/machine-icon'
 import { MachinePulse } from '@/shared/ui/machine-pulse/machine-pulse'
+import { MachineRunMark } from '@/shared/ui/machine-state/machine-run-mark'
 import { RestartNeeded } from '@/shared/ui/machine-state/restart-needed'
 import { useVirtualMachineStateText } from '@/shared/ui/machine-state/virtual-machine-state-badge'
 import { ResourceLink } from '@/shared/ui/resource-link'
@@ -62,7 +64,13 @@ const abilities = virtualMachineAbilities({}, true)
 const stateIds = ['running', 'paused', 'stopped', 'crashed', 'suspended', 'shuttingDown', 'unknown'] as const
 
 /** The state, and below it what else there is to know: why the machine is paused, how old this is, or what it waits for. */
-const MachineStateCell = ({ state, restartNeeded }: { state: VirtualMachineState; restartNeeded: boolean }) => {
+const MachineStateCell = ({
+  state,
+  machine
+}: {
+  state: VirtualMachineState
+  machine: Pick<VirtualMachineSummary, 'hostId' | 'uuid' | 'restartNeeded'>
+}) => {
   const t = useTranslations('machines.machineState')
   const { label, reason } = useVirtualMachineStateText()(state)
   const notes = [reason, state.stale ? t('stale') : null].filter(Boolean).join(' · ')
@@ -73,7 +81,12 @@ const MachineStateCell = ({ state, restartNeeded }: { state: VirtualMachineState
         label={label}
       />
       {notes ? <span className='truncate ps-4 text-xs text-foreground-muted'>{notes}</span> : null}
-      {restartNeeded ? <RestartNeeded /> : null}
+      <MachineRunMark
+        machine={virtualMachineRef(machine)}
+        linked
+        className='ms-4 w-fit'
+      />
+      {machine.restartNeeded ? <RestartNeeded /> : null}
     </div>
   )
 }
@@ -251,7 +264,7 @@ export const RawMachinesGrid = ({
               inFlightShutdown: runner.shutdownInFlight(row.original),
               stale: hostIsStale(hosts, row.original.hostId)
             })}
-            restartNeeded={row.original.restartNeeded}
+            machine={row.original}
           />
         )
       },
@@ -550,6 +563,7 @@ export const RawMachinesGrid = ({
       <ConfirmVirtualMachineActionDialog
         action={confirmingBulk ? 'shutdown' : null}
         machineName={bulkName}
+        machines={confirmingBulk ?? []}
         onOpenChange={open => {
           if (!open) setConfirmingBulk(null)
         }}

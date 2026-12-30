@@ -15,8 +15,10 @@ import {
 } from '@/features/platform/components/use-container-action-groups'
 import { containerResourcePage, type ContainerResourceView } from '@/shared/model/container-resource-href'
 import { isContainerRunning } from '@/shared/model/platform/container-state'
+import { containerRef } from '@/shared/model/workflows/machine-refs'
 import { HostName } from '@/shared/ui/host-name'
 import { MachineActionsMenu } from '@/shared/ui/machine-actions/machine-action-menus'
+import { MachineRunMark } from '@/shared/ui/machine-state/machine-run-mark'
 import { PageHeader } from '@/shared/ui/page/page-header'
 import { PageTitleSkeleton } from '@/shared/ui/page/page-title-skeleton'
 import { ResourceTile } from '@/shared/ui/resource-tile/resource-tile'
@@ -210,6 +212,12 @@ export const ContainerResourceHeading = ({
         <>
           {!container ? <Skeleton className='h-5 w-24' /> : null}
           {container ? <ContainerStateBadge state={container.state} /> : null}
+          {container && hostId ? (
+            <MachineRunMark
+              machine={containerRef({ ...container, hostId })}
+              linked
+            />
+          ) : null}
           {container?.managed ? <Badge variant='success'>{t('container.header.managed')}</Badge> : null}
         </>
       }

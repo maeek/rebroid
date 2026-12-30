@@ -12,7 +12,9 @@ import { unwrapActionResult } from '@/shared/actions/action-result'
 import { forgetSeenMachines } from '@/shared/model/machines/seen-machines'
 import { notifyRecentAppsUpdated } from '@/shared/model/recent-apps/recent-apps'
 import { useOrchestratorUiSettings } from '@/shared/model/settings/use-orchestrator-ui-settings'
+import { deviceRef } from '@/shared/model/workflows/machine-refs'
 import { pagePath } from '@/shared/navigation/path'
+import { RunAwareDescription } from '@/shared/ui/machine-state/machine-run-warning'
 import type { AppDefinition } from '@/features/applications/domain/app-definition'
 import type { OrchestratorUiSettings } from '@/shared/model/settings/orchestrator-ui-settings'
 
@@ -67,7 +69,11 @@ export const useAppDeletion = (app: AppDefinition | undefined, initialSettings: 
           ? t('cancelTitle', { name: app?.name ?? '' })
           : t('deleteTitle', { name: app?.name ?? t('appFallback') })
       }
-      description={t('description', { impact: deleteImpact, profileImpact })}
+      description={
+        <RunAwareDescription machines={[deviceRef(undefined, app)]}>
+          {t('description', { impact: deleteImpact, profileImpact })}
+        </RunAwareDescription>
+      }
       confirmLabel={isProvisioning ? t('cancelConfirm') : t('deleteApp')}
       pendingLabel={isProvisioning ? t('cancelling') : t('deleting')}
       pending={isDeleting}

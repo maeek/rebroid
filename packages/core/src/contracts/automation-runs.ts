@@ -114,6 +114,32 @@ export const activeAutomationRunSchema = named("ActiveAutomationRunDto", {
 });
 export type ActiveAutomationRun = z.output<typeof activeAutomationRunSchema>;
 
+export const busyMachinesQuerySchema = z.strictObject({
+  ownerUserId: z.string().min(1).max(128),
+  scope: z.enum(["all", "owner"]).default("owner").meta({
+    description:
+      "`all` for administrators, who also learn which machines the runs of other accounts use.",
+  }),
+});
+export type BusyMachinesQuery = z.output<typeof busyMachinesQuerySchema>;
+
+/** What drives a machine in a run: a workflow or its steps, an assistant over MCP, or Rebroid's own AI agent. */
+export const machineRunDrivers = ["workflow", "assistant", "ai-agent"] as const;
+export type MachineRunDriver = (typeof machineRunDrivers)[number];
+
+export const busyMachineSchema = named("BusyMachineDto", {
+  ...targetFields,
+  run: named("BusyMachineRunDto", {
+    id: z.string(),
+    automationId: z.string(),
+    workflowName: z.string().nullable(),
+    driver: z.enum(machineRunDrivers),
+  })
+    .nullable()
+    .meta({ description: "Null for the run of another account." }),
+});
+export type BusyMachine = z.output<typeof busyMachineSchema>;
+
 const stepResultSchema = named("AutomationStepResultDto", {
   stepId: z.string().meta({ example: "wake-device" }),
   uses: z.string().meta({ example: "android.viewerCommand" }),

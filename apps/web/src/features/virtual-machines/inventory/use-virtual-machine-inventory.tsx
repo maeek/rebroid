@@ -18,6 +18,7 @@ import { isVirtualMachineOff, isVirtualMachineRunning } from '@/shared/model/mac
 import { virtualMachineState } from '@/shared/model/machines/virtual-machine-state'
 import { virtualMachineListQueryKey } from '@/shared/model/virtual-machines/query-keys'
 import { readVirtualMachines } from '@/shared/model/virtual-machines/virtual-machine-cache'
+import { virtualMachineRef } from '@/shared/model/workflows/machine-refs'
 import { HostReadStatusNotices } from '@/shared/ui/machine-state/host-read-status-notices'
 import { useVirtualMachineStateText } from '@/shared/ui/machine-state/virtual-machine-state-badge'
 import { machineTileRatio } from '@/shared/ui/machine-tile/machine-tile'
@@ -97,6 +98,7 @@ export function useVirtualMachineInventory({
   const reachable = rows.filter(item => selection.ids.has(item.id) && isVirtualMachineHostCurrent(item.host))
   const bulkAction = (action: 'start' | 'shutdown', targets: VirtualMachineListItem[]) => ({
     targets,
+    machines: targets.map(({ machine }) => virtualMachineRef(machine)),
     run: async () => {
       setWorking(true)
       try {

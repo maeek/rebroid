@@ -8,10 +8,13 @@ import {
   automationRunEventSchema,
   automationRunPictureSchema,
   automationRunSchema,
+  busyMachineSchema,
+  busyMachinesQuerySchema,
   workflowRunHistoryPageSchema,
   workflowRunHistoryQuerySchema,
   type ApplicationWorkflowRunsQuery,
   type ApplicationWorkflowScope,
+  type BusyMachinesQuery,
   type WorkflowRunHistoryQuery,
 } from '@rebroid/core/contracts/automation-runs';
 import {
@@ -57,6 +60,15 @@ export class AutomationRunsController {
     @Query({ schema: automationOwnerQuerySchema }) query: AutomationOwnerQuery,
   ) {
     return this.history.listActiveRuns(query.ownerUserId);
+  }
+
+  @Get('busy-machines')
+  @ApiOperation({ summary: 'The machines that queued and active runs hold.' })
+  @ApiOkResponse({ standardSchema: z.array(busyMachineSchema) })
+  listBusyMachines(
+    @Query({ schema: busyMachinesQuerySchema }) query: BusyMachinesQuery,
+  ) {
+    return this.history.listBusyMachines(query);
   }
 
   @RequiresFeature('feature.workflows')

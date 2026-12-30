@@ -592,6 +592,24 @@
     "title": "Webhook 不会启动用于 Docker 容器的工作流",
     "description": "管理员可以手动、按计划或通过快捷键运行它们。"
   },
+  "machineRunMark": {
+    "label": {
+      "workflow": "工作流运行中",
+      "assistant": "AI 助手",
+      "ai-agent": "AI 代理",
+      "other": "自动化运行中"
+    },
+    "named": "工作流“{name}”正在运行",
+    "warning": {
+      "named": "工作流“{name}”正在此处运行。此操作可能导致其失败。",
+      "workflow": "有工作流正在此处运行。此操作可能导致其失败。",
+      "assistant": "AI 助手正在此处工作。此操作可能导致其步骤失败。",
+      "ai-agent": "AI 代理正在此处工作。此操作可能导致其任务失败。",
+      "other": "另一个账户的自动化正在此处运行。此操作可能导致其失败。",
+      "several": "{count, plural, other {其中 # 个正在运行自动化。此操作可能导致其失败。}}"
+    },
+    "input": "点击和输入可能会干扰它"
+  },
   "machineRuns": {
     "deletedWorkflow": "已删除的工作流",
     "launch": "运行工作流",

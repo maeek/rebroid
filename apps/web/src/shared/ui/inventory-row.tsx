@@ -5,6 +5,8 @@ import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { useActionsWait } from '@/shared/ui/actions-wait'
 import { MachineActionsMenu } from '@/shared/ui/machine-actions/machine-action-menus'
+import { MachineRunMark } from '@/shared/ui/machine-state/machine-run-mark'
+import type { WorkflowMachineRef } from '@/shared/contracts/automation'
 import type { MachineSelectionState } from '@/shared/model/machines/machine-inventory'
 import type { MachineAction, MachineActionGroup } from '@/shared/ui/machine-actions/machine-action'
 import type { Route } from 'next'
@@ -19,6 +21,7 @@ export function InventoryRow({
   match,
   extra,
   status,
+  machine,
   quickAction,
   groups = [],
   selection,
@@ -34,6 +37,8 @@ export function InventoryRow({
   /** More about the machine, between its facts and its state. */
   extra?: ReactNode
   status: ReactNode
+  /** Marks it while a run uses it. Left out for a machine that no workflow can use. */
+  machine?: WorkflowMachineRef
   quickAction?: MachineAction | null
   groups?: readonly MachineActionGroup[]
   selection?: MachineSelectionState
@@ -85,7 +90,13 @@ export function InventoryRow({
       {extra}
       {/* On a phone the state and actions drop under the name, in line with it. */}
       <div className='flex min-w-0 items-center gap-3 max-sm:basis-full max-sm:pl-12'>
-        <span className='min-w-0 text-xs text-foreground-muted max-sm:mr-auto'>{status}</span>
+        <span className='flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-xs text-foreground-muted max-sm:mr-auto'>
+          <MachineRunMark
+            machine={machine}
+            linked
+          />
+          {status}
+        </span>
         <div className='flex shrink-0 items-center gap-1'>
           {quickAction && !selection ? (
             <RowQuickAction

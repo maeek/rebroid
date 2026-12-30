@@ -57,7 +57,7 @@ export const RemoteDesktopConsole = ({
   const queryClient = useQueryClient()
   // A dialog would cover whatever page the mini-player is on.
   const asksAtOnce = variant !== 'mini'
-  const workflow = useWorkflowQuestion({ protocol: 'rdp', automation, asksAtOnce })
+  const workflow = useWorkflowQuestion({ machine: { hostId, uuid }, protocol: 'rdp', automation, asksAtOnce })
   const query = rdpInfoQuery(hostId, uuid)
   const { data: info, refetch } = useQuery({
     ...query,

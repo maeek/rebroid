@@ -804,7 +804,11 @@
       "failedTitle": "Nie udało się odłączyć urządzenia",
       "failedFallback": "Sprawdź połączenie i spróbuj ponownie.",
       "pending": "Odłączanie…",
-      "action": "Odłącz"
+      "action": "Odłącz",
+      "confirm": {
+        "title": "Rozłączyć to urządzenie?",
+        "description": "Rebroid nie będzie mógł używać urządzenia, dopóki ktoś nie połączy go ponownie."
+      }
     },
     "profile": {
       "notReported": "Nie zgłoszono",

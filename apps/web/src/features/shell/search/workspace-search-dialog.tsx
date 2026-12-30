@@ -20,6 +20,7 @@ import {
   type SearchScope
 } from '@/shared/ui/workspace-search/search-context'
 import { SearchResultArtwork } from './search-result-artwork'
+import { SearchRunMark } from './search-run-mark'
 import { useAreaName } from './use-area-name'
 import { useRecentMachines } from './use-recent-machines'
 import { useWorkspaceResults } from './use-workspace-results'
@@ -293,6 +294,7 @@ export function WorkspaceSearchContent({
               </span>
               {!item.navigation && <span className='truncate text-xs text-foreground-muted'>{item.detail}</span>}
             </span>
+            {item.artwork && item.href ? <SearchRunMark href={item.href} /> : null}
             <IconArrowUpRight
               className='size-4 shrink-0 text-foreground-muted opacity-0 group-hover/option:opacity-100 group-aria-selected/option:opacity-100'
               aria-hidden

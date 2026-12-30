@@ -12,10 +12,13 @@ import { cn } from '@/lib/utils'
 import { canShowLiveSnapshot } from '@/shared/model/applications/app-gallery-status'
 import { appResourceHref } from '@/shared/model/applications/app-resource-links'
 import { useDeviceScreenRatio } from '@/shared/model/devices/device-screen-ratio'
+import { useBusyMachine } from '@/shared/model/workflows/busy-machines'
+import { recentMachineRef } from '@/shared/model/workflows/machine-refs'
 import { desktopFrameRatio } from '@/shared/ui/desktop-frame/desktop-frame'
 import { DeviceFrameSlot, DeviceStage, deviceScreenProps } from '@/shared/ui/device-frame/device-frame'
 import { withMachineActions, type MachineActionGroup } from '@/shared/ui/machine-actions/machine-action'
 import { MachineActionsMenu, MachineContextMenu } from '@/shared/ui/machine-actions/machine-action-menus'
+import { useMachineRunText } from '@/shared/ui/machine-state/machine-run-mark'
 import { AppGalleryTile, VirtualDeviceTile, type AppGalleryCardData } from './app-gallery-tile'
 import { AppSnapshotPreview } from './app-snapshot-preview'
 
@@ -97,6 +100,8 @@ const AppGalleryLink = ({
   const t = useTranslations('sharedUi.appCard')
   const tActions = useTranslations('sharedUi.machineActions')
   const [contextOpen, setContextOpen] = useState(false)
+  const textOf = useMachineRunText()
+  const busy = useBusyMachine(recentMachineRef(app))
   const menu = {
     name: label,
     groups: withMachineActions(groups, 'edit', [
@@ -108,6 +113,7 @@ const AppGalleryLink = ({
       <Link
         href={app.href ?? appResourceHref(app.id)}
         aria-label={app.ownerDisplayName ? t('view', { name: label }) : t('open', { name: label })}
+        aria-description={busy && textOf(busy).full}
         onClick={event => {
           if (contextOpen) event.preventDefault()
         }}

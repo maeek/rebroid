@@ -804,7 +804,11 @@
       "failedTitle": "Could not disconnect the device",
       "failedFallback": "Check the connection and try again.",
       "pending": "Disconnecting…",
-      "action": "Disconnect"
+      "action": "Disconnect",
+      "confirm": {
+        "title": "Disconnect this device?",
+        "description": "Rebroid cannot use the device until someone connects it again."
+      }
     },
     "profile": {
       "notReported": "Not reported",

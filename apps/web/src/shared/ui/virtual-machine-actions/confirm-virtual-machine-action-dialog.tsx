@@ -2,6 +2,8 @@
 
 import { useTranslations } from 'next-intl'
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
+import { virtualMachineRef } from '@/shared/model/workflows/machine-refs'
+import { RunAwareDescription } from '@/shared/ui/machine-state/machine-run-warning'
 
 export type ConfirmedVirtualMachineAction = 'shutdown' | 'force-off' | 'reset'
 
@@ -18,11 +20,14 @@ export const needsVirtualMachineConfirmation = (action: string): action is Confi
 export const ConfirmVirtualMachineActionDialog = ({
   action,
   machineName,
+  machines,
   onConfirm,
   onOpenChange
 }: {
   action: ConfirmedVirtualMachineAction | null
   machineName: string
+  /** The machines it is about, so that it says when a run uses one of them. */
+  machines: readonly { hostId: string; uuid: string }[]
   onConfirm: (action: ConfirmedVirtualMachineAction) => void
   onOpenChange: (open: boolean) => void
 }) => {
@@ -32,7 +37,11 @@ export const ConfirmVirtualMachineActionDialog = ({
     <ConfirmMutationDialog
       open={action !== null}
       title={t(`${shown}.title`, { name: machineName })}
-      description={t(`${shown}.description`)}
+      description={
+        <RunAwareDescription machines={machines.map(virtualMachineRef)}>
+          {t(`${shown}.description`)}
+        </RunAwareDescription>
+      }
       confirmLabel={t(`${shown}.confirm`)}
       onConfirm={() => {
         if (!action) return

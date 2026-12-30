@@ -4,6 +4,7 @@ import type { ComponentProps } from 'react'
 import { useTranslations } from 'next-intl'
 import { type VirtualMachineListItem } from '@/shared/model/machines/machine-list-item'
 import { virtualMachineState } from '@/shared/model/machines/virtual-machine-state'
+import { virtualMachineRef } from '@/shared/model/workflows/machine-refs'
 import { VirtualMachineMonitor } from '@/shared/ui/app-icon/virtual-machine-monitor'
 import { useVirtualMachineStateText } from '@/shared/ui/machine-state/virtual-machine-state-badge'
 import { MachineTile } from '@/shared/ui/machine-tile/machine-tile'
@@ -37,6 +38,7 @@ export function VirtualMachineInventoryTile({
       name={item.name}
       href={item.href}
       status={status}
+      machine={virtualMachineRef(machine)}
       caption={[
         typeName('vm'),
         showHost ? (host?.name ?? machine.hostId) : null,

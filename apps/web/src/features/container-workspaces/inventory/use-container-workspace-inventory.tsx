@@ -106,6 +106,7 @@ export function useContainerWorkspaceInventory({
     consequence?: string
   ): BulkMachineAction => ({
     targets,
+    machines: targets.map(({ id }) => ({ kind: 'container-workspace', id })),
     consequence,
     run: async () => {
       setWorking(true)
@@ -198,6 +199,7 @@ export function useContainerWorkspaceInventory({
         }
         facts={captionOf(item)}
         status={stateOf(item)}
+        machine={{ kind: 'container-workspace', id: item.id }}
         selectionDisabled={working}
         {...cardProps(item)}
       />

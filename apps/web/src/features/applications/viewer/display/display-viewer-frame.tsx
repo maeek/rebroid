@@ -35,6 +35,7 @@ import {
   subscribeViewerInputRecording
 } from '@/shared/model/viewer-input-recording'
 import { copyDeviceSelection, receiveClipboardText, requestClipboard } from './live-clipboard'
+import { ViewerRunNotice } from './viewer-run-notice'
 import type { ViewerControlCommandEventDetail } from '@/features/applications/viewer/player/viewer-keyboard-relay'
 import type { DisplayFrameSize, ViewerStreamMetricsV4, ViewerStreamStatus } from '@rebroid/core/android/viewer-stream'
 
@@ -318,20 +319,28 @@ export const DisplayViewerFrame = ({
   }, [capturesKeyboard, getViewerOrigin, clipboardSessionId, src, t])
 
   return (
-    <iframe
-      ref={iframeRef}
-      title={t('iframeTitle')}
-      src={src}
-      className='block h-full w-full border-0 bg-black'
-      data-viewer-compact={compact ? '' : undefined}
-      allow='fullscreen; clipboard-write; autoplay'
-      onFocus={compact ? undefined : onActivate}
-      onContextMenu={event => event.preventDefault()}
-      onLoad={() => {
-        postPresentation()
-        postRecordInput()
-        postKeyboardCapturePreference(enabledRef.current)
-      }}
-    />
+    <>
+      <iframe
+        ref={iframeRef}
+        title={t('iframeTitle')}
+        src={src}
+        className='block h-full w-full border-0 bg-black'
+        data-viewer-compact={compact ? '' : undefined}
+        allow='fullscreen; clipboard-write; autoplay'
+        onFocus={compact ? undefined : onActivate}
+        onContextMenu={event => event.preventDefault()}
+        onLoad={() => {
+          postPresentation()
+          postRecordInput()
+          postKeyboardCapturePreference(enabledRef.current)
+        }}
+      />
+      {deviceId && (
+        <ViewerRunNotice
+          deviceId={deviceId}
+          compact={compact}
+        />
+      )}
+    </>
   )
 }

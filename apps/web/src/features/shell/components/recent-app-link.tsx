@@ -14,6 +14,8 @@ import { RowActions, RowActionButton } from '@/components/ui/row-actions'
 import { cn } from '@/lib/utils'
 import { canShowLiveSnapshot } from '@/shared/model/applications/app-gallery-status'
 import { appResourceHref } from '@/shared/model/applications/app-resource-links'
+import { useBusyMachine } from '@/shared/model/workflows/busy-machines'
+import { recentMachineRef } from '@/shared/model/workflows/machine-refs'
 import { AppIcon } from '@/shared/ui/app-icon/app-icon'
 import { AppSnapshotPreview } from '@/shared/ui/app-icon/app-snapshot-preview'
 import { AppStatusIndicator } from '@/shared/ui/app-icon/app-status-indicator'
@@ -22,6 +24,7 @@ import { recentMachineScreen } from '@/shared/ui/app-icon/machine-screen-sources
 import { useRecentAppStatusLabel } from '@/shared/ui/app-icon/use-app-status-label'
 import { MachineContextMenu } from '@/shared/ui/machine-actions/machine-action-menus'
 import { MachineIconTile } from '@/shared/ui/machine-icon/machine-icon'
+import { MachineRunMark, useMachineRunText } from '@/shared/ui/machine-state/machine-run-mark'
 import { WorkspaceIconTile } from '@/shared/ui/workspace-icon/workspace-icon'
 import { NavigationHint } from './navigation-hint'
 import { variantStyles, type NavigationVariant } from './protected-navigation-config'
@@ -60,6 +63,7 @@ export const RecentAppLink = ({
 }) => {
   const t = useTranslations('shell.recentApp')
   const statusText = useRecentAppStatusLabel()
+  const textOf = useMachineRunText()
   const styles = variantStyles[variant]
   const rowRef = useRef<HTMLLIElement>(null)
   const [contextOpen, setContextOpen] = useState(false)
@@ -119,7 +123,11 @@ export const RecentAppLink = ({
   )
 
   const kindLabel = t(`kind.${machineKind(app)}`)
-  const describedKind = rail && showStatus && statusLabel ? `${kindLabel} · ${statusLabel}` : kindLabel
+  const machine = recentMachineRef(app)
+  const busy = useBusyMachine(machine)
+  const describedKind = [kindLabel, rail && showStatus && statusLabel, busy && textOf(busy).full]
+    .filter(Boolean)
+    .join(' · ')
   const trigger = (
     <ContextMenuTrigger asChild>
       <Link
@@ -207,6 +215,13 @@ export const RecentAppLink = ({
           }
         />
       </ContextMenu>
+      {rail ? null : (
+        <MachineRunMark
+          machine={machine}
+          variant='icon'
+          className='mr-1.5'
+        />
+      )}
       {!rail && showStatus && status && statusLabel ? (
         <AppStatusIndicator
           status={status}

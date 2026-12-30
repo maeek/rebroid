@@ -6,6 +6,7 @@ import { useAction } from '@/hooks/use-action'
 import { toast } from '@/hooks/use-toast'
 import { resetContainerWorkspaceHomeAction } from '@/server/orchestrator/container-workspaces/actions'
 import { unwrapActionResult } from '@/shared/actions/action-result'
+import { RunAwareDescription } from '@/shared/ui/machine-state/machine-run-warning'
 import type { ContainerWorkspace } from '@/shared/contracts/container-workspaces'
 
 /** Deletes the saved files of a stopped container, which stays and starts with an empty home folder. */
@@ -34,7 +35,11 @@ export const ResetHomeDialog = ({
     <ConfirmMutationDialog
       open={open}
       title={t('title', { name: workspace.name })}
-      description={t('description')}
+      description={
+        <RunAwareDescription machines={[{ kind: 'container-workspace', id: workspace.id }]}>
+          {t('description')}
+        </RunAwareDescription>
+      }
       confirmLabel={t('confirm')}
       pending={pending}
       pendingLabel={t('pending')}

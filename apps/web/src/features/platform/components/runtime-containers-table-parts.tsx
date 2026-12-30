@@ -12,7 +12,9 @@ import { publishedPortHref, publishedPorts } from '@/shared/model/platform/conta
 import { containerProject, readContainerStatus } from '@/shared/model/platform/container-status'
 import { isLocalDockerHost } from '@/shared/model/platform/docker-host'
 import { resourceMachineHref } from '@/shared/model/platform/resource-machine'
+import { containerRef } from '@/shared/model/workflows/machine-refs'
 import { DataGridEmpty, DataGridId, DataGridStatus, DataGridTags } from '@/shared/ui/data-grid/data-grid-cells'
+import { MachineRunMark } from '@/shared/ui/machine-state/machine-run-mark'
 import { ResourceLink } from '@/shared/ui/resource-link'
 import { ResourceNameCell } from '@/shared/ui/resource-tile/resource-tile'
 import { ImageReference } from '@/shared/ui/runtime-image/image-reference'
@@ -109,7 +111,7 @@ export const ContainerStateBadge = ({ state }: { state: string }) => {
 }
 
 /** The state, and under it since when and how the container's own health check sees it. */
-const ContainerStatusCell = ({ container }: { container: PlatformContainer }) => {
+const ContainerStatusCell = ({ container }: { container: OnDockerHost<PlatformContainer> }) => {
   const t = useTranslations('platform.containers')
   const stateLabel = useContainerStateLabel()
   const formatters = useFormatters()
@@ -133,6 +135,11 @@ const ContainerStatusCell = ({ container }: { container: PlatformContainer }) =>
           {health ? <span className={healthText[health]}>{t(`health.${health}`)}</span> : null}
         </span>
       ) : null}
+      <MachineRunMark
+        machine={containerRef(container)}
+        linked
+        className='ms-4 w-fit'
+      />
     </div>
   )
 }

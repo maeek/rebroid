@@ -1,6 +1,7 @@
 'use client'
 
 import { dockerRowId } from '@/shared/model/platform/docker-host'
+import { containerRef } from '@/shared/model/workflows/machine-refs'
 import { DuplicateContainerDialog } from '../container-edit/duplicate-container-dialog'
 import { ContainerActionDialog } from './container-action-dialog'
 import { RenameContainerDialog } from './rename-container-dialog'
@@ -23,6 +24,7 @@ export const ContainerActionDialogs = <Shown extends Row>({
       <ContainerActionDialog
         action={pendingAction?.type ?? null}
         name={pendingAction ? nameOf(pendingAction.container) : ''}
+        machine={pendingAction && containerRef(pendingAction.container)}
         pending={Boolean(pendingAction && busyId === dockerRowId(pendingAction.container))}
         forceRemove={actions.forceRemove}
         onForceRemoveChange={actions.setForceRemove}

@@ -12,6 +12,7 @@ import { cn } from '@/lib/utils'
 import { externalDeviceBffPath, type ExternalDevice } from '@/shared/contracts/external-device'
 import { externalDeviceHref } from '@/shared/model/applications/external-device-links'
 import { rememberDeviceScreenRatio, useDeviceScreenRatio } from '@/shared/model/devices/device-screen-ratio'
+import { useBusyMachine } from '@/shared/model/workflows/busy-machines'
 import { useDeviceGalleryItemProps } from '@/shared/ui/app-icon/device-gallery'
 import { DeviceScreenImage, type DeviceScreenPreview } from '@/shared/ui/app-icon/device-screen-image'
 import { useExternalDeviceStateLabel } from '@/shared/ui/app-icon/use-app-status-label'
@@ -23,6 +24,7 @@ import {
 } from '@/shared/ui/device-frame/device-frame'
 import { ExternalDeviceFrame } from '@/shared/ui/device-frame/external-device-frame'
 import { MachineContextMenu } from '@/shared/ui/machine-actions/machine-action-menus'
+import { MachineCaption } from '@/shared/ui/machine-state/machine-caption'
 import type { MachineAction, MachineActionGroup } from '@/shared/ui/machine-actions/machine-action'
 import type { ScreenPreview } from '@rebroid/core/contracts/shared-answers'
 
@@ -89,6 +91,8 @@ export function ExternalDeviceInventoryTile({
   const preview = useExternalScreenPreview(device, attachmentId, visible)
   const screen = deviceScreenProps(useDeviceScreenRatio(device.id, device.connection.displaySize ?? undefined))
   const detail = [typeName('external'), identifier].filter(Boolean).join(' · ')
+  const machine = { kind: 'external', id: device.id } as const
+  const busy = useBusyMachine(machine)
   const deviceHref = externalDeviceHref(device.id)
   // The tile itself already leads to the device's page.
   const quickHref = primaryAction?.href === deviceHref ? undefined : primaryAction?.href
@@ -122,7 +126,7 @@ export function ExternalDeviceInventoryTile({
             aria-label={
               identifier ? t('openWithId', { name: device.name, id: identifier }) : t('open', { name: device.name })
             }
-            aria-describedby={statusId}
+            aria-describedby={busy ? `${statusId} ${statusId}-caption` : statusId}
             className={cn(focusRingClassName, 'block rounded-panel touch:select-none')}
           >
             <div className='flex w-full min-w-0 flex-col items-center px-1.5 pt-3 pb-2 text-center'>
@@ -139,10 +143,13 @@ export function ExternalDeviceInventoryTile({
                 {device.name}
               </span>
               <span
-                className='block h-4 w-full truncate text-xs leading-4 text-foreground-muted'
-                title={detail}
+                id={`${statusId}-caption`}
+                className='flex h-4 w-full min-w-0 justify-center'
               >
-                {detail}
+                <MachineCaption
+                  machine={machine}
+                  detail={detail}
+                />
               </span>
               <span
                 id={statusId}

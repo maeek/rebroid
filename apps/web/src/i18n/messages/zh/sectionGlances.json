@@ -37,7 +37,8 @@
   },
   "machines": {
     "running": "{total, number} 台中有 {running, number} 台正在运行",
-    "attention": "{count, plural, other {# 台需要处理}}"
+    "attention": "{count, plural, other {# 台需要处理}}",
+    "busy": "{count, plural, other {# 台正被自动化使用}}"
   },
   "agentsAway": "{count, plural, other {# 个代理不可用}}",
   "networks": {

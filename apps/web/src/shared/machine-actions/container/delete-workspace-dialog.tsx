@@ -7,6 +7,7 @@ import { DialogForm, FormDialog } from '@/components/ui/form-dialog'
 import { useAction } from '@/hooks/use-action'
 import { deleteContainerWorkspaceAction } from '@/server/orchestrator/container-workspaces/actions'
 import { unwrapActionResult } from '@/shared/actions/action-result'
+import { RunAwareDescription } from '@/shared/ui/machine-state/machine-run-warning'
 import { ignoreEnter } from '../ignore-enter'
 import type { ContainerWorkspace } from '@/shared/contracts/container-workspaces'
 
@@ -81,13 +82,17 @@ export const DeleteWorkspaceDialog = ({
   ...form
 }: DeleteWorkspaceProps & { open: boolean; onOpenChange: (open: boolean) => void }) => {
   const t = useTranslations('containerWorkspaces.delete')
-  const { name, keepsHome } = form.workspace
+  const { id, name, keepsHome } = form.workspace
   return (
     <FormDialog
       open={open}
       onOpenChange={onOpenChange}
       title={t('title', { name })}
-      description={t(keepsHome ? 'description' : 'descriptionWithFiles')}
+      description={
+        <RunAwareDescription machines={[{ kind: 'container-workspace', id }]}>
+          {t(keepsHome ? 'description' : 'descriptionWithFiles')}
+        </RunAwareDescription>
+      }
     >
       <DeleteWorkspaceForm {...form} />
     </FormDialog>

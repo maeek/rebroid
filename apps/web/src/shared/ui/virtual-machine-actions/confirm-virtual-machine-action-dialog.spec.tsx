@@ -9,6 +9,7 @@ describe('ConfirmVirtualMachineActionDialog', () => {
       <ConfirmVirtualMachineActionDialog
         action={null}
         machineName='build'
+        machines={[]}
         onConfirm={vi.fn()}
         onOpenChange={vi.fn()}
       />
@@ -26,6 +27,7 @@ describe('ConfirmVirtualMachineActionDialog', () => {
       <ConfirmVirtualMachineActionDialog
         action={action}
         machineName='build'
+        machines={[]}
         onConfirm={onConfirm}
         onOpenChange={onOpenChange}
       />
@@ -44,6 +46,7 @@ describe('ConfirmVirtualMachineActionDialog', () => {
       <ConfirmVirtualMachineActionDialog
         action='reset'
         machineName='build'
+        machines={[]}
         onConfirm={onConfirm}
         onOpenChange={onOpenChange}
       />
@@ -58,6 +61,7 @@ describe('ConfirmVirtualMachineActionDialog', () => {
       <ConfirmVirtualMachineActionDialog
         action='force-off'
         machineName='build'
+        machines={[]}
         onConfirm={vi.fn()}
         onOpenChange={vi.fn()}
       />,

@@ -319,6 +319,7 @@ const VirtualMachineDialogs = ({
         <ConfirmVirtualMachineActionDialog
           action={open ? dialog : null}
           machineName={virtualMachineName(machine)}
+          machines={[machine]}
           onOpenChange={onOpenChange}
           onConfirm={action => void runner.run(machine, action)}
         />

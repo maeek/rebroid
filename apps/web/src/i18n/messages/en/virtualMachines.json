@@ -1684,7 +1684,7 @@
         "waiting": "A workflow uses this virtual machine.",
         "open": "Connect",
         "title": "Connect while a workflow runs?",
-        "description": "A workflow uses this virtual machine's own screen. In Windows, an RDP sign-in locks that screen, which can make the workflow fail.",
+        "description": "A workflow runs on this virtual machine. In Windows, an RDP sign-in locks the screen that workflows use, which can make it fail.",
         "sharedDescription": "A workflow uses this virtual machine. Changes made over this connection can make the workflow fail.",
         "connect": "Connect"
       },

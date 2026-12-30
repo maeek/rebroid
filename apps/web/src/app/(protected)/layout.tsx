@@ -20,6 +20,7 @@ import { FeatureFlagsProvider } from '@/shared/model/features/feature-flags-cont
 import { HostColorsProvider } from '@/shared/model/hosts/host-colors-context'
 import { LiveEventsProvider } from '@/shared/model/live/live-events-provider'
 import { ShellUserProvider } from '@/shared/model/shell-user-context'
+import { BusyMachinesProvider } from '@/shared/model/workflows/busy-machines'
 
 export default async function ProtectedLayout({ children }: { children: ReactNode }) {
   await connection()
@@ -71,16 +72,18 @@ export default async function ProtectedLayout({ children }: { children: ReactNod
         {setupScreen ? (
           children
         ) : (
-          <WorkspaceSearchProvider
-            key={user.id + '-' + user.sessionVersion}
-            user={toShellUser(user)}
-          >
-            <ShellUserProvider user={toShellUser(user)}>
-              <HostColorsProvider colors={hostColors?.value ?? {}}>
-                <ConnectDeviceProvider>{children}</ConnectDeviceProvider>
-              </HostColorsProvider>
-            </ShellUserProvider>
-          </WorkspaceSearchProvider>
+          <BusyMachinesProvider>
+            <WorkspaceSearchProvider
+              key={user.id + '-' + user.sessionVersion}
+              user={toShellUser(user)}
+            >
+              <ShellUserProvider user={toShellUser(user)}>
+                <HostColorsProvider colors={hostColors?.value ?? {}}>
+                  <ConnectDeviceProvider>{children}</ConnectDeviceProvider>
+                </HostColorsProvider>
+              </ShellUserProvider>
+            </WorkspaceSearchProvider>
+          </BusyMachinesProvider>
         )}
       </LiveEventsProvider>
     </FeatureFlagsProvider>

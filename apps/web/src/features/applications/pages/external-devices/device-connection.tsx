@@ -25,6 +25,7 @@ import { sendBff } from '@/lib/http/bff'
 import { ActionResultError } from '@/shared/actions/action-result'
 import { externalDeviceBffPath } from '@/shared/contracts/external-device'
 import { externalDeviceViewerHref } from '@/shared/model/applications/external-device-links'
+import { RunAwareDescription } from '@/shared/ui/machine-state/machine-run-warning'
 import { connectionCopy } from './connection-copy'
 import { ConnectionSetupStage } from './connection-setup-art'
 import styles from './connection-setup.module.css'
@@ -546,7 +547,11 @@ export function ExternalDeviceConnection({
       ) : null}
       <ConfirmMutationDialog
         title={tc('forget.title')}
-        description={tc('forget.description', { name: device.name })}
+        description={
+          <RunAwareDescription machines={[{ kind: 'external', id: device.id }]}>
+            {tc('forget.description', { name: device.name })}
+          </RunAwareDescription>
+        }
         confirmLabel={tc('forget.confirm')}
         open={Boolean(forgetting)}
         onOpenChange={open => updateInteraction({ forgetting: open, error: undefined, failedAction: undefined })}

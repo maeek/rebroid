@@ -3,6 +3,8 @@
 import { useTranslations } from 'next-intl'
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
 import { useStopConfirmation } from '@/hooks/use-stop-confirmation'
+import { deviceRef } from '@/shared/model/workflows/machine-refs'
+import { RunAwareDescription } from '@/shared/ui/machine-state/machine-run-warning'
 import type { ApplicationName } from '@/shared/contracts/application'
 
 export type AskedDeviceAction<Device extends ApplicationName = ApplicationName> = {
@@ -34,7 +36,11 @@ export const DeviceActionDialog = ({
     <ConfirmMutationDialog
       open={asked !== null}
       title={stops ? t('stopTitle', { name }) : t('deleteTitle', { name })}
-      description={stops ? stop.description : deletion}
+      description={
+        <RunAwareDescription machines={[deviceRef(undefined, asked?.device)]}>
+          {stops ? stop.description : deletion}
+        </RunAwareDescription>
+      }
       confirmDisabled={stops && stop.checking}
       tone={stops ? 'warning' : 'danger'}
       confirmLabel={stops ? t('stop') : t('delete')}

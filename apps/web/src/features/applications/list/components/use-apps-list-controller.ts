@@ -267,6 +267,7 @@ export const useAppsListController = ({
   })
   const bulkAction = (action: BulkDeviceAction) => ({
     targets: targets[action],
+    machines: targets[action].map(({ id }) => ({ kind: 'managed' as const, id })),
     run: () => runBulk(action, targets[action])
   })
   const selectionPart: MachineSelectionPart | undefined =

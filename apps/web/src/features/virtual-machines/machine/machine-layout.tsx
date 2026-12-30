@@ -9,9 +9,11 @@ import {
   type VirtualMachineView
 } from '@/shared/model/machines/virtual-machine-links'
 import { virtualMachineState } from '@/shared/model/machines/virtual-machine-state'
+import { virtualMachineRef } from '@/shared/model/workflows/machine-refs'
 import { headingTileClassName, MachinePageLayout } from '@/shared/ui/device-page/machine-page-layout'
 import { HostName } from '@/shared/ui/host-name'
 import { MachineIconTile } from '@/shared/ui/machine-icon/machine-icon'
+import { MachineRunMark } from '@/shared/ui/machine-state/machine-run-mark'
 import { VirtualMachineStateBadge } from '@/shared/ui/machine-state/virtual-machine-state-badge'
 import type { HostReadStatus, VirtualMachineSummary } from '@/shared/contracts/virtual-machines'
 
@@ -45,13 +47,27 @@ export const machineIdentity = (
     icon: machine.icon ?? machine.osIcon,
     color: machine.color ?? null,
     host: host?.name ?? machine.hostId,
-    badge: <VirtualMachineStateBadge state={state} />,
+    badge: (
+      <>
+        <VirtualMachineStateBadge state={state} />
+        <MachineRunMark
+          machine={virtualMachineRef(machine)}
+          linked
+        />
+      </>
+    ),
     textBadge: (
-      <VirtualMachineStateBadge
-        state={state}
-        variant='text'
-        className='text-2xs/3'
-      />
+      <span className='flex min-w-0 items-center gap-1.5'>
+        <VirtualMachineStateBadge
+          state={state}
+          variant='text'
+          className='text-2xs/3'
+        />
+        <MachineRunMark
+          machine={virtualMachineRef(machine)}
+          className='text-2xs/3'
+        />
+      </span>
     )
   }
 }

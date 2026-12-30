@@ -45,6 +45,7 @@ export function ManagedDeviceRow({
       match={match}
       facts={[t('source.managed'), device.ownerDisplayName].filter(Boolean).join(' · ')}
       status={statusLabel(device.status, device.lifecycleStage)}
+      machine={{ kind: 'managed', id: device.id }}
       badge={device.egressRoute ? <EgressRouteKey route={device.egressRoute} /> : null}
       leading={
         <AppIcon

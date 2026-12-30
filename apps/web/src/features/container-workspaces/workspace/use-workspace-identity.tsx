@@ -8,6 +8,7 @@ import {
   type ContainerWorkspaceCondition
 } from '@/shared/model/machines/container-workspace'
 import { headingTileClassName, type MachinePageIdentity } from '@/shared/ui/device-page/machine-page-layout'
+import { MachineRunMark } from '@/shared/ui/machine-state/machine-run-mark'
 import { MachineStateBadge } from '@/shared/ui/machine-state/machine-state-badge'
 import { WorkspaceIconTile } from '@/shared/ui/workspace-icon/workspace-icon'
 import { EphemeralBadge } from '../ephemeral-badge'
@@ -50,15 +51,25 @@ export const useWorkspaceIdentity = () => {
       badge: (
         <>
           <MachineStateBadge {...badge} />
+          <MachineRunMark
+            machine={{ kind: 'container-workspace', id }}
+            linked
+          />
           {containerWorkspaceKeepsFiles(workspace) ? null : <EphemeralBadge />}
         </>
       ),
       textBadge: (
-        <MachineStateBadge
-          {...badge}
-          variant='text'
-          className='text-2xs/3'
-        />
+        <span className='flex min-w-0 items-center gap-1.5'>
+          <MachineStateBadge
+            {...badge}
+            variant='text'
+            className='text-2xs/3'
+          />
+          <MachineRunMark
+            machine={{ kind: 'container-workspace', id }}
+            className='text-2xs/3'
+          />
+        </span>
       ),
       detail: image.name,
       refresh

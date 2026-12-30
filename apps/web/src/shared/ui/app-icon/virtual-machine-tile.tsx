@@ -2,6 +2,8 @@
 
 import { useTranslations } from 'next-intl'
 import { virtualMachineState } from '@/shared/model/machines/virtual-machine-state'
+import { virtualMachineRef } from '@/shared/model/workflows/machine-refs'
+import { MachineCaption } from '@/shared/ui/machine-state/machine-caption'
 import { useVirtualMachineStateText } from '@/shared/ui/machine-state/virtual-machine-state-badge'
 import { VirtualMachineMonitor } from './virtual-machine-monitor'
 import type { RecentApp } from '@/shared/contracts/recent-app'
@@ -29,7 +31,12 @@ export function VirtualMachineTile({ name, vm }: { name: string; vm: NonNullable
       >
         {name}
       </span>
-      <span className='block h-4 w-full truncate text-xs leading-4 text-foreground-muted'>{typeName('vm')}</span>
+      <span className='flex h-4 w-full min-w-0 justify-center'>
+        <MachineCaption
+          machine={virtualMachineRef(vm)}
+          detail={typeName('vm')}
+        />
+      </span>
     </div>
   )
 }

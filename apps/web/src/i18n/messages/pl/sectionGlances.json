@@ -37,7 +37,8 @@
   },
   "machines": {
     "running": "Uruchomione: {running, number} z {total, number}",
-    "attention": "{count, plural, one {# wymaga uwagi} few {# wymagają uwagi} many {# wymaga uwagi} other {# wymaga uwagi}}"
+    "attention": "{count, plural, one {# wymaga uwagi} few {# wymagają uwagi} many {# wymaga uwagi} other {# wymaga uwagi}}",
+    "busy": "{count, plural, one {# używana przez automatyzację} few {# używane przez automatyzacje} many {# używanych przez automatyzacje} other {# używanych przez automatyzacje}}"
   },
   "agentsAway": "{count, plural, one {# agent niedostępny} few {# agenci niedostępni} many {# agentów niedostępnych} other {# agenta niedostępnego}}",
   "networks": {

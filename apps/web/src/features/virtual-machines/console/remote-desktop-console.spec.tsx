@@ -5,10 +5,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { getBff, sendBff } from '@/lib/http/bff'
 import { ActionResultError } from '@/shared/actions/action-result'
+import { BusyMachinesProvider } from '@/shared/model/workflows/busy-machines'
 import { virtualMachineAbilities } from '@/shared/permissions/virtual-machines'
 import { stubViewport } from '@/shared/testing/viewport'
 import { consoleProtocolKey } from '@/shared/ui/console-player/console-preferences'
 import { VmConsole } from './vm-console'
+import type { BusyMachine } from '@/shared/contracts/busy-machine'
 import type { VirtualMachineDetailRead } from '@/shared/contracts/virtual-machines'
 import type { ConsoleScreenProps } from '@/shared/ui/console-player/console-screen-props'
 import type { SavedSignIn } from '@rebroid/core/contracts/saved-sign-ins'
@@ -101,6 +103,7 @@ let signIns: SavedSignIn[]
 /** What the next mints answer, in order. An RDP session after that. */
 let refusals: Error[]
 let minted: number
+let busy: BusyMachine[]
 
 const refusal = (code: string) =>
   new ActionResultError({
@@ -131,7 +134,9 @@ const renderConsole = (props: Partial<Parameters<typeof VmConsole>[0]> = {}) => 
     {
       wrapper: ({ children }: { children: ReactNode }) => (
         <QueryClientProvider client={client}>
-          <TooltipProvider>{children}</TooltipProvider>
+          <BusyMachinesProvider>
+            <TooltipProvider>{children}</TooltipProvider>
+          </BusyMachinesProvider>
         </QueryClientProvider>
       )
     }
@@ -164,11 +169,13 @@ beforeEach(() => {
   info = rdpInfo()
   refusals = []
   minted = 0
+  busy = []
   window.localStorage.clear()
   window.sessionStorage.clear()
   signIns = []
   vi.mocked(getBff).mockImplementation(async url => {
     if (url === rdpUrl) return info
+    if (url === '/api/bff/automations/busy-machines') return busy
     if (url === '/api/bff/saved-sign-ins') return { signIns }
     return `${machineUrl}/connections` === url ? { connections: [] } : undefined
   })
@@ -378,6 +385,18 @@ describe('a workflow on the machine', () => {
     await screen.findByTestId('rdp')
     expect(rdpMints()[1]).toEqual({ protocol: 'rdp', duringAutomation: true, askSignIn: true })
     expect(credentials()).toEqual(typed)
+  })
+
+  it('is asked about before its first screen step, without a session that would lock the screen', async () => {
+    busy = [{ targetKind: 'virtual-machine', targetDeviceId: uuid, targetHostId: hostId, run: null }]
+    renderConsole()
+    await chooseRdp()
+    await signIn()
+    const dialog = await screen.findByRole('dialog', { name: 'Connect while a workflow runs?' })
+    expect(rdpMints()).toEqual([])
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Connect' }))
+    await screen.findByTestId('rdp')
+    expect(rdpMints()).toEqual([{ protocol: 'rdp', duringAutomation: true, askSignIn: true }])
   })
 
   it('is asked about again once a workflow closed the session', async () => {

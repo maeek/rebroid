@@ -248,6 +248,7 @@ export const VmConsole = ({
       <ConfirmVirtualMachineActionDialog
         action={confirming}
         machineName={virtualMachineName(machine)}
+        machines={[machine]}
         onOpenChange={open => {
           if (!open) setConfirming(null)
         }}

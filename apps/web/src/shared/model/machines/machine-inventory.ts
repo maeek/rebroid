@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { compareAppNames } from '@/shared/model/applications/app-sort'
+import type { WorkflowMachineRef } from '@/shared/contracts/automation'
 import type { SearchArtwork } from '@/shared/contracts/workspace-search'
 import type { Route } from 'next'
 
@@ -93,6 +94,8 @@ export type BulkMachineActionId = 'start' | 'stop' | 'shutdown' | 'delete'
 export type BulkMachineAction = {
   /** The chosen machines it applies to. */
   targets: readonly { id: string; name: string }[]
+  /** The same machines as workflows name them, so that the question says when a run uses one. */
+  machines?: readonly WorkflowMachineRef[]
   /** What it does to them, which the question before it says. A start asks nothing. */
   consequence?: string
   /** They are Android devices, and the question looks up what a stop does to the files of each. */

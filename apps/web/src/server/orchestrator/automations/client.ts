@@ -8,7 +8,9 @@ import {
   automationRunPictureSchema,
   automationRunHistoryRowSchema,
   automationRunSchema,
+  busyMachineSchema,
   workflowRunHistoryPageSchema,
+  type BusyMachinesQuery,
   type WorkflowRunHistoryQuery as HistoryQuery
 } from '@rebroid/core/contracts/automation-runs'
 import { automationTriggerSchema, automationTriggersGridPageSchema } from '@rebroid/core/contracts/automation-triggers'
@@ -203,6 +205,14 @@ export const orchestratorAutomationsClient = {
 
   listActiveRuns(ownerUserId: string) {
     return emptyRequest(`/automations/runs/active?${ownerQuery(ownerUserId)}`, z.array(activeAutomationRunSchema))
+  },
+
+  /** The machines in a run, those of every account for an administrator. */
+  listBusyMachines(ownerUserId: string, scope: BusyMachinesQuery['scope']) {
+    return emptyRequest(
+      `/automations/runs/busy-machines?${new URLSearchParams({ ownerUserId, scope }).toString()}`,
+      z.array(busyMachineSchema)
+    )
   },
 
   listTriggers(ownerUserId: string) {

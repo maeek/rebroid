@@ -4,6 +4,8 @@ import type {
   ApplicationWorkflowRunPage,
   ApplicationWorkflowRunsQuery,
   ApplicationWorkflowScope,
+  BusyMachine,
+  BusyMachinesQuery,
   WorkflowRunHistoryQuery,
 } from '@rebroid/core/contracts/automation-runs';
 import {
@@ -22,6 +24,7 @@ import {
   WORKFLOW_TARGETS,
   type WorkflowTargetsPort,
 } from '../../workflow-targets/contracts/workflow-targets.port';
+import { machineRunDriverOf } from '../contracts/automation-run-kind';
 import { AutomationRunStatus } from '../entities/automation-run.entity';
 import { AutomationRunsRepository } from '../persistence/automation-runs.repository';
 import { decodeRunHistoryCursor } from '../persistence/run-history-cursor';
@@ -125,6 +128,30 @@ export class AutomationRunHistoryService {
         },
       ];
     });
+  }
+
+  /** The machines in a run. Of another account's run only that it is there. */
+  async listBusyMachines({
+    ownerUserId,
+    scope,
+  }: BusyMachinesQuery): Promise<BusyMachine[]> {
+    const rows = await this.runs.listActive(
+      scope === 'all' ? undefined : ownerUserId,
+    );
+    const showNames = this.features.isEnabled('feature.workflows');
+    return rows.map(({ run, workflowName }) => ({
+      targetDeviceId: run.targetDeviceId,
+      ...targetKindOf(run),
+      run:
+        run.ownerUserId === ownerUserId
+          ? {
+              id: run.id,
+              automationId: run.automationId,
+              workflowName: showNames ? workflowName : null,
+              driver: machineRunDriverOf(run),
+            }
+          : null,
+    }));
   }
 
   /** The machine whose history is asked for, once its provider says that the account owns it. */

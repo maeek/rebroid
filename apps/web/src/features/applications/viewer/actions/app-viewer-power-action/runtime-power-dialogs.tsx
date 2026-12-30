@@ -4,6 +4,8 @@ import type { ComponentProps } from 'react'
 import { useTranslations } from 'next-intl'
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
 import { useStopConfirmation } from '@/hooks/use-stop-confirmation'
+import { deviceRef } from '@/shared/model/workflows/machine-refs'
+import { RunAwareDescription } from '@/shared/ui/machine-state/machine-run-warning'
 import { powerPhases, type PowerAction } from './power-actions'
 import { useRuntimePowerActionContext } from './runtime-power-action-context'
 import { StartProfileDialog } from './start-profile-dialog'
@@ -11,6 +13,7 @@ import { StartProfileDialog } from './start-profile-dialog'
 const PowerConfirmation = ({
   power,
   confirmDisabled = false,
+  description,
   ...content
 }: { power: Exclude<PowerAction, 'start'> } & Pick<
   ComponentProps<typeof ConfirmMutationDialog>,
@@ -22,6 +25,7 @@ const PowerConfirmation = ({
   return (
     <ConfirmMutationDialog
       {...content}
+      description={<RunAwareDescription machines={[deviceRef(undefined, app)]}>{description}</RunAwareDescription>}
       open={dialog === power}
       confirmDisabled={!app || isWorking || confirmDisabled}
       pendingLabel={t(`phase.${powerPhases[power]}`)}

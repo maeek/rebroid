@@ -287,11 +287,14 @@ export class AutomationRunsRepository implements WorkflowHistoryMaintenancePort 
       .getMany();
   }
 
-  async listActive(ownerUserId: string) {
+  /** The active runs of one account, or of every account, newest first. */
+  async listActive(ownerUserId?: string) {
     const { entities, raw } = await this.runsWithWorkflow()
       .select([
         'run.id',
+        'run.ownerUserId',
         'run.automationId',
+        'run.apiTokenId',
         'run.targetDeviceId',
         'run.targetHostId',
         'run.targetKind',
@@ -301,7 +304,7 @@ export class AutomationRunsRepository implements WorkflowHistoryMaintenancePort 
       ])
       .addSelect('workflow.name', 'workflowName')
       .where({
-        ownerUserId,
+        ...(ownerUserId !== undefined && { ownerUserId }),
         status: In([AutomationRunStatus.Queued, AutomationRunStatus.Running]),
       })
       .orderBy('run.createdAt', 'DESC')

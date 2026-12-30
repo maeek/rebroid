@@ -21,6 +21,7 @@ import {
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu'
 import { useStopConfirmation } from '@/hooks/use-stop-confirmation'
+import { RunAwareDescription } from '@/shared/ui/machine-state/machine-run-warning'
 import type {
   BulkMachineAction,
   BulkMachineActionId,
@@ -154,7 +155,11 @@ export const useSelectionActions = (
     <ConfirmMutationDialog
       open={asked !== null}
       title={t(`confirm.${question}.title`, { count: targets.length })}
-      description={[...(devices.length > 0 ? [impact.description] : []), ...consequences].join(' ')}
+      description={
+        <RunAwareDescription machines={concerned.flatMap(action => action.machines ?? [])}>
+          {[...(devices.length > 0 ? [impact.description] : []), ...consequences].join(' ')}
+        </RunAwareDescription>
+      }
       details={{
         label: t('confirm.machines'),
         content: [devices.length > 1 ? impact.details?.content : namesOf(devices), namesOf(others)]

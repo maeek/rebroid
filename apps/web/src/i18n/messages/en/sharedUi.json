@@ -592,6 +592,24 @@
     "title": "Webhooks do not start workflows for Docker containers",
     "description": "Administrators run them by hand, on a schedule or with a shortcut."
   },
+  "machineRunMark": {
+    "label": {
+      "workflow": "Workflow running",
+      "assistant": "AI assistant",
+      "ai-agent": "AI agent",
+      "other": "Automation running"
+    },
+    "named": "Workflow “{name}” is running",
+    "warning": {
+      "named": "The workflow “{name}” is running here. This can make it fail.",
+      "workflow": "A workflow is running here. This can make it fail.",
+      "assistant": "An AI assistant is working here. This can make its steps fail.",
+      "ai-agent": "The AI agent is working here. This can make its task fail.",
+      "other": "An automation of another account is running here. This can make it fail.",
+      "several": "{count, plural, one {An automation is running on # of them. This can make it fail.} other {Automations are running on # of them. This can make them fail.}}"
+    },
+    "input": "Clicks and typing can disturb it"
+  },
   "machineRuns": {
     "deletedWorkflow": "Deleted workflow",
     "launch": "Run workflow",

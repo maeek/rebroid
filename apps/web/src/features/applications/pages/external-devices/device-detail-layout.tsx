@@ -111,6 +111,7 @@ export function DeviceDetailShell({
   const id = device?.id ?? idInAddress
   const shown = device ? { name: device.name, state: device.connection.state } : known
   const identity = shown && {
+    id,
     name: shown.name,
     status: stateLabel(shown.state),
     ready: shown.state === 'ready'

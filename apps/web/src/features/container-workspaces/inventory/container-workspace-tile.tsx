@@ -43,6 +43,7 @@ export function ContainerWorkspaceTile({
       name={name}
       href={containerWorkspaceHref(item.id)}
       status={status}
+      machine={{ kind: 'container-workspace', id: item.id }}
       badge={
         containerWorkspaceKeepsFiles(workspace) ? null : <EphemeralBadge className='px-1.5 py-0 text-3xs leading-4' />
       }

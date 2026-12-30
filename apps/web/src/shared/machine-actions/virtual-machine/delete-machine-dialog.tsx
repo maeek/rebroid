@@ -22,6 +22,8 @@ import { orchestratorErrorMessageKey } from '@/shared/model/failures/orchestrato
 import { virtualMachineName } from '@/shared/model/machines/machine-list-item'
 import { isVirtualMachineOff } from '@/shared/model/machines/virtual-machine-power-actions'
 import { virtualMachineListQueryKey } from '@/shared/model/virtual-machines/query-keys'
+import { virtualMachineRef } from '@/shared/model/workflows/machine-refs'
+import { RunAwareDescription } from '@/shared/ui/machine-state/machine-run-warning'
 import { ignoreEnter } from '../ignore-enter'
 import type {
   VirtualMachineRemovalDisk,
@@ -292,7 +294,9 @@ export const DeleteMachineDialog = ({
       open={open}
       onOpenChange={onOpenChange}
       title={t('title', { name: virtualMachineName(form.machine) })}
-      description={t('description')}
+      description={
+        <RunAwareDescription machines={[virtualMachineRef(form.machine)]}>{t('description')}</RunAwareDescription>
+      }
     >
       <DeleteMachineForm
         {...form}

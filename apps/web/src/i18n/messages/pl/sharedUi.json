@@ -592,6 +592,24 @@
     "title": "Webhooki nie uruchamiają przepływów dla kontenerów Dockera",
     "description": "Administratorzy uruchamiają je ręcznie, według harmonogramu lub skrótem."
   },
+  "machineRunMark": {
+    "label": {
+      "workflow": "Działa przepływ pracy",
+      "assistant": "Asystent AI",
+      "ai-agent": "Agent AI",
+      "other": "Działa automatyzacja"
+    },
+    "named": "Działa przepływ pracy „{name}”",
+    "warning": {
+      "named": "Działa tu przepływ pracy „{name}”. Ta operacja może spowodować jego błąd.",
+      "workflow": "Działa tu przepływ pracy. Ta operacja może spowodować jego błąd.",
+      "assistant": "Pracuje tu asystent AI. Ta operacja może spowodować błąd jego kroków.",
+      "ai-agent": "Pracuje tu agent AI. Ta operacja może spowodować błąd jego zadania.",
+      "other": "Działa tu automatyzacja z innego konta. Ta operacja może spowodować jej błąd.",
+      "several": "{count, plural, one {Na # z nich działa automatyzacja. Ta operacja może spowodować jej błąd.} few {Na # z nich działają automatyzacje. Ta operacja może spowodować ich błędy.} many {Na # z nich działają automatyzacje. Ta operacja może spowodować ich błędy.} other {Na # z nich działają automatyzacje. Ta operacja może spowodować ich błędy.}}"
+    },
+    "input": "Kliknięcia i pisanie mogą mu przeszkodzić"
+  },
   "machineRuns": {
     "deletedWorkflow": "Usunięty przepływ pracy",
     "launch": "Uruchom przepływ pracy",

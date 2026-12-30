@@ -7,6 +7,7 @@ import { readUsersFile } from '@/server/auth/user-store'
 import { loadBackupsOverview } from '@/server/backups/backups-service'
 import { logger } from '@/server/observability/logger'
 import { readOpenAlerts } from '@/server/orchestrator/alerts/reads'
+import { readBusyMachines } from '@/server/orchestrator/automations/busy-machines-query'
 import { readWorkspaceRegistries, readWorkspaceTemplates } from '@/server/orchestrator/container-workspaces/reads'
 import { orchestratorEgressGatewaysClient } from '@/server/orchestrator/egress-gateways/client'
 import { externalDeviceClient } from '@/server/orchestrator/external-devices/client'
@@ -21,6 +22,8 @@ import { listAuditEvents } from '@/server/persistence/audit-repository'
 import { readStorage } from '@/server/platform/storage'
 import { failingServices } from '@/shared/model/diagnostics/service-health'
 import { isFeatureEffective } from '@/shared/model/features/feature-availability'
+import { virtualMachineRef } from '@/shared/model/workflows/machine-refs'
+import { runMachine, workflowMachineKey } from '@/shared/model/workflows/workflow-machine'
 import {
   BackupsGlance,
   Glance,
@@ -38,7 +41,7 @@ import {
   mainModel,
   maintenanceAtAGlance
 } from './glance-facts'
-import type { HostReadStatus } from '@/shared/contracts/virtual-machines'
+import type { HostReadStatus, VirtualMachineList } from '@/shared/contracts/virtual-machines'
 import type { AppPath } from '@/shared/navigation/pages'
 
 const texts = () => getTranslations('sectionGlances')
@@ -55,6 +58,17 @@ const AwayGlance = ({ text }: { text: string }) => (
     tone='warning'
   />
 )
+
+/** How many virtual machines a run uses. Nobody misses it when it cannot be read. */
+const countBusyMachines = async ({ machines }: VirtualMachineList) => {
+  try {
+    const busy = new Set((await readBusyMachines()).map(machine => workflowMachineKey(runMachine(machine))))
+    return machines.filter(machine => busy.has(workflowMachineKey(virtualMachineRef(machine)))).length
+  } catch (error) {
+    unstable_rethrow(error)
+    return 0
+  }
+}
 
 /** The lists of every agent that is on. One that fails counts as away and leaves the others. */
 const readEveryHost = async <List extends { host: HostReadStatus }>(read: (hostId: string) => Promise<List>) => {
@@ -157,6 +171,7 @@ const glances: Partial<Record<AppPath, () => Promise<ReactNode>>> = {
   },
   '/admin/virtual-machines/machines': async () => {
     const [t, list] = await Promise.all([texts(), readMachines()])
+    const busy = await countBusyMachines(list)
     const { total, running, attention, away } = machinesAtAGlance(list)
     const awayText = away ? t('agentsAway', { count: away }) : undefined
     if (!total) return awayText ? <AwayGlance text={awayText} /> : null
@@ -164,7 +179,7 @@ const glances: Partial<Record<AppPath, () => Promise<ReactNode>>> = {
     return (
       <Glance
         value={t('machines.running', { running, total })}
-        detail={awayText ?? attentionText}
+        detail={awayText ?? attentionText ?? (busy ? t('machines.busy', { count: busy }) : undefined)}
         tone={away || attention ? 'warning' : undefined}
       />
     )

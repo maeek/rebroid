@@ -28,7 +28,9 @@ import {
 import { unwrapActionResult } from '@/shared/actions/action-result'
 import { isVirtualMachineOff } from '@/shared/model/machines/virtual-machine-power-actions'
 import { virtualMachineListQueryKey } from '@/shared/model/virtual-machines/query-keys'
+import { virtualMachineRef } from '@/shared/model/workflows/machine-refs'
 import { DataGridTime } from '@/shared/ui/data-grid/data-grid-cells'
+import { RunAwareDescription } from '@/shared/ui/machine-state/machine-run-warning'
 import { machineInsightsQueryKey } from '../use-machine-insights'
 import {
   snapshotEntries,
@@ -346,7 +348,11 @@ export const MachineSnapshotsSection = ({ machine }: { machine: Machine }) => {
         open={reverting !== null}
         tone='warning'
         title={t('revert.title', { name: reverting?.name ?? '' })}
-        description={t(`revert.description.${revertTarget?.kind ?? 'off'}`)}
+        description={
+          <RunAwareDescription machines={[virtualMachineRef(machine)]}>
+            {t(`revert.description.${revertTarget?.kind ?? 'off'}`)}
+          </RunAwareDescription>
+        }
         confirmLabel={t('revert.confirm')}
         pendingLabel={t('revert.pending')}
         pending={pending}

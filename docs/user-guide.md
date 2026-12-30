@@ -296,6 +296,8 @@ A workflow is a list of steps for one type of machine: Android, virtual machines
 
 The canvas follows the run as it goes. **Run history** in the editor's menu lists earlier runs with their step results, OCR previews and errors. **Runs** in the sidebar lists the runs of all your workflows.
 
+**Machines in use.** While a workflow, an AI assistant or the AI agent uses a machine, the machine is marked wherever its state is shown, and the mark leads to the run of your workflow. Rebroid also warns you before you stop, change or delete that machine, or open RDP on it. Administrators see that a machine of another account is in use, but not by which workflow.
+
 **Inputs.** Select **Start** and choose **Add input** to declare a value, such as a text input `releaseName`, then choose **Use input or output** on a step field to use it. Secret inputs are write-only and stored encrypted.
 
 **Machine type.** The editor's header shows it. To change it, select **Start** and then the machine under **Workflow inputs**. All steps must work on the new type. Schedules and webhook listeners then need a machine of the new type before they run it again. The dialog says how many of each.
@@ -410,7 +412,7 @@ An assistant such as Claude Code can see and use your machines, and make and run
 3. Choose your AI tool and copy its setup. It holds the address and, until you leave the page, the new token.
 
 - The assistant gets screenshots and looks at them itself, so it needs no AI provider in Rebroid. With the `ocr-sidecar` service it also gets the text on the screen and where each line is, and can click a text. Without the service it still gets the screenshots.
-- While the assistant uses a machine, nobody else can click or type there. Each use is a run, which you can stop like that of a workflow.
+- While the assistant uses a machine, nobody else can click or type there, except on an Android device: what you do there can disturb it. Each use is a run, which you can stop like that of a workflow.
 - Steps that can lose data, such as forcing a machine off, stopping a container or uninstalling an app, have a tool of their own, `act_irreversibly`. Let your assistant ask you before it uses that one and `run_workflow`.
 - Text on a screen can try to give the assistant orders. Do not leave it alone with a machine that is signed in to something important.
 - Shell commands need **Control and shell** in the token. Which ones may run is set for all assistants under **Administration → Integrations → API access**. At first only a short list of commands that read is allowed.

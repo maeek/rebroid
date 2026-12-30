@@ -37,7 +37,8 @@
   },
   "machines": {
     "running": "{running, number} of {total, number} running",
-    "attention": "{count, plural, one {# needs attention} other {# need attention}}"
+    "attention": "{count, plural, one {# needs attention} other {# need attention}}",
+    "busy": "{count, plural, one {# used by an automation} other {# used by automations}}"
   },
   "agentsAway": "{count, plural, one {# agent unavailable} other {# agents unavailable}}",
   "networks": {

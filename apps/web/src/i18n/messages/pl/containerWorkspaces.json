@@ -80,7 +80,8 @@
   "stop": {
     "title": "Zatrzymać {name}?",
     "description": "Po zatrzymaniu wszystkie pliki w tym kontenerze zostaną usunięte. Nie da się ich odzyskać.",
-    "confirm": "Zatrzymaj i usuń pliki"
+    "confirm": "Zatrzymaj i usuń pliki",
+    "keepsFiles": "Kontener zostanie zatrzymany. Zapisane pliki pozostaną."
   },
   "reset": {
     "action": "Resetuj profil",

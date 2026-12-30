@@ -6122,6 +6122,57 @@
         ]
       }
     },
+    "/api/v1/automations/runs/busy-machines": {
+      "get": {
+        "operationId": "AutomationRunsController_listBusyMachines",
+        "parameters": [
+          {
+            "name": "ownerUserId",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            }
+          },
+          {
+            "name": "scope",
+            "required": false,
+            "in": "query",
+            "description": "`all` for administrators, who also learn which machines the runs of other accounts use.",
+            "schema": {
+              "default": "owner",
+              "description": "`all` for administrators, who also learn which machines the runs of other accounts use.",
+              "type": "string",
+              "enum": [
+                "all",
+                "owner"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/BusyMachineDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "The machines that queued and active runs hold.",
+        "tags": [
+          "automations"
+        ]
+      }
+    },
     "/api/v1/automations/runs/history": {
       "get": {
         "operationId": "AutomationsController_listApplicationWorkflowRuns",
@@ -27753,6 +27804,75 @@
           "status",
           "createdAt",
           "workflowName"
+        ]
+      },
+      "BusyMachineDto": {
+        "type": "object",
+        "properties": {
+          "targetDeviceId": {
+            "type": "string"
+          },
+          "targetKind": {
+            "type": "string",
+            "enum": [
+              "managed",
+              "external",
+              "virtual-machine",
+              "container-workspace",
+              "container"
+            ]
+          },
+          "targetHostId": {
+            "description": "The libvirt host of a virtual machine, whose UUID is in targetDeviceId.",
+            "type": "string"
+          },
+          "targetContainerId": {
+            "description": "The id of the container the run is bound to, whose name is in targetDeviceId.",
+            "type": "string"
+          },
+          "run": {
+            "nullable": true,
+            "description": "Null for the run of another account.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/BusyMachineRunDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "targetDeviceId",
+          "targetKind",
+          "run"
+        ]
+      },
+      "BusyMachineRunDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "automationId": {
+            "type": "string"
+          },
+          "workflowName": {
+            "nullable": true,
+            "type": "string"
+          },
+          "driver": {
+            "type": "string",
+            "enum": [
+              "workflow",
+              "assistant",
+              "ai-agent"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "automationId",
+          "workflowName",
+          "driver"
         ]
       },
       "ApplicationWorkflowRunPageDto": {

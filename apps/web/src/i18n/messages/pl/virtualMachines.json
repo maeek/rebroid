@@ -1684,7 +1684,7 @@
         "waiting": "Przepływ pracy używa tej maszyny wirtualnej.",
         "open": "Połącz",
         "title": "Połączyć się w trakcie przepływu pracy?",
-        "description": "Przepływ pracy używa własnego ekranu tej maszyny wirtualnej. W systemie Windows logowanie przez RDP blokuje ten ekran, co może przerwać przepływ pracy.",
+        "description": "Na tej maszynie wirtualnej działa przepływ pracy. W systemie Windows logowanie przez RDP blokuje ekran, którego używają przepływy pracy, co może spowodować jego błąd.",
         "sharedDescription": "Przepływ pracy używa tej maszyny wirtualnej. Zmiany wprowadzone przez to połączenie mogą przerwać przepływ pracy.",
         "connect": "Połącz"
       },

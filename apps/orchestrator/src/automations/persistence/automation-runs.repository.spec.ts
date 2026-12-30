@@ -188,6 +188,11 @@ describe('AutomationRunsRepository', () => {
       [running.id, null],
       [queued.id, 'Release'],
     ]);
+    expect((await runs.listActive()).map(({ run }) => run.id)).toEqual([
+      foreign.id,
+      running.id,
+      queued.id,
+    ]);
     expect((await runs.listAllActive()).map(({ id }) => id)).toEqual([
       queued.id,
       running.id,

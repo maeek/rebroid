@@ -11,6 +11,7 @@ import { useApplicationSnapshot } from '@/shared/model/applications/use-applicat
 import { rememberDeviceScreenRatio } from '@/shared/model/devices/device-screen-ratio'
 import { containerWorkspaceFrameState, containerWorkspaceTone } from '@/shared/model/machines/container-workspace'
 import { resolveAppIconUrl } from '@/shared/model/media/image-url'
+import { recentMachineRef } from '@/shared/model/workflows/machine-refs'
 import { AppIcon } from '@/shared/ui/app-icon/app-icon'
 import { AppStatusIndicator } from '@/shared/ui/app-icon/app-status-indicator'
 import { ExternalDeviceArtwork } from '@/shared/ui/app-icon/external-device-artwork'
@@ -25,6 +26,8 @@ import {
 import { ExternalDeviceFrame } from '@/shared/ui/device-frame/external-device-frame'
 import { machineColors } from '@/shared/ui/machine-icon/machine-color'
 import { MachineIconGlyph, MachineIconTile } from '@/shared/ui/machine-icon/machine-icon'
+import { MachineCaption } from '@/shared/ui/machine-state/machine-caption'
+import { MachineRunMark } from '@/shared/ui/machine-state/machine-run-mark'
 import { EgressRouteKey } from '@/shared/ui/network/egress-route-key'
 import { WorkspaceGlyph, WorkspaceIconTile } from '@/shared/ui/workspace-icon/workspace-icon'
 import { DeviceScreenImage } from './device-screen-image'
@@ -32,6 +35,7 @@ import { MachineScreen } from './machine-screen'
 import { recentMachineScreen } from './machine-screen-sources'
 import { VirtualMachineTile } from './virtual-machine-tile'
 import type { AndroidEgressRoute } from '@/shared/contracts/application'
+import type { WorkflowMachineRef } from '@/shared/contracts/automation'
 import type { RecentApp } from '@/shared/contracts/recent-app'
 import type { Route } from 'next'
 
@@ -133,6 +137,7 @@ export const AppGalleryTile = ({ app }: { app?: AppGalleryCardData }) => {
             {!app.status && app.statusLabel ? (
               <span className='truncate text-xs text-foreground-muted'>{statusText(app)}</span>
             ) : null}
+            <MachineRunMark machine={recentMachineRef(app)} />
           </div>
         </div>
       ) : (
@@ -235,6 +240,7 @@ export function VirtualDeviceTile({ app }: { app?: AppGalleryCardData }) {
         </DeviceStage>
         <DeviceTileCaption
           name={app.name}
+          machine={recentMachineRef(app)}
           type={typeName('container')}
           detail={app.ownerDisplayName}
         />
@@ -258,6 +264,7 @@ export function VirtualDeviceTile({ app }: { app?: AppGalleryCardData }) {
         </DeviceStage>
         <DeviceTileCaption
           name={app.name}
+          machine={recentMachineRef(app)}
           type={typeName('remote')}
           detail={app.ownerDisplayName ?? `${app.remote.protocol.toUpperCase()} · ${app.remote.address}`}
         />
@@ -271,6 +278,7 @@ export function VirtualDeviceTile({ app }: { app?: AppGalleryCardData }) {
         </DeviceStage>
         <DeviceTileCaption
           name={app.name}
+          machine={recentMachineRef(app)}
           type={typeName('external')}
           detail={app.ownerDisplayName}
         />
@@ -297,6 +305,7 @@ export function VirtualDeviceTile({ app }: { app?: AppGalleryCardData }) {
       </DeviceStage>
       <DeviceTileCaption
         name={app.name}
+        machine={recentMachineRef(app)}
         type={typeName('managed')}
         detail={detail}
         egressRoute={app.egressRoute}
@@ -310,10 +319,12 @@ function DeviceTileCaption({
   name,
   type,
   detail,
+  machine,
   egressRoute
 }: {
   name: string
   type: string
+  machine: WorkflowMachineRef | null
   detail?: string | null
   egressRoute?: AndroidEgressRoute | null
 }) {
@@ -332,11 +343,11 @@ function DeviceTileCaption({
         ) : null}
         {name}
       </span>
-      <span
-        className='block h-4 w-full truncate text-xs leading-4 text-foreground-muted'
-        title={line}
-      >
-        {line}
+      <span className='flex h-4 w-full min-w-0 justify-center'>
+        <MachineCaption
+          machine={machine}
+          detail={line}
+        />
       </span>
     </>
   )

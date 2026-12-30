@@ -20,6 +20,7 @@ import {
   containerWorkspaceSwitch,
   containerWorkspaceViewerHref
 } from '@/shared/model/machines/container-workspace'
+import { useIsBusyMachine } from '@/shared/model/workflows/busy-machines'
 import {
   machineActionGroups,
   type MachineActionOptions,
@@ -66,6 +67,7 @@ export const useContainerActions = ({
   const tActions = useTranslations('sharedUi.machineActions')
   const failureText = useFailureText()
   const { shown, open, setOpen, show } = useMachineDialog<ContainerDialog, ContainerActionTarget>()
+  const isBusyMachine = useIsBusyMachine()
   const updatePages = useWorkspaceAnswer()
   const answer = (workspace: ContainerWorkspace) => {
     updatePages(workspace)
@@ -96,7 +98,8 @@ export const useContainerActions = ({
     return change === 'start' && !(startable && workspace.template) ? null : change
   }
   const stop = (workspace: ContainerActionTarget) => {
-    if (containerWorkspaceKeepsFiles(workspace)) void run(workspace, 'stop')
+    const interrupts = isBusyMachine({ kind: 'container-workspace', id: workspace.id })
+    if (containerWorkspaceKeepsFiles(workspace) && !interrupts) void run(workspace, 'stop')
     else show('stop', workspace)
   }
 

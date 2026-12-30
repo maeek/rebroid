@@ -80,7 +80,8 @@
   "stop": {
     "title": "Stop {name}?",
     "description": "All files in this container are deleted when it stops. They cannot be recovered.",
-    "confirm": "Stop and delete files"
+    "confirm": "Stop and delete files",
+    "keepsFiles": "The container stops. Its saved files are kept."
   },
   "reset": {
     "action": "Reset profile",

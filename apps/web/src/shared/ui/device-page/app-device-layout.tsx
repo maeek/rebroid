@@ -11,10 +11,12 @@ import { useDesktopViewport } from '@/hooks/use-desktop-viewport'
 import { cn } from '@/lib/utils'
 import { getAppStatusKey } from '@/shared/model/applications/app-status-label'
 import { useViewerPlacement } from '@/shared/model/settings/viewer-placement-context'
+import { deviceRef } from '@/shared/model/workflows/machine-refs'
 import { AppIcon } from '@/shared/ui/app-icon/app-icon'
 import { AppStatusIndicator } from '@/shared/ui/app-icon/app-status-indicator'
 import { ExternalDeviceArtwork } from '@/shared/ui/app-icon/external-device-artwork'
 import { useAppStatusLabel } from '@/shared/ui/app-icon/use-app-status-label'
+import { MachineRunMark } from '@/shared/ui/machine-state/machine-run-mark'
 import { PageBreadcrumbRow, PageHomeLink, pageBackButtonClassName } from '@/shared/ui/page/page-breadcrumbs'
 import { PageTrail } from '@/shared/ui/page/page-trail'
 import { AppIconSkeleton } from './app-icon-skeleton'
@@ -72,12 +74,13 @@ export const AppDeviceLayout = ({
 }: {
   page: AppPath
   app?: {
+    id?: string
     name: string
     icon: string | null
     status: AndroidApplicationStatus
     lifecycleStage: AndroidApplicationLifecycleStage
   }
-  externalDevice?: { name: string; status: string }
+  externalDevice?: { id?: string; name: string; status: string }
   initialPane?: MobilePane
   liveScreenAvailable?: boolean
   /** Another kind of machine, drawn in place of the device or app identity. */
@@ -242,6 +245,10 @@ export const AppDeviceLayout = ({
                       className='text-2xs/3'
                     />
                   )}
+                  <MachineRunMark
+                    machine={deviceRef(externalDevice, app)}
+                    className='text-2xs/3'
+                  />
                   {machine?.status}
                   {!app && !externalDevice && !machine && <Skeleton className='h-3 w-10 max-w-full' />}
                 </div>
