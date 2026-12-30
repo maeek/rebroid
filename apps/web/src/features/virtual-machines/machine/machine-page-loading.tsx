@@ -3,6 +3,7 @@
 import { useParams } from 'next/navigation'
 import { useMayRunWorkflows } from '@/hooks/use-may-run-workflows'
 import { useRouteSection } from '@/hooks/use-route-section'
+import { useStartAtTop } from '@/hooks/use-start-at-top'
 import { useVirtualMachineActionRunner } from '@/hooks/use-virtual-machine-action-runner'
 import { useVirtualMachineActions } from '@/shared/machine-actions/virtual-machine/use-virtual-machine-actions'
 import { useKnownVirtualMachine } from '@/shared/model/machines/known-machines'
@@ -29,6 +30,7 @@ const wait = () => undefined
  * with the heading.
  */
 export const MachinePageLoading = () => {
+  useStartAtTop()
   const view = useRouteSection(virtualMachineViews)
   const { hostId, uuid } = useParams<{ hostId?: string; uuid?: string }>()
   const user = useShellUser()

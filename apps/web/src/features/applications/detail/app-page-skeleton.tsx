@@ -24,6 +24,7 @@ import { AppStartupTimingsSection } from '@/features/applications/viewer/diagnos
 import { AppLogsLoading } from '@/features/applications/viewer/logs/app-logs-content'
 import { RuntimeToolsPanelLoading } from '@/features/applications/viewer/tools/runtime-tools-panel/runtime-tools-panel-loading'
 import { useRouteSection } from '@/hooks/use-route-section'
+import { useStartAtTop } from '@/hooks/use-start-at-top'
 import { cn } from '@/lib/utils'
 import { appResourcePage, appResourceViews, type AppResourceView } from '@/shared/model/applications/app-resource-links'
 import { useKnownAndroidDevice } from '@/shared/model/machines/known-machines'
@@ -34,6 +35,7 @@ import { AppDeviceLayout } from '@/shared/ui/device-page/app-device-layout'
 import { AppResourceLayout, AppResourceOverviewLayout } from '@/shared/ui/device-page/app-resource-layout'
 import { EditorPage } from '@/shared/ui/page/editor-page'
 import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
+import { PageTop } from '@/shared/ui/page/page-top'
 import { SettingsField, SettingsItem, SettingsSection, SettingsSections } from '@/shared/ui/settings/settings-layout'
 import { AppLoadingDisplayContext } from './app-loading-display-context'
 import { AppConfigurationSummary } from './app-resource-home'
@@ -288,12 +290,18 @@ export const AppProfilesPageSkeleton = () => (
 /** What the server adds to a section, while it loads. The rest of the section is already there. */
 export const AppSectionLoading = ({ activity }: { activity: ReactNode }) => {
   const view = useRouteSection(appResourceViews)
-  if (view === 'activity') return activity
-  return view === 'diagnostics' ? <AppManageTechnicalDetails loading /> : null
+  return (
+    <>
+      <PageTop />
+      {view === 'activity' ? activity : null}
+      {view === 'diagnostics' ? <AppManageTechnicalDetails loading /> : null}
+    </>
+  )
 }
 
 /** The whole page while the device loads, shaped like the section the address names. */
 export const AppPageSkeleton = ({ activity, view: shownView }: { activity?: ReactNode; view?: AppResourceView }) => {
+  useStartAtTop()
   const t = useTranslations('applications.detail.home')
   const routeView = useRouteSection(appResourceViews)
   const view = shownView ?? routeView

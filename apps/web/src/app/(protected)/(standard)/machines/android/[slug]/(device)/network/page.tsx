@@ -1,8 +1,9 @@
 import { pageMetadata } from '@/shared/navigation/page-metadata'
+import { PageTop } from '@/shared/ui/page/page-top'
 
 export const generateMetadata = pageMetadata('/machines/android/[slug]/network')
 
 /** The layout shows this section. */
 export default function DeviceNetworkPage() {
-  return null
+  return <PageTop />
 }

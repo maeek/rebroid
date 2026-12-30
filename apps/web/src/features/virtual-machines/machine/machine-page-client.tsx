@@ -39,6 +39,7 @@ import { MachineHeaderActions } from '@/shared/ui/machine-actions/machine-action
 import { hostNoticeKind, HostReadStatusNotices } from '@/shared/ui/machine-state/host-read-status-notices'
 import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
 import { PageLoadFailure } from '@/shared/ui/page/page-load-failure'
+import { PageTop } from '@/shared/ui/page/page-top'
 import { StateView } from '@/shared/ui/state-view'
 import { useVirtualMachineActionLabels } from '@/shared/ui/virtual-machine-actions/virtual-machine-actions'
 import { VmDockedConsole } from '../console/vm-docked-console'
@@ -532,8 +533,13 @@ export const MachineDefinitionReads = ({
 export const MachineSectionLoading = ({ activity }: { activity: ReactNode }) => {
   const view = useRouteSection(virtualMachineViews)
   const isAdmin = useShellUser()?.isPlatformAdmin
-  if (view === 'activity') return activity
-  return view === 'overview' && isAdmin ? <MachineTechnicalDetails /> : null
+  return (
+    <>
+      <PageTop />
+      {view === 'activity' ? activity : null}
+      {view === 'overview' && isAdmin ? <MachineTechnicalDetails /> : null}
+    </>
+  )
 }
 
 export type MachinePageProps = Omit<MachineFrameProps, 'children' | 'view'> &

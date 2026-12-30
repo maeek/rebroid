@@ -22,6 +22,7 @@ import { isAndroidWorkflow } from '@/shared/model/workflows/workflow-machine'
 import { hasPermission } from '@/shared/permissions/permissions'
 import { canInspectWorkflowRuns, canSaveAgentWorkflow, canViewFullWorkflowTrace } from '@/shared/permissions/workflows'
 import { MachineWorkflowsSection } from '@/shared/ui/automation/machine-runs/machine-workflows-section'
+import { PageTop } from '@/shared/ui/page/page-top'
 import { AvailabilityNotice } from './availability-notice'
 import { DeviceDetails, ExternalDeviceFrame, FrameFollowsDevice } from './device-detail-layout'
 import {
@@ -214,6 +215,7 @@ export const externalDeviceSectionPage =
 
     return (
       <>
+        <PageTop />
         <FrameFollowsDevice device={device} />
         {await loadSection()}
       </>

@@ -13,6 +13,7 @@ import { streamed } from '@/server/streamed'
 import { getOwnerDisplayName, getVisibleOwnerDisplayNames } from '@/server/users/owner-display-names'
 import { containerWorkspaceAbilities } from '@/shared/permissions/container-workspaces'
 import { canInspectWorkflowRuns, canViewFullWorkflowTrace } from '@/shared/permissions/workflows'
+import { PageTop } from '@/shared/ui/page/page-top'
 import { WorkspaceFrame } from './workspace-frame'
 import { WorkspaceLoading } from './workspace-loading'
 import { WorkspacePageFailure } from './workspace-page'
@@ -86,5 +87,5 @@ export const workspaceSectionPage = (view: ContainerWorkspaceView) => async () =
   // A section the account cannot use has no page.
   const workflows = view === 'workflows' && (await mayRunWorkflows(user.permissions))
   if (!abilities.view || !containerWorkspaceViewsFor(abilities, workflows).includes(view)) notFound()
-  return null
+  return <PageTop />
 }

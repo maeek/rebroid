@@ -4,6 +4,7 @@ import { useParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { useMayRunWorkflows } from '@/hooks/use-may-run-workflows'
 import { useRouteSection } from '@/hooks/use-route-section'
+import { useStartAtTop } from '@/hooks/use-start-at-top'
 import { useContainerActions } from '@/shared/machine-actions/container/use-container-actions'
 import {
   containerWorkspaceHref,
@@ -29,6 +30,7 @@ import { containerWorkspaceViewsFor } from './workspace-views'
  * browser has them.
  */
 export const WorkspaceLoading = () => {
+  useStartAtTop()
   const t = useTranslations('containerWorkspaces.page.views')
   const view = useRouteSection(containerWorkspaceViews)
   const { id } = useParams<{ id?: string }>()

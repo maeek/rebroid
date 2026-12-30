@@ -3,6 +3,7 @@
 import { useParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { useRouteSection } from '@/hooks/use-route-section'
+import { useStartAtTop } from '@/hooks/use-start-at-top'
 import { useRemoteDesktopActions } from '@/shared/machine-actions/remote-desktop/use-remote-desktop-actions'
 import { useKnownRemoteDesktop } from '@/shared/model/machines/known-machines'
 import { remoteDesktopHref, remoteDesktopPage, remoteDesktopViews } from '@/shared/model/machines/remote-desktop'
@@ -24,6 +25,7 @@ import { useRemoteDesktopPageLabels } from './use-remote-desktop-page-labels'
  * them. Its protocol decides the tabs, so an unknown one has only the section that the address names.
  */
 export const RemoteDesktopLoading = () => {
+  useStartAtTop()
   const t = useTranslations('remoteDesktops.page.views')
   const view = useRouteSection(remoteDesktopViews)
   const { id } = useParams<{ id?: string }>()

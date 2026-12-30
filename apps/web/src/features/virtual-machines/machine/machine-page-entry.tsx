@@ -14,6 +14,7 @@ import { virtualMachineViewHref, type VirtualMachineView } from '@/shared/model/
 import { pagePath } from '@/shared/navigation/path'
 import { virtualMachineAbilities } from '@/shared/permissions/virtual-machines'
 import { canInspectWorkflowRuns, canViewFullWorkflowTrace } from '@/shared/permissions/workflows'
+import { PageTop } from '@/shared/ui/page/page-top'
 import { loadMachineHardwareLinks } from '../hardware-links.server'
 import { loadMachineXml } from '../machine-xml.server'
 import {
@@ -125,12 +126,15 @@ export const machineSectionPage =
 
     if (view === 'overview' && user.isPlatformAdmin)
       return (
-        <Suspense fallback={<MachineTechnicalDetails />}>
-          <TechnicalDetails
-            hostId={hostId}
-            uuid={uuid}
-          />
-        </Suspense>
+        <>
+          <PageTop />
+          <Suspense fallback={<MachineTechnicalDetails />}>
+            <TechnicalDetails
+              hostId={hostId}
+              uuid={uuid}
+            />
+          </Suspense>
+        </>
       )
     if (view === 'hardware' || view === 'xml' || view === 'recovery') {
       const administersHardware = user.isPlatformAdmin && view !== 'recovery'
@@ -139,25 +143,35 @@ export const machineSectionPage =
         view !== 'hardware' || administersHardware ? streamed(loadMachineXml(hostId, uuid)) : undefined,
         administersHardware ? streamed(readHardwareLinks(hostId, uuid)) : undefined
       ])
-      return xml ? (
-        <MachineDefinitionReads
-          xml={xml}
-          links={links}
-        />
-      ) : null
+      return (
+        <>
+          <PageTop />
+          {xml ? (
+            <MachineDefinitionReads
+              xml={xml}
+              links={links}
+            />
+          ) : null}
+        </>
+      )
     }
-    if (view !== 'activity') return null
+    if (view !== 'activity') return <PageTop />
     const [machine, loaded] = await Promise.all([
       machineOf(hostId, uuid),
       loadApplicationActivity(`${hostId}/${uuid}`, search, 'virtual_machine')
     ])
-    return renderActivity?.({
-      ...loaded,
-      application: {
-        id: `${hostId}/${uuid}`,
-        name: machine ? virtualMachineName(machine) : uuid,
-        href: virtualMachineViewHref(hostId, uuid, 'activity'),
-        resourceType: 'virtual_machine'
-      }
-    })
+    return (
+      <>
+        <PageTop />
+        {renderActivity?.({
+          ...loaded,
+          application: {
+            id: `${hostId}/${uuid}`,
+            name: machine ? virtualMachineName(machine) : uuid,
+            href: virtualMachineViewHref(hostId, uuid, 'activity'),
+            resourceType: 'virtual_machine'
+          }
+        })}
+      </>
+    )
   }

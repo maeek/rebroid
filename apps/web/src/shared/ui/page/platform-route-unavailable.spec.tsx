@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import ErrorPage from '@/app/(protected)/(standard)/error'
 import { ShellUserProvider } from '@/shared/model/shell-user-context'
+import { QueryClientWrapper } from '@/shared/testing/query-client-wrapper'
 import { PlatformRouteUnavailable } from './platform-route-unavailable'
 
 vi.mock('next/navigation', () => ({ usePathname: () => '/', useRouter: () => ({ refresh: vi.fn() }) }))
@@ -27,7 +28,7 @@ describe('the way back from a page that cannot load', () => {
       const as = (isPlatformAdmin: boolean) => (
         <ShellUserProvider user={{ name: 'Ada', avatarDataUrl: null, isPlatformAdmin }}>{page}</ShellUserProvider>
       )
-      const { rerender } = render(as(true))
+      const { rerender } = render(as(true), { wrapper: QueryClientWrapper })
       expect(screen.getByRole('link', { name: 'Go to overview' })).toHaveAttribute('href', '/admin')
       rerender(as(false))
       expect(screen.getByRole('link', { name: 'Back to machines' })).toHaveAttribute('href', '/machines')

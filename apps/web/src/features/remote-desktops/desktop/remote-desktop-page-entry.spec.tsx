@@ -4,6 +4,7 @@ import { requireFeature } from '@/server/orchestrator/features'
 import { readRemoteDesktop, readRemoteDesktops } from '@/server/orchestrator/remote-desktops/reads'
 import { OrchestratorRequestError } from '@/server/orchestrator/request'
 import { getVisibleOwnerDisplayNames } from '@/server/users/owner-display-names'
+import { PageTop } from '@/shared/ui/page/page-top'
 import { previewRemoteDesktop } from '../preview-data'
 import { RemoteDesktopFrame } from './remote-desktop-frame'
 import { RemoteDesktopPageFailure } from './remote-desktop-page'
@@ -84,13 +85,13 @@ it('lets the screen say itself what is missing when the list could not be read',
 
 it('has a files page over SSH and RDP, and only for an account that may open it', async () => {
   const files = () => remoteDesktopSectionPage('files')({ params })
-  expect(await remoteDesktopSectionPage('overview')({ params })).toBeNull()
+  expect(await remoteDesktopSectionPage('overview')({ params })).toEqual(<PageTop />)
   vi.mocked(readRemoteDesktop).mockResolvedValue({ ...previewRemoteDesktop, protocol: 'vnc' })
   await expect(files()).rejects.toThrow('not found')
 
   for (const protocol of ['rdp', 'ssh'] as const) {
     vi.mocked(readRemoteDesktop).mockResolvedValue({ ...previewRemoteDesktop, protocol })
-    expect(await files()).toBeNull()
+    expect(await files()).toEqual(<PageTop />)
   }
   account(false)
   await expect(files()).rejects.toThrow('not found')

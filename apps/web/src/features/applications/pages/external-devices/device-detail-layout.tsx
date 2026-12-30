@@ -7,6 +7,7 @@ import { Notice } from '@/components/ui/notice'
 import { Section } from '@/components/ui/section'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useRouteSection } from '@/hooks/use-route-section'
+import { useStartAtTop } from '@/hooks/use-start-at-top'
 import {
   externalDeviceHref,
   externalDevicePage,
@@ -22,6 +23,7 @@ import { DetailFields } from '@/shared/ui/detail-fields'
 import { AppDeviceLayout } from '@/shared/ui/device-page/app-device-layout'
 import { AppResourceLayout } from '@/shared/ui/device-page/app-resource-layout'
 import { MobileDeviceViewerButton } from '@/shared/ui/device-page/mobile-device-action-slot'
+import { PageTop } from '@/shared/ui/page/page-top'
 import { ResourceNavigation } from '@/shared/ui/resource-navigation'
 import { AppViewerHeading } from '../../viewer/components/heading'
 import { RuntimeToolsPanelLoading } from '../../viewer/tools/runtime-tools-panel/runtime-tools-panel-loading'
@@ -190,6 +192,7 @@ const loadingPanelTitles = {
 
 /** The whole page while the device loads, shaped like the section the address names. */
 export function ExternalDeviceDetailLoading() {
+  useStartAtTop()
   const view = useRouteSection(externalDeviceViews)
   const { id } = useParams<{ id?: string }>() ?? {}
   const user = useShellUser()
@@ -275,16 +278,21 @@ export function ExternalDeviceSectionLoading() {
   const view = useRouteSection(externalDeviceViews)
   const device = useContext(FrameDevice)
   const connection = device?.connection
-  return view === 'connection' && connection?.state === 'ready' && connection.attachmentId ? (
-    <Notice
-      loading
-      title={t('checkingConnection')}
-    />
-  ) : (
-    <DeviceSectionLoading
-      view={view}
-      device={device ?? undefined}
-    />
+  return (
+    <>
+      <PageTop />
+      {view === 'connection' && connection?.state === 'ready' && connection.attachmentId ? (
+        <Notice
+          loading
+          title={t('checkingConnection')}
+        />
+      ) : (
+        <DeviceSectionLoading
+          view={view}
+          device={device ?? undefined}
+        />
+      )}
+    </>
   )
 }
 

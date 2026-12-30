@@ -9,6 +9,7 @@ import {
 } from '@/features/applications/pages/shared/application-page-data.server'
 import { loadApplicationActivity } from '@/server/audit/application-activity-query'
 import { appResourceHref } from '@/shared/model/applications/app-resource-links'
+import { PageTop } from '@/shared/ui/page/page-top'
 import { loadInspectedContainerCommand } from './page-data.server'
 import type { AuditSearchParams } from '@/shared/contracts/audit'
 import type { Route } from 'next'
@@ -44,19 +45,30 @@ export const ApplicationActivityEntry = async ({
   const [{ app, isAdmin }, search] = await Promise.all([getApplicationSectionData((await params).slug), searchParams])
   if (!isAdmin) notFound()
   // The frame reports a device that could not be read.
-  if (!app) return null
-  return renderActivity({
-    ...(await loadApplicationActivity(app.id, search)),
-    application: { id: app.id, name: app.name, href: appResourceHref(app.id, 'activity') }
-  })
+  if (!app) return <PageTop />
+  const activity = await loadApplicationActivity(app.id, search)
+  return (
+    <>
+      <PageTop />
+      {renderActivity({
+        ...activity,
+        application: { id: app.id, name: app.name, href: appResourceHref(app.id, 'activity') }
+      })}
+    </>
+  )
 }
 
 /** The technical details, whose container command only the server can read. */
 export const ApplicationDiagnosticsEntry = async ({ params }: SectionParams) => {
   const { app, isAdmin } = await getApplicationSectionData((await params).slug)
   return (
-    <AppTechnicalDetails
-      inspectedCommand={isAdmin && app?.containerId ? await loadInspectedContainerCommand(app.containerId) : undefined}
-    />
+    <>
+      <PageTop />
+      <AppTechnicalDetails
+        inspectedCommand={
+          isAdmin && app?.containerId ? await loadInspectedContainerCommand(app.containerId) : undefined
+        }
+      />
+    </>
   )
 }

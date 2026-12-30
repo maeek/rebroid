@@ -7,6 +7,7 @@ import { readRemoteDesktop, readRemoteDesktops } from '@/server/orchestrator/rem
 import { streamed } from '@/server/streamed'
 import { getOwnerDisplayName, getVisibleOwnerDisplayNames } from '@/server/users/owner-display-names'
 import { remoteDesktopAbilities } from '@/shared/permissions/remote-desktops'
+import { PageTop } from '@/shared/ui/page/page-top'
 import { RemoteDesktopFrame } from './remote-desktop-frame'
 import { RemoteDesktopLoading } from './remote-desktop-loading'
 import { RemoteDesktopPageFailure } from './remote-desktop-page'
@@ -85,5 +86,5 @@ export const remoteDesktopSectionPage =
       // A section that the connection does not have has no page. The frame reports a read that failed.
       if (read.ok && !remoteDesktopViewsFor(read.data, abilities).includes(view)) notFound()
     }
-    return null
+    return <PageTop />
   }

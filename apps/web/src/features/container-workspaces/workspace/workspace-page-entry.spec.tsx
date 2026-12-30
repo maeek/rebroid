@@ -9,6 +9,7 @@ import { getCurrentUserContext } from '@/server/orchestrator/current-user'
 import { requireFeature } from '@/server/orchestrator/features'
 import { OrchestratorRequestError } from '@/server/orchestrator/request'
 import { getVisibleOwnerDisplayNames } from '@/server/users/owner-display-names'
+import { PageTop } from '@/shared/ui/page/page-top'
 import { previewCatalog, previewTemplate, previewWorkspace } from '../preview-data'
 import { WorkspaceFrame } from './workspace-frame'
 import { WorkspacePageFailure } from './workspace-page'
@@ -100,12 +101,12 @@ it('shows the page without the images and templates, and a failure without the c
 })
 
 it('has a page for each section that the account may use', async () => {
-  expect(await workspaceSectionPage('files')()).toBeNull()
+  expect(await workspaceSectionPage('files')()).toEqual(<PageTop />)
   account(false)
-  expect(await workspaceSectionPage('overview')()).toBeNull()
+  expect(await workspaceSectionPage('overview')()).toEqual(<PageTop />)
   await expect(workspaceSectionPage('files')()).rejects.toThrow('not found')
   account(false, true, true)
-  expect(await workspaceSectionPage('files')()).toBeNull()
+  expect(await workspaceSectionPage('files')()).toEqual(<PageTop />)
   account(false, false)
   await expect(workspaceSectionPage('overview')()).rejects.toThrow('not found')
 })
@@ -114,7 +115,7 @@ it('has workflows only for an account that may run them, and says whose containe
   expect((await open()).props).toMatchObject({ workflows: { mine: false, canViewFullTrace: false } })
   vi.mocked(readContainerWorkspace).mockResolvedValue({ ...previewWorkspace, ownerUserId: 'anna' })
   expect((await open()).props).toMatchObject({ workflows: { mine: true, canTrySteps: false } })
-  expect(await workspaceSectionPage('workflows')()).toBeNull()
+  expect(await workspaceSectionPage('workflows')()).toEqual(<PageTop />)
   vi.mocked(mayRunWorkflows).mockResolvedValue(false)
   expect((await open()).props).toMatchObject({ workflows: null })
   await expect(workspaceSectionPage('workflows')()).rejects.toThrow('not found')
