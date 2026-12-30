@@ -3,6 +3,7 @@
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { Notice } from '@/components/ui/notice'
+import { runOnMachineAction } from '@/server/orchestrator/automations/automation-run-actions'
 import { virtualMachineWorkflowRunsPath } from '@/shared/model/workflows/machine-runs-path'
 import { MachineWorkflowsSection } from '@/shared/ui/automation/machine-runs/machine-workflows-section'
 import { OtherOwnerNotice } from '@/shared/ui/automation/machine-runs/other-owner-notice'
@@ -50,6 +51,7 @@ export const MachineWorkflows = ({
       launch={launch => (
         <RunMachineWorkflow
           {...launch}
+          runOnMachine={runOnMachineAction}
           machine={{ kind: 'virtual-machine', hostId, uuid }}
         />
       )}

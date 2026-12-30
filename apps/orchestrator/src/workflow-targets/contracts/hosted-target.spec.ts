@@ -1,4 +1,4 @@
-import type { PrepareTarget } from './contracts/workflow-targets.port';
+import type { PrepareTarget } from './workflow-targets.port';
 import { type HostedTarget, holdHostedTarget } from './hosted-target';
 
 const adapters = {};

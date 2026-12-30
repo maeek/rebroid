@@ -1,6 +1,6 @@
 import type { awaitedStates } from '@rebroid/core/automation/target-capabilities';
 import type { WorkspaceState } from '@rebroid/core/contracts/container-workspaces';
-import { waitUntilReached } from '../../workflow-targets/state-wait';
+import { waitUntilReached } from '../../workflow-targets/contracts/state-wait';
 import type { WorkspaceChanges } from '../lifecycle/workspace-changes';
 
 type AwaitedState = (typeof awaitedStates)['container-workspace'][number];

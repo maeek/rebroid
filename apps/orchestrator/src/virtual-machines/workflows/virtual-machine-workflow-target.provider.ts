@@ -50,7 +50,7 @@ import {
 import {
   assertTargetFeatureOn,
   holdHostedTarget,
-} from '../../workflow-targets/hosted-target';
+} from '../../workflow-targets/contracts/hosted-target';
 import { ConsoleAutomationState } from '../console/automation/console-automation-state';
 import { consoleProblemOf } from '../console/console-problem';
 import {

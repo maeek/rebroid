@@ -48,10 +48,10 @@ const machineInputDeclaration = (
   return { key, type, required: true };
 };
 
-/** Checks declared inputs and gives them back with the machine first. */
 /** A value for an input is missing, is not declared or does not fit. */
 export class WorkflowInputsError extends BadRequestException {}
 
+/** Checks declared inputs and gives them back with the machine first. */
 export function workflowInputDeclarations(
   raw: unknown,
 ): WorkflowInputDeclaration[] {

@@ -6,7 +6,7 @@ import {
   type WorkloadContainerRef,
 } from '../../docker/contracts/docker-workload-containers.port';
 import { TargetOperationError } from '../../workflow-targets/contracts/machine-ports';
-import { waitUntilReached } from '../../workflow-targets/state-wait';
+import { waitUntilReached } from '../../workflow-targets/contracts/state-wait';
 import { containerOperationFailure } from './container-failure';
 
 export const lookIntervalMs = 2_000;

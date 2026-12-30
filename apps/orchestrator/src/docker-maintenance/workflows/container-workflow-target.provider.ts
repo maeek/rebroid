@@ -38,7 +38,7 @@ import {
   assertTargetFeatureOn,
   holdHostedTarget,
   type AuthorizeRun,
-} from '../../workflow-targets/hosted-target';
+} from '../../workflow-targets/contracts/hosted-target';
 import {
   ContainerActivityService,
   type ContainerActivity,

@@ -32,7 +32,7 @@ import {
 import {
   assertTargetFeatureOn,
   holdHostedTarget,
-} from '../../workflow-targets/hosted-target';
+} from '../../workflow-targets/contracts/hosted-target';
 import { ContainerWorkspacesService } from '../lifecycle/container-workspaces.service';
 import { WorkspaceChanges } from '../lifecycle/workspace-changes';
 import { WorkspaceStatus } from '../lifecycle/workspace-status';

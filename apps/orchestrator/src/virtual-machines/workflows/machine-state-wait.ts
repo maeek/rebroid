@@ -5,7 +5,7 @@ import {
   type MachineState,
 } from '@rebroid/libvirt-adapter/contracts';
 import type { awaitedStates } from '@rebroid/core/automation/target-capabilities';
-import { waitUntilReached } from '../../workflow-targets/state-wait';
+import { waitUntilReached } from '../../workflow-targets/contracts/state-wait';
 import type { InventoryReadModel } from '../inventory/inventory-read-model.service';
 import { machineOperationFailure } from './machine-operation-failure';
 

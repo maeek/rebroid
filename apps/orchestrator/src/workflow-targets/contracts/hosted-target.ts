@@ -1,15 +1,15 @@
-import type { FeatureFlagKey } from '../feature-flags/feature-flag.registry';
+import type { FeatureFlagKey } from '../../feature-flags/feature-flag.registry';
 import {
   FeatureDisabledException,
   type FeatureFlagsService,
-} from '../feature-flags/feature-flags.service';
+} from '../../feature-flags/feature-flags.service';
 import type {
   PreparedTarget,
   PrepareTarget,
   TargetAdapters,
   TargetAuthorization,
   TargetPreparationPhase,
-} from './contracts/workflow-targets.port';
+} from './workflow-targets.port';
 
 /** Authorizes the run on its machine again. */
 export type AuthorizeRun = (

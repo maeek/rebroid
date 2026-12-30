@@ -1,6 +1,15 @@
 import { MetricsService } from './metrics.service';
 
 describe('MetricsService', () => {
+  it('measures the process only once the application runs', async () => {
+    const service = new MetricsService();
+    expect(await service.registry.metrics()).not.toContain('rebroid_process_');
+
+    service.onModuleInit();
+
+    expect(await service.registry.metrics()).toContain('rebroid_process_');
+  });
+
   it('reports Docker access metrics for Prometheus and dashboard snapshots', async () => {
     const service = new MetricsService();
     service.configureDocker(

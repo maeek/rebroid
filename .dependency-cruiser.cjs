@@ -233,20 +233,22 @@ const sharedModuleConsumers = [
     },
   },
   {
-    // Only the kinds with console sessions need their bookkeeping.
+    // Only the kinds with console sessions and Docker's terminals need their bookkeeping.
     name: "orchestrator-console-sessions-consumers",
     severity: "error",
     from: {
-      path: "^apps/orchestrator/src/(?!(?:console-sessions|container-workspaces|remote-desktops|saved-sign-ins|virtual-machines)/)",
+      path: "^apps/orchestrator/src/(?!(?:console-sessions|container-workspaces|docker-maintenance|remote-desktops|saved-sign-ins|virtual-machines)/)",
     },
     to: { path: orchestratorDomainPath(["console-sessions"]) },
   },
   {
     // The kind registers itself, so only the application module names it.
+    // The specs of schedules run the real engine on its test world.
     name: "orchestrator-container-workspaces-only-from-app-module",
     severity: "error",
     from: {
       path: "^apps/orchestrator/src/(?!container-workspaces/|app\\.module\\.(?:spec\\.)?ts$)",
+      pathNot: "^apps/orchestrator/src/automations/.*\\.spec\\.ts$",
     },
     to: { path: orchestratorDomainPath(["container-workspaces"]) },
   },

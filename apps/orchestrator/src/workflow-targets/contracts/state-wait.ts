@@ -1,5 +1,5 @@
-import { waitForOperation } from '../common/wait-for-operation';
-import { TargetOperationError } from './contracts/machine-ports';
+import { waitForOperation } from '../../common/wait-for-operation';
+import { TargetOperationError } from './machine-ports';
 
 export interface StateWait {
   /** What is waited for, as the end of a sentence: "the machine to run". */

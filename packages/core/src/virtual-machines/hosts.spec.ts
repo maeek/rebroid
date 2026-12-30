@@ -222,6 +222,8 @@ test("a host in any state is read, without what it does not know", () => {
     color: "teal",
     kind: "ssh",
     enabled: true,
+    virtualMachines: true,
+    docker: true,
     agent: null,
     openEnrolment: null,
     ssh,

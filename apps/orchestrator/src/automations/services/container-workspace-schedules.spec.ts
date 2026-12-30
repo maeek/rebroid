@@ -1,16 +1,13 @@
 import { Logger } from '@nestjs/common';
 import { runFailureOf } from '@rebroid/core/automation/run-failures';
-import { AutomationAuthorizationError } from '../../automations/runner/automation-run-authorization.service';
-import { openScheduleWorld } from '../../automations/testing/schedule-world';
-import {
-  machine,
-  step,
-} from '../../automations/testing/virtual-machine-run-world';
+import { AutomationAuthorizationError } from '../runner/automation-run-authorization.service';
+import { openScheduleWorld } from '../testing/schedule-world';
+import { machine, step } from '../testing/virtual-machine-run-world';
 import {
   openStreamWorld,
   type StreamWorld,
-} from '../streams/testing/stream-world';
-import { registerWorkspaceTarget } from './testing/workspace-target';
+} from '../../container-workspaces/streams/testing/stream-world';
+import { registerWorkspaceTarget } from '../../container-workspaces/workflows/testing/workspace-target';
 
 const owner = { userId: 'owner', scope: 'owner' } as const;
 

@@ -12,23 +12,30 @@ import { SingleSelectCombobox } from '@/components/ui/single-select-combobox'
 import { useFailureText } from '@/hooks/use-failure-text'
 import { usePickerOptions } from '@/hooks/use-picker-options'
 import { getBff } from '@/lib/http/bff'
-import { runOnMachineAction } from '@/server/orchestrator/automations/automation-run-actions'
 import { machineTypeWord } from '@/shared/model/workflows/workflow-machine'
 import { useManualRunInputs } from '@/shared/ui/automation/use-manual-run-inputs'
 import { useStartWorkflowRun } from '@/shared/ui/automation/use-start-workflow-run'
 import { WorkflowRunInputs } from '@/shared/ui/automation/workflow-run-inputs'
 import type { MachineWorkflowLaunch } from './machine-workflows-section'
-import type { RunnableAutomationOption } from '@/shared/contracts/automation'
+import type { ActionResult } from '@/shared/actions/action-result'
+import type { AutomationRun, RunnableAutomationOption, RunOnMachineInput } from '@/shared/contracts/automation'
 import type { ContainerWorkspaceTargetRef, VirtualMachineTargetRef } from '@rebroid/core/automation/targets'
 
 type Machine = VirtualMachineTargetRef | ContainerWorkspaceTargetRef
 
+/** Asks the server to start a workflow. The features hand it in, because shared UI calls nothing of the server. */
+export type RunOnMachine = (
+  workflowId: string,
+  input: RunOnMachineInput
+) => Promise<ActionResult<AutomationRun | { staleInputs: true }>>
+
 /** Starts one of the account's workflows for this kind of machine on this machine. */
 export const RunMachineWorkflow = ({
   machine,
+  runOnMachine,
   initialWorkflowId,
   onRunStarted
-}: MachineWorkflowLaunch & { machine: Machine }) => {
+}: MachineWorkflowLaunch & { machine: Machine; runOnMachine: RunOnMachine }) => {
   const { kind } = machine
   const type = machineTypeWord(kind)
   const t = useTranslations('automationRuns.machine')
@@ -52,7 +59,7 @@ export const RunMachineWorkflow = ({
     if (!workflow) return
     await start(
       () =>
-        runOnMachineAction(workflow.id, {
+        runOnMachine(workflow.id, {
           target: machine,
           ...inputs.payload
         }),

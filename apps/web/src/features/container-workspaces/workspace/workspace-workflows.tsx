@@ -1,5 +1,6 @@
 'use client'
 
+import { runOnMachineAction } from '@/server/orchestrator/automations/automation-run-actions'
 import { containerWorkspaceRunsPath } from '@/shared/model/workflows/machine-runs-path'
 import { MachineWorkflowsSection } from '@/shared/ui/automation/machine-runs/machine-workflows-section'
 import { OtherOwnerNotice } from '@/shared/ui/automation/machine-runs/other-owner-notice'
@@ -26,6 +27,7 @@ export const WorkspaceWorkflows = ({
       launch={launch => (
         <RunMachineWorkflow
           {...launch}
+          runOnMachine={runOnMachineAction}
           machine={target}
         />
       )}

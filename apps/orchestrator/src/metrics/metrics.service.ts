@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, type OnModuleInit } from '@nestjs/common';
 import type {
   ExternalDeviceFailure,
   ExternalDeviceState,
@@ -37,7 +37,7 @@ interface DockerOperationEvent {
 }
 
 @Injectable()
-export class MetricsService {
+export class MetricsService implements OnModuleInit {
   readonly registry = new Registry();
   private readonly dockerOperations: Counter<'class' | 'operation' | 'outcome'>;
   private readonly dockerDurations: Histogram<
@@ -79,7 +79,6 @@ export class MetricsService {
   };
 
   constructor() {
-    collectDefaultMetrics({ register: this.registry, prefix: 'rebroid_' });
     this.dockerOperations = new Counter({
       name: 'rebroid_docker_api_operations_total',
       help: 'Completed Docker API operations.',
@@ -169,6 +168,15 @@ export class MetricsService {
       labelNames: ['outcome'],
       registers: [this.registry],
     });
+  }
+
+  /**
+   * Only for a running application: these start timers that never end. They
+   * measure with the clock, so under a test's fake clock one of them makes up
+   * for the whole uptime of the computer at once.
+   */
+  onModuleInit() {
+    collectDefaultMetrics({ register: this.registry, prefix: 'rebroid_' });
   }
 
   beginExternalAttachmentOperation(
