@@ -26,6 +26,13 @@ vi.mock('@/server/orchestrator/settings/feature-manifest-cache', () => ({ readFe
 describe('Application page data failure states', () => {
   const appId = '6d8b5e09-e4bf-4568-9aa9-0572237c04d3'
 
+  beforeEach(() => {
+    vi.mocked(getCurrentUserContext).mockResolvedValue({
+      permissions: {},
+      ownerUserId: 'owner-1',
+      isPlatformAdmin: false
+    } as unknown as Awaited<ReturnType<typeof getCurrentUserContext>>)
+  })
   afterEach(() => vi.clearAllMocks())
 
   it('rejects a malformed app link before querying the orchestrator', async () => {

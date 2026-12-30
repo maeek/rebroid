@@ -82,15 +82,22 @@ export const getApplicationSectionData = async (id: string) => {
 export const getApplicationPageData = async (id: string) => {
   const user = await getCurrentUserContext()
   if (!isApplicationId(id)) return { failure: { kind: 'invalid-link' } satisfies AppPageFailureState }
+  // None of these needs the device, so they are read beside it.
+  const shared = Promise.all([
+    getServerOrchestratorUiSettings(),
+    loadAiAgentAvailable(user.permissions),
+    getStoredAppIcon(id)
+  ])
+  // Without the device nothing waits for them. Their failure is then nobody's.
+  shared.catch(() => undefined)
   const result = await loadApplication(id)
   if (result.failure) return { failure: result.failure }
 
-  const [initialSettings, ownerDisplayName, aiAgentAvailable] = await Promise.all([
-    getServerOrchestratorUiSettings(),
-    getApplicationOwnerDisplayName(user, result.app.ownerUserId),
-    loadAiAgentAvailable(user.permissions)
+  const [[initialSettings, aiAgentAvailable, storedIcon], ownerDisplayName] = await Promise.all([
+    shared,
+    getApplicationOwnerDisplayName(user, result.app.ownerUserId)
   ])
-  const icon = (await getStoredAppIcon(result.app.id)) ?? result.app.icon
+  const icon = storedIcon ?? result.app.icon
   return {
     data: {
       aiAgentAvailable,

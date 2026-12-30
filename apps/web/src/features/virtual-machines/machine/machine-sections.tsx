@@ -12,6 +12,7 @@ import { MutationSwitch } from '@/components/ui/mutation-switch'
 import { Notice } from '@/components/ui/notice'
 import { Section } from '@/components/ui/section'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { Skeleton } from '@/components/ui/skeleton'
 import { isVirtualMachineHostCurrent } from '@/shared/model/machines/machine-list-item'
 import { isVirtualMachineOff, virtualMachinePowerActions } from '@/shared/model/machines/virtual-machine-power-actions'
 import { type DetailField } from '@/shared/ui/detail-fields'
@@ -24,6 +25,7 @@ import { ConnectionsSection } from '../console/connections-section'
 import { ConsoleCapabilities } from '../console/console-capabilities'
 import { RdpSection } from '../console/rdp-section'
 import { consoleInfoQueryKey, useVirtualMachineConsoleInfo } from '../console/use-console-info'
+import { CodePanelSkeleton } from '../loading/vm-skeletons'
 import { useMachineWorkspaceHeight } from './devices/use-machine-workspace-height'
 import { MachineOverviewFacts } from './machine-platform-sections'
 import type { RawMachineXml } from '../admin/raw-machine-model'
@@ -55,7 +57,8 @@ export const MachineOverviewSection = ({
   onEdit,
   onChangeOwner,
   onAdopt,
-  onRelease
+  onRelease,
+  outdated = false
 }: {
   runner: VirtualMachineActionRunner
   machine: Machine
@@ -70,6 +73,8 @@ export const MachineOverviewSection = ({
   onAdopt?: () => void
   /** Offered to administrators of an owned machine. */
   onRelease?: () => void
+  /** The machine is what a list knew of it. Its hardware and its owner's name are not there yet, and changes wait. */
+  outdated?: boolean
 }) => {
   const t = useTranslations('virtualMachines.machine.overview')
   const tAdmin = useTranslations('virtualMachines.admin')
@@ -93,7 +98,7 @@ export const MachineOverviewSection = ({
         <MutationSwitch
           checked={machine.autostart}
           pending={runner.pending(machine) === 'autostart'}
-          disabled={!isVirtualMachineHostCurrent(host) || runner.pending(machine) !== undefined}
+          disabled={outdated || !isVirtualMachineHostCurrent(host) || runner.pending(machine) !== undefined}
           aria-label={tIdentity('autostart')}
           onCheckedChange={enabled => void runner.setAutostart(machine, enabled)}
         />
@@ -112,10 +117,10 @@ export const MachineOverviewSection = ({
                 <UnownedOwnerValue
                   unownedLabel={t('unowned')}
                   adoptLabel={t('adopt')}
-                  onAdopt={onAdopt}
+                  onAdopt={outdated ? undefined : onAdopt}
                 />
               ) : (
-                (ownerLabel ?? tAdmin('owner.unknownAccount'))
+                (ownerLabel ?? (outdated ? <Skeleton className='h-4 w-24' /> : tAdmin('owner.unknownAccount')))
               )
           } satisfies DetailField
         ]),
@@ -159,6 +164,7 @@ export const MachineOverviewSection = ({
             <Button
               size='sm'
               variant='secondary'
+              disabled={outdated}
               onClick={onChangeOwner}
             >
               <IconUserCheck className='size-4' />
@@ -169,6 +175,7 @@ export const MachineOverviewSection = ({
             <Button
               size='sm'
               variant='secondary'
+              disabled={outdated}
               onClick={onRelease}
             >
               <IconUserMinus className='size-4' />
@@ -179,6 +186,7 @@ export const MachineOverviewSection = ({
             <Button
               size='sm'
               variant='secondary'
+              disabled={outdated}
               onClick={onEdit}
             >
               <IconEdit className='size-4' />
@@ -190,6 +198,7 @@ export const MachineOverviewSection = ({
     >
       <MachineOverviewFacts
         machine={machine}
+        hardwarePending={outdated && abilities.viewBackendDetails}
         fields={fields}
       />
     </Section>
@@ -338,11 +347,12 @@ export const MachineConsoleSection = ({
   )
 }
 
-/** The domain XML in the read-only viewer. */
-export const MachineXmlSection = ({ xml }: { xml: RawMachineXml }) => {
+/** The domain XML in the read-only viewer, undefined until it is read. */
+export const MachineXmlSection = ({ xml }: { xml?: RawMachineXml }) => {
   const tMachine = useTranslations('virtualMachines.admin.machine')
   const tXml = useTranslations('virtualMachines.admin.machine.xml')
-  const workspaceRef = useMachineWorkspaceHeight('xml' in xml)
+  const workspaceRef = useMachineWorkspaceHeight(xml !== undefined && 'xml' in xml)
+  if (!xml) return <CodePanelSkeleton />
   return 'xml' in xml ? (
     <div
       ref={workspaceRef}

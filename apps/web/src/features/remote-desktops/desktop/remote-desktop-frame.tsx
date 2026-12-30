@@ -5,13 +5,13 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { useRouteSection } from '@/hooks/use-route-section'
+import { useStreamed } from '@/hooks/use-streamed'
 import { getBff } from '@/lib/http/bff'
 import { updateRemoteDesktopAction } from '@/server/orchestrator/remote-desktops/actions'
 import { ActionResultError, unwrapActionResult } from '@/shared/actions/action-result'
 import { useRemoteDesktopActions } from '@/shared/machine-actions/remote-desktop/use-remote-desktop-actions'
 import {
   isRemoteDesktopProtocol,
-  remoteDesktopAddress,
   remoteDesktopBffPath,
   remoteDesktopHref,
   remoteDesktopListQueryKey,
@@ -26,17 +26,18 @@ import { forgetSeenMachines } from '@/shared/model/machines/seen-machines'
 import { rememberRecentApp } from '@/shared/model/recent-apps/recent-apps'
 import { pagePath } from '@/shared/navigation/path'
 import { PlatformPageRefreshButton } from '@/shared/ui/actions/platform-page-refresh-button'
-import { headingTileClassName, MachinePageLayout } from '@/shared/ui/device-page/machine-page-layout'
+import { ConsolePlayerSkeleton } from '@/shared/ui/console-player/console-player-skeleton'
+import { MachinePageLayout } from '@/shared/ui/device-page/machine-page-layout'
 import { ScreenOnceShown } from '@/shared/ui/device-page/screen-once-shown'
 import { MachineHeaderActions } from '@/shared/ui/machine-actions/machine-action-menus'
-import { MachineIconTile } from '@/shared/ui/machine-icon/machine-icon'
 import { RemoteScreen } from '@/shared/ui/remote-screen/remote-screen'
-import { useProtocolName } from '../use-protocol-name'
 import { remoteDesktopInput, remoteScreenId, useScreenCalls } from '../use-screen-calls'
-import { RemoteDesktopStage, type ScreenObstacle } from './remote-desktop-stage'
+import { RemoteDesktopStage } from './remote-desktop-stage'
 import { remoteDesktopViewsFor } from './remote-desktop-views'
+import { useRemoteDesktopIdentity } from './use-remote-desktop-identity'
 import { useRemoteDesktopPageLabels } from './use-remote-desktop-page-labels'
 import type { RemoteDesktop } from '@/shared/contracts/remote-desktops'
+import type { Streamed } from '@/shared/model/streamed'
 import type { RemoteDesktopAbilities } from '@/shared/permissions/remote-desktops'
 import type { SessionFiles } from '@/shared/ui/machine-files/session-files'
 
@@ -46,10 +47,12 @@ const openingPollMs = 5_000
 
 const isGone = (error: unknown) => error instanceof ActionResultError && error.failure.code === 'not_found'
 
-const obstacleOf = (desktop: RemoteDesktop, mayOpen: boolean, available: boolean): ScreenObstacle | null => {
+/** Why its screen cannot open, null when it can, and undefined until it is known whether the relay is there. */
+const obstacleOf = (desktop: RemoteDesktop, mayOpen: boolean, available: boolean | undefined) => {
   if (!mayOpen) return 'noAccess'
-  if (!available) return 'relayMissing'
-  return isRemoteDesktopProtocol(desktop.protocol) ? null : 'unknownProtocol'
+  if (!isRemoteDesktopProtocol(desktop.protocol)) return 'unknownProtocol'
+  if (available === undefined) return undefined
+  return available ? null : 'relayMissing'
 }
 
 /** Nothing reports changes to a remote desktop, so it is read again only while a screen may be opening. */
@@ -108,7 +111,7 @@ export const useRemoteDesktopFrame = () => {
 export type RemoteDesktopFrameProps = {
   initial: RemoteDesktop
   /** Whether the deployment has the stream relay that every connection goes through. */
-  available: boolean
+  available: Streamed<boolean>
   abilities: RemoteDesktopAbilities
   owner?: { name: string | null }
   /** The open section. Without it the frame follows the address, as it does in the remote desktop's layout. */
@@ -122,7 +125,7 @@ export type RemoteDesktopFrameProps = {
  */
 export const RemoteDesktopFrame = ({
   initial,
-  available,
+  available: availableSource,
   abilities,
   owner,
   view: shownView,
@@ -130,7 +133,8 @@ export const RemoteDesktopFrame = ({
 }: RemoteDesktopFrameProps) => {
   const t = useTranslations('remoteDesktops')
   const router = useRouter()
-  const protocolName = useProtocolName()
+  const identityOf = useRemoteDesktopIdentity()
+  const { data: available } = useStreamed(availableSource)
   const routeView = useRouteSection(remoteDesktopViews)
   const view = shownView ?? routeView
   const labels = useRemoteDesktopPageLabels(view)
@@ -172,7 +176,33 @@ export const RemoteDesktopFrame = ({
 
   const obstacle = obstacleOf(desktop, abilities.open, available)
   const screenId = remoteScreenId(desktop)
-  const kind = protocolName(protocol)
+  const screen = () => {
+    if (obstacle === undefined) return <ConsolePlayerSkeleton />
+    if (obstacle !== null || !isRemoteDesktopProtocol(protocol))
+      return (
+        <RemoteDesktopStage
+          name={name}
+          obstacle={obstacle ?? 'unknownProtocol'}
+        />
+      )
+    return (
+      <ScreenOnceShown>
+        <RemoteScreen
+          key={screenId}
+          protocol={protocol}
+          name={name}
+          {...calls}
+          onFiles={setFiles}
+          sharedFolder={screenId}
+          connectAtOnce={connectRequest > 0}
+          connectRequest={connectRequest}
+          icon='desktop'
+          viewerHref={remoteDesktopViewerHref(id)}
+          dock={{ id: screenId, pageHref: remoteDesktopHref(id) }}
+        />
+      </ScreenOnceShown>
+    )
+  }
   return (
     <RemoteDesktopFrameContext
       value={{
@@ -185,41 +215,16 @@ export const RemoteDesktopFrame = ({
       <MachinePageLayout
         page={remoteDesktopPage(view)}
         identity={{
-          key: id,
-          name,
-          icon: 'desktop',
-          color: desktop.color ?? null,
-          tile: {
-            heading: (
-              <MachineIconTile
-                icon='desktop'
-                name={name}
-                color={desktop.color}
-                className={headingTileClassName}
-                glyphClassName='size-7'
-              />
-            ),
-            compact: (
-              <MachineIconTile
-                icon='desktop'
-                name={name}
-                color={desktop.color}
-                compact
-              />
-            )
-          },
-          badge: <span>{kind}</span>,
-          textBadge: <span className='truncate text-2xs/3 text-foreground-muted'>{kind}</span>,
-          detail: remoteDesktopAddress(desktop),
-          onRename: abilities.create ? rename : undefined,
-          refresh: (
+          ...identityOf(
+            desktop,
             <PlatformPageRefreshButton
               label={t('page.refresh')}
               isRefreshing={refreshing}
               refreshResult={{ version: query.dataUpdatedAt, succeeded: !query.isError }}
               onRefresh={() => void refresh()}
             />
-          )
+          ),
+          onRename: abilities.create ? rename : undefined
         }}
         labels={labels}
         sections={remoteDesktopViewsFor(desktop, abilities).map(section => ({
@@ -236,30 +241,7 @@ export const RemoteDesktopFrame = ({
             groups={actions.groupsFor(desktop, abilities, { page: true, available })}
           />
         }
-        viewer={
-          obstacle === null && isRemoteDesktopProtocol(protocol) ? (
-            <ScreenOnceShown>
-              <RemoteScreen
-                key={screenId}
-                protocol={protocol}
-                name={name}
-                {...calls}
-                onFiles={setFiles}
-                sharedFolder={screenId}
-                connectAtOnce={connectRequest > 0}
-                connectRequest={connectRequest}
-                icon='desktop'
-                viewerHref={remoteDesktopViewerHref(id)}
-                dock={{ id: screenId, pageHref: remoteDesktopHref(id) }}
-              />
-            </ScreenOnceShown>
-          ) : (
-            <RemoteDesktopStage
-              name={name}
-              obstacle={obstacle ?? 'unknownProtocol'}
-            />
-          )
-        }
+        viewer={screen()}
       >
         {children}
       </MachinePageLayout>

@@ -1,6 +1,6 @@
 'use client'
 
-import { useContext } from 'react'
+import { useContext, type ReactNode } from 'react'
 import { useRouteSection } from '@/hooks/use-route-section'
 import { remoteDesktopViews, type RemoteDesktopView } from '@/shared/model/machines/remote-desktop'
 import { ShowMachineScreen } from '@/shared/ui/device-page/show-machine-screen'
@@ -9,7 +9,8 @@ import { SharedFolderSection } from '@/shared/ui/shared-folder/shared-folder-sec
 import { remoteScreenId } from '../use-screen-calls'
 import { RemoteDesktopDetails } from './remote-desktop-details'
 import { useRemoteDesktopFrame } from './remote-desktop-frame'
-import { RemoteDesktopSectionSkeleton } from './remote-desktop-section-skeleton'
+import { remoteDesktopViewsFor } from './remote-desktop-views'
+import type { RemoteDesktopAbilities } from '@/shared/permissions/remote-desktops'
 
 /** The open section of a remote desktop's page, inside its frame. */
 export const RemoteDesktopSection = ({ view }: { view: RemoteDesktopView }) => {
@@ -48,7 +49,23 @@ export const RemoteDesktopSection = ({ view }: { view: RemoteDesktopView }) => {
   )
 }
 
-/** The section's skeleton while its page loads; the frame above it stays. */
-export const RemoteDesktopSectionLoading = () => (
-  <RemoteDesktopSectionSkeleton view={useRouteSection(remoteDesktopViews)} />
-)
+/**
+ * The section that the address names, drawn by the frame that stays, so that a click on a tab shows it at once. The
+ * page below it only checks once more whether the account may open it.
+ */
+export const RemoteDesktopRouteSection = ({
+  abilities,
+  children
+}: {
+  abilities: Pick<RemoteDesktopAbilities, 'open'>
+  children: ReactNode
+}) => {
+  const view = useRouteSection(remoteDesktopViews)
+  const { desktop } = useRemoteDesktopFrame()
+  return (
+    <>
+      {remoteDesktopViewsFor(desktop, abilities).includes(view) ? <RemoteDesktopSection view={view} /> : null}
+      {children}
+    </>
+  )
+}

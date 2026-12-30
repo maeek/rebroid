@@ -1,8 +1,12 @@
 import { useEffect } from 'react'
-import { render, screen } from '@testing-library/react'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { render, screen, within } from '@testing-library/react'
 import { usePathname, useSearchParams, type ReadonlyURLSearchParams } from 'next/navigation'
 import { beforeEach, expect, it, vi } from 'vitest'
-import { ExternalDeviceFrame, FrameFollowsDevice } from './device-detail-layout'
+import { FeatureFlagsProvider } from '@/shared/model/features/feature-flags-context'
+import { seenMachinesName } from '@/shared/model/machines/seen-machines'
+import { ShellUserProvider } from '@/shared/model/shell-user-context'
+import { ExternalDeviceDetailLoading, ExternalDeviceFrame, FrameFollowsDevice } from './device-detail-layout'
 import type { ExternalDevice } from '@/shared/contracts/external-device'
 
 const router = vi.hoisted(() => ({ refresh: vi.fn(), push: vi.fn() }))
@@ -10,6 +14,7 @@ const viewer = vi.hoisted(() => ({ mounted: vi.fn(), unmounted: vi.fn() }))
 vi.mock('next/navigation', () => ({
   usePathname: vi.fn(),
   useSearchParams: vi.fn(),
+  useParams: () => ({ id: ready.id }),
   useRouter: () => router
 }))
 vi.mock('../external-viewer/page-client', () => ({
@@ -85,4 +90,27 @@ it('opens no screen for a link to an earlier attachment', () => {
   at('', 'attachment=a-1')
   rerender(frame())
   expect(screen.getByText('attachment a-1')).toBeInTheDocument()
+})
+
+it('shows what a list knows of the device, and the tabs of the account, before the device is read', () => {
+  at('')
+  const client = new QueryClient()
+  client.setQueryData(['seen', seenMachinesName, ''], { external: { external: { devices: [ready] } } })
+  render(
+    <QueryClientProvider client={client}>
+      <ShellUserProvider user={{ id: 'owner', name: 'Ada', avatarDataUrl: null, isPlatformAdmin: true }}>
+        <FeatureFlagsProvider manifest={null}>
+          <ExternalDeviceDetailLoading />
+        </FeatureFlagsProvider>
+      </ShellUserProvider>
+    </QueryClientProvider>
+  )
+  expect(screen.getAllByRole('heading', { level: 1, name: 'S25' })[0]).toBeVisible()
+  const tabs = within(screen.getByRole('navigation', { name: 'Device sections' }))
+  expect(tabs.getAllByRole('link').map(tab => tab.textContent)).toEqual(['Overview', 'Connection', 'Activity'])
+  expect(tabs.getByRole('link', { name: 'Connection' })).toHaveAttribute(
+    'href',
+    `/machines/external/${ready.id}/connection`
+  )
+  expect(screen.queryByRole('button', { name: /disconnect/i })).toBeNull()
 })

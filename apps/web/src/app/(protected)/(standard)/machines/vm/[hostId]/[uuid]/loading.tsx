@@ -1,1 +1,6 @@
-export { MachineSectionLoading as default } from '@/features/virtual-machines/machine/machine-page-client'
+import { AppActivityLoading } from '@/features/settings/activity/activity-page-skeleton'
+import { MachineSectionLoading } from '@/features/virtual-machines/machine/machine-page-client'
+
+export default function Loading() {
+  return <MachineSectionLoading activity={<AppActivityLoading />} />
+}

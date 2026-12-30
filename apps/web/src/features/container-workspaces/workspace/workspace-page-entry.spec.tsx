@@ -13,7 +13,6 @@ import { previewCatalog, previewTemplate, previewWorkspace } from '../preview-da
 import { WorkspaceFrame } from './workspace-frame'
 import { WorkspacePageFailure } from './workspace-page'
 import { WorkspaceFrameContent, workspaceSectionPage } from './workspace-page-entry'
-import { WorkspaceSection } from './workspace-section'
 
 vi.mock('next/navigation', async original => ({
   ...(await original<typeof import('next/navigation')>()),
@@ -42,7 +41,7 @@ vi.mock('@/server/automations/may-run-workflows', () => ({ mayRunWorkflows: vi.f
 vi.mock('./workspace-frame', () => ({ WorkspaceFrame: () => null }))
 vi.mock('./workspace-loading', () => ({ WorkspaceLoading: () => null }))
 vi.mock('./workspace-page', () => ({ WorkspacePageFailure: () => null }))
-vi.mock('./workspace-section', () => ({ WorkspaceSection: () => null }))
+vi.mock('./workspace-section', () => ({ WorkspaceRouteSection: () => null }))
 
 const account = (isPlatformAdmin: boolean, view = true, control = false) =>
   vi.mocked(getCurrentUserContext).mockResolvedValue({
@@ -69,7 +68,7 @@ beforeEach(() => {
 it('names the owner to administrators only', async () => {
   expect(await open()).toMatchObject({
     type: WorkspaceFrame,
-    props: { owner: { name: 'Jan' }, catalog: previewCatalog, templates: [previewTemplate] }
+    props: { owner: { name: 'Jan' }, catalog: { value: previewCatalog }, templates: { value: [previewTemplate] } }
   })
   account(false)
   expect((await open()).props).toMatchObject({ owner: undefined, abilities: { view: true, open: false } })
@@ -92,18 +91,21 @@ it('shows the page without the images and templates, and a failure without the c
     new OrchestratorRequestError('Unavailable.', 503, 'request')
   )
   vi.mocked(readWorkspaceTemplates).mockRejectedValue(new OrchestratorRequestError('Unavailable.', 503, 'request'))
-  expect(await open()).toMatchObject({ type: WorkspaceFrame, props: { catalog: null, templates: null } })
+  expect(await open()).toMatchObject({
+    type: WorkspaceFrame,
+    props: { catalog: { value: null }, templates: { value: null } }
+  })
   vi.mocked(readContainerWorkspace).mockRejectedValue(new OrchestratorRequestError('Unavailable.', 503, 'request'))
   expect(await open()).toMatchObject({ type: WorkspacePageFailure })
 })
 
 it('has a page for each section that the account may use', async () => {
-  expect(await workspaceSectionPage('files')()).toMatchObject({ type: WorkspaceSection, props: { view: 'files' } })
+  expect(await workspaceSectionPage('files')()).toBeNull()
   account(false)
-  expect(await workspaceSectionPage('overview')()).toMatchObject({ props: { view: 'overview' } })
+  expect(await workspaceSectionPage('overview')()).toBeNull()
   await expect(workspaceSectionPage('files')()).rejects.toThrow('not found')
   account(false, true, true)
-  expect(await workspaceSectionPage('files')()).toMatchObject({ props: { view: 'files' } })
+  expect(await workspaceSectionPage('files')()).toBeNull()
   account(false, false)
   await expect(workspaceSectionPage('overview')()).rejects.toThrow('not found')
 })
@@ -112,7 +114,7 @@ it('has workflows only for an account that may run them, and says whose containe
   expect((await open()).props).toMatchObject({ workflows: { mine: false, canViewFullTrace: false } })
   vi.mocked(readContainerWorkspace).mockResolvedValue({ ...previewWorkspace, ownerUserId: 'anna' })
   expect((await open()).props).toMatchObject({ workflows: { mine: true, canTrySteps: false } })
-  expect(await workspaceSectionPage('workflows')()).toMatchObject({ props: { view: 'workflows' } })
+  expect(await workspaceSectionPage('workflows')()).toBeNull()
   vi.mocked(mayRunWorkflows).mockResolvedValue(false)
   expect((await open()).props).toMatchObject({ workflows: null })
   await expect(workspaceSectionPage('workflows')()).rejects.toThrow('not found')

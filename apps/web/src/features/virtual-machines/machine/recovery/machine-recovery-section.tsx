@@ -59,7 +59,8 @@ export const MachineRecoverySection = ({
   backups
 }: {
   machine: Pick<VirtualMachineSummary, 'hostId' | 'uuid' | 'state'>
-  xml: RawMachineXml
+  /** Undefined until it is read. */
+  xml: RawMachineXml | undefined
   backups: boolean
 }) => (
   <div className='grid gap-6'>

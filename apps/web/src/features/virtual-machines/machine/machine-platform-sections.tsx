@@ -1,6 +1,7 @@
 'use client'
 
 import { useLocale, useTranslations } from 'next-intl'
+import { Skeleton } from '@/components/ui/skeleton'
 import { formatMemorySize } from '@/lib/format-bytes'
 import { DetailFields, type DetailField } from '@/shared/ui/detail-fields'
 import { OverviewFacts } from '@/shared/ui/overview-facts'
@@ -77,22 +78,28 @@ export const MachinePlatformSection = ({
 /** The resources and identity that matter at a glance. */
 export const MachineOverviewFacts = ({
   machine,
+  hardwarePending = false,
   fields
 }: {
+  /** The disks and networks are still to come. */
+  hardwarePending?: boolean
   machine: VirtualMachineDetailRead['machine']
   fields: DetailField[]
 }) => {
   const t = useTranslations('virtualMachines.machine.overview')
   const identity = useTranslations('virtualMachines.admin.machine.identity')
   const locale = useLocale()
+  const pending = <Skeleton className='my-0.5 h-6.5 w-8' />
   const metrics = [
     { label: identity('vcpus'), value: machine.vcpus },
     {
       label: identity('memory'),
       value: machine.memoryBytes === null ? null : formatMemorySize(machine.memoryBytes, locale)
     },
-    ...(machine.disks ? [{ label: t('disks'), value: machine.disks.length }] : []),
-    ...(machine.interfaces ? [{ label: t('networkInterfaces'), value: machine.interfaces.length }] : [])
+    ...(machine.disks || hardwarePending ? [{ label: t('disks'), value: machine.disks?.length ?? pending }] : []),
+    ...(machine.interfaces || hardwarePending
+      ? [{ label: t('networkInterfaces'), value: machine.interfaces?.length ?? pending }]
+      : [])
   ]
   return (
     <OverviewFacts

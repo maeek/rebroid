@@ -1,1 +1,4 @@
-export { WorkspaceSectionLoading as default } from '@/features/container-workspaces/workspace/workspace-section'
+// The frame of the container's layout draws the open section itself, so nothing takes its place while its page loads.
+export default function Loading() {
+  return null
+}

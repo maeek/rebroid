@@ -3,6 +3,7 @@
 import { useFormatter, useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { Section } from '@/components/ui/section'
+import { Skeleton } from '@/components/ui/skeleton'
 import { useFormatters } from '@/lib/use-formatters'
 import { DetailFields, type DetailField } from '@/shared/ui/detail-fields'
 import type { ContainerWorkspace, ContainerWorkspaceCatalog } from '@/shared/contracts/container-workspaces'
@@ -20,10 +21,10 @@ export const WorkspaceDetails = ({
   onChangeIdleLimit
 }: {
   workspace: ContainerWorkspace
-  /** Null while the orchestrator's images and limits could not be read. */
-  catalog: ContainerWorkspaceCatalog | null
-  /** Whose it is, for administrators. */
-  owner?: { name: string | null }
+  /** Null when the orchestrator's images and limits could not be read, and undefined until they are. */
+  catalog?: ContainerWorkspaceCatalog | null
+  /** Whose it is, for administrators. The name is undefined until it is read. */
+  owner?: { name?: string | null }
   /** Left out for an account that may not change when it stops. */
   onChangeIdleLimit?: () => void
 }) => {
@@ -37,6 +38,9 @@ export const WorkspaceDetails = ({
   const fields: DetailField[] = [
     { label: t('template'), value: workspace.template?.name ?? t('templateDeleted') },
     { label: t('image'), value: image.name },
+    ...(catalog === undefined && image.digest
+      ? [{ label: t('imageDate'), value: <Skeleton className='h-4 w-20' /> }]
+      : []),
     ...(pinned?.pinnedOn
       ? [
           {
@@ -66,7 +70,14 @@ export const WorkspaceDetails = ({
         </span>
       )
     },
-    ...(owner ? [{ label: t('owner'), value: owner.name ?? t('ownerNone') }] : []),
+    ...(owner
+      ? [
+          {
+            label: t('owner'),
+            value: owner.name === undefined ? <Skeleton className='h-4 w-24' /> : (owner.name ?? t('ownerNone'))
+          }
+        ]
+      : []),
     { label: t('created'), value: formatters.dateTime(createdAt) },
     // An image of an administrator's own may have none.
     ...(image.digest

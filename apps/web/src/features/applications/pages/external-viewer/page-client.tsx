@@ -9,7 +9,6 @@ import { Button } from '@/components/ui/button'
 import { FormField } from '@/components/ui/form-field'
 import { MutationButton } from '@/components/ui/mutation-button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { Skeleton } from '@/components/ui/skeleton'
 import { useFailureText } from '@/hooks/use-failure-text'
 import { sendBff } from '@/lib/http/bff'
 import { externalDeviceBffPath, type ExternalDevice } from '@/shared/contracts/external-device'
@@ -66,8 +65,8 @@ export function ExternalViewerPane({
   const style = getViewerFrameStyle(viewerFrameLayoutForSize(size.width, size.height))
   if (loading || (canUse && attachmentId && !visible))
     return (
-      <Skeleton
-        className='rounded-overlay'
+      <div
+        className='rounded-overlay bg-black'
         style={style}
       />
     )
@@ -395,8 +394,8 @@ function ExternalLiveStream({
     )
   if (!grant)
     return (
-      <Skeleton
-        className='rounded-overlay'
+      <div
+        className='rounded-overlay bg-black'
         style={getViewerFrameStyle(viewerFrameLayoutForSize(size.width, size.height))}
       />
     )

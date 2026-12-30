@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
-import { useEffect } from 'react'
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { useEffect, type ReactNode } from 'react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { usePathname } from 'next/navigation'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { forceOffVirtualMachine } from '@/lib/http/force-off-virtual-machine'
@@ -17,8 +17,15 @@ import { virtualMachineAbilities } from '@/shared/permissions/virtual-machines'
 import { QueryClientWrapper } from '@/shared/testing/query-client-wrapper'
 import { stubViewport } from '@/shared/testing/viewport'
 import { previewAccounts, previewDetail, previewList } from '../admin/raw-machines-preview'
-import { MachineFrame, MachinePageClient, type MachinePageProps } from './machine-page-client'
+import {
+  MachineDefinitionReads,
+  MachineFrame,
+  MachinePageClient,
+  MachineRouteSection,
+  type MachinePageProps
+} from './machine-page-client'
 import { machineViewsFor } from './machine-views'
+import type { RawMachineXml } from '../admin/raw-machine-model'
 import type { VirtualMachineDetailRead } from '@/shared/contracts/virtual-machines'
 import type { VirtualMachineAbilities } from '@/shared/permissions/virtual-machines'
 
@@ -228,6 +235,40 @@ describe('machine page frame', () => {
     rerender(frame())
     expect(screen.getByRole('link', { name: 'Health' })).toHaveAttribute('aria-current', 'page')
     expect(consoleMounted).toHaveBeenCalledOnce()
+  })
+
+  it('draws the section that the address names, and adds what the page reads of the definition', async () => {
+    let answer: (xml: RawMachineXml) => void = () => {}
+    const xml = { pending: new Promise<RawMachineXml>(resolve => (answer = resolve)) }
+    const views = machineViewsFor(admin, true, false)
+    const at = (section: string, page: ReactNode = null) => {
+      vi.mocked(usePathname).mockReturnValue(`/machines/vm/${hostId}/${uuid}${section}`)
+      return (
+        <MachineFrame
+          detail={previewDetail}
+          abilities={admin}
+          views={views}
+          viewerUserId='ada'
+          isAdmin
+        >
+          <MachineRouteSection views={views}>{page}</MachineRouteSection>
+        </MachineFrame>
+      )
+    }
+    const { rerender } = render(at(''), { wrapper: QueryClientWrapper })
+    expect(screen.getByRole('region', { name: 'Overview' })).toBeVisible()
+
+    rerender(at('/recovery'))
+    expect(screen.queryByRole('region', { name: 'Overview' })).toBeNull()
+    expect(screen.getByRole('region', { name: 'Domain definition' })).toBeVisible()
+    rerender(at('/recovery', <MachineDefinitionReads xml={xml} />))
+    expect(screen.queryByRole('link', { name: 'Download XML' })).toBeNull()
+    await act(async () => answer({ xml: { host: previewDetail.host, xml: '<domain/>' } }))
+    expect(screen.getByRole('link', { name: 'Download XML' })).toBeVisible()
+
+    // Workflows are off, so nothing stands under the tabs until the page says that it does not exist.
+    rerender(at('/workflows'))
+    expect(screen.queryByRole('region', { name: 'Domain definition' })).toBeNull()
   })
 
   // CSS shows one of the two messages: the pane is hidden on desktop, the notice on phones.

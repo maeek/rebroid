@@ -16,7 +16,9 @@ import { QueryClientWrapper } from '@/shared/testing/query-client-wrapper'
 import { stubScrolling, stubViewport } from '@/shared/testing/viewport'
 import { renderWithLocale } from '@/test/i18n'
 import { previewCatalog, previewTemplate, previewWorkspace } from '../preview-data'
+import { WorkspaceFrame } from './workspace-frame'
 import { WorkspacePage } from './workspace-page'
+import { WorkspaceRouteSection } from './workspace-section'
 import type {
   ContainerWorkspace,
   ContainerWorkspaceCatalog,
@@ -25,9 +27,10 @@ import type {
 import type { WorkspaceScreenProps } from '@/shared/ui/stream-frame/workspace-screen'
 
 const router = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }))
+const address = vi.hoisted(() => ({ path: '/machines/containers/workspace' }))
 vi.mock('next/navigation', async original => ({
   ...(await original<typeof import('next/navigation')>()),
-  usePathname: () => '/machines/containers/workspace',
+  usePathname: () => address.path,
   useRouter: () => router
 }))
 vi.mock('@/lib/http/bff', () => ({ getBff: vi.fn() }))
@@ -504,5 +507,40 @@ describe('its files', () => {
     view.unmount()
     show({}, { abilities: { ...administrator, control: false } })
     expect(screen.queryByRole('link', { name: 'Files' })).toBeNull()
+  })
+})
+
+describe('the section that the address names', () => {
+  afterEach(() => {
+    address.path = '/machines/containers/workspace'
+  })
+  const catalog = { pending: new Promise<ContainerWorkspaceCatalog>(() => {}) }
+  const frame = (abilities = administrator) => (
+    <TooltipProvider>
+      <WorkspaceFrame
+        initial={previewWorkspace}
+        catalog={catalog}
+        templates={{ pending: new Promise<WorkspaceTemplate[]>(() => {}) }}
+        abilities={abilities}
+      >
+        <WorkspaceRouteSection>{null}</WorkspaceRouteSection>
+      </WorkspaceFrame>
+    </TooltipProvider>
+  )
+
+  it('shows with the frame, without the page or the images of the orchestrator', () => {
+    const { rerender } = render(frame(), { wrapper: QueryClientWrapper })
+    expect(screen.getByRole('region', { name: 'Details' })).toHaveTextContent(previewWorkspace.image.name)
+    address.path = '/machines/containers/workspace/files'
+    rerender(frame())
+    expect(screen.queryByRole('region', { name: 'Details' })).toBeNull()
+    expect(screen.getByRole('link', { name: 'Files' })).toHaveAttribute('aria-current', 'page')
+  })
+
+  it('stays empty where the account may not open it', () => {
+    address.path = '/machines/containers/workspace/workflows'
+    render(frame(), { wrapper: QueryClientWrapper })
+    expect(screen.queryByRole('region', { name: 'Details' })).toBeNull()
+    expect(screen.queryByRole('link', { name: 'Workflows' })).toBeNull()
   })
 })

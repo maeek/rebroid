@@ -193,6 +193,7 @@ export const MachineHeaderActions = ({
 }) => {
   const PrimaryIcon = primary?.icon
   const inPhoneBar = useInPhoneBar()
+  const waiting = useMachineActionsWait()
   return (
     <>
       {primary && PrimaryIcon ? (
@@ -201,7 +202,7 @@ export const MachineHeaderActions = ({
           size={inPhoneBar ? 'icon-md' : 'md'}
           pending={primary.pending}
           pendingLabel={<HeaderActionLabel>{primary.pendingLabel ?? primary.label}</HeaderActionLabel>}
-          disabled={primary.disabled}
+          disabled={waiting || primary.disabled}
           onClick={primary.onSelect}
         >
           <PrimaryIcon

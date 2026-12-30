@@ -2,6 +2,7 @@
 
 import { useTranslations } from 'next-intl'
 import { Section } from '@/components/ui/section'
+import { Skeleton } from '@/components/ui/skeleton'
 import { useFormatters } from '@/lib/use-formatters'
 import { remoteDesktopAddress } from '@/shared/model/machines/remote-desktop'
 import { DetailFields, type DetailField } from '@/shared/ui/detail-fields'
@@ -15,8 +16,8 @@ export const RemoteDesktopDetails = ({
   owner
 }: {
   desktop: RemoteDesktop
-  /** Whose it is, for administrators. */
-  owner?: { name: string | null }
+  /** Whose it is, for administrators. The name is undefined until it is read. */
+  owner?: { name?: string | null }
 }) => {
   const t = useTranslations('remoteDesktops')
   const formatters = useFormatters()
@@ -32,7 +33,19 @@ export const RemoteDesktopDetails = ({
       label: t('page.details.lastOpened'),
       value: lastOpenedAt ? formatters.dateTime(lastOpenedAt) : t('neverOpened')
     },
-    ...(owner ? [{ label: t('page.details.owner'), value: owner.name ?? t('page.details.ownerUnknown') }] : []),
+    ...(owner
+      ? [
+          {
+            label: t('page.details.owner'),
+            value:
+              owner.name === undefined ? (
+                <Skeleton className='h-4 w-24' />
+              ) : (
+                (owner.name ?? t('page.details.ownerUnknown'))
+              )
+          }
+        ]
+      : []),
     { label: t('page.details.added'), value: formatters.dateTime(createdAt) },
     // VNC names no server.
     ...(protocol === 'rdp' || protocol === 'ssh'

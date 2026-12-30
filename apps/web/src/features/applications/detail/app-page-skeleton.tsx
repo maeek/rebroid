@@ -1,7 +1,8 @@
 'use client'
 
 import { Suspense, use, useContext, type ReactNode } from 'react'
-import { IconPlayerPlay } from '@tabler/icons-react'
+import { IconPlayerPlay, IconPlayerStop } from '@tabler/icons-react'
+import { useParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { EditorFormContext } from '@/components/ui/editor-form-context'
@@ -23,8 +24,11 @@ import { AppStartupTimingsSection } from '@/features/applications/viewer/diagnos
 import { AppLogsLoading } from '@/features/applications/viewer/logs/app-logs-content'
 import { RuntimeToolsPanelLoading } from '@/features/applications/viewer/tools/runtime-tools-panel/runtime-tools-panel-loading'
 import { useRouteSection } from '@/hooks/use-route-section'
+import { cn } from '@/lib/utils'
 import { appResourcePage, appResourceViews, type AppResourceView } from '@/shared/model/applications/app-resource-links'
+import { useKnownAndroidDevice } from '@/shared/model/machines/known-machines'
 import { defaultOrchestratorUiSettings } from '@/shared/model/settings/orchestrator-ui-settings'
+import { useShellUser } from '@/shared/model/shell-user-context'
 import { fullPermissions } from '@/shared/permissions/permissions'
 import { AppDeviceLayout } from '@/shared/ui/device-page/app-device-layout'
 import { AppResourceLayout, AppResourceOverviewLayout } from '@/shared/ui/device-page/app-resource-layout'
@@ -39,8 +43,17 @@ import type { DisplaySize } from '@/features/applications/viewer/display/display
 
 const noop = () => undefined
 
-const DeviceSkeletonFrame = ({ displaySize }: { displaySize?: DisplaySize | null }) => {
-  if (!displaySize) return <Skeleton className='h-full min-w-0 flex-1 rounded-overlay' />
+/** The shape of the screen until its size is read. Most devices are phones. */
+const phoneSize: DisplaySize = { width: 1080, height: 2340 }
+
+type DeviceSkeletonProps = {
+  /** What a list knows of the device's screen. */
+  known?: DisplaySize | null
+  /** Whether the tools of a live screen will be beside it. */
+  running?: boolean
+}
+
+const DeviceSkeletonFrame = ({ displaySize, running }: { displaySize: DisplaySize; running?: boolean }) => {
   const { width, height } = displaySize
   const availableWidth = 'calc(100% - var(--viewer-rail-width) - 0.5rem)'
   const availableHeight = 'var(--app-viewer-height) - var(--viewer-chrome-height) - var(--viewer-chrome-gap) - 1rem'
@@ -51,29 +64,50 @@ const DeviceSkeletonFrame = ({ displaySize }: { displaySize?: DisplaySize | null
         width: `min(${availableWidth}, calc((${availableHeight}) * ${width / height}))`
       }}
     >
-      <Skeleton
+      <div
         data-slot='device-screen-skeleton'
-        className='w-full rounded-overlay'
+        className='w-full rounded-overlay bg-black'
         style={{ aspectRatio: `${width} / ${height}` }}
       />
-      <Skeleton className='h-[var(--viewer-chrome-height)] w-full' />
+      <Skeleton className={cn('h-[var(--viewer-chrome-height)] w-full', !running && 'invisible')} />
     </div>
   )
 }
 
-const ConfiguredDeviceSkeleton = ({ size }: { size: Promise<DisplaySize | null> }) => (
-  <DeviceSkeletonFrame displaySize={use(size)} />
+const ConfiguredDeviceSkeleton = ({
+  size,
+  known,
+  running
+}: DeviceSkeletonProps & { size: Promise<DisplaySize | null> }) => (
+  <DeviceSkeletonFrame
+    displaySize={use(size) ?? known ?? phoneSize}
+    running={running}
+  />
 )
 
-const DeviceSkeleton = () => {
+const DeviceSkeleton = ({ known, running }: DeviceSkeletonProps) => {
   const size = useContext(AppLoadingDisplayContext)
+  const frame = (
+    <DeviceSkeletonFrame
+      displaySize={known ?? phoneSize}
+      running={running}
+    />
+  )
   return (
     <AppViewerPaneLayout>
       <div className='flex h-[var(--app-viewer-height)] w-full items-start justify-center gap-2 overflow-hidden p-2'>
-        <Suspense fallback={<DeviceSkeletonFrame />}>
-          {size ? <ConfiguredDeviceSkeleton size={size} /> : <DeviceSkeletonFrame />}
+        <Suspense fallback={frame}>
+          {size ? (
+            <ConfiguredDeviceSkeleton
+              size={size}
+              known={known}
+              running={running}
+            />
+          ) : (
+            frame
+          )}
         </Suspense>
-        <div className='grid shrink-0 gap-1.5'>
+        <div className={cn('grid shrink-0 gap-1.5', !running && 'invisible')}>
           {Array.from({ length: 10 }, (_, index) => (
             <Skeleton
               key={index}
@@ -88,11 +122,20 @@ const DeviceSkeleton = () => {
 
 const LoadingAppLayout = ({ view, children }: { view: AppResourceView; children: ReactNode }) => {
   const t = useTranslations('applications.detail.skeleton')
+  const { slug = '' } = useParams<{ slug?: string }>() ?? {}
+  const user = useShellUser()
+  const app = useKnownAndroidDevice(slug)
   return (
     <AppDeviceLayout
       page={appResourcePage(view)}
       view={view}
-      viewer={<DeviceSkeleton />}
+      app={app}
+      viewer={
+        <DeviceSkeleton
+          known={app?.displaySize}
+          running={app?.status === 'running'}
+        />
+      }
       contained={view === 'ai-agent'}
       loading
     >
@@ -101,26 +144,37 @@ const LoadingAppLayout = ({ view, children }: { view: AppResourceView; children:
           workspace={view === 'ai-agent'}
           heading={
             <AppViewerHeading
+              app={app}
               loading
               showStatusBadge
             >
               <AppHeaderActionsRow>
-                <Button disabled>
-                  <IconPlayerPlay className='size-4' />
-                  {t('start')}
-                </Button>
+                {app?.status === 'running' ? (
+                  <Button
+                    variant='secondary'
+                    disabled
+                  >
+                    <IconPlayerStop className='size-4' />
+                    {t('stop')}
+                  </Button>
+                ) : (
+                  <Button disabled>
+                    <IconPlayerPlay className='size-4' />
+                    {t('start')}
+                  </Button>
+                )}
                 <AppActionsMenu />
               </AppHeaderActionsRow>
             </AppViewerHeading>
           }
           navigation={
             <AppResourceNavigation
-              appId=''
-              canViewAuditActivity
+              appId={slug}
+              canViewAuditActivity={user?.isPlatformAdmin ?? true}
               active={view}
-              permissions={fullPermissions}
+              permissions={user?.permissions ?? fullPermissions}
               isForeignOwnedApp={false}
-              loading
+              loading={!slug}
             />
           }
           status={null}

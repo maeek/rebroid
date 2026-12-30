@@ -7,6 +7,7 @@ import { requireFeature } from '@/server/orchestrator/features'
 import { readOrchestratorPage } from '@/server/orchestrator/orchestrator-page-read'
 import { loadConnectionAccess } from '@/server/orchestrator/virtual-machines/connection-access'
 import { readMachine } from '@/server/orchestrator/virtual-machines/reads'
+import { streamed } from '@/server/streamed'
 import { listVirtualMachineAccounts } from '@/server/users/virtual-machine-owners'
 import { virtualMachineName } from '@/shared/model/machines/machine-list-item'
 import { virtualMachineViewHref, type VirtualMachineView } from '@/shared/model/machines/virtual-machine-links'
@@ -15,7 +16,13 @@ import { virtualMachineAbilities } from '@/shared/permissions/virtual-machines'
 import { canInspectWorkflowRuns, canViewFullWorkflowTrace } from '@/shared/permissions/workflows'
 import { loadMachineHardwareLinks } from '../hardware-links.server'
 import { loadMachineXml } from '../machine-xml.server'
-import { MachineFrame, MachinePageFailure, MachineSections, MachineTechnicalDetails } from './machine-page-client'
+import {
+  MachineDefinitionReads,
+  MachineFrame,
+  MachinePageFailure,
+  MachineRouteSection,
+  MachineTechnicalDetails
+} from './machine-page-client'
 import { MachinePageLoading } from './machine-page-loading'
 import { machineViewsFor } from './machine-views'
 import type { AuditSearchParams } from '@/shared/contracts/audit'
@@ -51,18 +58,27 @@ const FrameContent = async ({ params, children }: { params: MachineRouteParams; 
         requestId={read.failure.requestId}
       />
     )
+  const views = machineViewsFor(abilities, user.isPlatformAdmin, workflows)
   return (
     <MachineFrame
       detail={read.data}
       abilities={abilities}
       connections={connections}
-      views={machineViewsFor(abilities, user.isPlatformAdmin, workflows)}
+      views={views}
       isAdmin={user.isPlatformAdmin}
       viewerUserId={user.id}
       accounts={accounts}
       hostHref={user.isPlatformAdmin ? pagePath('/admin/hosts/[hostId]', { hostId }) : undefined}
     >
-      {children}
+      <MachineRouteSection
+        views={views}
+        workflows={{
+          canViewFullTrace: canViewFullWorkflowTrace(user.effectivePermissions),
+          canTrySteps: canInspectWorkflowRuns(user.effectivePermissions)
+        }}
+      >
+        {children}
+      </MachineRouteSection>
     </MachineFrame>
   )
 }
@@ -77,10 +93,15 @@ export const VirtualMachineFrameEntry = ({ params, children }: { params: Machine
   </Suspense>
 )
 
-/** The machine's hardware for a section that needs it, or null when the frame already reports the failure. */
+/** The machine for a section that names it, or null when the frame already reports the failure. */
 const machineOf = async (hostId: string, uuid: string) => {
   const read = await readMachinePage(hostId, uuid)
   return read.ok ? read.data.machine : null
+}
+
+const readHardwareLinks = async (hostId: string, uuid: string) => {
+  const machine = await machineOf(hostId, uuid)
+  return machine ? loadMachineHardwareLinks(machine) : undefined
 }
 
 /** Streams in after the overview, which does not wait for the domain XML. */
@@ -88,7 +109,10 @@ const TechnicalDetails = async ({ hostId, uuid }: { hostId: string; uuid: string
   <MachineTechnicalDetails xml={await loadMachineXml(hostId, uuid)} />
 )
 
-/** The page of one section, below the frame its layout keeps. */
+/**
+ * The page of one section, below the frame its layout keeps. The frame draws the section itself. The page checks that
+ * the account may still open it, and brings what only the server can add.
+ */
 export const machineSectionPage =
   (view: VirtualMachineView, renderActivity?: (activity: ActivityProps) => ReactNode) =>
   async ({ params, searchParams }: { params: MachineRouteParams; searchParams: Promise<AuditSearchParams> }) => {
@@ -99,48 +123,41 @@ export const machineSectionPage =
     const workflows = view === 'workflows' && (await mayRunWorkflows(user.effectivePermissions))
     if (!abilities.view || !machineViewsFor(abilities, user.isPlatformAdmin, workflows).includes(view)) notFound()
 
-    const administersHardware = user.isPlatformAdmin && (view === 'hardware' || view === 'xml')
-    const needsMachine = administersHardware || view === 'activity'
-    const [xml, machine, loaded] = await Promise.all([
+    if (view === 'overview' && user.isPlatformAdmin)
+      return (
+        <Suspense fallback={<MachineTechnicalDetails />}>
+          <TechnicalDetails
+            hostId={hostId}
+            uuid={uuid}
+          />
+        </Suspense>
+      )
+    if (view === 'hardware' || view === 'xml' || view === 'recovery') {
+      const administersHardware = user.isPlatformAdmin && view !== 'recovery'
       // The hardware editor reads platform facts from the XML; XML and Recovery show it.
-      view === 'xml' || view === 'recovery' || administersHardware ? loadMachineXml(hostId, uuid) : undefined,
-      needsMachine ? machineOf(hostId, uuid) : null,
-      view === 'activity' ? loadApplicationActivity(`${hostId}/${uuid}`, search, 'virtual_machine') : undefined
-    ])
-    const links = machine && administersHardware ? await loadMachineHardwareLinks(machine) : undefined
-    let activity: ReactNode
-    if (loaded) {
-      activity = renderActivity?.({
-        ...loaded,
-        application: {
-          id: `${hostId}/${uuid}`,
-          name: machine ? virtualMachineName(machine) : uuid,
-          href: virtualMachineViewHref(hostId, uuid, 'activity'),
-          resourceType: 'virtual_machine'
-        }
-      })
+      const [xml, links] = await Promise.all([
+        view !== 'hardware' || administersHardware ? streamed(loadMachineXml(hostId, uuid)) : undefined,
+        administersHardware ? streamed(readHardwareLinks(hostId, uuid)) : undefined
+      ])
+      return xml ? (
+        <MachineDefinitionReads
+          xml={xml}
+          links={links}
+        />
+      ) : null
     }
-
-    return (
-      <MachineSections
-        view={view}
-        xml={xml}
-        links={links}
-        activity={activity}
-        workflows={{
-          canViewFullTrace: canViewFullWorkflowTrace(user.effectivePermissions),
-          canTrySteps: canInspectWorkflowRuns(user.effectivePermissions)
-        }}
-        technical={
-          user.isPlatformAdmin && view === 'overview' ? (
-            <Suspense fallback={<MachineTechnicalDetails />}>
-              <TechnicalDetails
-                hostId={hostId}
-                uuid={uuid}
-              />
-            </Suspense>
-          ) : undefined
-        }
-      />
-    )
+    if (view !== 'activity') return null
+    const [machine, loaded] = await Promise.all([
+      machineOf(hostId, uuid),
+      loadApplicationActivity(`${hostId}/${uuid}`, search, 'virtual_machine')
+    ])
+    return renderActivity?.({
+      ...loaded,
+      application: {
+        id: `${hostId}/${uuid}`,
+        name: machine ? virtualMachineName(machine) : uuid,
+        href: virtualMachineViewHref(hostId, uuid, 'activity'),
+        resourceType: 'virtual_machine'
+      }
+    })
   }

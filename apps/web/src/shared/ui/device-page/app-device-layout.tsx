@@ -223,7 +223,7 @@ export const AppDeviceLayout = ({
                     className='min-w-0 truncate text-base/5 font-medium text-foreground'
                     title={name}
                   >
-                    {loading ? (
+                    {loading && !name ? (
                       <Skeleton
                         as='span'
                         className='block h-4 w-20 max-w-full'

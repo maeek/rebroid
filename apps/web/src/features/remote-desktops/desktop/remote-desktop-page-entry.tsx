@@ -4,12 +4,13 @@ import { getCurrentUserContext } from '@/server/orchestrator/current-user'
 import { requireFeature } from '@/server/orchestrator/features'
 import { readOrchestratorPage } from '@/server/orchestrator/orchestrator-page-read'
 import { readRemoteDesktop, readRemoteDesktops } from '@/server/orchestrator/remote-desktops/reads'
+import { streamed } from '@/server/streamed'
 import { getOwnerDisplayName, getVisibleOwnerDisplayNames } from '@/server/users/owner-display-names'
 import { remoteDesktopAbilities } from '@/shared/permissions/remote-desktops'
 import { RemoteDesktopFrame } from './remote-desktop-frame'
 import { RemoteDesktopLoading } from './remote-desktop-loading'
 import { RemoteDesktopPageFailure } from './remote-desktop-page'
-import { RemoteDesktopSection } from './remote-desktop-section'
+import { RemoteDesktopRouteSection } from './remote-desktop-section'
 import { remoteDesktopViewsFor } from './remote-desktop-views'
 import type { RemoteDesktopView } from '@/shared/model/machines/remote-desktop'
 
@@ -32,10 +33,10 @@ export const RemoteDesktopFrameContent = async ({
   const [{ id }, user] = await Promise.all([params, getCurrentUserContext()])
   const abilities = remoteDesktopAbilities(user.permissions, user.isPlatformAdmin)
   if (!abilities.view) notFound()
-  const [read, list] = await Promise.all([
+  const [read, available] = await Promise.all([
     readRemoteDesktopPage(id),
     // Only the list says whether the stream relay is there. Without the answer the screen says so itself.
-    readOrchestratorPage(readRemoteDesktops)
+    streamed(readOrchestratorPage(readRemoteDesktops).then(answer => !answer.ok || answer.data.available))
   ])
   if (!read.ok && read.failure.kind === 'missing') notFound()
   if (!read.ok) return <RemoteDesktopPageFailure requestId={read.failure.requestId} />
@@ -46,11 +47,11 @@ export const RemoteDesktopFrameContent = async ({
     <RemoteDesktopFrame
       key={id}
       initial={read.data}
-      available={!list.ok || list.data.available}
+      available={available}
       abilities={abilities}
       owner={user.isPlatformAdmin ? { name: getOwnerDisplayName(ownerNames, ownerUserId) } : undefined}
     >
-      {children}
+      <RemoteDesktopRouteSection abilities={abilities}>{children}</RemoteDesktopRouteSection>
     </RemoteDesktopFrame>
   )
 }
@@ -71,7 +72,7 @@ export const RemoteDesktopFrameEntry = ({
   </Suspense>
 )
 
-/** The page of one section, below the frame its layout keeps. */
+/** The page of one section, below the frame its layout keeps. The frame draws the section itself. */
 export const remoteDesktopSectionPage =
   (view: RemoteDesktopView) =>
   async ({ params }: { params: RemoteDesktopRouteParams }) => {
@@ -84,5 +85,5 @@ export const remoteDesktopSectionPage =
       // A section that the connection does not have has no page. The frame reports a read that failed.
       if (read.ok && !remoteDesktopViewsFor(read.data, abilities).includes(view)) notFound()
     }
-    return <RemoteDesktopSection view={view} />
+    return null
   }

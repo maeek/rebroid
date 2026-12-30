@@ -9,13 +9,14 @@ import {
 import { getCurrentUserContext } from '@/server/orchestrator/current-user'
 import { requireFeature } from '@/server/orchestrator/features'
 import { readOrchestratorPage } from '@/server/orchestrator/orchestrator-page-read'
+import { streamed } from '@/server/streamed'
 import { getOwnerDisplayName, getVisibleOwnerDisplayNames } from '@/server/users/owner-display-names'
 import { containerWorkspaceAbilities } from '@/shared/permissions/container-workspaces'
 import { canInspectWorkflowRuns, canViewFullWorkflowTrace } from '@/shared/permissions/workflows'
 import { WorkspaceFrame } from './workspace-frame'
 import { WorkspaceLoading } from './workspace-loading'
 import { WorkspacePageFailure } from './workspace-page'
-import { WorkspaceSection } from './workspace-section'
+import { WorkspaceRouteSection } from './workspace-section'
 import { containerWorkspaceViewsFor } from './workspace-views'
 import type { ContainerWorkspaceView } from '@/shared/model/machines/container-workspace'
 
@@ -35,8 +36,8 @@ export const WorkspaceFrameContent = async ({
   if (!abilities.view) notFound()
   const [read, catalog, templates, workflows] = await Promise.all([
     readOrchestratorPage(() => readContainerWorkspace(id), { allowMissing: true }),
-    readOrchestratorPage(readContainerWorkspaceCatalog),
-    readOrchestratorPage(readWorkspaceTemplates),
+    streamed(readOrchestratorPage(readContainerWorkspaceCatalog).then(answer => (answer.ok ? answer.data : null))),
+    streamed(readOrchestratorPage(readWorkspaceTemplates).then(answer => (answer.ok ? answer.data.templates : null))),
     mayRunWorkflows(user.permissions)
   ])
   if (!read.ok && read.failure.kind === 'missing') notFound()
@@ -48,8 +49,8 @@ export const WorkspaceFrameContent = async ({
     <WorkspaceFrame
       key={id}
       initial={read.data}
-      catalog={catalog.ok ? catalog.data : null}
-      templates={templates.ok ? templates.data.templates : null}
+      catalog={catalog}
+      templates={templates}
       abilities={abilities}
       owner={user.isPlatformAdmin ? { name: getOwnerDisplayName(ownerNames, ownerUserId) } : undefined}
       workflows={
@@ -62,7 +63,7 @@ export const WorkspaceFrameContent = async ({
           : null
       }
     >
-      {children}
+      <WorkspaceRouteSection>{children}</WorkspaceRouteSection>
     </WorkspaceFrame>
   )
 }
@@ -77,7 +78,7 @@ export const WorkspaceFrameEntry = ({ params, children }: { params: WorkspaceRou
   </Suspense>
 )
 
-/** The page of one section, below the frame its layout keeps. */
+/** The page of one section, below the frame its layout keeps. The frame draws the section itself. */
 export const workspaceSectionPage = (view: ContainerWorkspaceView) => async () => {
   await requireFeature('feature.container-workspaces')
   const user = await getCurrentUserContext()
@@ -85,5 +86,5 @@ export const workspaceSectionPage = (view: ContainerWorkspaceView) => async () =
   // A section the account cannot use has no page.
   const workflows = view === 'workflows' && (await mayRunWorkflows(user.permissions))
   if (!abilities.view || !containerWorkspaceViewsFor(abilities, workflows).includes(view)) notFound()
-  return <WorkspaceSection view={view} />
+  return null
 }

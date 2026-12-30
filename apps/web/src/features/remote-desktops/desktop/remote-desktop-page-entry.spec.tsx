@@ -8,7 +8,6 @@ import { previewRemoteDesktop } from '../preview-data'
 import { RemoteDesktopFrame } from './remote-desktop-frame'
 import { RemoteDesktopPageFailure } from './remote-desktop-page'
 import { RemoteDesktopFrameContent, remoteDesktopSectionPage } from './remote-desktop-page-entry'
-import { RemoteDesktopSection } from './remote-desktop-section'
 
 vi.mock('next/navigation', async original => ({
   ...(await original<typeof import('next/navigation')>()),
@@ -35,7 +34,7 @@ vi.mock('@/server/users/owner-display-names', () => ({
 vi.mock('./remote-desktop-frame', () => ({ RemoteDesktopFrame: () => null }))
 vi.mock('./remote-desktop-loading', () => ({ RemoteDesktopLoading: () => null }))
 vi.mock('./remote-desktop-page', () => ({ RemoteDesktopPageFailure: () => null }))
-vi.mock('./remote-desktop-section', () => ({ RemoteDesktopSection: () => null }))
+vi.mock('./remote-desktop-section', () => ({ RemoteDesktopRouteSection: () => null }))
 
 const account = (isPlatformAdmin: boolean, view = true) =>
   vi.mocked(getCurrentUserContext).mockResolvedValue({
@@ -56,7 +55,10 @@ beforeEach(() => {
 })
 
 it('names the owner to administrators only, and says whether the relay is there', async () => {
-  expect(await open()).toMatchObject({ type: RemoteDesktopFrame, props: { owner: { name: 'Jan' }, available: false } })
+  expect(await open()).toMatchObject({
+    type: RemoteDesktopFrame,
+    props: { owner: { name: 'Jan' }, available: { value: false } }
+  })
   account(false)
   expect((await open()).props).toMatchObject({ owner: undefined, abilities: { view: true, open: false } })
 })
@@ -75,20 +77,20 @@ it('does not exist while the feature is off, without access or without the entry
 
 it('lets the screen say itself what is missing when the list could not be read', async () => {
   vi.mocked(readRemoteDesktops).mockRejectedValue(unavailable())
-  expect(await open()).toMatchObject({ type: RemoteDesktopFrame, props: { available: true } })
+  expect(await open()).toMatchObject({ type: RemoteDesktopFrame, props: { available: { value: true } } })
   vi.mocked(readRemoteDesktop).mockRejectedValue(unavailable())
   expect(await open()).toMatchObject({ type: RemoteDesktopPageFailure })
 })
 
 it('has a files page over SSH and RDP, and only for an account that may open it', async () => {
   const files = () => remoteDesktopSectionPage('files')({ params })
-  expect(await remoteDesktopSectionPage('overview')({ params })).toMatchObject({ props: { view: 'overview' } })
+  expect(await remoteDesktopSectionPage('overview')({ params })).toBeNull()
   vi.mocked(readRemoteDesktop).mockResolvedValue({ ...previewRemoteDesktop, protocol: 'vnc' })
   await expect(files()).rejects.toThrow('not found')
 
   for (const protocol of ['rdp', 'ssh'] as const) {
     vi.mocked(readRemoteDesktop).mockResolvedValue({ ...previewRemoteDesktop, protocol })
-    expect(await files()).toMatchObject({ type: RemoteDesktopSection, props: { view: 'files' } })
+    expect(await files()).toBeNull()
   }
   account(false)
   await expect(files()).rejects.toThrow('not found')

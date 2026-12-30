@@ -9,6 +9,7 @@ import { DiffuseTransition } from '@/components/ui/diffuse-transition'
 import { Notice } from '@/components/ui/notice'
 import { useRouteSection } from '@/hooks/use-route-section'
 import { useInventoryRefresh, useRouterRefresh } from '@/hooks/use-router-refresh'
+import { useStreamed } from '@/hooks/use-streamed'
 import {
   useVirtualMachineActionRunner,
   type VirtualMachineActionRunner
@@ -25,10 +26,8 @@ import { ownerName } from '@/shared/model/machines/virtual-machine-owners'
 import {
   isVirtualMachineInactive,
   isVirtualMachineOn,
-  isVirtualMachineRunning,
   virtualMachinePowerActions
 } from '@/shared/model/machines/virtual-machine-power-actions'
-import { virtualMachineState } from '@/shared/model/machines/virtual-machine-state'
 import { rememberRecentApp } from '@/shared/model/recent-apps/recent-apps'
 import { useShellUser } from '@/shared/model/shell-user-context'
 import { pagePath } from '@/shared/navigation/path'
@@ -38,7 +37,6 @@ import { ScreenOnceShown } from '@/shared/ui/device-page/screen-once-shown'
 import { ShowMachineScreen } from '@/shared/ui/device-page/show-machine-screen'
 import { MachineHeaderActions } from '@/shared/ui/machine-actions/machine-action-menus'
 import { hostNoticeKind, HostReadStatusNotices } from '@/shared/ui/machine-state/host-read-status-notices'
-import { VirtualMachineStateBadge } from '@/shared/ui/machine-state/virtual-machine-state-badge'
 import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
 import { PageLoadFailure } from '@/shared/ui/page/page-load-failure'
 import { StateView } from '@/shared/ui/state-view'
@@ -49,10 +47,9 @@ import { domainFacts } from './domain-facts'
 import { MachineFilesSection } from './files/machine-files-section'
 import { machineSharedFolder, useMachineFiles, type MachineFilesState } from './files/use-machine-files'
 import { MachineHealthSection } from './health/machine-health-section'
-import { MachineLayout, type MachineIdentity } from './machine-layout'
+import { MachineLayout, machineIdentity } from './machine-layout'
 import { MachinePerformanceSection } from './machine-performance-section'
 import { MachinePlatformSection } from './machine-platform-sections'
-import { MachineViewSkeleton } from './machine-section-loading'
 import { MachineConsoleSection, MachineOverviewSection, MachineXmlSection } from './machine-sections'
 import { isOwnMachine, machineWorkflowsHref, mayReachFiles } from './machine-views'
 import { MachineRecoverySection } from './recovery/machine-recovery-section'
@@ -64,6 +61,7 @@ import type { MachineHardwareLinks } from '../admin/hardware-links'
 import type { RawMachineXml } from '../admin/raw-machine-model'
 import type { VirtualMachineDetailRead } from '@/shared/contracts/virtual-machines'
 import type { VirtualMachineAccount } from '@/shared/contracts/virtual-machines-admin'
+import type { Streamed } from '@/shared/model/streamed'
 import type { MachineConnectionAbilities } from '@/shared/permissions/machine-connections'
 import type { VirtualMachineAbilities } from '@/shared/permissions/virtual-machines'
 import type { StateViewAction } from '@/shared/ui/state-view'
@@ -173,15 +171,10 @@ export const MachineFrame = ({
   const inFlight = runner.shutdownInFlight(machine)
   const stuck = runner.shutdownExpired(machine) && isVirtualMachineOn(machine.state) && abilities.stop
 
-  const identity: MachineIdentity = {
-    hostId: machine.hostId,
-    uuid: machine.uuid,
-    name,
-    icon: machine.icon ?? machine.osIcon,
-    color: machine.color ?? null,
-    host: host.name,
+  const identity = {
+    ...machineIdentity(machine, host, inFlight),
     onRename: abilities.editDetails
-      ? async displayName => {
+      ? async (displayName: string) => {
           // The runner tells of a failure itself.
           await runner.updateDetails(machine, { displayName })
         }
@@ -191,18 +184,6 @@ export const MachineFrame = ({
         isRefreshing={refresh.isRefreshing}
         refreshResult={refresh.refreshResult}
         onRefresh={refresh.onRefresh}
-      />
-    ),
-    badge: (
-      <VirtualMachineStateBadge
-        state={virtualMachineState(machine, { inFlightShutdown: inFlight, stale: host.stale })}
-      />
-    ),
-    textBadge: (
-      <VirtualMachineStateBadge
-        state={virtualMachineState(machine, { inFlightShutdown: inFlight, stale: host.stale })}
-        variant='text'
-        className='text-2xs/3'
       />
     )
   }
@@ -398,35 +379,25 @@ export const MachineTechnicalDetails = ({ xml }: { xml?: RawMachineXml }) => {
   )
 }
 
-export type MachineSectionsProps = {
+type MachineSectionsProps = {
   view: VirtualMachineView
+  /** The machine's definition, for the sections that show it. Undefined until it is read. */
   xml?: RawMachineXml
   /** Where disks and networks open, for administrators. */
   links?: MachineHardwareLinks
-  /** The activity table, rendered on the server. */
-  activity?: ReactNode
-  /** The overview's technical details, for administrators. */
-  technical?: ReactNode
   /** Set for accounts that may run workflows. */
   workflows?: MachineWorkflowAccess
 }
 
 /** The open section of a machine's page, inside its frame. */
-export const MachineSections = ({
-  view,
-  xml = { failed: true },
-  links,
-  activity,
-  technical,
-  workflows
-}: MachineSectionsProps) => {
+const MachineSections = ({ view, xml, links, workflows }: MachineSectionsProps) => {
   const { detail, machine, host, runner, abilities, connections, isAdmin, mine, accounts, ask, ...frame } =
     useMachineFrame()
   const { files, openRemoteDesktop } = frame
   const showScreen = useContext(ShowMachineScreen)
   // Libvirt keeps no definition for a transient machine, so there is nothing to edit.
   const editable = abilities.editDetails && abilities.viewBackendDetails && machine.persistent
-  const facts = useMemo(() => (isAdmin && 'xml' in xml ? domainFacts(xml.xml.xml) : null), [isAdmin, xml])
+  const facts = useMemo(() => (isAdmin && xml && 'xml' in xml ? domainFacts(xml.xml.xml) : null), [isAdmin, xml])
   return (
     <>
       {view === 'overview' ? (
@@ -447,7 +418,6 @@ export const MachineSections = ({
             uuid={machine.uuid}
             state={machine.state}
           />
-          {isAdmin ? technical : null}
         </>
       ) : null}
       {view === 'files' ? (
@@ -508,29 +478,76 @@ export const MachineSections = ({
           facts={facts}
         />
       ) : null}
-      {view === 'activity' ? activity : null}
     </>
   )
 }
 
-/** The section's skeleton while its data loads; the frame above it stays. */
-export const MachineSectionLoading = () => (
-  <MachineViewSkeleton
-    view={useRouteSection(virtualMachineViews)}
-    running={isVirtualMachineRunning(useMachineFrame().machine.state)}
-    administration={useShellUser()?.isPlatformAdmin}
-  />
-)
+type MachineDefinition = Pick<MachineSectionsProps, 'xml' | 'links'>
 
-export type MachinePageProps = Omit<MachineFrameProps, 'children' | 'view'> & MachineSectionsProps
+const MachineDefinitionContext = createContext<((definition: MachineDefinition) => void) | null>(null)
+
+/**
+ * The section that the address names, drawn by the frame that stays, so that a click on a tab shows it at once. The
+ * page below checks once more whether the account may open it and brings what only the server can add as `children`.
+ */
+export const MachineRouteSection = ({
+  views,
+  workflows,
+  children
+}: Pick<MachineFrameProps, 'views'> & Pick<MachineSectionsProps, 'workflows'> & { children: ReactNode }) => {
+  const view = useRouteSection(virtualMachineViews)
+  const [definition, setDefinition] = useState<MachineDefinition>({})
+  return (
+    <MachineDefinitionContext value={setDefinition}>
+      {views.includes(view) ? (
+        <MachineSections
+          view={view}
+          workflows={workflows}
+          {...definition}
+        />
+      ) : null}
+      {children}
+    </MachineDefinitionContext>
+  )
+}
+
+/** Hands what the page of a section reads of the machine's definition to the section, which is there already. */
+export const MachineDefinitionReads = ({
+  xml: xmlSource,
+  links: linksSource
+}: {
+  xml: Streamed<RawMachineXml>
+  links?: Streamed<MachineHardwareLinks | undefined>
+}) => {
+  const provide = useContext(MachineDefinitionContext)
+  const { data: xml } = useStreamed(xmlSource)
+  const { data: links } = useStreamed(linksSource)
+  useEffect(() => provide?.({ xml, links }), [provide, xml, links])
+  // Another section must not start with it.
+  useEffect(() => () => provide?.({}), [provide])
+  return null
+}
+
+/** What the open section waits for from the server. Every other section is drawn by the frame, which stays. */
+export const MachineSectionLoading = ({ activity }: { activity: ReactNode }) => {
+  const view = useRouteSection(virtualMachineViews)
+  const isAdmin = useShellUser()?.isPlatformAdmin
+  if (view === 'activity') return activity
+  return view === 'overview' && isAdmin ? <MachineTechnicalDetails /> : null
+}
+
+export type MachinePageProps = Omit<MachineFrameProps, 'children' | 'view'> &
+  MachineSectionsProps & {
+    /** The activity table, rendered on the server. */
+    activity?: ReactNode
+  }
 
 /** A virtual machine's whole page in one piece, for previews and tests: the frame with one section. */
 export const MachinePageClient = ({
   view,
-  xml,
+  xml = { failed: true },
   links,
   activity,
-  technical = <MachineTechnicalDetails xml={xml} />,
   workflows,
   ...frame
 }: MachinePageProps) => (
@@ -542,10 +559,10 @@ export const MachinePageClient = ({
       view={view}
       xml={xml}
       links={links}
-      activity={activity}
-      technical={technical}
       workflows={workflows}
     />
+    {view === 'overview' && frame.isAdmin ? <MachineTechnicalDetails xml={xml} /> : null}
+    {view === 'activity' ? activity : null}
   </MachineFrame>
 )
 

@@ -20,12 +20,7 @@ import { firstSearchParamValue } from '@/shared/model/search-params'
 import { deviceWorkflowRunsPath } from '@/shared/model/workflows/machine-runs-path'
 import { isAndroidWorkflow } from '@/shared/model/workflows/workflow-machine'
 import { hasPermission } from '@/shared/permissions/permissions'
-import {
-  canInspectWorkflowRuns,
-  canRunAiAgent,
-  canSaveAgentWorkflow,
-  canViewFullWorkflowTrace
-} from '@/shared/permissions/workflows'
+import { canInspectWorkflowRuns, canSaveAgentWorkflow, canViewFullWorkflowTrace } from '@/shared/permissions/workflows'
 import { MachineWorkflowsSection } from '@/shared/ui/automation/machine-runs/machine-workflows-section'
 import { AvailabilityNotice } from './availability-notice'
 import { DeviceDetails, ExternalDeviceFrame, FrameFollowsDevice } from './device-detail-layout'
@@ -35,6 +30,7 @@ import {
   ExternalDeviceDiagnostics,
   RememberExternalDevice
 } from './device-detail-tools'
+import { externalDeviceViewsFor } from './device-views'
 import type { AuditSearchParams } from '@/shared/contracts/audit'
 import type { FeatureFlagKey } from '@/shared/contracts/feature-flags'
 import type { ExternalDeviceView } from '@/shared/model/applications/external-device-links'
@@ -58,17 +54,7 @@ const loadDevice = cache(async (id: string) => {
   const canRun = canUse && hasPermission(user.permissions, 'automations:run')
   const manifest = await manifestPromise
   const enabled = (key: FeatureFlagKey) => isFeatureEffective(manifest, key)
-  const workflowsEnabled = canRun && enabled('feature.workflows')
-  const views: ExternalDeviceView[] = ['overview', 'connection']
-  if (user.isPlatformAdmin) views.push('activity')
-  if (canUse && hasPermission(user.permissions, 'applications:view-logs')) views.push('diagnostics')
-  if (workflowsEnabled) views.push('workflows')
-  if (
-    canUse &&
-    canRunAiAgent(user.permissions, enabled) &&
-    hasPermission(user.permissions, 'applications:capture-screenshot')
-  )
-    views.push('ai-agent')
+  const views = externalDeviceViewsFor({ permissions: user.permissions, isAdmin: user.isPlatformAdmin, owned, enabled })
   const currentAttachment =
     enabled('feature.external-devices') && device.connection.state === 'ready' ? device.connection.attachmentId : null
   return { user, device, owned, canUse, canEnroll, canRun, enabled, views, currentAttachment }

@@ -1,15 +1,11 @@
 'use client'
 
-import { useSyncExternalStore } from 'react'
 import { useFormatter, useTranslations } from 'next-intl'
 import { Skeleton } from '@/components/ui/skeleton'
+import { useHydrated } from '@/hooks/use-hydrated'
 import { cn } from '@/lib/utils'
 import { useCellHint } from './data-grid/data-grid-cell-hint'
 import { DataGridEmpty } from './data-grid/data-grid-cells'
-
-const subscribe = () => () => undefined
-const clientSnapshot = () => true
-const serverSnapshot = () => false
 
 const clock = { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' } as const
 
@@ -51,7 +47,7 @@ export const DateTimeValue = ({
   const t = useTranslations('sharedUi.dateTime')
   const format = useFormatter()
   const hint = useCellHint()
-  const hydrated = useSyncExternalStore(subscribe, clientSnapshot, serverSnapshot)
+  const hydrated = useHydrated()
   if (!value)
     return (
       <DataGridEmpty

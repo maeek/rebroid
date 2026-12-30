@@ -766,7 +766,8 @@
       }
     },
     "skeleton": {
-      "start": "Start"
+      "start": "Start",
+      "stop": "Stop"
     }
   },
   "externalDevices": {

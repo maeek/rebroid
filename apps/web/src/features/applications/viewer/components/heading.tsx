@@ -24,15 +24,16 @@ export const AppViewerHeading = ({
   className,
   onRename,
   showStatusBadge = false,
-  loading = false
+  loading: reading = false
 }: {
   externalDevice?: { name: string; status: string; ready: boolean }
-  app?: AppDefinition
+  app?: Pick<AppDefinition, 'id' | 'name' | 'icon' | 'status' | 'lifecycleStage'>
   /** Lets a click on the name change it. */
   onRename?: (name: string) => Promise<void>
   children?: ReactNode
   className?: string
   showStatusBadge?: boolean
+  /** Holds a place for the device while nothing is known of it. */
   loading?: boolean
 }) => {
   const t = useTranslations('sharedUi.editableTitle')
@@ -40,6 +41,7 @@ export const AppViewerHeading = ({
   if (mobileActions) return children ? createPortal(children, mobileActions) : null
   const statusLabel = app ? getAppStatusLabel(app.status, app.lifecycleStage) : undefined
   const name = externalDevice?.name ?? app?.name
+  const loading = reading && name === undefined
   return (
     <PageHeadingRow
       actions={children}

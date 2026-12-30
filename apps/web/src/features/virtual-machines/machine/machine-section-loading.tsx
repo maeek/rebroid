@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { Section } from '@/components/ui/section'
 import { Skeleton } from '@/components/ui/skeleton'
 import { MachineWorkflowsLoading } from '@/shared/ui/automation/machine-runs/machine-workflows-loading'
@@ -8,50 +9,35 @@ import { MachineFilesLoading } from '@/shared/ui/machine-files/machine-files-loa
 import { OverviewFactsLoading } from '@/shared/ui/overview-facts'
 import { CodePanelSkeleton, TableSkeleton, TitleSkeleton } from '../loading/vm-skeletons'
 import { MachineHealthLoading } from './health/machine-health-section'
+import { MachinePlatformSection } from './machine-platform-sections'
 import { MachineRecoveryLoading } from './recovery/machine-recovery-section'
 import { MachineSnapshotsLoading } from './recovery/machine-snapshots-section'
 import type { VirtualMachineView } from '@/shared/model/machines/virtual-machine-links'
 
-const OverviewSkeleton = ({ usage, technical }: { usage: boolean; technical: boolean }) => (
-  <>
-    <Section
-      surface='panel'
-      title={<TitleSkeleton width='w-24' />}
-      actions={<Skeleton className='h-8 w-32' />}
-    >
-      <OverviewFactsLoading metrics={4} />
-    </Section>
-    {usage ? (
-      <Section
-        surface='panel'
-        title={<TitleSkeleton width='w-28' />}
-        contentClassName='gap-3'
-      >
-        <Skeleton className='h-3.5 w-28' />
-        <div className='grid min-w-0 gap-3 md:grid-cols-2'>
-          {Array.from({ length: 4 }, (_, index) => (
-            <div
-              key={index}
-              className='grid h-44 content-between rounded-panel border border-surface-border/60 p-4'
-            >
-              <div className='flex items-start justify-between gap-3'>
-                <Skeleton className='h-3.5 w-14' />
-                <Skeleton className='h-6 w-20' />
-              </div>
-              <Skeleton className='h-3 w-40 max-w-full' />
-            </div>
-          ))}
-        </div>
-      </Section>
-    ) : null}
-    {technical ? (
-      <Section
-        surface='panel'
-        title={<TitleSkeleton width='w-36' />}
-      />
-    ) : null}
-  </>
+/** The closed technical details, whose facts are not read yet. */
+export const TechnicalDetailsLoading = () => (
+  <MachinePlatformSection
+    facts={null}
+    identityFields={[]}
+  />
 )
+
+/** For a machine that no list of this browser has. Whether it runs, and so has usage to show, is not known either. */
+const OverviewSkeleton = ({ technical }: { technical: boolean }) => {
+  const t = useTranslations('virtualMachines.machine.overview')
+  return (
+    <>
+      <Section
+        surface='panel'
+        title={t('title')}
+        actions={<Skeleton className='h-8 w-32' />}
+      >
+        <OverviewFactsLoading metrics={4} />
+      </Section>
+      {technical ? <TechnicalDetailsLoading /> : null}
+    </>
+  )
+}
 
 /** The hardware workspace: its toolbar, then a heading and the settings under it. */
 const MachineHardwareSkeleton = () => (
@@ -103,12 +89,9 @@ const ConsoleSkeleton = () => (
  */
 export const MachineViewSkeleton = ({
   view,
-  running = false,
   administration = false
 }: {
   view: VirtualMachineView
-  /** A machine that is off has no usage to show. */
-  running?: boolean
   administration?: boolean
 }) => {
   if (view === 'hardware' || (view === 'xml' && administration)) return <MachineHardwareSkeleton />
@@ -120,10 +103,5 @@ export const MachineViewSkeleton = ({
   if (view === 'recovery') return <MachineRecoveryLoading backups={administration} />
   if (view === 'console') return <ConsoleSkeleton />
   if (view === 'activity') return <TableSkeleton />
-  return (
-    <OverviewSkeleton
-      usage={running}
-      technical={administration}
-    />
-  )
+  return <OverviewSkeleton technical={administration} />
 }

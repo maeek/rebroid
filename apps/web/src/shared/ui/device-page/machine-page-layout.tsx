@@ -4,7 +4,6 @@ import { useContext, type ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
 import { createPortal } from 'react-dom'
 import { Skeleton } from '@/components/ui/skeleton'
-import { cn } from '@/lib/utils'
 import { displayNameLength } from '@/shared/model/input-limits'
 import { MachineDocumentIdentity } from '@/shared/ui/machine-icon/machine-document-identity'
 import { EditableTitle } from '@/shared/ui/page/editable-title'
@@ -40,7 +39,7 @@ export type MachinePageIdentity = {
   refresh?: ReactNode
 }
 
-export type MachinePageSection = { id: string; label: string; href: Route; current: boolean }
+export type MachinePageSection = { id: string; label: string; href?: Route; current: boolean }
 
 export type MachinePageLabels = MachineLayoutIdentity['labels']
 
@@ -93,35 +92,8 @@ const Heading = ({ identity, actions }: { identity?: MachinePageIdentity; action
   )
 }
 
-const loadingSectionWidths = ['w-16', 'w-16', 'w-12', 'w-20', 'w-16', 'w-14']
-
-const Sections = ({
-  label,
-  sections,
-  loading
-}: {
-  label: string
-  sections: readonly MachinePageSection[]
-  /** How many sections to hold a place for, or null once they are known. */
-  loading: number | null
-}) => {
+const Sections = ({ label, sections }: { label: string; sections: readonly MachinePageSection[] }) => {
   const leadingAction = useContext(MobileDeviceViewerButton)
-  if (loading !== null) {
-    return (
-      <div
-        aria-hidden
-        className='flex min-h-11 items-center gap-5 overflow-hidden px-3 max-lg:min-h-14 max-lg:px-0'
-      >
-        <Skeleton className='h-9 w-24 shrink-0 rounded-full lg:hidden' />
-        {loadingSectionWidths.slice(0, loading).map((width, index) => (
-          <Skeleton
-            key={index}
-            className={cn('h-4 shrink-0', width)}
-          />
-        ))}
-      </div>
-    )
-  }
   return (
     <ResourceNavigation
       label={label}
@@ -146,12 +118,12 @@ export const MachinePageLayout = ({
   viewer,
   viewerOnDesktop,
   initialPane = 'section',
-  loadingSections,
+  loading = false,
   morph = null,
   children
 }: {
   page: AppPath
-  /** Left out while the page loads. */
+  /** Left out while the page loads and no list of this browser has the machine. */
   identity?: MachinePageIdentity
   labels: MachinePageLabels
   sections: readonly MachinePageSection[]
@@ -162,63 +134,58 @@ export const MachinePageLayout = ({
   /** Off while `viewer` is only a message, which phones show in the screen's pane. */
   viewerOnDesktop?: boolean
   initialPane?: 'device' | 'section'
-  /** How many sections the loading page holds a place for. */
-  loadingSections?: number
+  loading?: boolean
   /** The machine whose small screen in the lists grows into this one. */
   morph?: { hostId: string; uuid: string } | null
   children: ReactNode
-}) => {
-  const loading = loadingSections !== undefined
-  return (
-    <AppDeviceLayout
-      page={page}
-      key={identity?.key}
-      view={view}
-      placement='top'
-      viewerOnDesktop={viewerOnDesktop}
-      initialPane={initialPane}
-      liveScreenAvailable
-      loading={loading}
-      machine={
-        identity && {
-          name: identity.name,
-          icon: identity.tile.compact,
-          status: identity.textBadge,
-          refresh: identity.refresh,
-          labels
-        }
+}) => (
+  <AppDeviceLayout
+    page={page}
+    key={identity?.key}
+    view={view}
+    placement='top'
+    viewerOnDesktop={viewerOnDesktop}
+    initialPane={initialPane}
+    liveScreenAvailable
+    loading={loading}
+    machine={
+      identity && {
+        name: identity.name,
+        icon: identity.tile.compact,
+        status: identity.textBadge,
+        refresh: identity.refresh,
+        labels
       }
-      viewer={
-        <ScreenMorph machine={morph}>
-          <div className='w-full min-w-0 max-lg:h-full'>{viewer}</div>
-        </ScreenMorph>
-      }
-    >
-      {identity ? (
-        <MachineDocumentIdentity
-          title={identity.name}
-          icon={identity.icon}
-          color={identity.color}
+    }
+    viewer={
+      <ScreenMorph machine={morph}>
+        <div className='w-full min-w-0 max-lg:h-full'>{viewer}</div>
+      </ScreenMorph>
+    }
+  >
+    {identity ? (
+      <MachineDocumentIdentity
+        title={identity.name}
+        icon={identity.icon}
+        color={identity.color}
+      />
+    ) : null}
+    <AppResourceLayout
+      heading={
+        <Heading
+          identity={identity}
+          actions={actions}
         />
-      ) : null}
-      <AppResourceLayout
-        heading={
-          <Heading
-            identity={identity}
-            actions={actions}
-          />
-        }
-        navigation={
-          <Sections
-            label={labels.workspace}
-            sections={sections}
-            loading={loadingSections ?? null}
-          />
-        }
-        status={null}
-      >
-        {children}
-      </AppResourceLayout>
-    </AppDeviceLayout>
-  )
-}
+      }
+      navigation={
+        <Sections
+          label={labels.workspace}
+          sections={sections}
+        />
+      }
+      status={null}
+    >
+      {children}
+    </AppResourceLayout>
+  </AppDeviceLayout>
+)

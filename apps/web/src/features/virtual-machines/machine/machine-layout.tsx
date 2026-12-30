@@ -2,16 +2,20 @@
 
 import type { ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
+import { virtualMachineName } from '@/shared/model/machines/machine-list-item'
 import {
   virtualMachinePage,
   virtualMachineViewHref,
   type VirtualMachineView
 } from '@/shared/model/machines/virtual-machine-links'
+import { virtualMachineState } from '@/shared/model/machines/virtual-machine-state'
 import { headingTileClassName, MachinePageLayout } from '@/shared/ui/device-page/machine-page-layout'
 import { HostName } from '@/shared/ui/host-name'
 import { MachineIconTile } from '@/shared/ui/machine-icon/machine-icon'
+import { VirtualMachineStateBadge } from '@/shared/ui/machine-state/virtual-machine-state-badge'
+import type { HostReadStatus, VirtualMachineSummary } from '@/shared/contracts/virtual-machines'
 
-export type MachineIdentity = {
+type MachineIdentity = {
   hostId: string
   uuid: string
   name: string
@@ -25,6 +29,31 @@ export type MachineIdentity = {
   onRename?: (name: string) => Promise<void>
   /** The refresh control in the breadcrumb row. */
   refresh?: ReactNode
+}
+
+/** The heading of a machine, from its record and what its host last said. */
+export const machineIdentity = (
+  machine: VirtualMachineSummary,
+  host: HostReadStatus | undefined,
+  inFlightShutdown = false
+): MachineIdentity => {
+  const state = virtualMachineState(machine, { inFlightShutdown, stale: host?.stale ?? false })
+  return {
+    hostId: machine.hostId,
+    uuid: machine.uuid,
+    name: virtualMachineName(machine),
+    icon: machine.icon ?? machine.osIcon,
+    color: machine.color ?? null,
+    host: host?.name ?? machine.hostId,
+    badge: <VirtualMachineStateBadge state={state} />,
+    textBadge: (
+      <VirtualMachineStateBadge
+        state={state}
+        variant='text'
+        className='text-2xs/3'
+      />
+    )
+  }
 }
 
 /** The page of a virtual machine around its console and the open section. */
@@ -54,6 +83,7 @@ export const MachineLayout = ({
   screen?: { hostId: string; uuid: string }
 }) => {
   const t = useTranslations('virtualMachines.machine')
+  const machine = identity ?? screen
   return (
     <MachinePageLayout
       page={virtualMachinePage(view)}
@@ -97,24 +127,20 @@ export const MachineLayout = ({
         back: t('layout.backTo', { view: t(`views.${view}`) }),
         screenTitle: t('layout.machine')
       }}
-      sections={
-        identity
-          ? views
-              .filter(item => item !== 'xml')
-              .map(item => ({
-                id: item,
-                label: t(`views.${item}`),
-                href: virtualMachineViewHref(identity.hostId, identity.uuid, item),
-                current: view === item || (view === 'xml' && item === 'hardware')
-              }))
-          : []
-      }
+      sections={views
+        .filter(item => item !== 'xml')
+        .map(item => ({
+          id: item,
+          label: t(`views.${item}`),
+          href: machine && virtualMachineViewHref(machine.hostId, machine.uuid, item),
+          current: view === item || (view === 'xml' && item === 'hardware')
+        }))}
       view={view}
       actions={actions}
       viewer={viewer}
       viewerOnDesktop={viewerOnDesktop}
       initialPane={initialPane}
-      loadingSections={loading ? 6 : undefined}
+      loading={loading}
       morph={screen ?? identity ?? null}
     >
       {children}

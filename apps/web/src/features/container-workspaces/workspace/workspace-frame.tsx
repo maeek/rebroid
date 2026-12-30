@@ -4,23 +4,21 @@ import { createContext, useContext, type ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
 import { Notice } from '@/components/ui/notice'
 import { useRouteSection } from '@/hooks/use-route-section'
+import { useStreamed } from '@/hooks/use-streamed'
 import { useFormatters } from '@/lib/use-formatters'
 import {
   containerWorkspaceCondition,
   containerWorkspaceHref,
   containerWorkspacePage,
-  containerWorkspaceTone,
   containerWorkspaceViewerHref,
   containerWorkspaceViews,
   type ContainerWorkspaceView
 } from '@/shared/model/machines/container-workspace'
 import { PlatformPageRefreshButton } from '@/shared/ui/actions/platform-page-refresh-button'
-import { headingTileClassName, MachinePageLayout } from '@/shared/ui/device-page/machine-page-layout'
+import { MachinePageLayout } from '@/shared/ui/device-page/machine-page-layout'
 import { ScreenOnceShown } from '@/shared/ui/device-page/screen-once-shown'
 import { MachineHeaderActions } from '@/shared/ui/machine-actions/machine-action-menus'
-import { MachineStateBadge } from '@/shared/ui/machine-state/machine-state-badge'
-import { WorkspaceIconTile } from '@/shared/ui/workspace-icon/workspace-icon'
-import { EphemeralBadge } from '../ephemeral-badge'
+import { useWorkspaceIdentity } from './use-workspace-identity'
 import { useWorkspacePageLabels } from './use-workspace-page-labels'
 import { useWorkspaceScreen } from './use-workspace-screen'
 import { containerWorkspaceViewsFor } from './workspace-views'
@@ -30,12 +28,14 @@ import type {
   ContainerWorkspaceCatalog,
   WorkspaceTemplate
 } from '@/shared/contracts/container-workspaces'
+import type { Streamed } from '@/shared/model/streamed'
 import type { ContainerWorkspaceAbilities } from '@/shared/permissions/container-workspaces'
 
 /** What the frame shares with the section below it. */
 type WorkspaceFrameState = {
   workspace: ContainerWorkspace
-  catalog: ContainerWorkspaceCatalog | null
+  /** Undefined until it is read, and null when it could not be. */
+  catalog: ContainerWorkspaceCatalog | null | undefined
   abilities: ContainerWorkspaceAbilities
   owner?: { name: string | null }
   workflows: WorkspaceWorkflowAccess | null
@@ -52,9 +52,10 @@ export const useWorkspaceFrame = () => {
 
 export type WorkspaceFrameProps = {
   initial: ContainerWorkspace
-  catalog: ContainerWorkspaceCatalog | null
-  /** The templates the account may start from, or null while they could not be read. */
-  templates: readonly WorkspaceTemplate[] | null
+  /** Null when the orchestrator's images and limits could not be read. */
+  catalog: Streamed<ContainerWorkspaceCatalog | null>
+  /** The templates the account may start from, or null when they could not be read. */
+  templates: Streamed<readonly WorkspaceTemplate[] | null>
   abilities: ContainerWorkspaceAbilities
   owner?: { name: string | null }
   /** Null while the account may not run workflows, or the feature is off. */
@@ -70,8 +71,8 @@ export type WorkspaceFrameProps = {
  */
 export const WorkspaceFrame = ({
   initial,
-  catalog,
-  templates,
+  catalog: catalogSource,
+  templates: templatesSource,
   abilities,
   owner,
   workflows = null,
@@ -83,18 +84,19 @@ export const WorkspaceFrame = ({
   const routeSection = useRouteSection(containerWorkspaceViews)
   const section = shownSection ?? routeSection
   const labels = useWorkspacePageLabels(section)
+  const identityOf = useWorkspaceIdentity()
+  const { data: catalog } = useStreamed(catalogSource)
+  const { data: templates } = useStreamed(templatesSource)
   const { workspace, view, startable, keepsFiles, trouble, gone, query, refresh, refreshing, actions, screen } =
     useWorkspaceScreen({
       initial,
-      templates,
+      templates: templates ?? null,
       abilities,
       administrator: owner !== undefined,
       workflowsHref: workflows?.mine ? containerWorkspaceHref(initial.id, 'workflows') : undefined,
       fullPageHref: containerWorkspaceViewerHref(initial.id)
     })
   const { state, name } = workspace
-  const condition = containerWorkspaceCondition(workspace)
-  const badge = { tone: containerWorkspaceTone(condition), label: t(`state.${condition}`) }
   return (
     <WorkspaceFrameContext
       value={{
@@ -108,53 +110,16 @@ export const WorkspaceFrame = ({
     >
       <MachinePageLayout
         page={containerWorkspacePage(section)}
-        identity={{
-          key: workspace.id,
-          name,
-          icon: 'docker',
-          color: workspace.color ?? null,
-          tile: {
-            heading: (
-              <WorkspaceIconTile
-                imageId={workspace.image.id}
-                name={name}
-                color={workspace.color}
-                className={headingTileClassName}
-                glyphClassName='size-7'
-              />
-            ),
-            compact: (
-              <WorkspaceIconTile
-                imageId={workspace.image.id}
-                name={name}
-                color={workspace.color}
-                compact
-              />
-            )
-          },
-          badge: (
-            <>
-              <MachineStateBadge {...badge} />
-              {keepsFiles ? null : <EphemeralBadge />}
-            </>
-          ),
-          textBadge: (
-            <MachineStateBadge
-              {...badge}
-              variant='text'
-              className='text-2xs/3'
-            />
-          ),
-          detail: workspace.image.name,
-          refresh: (
-            <PlatformPageRefreshButton
-              label={t('page.refresh')}
-              isRefreshing={refreshing}
-              refreshResult={{ version: query.dataUpdatedAt, succeeded: !query.isError }}
-              onRefresh={() => void refresh()}
-            />
-          )
-        }}
+        identity={identityOf(
+          workspace,
+          containerWorkspaceCondition(workspace),
+          <PlatformPageRefreshButton
+            label={t('page.refresh')}
+            isRefreshing={refreshing}
+            refreshResult={{ version: query.dataUpdatedAt, succeeded: !query.isError }}
+            onRefresh={() => void refresh()}
+          />
+        )}
         labels={labels}
         sections={containerWorkspaceViewsFor(abilities, workflows !== null).map(id => ({
           id,

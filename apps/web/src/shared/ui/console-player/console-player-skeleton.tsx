@@ -6,8 +6,11 @@ import { cn } from '@/lib/utils'
 import { ViewerTopBar } from '@/shared/ui/device-page/viewer-top-bar'
 import { playerScreenClassName } from './use-player-layout'
 
-/** The player's frame, so nothing moves when the console takes its place. */
-export const ConsolePlayerSkeleton = () => {
+/**
+ * The player's frame and its dark screen, out of which the console's own first picture grows. Without `toolbar` it is
+ * the place of the message that a machine shows while it is off.
+ */
+export const ConsolePlayerSkeleton = ({ toolbar = true }: { toolbar?: boolean }) => {
   const inPage = useContext(ViewerTopBar) !== null
   return (
     <div
@@ -18,13 +21,13 @@ export const ConsolePlayerSkeleton = () => {
         inPage ? 'h-full min-h-0' : 'rounded-panel border border-border/60'
       )}
     >
-      {inPage ? null : (
+      {inPage || !toolbar ? null : (
         <div className='flex min-h-10 items-center justify-between border-b border-border/60 px-3 touch:min-h-11'>
           <Skeleton className='h-4 w-24' />
           <Skeleton className='h-4 w-32' />
         </div>
       )}
-      <Skeleton className={cn('rounded-none', inPage ? 'min-h-0 flex-1' : playerScreenClassName)} />
+      <div className={cn('bg-black', inPage ? 'min-h-0 flex-1' : playerScreenClassName)} />
     </div>
   )
 }
