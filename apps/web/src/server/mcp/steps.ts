@@ -5,6 +5,8 @@ import { PublicActionError } from '@/server/errors/public-action-error'
 import { assertAutomationPermission, listCommandsFor } from '@/server/orchestrator/automations/action-helpers'
 import { mayUseShellStep } from '@/server/orchestrator/automations/shell-rules'
 import { assertMayUseKind, kindOf } from '@/server/orchestrator/automations/target-permissions'
+import { loadFeatureFlags } from '@/server/orchestrator/features'
+import { isFeatureEffective } from '@/shared/model/features/feature-availability'
 import { defineTool, json } from './tool'
 import type { ApiTokenActor } from '@/server/auth/api-tokens'
 import type { WorkflowTargetOffer } from '@rebroid/core/automation/target-capabilities'
@@ -17,12 +19,14 @@ const machineTypes = [
   'container'
 ] as const satisfies readonly WorkflowTargetOffer[]
 
-/** The steps that the token may use on a type of machine. */
+/** The steps that the token may use on a type of machine, and that work while the features are as they are. */
 export const readSteps = async (actor: ApiTokenActor, type: WorkflowTargetOffer) => {
   assertAutomationPermission(actor, 'automations:run')
   assertMayUseKind(actor, kindOf(type))
-  return (await listCommandsFor(actor, type))
+  const [steps, features] = await Promise.all([listCommandsFor(actor, type), loadFeatureFlags()])
+  return steps
     .filter(({ uses }) => mayUseShellStep(actor.scopes, uses))
+    .filter(({ feature }) => !feature || isFeatureEffective(features, feature))
     .map(step => ({ ...step, ...stepOn(step, kindOf(type)) }))
 }
 

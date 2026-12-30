@@ -78,12 +78,16 @@ describe('the tools of an assistant', () => {
     vi.mocked(recordAuditEvent).mockClear()
     api.answers['GET /features'] = {
       ...features,
-      features: [...features.features, previewFeature('feature.mcp', 'automations')]
+      features: [
+        ...features.features,
+        previewFeature('feature.mcp', 'automations'),
+        previewFeature('feature.ocr', 'automations')
+      ]
     }
     api.answers['GET /automations/commands'] = [
       command('mouse.click', ['pointer']),
       command('screen.capture', ['screen']),
-      command('screen.readText', ['screen']),
+      command('screen.readText', ['screen'], { feature: 'feature.ocr' }),
       command('text.type', ['text']),
       command('machine.start', ['start']),
       command('machine.shutdown', ['stop'], {
@@ -102,6 +106,17 @@ describe('the tools of an assistant', () => {
     api.answers['GET /platform/docker/workflow-containers'] = [
       { id: 'a'.repeat(64), name: 'web', image: 'nginx', composeProject: null }
     ]
+  })
+
+  it('neither offers nor uses steps whose feature is off', async () => {
+    api.answers['GET /features'] = {
+      ...features,
+      features: [...features.features, previewFeature('feature.mcp', 'automations')]
+    }
+    expect((await call('list_steps', { type: 'virtual-machine' })).words).not.toContain('screen.readText')
+    await call('look', { target })
+    expect(started()).toMatchObject({ steps: [{ uses: 'screen.capture' }] })
+    expect((started() as { steps: object[] }).steps).toHaveLength(1)
   })
 
   describe('act', () => {

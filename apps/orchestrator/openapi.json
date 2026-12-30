@@ -25831,6 +25831,28 @@
             },
             "description": "What the command uses of its target. A target that lacks one of these cannot run it."
           },
+          "feature": {
+            "description": "The feature that does the work of the command, when that is not the target's own. While it is off, the command fails.",
+            "type": "string",
+            "enum": [
+              "feature.docker",
+              "feature.android",
+              "feature.external-devices",
+              "feature.display-virtual",
+              "feature.display-webrtc",
+              "feature.firewall",
+              "feature.egress-gateways",
+              "feature.ocr",
+              "feature.ai",
+              "feature.workflows",
+              "feature.mcp",
+              "feature.image-builder",
+              "feature.resource-quota",
+              "feature.virtual-machines",
+              "feature.container-workspaces",
+              "feature.remote-desktops"
+            ]
+          },
           "inputSchema": {
             "type": "object",
             "additionalProperties": {}

@@ -32,7 +32,8 @@ type Step = z.output<typeof stepField>
 const connect = async ({ actor }: ToolCall, target: WorkflowTargetRef) => {
   const machine = await connectedMachine(actor, target)
   const type: WorkflowTargetOffer = 'attachmentId' in machine ? 'external-device' : target.kind
-  return { machine, type }
+  const offered = new Map((await readSteps(actor, type)).map(step => [step.uses, step]))
+  return { machine, type, offered }
 }
 
 /** Runs the steps and ends with a picture, where the token may take one. */
@@ -42,8 +43,7 @@ const run = async (
   steps: Step[],
   { irreversibly = false }: { irreversibly?: boolean } = {}
 ) => {
-  const { machine, type } = await connect(call, target)
-  const offered = new Map((await readSteps(call.actor, type)).map(step => [step.uses, step]))
+  const { machine, offered } = await connect(call, target)
   if (!irreversibly) {
     const losing = [...new Set(steps.map(({ uses }) => uses))].flatMap(uses => {
       const step = offered.get(uses)
@@ -66,15 +66,17 @@ export const look = defineTool({
   name: 'look',
   title: 'Look at a machine',
   description:
-    'Takes a picture of the screen and reads the text on it. Positions go from 0 at the left and top to 1 at the right and bottom. A Docker container has no screen: it answers with its state and its newest log lines.',
+    'Takes a picture of the screen, and reads the text on it where text recognition is on. Positions go from 0 at the left and top to 1 at the right and bottom. A Docker container has no screen: it answers with its state and its newest log lines.',
   input: z.strictObject({ target: machineField }),
   hints: { readOnly: true },
   audit: ({ target }) => named(target),
   run: async ({ target }, call) => {
-    const { machine, type } = await connect(call, target)
+    const { machine, type, offered } = await connect(call, target)
     // The picture comes first, so that it is there also when no text can be read.
     const steps = offersAll(type, ['screen'])
-      ? [picture, { uses: 'screen.readText', with: {} }]
+      ? [picture, { uses: 'screen.readText', with: {} }].filter(
+          ({ uses }) => uses === picture.uses || offered.has(uses)
+        )
       : [
           { uses: 'machine.readState', with: {} },
           { uses: 'container.readLogs', with: { lines: 50 } }
@@ -88,7 +90,7 @@ export const act = defineTool({
   name: 'act',
   title: 'Use a machine',
   description:
-    'Runs up to 20 steps in order on one machine and stops at the first that fails. Returns the result of each step and a picture of the end. Send steps together when you are sure of them, and look in between when you are not. Never repeat a step whose outcome is uncertain before you looked.',
+    'Runs up to 20 steps in order on one machine and stops at the first that fails. Returns the result of each step and a picture of the end. Send steps together when you are sure of them, and look in between when you are not. An app that is still starting or loading can miss clicks and letters: look or wait first. Never repeat a step whose outcome is uncertain before you looked.',
   input: z.strictObject({
     target: machineField,
     steps: z

@@ -94,6 +94,7 @@ export class ScreenTextAutomationCommandsService {
         description:
           'Reads the text in a picture of the screen, without an AI model, and tells where a text is. The step does not fail when the text is not there: its outcome is then not_found.',
         requiredPermissions: ['automations:run'],
+        feature: 'feature.ocr',
         needs: ['screen'],
         schema: textSchema,
         outputs: [...outputs],
@@ -114,6 +115,7 @@ export class ScreenTextAutomationCommandsService {
         description:
           'Reads all text in a picture of the screen, without an AI model, line by line from top to bottom, with where each line is.',
         requiredPermissions: ['automations:run'],
+        feature: 'feature.ocr',
         needs: ['screen'],
         schema: z.object({}),
         outputs: [
@@ -152,6 +154,7 @@ export class ScreenTextAutomationCommandsService {
         description:
           'Reads the text in pictures of the screen, without an AI model, until a text is there.',
         requiredPermissions: ['automations:run'],
+        feature: 'feature.ocr',
         needs: ['screen'],
         schema: waitSchema,
         outputs: [...outputs],
@@ -167,6 +170,7 @@ export class ScreenTextAutomationCommandsService {
         description:
           'Reads the text in pictures of the screen, without an AI model, until a text is there, then taps or clicks it.',
         requiredPermissions: ['automations:run'],
+        feature: 'feature.ocr',
         needs: ['screen', 'pointer'],
         schema: waitSchema,
         outputs: [...outputs],

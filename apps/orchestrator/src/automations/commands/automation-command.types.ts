@@ -9,6 +9,7 @@ import type {
   AutomationCommandOutputMetadata,
 } from '@rebroid/core/automation/command-registry';
 import type { PermissionId } from '@rebroid/core/access/permissions';
+import type { FeatureFlagKey } from '@rebroid/core/capabilities/index';
 import type { DescribedStep } from '@rebroid/core/automation/step-on';
 import type { TargetCapability } from '@rebroid/core/automation/target-capabilities';
 import type { ScreenPort } from '../../workflow-targets/contracts/screen-ports';
@@ -67,6 +68,8 @@ interface CommandDescription extends DescribedStep {
   uses: string;
   label: string;
   requiredPermissions: PermissionId[];
+  /** The feature that does its work, when that is not the target's own. */
+  feature?: FeatureFlagKey;
   outputs?: AutomationCommandOutputMetadata[];
   editor?: AutomationCommandEditorMetadataOverride;
 }

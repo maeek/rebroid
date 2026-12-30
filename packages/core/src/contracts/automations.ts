@@ -5,6 +5,7 @@ import type {
   AutomationDefinition,
 } from "../automation/definition";
 import { workflowMachineTypes } from "../automation/machine-types";
+import { featureFlagKeys } from "../capabilities/index";
 import {
   targetCapabilities,
   workflowTargetKinds,
@@ -293,6 +294,10 @@ export const automationCommandSchema = named("AutomationCommandDto", {
   needs: z.array(z.enum(targetCapabilities)).meta({
     description:
       "What the command uses of its target. A target that lacks one of these cannot run it.",
+  }),
+  feature: z.enum(featureFlagKeys).optional().meta({
+    description:
+      "The feature that does the work of the command, when that is not the target's own. While it is off, the command fails.",
   }),
   inputSchema: objectOf<Record<string, unknown>>(),
   outputs: z.array(objectOf<AutomationCommandOutputMetadata>()),
