@@ -43,6 +43,12 @@ export const hostDto = (host: HostSummary): Host => {
         address: host.agent.duplicate.address,
       },
       ...(host.agent.services && { services: [...host.agent.services] }),
+      ...(host.agent.compatibility && {
+        compatibility: {
+          ...host.agent.compatibility,
+          missing: [...host.agent.compatibility.missing],
+        },
+      }),
     },
     openEnrolment: openEnrolment && {
       refusal: openEnrolment.refusal && {

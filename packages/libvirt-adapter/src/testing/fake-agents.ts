@@ -78,6 +78,12 @@ export const sessionOver = (
     version: 'v0.0.0-test',
     address: '127.0.0.1',
     services: [service.name],
+    operations: new Map(
+      Object.entries(service.operations).map(([name, { revision = 1 }]) => [
+        name,
+        revision,
+      ]),
+    ),
     call: async (name, args, { signal = never }) => {
       const operation = operationOf(name, 'read', 'change');
       const input = inputOf(operation, args);

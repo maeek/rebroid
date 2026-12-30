@@ -8,5 +8,6 @@ export { NetworkConfigXmlCodec } from './networks/network-config-xml-codec';
 export { libvirtOperations } from './operations/libvirt-operations';
 export { routedLibvirtPorts } from './operations/routed-libvirt-ports';
 export { agentHostInfo } from './remote/agent-host-info';
+export { INVENTORY_FEED } from './remote/inventory-frames';
 export { libvirtAgentService } from './remote/agent-service';
 export { createRemoteLibvirt } from './remote-libvirt';

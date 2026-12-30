@@ -1,4 +1,5 @@
 import { Logger, ServiceUnavailableException } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import {
   AGENT_PATH,
   type AgentIdentity,
@@ -70,6 +71,7 @@ describe('HostAgentsService', () => {
       new AgentAuthorityService(repository),
       repository,
       new HostAgentMetrics(new MetricsService()),
+      new ConfigService({ app: { rebroidVersion: 'v1.2.3' } }),
     );
     await service.onModuleInit();
     await rebroid?.close();
@@ -150,6 +152,11 @@ describe('HostAgentsService', () => {
       address: '127.0.0.1',
       duplicate: null,
       services: ['libvirt'],
+      compatibility: {
+        standing: 'behind',
+        supportedFrom: 'v1.0.0',
+        missing: expect.arrayContaining(['libvirt.console.openVnc']),
+      },
     });
 
     await agent.stop(0);

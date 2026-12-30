@@ -169,6 +169,59 @@ describe("the agent link", () => {
     assert.equal((await watch.connected()).version, "v1");
   });
 
+  it("hears from an agent which operations it knows", async () => {
+    const { hostId, identity } = world.identity();
+    const { watch } = world.accept(hostId);
+    const ping = read(() => "pong");
+    world.agent(identity, {
+      "test.ping": ping,
+      "test.pong": { ...ping, revision: 3 },
+    });
+    assert.deepEqual(
+      [...((await watch.connected()).operations ?? [])],
+      [
+        ["test.ping", 1],
+        ["test.pong", 3],
+      ],
+    );
+  });
+
+  it("lets an agent in that does not say what it knows", async () => {
+    const descriptions = {
+      "from before the question": undefined,
+      "without operations": {},
+      "a list": { operations: ["test.ping"] },
+      "no name": { operations: { "../ping": 1 } },
+      "no revision": { operations: { "test.ping": "1" } },
+    };
+    for (const [name, description] of Object.entries(descriptions)) {
+      const { hostId, identity } = world.identity();
+      const { watch } = world.accept(hostId);
+      answerHello(await world.rawAgent(identity), hello(), description);
+      assert.equal((await watch.connected()).operations, null, name);
+    }
+  });
+
+  it("ignores what it does not know in a description", async () => {
+    const { hostId, identity } = world.identity();
+    const { watch } = world.accept(hostId);
+    answerHello(await world.rawAgent(identity), hello(), {
+      operations: { "test.ping": 1 },
+      later: ["anything"],
+    });
+    const { operations } = await watch.connected();
+    assert.equal(operations?.get("test.ping"), 1);
+  });
+
+  it("logs the version of an agent it cannot work with", async () => {
+    const { hostId, identity } = world.identity();
+    world.accept(hostId);
+    const newer = await world.rawAgent(identity);
+    answerHello(newer, { ...hello(randomUUID(), 2), version: "v9.8.7" });
+    assert.equal(await newer.refusal, "incompatible");
+    assert.ok(world.linkLog.has('"version":"v9.8.7","protocol":2'));
+  });
+
   it("does not take an agent's certificate for the orchestrator's", async () => {
     const { identity } = world.identity();
     const impostor = tls.createServer({

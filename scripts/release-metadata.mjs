@@ -8,7 +8,7 @@
 //   node scripts/release-metadata.mjs notes <tag>
 //     Prints the CHANGELOG.md section for the tag, with links to the files of that
 //     tag. A pre-release without its own section uses Unreleased. Fails when a
-//     release has no notes.
+//     release has no notes, or when they do not say which host agents it works with.
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
@@ -95,6 +95,37 @@ export function releaseNotes(tag, changelog) {
   return `${linkToTag(notes, tag)}\n`;
 }
 
+/**
+ * Fails when the notes of `tag` do not name the oldest supported host agent
+ * under "### Agents", or when a release still lists operations as `next`.
+ */
+export function checkAgentNotes(tag, notes, { oldest, operations }) {
+  const [, section = ""] =
+    /^### Agents$\n([\s\S]*?)(?=^### |(?![\s\S]))/m.exec(notes) ?? [];
+  const named = section.match(/v\d+\.\d+\.\d+/g) ?? [];
+  if (!named.includes(oldest)) {
+    throw new Error(
+      `The notes for ${tag} need a "### Agents" section that says the release works with agents from ${oldest}, as agent-support.json does.`,
+    );
+  }
+  if (!parseRelease(tag).prerelease && "next" in operations) {
+    throw new Error(
+      `Rename "next" in agent-support.json to ${tag} before tagging.`,
+    );
+  }
+}
+
+export const readAgentSupport = () =>
+  JSON.parse(
+    readFileSync(
+      new URL(
+        "../apps/orchestrator/src/host-agents/compatibility/agent-support.json",
+        import.meta.url,
+      ),
+      "utf8",
+    ),
+  );
+
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const [command, tag, ...rest] = process.argv.slice(2);
   try {
@@ -105,7 +136,9 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
         new URL("../CHANGELOG.md", import.meta.url),
         "utf8",
       );
-      process.stdout.write(releaseNotes(tag, changelog));
+      const notes = releaseNotes(tag, changelog);
+      checkAgentNotes(tag, notes, readAgentSupport());
+      process.stdout.write(notes);
     } else {
       throw new Error(
         "Usage: release-metadata.mjs tags|notes <tag> [existing tags...]",

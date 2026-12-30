@@ -49,7 +49,7 @@ export const responseFrame = (streamId: number): Buffer => {
 export const pushFrame = (streamId: number): Buffer =>
   frame(PUSH_PROMISE, END_HEADERS, streamId, Buffer.from([0, 0, 0, 2, 0x82]));
 
-/** Answers `agent.hello` on a raw socket, then hands every request to `onRequest`. */
+/** Answers `agent.hello` and `agent.describe` on a raw socket, then hands every request to `onRequest`. */
 export const startFrameAgent = (
   socket: TLSSocket,
   onRequest: (streamId: number) => void,
@@ -75,11 +75,14 @@ export const startFrameAgent = (
       if (type === SETTINGS && flags === 0) socket.write(frame(SETTINGS, 1, 0));
       if (type !== HEADERS) continue;
       requests += 1;
-      if (requests > 1) {
+      if (requests > 2) {
         onRequest(streamId);
         continue;
       }
-      const result = { protocol: 1, version: "v1", instance: randomUUID() };
+      const result =
+        requests === 1
+          ? { protocol: 1, version: "v1", instance: randomUUID() }
+          : { operations: {} };
       socket.write(responseFrame(streamId));
       socket.write(
         frame(

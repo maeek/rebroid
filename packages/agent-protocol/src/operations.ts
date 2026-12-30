@@ -33,7 +33,15 @@ export interface UploadOperation {
 }
 
 /** How an adapter's operation travels to a host agent. */
-export type OperationSpec = ValueOperation | DuplexOperation | UploadOperation;
+export type OperationSpec = (
+  ValueOperation | DuplexOperation | UploadOperation
+) & {
+  /**
+   * Rises when the operation takes a new optional argument, because an agent
+   * refuses what it does not know. 1 when left out.
+   */
+  revision?: number;
+};
 
 /** An adapter's method: the arguments, an upload's body, then the signal. */
 type Method = (...parameters: unknown[]) => Promise<unknown>;
@@ -49,10 +57,12 @@ export const servedOperation = (
     .refine((args: unknown[]) => isOwn(args[0]));
   /** Arguments the caller left out still count, so that the signal lands in its place. */
   const positional = (args: unknown[]) => spec.args.map((_, at) => args[at]);
+  const { revision } = spec;
   switch (spec.kind) {
     case "duplex":
       return {
         kind: "duplex",
+        revision,
         input,
         open: async (args, signal) => {
           const opened = await method(...positional(args), signal);
@@ -62,6 +72,7 @@ export const servedOperation = (
     case "upload":
       return {
         kind: "upload",
+        revision,
         input,
         receive: (args, body, signal) =>
           method(...positional(args), body, signal),
@@ -69,6 +80,7 @@ export const servedOperation = (
     default:
       return {
         kind: spec.kind,
+        revision,
         input,
         run: (args, signal) => method(...positional(args), signal),
       };

@@ -11,6 +11,14 @@ Changes that matter to people running Rebroid. Each release starts with its upgr
 - A run keeps at most 256 KiB of each text that a step returns, and no contents of pulled files. Later steps of the same run still get all of it.
 - If your nginx reverse proxy is based on `deploy/examples/nginx-reverse-proxy.conf`, compare it with the new version. The old one made browsers load every page uncompressed, about three times as large. At least remove `proxy_set_header Accept-Encoding "";` from `location /`. The new one also turns on HTTP/2 and keeps connections to Rebroid open.
 
+### Agents
+
+This version works with agents from v1.0.0. Until you [update them](docs/operations.md#update-an-agent), agents of v1.0.0 cannot:
+
+- restart, pause, kill, rename, edit, copy or update a container, connect one to a network, or show its processes
+- show what their host and its containers use, now and over time
+- send consoles as video, or their sound
+
 ### Added
 
 - The **Features** page and the first setup show what each feature needs from Docker Compose, as a `compose.override.yaml` to copy, and link to its documentation. The first setup shows its choices side by side, with a picture each.

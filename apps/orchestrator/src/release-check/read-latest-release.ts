@@ -1,7 +1,7 @@
 import type { ReleaseCheck } from '@rebroid/core/contracts/release-check';
 import { z } from 'zod';
 import { readBoundedResponseBody } from '../common/bounded-response-body';
-import { isStableRelease } from './release-version';
+import { isStableRelease } from '../common/release-version';
 
 export type LatestRelease = NonNullable<ReleaseCheck['latest']>;
 

@@ -3,6 +3,7 @@ import type {
   AgentStatus,
   NewAgentRefusal,
 } from '@rebroid/agent-protocol';
+import type { AgentCompatibility } from '@rebroid/core/contracts/host-agents';
 
 /** Injection token for the agents of the hosts. */
 export const HOST_AGENTS = Symbol('HOST_AGENTS');
@@ -10,7 +11,13 @@ export const HOST_AGENTS = Symbol('HOST_AGENTS');
 export type ConnectedAgent = Pick<
   Extract<AgentStatus, { status: 'connected' }>,
   'duplicate'
-> & { version: string; address: string; services: readonly string[] };
+> & {
+  version: string;
+  address: string;
+  services: readonly string[];
+  /** What its version means for this Rebroid. */
+  compatibility: AgentCompatibility;
+};
 
 /** A command given for a host that no agent has taken it over with. */
 export interface OpenEnrolment {

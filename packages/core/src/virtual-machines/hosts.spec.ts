@@ -238,7 +238,17 @@ test("a host in any state is read, without what it does not know", () => {
       openEnrolment: { refusal: null },
       state: { ...connecting, reason: { code: "newer", message: "m" } },
     },
-    ...[{}, { services: ["libvirt", "newer"] }].map((served) => ({
+    ...[
+      {},
+      { services: ["libvirt", "newer"] },
+      {
+        compatibility: {
+          standing: "behind",
+          supportedFrom: "v1.0.0",
+          missing: ["engine.containers.restart"],
+        },
+      },
+    ].map((served) => ({
       ...host,
       kind: "agent",
       agent: { version: "1", address: "a", duplicate: null, ...served },

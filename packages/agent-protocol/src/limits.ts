@@ -28,6 +28,8 @@ export const MAX_MESSAGE_BYTES = 4 * MIB;
 export const MAX_JSON_VALUES = 100_000;
 /** The reply to `agent.hello`. */
 export const MAX_HELLO_BYTES = 1 * KIB;
+/** The reply to `agent.describe`: room for about 1,000 operations. */
+export const MAX_DESCRIPTION_BYTES = 64 * KIB;
 /** What a connection may send before it is let in, besides replies. */
 export const MAX_JOINING_BYTES = 64 * KIB;
 /** Connections for one host from one network. An agent that connects again every second makes fewer. */

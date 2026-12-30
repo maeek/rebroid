@@ -4,7 +4,7 @@ import type { ReleaseCheck } from '@rebroid/core/contracts/release-check';
 import { getErrorMessage } from '../common/error-message';
 import { RequestRejectedError } from '../common/errors/request-rejected.error';
 import { readLatestRelease, type LatestRelease } from './read-latest-release';
-import { isNewerRelease, isRelease } from './release-version';
+import { isNewerRelease, isRelease } from '../common/release-version';
 
 /**
  * Knows whether there is a newer release of Rebroid. It only looks: people

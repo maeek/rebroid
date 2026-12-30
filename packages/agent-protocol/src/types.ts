@@ -12,6 +12,15 @@ export interface AgentHello {
   services?: string[];
 }
 
+/**
+ * The reply to `agent.describe`. Agents up to v1.0.0 do not know the question.
+ * It is not part of the hello, which older orchestrators refuse above 1 KiB.
+ */
+export interface AgentDescription {
+  /** The revision of each operation the agent serves, by its full wire name. */
+  operations: Record<string, number>;
+}
+
 export type WireError = {
   type: string;
   message: string;
@@ -51,7 +60,10 @@ export type AgentLog = Record<
 
 // ---- what an agent serves ----
 
-export type ServedOperation =
+export type ServedOperation = {
+  /** 1 when left out. See `OperationSpec`. */
+  revision?: number;
+} & (
   | {
       kind: "read" | "change";
       input: z.ZodType<unknown[]>;
@@ -74,7 +86,8 @@ export type ServedOperation =
   | {
       kind: "feed";
       feed(send: (frame: object) => void, signal: AbortSignal): void;
-    };
+    }
+);
 
 export interface AgentService {
   /** Lets the orchestrator ask what an agent serves. `/^[a-z][a-z-]{0,31}$/`. */
@@ -142,6 +155,8 @@ export interface AgentSession {
   readonly address: string;
   /** The names of the agent's services. */
   readonly services: readonly string[];
+  /** The revision of each operation it serves. Null for an agent that cannot say. */
+  readonly operations: ReadonlyMap<string, number> | null;
   /** Resolves with the raw result and the clock offset `Date.now() - rebroid-now`. */
   call(
     name: string,

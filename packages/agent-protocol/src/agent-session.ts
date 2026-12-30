@@ -25,6 +25,7 @@ export class HostSession implements AgentSession {
   readonly version: string;
   readonly address: string;
   readonly services: readonly string[];
+  readonly operations: ReadonlyMap<string, number> | null;
   readonly keyHash: string;
   readonly instance: string;
 
@@ -35,6 +36,7 @@ export class HostSession implements AgentSession {
       version: string;
       address: string;
       services?: string[];
+      operations: ReadonlyMap<string, number> | null;
     },
     readonly calls: AgentConnection,
     private readonly observe: (
@@ -46,6 +48,7 @@ export class HostSession implements AgentSession {
     this.version = agent.version;
     this.address = agent.address;
     this.services = agent.services ?? DEFAULT_SERVICES;
+    this.operations = agent.operations;
     this.keyHash = agent.keyHash;
     this.instance = agent.instance;
     this.attach("calls", calls);

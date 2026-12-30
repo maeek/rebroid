@@ -1,7 +1,12 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { floatingTags, releaseNotes } from "./release-metadata.mjs";
+import {
+  checkAgentNotes,
+  floatingTags,
+  readAgentSupport,
+  releaseNotes,
+} from "./release-metadata.mjs";
 
 test("the newest release moves its minor, major and latest tags", () => {
   assert.deepEqual(floatingTags("v1.2.3", ["v1.2.2", "v1.1.9", "v0.7.0"]), [
@@ -80,6 +85,39 @@ test("links to files point to the tag, and other links stay", () => {
 test("versions with leading zeros are not release tags", () => {
   assert.throws(() => floatingTags("v01.2.3", []), /not a release tag/);
   assert.deepEqual(floatingTags("v1.2.3", ["v01.9.0"]), ["1.2", "1", "latest"]);
+});
+
+test("notes say from which host agent a release works", () => {
+  const support = { oldest: "v1.0.0", operations: { "v1.0.0": [] } };
+  const agents = "### Agents\n\nWorks with agents from v1.0.0.\n";
+  const check = (notes, changed = {}, tag = "v1.1.0") =>
+    checkAgentNotes(tag, notes, { ...support, ...changed });
+  assert.doesNotThrow(() => check(agents));
+  assert.doesNotThrow(() => check(`${agents}\n### Added\n\n- More.\n`));
+  assert.throws(() => check("### Added\n\n- More.\n"), /"### Agents"/);
+  assert.throws(
+    () => check("### Agents\n\n- Faster.\n\n### Fixed\n\n- As in v1.0.0.\n"),
+    /from v1\.0\.0/,
+  );
+  assert.throws(() => check(agents, { oldest: "v1.1.0" }), /from v1\.1\.0/);
+});
+
+test("a release has no operations of agents left under next", () => {
+  const support = { oldest: "v1.0.0", operations: { next: [] } };
+  const notes = "### Agents\n\nWorks with agents from v1.0.0.\n";
+  assert.throws(() => checkAgentNotes("v1.1.0", notes, support), /Rename/);
+  assert.doesNotThrow(() => checkAgentNotes("v1.1.0-rc.1", notes, support));
+});
+
+test("the unreleased notes name the oldest supported host agent", () => {
+  const changelog = readFileSync(
+    new URL("../CHANGELOG.md", import.meta.url),
+    "utf8",
+  );
+  const tag = "v999.0.0-rc.1";
+  // Empty right after a release.
+  if (/^## Unreleased\s+## /m.test(changelog)) return;
+  checkAgentNotes(tag, releaseNotes(tag, changelog), readAgentSupport());
 });
 
 test("the committed changelog parses", () => {

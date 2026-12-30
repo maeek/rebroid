@@ -3,6 +3,7 @@ import { AgentConnection, HostTraffic } from "./agent-connection";
 import { HostSession } from "./agent-session";
 import { answers, type Refusal, refuse } from "./connection";
 import {
+  MAX_DESCRIPTION_BYTES,
   MAX_HELLO_BYTES,
   MAX_JOINS_PER_MINUTE,
   SUPPORTED_PROTOCOLS,
@@ -10,7 +11,7 @@ import {
 import { createLinkListener, type Newcomer } from "./link-listener";
 import { MinuteLimit } from "./minute-limit";
 import { networkOf } from "./network-of";
-import { HELLO } from "./serve-operations";
+import { DESCRIBE, HELLO } from "./serve-operations";
 import {
   type AgentDirectory,
   type AgentHello,
@@ -46,6 +47,18 @@ const helloSchema = z.object({
     .array(z.string().regex(/^[a-z][a-z-]{0,31}$/))
     .max(16)
     .optional(),
+});
+
+/** What every agent says of itself, also one that is refused for the rest of its hello. */
+const senderSchema = helloSchema
+  .pick({ version: true })
+  .extend({ protocol: z.number().int() });
+
+const descriptionSchema = z.object({
+  operations: z.record(
+    z.string().regex(/^[A-Za-z][\w.-]{0,127}$/),
+    z.number().int().min(1),
+  ),
 });
 
 type Absence = Exclude<AgentStatus["status"], "connected">;
@@ -154,13 +167,49 @@ export const createAgentLink = (options: {
 
   const helloOf = async (
     connection: AgentConnection,
+    hostId: string,
   ): Promise<AgentHello | null> => {
     const { result } = await connection.call(HELLO, [], {
       deadlineMs: HELLO_TIMEOUT_MS,
       maxReplyBytes: MAX_HELLO_BYTES,
     });
     const hello = helloSchema.safeParse(result);
-    return hello.success ? hello.data : null;
+    if (hello.success) return hello.data;
+    log.info("An agent does not work with this version of Rebroid", {
+      hostId,
+      supportedProtocol: SUPPORTED_PROTOCOLS.max,
+      ...senderSchema.safeParse(result).data,
+    });
+    return null;
+  };
+
+  /**
+   * What the agent can do, or null when it does not say so in a usable way:
+   * then its answer to a call tells. Fails only when the connection did.
+   */
+  const operationsOf = async (
+    connection: AgentConnection,
+    hostId: string,
+  ): Promise<ReadonlyMap<string, number> | null> => {
+    try {
+      const { result } = await connection.call(DESCRIBE, [], {
+        deadlineMs: HELLO_TIMEOUT_MS,
+        maxReplyBytes: MAX_DESCRIPTION_BYTES,
+      });
+      const { operations } = descriptionSchema.parse(result);
+      return new Map(Object.entries(operations));
+    } catch (error) {
+      if (!connection.isOpen) throw error;
+      const isOlder =
+        error instanceof AgentLinkError && error.kind === "unsupported";
+      if (!isOlder) {
+        log.warn("An agent does not say what it can do", {
+          hostId,
+          err: error,
+        });
+      }
+      return null;
+    }
   };
 
   /**
@@ -288,7 +337,7 @@ export const createAgentLink = (options: {
     }
     host.joining.add(connection);
     try {
-      const hello = await helloOf(connection);
+      const hello = await helloOf(connection, hostId);
       if (channel !== "calls") {
         const { live } = host;
         if (live?.keyHash !== keyHash || live.instance !== hello?.instance) {
@@ -304,8 +353,9 @@ export const createAgentLink = (options: {
           ? refuseNewAgent(host, newcomer, "incompatible")
           : "incompatible";
       }
+      const operations = await operationsOf(connection, hostId);
       const session = new HostSession(
-        { ...newcomer, ...hello },
+        { ...newcomer, ...hello, operations },
         connection,
         (operation, outcome, seconds) =>
           observer?.call(hostId, operation, outcome, seconds),

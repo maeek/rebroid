@@ -145,6 +145,11 @@ const run = async ({ identity, port, attack }: HostileAgentInput) => {
       stream.end(JSON.stringify({ result }));
       return;
     }
+    if (headers[":path"] === "/v1/agent.describe") {
+      respond(stream);
+      stream.end(JSON.stringify({ result: { operations: {} } }));
+      return;
+    }
     attacks[attack]?.(stream);
   });
 };

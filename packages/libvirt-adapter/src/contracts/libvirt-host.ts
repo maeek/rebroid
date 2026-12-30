@@ -81,6 +81,13 @@ export interface HostAgentSummary {
   duplicate: { at: Date; address: string } | null;
   /** The names of what the agent serves. */
   services?: readonly string[];
+  /** What its version means for this Rebroid. */
+  compatibility?: {
+    standing: 'current' | 'behind' | 'too-old' | 'newer';
+    supportedFrom: string;
+    /** The operations this Rebroid asks for and the agent does not have. */
+    missing: readonly string[];
+  };
 }
 
 /** A command for a new agent that none has taken the host over with. */

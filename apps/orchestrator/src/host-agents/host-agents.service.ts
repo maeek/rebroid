@@ -4,6 +4,7 @@ import {
   type OnModuleDestroy,
   type OnModuleInit,
 } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import {
   createAgentLink,
   createEnrolmentToken,
@@ -23,6 +24,7 @@ import {
   AgentAuthorityService,
   type StoredAuthority,
 } from './agent-authority.service';
+import { compatibilityOf } from './compatibility/agent-compatibility';
 import type {
   AgentHostRecord,
   ConnectedAgent,
@@ -99,12 +101,16 @@ export class HostAgentsService
   private readonly hostListeners = new Set<() => void>();
   /** The hosts as the listeners know them. */
   private toldHosts = '[]';
+  private readonly rebroidVersion: string;
 
   constructor(
     private readonly authorities: AgentAuthorityService,
     private readonly repository: HostAgentsRepository,
     private readonly metrics: HostAgentMetrics,
-  ) {}
+    config: ConfigService,
+  ) {
+    this.rebroidVersion = config.get<string>('app.rebroidVersion') || 'dev';
+  }
 
   onModuleInit(): Promise<void> {
     return this.queue.run(async () => {
@@ -181,7 +187,8 @@ export class HostAgentsService
     if (status?.status !== 'connected') return null;
     const { session, duplicate } = status;
     const { version, address, services } = session;
-    return { version, address, duplicate, services };
+    const compatibility = compatibilityOf(session, this.rebroidVersion);
+    return { version, address, duplicate, services, compatibility };
   }
 
   openEnrolment(hostId: string): OpenEnrolment | null {

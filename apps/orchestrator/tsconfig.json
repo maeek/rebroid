@@ -7,6 +7,7 @@
     "experimentalDecorators": true,
     "sourceMap": true,
     "outDir": "./dist",
+    "resolveJsonModule": true,
     "incremental": true,
     "types": ["node", "jest"],
     "noFallthroughCasesInSwitch": true

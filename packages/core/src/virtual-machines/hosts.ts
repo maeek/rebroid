@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { agentCompatibilitySchema } from "../contracts/host-agents";
 import { named, request } from "../contracts/schema";
 import { machineColorKeys } from "../machines/colors";
 import { hostKinds, hostStates } from "./common";
@@ -220,6 +221,7 @@ const hostAgentSchema = named("HostAgentDto", {
         "What the agent serves: libvirt, and engine when it has the Docker engine of the host.",
       example: ["libvirt", "engine"],
     }),
+  compatibility: agentCompatibilitySchema.optional(),
 });
 
 const hostOpenEnrolmentSchema = named("HostOpenEnrolmentDto", {

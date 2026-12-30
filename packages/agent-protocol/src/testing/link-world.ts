@@ -413,15 +413,22 @@ export const startLinkWorld = async () => {
 };
 export type LinkWorld = Awaited<ReturnType<typeof startLinkWorld>>;
 
-/** Answers `agent.hello` on a raw agent's session. */
+/** Answers `agent.hello` on a raw agent's session, and `agent.describe` as an agent from before it. */
 export const answerHello = (
   { session }: RawAgent,
   hello: object = { protocol: 1, version: "v1", instance: randomUUID() },
+  description?: unknown,
 ): void => {
+  const clock = () => ({ "rebroid-now": String(Date.now()) });
   session.on("stream", (stream, headers) => {
     stream.on("error", () => undefined);
+    if (headers[":path"] === "/v1/agent.describe") {
+      stream.respond({ ":status": description ? 200 : 404, ...clock() });
+      stream.end(description && JSON.stringify({ result: description }));
+      return;
+    }
     if (headers[":path"] !== "/v1/agent.hello") return;
-    stream.respond({ ":status": 200, "rebroid-now": String(Date.now()) });
+    stream.respond({ ":status": 200, ...clock() });
     stream.end(JSON.stringify({ result: hello }));
   });
 };

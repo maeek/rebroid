@@ -5,6 +5,7 @@ import {
 } from "node:http2";
 import { bodyOf, duplexOf, reset } from "./byte-streams";
 import {
+  MAX_DESCRIPTION_BYTES,
   MAX_FEED_BACKLOG_BYTES,
   MAX_HELLO_BYTES,
   MAX_LINE_BYTES,
@@ -23,6 +24,7 @@ import type { AgentHello, AgentLog, ServedOperation } from "./types";
 const CALL_ID = /^[0-9a-f-]{36}$/;
 const PATH = "/v1/";
 export const HELLO = "agent.hello";
+export const DESCRIBE = "agent.describe";
 
 type Operation<Kind extends ServedOperation["kind"]> = Extract<
   ServedOperation,
@@ -93,7 +95,7 @@ const bodyInput = async (stream: ServerHttp2Stream): Promise<Buffer> => {
   return message.take();
 };
 
-/** Serves `services` and `agent.hello` on one connection. */
+/** Serves `services`, `agent.hello` and `agent.describe` on one connection. */
 export const serveOperations = (
   session: ServerHttp2Session,
   options: {
@@ -284,6 +286,14 @@ export const serveOperations = (
         encodeMessage({ result: options.hello }, MAX_HELLO_BYTES),
       );
       options.onHello();
+      return;
+    }
+    if (name === DESCRIBE) {
+      respondWith(
+        stream,
+        200,
+        encodeMessage({ result: services.description }, MAX_DESCRIPTION_BYTES),
+      );
       return;
     }
     const operation = Object.hasOwn(services.operations, name)

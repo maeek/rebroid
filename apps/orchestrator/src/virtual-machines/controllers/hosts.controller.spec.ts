@@ -31,6 +31,11 @@ const host: HostSummary = {
     address: '192.0.2.10',
     duplicate: { at: since, address: '192.0.2.11' },
     services: ['libvirt', 'engine'],
+    compatibility: {
+      standing: 'behind',
+      supportedFrom: 'v1.0.0',
+      missing: ['engine.containers.restart'],
+    },
   },
   openEnrolment: {
     refusal: { reason: 'incompatible', at: since, address: '192.0.2.12' },

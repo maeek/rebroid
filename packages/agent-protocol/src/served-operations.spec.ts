@@ -112,6 +112,7 @@ describe("a called operation", () => {
       version: "v1",
       address: "127.0.0.1",
       services: ["test"],
+      operations: null,
       call: async (...parameters) => ({
         result: await send(...parameters),
         offsetMs: 5,

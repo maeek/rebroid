@@ -367,7 +367,7 @@ These sections are about hosts connected through an [agent](deployment.md#add-a-
 
 ### Update an agent
 
-A host's page shows the version of its agent. Update Rebroid first: it works with agents up to two minor versions older, so the hosts can follow one by one. Then run this, with your release in place of `vX.Y.Z`:
+A host's page shows the version of its agent. Update Rebroid first. It keeps working with older agents, so the hosts can follow one by one: the [notes](../CHANGELOG.md) of each release say from which version, and what an older agent cannot do. Then run this, with your release in place of `vX.Y.Z`:
 
 ```bash
 IMAGE=ghcr.io/maeek/rebroid/host-agent:vX.Y.Z

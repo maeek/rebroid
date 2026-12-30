@@ -47,6 +47,7 @@ export {
   engineAgentService,
   type EngineAgentServiceOptions,
 } from './remote/agent-service';
+export { ENGINE_FEED } from './remote/engine-frames';
 export {
   RemoteEngineHost,
   type RemoteEngineReason,

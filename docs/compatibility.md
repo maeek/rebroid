@@ -21,7 +21,7 @@ Rebroid is tested on Ubuntu 24.04 with Docker Engine. Other distributions that m
 Rebroid follows [semantic versioning](https://semver.org/). Patch releases (1.0.1) only fix problems, minor releases (1.1.0) add features, and only a major release (2.0.0) may break something listed under [What stays stable](#what-stays-stable). [CHANGELOG.md](../CHANGELOG.md) says what each release changes and what to do when you upgrade.
 
 - Upgrades work from v0.7.0 or later, and you can skip releases. Going back needs a backup. See [Updates](deployment.md#updates).
-- Update Rebroid before the agents of your [other hosts](operations.md#update-an-agent). A release works with agents up to two minor versions older, and not with newer ones.
+- Update Rebroid before the agents of your [other hosts](operations.md#update-an-agent). Each release says in its [notes](../CHANGELOG.md), under **Agents**, from which agent version it works and what an older agent cannot do. Rebroid does not refuse an agent for its version. One that is older than that, or newer than Rebroid, is not tested.
 - Only the latest release gets security fixes. See the [security policy](../SECURITY.md).
 
 ### Image tags

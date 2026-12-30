@@ -1,9 +1,15 @@
-import type { AgentService, ServedOperation, WireError } from "./types";
+import type {
+  AgentDescription,
+  AgentService,
+  ServedOperation,
+  WireError,
+} from "./types";
 
 /** All services of an agent as one. */
 export interface MergedServices {
   readonly operations: Readonly<Record<string, ServedOperation>>;
   readonly names: string[];
+  readonly description: AgentDescription;
   /** As the service that owns `operation` encodes it. */
   encodeError(error: unknown, operation: string): WireError;
 }
@@ -29,6 +35,14 @@ export const mergeServices = (
   return {
     operations,
     names: services.map(({ name }) => name),
+    description: {
+      operations: Object.fromEntries(
+        Object.entries(operations).map(([name, { revision = 1 }]) => [
+          name,
+          revision,
+        ]),
+      ),
+    },
     encodeError: (error, operation) => {
       const owner = owners.get(operation);
       if (!owner) throw new Error(`No service has the operation ${operation}.`);

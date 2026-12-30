@@ -58,6 +58,7 @@ const scriptedSession = (services = ['libvirt', 'engine']) => {
   const session = {
     version: 'v1',
     address: '127.0.0.1',
+    operations: null,
     services,
     call: jest.fn<
       ReturnType<AgentSession['call']>,
