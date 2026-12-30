@@ -200,12 +200,19 @@ describe('switching it', () => {
     const id = await w.start();
     const before = (await w.workspaces.rows.find(id))!.containerId;
     const target = await prepare(id);
-    await use(target, ({ power }) => power!.restart());
+    await expect(use(target, ({ power }) => power!.restart())).resolves.toBe(
+      'restarted',
+    );
     expect(await stateOf(id)).toBe('running');
     expect((await w.workspaces.rows.find(id))!.containerId).not.toBe(before);
-    await use(target, ({ power }) => power!.shutdown());
+    await expect(use(target, ({ power }) => power!.shutdown())).resolves.toBe(
+      'off',
+    );
     expect(await stateOf(id)).toBe('stopped');
-    await use(target, ({ power }) => power!.forceOff());
+    for (const stop of ['shutdown', 'forceOff'] as const)
+      await expect(use(target, ({ power }) => power![stop]())).resolves.toBe(
+        'already-off',
+      );
     await expect(use(target, ({ state }) => state!.read())).resolves.toEqual({
       state: 'shut-off',
       health: null,

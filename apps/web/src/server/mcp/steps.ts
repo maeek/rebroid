@@ -24,10 +24,14 @@ export const readSteps = async (actor: ApiTokenActor, type: WorkflowTargetOffer)
   assertAutomationPermission(actor, 'automations:run')
   assertMayUseKind(actor, kindOf(type))
   const [steps, features] = await Promise.all([listCommandsFor(actor, type), loadFeatureFlags()])
-  return steps
-    .filter(({ uses }) => mayUseShellStep(actor.scopes, uses))
-    .filter(({ feature }) => !feature || isFeatureEffective(features, feature))
-    .map(step => ({ ...step, ...stepOn(step, kindOf(type)) }))
+  return (
+    steps
+      .filter(({ uses }) => mayUseShellStep(actor.scopes, uses))
+      .filter(({ feature }) => !feature || isFeatureEffective(features, feature))
+      // These also work without a model, but what they add for an assistant is the model: it sees and reads by itself.
+      .filter(({ needs }) => !needs.includes('ai') || isFeatureEffective(features, 'feature.ai'))
+      .map(step => ({ ...step, ...stepOn(step, kindOf(type)) }))
+  )
 }
 
 export const listSteps = defineTool({

@@ -52,6 +52,14 @@ describe('screen text commands', () => {
     ]);
   });
 
+  it('declares everything that reading all text answers', async () => {
+    const { data } = await open(seen).run('screen.readText', {});
+    const { outputs } = new ScreenTextAutomationCommandsService({} as never)
+      .list()
+      .find(({ uses }) => uses === 'screen.readText')!;
+    expect(outputs!.map(({ key }) => key)).toEqual(Object.keys(data!));
+  });
+
   it('says where a text is, and looks only once', async () => {
     const world = open(seen);
     await expect(

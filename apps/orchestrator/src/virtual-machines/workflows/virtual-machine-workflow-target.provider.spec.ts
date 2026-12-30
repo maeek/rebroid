@@ -491,7 +491,9 @@ describe('VirtualMachineWorkflowTargetProvider', () => {
       fake.ignoreShutdownRequests('a', machines.web.uuid);
       const target = await prepare(machines.web);
 
-      await use(target, ({ power }) => power!.shutdown());
+      await expect(use(target, ({ power }) => power!.shutdown())).resolves.toBe(
+        'requested',
+      );
 
       await expect(stateOf(machines.web)).resolves.toBe('running');
     });
@@ -751,7 +753,7 @@ describe('VirtualMachineWorkflowTargetProvider', () => {
     ])('is taken anew after %s of the run', async (_, change) => {
       const target = await prepare(machines.web);
       await capture(target);
-      await use(target, change);
+      await use<unknown>(target, change);
       expect(leases[0].release).toHaveBeenCalled();
       expect(viewersAre(machines.web)).toBe('block');
 

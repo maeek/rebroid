@@ -143,6 +143,21 @@ describe('a workflow run on a container', () => {
     ]);
   });
 
+  it('says whether a stop had anything to stop', async () => {
+    const { id } = await finish([
+      step('machine.shutdown', { id: 'first' }),
+      step('machine.shutdown', { id: 'second' }),
+      step('machine.forceOff', { id: 'third' }),
+    ]);
+    expect(
+      (await world.results(id)).map(({ output }) => output?.summary),
+    ).toEqual([
+      'Turned the machine off.',
+      'The machine is already off.',
+      'The machine is already off.',
+    ]);
+  });
+
   it('answers with the container, not as a host or an attachment', async () => {
     const run = await finish([step('machine.start')]);
     const answer = new AutomationsDtoMapper({} as never).run(run);

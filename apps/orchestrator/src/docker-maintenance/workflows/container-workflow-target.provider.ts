@@ -149,14 +149,15 @@ export class ContainerWorkflowTargetProvider implements WorkflowTargetProvider<C
       start: async (signal) => ({
         alreadyRunning: !(await change('start', 'The start', signal)),
       }),
-      shutdown: async (signal) => {
-        await change('stop', 'The shutdown', signal);
-      },
-      forceOff: async (signal) => {
-        await change('kill', 'Forcing the container off', signal);
-      },
+      shutdown: async (signal) =>
+        (await change('stop', 'The shutdown', signal)) ? 'off' : 'already-off',
+      forceOff: async (signal) =>
+        (await change('kill', 'Forcing the container off', signal))
+          ? 'off'
+          : 'already-off',
       restart: async (signal) => {
         await change('restart', 'The restart', signal);
+        return 'restarted';
       },
       pause: async (signal) => ({
         alreadyPaused: !(await change('pause', 'The pause', signal)),

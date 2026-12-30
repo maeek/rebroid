@@ -62,6 +62,12 @@ export class StepTimeLimitError extends TargetOperationError {
  */
 export class StepExpiredError extends TargetOperationError {}
 
+/** `already-off`: nothing was sent. `off`: it is off now. `requested`: the guest was asked and may still run. */
+export type MachineStopResult = 'already-off' | 'off' | 'requested';
+
+/** `restarted`: it runs again. `requested`: the guest was asked and may not have begun. */
+type MachineRestartResult = 'restarted' | 'requested';
+
 /**
  * Switches a machine. The signal keeps an operation from being sent; one that
  * was sent is waited for, because nobody could tell otherwise what it did.
@@ -69,11 +75,13 @@ export class StepExpiredError extends TargetOperationError {}
 export interface MachinePowerPort {
   /** Does nothing on a machine that runs. */
   start(signal?: AbortSignal): Promise<{ alreadyRunning: boolean }>;
-  /** Asks the guest to shut down. Returns when the request was accepted, before a virtual machine is off. */
-  shutdown(signal?: AbortSignal): Promise<void>;
-  forceOff(signal?: AbortSignal): Promise<void>;
-  /** Asks the guest to restart. Returns when the request was accepted. */
-  restart(signal?: AbortSignal): Promise<void>;
+  /** Shuts the machine down. For a virtual machine it returns when the request was accepted. */
+  shutdown(signal?: AbortSignal): Promise<MachineStopResult>;
+  forceOff(
+    signal?: AbortSignal,
+  ): Promise<Exclude<MachineStopResult, 'requested'>>;
+  /** Restarts the machine. For a virtual machine it returns when the request was accepted. */
+  restart(signal?: AbortSignal): Promise<MachineRestartResult>;
   /** Freezes the machine and keeps its memory. */
   pause(signal?: AbortSignal): Promise<{ alreadyPaused: boolean }>;
   /** Lets a paused machine go on. */

@@ -158,7 +158,9 @@ describe('webhooks on virtual machines', () => {
   it('takes the same UUID on two hosts for two machines, and one machine for one run', async () => {
     let finish = () => {};
     world.power.shutdown.mockReturnValue(
-      new Promise<undefined>((resolve) => (finish = () => resolve(undefined))),
+      new Promise<'requested'>(
+        (resolve) => (finish = () => resolve('requested')),
+      ),
     );
     await world.listen();
     await world.listen({ target: onOtherHost });

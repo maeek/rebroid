@@ -175,6 +175,7 @@ export class ContainerWorkspaceWorkflowTargetProvider implements WorkflowTargetP
             { cause: error },
           );
         });
+        return 'restarted';
       },
       pause: cannotPause,
       resume: cannotPause,
@@ -225,8 +226,10 @@ export class ContainerWorkspaceWorkflowTargetProvider implements WorkflowTargetP
   /** Files that the workspace does not keep go with it, as at every stop. */
   private async stop(held: HeldWorkspace, signal?: AbortSignal) {
     await this.refresh(held, signal);
+    const wasOff = (await this.stateNow(held, signal)) === 'stopped';
     await this.workspaces.stop(held.caller, held.id);
     await this.settled(held, 'stop', signal);
+    return wasOff ? 'already-off' : 'off';
   }
 
   /**

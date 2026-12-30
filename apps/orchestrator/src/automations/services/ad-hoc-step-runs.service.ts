@@ -114,12 +114,15 @@ export class AdHocStepRunsService {
       spec: {
         inputs: [{ key: 'machine', type, required: true }],
         steps: [
-          ...dto.steps.map(({ uses, with: input, timeoutMs }, index) => ({
-            id: `step-${index + 1}`,
-            uses,
-            with: input,
-            ...(timeoutMs !== undefined && { timeoutMs }),
-          })),
+          ...dto.steps.map(
+            ({ uses, with: input, timeoutMs, onFailure }, index) => ({
+              id: `step-${index + 1}`,
+              uses,
+              with: input,
+              ...(timeoutMs !== undefined && { timeoutMs }),
+              ...(onFailure && { onFailure }),
+            }),
+          ),
           // In the definition, so that web is asked whether the account may take it.
           ...(endsWithPicture ? [{ ...picture, onFailure: 'continue' }] : []),
         ],

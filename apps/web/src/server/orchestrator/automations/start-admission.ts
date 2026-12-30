@@ -36,9 +36,11 @@ interface DeviceChoice extends ProfileChoice {
  * - `person` names the verified connection that they see.
  * - `editor` takes the verified connection that the device has now, unless one is named.
  * - `token` may leave it out when the owner lets workflows connect the device.
+ * - `assistant` never names it and takes the one that the device has now. Without one, the orchestrator still answers a
+ *   repeated request with its first run, and refuses a new one unless the owner lets workflows connect the device.
  * - `plan` runs later, such as a schedule or a webhook, so the device may be offline now.
  */
-type Asker = 'person' | 'editor' | 'token' | 'plan'
+type Asker = 'person' | 'editor' | 'token' | 'assistant' | 'plan'
 
 interface StartRequest {
   workflowId: string
@@ -97,6 +99,7 @@ const assertCurrentAttachment = (device: ConnectedDevice, attachmentId: string |
 /** The connection that a run is bound to. Undefined when it has none, or makes its own. */
 const connectionFor = (device: ConnectedDevice, requested: string | undefined, by: Asker) => {
   if (by === 'plan') return undefined
+  if (by === 'assistant') return (device && readyAttachment(device)) ?? undefined
   if (by === 'token' && requested === undefined && device?.unattendedConnect) return undefined
   if (by === 'editor' && requested === undefined && device) {
     const current = readyAttachment(device)

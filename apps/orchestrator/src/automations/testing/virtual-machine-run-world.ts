@@ -88,9 +88,9 @@ export const openVirtualMachineRunWorld = async () => {
   };
   const power = {
     start: jest.fn(async () => ({ alreadyRunning: false })),
-    shutdown: jest.fn(async () => undefined),
-    forceOff: jest.fn(async () => undefined),
-    restart: jest.fn(async () => undefined),
+    shutdown: jest.fn(async () => 'requested' as const),
+    forceOff: jest.fn(async () => 'off' as const),
+    restart: jest.fn(async () => 'requested' as const),
     pause: jest.fn(async () => ({ alreadyPaused: false })),
     resume: jest.fn(async () => ({ alreadyRunning: false })),
   } satisfies MachinePowerPort;

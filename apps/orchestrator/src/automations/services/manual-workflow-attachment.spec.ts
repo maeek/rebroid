@@ -41,6 +41,13 @@ it('binds a manual external run to the verified attachment at queue admission', 
       });
     for (const id of [undefined, 'old'])
       await expect(run(id)).rejects.toThrow('verified device attachment');
+    await expect(
+      service.runFromApi('workflow', {
+        ownerUserId: 'owner',
+        targetDeviceId: 'phone',
+        apiTokenId: 'token',
+      }),
+    ).rejects.toThrow('Connect and verify this device');
     expect(enqueue).not.toHaveBeenCalled();
     await run('current');
     expect(enqueue).toHaveBeenCalledWith(

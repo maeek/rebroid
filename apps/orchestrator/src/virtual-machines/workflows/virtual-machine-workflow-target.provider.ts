@@ -306,12 +306,23 @@ export class VirtualMachineWorkflowTargetProvider implements WorkflowTargetProvi
           throw error;
         }
       },
-      shutdown: (signal) =>
-        this.change(machine, 'shutdown', 'The shutdown', signal),
-      forceOff: (signal) =>
-        this.change(machine, 'force-off', 'Forcing the machine off', signal),
-      restart: (signal) =>
-        this.change(machine, 'reboot', 'The restart', signal),
+      shutdown: async (signal) => {
+        await this.change(machine, 'shutdown', 'The shutdown', signal);
+        return 'requested';
+      },
+      forceOff: async (signal) => {
+        await this.change(
+          machine,
+          'force-off',
+          'Forcing the machine off',
+          signal,
+        );
+        return 'off';
+      },
+      restart: async (signal) => {
+        await this.change(machine, 'reboot', 'The restart', signal);
+        return 'requested';
+      },
       pause: async (signal) => {
         try {
           await this.change(machine, 'pause', 'The pause', signal);

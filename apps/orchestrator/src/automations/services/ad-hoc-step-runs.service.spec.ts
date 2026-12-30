@@ -34,7 +34,12 @@ describe('AdHocStepRunsService', () => {
         ownerUserId: 'owner',
         targetDeviceId: 'device',
         steps: [
-          { uses: 'android.tap', with: { x: '5%', y: '5%' }, timeoutMs: 5000 },
+          {
+            uses: 'android.tap',
+            with: { x: '5%', y: '5%' },
+            timeoutMs: 5000,
+            onFailure: 'continue',
+          },
         ],
         endWithPicture: true,
       }),
@@ -50,6 +55,7 @@ describe('AdHocStepRunsService', () => {
               uses: 'android.tap',
               with: { x: '5%', y: '5%' },
               timeoutMs: 5000,
+              onFailure: 'continue',
             },
             {
               id: 'picture',

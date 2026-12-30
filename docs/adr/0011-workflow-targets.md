@@ -38,7 +38,7 @@ The idea is already in the code. An external device runs a workflow only when ev
 
 ## Consequences
 
-- A new kind adds a provider, a row in the table of capabilities and its permissions. It does not change the engine, the editor or another kind.
+- A new kind adds a provider, a row in the table of capabilities and its permissions. How runs are admitted, ordered, authorized and cancelled does not change for it, and neither does another kind. The kinds are a closed union, though, so it also gets a line wherever they are listed: how a run and a schedule store and filter their machine, what its steps say, and how the editor, the run picker, the public API and the MCP server name it. [CONTRIBUTING.md](../../CONTRIBUTING.md#adding-a-capability) lists the places. (Corrected 2026-12-30: this said that the engine and the editor do not change.)
 - A step declares its needs once, and they are fixed. A variant that needs more is a separate step.
 - Some limits show only during a run, such as a clipboard without an agent in the guest. The step has to explain them.
 - Virtual machines have no UI tree. Finding text there depends on OCR, which is less exact, so those steps have their own names.

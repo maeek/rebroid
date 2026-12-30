@@ -409,6 +409,7 @@ An assistant such as Claude Code can see and use your machines, and make and run
 2. Open **MCP** in the **Automations** group of the sidebar and choose **Generate token**. Leave out what the assistant does not need. The page is there for accounts that may use personal API tokens and run workflows.
 3. Choose your AI tool and copy its setup. It holds the address and, until you leave the page, the new token.
 
+- The assistant gets screenshots and looks at them itself, so it needs no AI provider in Rebroid. With the `ocr-sidecar` service it also gets the text on the screen and where each line is, and can click a text. Without the service it still gets the screenshots.
 - While the assistant uses a machine, nobody else can click or type there. Each use is a run, which you can stop like that of a workflow.
 - Steps that can lose data, such as forcing a machine off, stopping a container or uninstalling an app, have a tool of their own, `act_irreversibly`. Let your assistant ask you before it uses that one and `run_workflow`.
 - Text on a screen can try to give the assistant orders. Do not leave it alone with a machine that is signed in to something important.

@@ -117,7 +117,7 @@ describe('a workflow run on a virtual machine', () => {
     async (_, prepare, status, steps) => {
       world.power.shutdown.mockImplementation(async () => {
         prepare();
-        return undefined;
+        return 'requested';
       });
       const closing = step('debug.log', {
         with: { message: 'Stands in for the picture.' },
@@ -315,7 +315,7 @@ describe('a workflow run on a virtual machine', () => {
     world.power.shutdown.mockImplementation(async () => {
       sent.settle();
       await answer.promise;
-      return undefined;
+      return 'requested';
     });
     const { id } = await world.start([step('machine.shutdown')]);
     await sent.promise;

@@ -26298,6 +26298,10 @@
           "webhookEndpointId": {
             "type": "string"
           },
+          "apiTokenId": {
+            "description": "The API token that started the run.",
+            "type": "string"
+          },
           "automationTriggerId": {
             "nullable": true,
             "type": "string"
@@ -26795,6 +26799,13 @@
                   "type": "integer",
                   "minimum": 1000,
                   "maximum": 300000
+                },
+                "onFailure": {
+                  "description": "Goes on with the next step when this one fails. The run does not fail then.",
+                  "type": "string",
+                  "enum": [
+                    "continue"
+                  ]
                 }
               },
               "required": [
@@ -27533,6 +27544,10 @@
             "type": "string"
           },
           "webhookEndpointId": {
+            "type": "string"
+          },
+          "apiTokenId": {
+            "description": "The API token that started the run.",
             "type": "string"
           },
           "automationTriggerId": {

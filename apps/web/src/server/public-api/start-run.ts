@@ -37,20 +37,22 @@ export const bearerOf = (request: Request) => request.headers.get('authorization
 
 /**
  * Starts a saved workflow for an API token. A second request with the same key answers with the first run, and is
- * refused when it asks for something else.
+ * refused when it asks for something else. An `assistant` does not name the connection of a connected device, so the one
+ * found for it is no part of the request: it is another one after the device reconnected.
  */
 export const startSavedWorkflow = async (
   actor: ApiTokenActor,
   workflowId: string,
   request: RunInput,
-  repeat: { key: string; credential: string } | null
+  repeat: { key: string; credential: string } | null,
+  by: 'token' | 'assistant' = 'token'
 ) => {
   assertAutomationPermission(actor, 'automations:run')
   const input = withDeviceId(request)
   const { target = { kind: 'device', id: input.targetDeviceId ?? '' }, ...options } = input
   assertNoDeviceOptions(target, options)
   // The orchestrator then decides whether the machine is there.
-  await admitStart(actor, { workflowId, target, device: options, by: 'token' })
+  const { attachmentId } = await admitStart(actor, { workflowId, target, device: options, by })
   const sortedInputs = Object.entries(input.inputs ?? {}).sort(([a], [b]) => (a < b ? -1 : Number(a > b)))
   const canonical = JSON.stringify([workflowId, { ...input, inputs: sortedInputs }])
   // The caller's high-entropy bearer keys this fingerprint so low-entropy secret inputs resist offline guessing.
@@ -64,7 +66,13 @@ export const startSavedWorkflow = async (
   return jsonRequest(
     `/automations/${workflowId}/api-runs`,
     'POST',
-    { ...input, ...replay, ownerUserId: actor.ownerUserId, apiTokenId: actor.tokenId },
+    {
+      ...input,
+      ...(attachmentId && { attachmentId }),
+      ...replay,
+      ownerUserId: actor.ownerUserId,
+      apiTokenId: actor.tokenId
+    },
     apiRunReceiptSchema
   ).catch((error: unknown) => {
     throw machineRefusalError(error)

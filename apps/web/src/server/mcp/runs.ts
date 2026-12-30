@@ -26,11 +26,12 @@ export const answerWhenEnded = async (runId: string, { actor, signal }: ToolCall
   return runAnswer(run, await client.getRunPicture(actor.ownerUserId, runId, signal))
 }
 
-/** A token reads and stops what it did with act. The run of a saved workflow needs the scope that the public API asks for. */
+/** A token reads and stops what it did itself with look and act. Every other run needs the scope that the public API asks for. */
 const assertMayReach = async ({ actor, signal }: ToolCall, id: string, scope: ApiTokenScope) => {
   assertAutomationPermission(actor, 'automations:run')
-  const { automationId } = await client.getRun(actor.ownerUserId, id, signal)
-  if (automationId.startsWith(adHocStepAutomationIdPrefix) || actor.scopes.includes(scope)) return
+  if (actor.scopes.includes(scope)) return
+  const { automationId, apiTokenId } = await client.getRun(actor.ownerUserId, id, signal)
+  if (automationId.startsWith(adHocStepAutomationIdPrefix) && apiTokenId === actor.tokenId) return
   throw new PublicActionError(`This token needs the scope ${scope}.`, { code: 'forbidden', status: 403 })
 }
 

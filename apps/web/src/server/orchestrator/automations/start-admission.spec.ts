@@ -65,7 +65,7 @@ beforeEach(() => {
 
 describe('a managed device', () => {
   it('is bound to no connection, whoever asks', async () => {
-    for (const by of ['person', 'editor', 'token', 'plan'] as const)
+    for (const by of ['person', 'editor', 'token', 'assistant', 'plan'] as const)
       await expect(admit({ by })).resolves.toMatchObject({ offer: 'device', attachmentId: undefined })
     expect(devices.get).not.toHaveBeenCalled()
   })
@@ -109,6 +109,8 @@ describe('a connected device', () => {
       undefined
     ],
     ['a token, where they may not', 'token', null, undefined, {}, conflict],
+    ['an assistant, which takes the connection of now', 'assistant', 'now', undefined, {}, 'now'],
+    ['an assistant while the device is offline', 'assistant', null, undefined, {}, undefined],
     ['a plan, while the device is offline', 'plan', null, undefined, {}, undefined]
   ])('answers %s', async (_, by, now, attachmentId, more, answer) => {
     connected(now, more)

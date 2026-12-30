@@ -13,7 +13,7 @@ import { auditedTarget } from '@/server/orchestrator/automations/target-audit'
 import { targetKindOf } from '@/server/orchestrator/automations/target-permissions'
 import { actionData } from '@/server/public-api/operation'
 import { startSavedWorkflow, workflowInputs } from '@/server/public-api/start-run'
-import { connectedMachine, machineField } from './machines'
+import { machineField } from './machines'
 import { answerWhenEnded } from './runs'
 import { defineTool, failure, json } from './tool'
 
@@ -57,8 +57,9 @@ export const runWorkflow = defineTool({
     const { id } = await startSavedWorkflow(
       call.actor,
       workflowId,
-      { ...(await connectedMachine(call.actor, target)), inputs, inputRevision },
-      { key, credential: call.credential }
+      { target, inputs, inputRevision },
+      { key, credential: call.credential },
+      'assistant'
     )
     return answerWhenEnded(id, call)
   }

@@ -166,6 +166,9 @@ const historyFields = {
 const runFields = {
   ...historyFields,
   webhookEndpointId: z.string().optional(),
+  apiTokenId: z.string().optional().meta({
+    description: "The API token that started the run.",
+  }),
   automationTriggerId: z.string().nullable(),
   ownerUserId: z.string(),
   targetAttachmentId: z.string().nullable().optional(),
@@ -331,6 +334,10 @@ const adHocStepSchema = z.strictObject({
     .record(z.string(), z.unknown())
     .meta({ example: { x: "5%", y: "5%" } }),
   timeoutMs: z.int().min(1000).max(300_000).optional(),
+  onFailure: z.literal("continue").optional().meta({
+    description:
+      "Goes on with the next step when this one fails. The run does not fail then.",
+  }),
 });
 export type AdHocStep = z.output<typeof adHocStepSchema>;
 

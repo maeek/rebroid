@@ -54,15 +54,15 @@ export const look = defineTool({
   name: 'look',
   title: 'Look at a machine',
   description:
-    'Takes a picture of the screen, and reads the text on it where text recognition is on. Positions go from 0 at the left and top to 1 at the right and bottom. A Docker container has no screen: it answers with its state and its newest log lines.',
+    'Takes a screenshot and returns it as a picture. Where text recognition (OCR) is on, it also returns the text on the screen with the position of each line. Positions go from 0 at the left and top to 1 at the right and bottom. A Docker container has no screen: it answers with its state and its newest log lines.',
   input: z.strictObject({ target: machineField }),
   hints: { readOnly: true },
   audit: ({ target }) => auditedTarget(target),
   run: async ({ target }, call) => {
     const { machine, type, offered } = await connect(call, target)
-    // The picture comes first, so that it is there also when no text can be read.
+    // The picture is what counts: the look goes on without the text when text recognition does not answer.
     const steps = offersAll(type, ['screen'])
-      ? [picture, { uses: 'screen.readText', with: {} }].filter(
+      ? [picture, { uses: 'screen.readText', with: {}, onFailure: 'continue' as const }].filter(
           ({ uses }) => uses === picture.uses || offered.has(uses)
         )
       : [

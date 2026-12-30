@@ -148,6 +148,15 @@ export class AutomationRunRequestsService {
       apiGrant !== undefined &&
       device.attachment?.connectsForRuns === true &&
       dto.attachmentId === undefined;
+    if (
+      apiGrant &&
+      device.attachment &&
+      !connectsForRun &&
+      dto.attachmentId === undefined
+    )
+      throw new ConflictException(
+        'Connect and verify this device before you run the workflow.',
+      );
     if (!connectsForRun && !matchesAttachment(device, dto.attachmentId)) {
       throw new ConflictException(
         'The verified device attachment has changed.',

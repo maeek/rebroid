@@ -131,6 +131,13 @@ export class ScreenTextAutomationCommandsService {
             type: 'number',
             description: 'How many lines were read.',
           },
+          {
+            key: 'lines',
+            label: 'Lines',
+            type: 'array',
+            description:
+              'Each line with its `text` and where its middle is: `x` and `y` from 0 at the left and top to 1 at the right and bottom.',
+          },
         ],
         execute: async (_input, context) => {
           const lines = screenLines(

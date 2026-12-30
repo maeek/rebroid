@@ -1,10 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { recordAuditEvent } from '@/server/audit/events'
 import { authenticateApiToken } from '@/server/auth/api-tokens'
+import { externalDeviceClient } from '@/server/orchestrator/external-devices/client'
+import { clearFeatureManifest } from '@/server/orchestrator/settings/feature-manifest-cache'
 import { writeAccessRules } from '@/server/persistence/access-rules-repository'
 import { defaultAccessRules } from '@/shared/model/settings/access-rules'
 import { previewFeature } from '@/shared/testing/preview-features'
-import { features, runId, target, usePublicMachineApi, workflowId } from '@/test/public-machine-api'
+import { androidWorkflowId, features, runId, target, usePublicMachineApi, workflowId } from '@/test/public-machine-api'
 import { admitAssistant } from './access'
 import { answerAssistant } from './handler'
 import { callTool, tools, toolsFor } from './tools'
@@ -117,6 +119,25 @@ describe('the tools of an assistant', () => {
     await call('look', { target })
     expect(started()).toMatchObject({ steps: [{ uses: 'screen.capture' }] })
     expect((started() as { steps: object[] }).steps).toHaveLength(1)
+  })
+
+  it('offers the steps of an AI model only while AI is on', async () => {
+    const steps = async () => (await call('list_steps', { type: 'device' })).words
+    const vision = command('vision.observe', ['screen', 'ai'])
+    api.answers['GET /automations/commands'] = [...(api.answers['GET /automations/commands'] as object[]), vision]
+    expect(await steps()).toContain('screen.readText')
+    expect(await steps()).not.toContain('vision.observe')
+    clearFeatureManifest()
+    const { features: on, ...manifest } = api.answers['GET /features'] as typeof features
+    api.answers['GET /features'] = { ...manifest, features: [...on, previewFeature('feature.ai', 'automations')] }
+    expect(await steps()).toContain('vision.observe')
+  })
+
+  it('still shows the screen when its text cannot be read', async () => {
+    await call('look', { target })
+    expect(started()).toMatchObject({
+      steps: [{ uses: 'screen.capture' }, { uses: 'screen.readText', onFailure: 'continue' }]
+    })
   })
 
   describe('act', () => {
@@ -266,6 +287,30 @@ describe('the tools of an assistant', () => {
       expect(names([...assistant, 'runs:start'])).toContain('run_workflow')
     })
 
+    it('reads and cancels one-off runs of its own, and others only with the scopes', async () => {
+      const runOfToken = (apiTokenId?: string) => {
+        api.answers[`GET /automations/runs/${runId}`] = runOf([], { apiTokenId })
+      }
+      const { actor, ...rest } = actorFor(assistant)
+      const ask = async (name: string, scopes = actor.scopes) => {
+        const tool = tools.find(one => one.name === name)!
+        const { content } = await callTool(tool, { runId }, { ...rest, actor: { ...actor, scopes } }, 'request')
+        return JSON.stringify(content)
+      }
+      api.answers[`POST /automations/runs/${runId}/cancel`] = runOf([], { status: 'canceled' })
+      runOfToken(actor.tokenId)
+      expect(await ask('get_run')).toContain('succeeded')
+      expect(await ask('cancel_run')).toContain('was canceled')
+      api.changes = []
+      for (const other of ['another-token', undefined]) {
+        runOfToken(other)
+        expect(await ask('get_run')).toContain('needs the scope runs:read')
+        expect(await ask('cancel_run')).toContain('needs the scope runs:cancel')
+      }
+      expect(api.changes).toEqual([])
+      expect(await ask('get_run', [...assistant, 'runs:read'])).toContain('succeeded')
+    })
+
     it('reads the run of a saved workflow only with the scope for runs', async () => {
       api.answers[`GET /automations/runs/${runId}`] = runOf([], { automationId: workflowId })
       expect((await call('get_run', { runId })).words).toContain('runs:read')
@@ -292,6 +337,31 @@ describe('the tools of an assistant', () => {
           })
         })
       )
+    })
+
+    it('repeats a request on a device that reconnected as the same request', async () => {
+      const scopes: ApiTokenScope[] = [...assistant, 'runs:start']
+      const { actor, ...rest } = actorFor(scopes)
+      const tool = tools.find(({ name }) => name === 'run_workflow')!
+      const phone = '33333333-3333-4333-8333-333333333333'
+      const attachments = ['11111111-1111-4111-8111-111111111111', '22222222-2222-4222-8222-222222222222', null]
+      api.answers[`POST /automations/${androidWorkflowId}/api-runs`] = { id: runId }
+      api.answers['GET /automations/commands'] = [command('android.key', ['pointer'])]
+      api.answers[`GET /devices/${phone}/viewer-runtime`] = Response.json({ message: 'Unknown.' }, { status: 404 })
+      const bodies = []
+      for (const attachmentId of attachments) {
+        vi.spyOn(externalDeviceClient, 'get').mockResolvedValue({
+          ownerUserId: actor.ownerUserId,
+          transport: 'usb',
+          connection: { state: attachmentId ? 'ready' : 'offline', attachmentId }
+        } as never)
+        const input = { workflowId: androidWorkflowId, target: { kind: 'device', id: phone }, key: 'first' }
+        const answer = await callTool(tool, tool.input.parse(input), { ...rest, actor }, 'request')
+        expect(answer.content[0]).toMatchObject({ text: expect.stringContaining('succeeded') })
+        bodies.push(api.changes.at(-1)?.body as { attachmentId?: string; requestDigest: string })
+      }
+      expect(bodies.map(({ attachmentId }) => attachmentId ?? null)).toEqual(attachments)
+      expect(new Set(bodies.map(({ requestDigest }) => requestDigest)).size).toBe(1)
     })
 
     it('does not save what does not pass the check, and says why', async () => {

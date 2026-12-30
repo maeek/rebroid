@@ -1,4 +1,5 @@
 import { commandRegistry } from '../testing/command-registry';
+import { createMachineAutomationCommands } from './machine-automation-commands';
 
 const registry = commandRegistry();
 
@@ -26,6 +27,26 @@ describe('machine commands', () => {
       'machine.deleteSnapshot': ['snapshots'],
     });
   });
+
+  it.each([
+    ['machine.shutdown', 'shutdown', 'already-off', 'is already off'],
+    ['machine.shutdown', 'shutdown', 'off', 'Turned the machine off'],
+    ['machine.shutdown', 'shutdown', 'requested', 'Asked the machine to shut'],
+    ['machine.forceOff', 'forceOff', 'already-off', 'is already off'],
+    ['machine.restart', 'restart', 'restarted', 'Restarted the machine'],
+    ['machine.restart', 'restart', 'requested', 'Asked the machine to restart'],
+  ])(
+    '%s says what happened: %s answers %s',
+    async (uses, port, result, text) => {
+      const command = createMachineAutomationCommands().find(
+        (one) => one.uses === uses,
+      )!;
+      const { summary } = await command.execute({}, {
+        power: { [port]: async () => result },
+      } as never);
+      expect(summary).toContain(text);
+    },
+  );
 
   it.each(['', '-first', 'before update', '../base', 'n'.repeat(65)])(
     'refuses the snapshot name "%s", as the machine page does',

@@ -8,7 +8,10 @@ import {
   snapshotNameMaxLength,
 } from '@rebroid/core/virtual-machines/limits';
 import { z } from 'zod';
-import type { MachineReading } from '../../workflow-targets/contracts/machine-ports';
+import type {
+  MachineReading,
+  MachineStopResult,
+} from '../../workflow-targets/contracts/machine-ports';
 import {
   type AutomationCommandDefinition,
   defineAutomationCommand,
@@ -41,6 +44,12 @@ const readable: Record<MachineReading['state'], string> = {
   'shut-off': 'shut off',
   restarting: 'restarting',
   other: 'between two states',
+};
+
+const stopSummaries: Record<MachineStopResult, string> = {
+  'already-off': 'The machine is already off.',
+  off: 'Turned the machine off.',
+  requested: 'Asked the machine to shut down.',
 };
 
 /** Steps that switch the machine a workflow runs on, or wait for what it does. */
@@ -103,8 +112,7 @@ export const createMachineAutomationCommands =
       needs: ['stop'],
       schema: noInput,
       execute: async (_input, { power, abortSignal }) => {
-        await power.shutdown(abortSignal);
-        return { summary: 'Asked the machine to shut down.' };
+        return { summary: stopSummaries[await power.shutdown(abortSignal)] };
       },
     }),
     defineAutomationCommand({
@@ -127,8 +135,7 @@ export const createMachineAutomationCommands =
       needs: ['stop'],
       schema: noInput,
       execute: async (_input, { power, abortSignal }) => {
-        await power.forceOff(abortSignal);
-        return { summary: 'Turned the machine off.' };
+        return { summary: stopSummaries[await power.forceOff(abortSignal)] };
       },
     }),
     defineAutomationCommand({
@@ -150,8 +157,13 @@ export const createMachineAutomationCommands =
       needs: ['restart'],
       schema: noInput,
       execute: async (_input, { power, abortSignal }) => {
-        await power.restart(abortSignal);
-        return { summary: 'Asked the machine to restart.' };
+        const result = await power.restart(abortSignal);
+        return {
+          summary:
+            result === 'restarted'
+              ? 'Restarted the machine.'
+              : 'Asked the machine to restart.',
+        };
       },
     }),
     defineAutomationCommand({
