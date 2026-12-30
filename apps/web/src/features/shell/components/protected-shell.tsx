@@ -9,6 +9,7 @@ import { useLiveQueryOptions } from '@/shared/model/live/use-live-query-options'
 import { onRecentAppsUpdated, recentAppsQueryName } from '@/shared/model/recent-apps/recent-apps'
 import { sidebarCollapsedCookie } from '@/shared/model/settings/sidebar-preference'
 import { WorkspaceSearchDock } from '@/shared/ui/workspace-search/header-slot'
+import { ReleaseNoticeProvider } from '../release-notice/release-notice-context'
 import { MobileNavigation } from './mobile-navigation'
 import { PlatformHealthProvider } from './platform-health-context'
 import { RestoreInProgressNotice } from './restore-in-progress-notice'
@@ -113,7 +114,9 @@ export const ProtectedShell = ({
     </div>
   )
   return user.isPlatformAdmin ? (
-    <PlatformHealthProvider polling={pollNavigation && isDesktop !== null}>{shell}</PlatformHealthProvider>
+    <PlatformHealthProvider polling={pollNavigation && isDesktop !== null}>
+      <ReleaseNoticeProvider polling={pollNavigation}>{shell}</ReleaseNoticeProvider>
+    </PlatformHealthProvider>
   ) : (
     shell
   )

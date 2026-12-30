@@ -97,6 +97,7 @@
       "alertDestinations": "通知目标",
       "maintenanceTasks": "维护任务",
       "backups": "备份",
+      "updates": "更新",
       "logs": "日志",
       "aiProviders": "AI 提供商",
       "aiProvider": "AI 提供商",
@@ -146,6 +147,7 @@
       "features": "开启或关闭 Rebroid 的各项功能。",
       "maintenanceTasks": "按计划运行的清理和检查。",
       "backups": "保存并恢复 Rebroid 的状态。",
+      "updates": "Rebroid 是否有新版本。",
       "logs": "各服务日志的详细程度。",
       "aiProviders": "工作流和智能体使用的 AI 服务和模型。",
       "ocr": "识别屏幕上的文字。",
@@ -241,6 +243,10 @@
   "install": {
     "action": "安装应用",
     "dismiss": "忽略安装提示"
+  },
+  "release": {
+    "action": "Rebroid {version} 已发布",
+    "dismiss": "在下一个版本发布前不再提示"
   },
   "search": {
     "title": "搜索工作区",

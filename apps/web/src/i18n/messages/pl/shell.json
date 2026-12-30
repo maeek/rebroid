@@ -97,6 +97,7 @@
       "alertDestinations": "Miejsca docelowe",
       "maintenanceTasks": "Zadania konserwacyjne",
       "backups": "Kopie zapasowe",
+      "updates": "Aktualizacje",
       "logs": "Logi",
       "aiProviders": "Dostawcy AI",
       "aiProvider": "Dostawca AI",
@@ -146,6 +147,7 @@
       "features": "Włączaj i wyłączaj części Rebroid.",
       "maintenanceTasks": "Porządki i sprawdzenia wykonywane według harmonogramu.",
       "backups": "Zapisuj stan Rebroid i przywracaj go.",
+      "updates": "Czy jest nowsze wydanie Rebroid.",
       "logs": "Ile każda usługa zapisuje w swoim dzienniku.",
       "aiProviders": "Usługi AI i modele, z których korzystają przepływy pracy i agent.",
       "ocr": "Odczytywanie tekstu z ekranów.",
@@ -241,6 +243,10 @@
   "install": {
     "action": "Zainstaluj aplikację",
     "dismiss": "Odrzuć propozycję instalacji"
+  },
+  "release": {
+    "action": "Nowe wydanie {version}",
+    "dismiss": "Ukryj do następnego wydania"
   },
   "search": {
     "title": "Przeszukaj obszar roboczy",

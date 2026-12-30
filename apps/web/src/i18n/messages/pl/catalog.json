@@ -280,7 +280,8 @@
     "shut_down_virtual_machine": "Zamknij maszynę wirtualną",
     "clean_workspace_images": "Usuń stare obrazy kontenerów",
     "download_workspace_images": "Pobierz obrazy kontenerów",
-    "check_image_updates": "Sprawdzanie aktualizacji obrazów"
+    "check_image_updates": "Sprawdzanie aktualizacji obrazów",
+    "check_rebroid_release": "Sprawdzanie nowego wydania Rebroid"
   },
   "maintenanceActionDescription": {
     "clean_orphaned_apk_files": "Usuwa niedokończone przesyłania i pliki APK bez wpisu o przesłaniu.",
@@ -300,7 +301,8 @@
     "shut_down_virtual_machine": "Prosi wybraną maszynę wirtualną o zamknięcie. Nie powiedzie się, gdy maszyny nie ma lub jej host nie jest połączony.",
     "clean_workspace_images": "Usuwa obrazy wbudowanych aplikacji i pulpitów, które pobrało wcześniejsze wydanie Rebroid i których nie używa żaden kontener ani środowisko. Obrazy z dodanych rejestrów i własne zostają.",
     "download_workspace_images": "Pobiera obrazy oferowanych środowisk, których serwer jeszcze nie ma, aby pierwsze uruchomienie na nie nie czekało. Każdy może zająć kilka GB dysku. Obraz, który już tu jest, nie jest aktualizowany.",
-    "check_image_updates": "Pyta rejestry o każdy obraz na każdym hoście Dockera, czy jest nowsza wersja. Niczego nie pobiera i nie zatrzymuje, nie uruchamia ponownie ani nie aktualizuje żadnego kontenera."
+    "check_image_updates": "Pyta rejestry o każdy obraz na każdym hoście Dockera, czy jest nowsza wersja. Niczego nie pobiera i nie zatrzymuje, nie uruchamia ponownie ani nie aktualizuje żadnego kontenera.",
+    "check_rebroid_release": "Pyta GitHub, czy jest nowsze wydanie Rebroid, i informuje administratorów na pasku bocznym. Niczego nie pobiera ani nie aktualizuje."
   },
   "maintenanceTask": {
     "clean-orphaned-apk-files": "Usuwanie osieroconych plików APK",
@@ -318,6 +320,7 @@
     "clean-orphaned-vm-metadata": "Usuwanie osieroconych wpisów maszyn wirtualnych",
     "clean-old-workspace-images": "Usuwanie starych obrazów kontenerów",
     "download-workspace-images": "Pobieranie obrazów kontenerów",
-    "check-image-updates": "Sprawdzanie aktualizacji obrazów"
+    "check-image-updates": "Sprawdzanie aktualizacji obrazów",
+    "check-rebroid-release": "Sprawdzanie nowego wydania Rebroid"
   }
 }

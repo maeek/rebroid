@@ -55,11 +55,17 @@ test("an action is listed with a type nobody knows and its own label", () => {
   );
   refuses(
     scheduledTaskActionSchema,
-    [undefined, "", "feature.unknown"].map((capability) => ({
-      ...action,
-      capability,
-    })),
+    ["", "feature.unknown"].map((capability) => ({ ...action, capability })),
   );
+});
+
+test("an action of Rebroid itself names no feature", () => {
+  const action = {
+    type: "check_rebroid_release",
+    label: "Check for a new Rebroid release",
+    description: "Asks GitHub.",
+  };
+  assert.deepEqual(scheduledTaskActionSchema.parse(action), action);
 });
 
 test("a task is created with an action type nobody knows", () => {

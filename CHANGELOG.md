@@ -23,6 +23,7 @@ Changes that matter to people running Rebroid. Each release starts with its upgr
   - Android and virtual machines: **Find text in picture**, **Wait for text in picture** and **Click text in picture**. They read the screen with `ocr-sidecar` and need no AI model.
 
 - **AI assistants (MCP)**: an assistant such as Claude Code can see and use your machines and workflows, with an API token. It is off until an administrator turns it on under **Features**. The **MCP** page in the sidebar then has the setup to copy for Claude Code, Codex and other tools. See the [user guide](docs/user-guide.md#ai-assistants).
+- Rebroid tells administrators in the sidebar when there is a new release. It asks GitHub once a day and updates nothing by itself. **Administration → System → Updates** shows the versions and has a switch to turn the checks off. See [Updates](docs/deployment.md#updates).
 - An **API access** page under **Administration → Integrations**, with what AI assistants may do at most, the shell commands that they may run, and whether tokens of administrators reach Docker containers that Rebroid did not create. They do not at first.
 - **Read all text in picture**, a workflow step for everything with a screen.
 - **Clean-up** under **Administration → Docker**: choose which kinds of unused things a clean-up of Docker removes and for how many days they have to be unused, see what that is now, and remove it after a confirmation. The build cache can be cleaned too. See the [user guide](docs/user-guide.md#clean-up-docker).

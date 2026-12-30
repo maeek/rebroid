@@ -237,6 +237,7 @@ Android data is in one volume per device and profile. `docker volume ls --filter
 | Virtual machines | Remove the owner, tags, note and linked remote desktops of machines that no host has shown for a while. |                                                                                                                                          |
 | Containers       | Remove images of the built-in apps and desktops that an earlier release downloaded and nothing uses.    | Download the images of your workspaces ahead of the first start. Each can take a few GB.                                                 |
 | Image builder    | Remove leftovers of interrupted builds and old build history.                                           |                                                                                                                                          |
+| Other            | [Check for a new Rebroid release](deployment.md#updates).                                               |                                                                                                                                          |
 
 To start or shut down a virtual machine on a schedule, add a task with that action and choose the machine. No built-in task removes the saved files of a container, takes a snapshot or changes a virtual machine host. Remote desktops leave nothing behind and have no task.
 

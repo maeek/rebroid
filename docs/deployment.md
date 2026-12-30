@@ -204,6 +204,10 @@ Request `/edge-health` through the proxy and expect `200`. Then sign in, upload 
 
 ## Updates
 
+Rebroid tells administrators in the sidebar when there is a new release. It never updates itself. **Administration → System → Updates** shows your version and the newest one, and has a switch for the automatic checks. While they are on, Rebroid asks `api.github.com` once a day, and a minute after it starts, for the newest release. The request says nothing about your installation. A build from source has no version to compare and does not ask by itself.
+
+To update:
+
 1. Read the upgrade notes of every release between yours and the new one, in the [release notes](https://github.com/maeek/rebroid/releases) or [CHANGELOG.md](../CHANGELOG.md). You can skip releases.
 2. Take a [backup](operations.md#backups) and keep a copy off the host. v0.7.0 has no backups yet: make a [manual copy](operations.md#manual-copy).
 3. Update, as shown below.

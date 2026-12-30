@@ -1,0 +1,42 @@
+{
+  "page": {
+    "description": "Whether there is a newer release of Rebroid. Rebroid tells you about it and never updates itself.",
+    "unavailableTitle": "Updates unavailable",
+    "unavailableDescription": "Rebroid could not load what it knows about new releases."
+  },
+  "available": {
+    "title": "Rebroid {version} is available",
+    "description": "Read the upgrade notes and take a backup first. Then update Rebroid the way you installed it.",
+    "notes": "Release notes",
+    "guide": "How to update"
+  },
+  "versions": {
+    "title": "Version",
+    "installed": "Installed",
+    "sourceBuild": "Built from source",
+    "newest": "Newest release",
+    "newer": "Update available",
+    "current": "Up to date",
+    "unknown": "Not known yet",
+    "checked": "Checked {time}",
+    "neverChecked": "Not checked since Rebroid started",
+    "check": "Check now",
+    "checking": "Checking…",
+    "failed": "The last check got no answer from GitHub. This server may have no internet access.",
+    "checkFailed": "Could not check for a new release"
+  },
+  "automatic": {
+    "title": "Automatic checks",
+    "label": "Check for new releases",
+    "description": "Asks GitHub for the newest release and shows administrators in the sidebar when there is one. Sends nothing about this installation.",
+    "descriptionWithNext": "Asks GitHub for the newest release and shows administrators in the sidebar when there is one. Sends nothing about this installation. Next check: {time}.",
+    "saveFailed": "Could not change the automatic checks"
+  },
+  "related": {
+    "title": "Related pages",
+    "backups": "Backups",
+    "backupsHelp": "Take one before you update. Going back to an older release needs it.",
+    "tasks": "Maintenance tasks",
+    "tasksHelp": "When the automatic check runs."
+  }
+}

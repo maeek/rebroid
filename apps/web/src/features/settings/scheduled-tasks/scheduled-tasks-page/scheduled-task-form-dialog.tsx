@@ -28,6 +28,7 @@ import { ScheduleEditor } from '@/shared/ui/schedule/schedule-editor'
 export const ScheduledTaskFormDialog = () => {
   const t = useTranslations('settingsScheduledTasks.form')
   const tFeatures = useTranslations('platformFeatures.names')
+  const tTable = useTranslations('settingsScheduledTasks.table')
   const { actionByType, closeForm, form, baselineForm, isFormOpen, isSaving, setForm, submitForm, updateSchedule } =
     useScheduledTasksControllerContext()
   const isEditing = Boolean(form.id)
@@ -98,7 +99,9 @@ export const ScheduledTaskFormDialog = () => {
                     options={groupByCapability([...actionByType.values()], action => action.capability).map(action => ({
                       value: action.type,
                       label: action.label,
-                      group: tFeatures(featurePresentations[action.capability].name)
+                      group: action.capability
+                        ? tFeatures(featurePresentations[action.capability].name)
+                        : tTable('otherFeature')
                     }))}
                     onValueChange={actionType => setForm(current => ({ ...current, actionType, payload: {} }))}
                   />

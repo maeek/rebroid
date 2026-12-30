@@ -21,6 +21,7 @@ import { HostDiskModule } from './host-disk/host-disk.module';
 import { InstanceAdmissionModule } from './instance-admission/instance-admission.module';
 import { MetricsModule } from './metrics/metrics.module';
 import { NetworkPolicyModule } from './network-policy/network-policy.module';
+import { ReleaseCheckModule } from './release-check/release-check.module';
 import { RemoteDesktopsModule } from './remote-desktops/remote-desktops.module';
 import { SavedSignInsModule } from './saved-sign-ins/saved-sign-ins.module';
 import { ScheduledTasksModule } from './scheduled-tasks/scheduled-tasks.module';
@@ -66,6 +67,7 @@ import { FeatureFlagsModule } from './feature-flags/feature-flags.module';
     LoggingModule,
     ServiceLogsModule,
     MetricsModule,
+    ReleaseCheckModule,
     SecurityModule,
     SecurityAuditModule,
     StreamRelayModule,

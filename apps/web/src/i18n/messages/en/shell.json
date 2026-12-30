@@ -97,6 +97,7 @@
       "alertDestinations": "Destinations",
       "maintenanceTasks": "Maintenance tasks",
       "backups": "Backups",
+      "updates": "Updates",
       "logs": "Logs",
       "aiProviders": "AI providers",
       "aiProvider": "AI provider",
@@ -146,6 +147,7 @@
       "features": "Turn parts of Rebroid on and off.",
       "maintenanceTasks": "Cleanup and checks that run on a schedule.",
       "backups": "Save the state of Rebroid and bring it back.",
+      "updates": "Whether there is a newer release of Rebroid.",
       "logs": "How much each service writes to its log.",
       "aiProviders": "The AI services and models that workflows and the agent use.",
       "ocr": "Read text on screens.",
@@ -241,6 +243,10 @@
   "install": {
     "action": "Install app",
     "dismiss": "Dismiss install offer"
+  },
+  "release": {
+    "action": "Rebroid {version} is available",
+    "dismiss": "Dismiss until the next release"
   },
   "search": {
     "title": "Search workspace",

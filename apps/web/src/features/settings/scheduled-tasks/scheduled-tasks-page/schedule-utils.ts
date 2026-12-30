@@ -59,9 +59,9 @@ export const normalizePayload = (form: FormState) => {
   return null
 }
 
-type TaskCapability = ScheduledTaskAction['capability']
+type TaskCapability = NonNullable<ScheduledTaskAction['capability']>
 
-/** Unknown for an action that this release no longer has, which comes last. */
+/** An action of Rebroid itself has none, nor has one that this release no longer knows. They come last. */
 const capabilityOrder = (capability: TaskCapability | undefined) =>
   capability ? featurePresentations[capability].order : Number.MAX_SAFE_INTEGER
 

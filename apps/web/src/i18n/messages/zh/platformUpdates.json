@@ -1,0 +1,42 @@
+{
+  "page": {
+    "description": "Rebroid 是否有新版本。Rebroid 只会提示，绝不会自行更新。",
+    "unavailableTitle": "更新信息不可用",
+    "unavailableDescription": "Rebroid 无法加载新版本信息。"
+  },
+  "available": {
+    "title": "Rebroid {version} 已发布",
+    "description": "请先阅读升级说明并创建备份，然后按照当初的安装方式更新 Rebroid。",
+    "notes": "发行说明",
+    "guide": "如何更新"
+  },
+  "versions": {
+    "title": "版本",
+    "installed": "已安装",
+    "sourceBuild": "从源代码构建",
+    "newest": "最新版本",
+    "newer": "有可用更新",
+    "current": "已是最新",
+    "unknown": "尚不清楚",
+    "checked": "检查时间：{time}",
+    "neverChecked": "Rebroid 启动后尚未检查",
+    "check": "立即检查",
+    "checking": "正在检查…",
+    "failed": "上次检查未收到 GitHub 的响应。此服务器可能无法访问互联网。",
+    "checkFailed": "无法检查新版本"
+  },
+  "automatic": {
+    "title": "自动检查",
+    "label": "检查新版本",
+    "description": "向 GitHub 查询最新版本，有新版本时在侧边栏中提示管理员。不会发送任何有关此安装的信息。",
+    "descriptionWithNext": "向 GitHub 查询最新版本，有新版本时在侧边栏中提示管理员。不会发送任何有关此安装的信息。下次检查：{time}。",
+    "saveFailed": "无法更改自动检查设置"
+  },
+  "related": {
+    "title": "相关页面",
+    "backups": "备份",
+    "backupsHelp": "更新前请先创建备份。要恢复到旧版本，必须有备份。",
+    "tasks": "维护任务",
+    "tasksHelp": "自动检查的运行时间。"
+  }
+}

@@ -16,6 +16,7 @@ import { useFeatureFlags } from '@/shared/model/features/feature-flags-context'
 import { activeNavigationHref, bottomBarNavigation } from '@/shared/navigation/navigation'
 import { destinationClassName, MobileNavigationLabel } from '@/shared/ui/page/mobile-navigation-label'
 import { InstallAppItem } from '../pwa-install/install-app-item'
+import { NewReleaseItem } from '../release-notice/new-release-item'
 import navigationStyles from './mobile-navigation.module.css'
 import { AccountAvatar } from './navigation-controls/account-details'
 import { MobileAccount } from './navigation-controls/mobile-account'
@@ -243,6 +244,11 @@ export const MobileNavigation = ({
                       aria-hidden='true'
                     />
                   </Button>
+                  <NewReleaseItem
+                    variant='drawer'
+                    className='mt-1'
+                    onNavigate={navigate}
+                  />
                   <InstallAppItem
                     variant='drawer'
                     className='mt-1'

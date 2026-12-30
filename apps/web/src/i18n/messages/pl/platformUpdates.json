@@ -1,0 +1,42 @@
+{
+  "page": {
+    "description": "Czy jest nowsze wydanie Rebroid. Rebroid tylko o nim informuje i nigdy nie aktualizuje się sam.",
+    "unavailableTitle": "Aktualizacje są niedostępne",
+    "unavailableDescription": "Rebroid nie mógł wczytać informacji o nowych wydaniach."
+  },
+  "available": {
+    "title": "Dostępna wersja Rebroid {version}",
+    "description": "Najpierw przeczytaj uwagi do aktualizacji i zrób kopię zapasową. Potem zaktualizuj Rebroid tak, jak został zainstalowany.",
+    "notes": "Informacje o wydaniu",
+    "guide": "Jak zaktualizować"
+  },
+  "versions": {
+    "title": "Wersja",
+    "installed": "Zainstalowana",
+    "sourceBuild": "Zbudowana ze źródeł",
+    "newest": "Najnowsze wydanie",
+    "newer": "Dostępna aktualizacja",
+    "current": "Aktualna",
+    "unknown": "Jeszcze nieznane",
+    "checked": "Sprawdzono {time}",
+    "neverChecked": "Nie sprawdzano od uruchomienia Rebroid",
+    "check": "Sprawdź teraz",
+    "checking": "Sprawdzanie…",
+    "failed": "GitHub nie odpowiedział na ostatnie zapytanie. Ten serwer może nie mieć dostępu do internetu.",
+    "checkFailed": "Nie udało się sprawdzić nowego wydania"
+  },
+  "automatic": {
+    "title": "Automatyczne sprawdzanie",
+    "label": "Sprawdzaj nowe wydania",
+    "description": "Pyta GitHub o najnowsze wydanie i pokazuje je administratorom na pasku bocznym. Nie wysyła żadnych informacji o tej instalacji.",
+    "descriptionWithNext": "Pyta GitHub o najnowsze wydanie i pokazuje je administratorom na pasku bocznym. Nie wysyła żadnych informacji o tej instalacji. Następne sprawdzenie: {time}.",
+    "saveFailed": "Nie udało się zmienić automatycznego sprawdzania"
+  },
+  "related": {
+    "title": "Powiązane strony",
+    "backups": "Kopie zapasowe",
+    "backupsHelp": "Zrób kopię przed aktualizacją. Bez niej nie wrócisz do starszego wydania.",
+    "tasks": "Zadania konserwacyjne",
+    "tasksHelp": "Kiedy działa automatyczne sprawdzanie."
+  }
+}

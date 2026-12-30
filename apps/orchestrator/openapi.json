@@ -19485,6 +19485,48 @@
         ]
       }
     },
+    "/api/v1/platform/release-check": {
+      "get": {
+        "operationId": "ReleaseCheckController_read",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReleaseCheckDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Read what the last check for a newer release of Rebroid found.",
+        "tags": [
+          "platform-release"
+        ]
+      },
+      "post": {
+        "operationId": "ReleaseCheckController_check",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReleaseCheckDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Ask GitHub now for the newest release of Rebroid. Nothing is downloaded or updated.",
+        "tags": [
+          "platform-release"
+        ]
+      }
+    },
     "/api/v1/platform/security-audit": {
       "get": {
         "operationId": "SecurityAuditController_run",
@@ -45908,6 +45950,8 @@
             "type": "string"
           },
           "capability": {
+            "description": "The feature that the action belongs to, left out for one of Rebroid itself. It can be off while its tasks still clean up.",
+            "example": "feature.docker",
             "type": "string",
             "enum": [
               "feature.docker",
@@ -45926,16 +45970,13 @@
               "feature.virtual-machines",
               "feature.container-workspaces",
               "feature.remote-desktops"
-            ],
-            "description": "The feature that the action belongs to. It can be off while its tasks still clean up.",
-            "example": "feature.docker"
+            ]
           }
         },
         "required": [
           "type",
           "label",
-          "description",
-          "capability"
+          "description"
         ]
       },
       "ScheduledTaskDto": {
@@ -47273,6 +47314,69 @@
           "stream",
           "timestamp",
           "text"
+        ]
+      },
+      "ReleaseCheckDto": {
+        "type": "object",
+        "properties": {
+          "currentVersion": {
+            "type": "string",
+            "description": "The release that runs, or `dev` for one that was built from source.",
+            "example": "v1.0.0"
+          },
+          "latest": {
+            "nullable": true,
+            "description": "The newest release that is not a pre-release, or null until it is known.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LatestReleaseDto"
+              }
+            ]
+          },
+          "updateAvailable": {
+            "type": "boolean",
+            "description": "Whether the newest release is newer than the one that runs. Always false for one that was built from source."
+          },
+          "checkedAt": {
+            "nullable": true,
+            "description": "When the newest release was last read.",
+            "type": "string",
+            "format": "date-time"
+          },
+          "failed": {
+            "type": "boolean",
+            "description": "Whether the last check got no answer."
+          }
+        },
+        "required": [
+          "currentVersion",
+          "latest",
+          "updateAvailable",
+          "checkedAt",
+          "failed"
+        ]
+      },
+      "LatestReleaseDto": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "string",
+            "example": "v1.1.0"
+          },
+          "url": {
+            "type": "string",
+            "description": "The page with its release notes."
+          },
+          "publishedAt": {
+            "nullable": true,
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "version",
+          "url",
+          "publishedAt"
         ]
       },
       "SecurityAuditDto": {

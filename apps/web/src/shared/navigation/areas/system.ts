@@ -1,5 +1,6 @@
 import {
   IconChartHistogram,
+  IconCloudDownload,
   IconFolders,
   IconLogs,
   IconServer,
@@ -25,6 +26,7 @@ export const systemArea = defineArea({
     '/admin/system/features': { title: 'features', nav: true, Icon: IconToggleLeft },
     '/admin/system/maintenance-tasks': { title: 'maintenanceTasks', nav: true, Icon: resourceIcons.maintenanceTask },
     '/admin/system/backups': { title: 'backups', nav: true, Icon: resourceIcons.backup },
+    '/admin/system/updates': { title: 'updates', nav: true, Icon: IconCloudDownload },
     '/admin/system/storage': { title: 'storage', nav: true, Icon: IconFolders },
     '/admin/system/metrics': { title: 'metrics', nav: true, Icon: IconChartHistogram },
     '/admin/system/logs': { title: 'logs', nav: true, Icon: IconLogs }
