@@ -1,15 +1,16 @@
 'use client'
 
 import { IconRefresh } from '@tabler/icons-react'
-import { useMutation, useQuery } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { Button } from '@/components/ui/button'
 import { MutationButton } from '@/components/ui/mutation-button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Surface, type SurfaceTone } from '@/components/ui/surface'
 import { useFailureText, type FailureText } from '@/hooks/use-failure-text'
+import { useRefreshAction } from '@/hooks/use-refresh-action'
 import { cn } from '@/lib/utils'
 import { checkAiModelHealth } from '@/shared/actions/ai-model-reads'
+import { PlatformPageRefreshButton } from '@/shared/ui/actions/platform-page-refresh-button'
 import { AiHealthBadge } from '@/shared/ui/ai/ai-health-indicator'
 import type { AutomationAiProvider, AutomationAiProviderHealth } from '@/shared/contracts/ai-provider'
 import styles from '@/shared/ui/data-grid/data-grid-table.module.css'
@@ -78,13 +79,14 @@ const useProviderHealth = (provider: AutomationAiProvider, selectedModelId?: str
     retry: false
   })
   const { refetch } = query
-  const manualCheck = useMutation({ mutationFn: () => refetch({ cancelRefetch: false }) })
+  const manualCheck = useRefreshAction(async () => (await refetch({ cancelRefetch: false })).data?.status === 'ok')
 
   return {
-    checkHealth: () => manualCheck.mutate(),
+    checkHealth: () => void manualCheck.refresh(),
     health: query.data ?? null,
     isChecking: query.isFetching,
-    isManualChecking: manualCheck.isPending
+    isManualChecking: manualCheck.refreshing,
+    checkResult: manualCheck.refreshResult
   }
 }
 
@@ -103,7 +105,11 @@ export const ProviderHealthBadge = ({
     modelId ??
     provider.models.find(model => model.enabled && model.defaultFor.length > 0)?.id ??
     provider.models.find(model => model.enabled)?.id
-  const { checkHealth, health, isChecking, isManualChecking } = useProviderHealth(provider, selectedModelId, autoCheck)
+  const { checkHealth, health, isChecking, isManualChecking, checkResult } = useProviderHealth(
+    provider,
+    selectedModelId,
+    autoCheck
+  )
   const t = useTranslations('settingsOrchestrator.ai.health')
 
   return (
@@ -112,20 +118,15 @@ export const ProviderHealthBadge = ({
         health={health}
         isChecking={isChecking && !health}
       />
-      <Button
-        type='button'
+      <PlatformPageRefreshButton
+        label={t('check')}
         variant='ghost'
-        size='icon-md'
         className={cn('size-7 shrink-0', styles.settingsIconAction)}
-        disabled={disabled || isManualChecking}
-        aria-label={t('check')}
-        onClick={checkHealth}
-      >
-        <IconRefresh
-          className={cn('size-4', isManualChecking && 'animate-spin')}
-          data-testid='provider-health-refresh-icon'
-        />
-      </Button>
+        disabled={disabled}
+        isRefreshing={isManualChecking}
+        refreshResult={checkResult}
+        onRefresh={checkHealth}
+      />
     </div>
   )
 }

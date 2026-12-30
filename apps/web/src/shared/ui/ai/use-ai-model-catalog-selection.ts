@@ -140,9 +140,8 @@ export const useAiModelCatalogSelection = ({
   })
   const health = healthQuery.data ?? null
   const { refetch: refetchHealth } = healthQuery
-  const recheckHealth = useCallback(async () => {
-    await refetchHealth()
-  }, [refetchHealth])
+  /** Says whether the model answered. */
+  const recheckHealth = useCallback(async () => (await refetchHealth()).data?.status === 'ok', [refetchHealth])
 
   const selectPrimaryModel = useCallback(
     (nextProviderId: string, nextModelId = '') => {

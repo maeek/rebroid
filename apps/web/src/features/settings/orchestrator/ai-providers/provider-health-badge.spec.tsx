@@ -109,7 +109,7 @@ describe('ProviderHealthBadge', () => {
     })
   })
 
-  it('disables the refresh button while a manual health check runs', async () => {
+  it('disables the refresh button while a manual health check runs, then confirms it', async () => {
     const providerId = `provider_${crypto.randomUUID()}`
     vi.mocked(actions.checkAutomationAiProviderHealthAction).mockResolvedValueOnce(actionOk(okHealth(providerId)))
 
@@ -139,5 +139,6 @@ describe('ProviderHealthBadge', () => {
       resolveRefresh(actionOk(okHealth(providerId)))
       await Promise.resolve()
     })
+    expect(await screen.findByText('Updated')).toBeTruthy()
   })
 })

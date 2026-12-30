@@ -67,7 +67,7 @@ const chatSession = ({
     health: null,
     isCheckingHealth: false,
     primaryCatalog: [],
-    recheckHealth: () => Promise.resolve(undefined),
+    recheckHealth: () => Promise.resolve(true),
     selectedModel: undefined,
     selectedProvider: undefined,
     selectedVisionModel: undefined,

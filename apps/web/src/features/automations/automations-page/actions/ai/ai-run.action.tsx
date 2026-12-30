@@ -171,7 +171,7 @@ function AiRunEditor({ commands, input, patchInput }: AutomationActionEditorProp
           health={modelSelection.health}
           isCheckingHealth={modelSelection.isCheckingHealth}
           selectedModel={modelSelection.selectedModel}
-          onRecheckHealth={() => void modelSelection.recheckHealth()}
+          onRecheckHealth={modelSelection.recheckHealth}
         />
         <div className='grid grid-cols-[repeat(auto-fit,minmax(min(14rem,100%),1fr))] gap-x-form-column gap-y-4'>
           <SelectField

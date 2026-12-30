@@ -95,7 +95,7 @@ export const AiAgentPreview = () => {
           health: null,
           isCheckingHealth: false,
           primaryCatalog: model ? [provider] : [],
-          recheckHealth: () => Promise.resolve(),
+          recheckHealth: () => Promise.resolve(true),
           selectedModel: model,
           selectedProvider,
           selectedVisionModel: undefined,

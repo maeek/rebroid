@@ -1,5 +1,5 @@
 import { useEffect, useId, useState } from 'react'
-import { IconArrowLeft, IconRefresh, IconSearch } from '@tabler/icons-react'
+import { IconArrowLeft, IconSearch } from '@tabler/icons-react'
 import { useTranslations } from 'next-intl'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -13,6 +13,7 @@ import { RadioGroup, RadioOption } from '@/components/ui/radio-group'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useAction } from '@/hooks/use-action'
 import { useValueChange } from '@/hooks/use-value-change'
+import { PlatformPageRefreshButton } from '@/shared/ui/actions/platform-page-refresh-button'
 import { ProviderModelPurposes } from './provider-model-purposes'
 import { normalizeModelRoles } from './provider-model-usage'
 import type { AutomationAiProviderModelRole } from './provider-form-model'
@@ -210,16 +211,12 @@ export const ProviderModelAddDialog = ({
               onChange={event => setQuery(event.target.value)}
             />
           </div>
-          <Button
-            type='button'
-            variant='secondary'
-            size='icon-md'
-            aria-label={t('refresh')}
-            disabled={isLoadingRemoteModels}
-            onClick={() => void onLoadRemoteModels()}
-          >
-            <IconRefresh className='size-4' />
-          </Button>
+          <PlatformPageRefreshButton
+            label={t('refresh')}
+            isRefreshing={isLoadingRemoteModels}
+            refreshResult={{ version: remoteModels, succeeded: !remoteModelsError }}
+            onRefresh={() => void onLoadRemoteModels()}
+          />
         </div>
         {remoteModelsError ? (
           <Notice

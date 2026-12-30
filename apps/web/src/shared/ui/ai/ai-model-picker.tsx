@@ -42,7 +42,8 @@ export const AiModelPicker = ({
   onSelectModel: (providerId: string, modelId: string) => void
   onVisionProviderChange?: (providerId: string) => void
   onVisionModelChange?: (modelId: string) => void
-  onRecheckHealth?: () => void
+  /** Resolves to whether the model answered. */
+  onRecheckHealth?: () => Promise<boolean | void>
 }) => {
   const t = useTranslations('sharedUi.aiModel')
   const [open, setOpen] = useState(defaultOpen ?? false)

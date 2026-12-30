@@ -3,7 +3,9 @@ import { IconChevronDown, IconRefresh } from '@tabler/icons-react'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { controlSurfaceClassName } from '@/components/ui/surface'
+import { useRefreshAction } from '@/hooks/use-refresh-action'
 import { cn } from '@/lib/utils'
+import { PlatformPageRefreshButton } from '@/shared/ui/actions/platform-page-refresh-button'
 import { AiHealthIcon, aiHealthStatus } from './ai-health-indicator'
 import { useAiModelLabels } from './use-ai-model-labels'
 import type { AutomationAiModelCatalogProvider, AutomationAiProviderHealth } from '@/shared/contracts/ai-provider'
@@ -89,11 +91,12 @@ export const AiModelPickerHealthFooter = ({
   health?: AutomationAiProviderHealth | null
   isCheckingHealth?: boolean
   label?: string
-  onRecheckHealth?: () => void
+  onRecheckHealth?: () => Promise<boolean | void>
   selectedModel?: CatalogModel
 }) => {
   const t = useTranslations('sharedUi.aiModel')
   const healthT = useTranslations('sharedUi.aiHealth')
+  const { refreshing, refresh, refreshResult } = useRefreshAction(async () => onRecheckHealth?.())
   if (!onRecheckHealth || !selectedModel) return null
   if (!health && !isCheckingHealth) {
     return (
@@ -102,7 +105,7 @@ export const AiModelPickerHealthFooter = ({
         variant='ghost'
         size='sm'
         className='w-fit gap-2 px-0 text-foreground-muted'
-        onClick={onRecheckHealth}
+        onClick={() => void refresh()}
       >
         <IconRefresh
           aria-hidden
@@ -134,16 +137,14 @@ export const AiModelPickerHealthFooter = ({
               status: healthT(aiHealthStatus(health ?? null, Boolean(isCheckingHealth)))
             })}
       </span>
-      <Button
-        type='button'
+      <PlatformPageRefreshButton
+        label={t('recheck')}
         variant='ghost'
         size='icon-sm'
-        disabled={isCheckingHealth}
-        aria-label={t('recheck')}
-        onClick={onRecheckHealth}
-      >
-        <IconRefresh className='size-3.5' />
-      </Button>
+        isRefreshing={refreshing || isCheckingHealth}
+        refreshResult={refreshResult}
+        onRefresh={() => void refresh()}
+      />
     </div>
   )
 }

@@ -1,17 +1,18 @@
 'use client'
 
 import { useState } from 'react'
-import { IconRefresh, IconRobot } from '@tabler/icons-react'
+import { IconRobot } from '@tabler/icons-react'
 import { useTranslations } from 'next-intl'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Hint } from '@/components/ui/hint'
 import { Meter, usageTone } from '@/components/ui/meter'
-import { MutationButton } from '@/components/ui/mutation-button'
 import { Notice } from '@/components/ui/notice'
 import { Section } from '@/components/ui/section'
 import { useFailureText } from '@/hooks/use-failure-text'
+import { useRefreshAction } from '@/hooks/use-refresh-action'
 import { useFormatters } from '@/lib/use-formatters'
+import { PlatformPageRefreshButton } from '@/shared/ui/actions/platform-page-refresh-button'
 import { DateTimeValue } from '@/shared/ui/date-time-value'
 import { DetailFields, type DetailField } from '@/shared/ui/detail-fields'
 import { useMachineGuestInfo } from '../use-machine-insights'
@@ -154,6 +155,7 @@ export const GuestAgentSection = ({ hostId, uuid, running }: { hostId: string; u
   const failureText = useFailureText()
   const [asked, setAsked] = useState(false)
   const query = useMachineGuestInfo(hostId, uuid, asked && running)
+  const { refreshing, refresh, refreshResult } = useRefreshAction(async () => (await query.refetch()).isSuccess)
   const info = query.data
 
   let body
@@ -188,16 +190,14 @@ export const GuestAgentSection = ({ hostId, uuid, running }: { hostId: string; u
     )
   } else if (running) {
     action = (
-      <MutationButton
-        size='sm'
-        variant='secondary'
-        pending={query.isFetching}
+      <PlatformPageRefreshButton
+        showLabel
+        label={t('refresh')}
+        isRefreshing={refreshing || query.isFetching}
         pendingLabel={t('asking')}
-        onClick={() => void query.refetch()}
-      >
-        <IconRefresh className='size-4' />
-        {t('refresh')}
-      </MutationButton>
+        refreshResult={refreshResult}
+        onRefresh={() => void refresh()}
+      />
     )
   }
 

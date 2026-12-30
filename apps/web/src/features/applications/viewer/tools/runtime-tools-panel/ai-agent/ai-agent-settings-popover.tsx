@@ -24,7 +24,7 @@ export const AiAgentSettingsPopover = ({ settings }: { settings: ModelSettings }
       onSelectModel={settings.selectPrimaryModel}
       onVisionProviderChange={settings.setVisionProviderId}
       onVisionModelChange={settings.setVisionModelId}
-      onRecheckHealth={() => void settings.recheckHealth()}
+      onRecheckHealth={settings.recheckHealth}
       advanced={
         <FormField
           label={t('runTimeLimit')}

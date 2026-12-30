@@ -63,7 +63,7 @@ describe('useAiAgentChatSession', () => {
       isLoadingCatalog: false,
       modelIsValid: true,
       primaryCatalog: [],
-      recheckHealth: vi.fn<() => Promise<void>>(() => Promise.resolve()),
+      recheckHealth: vi.fn<() => Promise<boolean>>(() => Promise.resolve(true)),
       selectedModel: {
         id: 'model_1',
         label: 'Model',
