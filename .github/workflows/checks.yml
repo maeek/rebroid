@@ -5,7 +5,6 @@ on:
   push:
     branches:
       - main
-      - dev
   # Runs the checks on a branch whose pull request was opened with
   # GITHUB_TOKEN, which does not trigger pull_request workflows.
   workflow_dispatch:
@@ -19,9 +18,9 @@ env:
   COREPACK_ENABLE_DOWNLOAD_PROMPT: "0"
 
 # `pnpm check` split into jobs that run in parallel. Only runs on main save the
-# pnpm store and Turbo results, so dev, pull requests, dispatched branches and
-# release tags reuse main's entries without adding their own. All but main and
-# tags cancel superseded runs.
+# pnpm store and Turbo results, so pull requests, dispatched branches and
+# release tags reuse main's entries without adding their own. Pull requests and
+# dispatched branches cancel superseded runs; main and tags do not.
 jobs:
   static-checks:
     runs-on: ubuntu-24.04
