@@ -30,7 +30,7 @@ import {
   type ConsoleWorld,
 } from '../../testing/console-world';
 import { rdpAnswerOf } from '../../testing/rdp-answer';
-import { connectionAttemptLimits } from './connection-attempts';
+import { attemptLimits } from '../../../console-sessions/connection-attempts';
 
 const [seedA, seedB] = seedHosts(['a', 'b']);
 const { web } = machines;
@@ -279,7 +279,7 @@ describe('sessions of linked remote desktops', () => {
     it('lets each account open so many in a while, and leaves the console alone', async () => {
       const id = await create(shell);
       Object.assign(w.settings, { maxPerMachine: 200, maxPerUser: 200 });
-      for (let left = connectionAttemptLimits.opens; left > 0; left -= 1) {
+      for (let left = attemptLimits.opens; left > 0; left -= 1) {
         expect((await mint(id)).statusCode).toBe(201);
       }
 
@@ -293,7 +293,7 @@ describe('sessions of linked remote desktops', () => {
         }),
       ).toBe(1);
 
-      await jest.advanceTimersByTimeAsync(connectionAttemptLimits.windowMs);
+      await jest.advanceTimersByTimeAsync(attemptLimits.windowMs);
       expect((await mint(id)).statusCode).toBe(201);
     });
 
@@ -533,6 +533,24 @@ describe('sessions of linked remote desktops', () => {
       expect(await closing(viewer)).toMatchObject({
         reason: 'sign_in_refused',
       });
+    });
+
+    it('refuses an account that guessed too often, however the computer is saved', async () => {
+      const id = await create(screen);
+      const again = await create({ ...screen, name: 'Again' });
+      for (let left = attemptLimits.failures; left > 0; left -= 1) {
+        const viewer = await connect(id);
+        await viewer.told('sign-in-needed');
+        viewer.say({ type: 'sign-in', password: 'wrong' });
+        await closing(viewer);
+      }
+
+      expect(await code(mint(id))).toEqual([429, 'rate_limited']);
+      expect(await code(mint(again))).toEqual([429, 'rate_limited']);
+      expect((await mint(id, {}, admin)).statusCode).toBe(201);
+      // Another port is another server.
+      const shellId = await create(shell);
+      expect((await mint(shellId)).statusCode).toBe(201);
     });
 
     it('opens nothing when the host key changed, until a person trusts it', async () => {

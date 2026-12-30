@@ -27,9 +27,14 @@ import {
   ConsoleSessions,
   waitForConsolesToEnd,
 } from '../../console-sessions/console-sessions';
+import { RemoteComputers } from '../../console-sessions/remote-computers';
+import {
+  type RemoteExchange,
+  startRemoteExchange,
+} from '../../console-sessions/remote-exchange';
 import type { RefusedSession } from '../../console-sessions/session-websocket';
-import { remoteSessionNotOpen } from '../../console-sessions/ssh/ssh-file-errors';
 import type { SshFiles } from '../../console-sessions/ssh/ssh-files';
+import { consolePolicyOf } from '../../console-sessions/vnc/console-session-policy';
 import { FeatureFlagsService } from '../../feature-flags/feature-flags.service';
 import { browserSignInOf } from '../../saved-sign-ins/contracts/browser-sign-in';
 import {
@@ -56,11 +61,6 @@ import { RemoteDesktopsRepository } from '../persistence/remote-desktops.reposit
 import { REMOTE_DESKTOPS_FEATURE } from '../remote-desktops-feature';
 import type { Caller } from '../scope/caller';
 import { RemoteDesktopAccessClient } from './remote-desktop-access.client';
-import { RemoteDesktopAttempts } from './remote-desktop-attempts';
-import {
-  type RemoteDesktopExchange,
-  startExchange,
-} from './remote-desktop-exchange';
 import {
   type RemoteDesktopDirection,
   RemoteDesktopMetrics,
@@ -115,9 +115,9 @@ export class RemoteDesktopSessionsService
     onMint: (outcome) => this.metrics.mint(outcome),
     closeSocket: closeConsoleSocket,
   });
-  private readonly attempts = new RemoteDesktopAttempts();
-  /** The files of every terminal that is open. */
-  private readonly files = new Map<RemoteDesktopSession, SshFiles>();
+  private readonly computers = new RemoteComputers<RemoteDesktopSession>(
+    isRelayDown,
+  );
   private unsubscribe: (() => void) | undefined;
 
   constructor(
@@ -175,7 +175,7 @@ export class RemoteDesktopSessionsService
         throw remoteDesktopUnavailable();
       }
       attempt.assertAllowed();
-      if (!this.attempts.allows(userId, row)) {
+      if (!this.computers.allows(userId, row)) {
         this.metrics.mint('rate_limited');
         throw tooManyAttempts();
       }
@@ -190,7 +190,7 @@ export class RemoteDesktopSessionsService
         protocol,
         askSignIn,
       });
-      this.attempts.started(userId);
+      this.computers.started(userId);
       return {
         sessionId: id,
         protocol,
@@ -234,7 +234,7 @@ export class RemoteDesktopSessionsService
 
   /** Forgets a session: one that ended, or was admitted and will not be connected. */
   release(session: RemoteDesktopSession) {
-    this.files.delete(session);
+    this.computers.release(session);
     this.sessions.release(session);
   }
 
@@ -247,7 +247,7 @@ export class RemoteDesktopSessionsService
     const { signal } = controller;
     // An error after the close frame must not end the process.
     socket.on('error', () => undefined);
-    const exchange = startExchange(session.protocol, socket, signal);
+    const exchange = startRemoteExchange(session.protocol, socket, signal);
     let reason: ConsoleCloseReason;
     try {
       reason = await this.open(socket, admitted, exchange);
@@ -258,7 +258,7 @@ export class RemoteDesktopSessionsService
           `Could not open a session on remote desktop ${session.desktopId}: ${getErrorMessage(error)}`,
         );
     }
-    exchange.end();
+    exchange.end(reason);
     this.release(session);
     closeConsoleSocket(socket, reason);
   }
@@ -266,7 +266,7 @@ export class RemoteDesktopSessionsService
   private async open(
     socket: WebSocket,
     admitted: AdmittedRemoteDesktop,
-    exchange: RemoteDesktopExchange,
+    exchange: RemoteExchange,
   ): Promise<ConsoleCloseReason> {
     const { session, credentials, controller } = admitted;
     const row = await this.rows.find(session.desktopId);
@@ -300,7 +300,7 @@ export class RemoteDesktopSessionsService
     row: RemoteDesktop,
     { session, controller: { signal } }: AdmittedRemoteDesktop,
     { onInput, onDrained }: ConsoleMonitor,
-    exchange: RemoteDesktopExchange,
+    exchange: RemoteExchange,
   ): Promise<ConsoleCloseReason> {
     const { userId, desktopId, protocol } = session;
     // Not the id of the session, which opens it.
@@ -308,31 +308,28 @@ export class RemoteDesktopSessionsService
     const startedAt = Date.now();
     const traffic = { to_browser: 0, to_guest: 0 };
     let established = false;
-    let relayFailed = false;
     let reason: ConsoleCloseReason = 'upstream_failed';
     this.metrics.opened(protocol);
     try {
-      reason = await exchange.serve({
+      const settings = readRemoteDesktopOptions(row.options);
+      const isInteractive = !settings.viewOnly;
+      reason = await this.computers.serve(session, row, exchange, {
         open: async (within) => {
           try {
             return await this.relay.openRemote(row.host, row.port, within);
           } catch (error) {
-            relayFailed = isRelayDown(error);
             throw failureOf(error);
           }
         },
         identity: this.identities.of(row),
-        settings: readRemoteDesktopOptions(row.options),
-        signIn: () =>
-          session.askSignIn
-            ? Promise.resolve(null)
-            : this.signIns.open(userId, row),
+        settings,
+        signIn: () => this.signIns.open(userId, row),
+        policy: () =>
+          consolePolicyOf({ control: isInteractive, clipboard: isInteractive }),
         onInput,
         onDrained,
-        onFiles: (files) => this.files.set(session, files),
         onEstablished: () => {
           established = true;
-          this.attempts.opened(userId, row);
           this.logger.log({ event: 'remote-desktop.open', ...details });
           void this.markOpened(desktopId);
         },
@@ -341,14 +338,10 @@ export class RemoteDesktopSessionsService
           this.metrics.transferred(protocol, direction, bytes);
         },
       });
-      // Closed, silent and speaking something else are one answer, or this would be a port scanner.
-      if (reason === 'upstream_failed' && !established && !relayFailed)
-        reason = 'remote_target_unreachable';
     } catch (error) {
       if (!signal.aborted) throw error;
       reason = reasonOfSignal(signal);
     } finally {
-      if (!established) this.attempts.notOpened(userId, row, reason);
       this.metrics.closed(protocol, reason);
       this.logger.log({
         event: 'remote-desktop.close',
@@ -375,15 +368,11 @@ export class RemoteDesktopSessionsService
 
   /** The files behind an open terminal of the caller. */
   filesOf(caller: Caller, desktopId: string, sessionId: string): SshFiles {
-    for (const [session, files] of this.files) {
-      if (
-        session.id === sessionId &&
-        session.desktopId === desktopId &&
-        session.userId === caller.userId
-      )
-        return files;
-    }
-    throw remoteSessionNotOpen();
+    return this.computers.filesOf(
+      caller.userId,
+      sessionId,
+      (session) => session.desktopId === desktopId,
+    );
   }
 
   // ---- what ends a session ----

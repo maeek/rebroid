@@ -25,7 +25,7 @@ import {
   type RemoteDesktopWorld,
   until,
 } from '../testing/remote-desktop-world';
-import { attemptLimits } from './remote-desktop-attempts';
+import { attemptLimits } from '../../console-sessions/connection-attempts';
 
 const hostKey = testHostKey();
 

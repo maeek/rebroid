@@ -61,25 +61,20 @@ import { InventoryReadModel } from '../../inventory/inventory-read-model.service
 import type { InventoryReadEvent } from '../../inventory/inventory-read-types';
 import type { Caller } from '../../scope/caller';
 import { isSameTarget } from '../../metadata/machine-metadata.rules';
-import { ConnectionAttempts } from '../connections/connection-attempts';
+import type { AttemptedComputer } from '../../../console-sessions/connection-attempts';
+import { RemoteComputers } from '../../../console-sessions/remote-computers';
+import {
+  type RemoteExchange,
+  startRemoteExchange,
+} from '../../../console-sessions/remote-exchange';
 import { tooManyConnections } from '../connections/connection-errors';
 import {
   MachineConnectionsService,
   signInConnectionOf,
 } from '../connections/machine-connections.service';
-import { rdCleanPathErrors } from '../../../console-sessions/rdp/rdcleanpath';
-import { RdCleanPathExchange } from '../../../console-sessions/rdp/rdcleanpath-exchange';
 import { RdpAccessService } from '../rdp/rdp-access.service';
-import { serveRdp } from '../../../console-sessions/rdp/serve-rdp';
 import type { RefusedSession } from '../../../console-sessions/session-websocket';
-import { SignInExchange } from '../../../console-sessions/sign-in-exchange';
-import { remoteSessionNotOpen } from '../../../console-sessions/ssh/ssh-file-errors';
 import type { SshFiles } from '../../../console-sessions/ssh/ssh-files';
-import {
-  serveSsh,
-  serveSshFiles,
-} from '../../../console-sessions/ssh/serve-ssh';
-import { serveVnc } from '../../../console-sessions/vnc/serve-vnc';
 import {
   ConsoleAuthorizationClient,
   type ConsoleAuthorization,
@@ -150,32 +145,11 @@ export interface AdmittedConsole {
   controller: AbortController;
 }
 
-/** The browser's side of what comes before a session opens. */
-type ConsoleExchange =
-  | { kind: 'rdp'; rdp: RdCleanPathExchange }
-  | { kind: 'sign-in'; signIn: SignInExchange }
-  /** The machine's own VNC console needs nothing. */
-  | { kind: 'none' };
-
-/** Reads the socket from here on, except for the machine's own VNC console. */
-const startExchange = (
-  { protocol, connection }: VmConsoleSession,
-  socket: WebSocket,
-  signal: AbortSignal,
-): ConsoleExchange => {
-  if (protocol === 'rdp') {
-    return { kind: 'rdp', rdp: new RdCleanPathExchange(socket) };
-  }
-  return connection
-    ? { kind: 'sign-in', signIn: new SignInExchange(socket, signal) }
-    : { kind: 'none' };
-};
-
-/** Tells a browser that waits for an answer that there is no session. */
-const endExchange = (exchange: ConsoleExchange, reason: ConsoleCloseReason) => {
-  if (exchange.kind === 'rdp') exchange.rdp.refuse(rdpErrorOf(reason));
-  if (exchange.kind === 'sign-in') exchange.signIn.dispose();
-};
+/** What failed sign-ins are counted for. The guest's own address can change, so without a typed one it is the machine. */
+const attemptedComputerOf = (
+  ref: MachineRef,
+  { host, port }: { host: string | null; port: number },
+): AttemptedComputer => ({ host: host ?? consoleTargetKeyOf(ref), port });
 
 /** What a session tells about itself while it is served. */
 type ConsoleServing = Pick<
@@ -255,12 +229,6 @@ const reasonOfOpenFailure = (error: unknown): ConsoleCloseReason => {
     : 'upstream_failed';
 };
 
-/** What the browser's RDP client is told when its session ends before it opened. */
-const rdpErrorOf = (reason: ConsoleCloseReason) =>
-  reason === 'workflow'
-    ? rdCleanPathErrors.workflow
-    : rdCleanPathErrors.general;
-
 /**
  * Viewer console sessions of virtual machines, over VNC or RDP, and those of
  * the remote desktops linked to a machine: minting, admission of the browser's
@@ -298,11 +266,12 @@ export class ConsoleSessionService
    * the owner the machine had then. They end on the same events.
    */
   private readonly watches = new Map<ConsoleRunWatch, string | null>();
-  /** The files of every SSH session that is open. */
-  private readonly files = new Map<VmConsoleSession, SshFiles>();
+  /** The computers of linked remote desktops. */
+  private readonly computers = new RemoteComputers<VmConsoleSession>(
+    isRelayDown,
+  );
   /** The protocol of the mint that the sessions check and store now, which takes no turn of the event loop. */
   private mintedProtocol: RemoteDesktopProtocol = 'vnc';
-  private readonly connectionAttempts = new ConnectionAttempts();
   private isShuttingDown = false;
   private stops: (() => void)[] = [];
 
@@ -571,7 +540,8 @@ export class ConsoleSessionService
       attempt.assertAllowed();
       this.features.assertEnabled(linkedFeature);
       this.refuseDuringWorkflow(ref, protocol, duringAutomation);
-      if (!this.connectionAttempts.take(caller.userId)) {
+      const computer = attemptedComputerOf(ref, { host, port });
+      if (!this.computers.allows(caller.userId, computer)) {
         this.metrics.mint(protocol, 'rate_limited');
         throw tooManyConnections();
       }
@@ -591,6 +561,7 @@ export class ConsoleSessionService
         filesOnly,
         duringAutomation,
       });
+      this.computers.started(caller.userId);
       return { session, signIn: browserSignInOf(signIn) };
     });
   }
@@ -735,7 +706,7 @@ export class ConsoleSessionService
 
   /** Forgets a session: one that ended, or was admitted and will not be connected. */
   release(session: VmConsoleSession) {
-    this.files.delete(session);
+    this.computers.release(session);
     this.sessions.release(session);
   }
 
@@ -788,14 +759,11 @@ export class ConsoleSessionService
     const { session, identity, credentials, controller } = admitted;
     const { signal } = controller;
     const { protocol, connection } = session;
-    // A browser may speak first, so its request can be here already.
-    const exchange = startExchange(session, socket, signal);
-    // Before the monitor's own listener, which closes the socket.
-    signal.addEventListener(
-      'abort',
-      () => endExchange(exchange, reasonOfSignal(signal)),
-      { once: true },
-    );
+    // A browser may speak first, so its request can be here already. Only the machine's own VNC console asks for nothing.
+    const exchange =
+      connection || protocol === 'rdp'
+        ? startRemoteExchange(protocol, socket, signal)
+        : null;
     // A socket error after the close frame must not crash the process.
     socket.on('error', () => undefined);
     const turnAway = (
@@ -804,7 +772,7 @@ export class ConsoleSessionService
     ) => {
       this.release(session);
       this.metrics.admission(protocol, outcome);
-      endExchange(exchange, reason);
+      exchange?.end(reason);
       closeConsoleSocket(socket, reason);
     };
     if (signal.aborted) return turnAway(reasonOfSignal(signal), 'refused');
@@ -847,7 +815,6 @@ export class ConsoleSessionService
       clipboard: policy.clipboard,
     });
     let established = false;
-    let isRelayUp = true;
     let reason: ConsoleCloseReason = 'closed';
     const onEstablished = () => {
       established = true;
@@ -868,24 +835,15 @@ export class ConsoleSessionService
       // The browser may have gone while the monitor was being attached.
       signal.throwIfAborted();
       // Each of these has deadlines of its own, longer than the monitor's: a person may be typing.
-      if (exchange.kind !== 'none') monitor.startStreaming();
-      reason = await this.serve(
-        session,
-        exchange,
-        { socket, signal, onInput, onEstablished, onBytes, onDrained },
-        () => {
-          isRelayUp = false;
-        },
-      );
-      // Closed, silent and speaking something else are one answer, or a typed address would make this a port scanner.
-      if (
-        connection &&
-        !established &&
-        isRelayUp &&
-        reason === 'upstream_failed'
-      ) {
-        reason = 'remote_target_unreachable';
-      }
+      if (exchange) monitor.startStreaming();
+      reason = await this.serve(session, exchange, {
+        socket,
+        signal,
+        onInput,
+        onEstablished,
+        onBytes,
+        onDrained,
+      });
     } catch (error) {
       reason = signal.aborted
         ? reasonOfSignal(signal)
@@ -910,52 +868,17 @@ export class ConsoleSessionService
   /** Opens what the session is for and serves it. Resolves with why it ended. */
   private async serve(
     session: VmConsoleSession,
-    exchange: ConsoleExchange,
-    serving: ConsoleServing,
-    onRelayDown: () => void,
+    exchange: RemoteExchange | null,
+    { socket, signal, ...serving }: ConsoleServing,
   ): Promise<ConsoleCloseReason> {
-    const { hostId, uuid, runId, connection } = session;
+    const { hostId, uuid, runId, connection, settings, filesOnly } = session;
     const ref = { hostId, uuid };
-    const open = async (within: AbortSignal) => {
-      if (!connection) return this.openRdp(session, within);
-      try {
-        return await this.connections.open(ref, runId, connection, within);
-      } catch (error) {
-        if (isRelayDown(error)) onRelayDown();
-        throw error;
-      }
-    };
-    const identity = connection
-      ? this.connections.identityOf(ref, connection)
-      : this.rdp.identityOf(ref);
-    if (exchange.kind === 'rdp') {
-      return serveRdp({ ...serving, exchange: exchange.rdp, open, identity });
-    }
-    if (exchange.kind === 'sign-in' && connection && !session.askSignIn) {
-      // With the options that this session runs with, whatever is saved by now.
-      const { settings: options } = session;
-      exchange.signIn.offer(() =>
-        this.signIns.open(session.userId, { ...connection, options }),
-      );
-    }
-    if (exchange.kind === 'sign-in' && session.protocol === 'ssh') {
-      const { onDrained: _, ...terminal } = serving;
-      const serve = session.filesOnly ? serveSshFiles : serveSsh;
-      return serve({
-        ...terminal,
-        command: session.settings?.command,
-        exchange: exchange.signIn,
-        open,
-        identity,
-        onFiles: (files) => this.files.set(session, files),
-      });
-    }
-    const pipe = {
+    const screen = {
       ...serving,
       // What an automation holding the machine takes from the viewer, read for every message.
       policy: () =>
         consolePolicyOf(
-          session.settings?.viewOnly
+          settings?.viewOnly
             ? { control: false, clipboard: false }
             : session.capabilities,
           this.automation.holdOf(ref),
@@ -965,20 +888,44 @@ export class ConsoleSessionService
           if (changed.hostId === hostId && changed.uuid === uuid) listener();
         }),
     };
-    if (exchange.kind === 'sign-in') {
-      return serveVnc({
-        ...pipe,
-        exclusive: session.settings?.exclusive,
-        exchange: exchange.signIn,
-        open,
+    if (exchange && connection) {
+      return this.computers.serve(
+        session,
+        attemptedComputerOf(ref, connection),
+        exchange,
+        {
+          ...screen,
+          settings,
+          filesOnly,
+          open: (within) =>
+            this.connections.open(ref, runId, connection, within),
+          identity: this.connections.identityOf(ref, connection),
+          // With the options that this session runs with, whatever is saved by now.
+          signIn: () =>
+            this.signIns.open(session.userId, {
+              ...connection,
+              options: settings,
+            }),
+        },
+      );
+    }
+    if (exchange) {
+      // The machine's own Remote Desktop, where the browser signs in itself.
+      return exchange.serve({
+        ...screen,
+        settings: null,
+        open: (within) => this.openRdp(session, within),
+        identity: this.rdp.identityOf(ref),
+        signIn: async () => null,
+        onFiles: () => undefined,
       });
     }
-    const { stream } = await this.consoles.openVnc(ref, runId, serving.signal);
-    if (serving.signal.aborted) {
+    const { stream } = await this.consoles.openVnc(ref, runId, signal);
+    if (signal.aborted) {
       stream.destroy();
-      serving.signal.throwIfAborted();
+      signal.throwIfAborted();
     }
-    return runConsolePipe({ ...pipe, upstream: stream });
+    return runConsolePipe({ ...screen, socket, signal, upstream: stream });
   }
 
   /** Connects to the RDP server of the session's guest. */
@@ -1008,16 +955,13 @@ export class ConsoleSessionService
     connectionId: string,
     sessionId: string,
   ): SshFiles {
-    for (const [session, files] of this.files) {
-      if (
-        session.id === sessionId &&
+    return this.computers.filesOf(
+      caller.userId,
+      sessionId,
+      (session) =>
         session.connection?.id === connectionId &&
-        session.targetKey === consoleTargetKeyOf(ref) &&
-        session.userId === caller.userId
-      )
-        return files;
-    }
-    throw remoteSessionNotOpen();
+        session.targetKey === consoleTargetKeyOf(ref),
+    );
   }
 
   // ---- what ends a console ----

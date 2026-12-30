@@ -1,5 +1,10 @@
-import type { ConsoleCloseReason } from '../../console-sessions/console-close-reasons';
-import type { RemoteEndpoint } from '../persistence/remote-desktop.entity';
+import type { ConsoleCloseReason } from './console-close-reasons';
+
+/** Where a session goes. A computer without a fixed address has another name that stays the same. */
+export interface AttemptedComputer {
+  host: string;
+  port: number;
+}
 
 export const attemptLimits = {
   windowMs: 5 * 60_000,
@@ -43,18 +48,18 @@ class RecentCounts {
 }
 
 /** By address, so that saving the same one again does not start anew. */
-const computerKeyOf = (userId: string, { host, port }: RemoteEndpoint) =>
+const computerKeyOf = (userId: string, { host, port }: AttemptedComputer) =>
   JSON.stringify([userId, host.toLowerCase(), port]);
 
 /**
  * How often accounts connect, so that remote desktops are neither a port
  * scanner nor a way to guess passwords. In memory only.
  */
-export class RemoteDesktopAttempts {
+export class ConnectionAttempts {
   private readonly opens = new RecentCounts();
   private readonly failed = new RecentCounts();
 
-  allows(userId: string, endpoint: RemoteEndpoint): boolean {
+  allows(userId: string, endpoint: AttemptedComputer): boolean {
     return (
       this.opens.count(userId) < attemptLimits.opens &&
       this.failed.count(computerKeyOf(userId, endpoint)) <
@@ -67,14 +72,14 @@ export class RemoteDesktopAttempts {
     this.opens.add(userId);
   }
 
-  opened(userId: string, endpoint: RemoteEndpoint) {
+  opened(userId: string, endpoint: AttemptedComputer) {
     this.failed.clear(computerKeyOf(userId, endpoint));
   }
 
   /** The session ended before it opened. */
   notOpened(
     userId: string,
-    endpoint: RemoteEndpoint,
+    endpoint: AttemptedComputer,
     reason: ConsoleCloseReason,
   ) {
     if (failures.has(reason)) this.failed.add(computerKeyOf(userId, endpoint));

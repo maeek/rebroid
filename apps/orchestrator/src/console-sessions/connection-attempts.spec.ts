@@ -1,11 +1,8 @@
-import {
-  attemptLimits,
-  RemoteDesktopAttempts,
-} from './remote-desktop-attempts';
+import { attemptLimits, ConnectionAttempts } from './connection-attempts';
 
-const pc = { protocol: 'ssh', host: 'pc.test', port: 22 } as const;
+const pc = { host: 'pc.test', port: 22 };
 
-let attempts: RemoteDesktopAttempts;
+let attempts: ConnectionAttempts;
 const fail = (times: number, userId = 'alice', computer = pc) => {
   for (let time = 0; time < times; time += 1)
     attempts.notOpened(userId, computer, 'sign_in_refused');
@@ -13,7 +10,7 @@ const fail = (times: number, userId = 'alice', computer = pc) => {
 
 beforeEach(() => {
   jest.useFakeTimers();
-  attempts = new RemoteDesktopAttempts();
+  attempts = new ConnectionAttempts();
 });
 afterEach(() => jest.useRealTimers());
 
@@ -35,7 +32,6 @@ it('allows 10 failures of an account with a computer, however it is saved', () =
   fail(attemptLimits.failures);
   expect(attempts.allows('alice', pc)).toBe(false);
   expect(attempts.allows('alice', { ...pc, host: 'PC.test' })).toBe(false);
-  expect(attempts.allows('alice', { ...pc, protocol: 'vnc' })).toBe(false);
   expect(attempts.allows('alice', { ...pc, port: 2222 })).toBe(true);
   expect(attempts.allows('bob', pc)).toBe(true);
 

@@ -1,34 +1,28 @@
 import {
-  Get,
   Param,
   ParseUUIDPipe,
-  Post,
   Query,
   Req,
-  StreamableFile,
+  type StreamableFile,
 } from '@nestjs/common';
-import {
-  ApiBody,
-  ApiConsumes,
-  ApiCreatedResponse,
-  ApiOkResponse,
-  ApiOperation,
-  ApiProduces,
-} from '@nestjs/swagger';
 import {
   type MachineFileQuery,
   machineFileQuerySchema,
   type MachineFiles,
-  machineFilesSchema,
   type MachineFolderQuery,
   machineFolderQuerySchema,
   type MachineUpload,
   type MachineUploadQuery,
   machineUploadQuerySchema,
-  machineUploadSchema,
 } from '@rebroid/core/contracts/machine-files';
 import type { MachineRef } from '@rebroid/libvirt-adapter/contracts';
 import type { FastifyRequest } from 'fastify';
+import {
+  DownloadFileRoute,
+  ListFilesRoute,
+  sendSshFile,
+  UploadFileRoute,
+} from '../../console-sessions/ssh/file-routes';
 import { receiveSshFile } from '../../console-sessions/ssh/receive-ssh-file';
 import { VIRTUAL_MACHINES_FEATURE } from '../../feature-flags/feature-flag.registry';
 import { RequiresFeature } from '../../feature-flags/feature-flags.guard';
@@ -46,12 +40,7 @@ import { VirtualMachinesController } from './virtual-machines-controller.decorat
 export class MachineConnectionFilesController {
   constructor(private readonly sessions: ConsoleSessionService) {}
 
-  @Get()
-  @ApiOperation({
-    summary:
-      'A folder of the computer behind an open SSH session of the caller, below the home folder of the account that signed in. Folders come first. 409 `remote_session_not_open` for any other session, 422 `remote_files_unsupported` without SFTP, 404 `remote_file_not_found` and 403 `remote_file_refused` as the computer says, here and below.',
-  })
-  @ApiOkResponse({ standardSchema: machineFilesSchema })
+  @ListFilesRoute()
   list(
     @CallerParam() caller: Caller,
     @MachineRefParam() ref: MachineRef,
@@ -62,40 +51,18 @@ export class MachineConnectionFilesController {
     return this.sessions.filesOf(caller, ref, id, sessionId).list(path);
   }
 
-  @Get('content')
-  @ApiOperation({ summary: 'Downloads a file of the computer.' })
-  @ApiProduces('application/octet-stream')
-  @ApiOkResponse({ schema: { type: 'string', format: 'binary' } })
-  async download(
+  @DownloadFileRoute()
+  download(
     @CallerParam() caller: Caller,
     @MachineRefParam() ref: MachineRef,
     @Param('id', ParseUUIDPipe) id: string,
     @Param('sessionId', ParseUUIDPipe) sessionId: string,
     @Query({ schema: machineFileQuerySchema }) { path }: MachineFileQuery,
   ): Promise<StreamableFile> {
-    const { body, bytes } = await this.sessions
-      .filesOf(caller, ref, id, sessionId)
-      .open(path);
-    return new StreamableFile(body, {
-      type: 'application/octet-stream',
-      ...(bytes !== null && { length: bytes }),
-    });
+    return sendSshFile(this.sessions.filesOf(caller, ref, id, sessionId), path);
   }
 
-  @Post()
-  @ApiOperation({
-    summary:
-      'Writes a new file into a folder of the computer. A name that is taken gets a number. 413 `payload_too_large` over 256 MiB, and 429 `rate_limited` while four files are on their way.',
-  })
-  @ApiConsumes('multipart/form-data')
-  @ApiBody({
-    schema: {
-      type: 'object',
-      required: ['file'],
-      properties: { file: { type: 'string', format: 'binary' } },
-    },
-  })
-  @ApiCreatedResponse({ standardSchema: machineUploadSchema })
+  @UploadFileRoute()
   upload(
     @CallerParam() caller: Caller,
     @MachineRefParam() ref: MachineRef,
