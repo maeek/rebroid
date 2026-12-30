@@ -78,21 +78,28 @@ export const readAuditEvent = (
   return row ? parseAuditRow(row) : undefined
 }
 
+/** Steps through the index from one value to the next, instead of reading the entry of every event. */
+const distinctValues = (column: 'actor_user_id' | 'category' | 'action' | 'resource_type') =>
+  `WITH RECURSIVE found(value) AS (
+     SELECT MIN(${column}) FROM audit_events WHERE ${column} IS NOT NULL
+     UNION ALL
+     SELECT (SELECT MIN(${column}) FROM audit_events WHERE ${column} > found.value)
+     FROM found WHERE found.value IS NOT NULL
+   ) SELECT value FROM found WHERE value IS NOT NULL`
+
 export const listAuditFacetValues = () => {
   const client = getDatabase()
   const values = (column: 'category' | 'action' | 'resource_type') =>
-    (
-      client
-        .prepare(`SELECT DISTINCT ${column} AS value FROM audit_events WHERE ${column} IS NOT NULL ORDER BY value`)
-        .all() as Array<{ value: string }>
-    ).map(row => row.value)
+    (client.prepare(distinctValues(column)).all() as Array<{ value: string }>).map(row => row.value)
 
   return {
     actors: client
       .prepare(
         `SELECT actor_user_id AS id, ${auditActorName} AS label FROM ${auditEventsWithActors}
          WHERE audit_events.id IN (
-           SELECT MAX(id) FROM audit_events WHERE actor_user_id IS NOT NULL GROUP BY actor_user_id
+           SELECT (
+             SELECT id FROM audit_events WHERE actor_user_id = actors.value ORDER BY created_at DESC, id DESC LIMIT 1
+           ) FROM (${distinctValues('actor_user_id')}) actors
          ) ORDER BY label, actor_user_id`
       )
       .all() as Array<{ id: string; label: string }>,

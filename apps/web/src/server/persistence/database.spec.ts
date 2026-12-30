@@ -353,8 +353,17 @@ describe('fresh web database', () => {
         .map(row => row.detail)
         .join('\n')
     }
-    expect(planFor('DISTINCT action')).toContain('COVERING INDEX audit_events_action_created_at')
-    expect(planFor('DISTINCT resource_type')).toContain('COVERING INDEX audit_events_resource_type')
+    // Each value is looked up in the index: a scan would read an entry for every event.
+    for (const [column, index] of [
+      ['category', 'audit_events_category_created_at'],
+      ['action', 'audit_events_action_created_at'],
+      ['resource_type', 'audit_events_resource_type'],
+      ['actor_user_id', 'audit_events_actor_created_at']
+    ]) {
+      const plan = planFor(`MIN(${column})`)
+      expect(plan).toContain(`${index} (${column}>?)`)
+      expect(plan).not.toContain('SCAN audit_events')
+    }
     expect(planFor('COUNT(*) FILTER', 'automation.trigger.update')).toContain(
       'audit_events_action_created_at (action=?)'
     )
