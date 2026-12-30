@@ -1,5 +1,7 @@
+import { readOrchestratorPage } from '@/server/orchestrator/orchestrator-page-read'
 import { loadEndpointContainerId } from '@/server/orchestrator/platform/service-containers'
 import { listAutomationAiProvidersAction } from '@/server/orchestrator/settings/actions'
+import { streamed } from '@/server/streamed'
 import type { OrchestratorHealth } from '@/shared/contracts/diagnostics'
 
 export const getAiProviderDetailPageData = async (providerId: string, health: Promise<OrchestratorHealth>) => {
@@ -8,6 +10,11 @@ export const getAiProviderDetailPageData = async (providerId: string, health: Pr
 
   return {
     provider,
-    containerId: provider ? await loadEndpointContainerId(await health, provider.baseUrl) : undefined
+    // Only a link, and the container engine may take its time.
+    containerId: await streamed(
+      readOrchestratorPage(async () => provider && loadEndpointContainerId(await health, provider.baseUrl)).then(
+        read => (read.ok ? read.data : undefined)
+      )
+    )
   }
 }

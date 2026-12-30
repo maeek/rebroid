@@ -14,7 +14,7 @@ const SwaggerUI = dynamic(() => import('swagger-ui-react'), {
   loading: () => <PlaygroundSkeleton />
 })
 
-function PlaygroundSkeleton() {
+export function PlaygroundSkeleton() {
   const t = useTranslations('help.apiReference')
   return (
     <Skeleton

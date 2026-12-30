@@ -17,11 +17,11 @@ export const CastingPageEntry = async () => {
         />
       )}
     >
-      {({ applications, owners, sessions, sidecarHealth, containerId }) => (
+      {({ applications, owners, sessions, sidecarHealth, container }) => (
         <CastingSettingsPageClient
           initialHealth={sidecarHealth}
-          containerId={containerId}
-          initialSessions={sessions}
+          container={container}
+          sessions={sessions}
           applications={applications}
           owners={owners}
         />

@@ -1,16 +1,8 @@
-import { Skeleton } from '@/components/ui/skeleton'
-import { PageHeader } from '@/shared/ui/page/page-header'
-import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
+import { ApiReferenceFrame } from './page-frame'
+import { PlaygroundSkeleton } from './playground'
 
-export const ApiReferencePageSkeleton = () => {
-  return (
-    <StandardPage>
-      <PageHeader page='/help/api' />
-      <PageContent>
-        <Skeleton className='h-6 w-40' />
-        <Skeleton className='h-16 w-full' />
-        <Skeleton className='h-32 w-full' />
-      </PageContent>
-    </StandardPage>
-  )
-}
+export const ApiReferencePageSkeleton = () => (
+  <ApiReferenceFrame>
+    <PlaygroundSkeleton />
+  </ApiReferenceFrame>
+)

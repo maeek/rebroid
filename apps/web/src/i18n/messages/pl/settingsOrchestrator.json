@@ -8,6 +8,7 @@
       "description": "Obraz ReDroid używany przez nowe i ponownie uruchamiane aplikacje.",
       "defaultImage": "Obraz domyślny",
       "defaultImageDescription": "Domyślny obraz urządzeń bez własnego obrazu. Wybierz lokalny obraz lub wpisz jego nazwę.",
+      "imagesFailed": "Nie udało się odczytać obrazów. Wpisz odwołanie albo zostaw ten obraz.",
       "registry": "Rejestr obrazów",
       "registryDescription": "Opcjonalny prefiks dla nazw obrazów bez hosta rejestru, np. <code>registry.local:5000</code>.",
       "registryPlaceholder": "Brak (Docker Hub)"

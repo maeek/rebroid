@@ -3,8 +3,10 @@
 import { useCallback, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { Notice } from '@/components/ui/notice'
+import { Skeleton } from '@/components/ui/skeleton'
 import { useRefreshResult } from '@/hooks/use-refresh-action'
 import { useRouterRefresh } from '@/hooks/use-router-refresh'
+import { useStreamed } from '@/hooks/use-streamed'
 import { readExternalBrokerAvailabilityAction } from '@/server/orchestrator/external-devices/broker-actions'
 import { pagePath } from '@/shared/navigation/path'
 import { PlatformPageRefreshButton } from '@/shared/ui/actions/platform-page-refresh-button'
@@ -26,6 +28,7 @@ import type {
   ExternalDeviceTrustPolicy,
   ExternalTcpPolicy
 } from '@/shared/contracts/external-device'
+import type { Streamed } from '@/shared/model/streamed'
 
 type CastingTranslator = ReturnType<typeof useTranslations<'settingsCasting.externalAdb'>>
 
@@ -44,33 +47,37 @@ const noApplications: CastingApplication[] = []
 
 export const ExternalAdbPageClient = ({
   availability,
-  container,
+  container: containerSource,
   policy,
   trustPolicy,
   rememberedDevices,
   owners,
-  sessions,
+  sessions: sessionsSource,
   loading = false
 }: {
-  container?: ServiceContainer
+  container?: Streamed<ServiceContainer | undefined>
   availability?: ExternalDeviceAvailability
   policy?: ExternalTcpPolicy
   trustPolicy?: ExternalDeviceTrustPolicy
   /** Remembered devices of every account; `null` when the orchestrator could not list them. */
   rememberedDevices?: ExternalDevice[] | null
   owners: Array<{ id: string; name: string }>
-  sessions: DisplaySidecarSession[] | null
+  /** Null when they could not be read. */
+  sessions?: Streamed<DisplaySidecarSession[] | null>
   loading?: boolean
 }) => {
   const t = useTranslations('settingsCasting.externalAdb')
   const pageName = useTranslations('shell.navigation.pages')
   const [refreshKey, setRefreshKey] = useState(0)
+  const { data: container, current: containerKnown } = useStreamed(containerSource)
+  const containerLoading = containerSource !== undefined && !containerKnown && !container
+  const { data: sessions } = useStreamed(sessionsSource)
   const readHealth = useCallback(async () => asHealth(t, await readExternalBrokerAvailabilityAction()), [t])
   const { isRefreshing: refreshingPage, refresh: refreshPage } = useRouterRefresh()
   const { refreshResult, complete: onRefreshComplete } = useRefreshResult()
   const controller = useCastingSidecarController({
     initialHealth: asHealth(t, availability),
-    initialSessions: sessions ?? [],
+    initialSessions: sessions === null ? [] : sessions,
     applications: noApplications,
     provider: 'external',
     readHealth,
@@ -109,6 +116,7 @@ export const ExternalAdbPageClient = ({
           loading={loading}
           facts={[
             ...(container && !refreshingPage ? [serviceContainerField(container, t('broker.container'))] : []),
+            ...(containerLoading ? [{ label: t('broker.container'), value: <Skeleton className='h-4 w-40' /> }] : []),
             { label: t('broker.status'), value: brokerLabel },
             { label: t('broker.usbEnrollment'), value: typeof usb === 'string' ? usb : t('usb.unknown') }
           ]}
@@ -153,9 +161,9 @@ export const ExternalAdbPageClient = ({
           description={t('sessionsUnavailableDescription')}
         />
       ) : null}
-      {loading || controller.health.ok || controller.sessions.length ? (
+      {loading || controller.sessionsLoading || controller.health.ok || controller.sessions.length ? (
         <CastingSessionsSection
-          loading={loading}
+          loading={loading || controller.sessionsLoading}
           controller={controller}
           applications={noApplications}
           owners={owners}
@@ -170,6 +178,5 @@ export const ExternalAdbPageLoading = () => (
   <ExternalAdbPageClient
     loading
     owners={[]}
-    sessions={[]}
   />
 )

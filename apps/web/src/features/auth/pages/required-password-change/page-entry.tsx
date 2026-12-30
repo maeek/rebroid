@@ -1,4 +1,4 @@
-import { type ReactNode } from 'react'
+import { Suspense, type ReactNode } from 'react'
 import { redirect } from 'next/navigation'
 import { AuthPage } from '@/features/auth/components/auth-page'
 import { getAuthenticatedUser } from '@/server/auth/authorization'
@@ -8,6 +8,10 @@ import { getWebSettings } from '@/server/web-settings/store'
 import { safeReturnPath } from '@/shared/model/auth-return-path'
 import { firstSearchParamValue } from '@/shared/model/search-params'
 import { RequiredPasswordChangePageClient } from './page-client'
+
+/** Asks the orchestrator, so it comes after the form, which is in use without it. */
+const OfferedRestore = async ({ children }: { children: ReactNode }) =>
+  (await setupRestoreOffered()) ? children : null
 
 export const RequiredPasswordChangePageEntry = async ({
   searchParams,
@@ -23,7 +27,6 @@ export const RequiredPasswordChangePageEntry = async ({
   if (!user.passwordChangeRequired) {
     redirect(returnTo ?? '/')
   }
-  const restoreOffered = Boolean(restore) && user.isPlatformAdmin && (await setupRestoreOffered())
 
   return (
     <AuthPage>
@@ -33,7 +36,13 @@ export const RequiredPasswordChangePageEntry = async ({
         canSkip={canSkipRequiredPasswordChange(user)}
         returnTo={returnTo}
         passwordMinimumLength={settings.passwordMinimumLength}
-        restore={restoreOffered ? restore : undefined}
+        restore={
+          restore && user.isPlatformAdmin ? (
+            <Suspense fallback={null}>
+              <OfferedRestore>{restore}</OfferedRestore>
+            </Suspense>
+          ) : undefined
+        }
       />
     </AuthPage>
   )

@@ -8,6 +8,7 @@
       "description": "新建和重启的应用使用的 ReDroid 镜像。",
       "defaultImage": "默认镜像",
       "defaultImageDescription": "未设置自定义镜像的设备使用的默认镜像。选择本地镜像或输入镜像引用。",
+      "imagesFailed": "无法读取镜像。请输入引用，或保留此镜像。",
       "registry": "镜像仓库",
       "registryDescription": "可选。为不含仓库主机的镜像名称添加前缀，例如 <code>registry.local:5000</code>。",
       "registryPlaceholder": "无（Docker Hub）"

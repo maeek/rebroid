@@ -8,6 +8,7 @@
       "description": "The ReDroid image new and restarted apps use.",
       "defaultImage": "Default image",
       "defaultImageDescription": "Default image for devices without a custom image. Choose a local image or enter an image reference.",
+      "imagesFailed": "The images could not be read. Enter a reference or keep this image.",
       "registry": "Image registry",
       "registryDescription": "Optional prefix for image names without a registry host, such as <code>registry.local:5000</code>.",
       "registryPlaceholder": "None (Docker Hub)"

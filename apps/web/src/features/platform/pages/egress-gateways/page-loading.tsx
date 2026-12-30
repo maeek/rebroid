@@ -1,5 +1,5 @@
 'use client'
 
-import { EgressGatewaysPageClient } from './page-client'
+import { EgressGatewaysPage } from './page-client'
 
-export const EgressGatewaysPageLoading = () => <EgressGatewaysPageClient loading />
+export const EgressGatewaysPageLoading = () => <EgressGatewaysPage />

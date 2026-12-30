@@ -36,19 +36,24 @@ describe('Firewall page data', () => {
 
     const data = await loadFirewallPageData(Promise.resolve(health))
     expect(data).toMatchObject({
-      initialHealth: firewall,
+      health: { value: firewall },
       initialSettings: defaultOrchestratorUiSettings.services.firewall
     })
-    expect(data.initialApplications).toEqual([
-      {
-        id: applicationPreview.id,
-        name: applicationPreview.name,
-        ownerUserId: applicationPreview.ownerUserId,
-        ownerUsername: 'operator',
-        status: { currentStatus: applicationPreview.status.currentStatus },
-        network: { policy: applicationPreview.network.policy }
+    expect(data.policies).toEqual({
+      value: {
+        ok: true,
+        data: [
+          {
+            id: applicationPreview.id,
+            name: applicationPreview.name,
+            ownerUserId: applicationPreview.ownerUserId,
+            ownerUsername: 'operator',
+            status: { currentStatus: applicationPreview.status.currentStatus },
+            network: { policy: applicationPreview.network.policy }
+          }
+        ]
       }
-    ])
+    })
   })
 
   it('skips the policy inventory when the feature is disabled', async () => {
@@ -62,7 +67,7 @@ describe('Firewall page data', () => {
 
     expect(listVisibleApplications).not.toHaveBeenCalled()
     expect(listUsernamesById).not.toHaveBeenCalled()
-    expect(data.initialApplications).toBeUndefined()
+    expect(data.policies).toEqual({ value: { ok: true, data: undefined } })
     expect(data.initialSettings).toEqual(defaultOrchestratorUiSettings.services.firewall)
   })
 
@@ -74,8 +79,22 @@ describe('Firewall page data', () => {
 
     await expect(loadFirewallPageData(Promise.resolve(health))).resolves.toMatchObject({
       initialSettings: defaultOrchestratorUiSettings.services.firewall,
-      initialApplications: undefined,
-      policyFailure: { requestId: 'policies-ref' }
+      policies: { value: { ok: false, failure: { requestId: 'policies-ref' } } }
+    })
+  })
+
+  it('has the connection settings while the agent and the engine have not answered', async () => {
+    vi.mocked(orchestratorSettingsClient.getFeatures).mockResolvedValue({ revision: 1, features: [feature] })
+    vi.mocked(getRequiredServerOrchestratorUiSettings).mockResolvedValue(defaultOrchestratorUiSettings)
+    vi.mocked(listVisibleApplications).mockReturnValue(new Promise(() => undefined))
+    vi.mocked(listUsernamesById).mockResolvedValue(new Map())
+
+    const data = await loadFirewallPageData(new Promise(() => undefined))
+    expect(data.initialSettings).toEqual(defaultOrchestratorUiSettings.services.firewall)
+    expect(data).toMatchObject({
+      health: { pending: expect.any(Promise) },
+      policies: { pending: expect.any(Promise) },
+      container: { pending: expect.any(Promise) }
     })
   })
 })

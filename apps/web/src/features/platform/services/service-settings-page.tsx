@@ -5,9 +5,11 @@ import { firewallServiceSettingsSchema, ocrServiceSettingsSchema } from '@rebroi
 import { useTranslations } from 'next-intl'
 import { z } from 'zod'
 import { FieldChangesProvider, fieldValuesEqual } from '@/components/ui/field-changes'
+import { Skeleton } from '@/components/ui/skeleton'
 import { useAction } from '@/hooks/use-action'
 import { useRouterRefresh } from '@/hooks/use-router-refresh'
 import { useSaveFeedback } from '@/hooks/use-save-feedback'
+import { useStreamed } from '@/hooks/use-streamed'
 import { useFeatureFlags } from '@/shared/model/features/feature-flags-context'
 import { defaultOrchestratorUiSettings } from '@/shared/model/settings/orchestrator-ui-settings'
 import { saveOrchestratorUiSettings } from '@/shared/model/settings/use-orchestrator-ui-settings'
@@ -25,6 +27,7 @@ import { ServiceConnectionSection } from './service-connection-section'
 import { serviceMeta, type ServiceId } from './service-definitions'
 import type { ServiceContainer, ServiceHealth } from '@/shared/contracts/diagnostics'
 import type { OcrServiceUiSettings, OptionalServicesUiSettings } from '@/shared/model/settings/orchestrator-ui-settings'
+import type { Streamed } from '@/shared/model/streamed'
 
 const settingsSchemas: { [Id in ServiceId]: z.ZodType<OptionalServicesUiSettings[Id]> } = {
   ocr: ocrServiceSettingsSchema,
@@ -33,17 +36,18 @@ const settingsSchemas: { [Id in ServiceId]: z.ZodType<OptionalServicesUiSettings
 
 export const ServiceSettingsPage = <Id extends ServiceId>({
   serviceId,
-  initialHealth,
+  health: healthSource,
   initialSettings,
-  container,
+  container: containerSource,
   requestId,
   loading = false,
   children
 }: {
   serviceId: Id
-  initialHealth?: ServiceHealth
+  /** Undefined when it could not be read. The form does not wait for it. */
+  health?: Streamed<ServiceHealth | undefined>
   initialSettings?: OptionalServicesUiSettings[Id]
-  container?: ServiceContainer
+  container?: Streamed<ServiceContainer | undefined>
   requestId?: string
   loading?: boolean
   children?: ReactNode
@@ -68,6 +72,11 @@ export const ServiceSettingsPage = <Id extends ServiceId>({
       : 0
   const settings = draft ?? defaultOrchestratorUiSettings.services[serviceId]
   const parsed = settingsSchemas[serviceId].safeParse(draft && { ...draft, endpoint: draft.endpoint?.trim() || null })
+  const { data: health, current: healthKnown } = useStreamed(healthSource)
+  const { data: container, current: containerKnown } = useStreamed(containerSource)
+  // The answer of the read before stays while a refresh asks again.
+  const healthLoading = !unavailable && healthSource !== undefined && !healthKnown && !health
+  const containerLoading = containerSource !== undefined && !containerKnown && !container
   const serviceContainer = settings.endpoint === initialSettings?.endpoint ? container : undefined
   const errors = parsed.success || disabled ? undefined : z.flattenError(parsed.error).fieldErrors
 
@@ -112,7 +121,8 @@ export const ServiceSettingsPage = <Id extends ServiceId>({
       <ServiceDetailLayout
         page={meta.page}
         loading={loading}
-        health={unavailable ? undefined : initialHealth}
+        health={unavailable ? undefined : health}
+        healthLoading={loading || healthLoading}
         healthNotice={{
           title: unavailable ? t(`settingsPage.${messageId}.unavailable`) : undefined,
           description: unavailable ? t('settingsPage.unavailableDescription') : undefined,
@@ -135,19 +145,6 @@ export const ServiceSettingsPage = <Id extends ServiceId>({
       >
         {loading || draft ? (
           <SettingsSections>
-            {!loading && serviceContainer ? (
-              <ServiceSummarySection
-                title={t('service.title')}
-                description={t('service.description')}
-                facts={[serviceContainerField(serviceContainer, t('service.container'))]}
-                headerActions={
-                  <ServiceConnectionLinks
-                    containerId={serviceContainer.id}
-                    showContainerLink={false}
-                  />
-                }
-              />
-            ) : null}
             <ServiceConnectionSection
               serviceId={serviceId}
               settings={settings}
@@ -163,6 +160,27 @@ export const ServiceSettingsPage = <Id extends ServiceId>({
                 loading={loading}
                 errors={errors}
                 onChange={changeSettings}
+              />
+            ) : null}
+            {/* Last, so that nothing moves when the container is found or not. */}
+            {!loading && containerLoading ? (
+              <ServiceSummarySection
+                title={t('service.title')}
+                description={t('service.description')}
+                facts={[{ label: t('service.container'), value: <Skeleton className='h-4 w-40' /> }]}
+              />
+            ) : null}
+            {!loading && serviceContainer ? (
+              <ServiceSummarySection
+                title={t('service.title')}
+                description={t('service.description')}
+                facts={[serviceContainerField(serviceContainer, t('service.container'))]}
+                headerActions={
+                  <ServiceConnectionLinks
+                    containerId={serviceContainer.id}
+                    showContainerLink={false}
+                  />
+                }
               />
             ) : null}
           </SettingsSections>

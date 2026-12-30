@@ -22,7 +22,7 @@ export const PreferencesSecurityPageClient = ({
   savedSignIns = false,
   loading = false
 }: {
-  mfaEnabled: boolean
+  mfaEnabled?: boolean
   mfaRequired?: boolean
   tokenMaxExpiryDays?: number
   apiTokens?: ApiTokenSummary[]
@@ -45,7 +45,6 @@ export const PreferencesSecurityPageClient = ({
           <AccountMfaSettings
             initialEnabled={mfaEnabled}
             required={mfaRequired}
-            loading={loading}
           />
           <AccountApiTokens
             tokens={apiTokens}

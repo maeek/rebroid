@@ -1,14 +1,17 @@
 // @vitest-environment jsdom
 
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { toast } from '@/hooks/use-toast'
+import { listEgressGatewayCandidatesAction } from '@/server/orchestrator/egress-gateways/actions'
 import { actionError, actionOk } from '@/shared/actions/action-result'
 import { filterGridByText } from '@/shared/testing/filter-grid-by-text'
-import { EgressGatewaysPageClient } from './page-client'
+import { QueryClientWrapper } from '@/shared/testing/query-client-wrapper'
+import { EgressGatewaysPage, EgressGatewaysPageClient } from './page-client'
 import type { EgressGatewaysApi } from './egress-gateways-api'
 import type { ActionResult } from '@/shared/actions/action-result'
 import type { EgressGateway, EgressGatewayExitIpTest, EgressGatewayList } from '@/shared/contracts/egress-gateways'
+import type { PageRead } from '@/shared/model/streamed'
 
 vi.mock('@/hooks/use-toast', () => ({ toast: vi.fn() }))
 vi.mock('@/server/orchestrator/egress-gateways/actions', () => ({
@@ -823,6 +826,17 @@ describe('EgressGatewaysPageClient', () => {
       )
     )
   })
+})
+
+it('takes an addition before the list is read, and has the list when it comes', async () => {
+  vi.mocked(listEgressGatewayCandidatesAction).mockResolvedValue(actionOk({ containers: [] }))
+  const read = Promise.withResolvers<PageRead<EgressGatewayList>>()
+  render(<EgressGatewaysPage source={{ pending: read.promise }} />, { wrapper: QueryClientWrapper })
+  fireEvent.click(screen.getByRole('button', { name: 'Add gateway' }))
+  expect(await screen.findByRole('dialog', { name: 'Add egress gateway' })).toBeVisible()
+  await act(async () => read.resolve({ ok: true, data: list }))
+  expect(await screen.findByText('Sweden VPN')).toBeInTheDocument()
+  expect(screen.getByRole('dialog', { name: 'Add egress gateway' })).toBeVisible()
 })
 
 it('orders gateways by name first, and by how much their state needs attention from the header', () => {

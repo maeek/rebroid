@@ -6,7 +6,7 @@ import { AlertWatch } from '@/features/shell/alert-watch'
 import { ProtectedShell } from '@/features/shell/components/protected-shell'
 import { LocaleSuggestion } from '@/features/shell/locale-suggestion/locale-suggestion'
 import { ConsoleWorkflowShortcuts } from '@/features/shortcuts/workflow-shortcuts'
-import { firstPaintBudgetMs, settleWithin } from '@/lib/async/settle-within'
+import { polledBudgetMs, settleWithin } from '@/lib/async/settle-within'
 import { getCurrentUser } from '@/server/auth/authorization'
 import { toShellUser } from '@/server/auth/shell-user'
 import { listVisibleRecentApps } from '@/server/recent-apps/service'
@@ -24,7 +24,7 @@ export default async function FilesLayout({ children }: { children: React.ReactN
     cookies(),
     // In the first paint the device list does not push the sections below it. The navigation polls for it anyway, so
     // a slow answer is simply left to that.
-    settleWithin(listVisibleRecentApps(), firstPaintBudgetMs)
+    settleWithin(listVisibleRecentApps(), polledBudgetMs)
   ])
   const initialSidebarCollapsed = parseSidebarCollapsed(requestCookies.get(sidebarCollapsedCookie)?.value)
 

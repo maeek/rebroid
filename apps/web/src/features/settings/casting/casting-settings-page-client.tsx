@@ -5,26 +5,29 @@ import { useTranslations } from 'next-intl'
 import { Notice } from '@/components/ui/notice'
 import { useRefreshResult } from '@/hooks/use-refresh-action'
 import { useRouterRefresh } from '@/hooks/use-router-refresh'
+import { useStreamed } from '@/hooks/use-streamed'
 import { PlatformPageRefreshButton } from '@/shared/ui/actions/platform-page-refresh-button'
 import { ServiceDetailLayout } from '@/shared/ui/platform/service-detail-layout'
 import { CastingSessionsSection } from './casting-sessions-section'
 import { CastingSidecarServiceSection } from './casting-sidecar-service-section'
 import { useCastingSidecarController } from './use-casting-sidecar-controller'
 import type { CastingApplication } from './casting-sidecar-utils'
-import type { DisplaySidecarSession, ServiceHealth } from '@/shared/contracts/diagnostics'
+import type { DisplaySidecarSession, ServiceContainer, ServiceHealth } from '@/shared/contracts/diagnostics'
+import type { Streamed } from '@/shared/model/streamed'
 
 export const CastingSettingsPageClient = ({
   initialHealth,
-  containerId,
-  initialSessions,
+  container: containerSource,
+  sessions: sessionsSource,
   applications,
   owners,
   loading = false
 }: {
   loading?: boolean
   initialHealth: ServiceHealth
-  containerId?: string
-  initialSessions: DisplaySidecarSession[] | null
+  container?: Streamed<ServiceContainer | undefined>
+  /** Null when they could not be read. */
+  sessions?: Streamed<DisplaySidecarSession[] | null>
   applications: CastingApplication[]
   owners: Array<{ id: string; name: string }>
 }) => {
@@ -32,6 +35,8 @@ export const CastingSettingsPageClient = ({
   const [refreshKey, setRefreshKey] = useState(0)
   const { refreshing: isRefreshing, refreshResult, start: startRefresh, complete: completeRefresh } = useRefreshResult()
   const { isRefreshing: isRefreshingPage, refresh: refreshPage } = useRouterRefresh()
+  const { data: initialSessions } = useStreamed(sessionsSource)
+  const { data: container } = useStreamed(containerSource)
   const controller = useCastingSidecarController({
     initialHealth,
     initialSessions,
@@ -39,6 +44,7 @@ export const CastingSettingsPageClient = ({
     refreshKey,
     onRefreshComplete: completeRefresh
   })
+  const waiting = loading || controller.sessionsLoading
 
   const refresh = () => {
     startRefresh()
@@ -64,21 +70,21 @@ export const CastingSettingsPageClient = ({
       <CastingSidecarServiceSection
         loading={loading}
         health={controller.health}
-        containerId={isRefreshingPage || controller.busy === 'restart' ? undefined : containerId}
+        containerId={isRefreshingPage || controller.busy === 'restart' ? undefined : container?.id}
         busy={controller.busy}
         activeSessionCount={controller.activeManagedSessions}
         onRestart={() => controller.restartSidecar().then(refreshPage)}
       />
-      {!loading && !controller.sessionsKnown && (controller.health.ok || controller.sessions.length > 0) && (
+      {!waiting && !controller.sessionsKnown && (controller.health.ok || controller.sessions.length > 0) && (
         <Notice
           tone='warning'
           title={controller.sessions.length ? t('previousSessionsTitle') : t('sessionsUnavailableTitle')}
           description={t('sessionsUnknownDescription')}
         />
       )}
-      {loading || (controller.health.ok && controller.sessionsKnown) || controller.sessions.length > 0 ? (
+      {waiting || (controller.health.ok && controller.sessionsKnown) || controller.sessions.length > 0 ? (
         <CastingSessionsSection
-          loading={loading}
+          loading={waiting}
           controller={controller}
           applications={applications}
           owners={owners}

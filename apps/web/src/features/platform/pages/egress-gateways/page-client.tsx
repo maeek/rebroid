@@ -2,12 +2,16 @@
 
 import { useState } from 'react'
 import { IconExternalLink, IconPlus } from '@tabler/icons-react'
+import { useQueryClient } from '@tanstack/react-query'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { Notice } from '@/components/ui/notice'
+import { useStreamedPage } from '@/hooks/use-streamed'
 import { toast } from '@/hooks/use-toast'
+import { useValueChange } from '@/hooks/use-value-change'
 import { useVisibilityAwareInterval } from '@/hooks/use-visibility-aware-interval'
+import { forgetSeen } from '@/shared/model/seen-pages'
 import { pagePath } from '@/shared/navigation/path'
 import { useRowSelection } from '@/shared/ui/data-grid/use-row-selection'
 import { AddEgressGatewayDialog } from '@/shared/ui/network/add-egress-gateway-dialog'
@@ -15,7 +19,7 @@ import { CompactPageHeader } from '@/shared/ui/page/page-header'
 import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
 import { PageLoadFailure } from '@/shared/ui/page/page-load-failure'
 import { canTestGateway } from './egress-gateway-bulk-actions'
-import { addGateway, updateListedGateway, withExitIpTest, withoutGateways } from './egress-gateway-list'
+import { addGateway, updateListedGateway, withCreated, withExitIpTest, withoutGateways } from './egress-gateway-list'
 import { egressGatewaysServerApi, type EgressGatewaysApi } from './egress-gateways-api'
 import {
   AttachEgressGatewayDialog,
@@ -29,6 +33,7 @@ import { EgressGatewaysGrid } from './ui/egress-gateways-grid'
 import { useEgressGatewayBulkActions } from './use-egress-gateway-bulk-actions'
 import type { EgressGatewayTranslator } from './egress-gateway-translator'
 import type { EgressGateway, EgressGatewayList } from '@/shared/contracts/egress-gateways'
+import type { PageRead, Streamed } from '@/shared/model/streamed'
 
 // Gateway states change as VPN containers restart and tunnels reconnect.
 const refreshIntervalMs = 10_000
@@ -153,12 +158,18 @@ const SetupRequiredNotices = ({
 export const EgressGatewaysPageClient = ({
   initialList,
   loading = false,
+  outdated = false,
+  onChanged,
   requestId,
   canViewContainers = false,
   api = egressGatewaysServerApi
 }: {
   initialList?: EgressGatewayList
   loading?: boolean
+  /** The list is from an earlier visit. It can be read, and its actions wait for the new one. */
+  outdated?: boolean
+  /** The list differs from what was read, so nobody should be shown that again. */
+  onChanged?: () => void
   /** Whether the viewer may open runtime containers, so a gateway's container links to it. */
   canViewContainers?: boolean
   /** Set when the first read failed; the page shows the failure instead of an empty list. */
@@ -166,7 +177,18 @@ export const EgressGatewaysPageClient = ({
   api?: EgressGatewaysApi
 }) => {
   const t = useTranslations('platformEgressGateways')
-  const [list, setList] = useState(initialList ?? emptyList)
+  const [list, setListState] = useState(initialList ?? emptyList)
+  const [createdEarly, setCreatedEarly] = useState<EgressGateway[]>([])
+  const waiting = loading || outdated
+  const setList: typeof setListState = change => {
+    setListState(change)
+    onChanged?.()
+  }
+  useValueChange([initialList, outdated], () => {
+    if (!initialList) return
+    setListState(withCreated(initialList, createdEarly))
+    if (!outdated) setCreatedEarly([])
+  })
   const [adding, setAdding] = useState(false)
   const [editingId, setEditingId] = useState<string | null>(null)
   const [openId, setOpenId] = useState<string | null>(null)
@@ -176,27 +198,29 @@ export const EgressGatewaysPageClient = ({
   const failed = !loading && !initialList
   const available = list.availability.available
   // Follow the refreshed list, so an open dialog shows the gateway's current state.
-  const opened = list.gateways.find(gateway => gateway.id === openId) ?? null
-  const editing = list.gateways.find(gateway => gateway.id === editingId) ?? null
-  const repaired = list.gateways.find(gateway => gateway.id === repairing?.id) ?? null
+  // One that is chosen in an outdated list opens when the new list has it.
+  const current = outdated ? [] : list.gateways
+  const opened = current.find(gateway => gateway.id === openId) ?? null
+  const editing = current.find(gateway => gateway.id === editingId) ?? null
+  const repaired = current.find(gateway => gateway.id === repairing?.id) ?? null
   const selection = useRowSelection(list.gateways)
   const bulk = useEgressGatewayBulkActions({
     api,
     selected: list.gateways.filter(gateway => selection.selectedIds.has(gateway.id)),
     available,
     deselect: selection.deselect,
-    onDeleted: ids => setList(current => withoutGateways(current, ids)),
-    onRebuilt: gateway => setList(current => updateListedGateway(current, gateway)),
-    onTested: (gateway, test) => setList(current => withExitIpTest(current, gateway.id, test))
+    onDeleted: ids => setList(listed => withoutGateways(listed, ids)),
+    onRebuilt: gateway => setList(listed => updateListedGateway(listed, gateway)),
+    onTested: (gateway, test) => setList(listed => withExitIpTest(listed, gateway.id, test))
   })
 
   const refreshList = async () => {
     const result = await api.list()
-    if (result.ok) setList(result.data)
+    if (result.ok) setListState(result.data)
   }
 
   useVisibilityAwareInterval({
-    enabled: !loading && !failed,
+    enabled: !waiting && !failed,
     intervalMs: refreshIntervalMs,
     task: refreshList
   })
@@ -214,7 +238,7 @@ export const EgressGatewaysPageClient = ({
           available ? (
             <Button
               size='sm'
-              disabled={loading || failed}
+              disabled={failed}
               onClick={() => setAdding(true)}
             >
               <IconPlus className='size-4' />
@@ -234,7 +258,7 @@ export const EgressGatewaysPageClient = ({
           <>
             <UnavailableNotice list={list} />
             <SetupRequiredNotices
-              gateways={list.gateways}
+              gateways={current}
               canAttach={available}
               onOpen={(gateway, step) => {
                 setOpenStep(step === 'setup' ? 'setup' : 'overview')
@@ -244,6 +268,7 @@ export const EgressGatewaysPageClient = ({
             <EgressGatewaysGrid
               gateways={list.gateways}
               loading={loading}
+              outdated={outdated}
               available={available}
               canAdd={available}
               selection={selection}
@@ -266,7 +291,8 @@ export const EgressGatewaysPageClient = ({
         api={api}
         onOpenChange={setAdding}
         onCreated={gateway => {
-          setList(current => addGateway(current, gateway))
+          setList(listed => addGateway(listed, gateway))
+          if (waiting) setCreatedEarly(created => [...created, gateway])
           toast({
             title: t('toasts.addedTitle', { name: gateway.name }),
             description: t('toasts.connecting'),
@@ -297,7 +323,7 @@ export const EgressGatewaysPageClient = ({
           api={api}
           canMove={available}
           onSaved={gateway => {
-            setList(current => updateListedGateway(current, gateway))
+            setList(listed => updateListedGateway(listed, gateway))
             if (gateway.containerName !== editing.containerName)
               toast({
                 title: t('toasts.movedTitle', { name: gateway.name, container: gateway.containerName }),
@@ -315,7 +341,7 @@ export const EgressGatewaysPageClient = ({
           mode={repairing.mode}
           api={api}
           onDone={result => {
-            setList(current => updateListedGateway(current, result.gateway))
+            setList(listed => updateListedGateway(listed, result.gateway))
             toast(attachOutcomeToast(t, repairing.mode, result))
           }}
           onRefresh={refreshList}
@@ -328,10 +354,33 @@ export const EgressGatewaysPageClient = ({
           key={deleting.id}
           gateway={deleting}
           api={api}
-          onDeleted={gateway => setList(current => withoutGateways(current, new Set([gateway.id])))}
+          onDeleted={gateway => setList(listed => withoutGateways(listed, new Set([gateway.id])))}
           onClosed={() => setDeleting(null)}
         />
       ) : null}
     </StandardPage>
+  )
+}
+
+/** The page while its list is still on its way, with what this browser saw last. */
+export const EgressGatewaysPage = ({
+  source,
+  canViewContainers
+}: {
+  /** Without it the page is loading. */
+  source?: Streamed<PageRead<EgressGatewayList>>
+  canViewContainers?: boolean
+}) => {
+  const client = useQueryClient()
+  const { data, outdated, failure } = useStreamedPage(source, '/admin/networking/egress-gateways', '')
+  return (
+    <EgressGatewaysPageClient
+      initialList={data}
+      loading={!data && !failure}
+      outdated={outdated}
+      requestId={failure?.requestId}
+      canViewContainers={canViewContainers}
+      onChanged={() => forgetSeen(client, '/admin/networking/egress-gateways')}
+    />
   )
 }

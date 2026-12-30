@@ -27,7 +27,8 @@ export const useCastingSidecarController = ({
   onRefreshComplete
 }: {
   initialHealth: ServiceHealth
-  initialSessions: DisplaySidecarSession[] | null
+  /** Undefined while they are being read, and null when they could not be read. */
+  initialSessions?: DisplaySidecarSession[] | null
   provider?: 'managed' | 'external'
   readHealth?: () => Promise<ServiceHealth>
   applications: CastingApplication[]
@@ -40,7 +41,13 @@ export const useCastingSidecarController = ({
   const [health, setHealth] = useState(initialHealth)
   const lastRefreshKey = useRef(0)
   const [sessions, setSessions] = useState(initialSessions ?? [])
-  const [sessionsKnown, setSessionsKnown] = useState(initialSessions !== null)
+  const [sessionsKnown, setSessionsKnown] = useState(Boolean(initialSessions))
+  const [sessionsLoading, setSessionsLoading] = useState(initialSessions === undefined)
+  if (sessionsLoading && initialSessions !== undefined) {
+    setSessionsLoading(false)
+    setSessions(initialSessions ?? [])
+    setSessionsKnown(initialSessions !== null)
+  }
   const [busy, setBusy] = useState<string | null>(null)
   const [statusFilter, setStatusFilter] = useState('all')
   const [applicationFilter, setApplicationFilter] = useState('all')
@@ -82,6 +89,8 @@ export const useCastingSidecarController = ({
     async (nextHealth: ServiceHealth) => {
       setHealth(nextHealth)
       setSessionsKnown(false)
+      // What is read here is newer than what the page still waits for.
+      setSessionsLoading(false)
       if (nextHealth.ok || provider === 'external') {
         setSessions(await listSessions())
         setSessionsKnown(true)
@@ -206,6 +215,7 @@ export const useCastingSidecarController = ({
     restartSidecar,
     sessions,
     sessionsKnown,
+    sessionsLoading,
     activeManagedSessions:
       health.ok && sessionsKnown
         ? sessions.filter(session => session.provider !== 'external' && activeStatuses.has(session.status)).length

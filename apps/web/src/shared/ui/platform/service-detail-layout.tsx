@@ -15,6 +15,7 @@ export const ServiceDetailLayout = ({
   health,
   healthNotice,
   loading = false,
+  healthLoading = loading,
   gridToolbar = false
 }: {
   page: AppPath
@@ -23,12 +24,14 @@ export const ServiceDetailLayout = ({
   health?: DisplayServiceHealth
   healthNotice?: Omit<ComponentProps<typeof ServiceHealthNotice>, 'health'>
   loading?: boolean
+  /** The rest of the page may be in use while the health is still being read. */
+  healthLoading?: boolean
   gridToolbar?: boolean
 }) => {
   const healthState = useServiceHealthState()
   const healthy = health?.status === 'healthy'
   let titleBadge
-  if (loading) {
+  if (healthLoading) {
     titleBadge = <Skeleton className='h-5.5 w-16 rounded-full' />
   } else if (healthy) {
     const { label, tone } = healthState(health)
@@ -55,7 +58,7 @@ export const ServiceDetailLayout = ({
         breadcrumbRefresh={refresh}
       />
       <PageContent>
-        {!loading && !healthy ? (
+        {!healthLoading && !healthy ? (
           <ServiceHealthNotice
             {...healthNotice}
             health={health}

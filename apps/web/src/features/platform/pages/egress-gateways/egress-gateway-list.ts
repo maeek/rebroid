@@ -6,6 +6,12 @@ const isListed = (list: EgressGatewayList, id: string) => list.gateways.some(ite
 export const addGateway = (list: EgressGatewayList, gateway: EgressGateway): EgressGatewayList =>
   isListed(list, gateway.id) ? updateListedGateway(list, gateway) : { ...list, gateways: [...list.gateways, gateway] }
 
+/** The list the server answered, with the gateways that were created while it was still on its way. */
+export const withCreated = (list: EgressGatewayList, created: readonly EgressGateway[]): EgressGatewayList => ({
+  ...list,
+  gateways: [...list.gateways, ...created.filter(gateway => !isListed(list, gateway.id))]
+})
+
 /**
  * Replaces a listed gateway with the server's newer copy. A gateway deleted or dropped by a refresh while the request
  * ran stays gone: a late result must not bring it back with stale data.

@@ -27,6 +27,6 @@ const audit: SecurityAudit = {
 /** The security audit page with a fixed result, since the preview has no orchestrator. */
 export const SecurityAuditPreview = () => (
   <ConsoleShellPreview>
-    <SecurityAuditPageClient audit={audit} />
+    <SecurityAuditPageClient source={{ value: { ok: true, data: audit } }} />
   </ConsoleShellPreview>
 )

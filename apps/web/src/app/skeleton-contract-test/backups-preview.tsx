@@ -139,7 +139,7 @@ export const BackupsPreview = ({ state }: { state: string }) => {
   return (
     <BackupsPage
       {...overview}
-      hostKinds={state === 'remote' ? ['local', 'agent', 'ssh'] : []}
+      hostKinds={{ value: state === 'remote' ? ['local', 'agent', 'ssh'] : [] }}
     />
   )
 }

@@ -146,9 +146,9 @@ export const OcrServiceSettingsPreview = () => (
   <FeatureFlagsProvider manifest={servicesPreviewManifest(true)}>
     <ServiceSettingsPage
       serviceId='ocr'
-      initialHealth={{ ok: true, status: 'healthy', message: 'OCR sidecar is reachable.' }}
+      health={{ value: { ok: true, status: 'healthy', message: 'OCR sidecar is reachable.' } }}
       initialSettings={{ ...defaultOrchestratorUiSettings.services.ocr, endpoint: 'http://ocr-sidecar:4300' }}
-      container={{ id: 'preview-ocr-container', name: 'rebroid-ocr-sidecar' }}
+      container={{ value: { id: 'preview-ocr-container', name: 'rebroid-ocr-sidecar' } }}
     />
   </FeatureFlagsProvider>
 )

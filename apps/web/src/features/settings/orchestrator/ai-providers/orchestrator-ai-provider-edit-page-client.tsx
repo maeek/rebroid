@@ -1,6 +1,7 @@
 'use client'
 
 import { FieldChangesProvider } from '@/components/ui/field-changes'
+import { useStreamed } from '@/hooks/use-streamed'
 import { UnsavedChanges } from '@/shared/ui/settings/unsaved-changes'
 import { ProviderConnectionSection } from './provider-edit-form-sections'
 import { ProviderEditorLayout } from './provider-editor-layout'
@@ -11,14 +12,16 @@ import { ProviderModelsGrid } from './provider-models-grid'
 import { useAiProviderBillingIssues } from './use-ai-provider-billing-issues'
 import { useAiProviderEditController } from './use-ai-provider-edit-controller'
 import type { AutomationAiProvider } from '@/shared/contracts/ai-provider'
+import type { Streamed } from '@/shared/model/streamed'
 
 export const OrchestratorAiProviderEditPageClient = ({
   initialProvider,
-  containerId
+  containerId: containerSource
 }: {
   initialProvider: AutomationAiProvider
-  containerId?: string
+  containerId?: Streamed<string | undefined>
 }) => {
+  const { data: containerId } = useStreamed(containerSource)
   const controller = useAiProviderEditController(initialProvider)
   const { provider, savedProvider, isDirty, isSaving, isDownloadingModel } = controller
   const { issues: billingIssues, resetIssues } = useAiProviderBillingIssues(savedProvider.kind === 'openai')

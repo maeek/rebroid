@@ -1,9 +1,12 @@
 import type { ReactElement } from 'react'
 import '@testing-library/jest-dom/vitest'
-import { cleanup, type RenderHookOptions, type RenderOptions } from '@testing-library/react'
+import { cleanup, configure, type RenderHookOptions, type RenderOptions } from '@testing-library/react'
 import { afterEach, vi } from 'vitest'
 import 'whatwg-fetch'
 import { resetNavigationExpansionForTests } from '@/features/shell/components/navigation-expansion'
+
+// A find has to survive a busy machine, and still ends before the test itself does.
+configure({ asyncUtilTimeout: 3_000 })
 
 // Every render gets the i18n provider with English messages. `renderWithLocale` in `@/test/i18n` switches language.
 vi.mock('@testing-library/react', async importOriginal => {

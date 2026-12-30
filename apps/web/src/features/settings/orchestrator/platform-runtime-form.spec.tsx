@@ -41,7 +41,11 @@ beforeEach(() => {
 
 describe('Runtime defaults workflow', () => {
   it('retains an existing draft through an outage and resumes editing after recovery', () => {
-    const data = { images: [], initialSettings, appliedRenderingSettings: [] }
+    const data = {
+      images: { value: { ok: true as const, data: [] } },
+      initialSettings,
+      appliedRenderingSettings: { value: [] }
+    }
     const { rerender } = render(<PlatformRuntimePageClient data={data} />)
     const registry = screen.getByLabelText('Image registry')
     fireEvent.change(registry, { target: { value: 'registry.example' } })

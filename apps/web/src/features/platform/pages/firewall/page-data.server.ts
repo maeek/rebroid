@@ -2,8 +2,9 @@ import { listUsernamesById } from '@/server/auth/user-queries'
 import { listVisibleApplications } from '@/server/orchestrator/applications/application-list-query'
 import { getRequiredServerOrchestratorUiSettings } from '@/server/orchestrator/get-server-ui-settings'
 import { readOrchestratorPage } from '@/server/orchestrator/orchestrator-page-read'
-import { loadServiceContainers } from '@/server/orchestrator/platform/service-containers'
+import { streamServiceContainer, streamServiceHealth } from '@/server/orchestrator/platform/service-streams'
 import { orchestratorSettingsClient } from '@/server/orchestrator/settings/client'
+import { streamed } from '@/server/streamed'
 import { isFeatureEffective } from '@/shared/model/features/feature-availability'
 import type { FirewallPolicyApplication } from '@/shared/contracts/application'
 import type { OrchestratorHealth } from '@/shared/contracts/diagnostics'
@@ -25,22 +26,22 @@ const loadFirewallPolicies = async (): Promise<FirewallPolicyApplication[] | und
 }
 
 export const loadFirewallPageData = async (healthRequest: Promise<OrchestratorHealth>) => {
-  const [health, settings, policies] = await Promise.all([
-    healthRequest,
-    readOrchestratorPage(getRequiredServerOrchestratorUiSettings),
-    readOrchestratorPage(loadFirewallPolicies)
+  const settingsRead = readOrchestratorPage(getRequiredServerOrchestratorUiSettings)
+  // The connection can be changed while the rest is still being read.
+  const [settings, health, policies, container] = await Promise.all([
+    settingsRead,
+    streamServiceHealth(healthRequest, 'firewall'),
+    streamed(readOrchestratorPage(loadFirewallPolicies)),
+    streamServiceContainer(healthRequest, 'firewall', {
+      settings: settingsRead.then(read => (read.ok ? { firewall: read.data.services.firewall } : {}))
+    })
   ])
-  const initialSettings = settings.ok ? settings.data.services.firewall : undefined
-  const containers = initialSettings
-    ? await loadServiceContainers(health, { settings: { firewall: initialSettings } })
-    : {}
 
   return {
-    initialHealth: health.services.firewall,
-    initialSettings,
-    container: containers.firewall,
-    initialApplications: policies.ok ? policies.data : undefined,
-    requestId: settings.ok ? undefined : settings.failure.requestId,
-    policyFailure: policies.ok ? undefined : { requestId: policies.failure.requestId }
+    health,
+    initialSettings: settings.ok ? settings.data.services.firewall : undefined,
+    container,
+    policies,
+    requestId: settings.ok ? undefined : settings.failure.requestId
   }
 }

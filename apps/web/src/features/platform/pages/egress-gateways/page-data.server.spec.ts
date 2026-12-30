@@ -18,7 +18,10 @@ describe('Egress gateways page data', () => {
 
   it('reads the gateways with their availability for an administrator', async () => {
     vi.mocked(orchestratorEgressGatewaysClient.list).mockResolvedValue(list)
-    await expect(loadEgressGatewaysPageData()).resolves.toEqual({ initialList: list, canViewContainers: true })
+    await expect(loadEgressGatewaysPageData()).resolves.toEqual({
+      source: { value: { ok: true, data: list } },
+      canViewContainers: true
+    })
     expect(requireAdmin).toHaveBeenCalledOnce()
   })
 
@@ -26,8 +29,8 @@ describe('Egress gateways page data', () => {
     vi.mocked(orchestratorEgressGatewaysClient.list).mockRejectedValue(
       new OrchestratorRequestError('offline', 503, '7a0c3c4e-1f0b-4c55-9d8b-6a3e5d2f1b10')
     )
-    await expect(loadEgressGatewaysPageData()).resolves.toEqual({
-      requestId: '7a0c3c4e-1f0b-4c55-9d8b-6a3e5d2f1b10',
+    await expect(loadEgressGatewaysPageData()).resolves.toMatchObject({
+      source: { value: { ok: false, failure: { requestId: '7a0c3c4e-1f0b-4c55-9d8b-6a3e5d2f1b10' } } },
       canViewContainers: true
     })
   })

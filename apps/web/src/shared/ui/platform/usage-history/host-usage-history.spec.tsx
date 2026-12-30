@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { getBff } from '@/lib/http/bff'
 import { QueryClientWrapper } from '@/shared/testing/query-client-wrapper'
@@ -76,8 +76,8 @@ describe('HostUsageHistory', () => {
 
   it('shows what the host reports, and no graph for the rest', async () => {
     await show(metrics())
+    expect(await screen.findByRole('slider', { name: 'Processor temperature over time' })).toBeInTheDocument()
     expect(screen.getByRole('slider', { name: 'CPU over time' })).toBeInTheDocument()
-    expect(screen.getByRole('slider', { name: 'Processor temperature over time' })).toBeInTheDocument()
     expect(screen.queryByRole('slider', { name: 'Disk and memory temperature over time' })).toBeNull()
     expect(screen.queryByRole('slider', { name: 'Network over time' })).toBeNull()
     expect(screen.queryByText('GPU')).toBeNull()
@@ -87,7 +87,7 @@ describe('HostUsageHistory', () => {
   it('reads the points with the keyboard', async () => {
     await show(metrics())
     const chart = screen.getByRole('slider', { name: 'CPU over time' })
-    expect(chart.getAttribute('aria-valuetext')).toContain('CPU 42%')
+    await waitFor(() => expect(chart.getAttribute('aria-valuetext')).toContain('CPU 42%'))
     fireEvent.keyDown(chart, { key: 'ArrowLeft' })
     fireEvent.keyDown(chart, { key: 'ArrowLeft' })
     expect(chart.getAttribute('aria-valuetext')).toContain('CPU 20%')
@@ -98,13 +98,13 @@ describe('HostUsageHistory', () => {
 
   it('asks for a newer agent instead of showing empty graphs', async () => {
     await show(metrics({ state: 'unsupported', now: null, at: [] }))
-    expect(screen.getByText(/too old to report its resources/)).toBeInTheDocument()
+    expect(await screen.findByText(/too old to report its resources/)).toBeInTheDocument()
     expect(screen.queryByRole('slider')).toBeNull()
   })
 
   it('says where the history of a host is that is away', async () => {
     await show(metrics({ state: 'away', now: null, at: [], retentionDays: null }))
-    expect(screen.getByText(/keeps its own history/)).toBeInTheDocument()
+    expect(await screen.findByText(/keeps its own history/)).toBeInTheDocument()
     expect(screen.queryByRole('slider')).toBeNull()
     expect(screen.queryByRole('button', { name: 'Range' })).toBeNull()
   })

@@ -42,13 +42,16 @@ const getRuntimeSettingsPatch = (settings: OrchestratorUiSettings, savedSettings
 
 export const PlatformRuntimeForm = ({
   images,
+  imagesFailed = false,
   initialSettings,
   appliedRenderingSettings,
   unavailable = false
 }: {
   images: PlatformImage[]
+  imagesFailed?: boolean
   initialSettings: OrchestratorUiSettings
-  appliedRenderingSettings: (RenderingSettings | null)[] | null
+  /** Null when they could not be read, and undefined while they are being read. */
+  appliedRenderingSettings?: (RenderingSettings | null)[] | null
   unavailable?: boolean
 }) => {
   const t = useTranslations('settingsOrchestrator')
@@ -132,6 +135,7 @@ export const PlatformRuntimeForm = ({
       ) : null}
       <PlatformRuntimeFieldsSection
         images={images}
+        imagesFailed={imagesFailed}
         settings={settings}
         savedSettings={savedSettings}
         savedRenderingSettings={savedSettings.androidRendering}

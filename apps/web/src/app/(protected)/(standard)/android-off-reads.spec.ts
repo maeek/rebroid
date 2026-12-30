@@ -177,7 +177,7 @@ it.each<[string, () => Promise<unknown>, unknown]>([
   [
     'firewall page',
     () => loadFirewallPageData(Promise.resolve({ services: { docker: { ok: true } } } as OrchestratorHealth)),
-    expect.objectContaining({ initialApplications: [], container: undefined, policyFailure: undefined })
+    expect.objectContaining({ policies: { value: { ok: true, data: [] } }, container: { value: undefined } })
   ],
   [
     'schedules page',

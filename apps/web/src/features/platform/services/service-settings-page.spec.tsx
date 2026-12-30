@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { FeatureFlagsProvider } from '@/shared/model/features/feature-flags-context'
 import { defaultOrchestratorUiSettings } from '@/shared/model/settings/orchestrator-ui-settings'
@@ -6,6 +6,7 @@ import { saveOrchestratorUiSettings } from '@/shared/model/settings/use-orchestr
 import { ServiceSettingsPage } from './service-settings-page'
 import { servicesPreviewManifest } from './services-preview'
 import type { ServiceId } from './service-definitions'
+import type { ServiceContainer, ServiceHealth } from '@/shared/contracts/diagnostics'
 
 vi.mock('next/navigation', () => ({
   unstable_rethrow: vi.fn(),
@@ -24,18 +25,43 @@ const page = (serviceId: ServiceId, enabled = true, available = true) => (
   <FeatureFlagsProvider manifest={servicesPreviewManifest(enabled)}>
     <ServiceSettingsPage
       serviceId={serviceId}
-      initialHealth={
-        enabled
+      health={{
+        value: enabled
           ? { ok: true, status: 'healthy', message: 'Service is responding.' }
           : { ok: false, status: 'disabled', message: 'Service is disabled.' }
-      }
+      }}
       initialSettings={available ? initialSettings[serviceId] : undefined}
-      container={available ? { id: `${serviceId}-id`, name: `rebroid-${serviceId}` } : undefined}
+      container={{ value: available ? { id: `${serviceId}-id`, name: `rebroid-${serviceId}` } : undefined }}
     />
   </FeatureFlagsProvider>
 )
 
 describe('Service settings detail', () => {
+  it('can be changed while the health and the container are still being read', async () => {
+    const health = Promise.withResolvers<ServiceHealth | undefined>()
+    const container = Promise.withResolvers<ServiceContainer | undefined>()
+    render(
+      <FeatureFlagsProvider manifest={servicesPreviewManifest(true)}>
+        <ServiceSettingsPage
+          serviceId='ocr'
+          health={{ pending: health.promise }}
+          initialSettings={initialSettings.ocr}
+          container={{ pending: container.promise }}
+        />
+      </FeatureFlagsProvider>
+    )
+    fireEvent.change(screen.getByRole('textbox', { name: 'Language' }), { target: { value: 'de' } })
+    expect(screen.queryByRole('status', { name: /offline/i })).toBeNull()
+
+    await act(async () => {
+      health.resolve({ ok: true, status: 'healthy', message: 'Service is responding.' })
+      container.resolve({ id: 'ocr-id', name: 'rebroid-ocr' })
+    })
+    expect(screen.getByRole('textbox', { name: 'Language' })).toHaveValue('de')
+    expect(screen.getByRole('button', { name: 'Save changes' })).toBeEnabled()
+    expect(screen.getByRole('link', { name: 'rebroid-ocr' })).toBeInTheDocument()
+  })
+
   it('validates, discards, and saves OCR settings on the page', async () => {
     const ocr = { ...initialSettings.ocr, language: 'de' }
     vi.mocked(saveOrchestratorUiSettings).mockResolvedValue({

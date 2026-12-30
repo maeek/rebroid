@@ -37,6 +37,7 @@ const timeoutAfterKeepRunning = (savedSettings: OrchestratorUiSettings) =>
 
 export const PlatformRuntimeFieldsSection = ({
   images,
+  imagesFailed = false,
   settings,
   savedSettings = settings,
   savedRenderingSettings = settings.androidRendering,
@@ -48,6 +49,7 @@ export const PlatformRuntimeFieldsSection = ({
   disabled = false
 }: {
   images: PlatformImage[]
+  imagesFailed?: boolean
   settings: OrchestratorUiSettings
   savedSettings?: OrchestratorUiSettings
   savedRenderingSettings?: AndroidRenderingSettings
@@ -75,7 +77,7 @@ export const PlatformRuntimeFieldsSection = ({
             label={t('image.defaultImage')}
             modified={!loading && settings.defaultContainerImage !== savedSettings.defaultContainerImage}
             controlId='runtime-default-image'
-            description={t('image.defaultImageDescription')}
+            description={t(imagesFailed ? 'image.imagesFailed' : 'image.defaultImageDescription')}
             wide
           >
             {loading ? (

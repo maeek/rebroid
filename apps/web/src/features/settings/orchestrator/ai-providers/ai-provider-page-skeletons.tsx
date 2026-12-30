@@ -1,10 +1,12 @@
 'use client'
 
+import { IconPlus } from '@tabler/icons-react'
 import { useTranslations } from 'next-intl'
+import { Button } from '@/components/ui/button'
 import { FormLoadingBoundary } from '@/components/ui/form-loading-boundary'
 import { Skeleton } from '@/components/ui/skeleton'
 import { PlatformPageRefreshButton } from '@/shared/ui/actions/platform-page-refresh-button'
-import { SettingsBlock } from '@/shared/ui/settings/settings-layout'
+import { SettingsField } from '@/shared/ui/settings/settings-layout'
 import { AiProvidersPageLayout } from './ai-providers-page-layout'
 import { ProviderConnectionSection } from './provider-edit-form-sections'
 import { ProviderEditorLayout } from './provider-editor-layout'
@@ -16,44 +18,52 @@ import { ProvidersGrid } from './providers-grid'
 
 const noop = () => undefined
 
-export const AiProvidersPageSkeleton = () => (
-  <AiProvidersPageLayout
-    actions={<Skeleton className='h-9 w-32' />}
-    breadcrumbRefresh={
-      <PlatformPageRefreshButton
-        disabled
-        onRefresh={noop}
-      />
-    }
-    providers={
-      <ProvidersGrid
-        providers={[]}
-        loading
-        busyId={null}
-        selectedIds={new Set()}
-        onSelectedIdsChange={noop}
-        onEnableSelected={noop}
-        onDisableSelected={noop}
-        onDeleteSelected={noop}
-        onEdit={noop}
-        onSetEnabled={noop}
-        onDelete={noop}
-      />
-    }
-    suggestions={
-      <SettingsBlock className='flex items-center justify-between gap-4'>
-        <div
-          data-testid='ai-context-suggestions-skeleton'
-          className='grid gap-2'
+export const AiProvidersPageSkeleton = () => {
+  const t = useTranslations('settingsOrchestrator.ai')
+  return (
+    <AiProvidersPageLayout
+      actions={
+        <Button
+          type='button'
+          disabled
         >
-          <Skeleton className='h-4 w-36' />
-          <Skeleton className='h-3 w-72 max-w-full' />
-        </div>
-        <Skeleton className='h-6 w-10 rounded-full' />
-      </SettingsBlock>
-    }
-  />
-)
+          <IconPlus className='size-4' />
+          {t('addProvider')}
+        </Button>
+      }
+      breadcrumbRefresh={
+        <PlatformPageRefreshButton
+          disabled
+          onRefresh={noop}
+        />
+      }
+      providers={
+        <ProvidersGrid
+          providers={[]}
+          loading
+          busyId={null}
+          selectedIds={new Set()}
+          onSelectedIdsChange={noop}
+          onEnableSelected={noop}
+          onDisableSelected={noop}
+          onDeleteSelected={noop}
+          onEdit={noop}
+          onSetEnabled={noop}
+          onDelete={noop}
+        />
+      }
+      suggestions={
+        <SettingsField
+          controlId='ai-context-suggestions'
+          label={t('suggestions.label')}
+          description={t('suggestions.description')}
+        >
+          <Skeleton className='h-6 w-10 rounded-full' />
+        </SettingsField>
+      }
+    />
+  )
+}
 
 export const AiProviderEditPageSkeleton = () => {
   const t = useTranslations('settingsOrchestrator')

@@ -1,11 +1,12 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { signOut } from 'next-auth/react'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { MutationButton } from '@/components/ui/mutation-button'
+import { Skeleton } from '@/components/ui/skeleton'
 import { useAction } from '@/hooks/use-action'
 import { toast } from '@/hooks/use-toast'
 import { disableMfaAction } from '@/server/users/actions/mfa-actions'
@@ -15,13 +16,12 @@ import { SettingsBlock, SettingsField, SettingsItem, SettingsSection } from '@/s
 
 export const AccountMfaSettings = ({
   initialEnabled,
-  required = false,
-  loading = false
+  required = false
 }: {
-  initialEnabled: boolean
+  /** Undefined while the page loads: it never says that MFA is off before that is known. */
+  initialEnabled?: boolean
   /** The account policy requires MFA, so it cannot be turned off. */
   required?: boolean
-  loading?: boolean
 }) => {
   const t = useTranslations('settingsSecurity.mfa')
   const [mfaPassword, setMfaPassword] = useState('')
@@ -42,7 +42,8 @@ export const AccountMfaSettings = ({
       { failed: t('disableFailed') }
     )
 
-  let status = t('status.off')
+  let status: ReactNode = <Skeleton className='h-4 w-56 max-w-full' />
+  if (initialEnabled === false) status = t('status.off')
   if (initialEnabled) status = required ? t('requiredNotice') : t('status.on')
 
   return (
@@ -54,15 +55,14 @@ export const AccountMfaSettings = ({
         title={t('status.title')}
         description={status}
       >
-        {initialEnabled ? null : (
+        {initialEnabled === false ? (
           <Button
             variant='secondary'
-            disabled={loading}
-            asChild={!loading}
+            asChild
           >
-            {loading ? t('setUp') : <a href={pagePath('/setup/mfa')}>{t('setUp')}</a>}
+            <a href={pagePath('/setup/mfa')}>{t('setUp')}</a>
           </Button>
-        )}
+        ) : null}
       </SettingsItem>
       {initialEnabled && !required ? (
         <>
@@ -73,7 +73,7 @@ export const AccountMfaSettings = ({
             <Input
               type='password'
               className='w-full'
-              disabled={loading || isUpdatingMfa}
+              disabled={isUpdatingMfa}
               autoComplete='current-password'
               value={mfaPassword}
               onChange={event => setMfaPassword(event.target.value)}
@@ -86,7 +86,7 @@ export const AccountMfaSettings = ({
             <Input
               className='w-full'
               autoComplete='one-time-code'
-              disabled={loading || isUpdatingMfa}
+              disabled={isUpdatingMfa}
               value={mfaCode}
               onChange={event => setMfaCode(event.target.value)}
             />
@@ -96,7 +96,7 @@ export const AccountMfaSettings = ({
               variant='danger-ghost'
               pending={isUpdatingMfa}
               pendingLabel={t('disabling')}
-              disabled={loading || !mfaPassword || !mfaCode}
+              disabled={!mfaPassword || !mfaCode}
               onClick={() => void disableMfa()}
             >
               {t('disable')}

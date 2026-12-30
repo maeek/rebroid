@@ -1,8 +1,9 @@
 import { unstable_rethrow } from 'next/navigation'
 import { listVisibleApplications } from '@/server/orchestrator/applications/application-list-query'
-import { getOrchestratorHealthSummaryAction } from '@/server/orchestrator/diagnostics/actions'
+import { readOrchestratorPage } from '@/server/orchestrator/orchestrator-page-read'
 import { listPlatformImagesAction } from '@/server/orchestrator/platform/image-actions'
 import { getOrchestratorSettingsAction } from '@/server/orchestrator/settings/actions'
+import { streamed } from '@/server/streamed'
 import { getWebSettings } from '@/server/web-settings/store'
 import { joinUiSettings } from '@/shared/model/settings/orchestrator-ui-settings'
 
@@ -20,14 +21,11 @@ const loadAppliedRenderingSettings = async () => {
 
 export const getPlatformRuntimePageData = async () => {
   try {
-    const health = await getOrchestratorHealthSummaryAction()
-    if (!health.services.orchestrator.ok || !health.services.docker.ok) return null
-
     const [webSettings, runtimeSettings, images, appliedRenderingSettings] = await Promise.all([
       getWebSettings(),
       getOrchestratorSettingsAction(),
-      listPlatformImagesAction(),
-      loadAppliedRenderingSettings()
+      streamed(readOrchestratorPage(listPlatformImagesAction)),
+      streamed(loadAppliedRenderingSettings())
     ])
     return {
       images,
