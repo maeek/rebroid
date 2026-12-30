@@ -60,6 +60,7 @@ jobs:
           sparse-checkout: |
             packages/libvirt-rpc/libvirt-release.json
             packages/libvirt-rpc/libvirt-signing-keys.asc
+            packages/libvirt-rpc/scripts/invoked-directly.mts
             packages/libvirt-rpc/scripts/libvirt-release.mts
             packages/libvirt-rpc/scripts/libvirt-update.mts
           sparse-checkout-cone-mode: false
