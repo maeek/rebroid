@@ -123,6 +123,7 @@ export type MissingMachines = Partial<
 /** Workflow steps run in order on a machine, without a stored workflow. */
 export type RunAutomationStepsInput = WithoutOwner<RunAutomationSteps>
 /** One workflow step tried on a machine from its Workflows tab. */
-export type RunAutomationStepInput = Omit<RunAutomationStepsInput, 'steps' | 'apiTokenId'> & AdHocStep
+export type RunAutomationStepInput = Omit<RunAutomationStepsInput, 'steps' | 'endWithPicture' | 'apiTokenId'> &
+  AdHocStep
 export type RunAdHocAiAutomationInput = WithoutOwner<RunAdHocAi>
 export type SuggestAdHocAiPromptsInput = WithoutOwner<SuggestAdHocAiPrompts>

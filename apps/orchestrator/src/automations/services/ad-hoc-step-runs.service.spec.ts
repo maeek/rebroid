@@ -35,8 +35,8 @@ describe('AdHocStepRunsService', () => {
         targetDeviceId: 'device',
         steps: [
           { uses: 'android.tap', with: { x: '5%', y: '5%' }, timeoutMs: 5000 },
-          { uses: 'screen.capture', with: {}, onFailure: 'continue' },
         ],
+        endWithPicture: true,
       }),
     ).resolves.toEqual({ id: 'run-1' });
 
@@ -52,7 +52,7 @@ describe('AdHocStepRunsService', () => {
               timeoutMs: 5000,
             },
             {
-              id: 'step-2',
+              id: 'picture',
               uses: 'screen.capture',
               with: {},
               onFailure: 'continue',
@@ -65,11 +65,36 @@ describe('AdHocStepRunsService', () => {
       'owner',
       expect.anything(),
       {
+        endsWithPicture: true,
         targetDeviceId: 'device',
         targetAttachmentId: undefined,
         currentProfileOnly: true,
         startPolicy: AutomationRunStartPolicy.RequireRunning,
       },
+    );
+  });
+
+  it.each([
+    ['the last step takes one', { targetDeviceId: 'device' }, 'screen.capture'],
+    [
+      'the kind has no screen',
+      { target: { kind: 'container', name: 'web' } as const },
+      'machine.stop',
+    ],
+  ])('adds no picture when %s', async (_, machine, uses) => {
+    const { service, runner, definitions } = setup({ offer: 'device' });
+    await service.run({
+      ownerUserId: 'owner',
+      ...machine,
+      steps: [{ uses, with: {} }],
+      endWithPicture: true,
+    });
+    const { spec } = definitions.normalize.mock.calls[0][0] as {
+      spec: { steps: object[] };
+    };
+    expect(spec.steps).toHaveLength(1);
+    expect(runner.enqueueSteps.mock.calls[0][2]).not.toHaveProperty(
+      'endsWithPicture',
     );
   });
 

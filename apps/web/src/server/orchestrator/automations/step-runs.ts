@@ -17,7 +17,8 @@ type StepMachine = Pick<RunAutomationStepsInput, 'target' | 'targetDeviceId' | '
 export const startSteps = async (
   user: AutomationUser,
   machine: StepMachine,
-  steps: RunAutomationStepsInput['steps']
+  steps: RunAutomationStepsInput['steps'],
+  { endWithPicture = false }: Pick<RunAutomationStepsInput, 'endWithPicture'> = {}
 ) => {
   if (steps.some(({ uses }) => uses === 'ai.run'))
     throw new PublicActionError('Try AI steps from the device agent instead.', { code: 'validation' })
@@ -35,6 +36,7 @@ export const startSteps = async (
   return orchestratorAutomationsClient.runSteps(user.ownerUserId, {
     ...machine,
     steps,
+    ...(endWithPicture && { endWithPicture }),
     ...(user.tokenId && { apiTokenId: user.tokenId })
   })
 }

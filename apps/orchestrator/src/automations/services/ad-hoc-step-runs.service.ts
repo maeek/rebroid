@@ -12,6 +12,7 @@ import {
   targetMachineTypes,
   type WorkflowMachineType,
 } from '@rebroid/core/automation/machine-types';
+import { offersAll } from '@rebroid/core/automation/target-capabilities';
 import type { WorkflowTargetRef } from '@rebroid/core/automation/targets';
 import { AutomationDefinitionService } from '../definition/automation-definition.service';
 import { AutomationRunnerService } from '../runner/automation-runner.service';
@@ -26,6 +27,17 @@ import {
 } from './automation-target-application.service';
 import { AutomationsDtoMapper } from './automations-dto-mapper.service';
 import { requestedTarget } from './requested-target';
+
+const picture = { id: 'picture', uses: 'screen.capture', with: {} };
+
+/** Whether to add a picture of the end, which the last step may have taken already. */
+const needsPicture = (
+  { steps, endWithPicture = false }: RunAutomationSteps,
+  { kind }: WorkflowTargetRef,
+) =>
+  endWithPicture &&
+  offersAll(kind, ['screen']) &&
+  steps.at(-1)?.uses !== picture.uses;
 
 /** The provider checks the machine and its owner when the run is admitted. */
 const machineOptions = (
@@ -53,10 +65,12 @@ export class AdHocStepRunsService {
   async run(dto: RunAutomationSteps) {
     const target = requestedTarget(dto);
     if (!target) throw new BadRequestException('Choose a machine.');
+    const endsWithPicture = needsPicture(dto, target);
     const run = await this.runner.enqueueSteps(
       dto.ownerUserId,
-      this.definitionOf(dto, targetMachineTypes[target.kind]),
+      this.definitionOf(dto, targetMachineTypes[target.kind], endsWithPicture),
       {
+        ...(endsWithPicture && { endsWithPicture }),
         ...(target.kind === 'device'
           ? await this.deviceOptions(dto, target.id)
           : machineOptions(dto, target)),
@@ -88,22 +102,27 @@ export class AdHocStepRunsService {
   }
 
   /** The same validation as saved steps: command, fields and timeout. */
-  private definitionOf(dto: RunAutomationSteps, type: WorkflowMachineType) {
+  private definitionOf(
+    dto: RunAutomationSteps,
+    type: WorkflowMachineType,
+    endsWithPicture: boolean,
+  ) {
     return this.definitions.normalize({
       apiVersion: AUTOMATION_API_VERSION,
       kind: AUTOMATION_KIND,
       metadata: { name: 'Step trial' },
       spec: {
         inputs: [{ key: 'machine', type, required: true }],
-        steps: dto.steps.map(
-          ({ uses, with: input, timeoutMs, onFailure }, index) => ({
+        steps: [
+          ...dto.steps.map(({ uses, with: input, timeoutMs }, index) => ({
             id: `step-${index + 1}`,
             uses,
             with: input,
             ...(timeoutMs !== undefined && { timeoutMs }),
-            ...(onFailure && { onFailure }),
-          }),
-        ),
+          })),
+          // In the definition, so that web is asked whether the account may take it.
+          ...(endsWithPicture ? [{ ...picture, onFailure: 'continue' }] : []),
+        ],
       },
     });
   }

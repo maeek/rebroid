@@ -26772,7 +26772,7 @@
           },
           "steps": {
             "minItems": 1,
-            "maxItems": 21,
+            "maxItems": 20,
             "type": "array",
             "items": {
               "type": "object",
@@ -26795,13 +26795,6 @@
                   "type": "integer",
                   "minimum": 1000,
                   "maximum": 300000
-                },
-                "onFailure": {
-                  "description": "Goes on when the step fails or times out, so that it does not fail the run.",
-                  "type": "string",
-                  "enum": [
-                    "continue"
-                  ]
                 }
               },
               "required": [
@@ -26810,6 +26803,10 @@
               ],
               "additionalProperties": false
             }
+          },
+          "endWithPicture": {
+            "description": "Takes a picture after the last step, when the machine has a screen and is running. The run does not fail when there is none.",
+            "type": "boolean"
           },
           "apiTokenId": {
             "description": "The API token that asked for the run. It is checked again before every step.",

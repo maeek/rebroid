@@ -435,7 +435,7 @@ Writes to runs and their events go through one queue, `AUTOMATION_WRITE_QUEUE`. 
 `POST /api/mcp` in `web` lets an AI assistant use machines with an API token. [ADR-0013](docs/adr/0013-mcp-server.md) has the reasons. `server/mcp/handler.ts` is the only file that knows the MCP SDK. `access.ts` lets a request in, `tools.ts` lists the tools and writes the audit entry of each call, and the other files hold the tools.
 
 - **A new workflow step needs no tool.** `list_steps` offers it by itself. Give its command `losesData` when what it changes can be gone for good, under `on` when that is so only on some kinds of target. When another feature than the target's does the work, name it as `feature`: MCP leaves the step out while that is off.
-- **A run of steps has no stored workflow.** `startSteps` checks the account, the token and the shell rules, and the orchestrator asks web again as for any run. The last picture comes from `GET /automations/runs/:runId/picture`, made smaller. Everybody else gets a run without its pictures.
+- **A run of steps has no stored workflow.** `startSteps` checks the account, the token and the shell rules, and the orchestrator asks web again as for any run. With `endWithPicture` the orchestrator takes a picture after the last step. It leaves it out when the machine is off by then, and the picture never fails the run. The last picture comes from `GET /automations/runs/:runId/picture`, made smaller. Everybody else gets a run without its pictures.
 - **Limits of tokens** are in `shared/model/settings/access-rules.ts`. `assertShellRules` applies them to steps that run a command, in `act` and in workflows.
 - An answer is cut at 48,000 characters, because clients refuse longer ones.
 

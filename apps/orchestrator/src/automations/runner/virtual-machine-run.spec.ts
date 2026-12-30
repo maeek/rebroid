@@ -88,6 +88,50 @@ describe('a workflow run on a virtual machine', () => {
     expect(world.power.shutdown).not.toHaveBeenCalled();
   });
 
+  it.each([
+    ['running', () => world.state.read, 'success', 2],
+    [
+      'off',
+      () =>
+        world.state.read.mockResolvedValue({
+          state: 'off',
+          health: null,
+        } as never),
+      'success',
+      1,
+    ],
+    [
+      'not answering',
+      () => world.state.read.mockRejectedValue(new Error('No answer.')),
+      'success',
+      1,
+    ],
+    [
+      'lost to the account',
+      () => (world.machineLost.value = true),
+      'failed',
+      1,
+    ],
+  ])(
+    'shows its end only while the machine has something to show: %s',
+    async (_, prepare, status, steps) => {
+      world.power.shutdown.mockImplementation(async () => {
+        prepare();
+        return undefined;
+      });
+      const closing = step('debug.log', {
+        with: { message: 'Stands in for the picture.' },
+      });
+      const { id } = await world.runner.enqueue(
+        world.edit([step('machine.shutdown'), closing]),
+        AutomationRunTrigger.Manual,
+        { ...machineRunOptions(machine), endsWithPicture: true },
+      );
+      expect(await world.finished(id)).toMatchObject({ status });
+      expect(await world.results(id)).toHaveLength(steps);
+    },
+  );
+
   it('keeps what a failed step found out, for its result and for later steps', async () => {
     world.power.start.mockRejectedValue(
       new TargetOperationError('The start failed.', 'failed', {

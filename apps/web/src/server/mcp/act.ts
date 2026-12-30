@@ -1,8 +1,4 @@
-import {
-  offersAll,
-  type TargetCapability,
-  type WorkflowTargetOffer
-} from '@rebroid/core/automation/target-capabilities'
+import { offersAll, type WorkflowTargetOffer } from '@rebroid/core/automation/target-capabilities'
 import { adHocStepLimit } from '@rebroid/core/contracts/automation-runs'
 import 'server-only'
 import { z } from 'zod'
@@ -15,12 +11,6 @@ import { defineTool, type ToolCall } from './tool'
 import type { WorkflowTargetRef } from '@rebroid/core/automation/targets'
 
 const picture = { uses: 'screen.capture', with: {} }
-
-/** The picture that shows the end. The steps worked also when there is no screen left to show. */
-const lastPicture = { ...picture, onFailure: 'continue' as const }
-
-/** After a step that uses one of these a picture is not worth a try. */
-const darkening: readonly TargetCapability[] = ['stop', 'pause', 'restart', 'reset', 'snapshots']
 
 const stepField = z.strictObject({
   uses: z.string().min(1).max(120).describe('The name of the step from list_steps.'),
@@ -36,7 +26,7 @@ const connect = async ({ actor }: ToolCall, target: WorkflowTargetRef) => {
   return { machine, type, offered }
 }
 
-/** Runs the steps and ends with a picture, where the token may take one. */
+/** Runs the steps. They end with a picture where the token may take one and the machine has something to show. */
 const run = async (
   call: ToolCall,
   target: WorkflowTargetRef,
@@ -55,10 +45,7 @@ const run = async (
         { code: 'validation' }
       )
   }
-  const last = offered.get(steps.at(-1)!.uses)
-  const needsPicture =
-    offered.has(picture.uses) && last?.uses !== picture.uses && !last?.needs.some(need => darkening.includes(need))
-  const { id } = await startSteps(call.actor, machine, needsPicture ? [...steps, lastPicture] : steps)
+  const { id } = await startSteps(call.actor, machine, steps, { endWithPicture: offered.has(picture.uses) })
   return answerWhenEnded(id, call)
 }
 
@@ -93,10 +80,7 @@ export const act = defineTool({
     'Runs up to 20 steps in order on one machine and stops at the first that fails. Returns the result of each step and a picture of the end. Send steps together when you are sure of them, and look in between when you are not. An app that is still starting or loading can miss clicks and letters: look or wait first. Never repeat a step whose outcome is uncertain before you looked.',
   input: z.strictObject({
     target: machineField,
-    steps: z
-      .array(stepField)
-      .min(1)
-      .max(adHocStepLimit - 1)
+    steps: z.array(stepField).min(1).max(adHocStepLimit)
   }),
   hints: { readOnly: false },
   audit: ({ target, steps }) => ({ ...named(target), uses: steps.map(({ uses }) => uses) }),

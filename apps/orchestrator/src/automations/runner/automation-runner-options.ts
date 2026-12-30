@@ -25,6 +25,8 @@ export interface AutomationRunTargetOptions {
   assertInputBindings?: () => Promise<void>;
   assertWebhookGrant?: () => Promise<void>;
   currentProfileOnly?: boolean;
+  /** The last step only shows how the run ended. It is left out when the machine is off, and never fails the run. */
+  endsWithPicture?: boolean;
   /** Runs an unsaved definition of the stored workflow once. */
   draftDefinition?: import('@rebroid/core/automation/definition').AutomationDefinition;
 }

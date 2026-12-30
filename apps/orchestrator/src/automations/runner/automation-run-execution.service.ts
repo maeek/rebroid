@@ -1,3 +1,4 @@
+import type { AutomationDefinitionStep } from '@rebroid/core/automation/definition';
 import { valueInputs } from '@rebroid/core/automation/workflow-inputs';
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { getErrorMessage } from '../../common/error-message';
@@ -111,16 +112,27 @@ export class AutomationRunExecutionService {
         run,
         target,
       );
-      const execution = await this.stepExecutor.executeSteps(
-        runnable.definition.spec.steps,
-        state,
-        run,
-        {
-          path: 'steps',
+      const execute = (steps: AutomationDefinitionStep[], path: string) =>
+        this.stepExecutor.executeSteps(steps, state, run, {
+          path,
           abortSignal: input.abortSignal,
           admitTargetWork: input.admitTargetWork,
-        },
+        });
+      const { steps } = runnable.definition.spec;
+      const closing = input.targetOptions.endsWithPicture
+        ? steps.slice(-1)
+        : [];
+      const execution = await execute(
+        steps.slice(0, steps.length - closing.length),
+        'steps',
       );
+      if (
+        closing.length > 0 &&
+        !execution.failed &&
+        !input.abortSignal.aborted &&
+        (await showsScreen(target, input.abortSignal))
+      )
+        await execute(closing, 'closing');
       if (input.abortSignal.aborted) return;
       if (!execution.failed) await target.confirm?.(input.abortSignal);
       await targetRelease.releaseThenFinish(() =>
@@ -318,6 +330,19 @@ export class AutomationRunExecutionService {
       );
   }
 }
+
+/** Whether there is something to see. A machine without a state to read, such as a device, always runs. */
+const showsScreen = async (target: PreparedTarget, signal: AbortSignal) => {
+  try {
+    return await target.use(target.grant, signal, async ({ state }) => {
+      const reading = await state?.read(signal);
+      return !reading || reading.state === 'running';
+    });
+  } catch {
+    // The steps worked. Whether the run still has its machine is confirmed next.
+    return false;
+  }
+};
 
 const authorizationFailureData = (error: unknown) =>
   error instanceof AutomationAuthorizationError

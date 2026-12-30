@@ -318,8 +318,8 @@ export type ApiRunRequest = z.output<typeof apiRunRequestSchema>;
 /** Begins the workflow id of a run of steps without a stored workflow. */
 export const adHocStepAutomationIdPrefix = "ephemeral-step-";
 
-/** The most steps that run together without a stored workflow: 20 that somebody chose, and a picture of the end. */
-export const adHocStepLimit = 21;
+/** The most steps that run together without a stored workflow. */
+export const adHocStepLimit = 20;
 
 const adHocStepSchema = z.strictObject({
   uses: z
@@ -331,10 +331,6 @@ const adHocStepSchema = z.strictObject({
     .record(z.string(), z.unknown())
     .meta({ example: { x: "5%", y: "5%" } }),
   timeoutMs: z.int().min(1000).max(300_000).optional(),
-  onFailure: z.literal("continue").optional().meta({
-    description:
-      "Goes on when the step fails or times out, so that it does not fail the run.",
-  }),
 });
 export type AdHocStep = z.output<typeof adHocStepSchema>;
 
@@ -350,6 +346,10 @@ export const runAutomationStepsSchema = request("RunAutomationStepsDto", {
   }),
   attachmentId: attachmentIdField.optional(),
   steps: z.array(adHocStepSchema).min(1).max(adHocStepLimit),
+  endWithPicture: z.boolean().optional().meta({
+    description:
+      "Takes a picture after the last step, when the machine has a screen and is running. The run does not fail when there is none.",
+  }),
   apiTokenId: automationIdField.optional().meta({
     description:
       "The API token that asked for the run. It is checked again before every step.",

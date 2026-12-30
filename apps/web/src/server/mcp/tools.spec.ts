@@ -128,17 +128,13 @@ describe('the tools of an assistant', () => {
         ownerUserId: expect.any(String),
         apiTokenId: expect.any(String),
         target,
-        steps: [click, { uses: 'screen.capture', with: {}, onFailure: 'continue' }]
+        steps: [click],
+        endWithPicture: true
       })
       expect(words).toContain(`Run ${runId} succeeded.`)
       expect(words).toContain('1. mouse.click: success. Clicked.')
       expect(picture).toEqual({ type: 'image', data: 'cGljdHVyZQ==', mimeType: 'image/jpeg' })
       expect(isError).toBeUndefined()
-    })
-
-    it('takes no picture of a machine that it switched off', async () => {
-      await call('act', { target, steps: [{ uses: 'machine.shutdown' }] })
-      expect(started()).toMatchObject({ steps: [{ uses: 'machine.shutdown' }] })
     })
 
     it('adds no picture for an account that may not take one', async () => {
@@ -149,15 +145,7 @@ describe('the tools of an assistant', () => {
       const { isError } = await call('act', { target, steps: [{ uses: 'machine.start' }] })
       expect(isError).toBeUndefined()
       expect(started()).toMatchObject({ steps: [{ uses: 'machine.start' }] })
-    })
-
-    it('does not count a last picture that fails', async () => {
-      await call('act', { target, steps: [{ uses: 'machine.shutdown' }, { uses: 'machine.readState' }] })
-      expect((started() as { steps: object[] }).steps.at(-1)).toEqual({
-        uses: 'screen.capture',
-        with: {},
-        onFailure: 'continue'
-      })
+      expect(started()).not.toHaveProperty('endWithPicture')
     })
 
     it('refuses a step that loses data and names the other tool', async () => {
