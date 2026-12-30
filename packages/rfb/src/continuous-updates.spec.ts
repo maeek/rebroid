@@ -22,6 +22,7 @@ import {
   encodeSetPixelFormat,
 } from "./messages";
 import { ServerMessageParser } from "./server-parser";
+import { updateDelayOf } from "./update-rate";
 import { createFakeRfbServer, type FakeRfbServer } from "./testing/fake-server";
 
 const area = { x: 0, y: 0, width: 640, height: 480 };
@@ -88,6 +89,18 @@ const isRequest = (message: ClientMessage) =>
   message.type === "framebufferUpdateRequest";
 const requests = () => server.messages.filter(isRequest);
 const picture = () => server.sendFramebufferUpdate([]);
+/** The image of the pointer, which QEMU sends whenever the guest sets it, moved or not. */
+const pointer = (shade = 0) =>
+  server.sendFramebufferUpdate([
+    {
+      x: 0,
+      y: 0,
+      width: 64,
+      height: 64,
+      encoding: encoding.cursor,
+      data: Buffer.alloc(64 * (64 * 4 + 8), shade),
+    },
+  ]);
 
 describe("withContinuousUpdates", () => {
   it("offers them after the first update and keeps a request at the server", async () => {
@@ -123,7 +136,7 @@ describe("withContinuousUpdates", () => {
   });
 
   it("offers them at once beside a server known to lack them", async () => {
-    const viewer = await open({ serverLacksThem: true });
+    const viewer = await open({ isQemu: true });
     viewer.stream.write(encodeSetEncodings(listed));
     await until(() => requests().length === 1);
     assert.deepEqual(viewer.types(), [
@@ -134,7 +147,7 @@ describe("withContinuousUpdates", () => {
   });
 
   it("asks ahead of the answers, and stops when they stay away", async () => {
-    const viewer = await open({ serverLacksThem: true });
+    const viewer = await open({ isQemu: true });
     viewer.stream.write(encodeSetEncodings(listed));
     await until(() => requests().length === 1);
     viewer.answers = false;
@@ -151,7 +164,7 @@ describe("withContinuousUpdates", () => {
   });
 
   it("changes nothing for a viewer that does not list them", async () => {
-    const viewer = await open({ serverLacksThem: true });
+    const viewer = await open({ isQemu: true });
     viewer.stream.write(encodeSetEncodings([encoding.raw]));
     viewer.stream.write(encodeFramebufferUpdateRequest(true, area));
     await until(() => requests().length === 1);
@@ -182,7 +195,7 @@ describe("withContinuousUpdates", () => {
     const upstream = server.connect();
     await upstreamSecurityHandshake(upstream);
     const stream = withContinuousUpdates(
-      withContinuousUpdates(upstream, { serverLacksThem: true }),
+      withContinuousUpdates(upstream, { isQemu: true }),
     );
     opened.push(stream);
     const types: string[] = [];
@@ -206,7 +219,7 @@ describe("withContinuousUpdates", () => {
   });
 
   it("puts nothing inside a message of the server", async () => {
-    const viewer = await open({ serverLacksThem: true });
+    const viewer = await open({ isQemu: true });
     const name = Buffer.from("the clipboard");
     const text = Buffer.concat([Buffer.from([3, 0, 0, 0, 0, 0, 0, 13]), name]);
     server.sendRaw(text.subarray(0, 12));
@@ -224,7 +237,7 @@ describe("withContinuousUpdates", () => {
   });
 
   it("ends them when the viewer turns them off", async () => {
-    const viewer = await open({ serverLacksThem: true });
+    const viewer = await open({ isQemu: true });
     viewer.stream.write(encodeSetEncodings(listed));
     await until(() => requests().length === 1);
     viewer.stream.write(encodeEnableContinuousUpdates(false, area));
@@ -236,7 +249,7 @@ describe("withContinuousUpdates", () => {
   });
 
   it("holds the updates to the rate of the compression level", async () => {
-    const viewer = await open({ serverLacksThem: true });
+    const viewer = await open({ isQemu: true });
     const level6 = encoding.compressionLevel0 + 6;
     viewer.stream.write(encodeSetEncodings([...listed, level6]));
     await until(() => requests().length === 1);
@@ -246,6 +259,77 @@ describe("withContinuousUpdates", () => {
       await until(() => requests().length === count);
     }
     assert.ok(performance.now() - from > 300);
+  });
+
+  it("does not take the image of the pointer for a picture", async () => {
+    const viewer = await open({ isQemu: true });
+    const level4 = encoding.compressionLevel0 + 4;
+    viewer.stream.write(encodeSetEncodings([...listed, level4]));
+    await until(() => requests().length === 1);
+    // More of them than the pictures that the viewer wants.
+    for (let shade = 1; shade <= 40; shade++) {
+      pointer(shade);
+      await delay(5);
+    }
+    assert.equal(viewer.fences().length, 1);
+    const asked = requests().length;
+    picture();
+    const from = performance.now();
+    await until(() => requests().length > asked);
+    assert.ok(performance.now() - from < 60);
+  });
+
+  it("keeps QEMU looking for changes, and sends other servers nothing", async () => {
+    const releases = () =>
+      server.messages.filter(
+        (message) => message.type === "keyEvent" && !message.down,
+      ).length;
+    const viewer = await open({ isQemu: true });
+    viewer.stream.write(encodeSetEncodings(listed));
+    await until(() => requests().length === 1);
+    await until(() => releases() >= 3);
+    assert.equal(requests().length, 1);
+    viewer.stream.write(encodeEnableContinuousUpdates(false, area));
+    await until(() => viewer.types().at(-1) === "endOfContinuousUpdates");
+    const before = releases();
+    await delay(250);
+    assert.equal(releases(), before);
+
+    const other = await open();
+    other.stream.write(encodeSetEncodings(listed));
+    picture();
+    await until(() => requests().length === 1);
+    await delay(150);
+    assert.equal(releases(), 0);
+  });
+
+  it("sends the image of the pointer once, until it changes", async () => {
+    const viewer = await open({ isQemu: true });
+    pointer(1);
+    pointer(1);
+    pointer(2);
+    pointer(1);
+    picture();
+    await until(() => viewer.received.length === 5);
+    const images = viewer.received
+      .filter(({ bytes }) => bytes.length > 100)
+      .map(({ bytes }) => bytes.at(-1));
+    assert.deepEqual(images, [1, 2, 1]);
+  });
+
+  it("tells the viewer how long its last answer took", async () => {
+    const viewer = await open({ isQemu: true });
+    viewer.answers = false;
+    viewer.stream.write(encodeSetEncodings(listed));
+    await until(() => viewer.fences().length === 1);
+    const [first] = viewer.fences();
+    assert.equal(updateDelayOf(first.bytes.subarray(9)), null);
+    await delay(50);
+    viewer.answer(first);
+    picture();
+    await until(() => viewer.fences().length === 2);
+    const told = updateDelayOf(viewer.fences()[1].bytes.subarray(9));
+    assert.ok(told !== null && told >= 45 && told < 200, `${told} ms`);
   });
 
   it("passes messages that come in pieces, in both directions", async () => {

@@ -13,7 +13,7 @@ import type { ConsoleTraffic } from './console-traffic'
 /** What the connection carried until now, and the size of the picture. */
 export type ConsoleReading = ConsoleTraffic & { width: number; height: number }
 
-type Rate = { updates: number; megabits: number }
+type Rate = { updates: number; megabits: number; delayMs: number | null }
 
 /** What came in between two readings. Null at the first one, and after a connection that counts from zero again. */
 const useConsoleRate = (read: () => ConsoleReading | null) => {
@@ -27,7 +27,8 @@ const useConsoleRate = (read: () => ConsoleReading | null) => {
     const seconds = (at - before.at) / 1000
     return {
       updates: (reading.updates - before.reading.updates) / seconds,
-      megabits: ((reading.bytes - before.reading.bytes) * 8) / 1e6 / seconds
+      megabits: ((reading.bytes - before.reading.bytes) * 8) / 1e6 / seconds,
+      delayMs: reading.delayMs
     }
   }
 }
@@ -66,7 +67,8 @@ export const ConsoleStreamingPanel = ({
                 unit: t('receivedUnit'),
                 value: rate?.megabits ?? null,
                 digits: rate && rate.megabits >= 10 ? 0 : 1
-              }
+              },
+              { id: 'delay', label: t('delay'), unit: t('delayUnit'), value: rate?.delayMs ?? null }
             ]
           }}
         />

@@ -1531,7 +1531,9 @@
       "updates": "Updates",
       "updatesUnit": "/s",
       "received": "Received",
-      "receivedUnit": "Mbit/s"
+      "receivedUnit": "Mbit/s",
+      "delay": "Delay",
+      "delayUnit": "ms"
     },
     "scaling": {
       "label": "Size on screen",

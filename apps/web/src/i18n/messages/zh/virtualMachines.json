@@ -1531,7 +1531,9 @@
       "updates": "更新",
       "updatesUnit": "/s",
       "received": "接收速率",
-      "receivedUnit": "Mbit/s"
+      "receivedUnit": "Mbit/s",
+      "delay": "延迟",
+      "delayUnit": "ms"
     },
     "scaling": {
       "label": "屏幕显示大小",

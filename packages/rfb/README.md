@@ -86,7 +86,7 @@ A VNC server sends one update for each request, so a viewer gets one for each ro
 import { withContinuousUpdates } from "@rebroid/rfb";
 
 const viewerSide = withContinuousUpdates(serverStream, {
-  serverLacksThem: true, // known, as with QEMU; otherwise it finds out
+  isQemu: true, // offers them at once and keeps QEMU looking for changes
 });
 ```
 

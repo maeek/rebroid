@@ -1,26 +1,37 @@
 import { Duplex } from "node:stream";
 import { ClientMessageParser, type ClientMessage } from "./client-parser";
-import { encoding } from "./constants";
+import { encoding, serverMessageType } from "./constants";
 import {
   encodeEndOfContinuousUpdates,
   encodeFramebufferUpdateRequest,
+  encodeKeyEvent,
   encodeServerFence,
   type UpdateRequestArea,
 } from "./messages";
 import { ServerMessageParser, type ServerMessageType } from "./server-parser";
 import { UpdatePace } from "./update-pace";
-import { updatesPerSecondOf } from "./update-rate";
+import { updateFenceBytes, updatesPerSecondOf } from "./update-rate";
 
 export interface ContinuousUpdatesOptions {
   /**
-   * The server is known to have no continuous updates, as QEMU, so they are
-   * offered at once. Otherwise they are after the first update, because a
-   * server that has them says so before.
+   * The server is QEMU. It has no continuous updates, so they are offered at
+   * once, and it is kept from looking for changes less often. Another server is
+   * waited for until its first update, because one that has them says so before.
    */
-  serverLacksThem?: boolean;
+  isQemu?: boolean;
 }
 
-const fenceBytes = 4;
+/**
+ * QEMU looks for changes every 30 ms, and 50 ms less often after each look that
+ * sent nothing, down to once in 3 seconds. It does that while it still packs
+ * the last picture, too, which costs a large one half of its rate. Any message
+ * but a request makes it look at the first pace again. A key that goes up
+ * without having been down is the one that QEMU drops before the guest.
+ */
+const wakeUp = encodeKeyEvent(false, 0);
+/** How often a picture that stands still is asked about, so a change shows soon. */
+const wakeUpEveryMs = 100;
+
 /** One read of a local socket. */
 const bufferBytes = 64 * 1024;
 
@@ -33,6 +44,13 @@ const compressionLevelOf = (encodings: readonly number[]) => {
   return level === undefined ? 0 : level - encoding.compressionLevel0;
 };
 
+/** Whether a message is an update with nothing but the image of the pointer. */
+const isPointerImage = (start: Buffer) =>
+  start.length >= 16 &&
+  start[0] === serverMessageType.framebufferUpdate &&
+  start.readUInt16BE(2) === 1 &&
+  start.readInt32BE(12) === encoding.cursor;
+
 /**
  * The viewer's end of a connection whose server gets continuous updates (RFB's
  * extension of that name) from here when it has none.
@@ -42,12 +60,16 @@ const compressionLevelOf = (encodings: readonly number[]) => {
  * request waits. Here the next request is made beside the server, as soon as
  * the viewer's connection has room.
  *
- * A fence follows every update. The viewer answers it once it has handled what
+ * A fence follows every picture. The viewer answers it once it has handled what
  * came before, which tells `UpdatePace` how fast the whole way to it is.
+ *
+ * QEMU also sends the image of the pointer, 17 kB of it, whenever the guest sets
+ * it. Some guests do so each time the pointer moves, so one that the viewer has
+ * already is left out.
  */
 class ContinuousUpdates extends Duplex {
   readonly #server: Duplex;
-  readonly #lacksThem: boolean;
+  readonly #isQemu: boolean;
   /** Null once the server's messages are not followed any more. */
   #messages: ServerMessageParser | null = new ServerMessageParser();
   readonly #requests = new ClientMessageParser();
@@ -59,7 +81,13 @@ class ContinuousUpdates extends Duplex {
   #area: UpdateRequestArea | null = null;
   #isAsked = false;
   #fence = 0;
-  #updateBytes = 0;
+  /** What went to the viewer since the last fence. */
+  #bytesSinceFence = 0;
+  #isInMessage = false;
+  /** The parts of an image of the pointer that has not come whole yet. */
+  #pointerParts: Buffer[] | null = null;
+  /** The one that the viewer has. */
+  #pointer: Buffer | null = null;
   /** Messages for the viewer that wait for the end of the server's. */
   #added: Buffer[] = [];
   #timer: NodeJS.Timeout | undefined;
@@ -69,7 +97,7 @@ class ContinuousUpdates extends Duplex {
   constructor(server: Duplex, options: ContinuousUpdatesOptions) {
     super({ allowHalfOpen: false, highWaterMark: bufferBytes });
     this.#server = server;
-    this.#lacksThem = options.serverLacksThem ?? false;
+    this.#isQemu = options.isQemu ?? false;
     server.on("data", (chunk: Buffer) => this.#receive(chunk));
     server.on("error", (error) => this.destroy(error));
     server.once("end", () => this.push(null));
@@ -151,19 +179,19 @@ class ContinuousUpdates extends Duplex {
         this.#pace.updatesPerSecond = updatesPerSecondOf(
           compressionLevelOf(encodings),
         );
-        if (this.#lacksThem) this.#offer();
+        if (this.#isQemu) this.#offer();
         return true;
       }
       case "enableContinuousUpdates": {
         if (!this.#isOffered) return true;
         const { x, y, width, height } = message;
         this.#area = message.enable ? { x, y, width, height } : null;
-        if (message.enable) this.#ask();
-        else this.#add(encodeEndOfContinuousUpdates());
+        this.#ask();
+        if (!message.enable) this.#add(encodeEndOfContinuousUpdates());
         return false;
       }
       case "clientFence":
-        if (!this.#isOffered || message.payload.length !== fenceBytes)
+        if (!this.#isOffered || message.payload.length !== updateFenceBytes)
           return true;
         this.#pace.arrived(message.payload.readUInt32BE(0), performance.now());
         this.#ask();
@@ -190,22 +218,37 @@ class ContinuousUpdates extends Duplex {
       return;
     }
     let from = 0;
-    for (const { type, end } of ends) {
-      this.#updateBytes += end - from;
+    for (const { type, end, isAside } of ends) {
       if (this.#answersForItself(type)) {
         this.#giveUp(chunk.subarray(from));
         return;
       }
       // A second offer would turn them off in the viewer.
       if (type !== "endOfContinuousUpdates")
-        this.#pass(chunk.subarray(from, end));
+        this.#passOnce(chunk.subarray(from, end), true);
       from = end;
-      if (type === "framebufferUpdate") this.#updated();
-      this.#updateBytes = 0;
+      if (type === "framebufferUpdate") this.#updated(isAside);
       this.#flush();
     }
-    this.#updateBytes += chunk.length - from;
-    if (from < chunk.length) this.#pass(chunk.subarray(from));
+    if (from < chunk.length) this.#passOnce(chunk.subarray(from), false);
+  }
+
+  /** Passes a part of a message on, unless it brings the image of the pointer that the viewer has. */
+  #passOnce(part: Buffer, isEnd: boolean) {
+    if (!this.#isInMessage)
+      this.#pointerParts = isPointerImage(part) ? [] : null;
+    this.#isInMessage = !isEnd;
+    if (!this.#pointerParts) {
+      this.#pass(part);
+      return;
+    }
+    this.#pointerParts.push(part);
+    if (!isEnd) return;
+    const image = Buffer.concat(this.#pointerParts);
+    this.#pointerParts = null;
+    if (this.#pointer?.equals(image)) return;
+    this.#pointer = image;
+    this.#pass(image);
   }
 
   #answersForItself(type: ServerMessageType) {
@@ -218,17 +261,21 @@ class ContinuousUpdates extends Duplex {
   /** From here on, both directions pass as they are. */
   #giveUp(rest: Buffer) {
     this.#messages = null;
+    for (const part of this.#pointerParts ?? []) this.#pass(part);
+    this.#pointerParts = null;
     this.#pass(rest);
   }
 
   #pass(bytes: Buffer) {
+    this.#bytesSinceFence += bytes.length;
     if (!this.push(bytes)) this.#server.pause();
   }
 
-  #updated() {
+  /** An update came. One without a picture may still have been the answer of the server. */
+  #updated(isAside: boolean) {
     this.#isAsked = false;
     if (!this.#isOffered) this.#offer();
-    else if (this.#area) this.#addFence(this.#updateBytes);
+    else if (this.#area && !isAside) this.#addFence(this.#bytesSinceFence);
     this.#ask();
   }
 
@@ -244,10 +291,12 @@ class ContinuousUpdates extends Duplex {
 
   #addFence(bytes: number) {
     this.#fence = (this.#fence + 1) >>> 0;
-    const payload = Buffer.alloc(fenceBytes);
+    const payload = Buffer.alloc(updateFenceBytes);
     payload.writeUInt32BE(this.#fence);
+    payload.writeUInt32BE(Math.ceil(this.#pace.delayMs ?? 0), 4);
     this.#pace.sent(this.#fence, bytes, performance.now());
     this.#add(encodeServerFence(payload));
+    this.#bytesSinceFence = 0;
   }
 
   #add(message: Buffer) {
@@ -262,7 +311,11 @@ class ContinuousUpdates extends Duplex {
   /** Asks the server for the next update, now or once the viewer's connection has room. */
   #ask() {
     clearTimeout(this.#timer);
-    if (!this.#area || this.#isAsked) return;
+    if (!this.#area) return;
+    if (this.#isAsked) {
+      this.#keepAwake();
+      return;
+    }
     const waitMs = this.#pace.waitMs(performance.now());
     if (waitMs === null) return;
     if (waitMs > 0) {
@@ -271,6 +324,14 @@ class ContinuousUpdates extends Duplex {
     }
     this.#isAsked = true;
     this.#server.write(encodeFramebufferUpdateRequest(true, this.#area));
+    this.#keepAwake();
+  }
+
+  /** While a request waits at QEMU, it goes on looking for changes. */
+  #keepAwake() {
+    if (!this.#isQemu) return;
+    this.#server.write(wakeUp);
+    this.#timer = setTimeout(() => this.#keepAwake(), wakeUpEveryMs);
   }
 }
 

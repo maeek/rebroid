@@ -279,7 +279,7 @@ export class LibvirtConsoleService implements LibvirtConsolePort {
     await authenticateVnc(stream, vnc.password, ref.hostId, signal);
     return {
       // Beside QEMU: on a host with an agent, the way from here to Rebroid counts too.
-      stream: withContinuousUpdates(stream, { serverLacksThem: true }),
+      stream: withContinuousUpdates(stream, { isQemu: true }),
       transport: this.sockets.transport,
     };
   }

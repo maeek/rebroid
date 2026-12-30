@@ -268,8 +268,26 @@ describe("ServerMessageParser", () => {
       rect(encoding.tight, 9, 9, Buffer.from([0x80, 1, 2])),
     );
     assert.deepEqual(parser.push(bytes), [
-      { type: "framebufferUpdate", end: bytes.length },
+      { type: "framebufferUpdate", end: bytes.length, isAside: false },
     ]);
+  });
+
+  it("tells an update without a picture from one with", () => {
+    const pointer = rect(encoding.cursor, 9, 2, filled(2 * (9 * 4 + 2)));
+    const pixels = rect(encoding.raw, 3, 2, filled(24));
+    const size = rect(encoding.desktopSize, 9, 9, Buffer.alloc(0));
+    for (const [bytes, isAside] of [
+      [update(1, pointer), true],
+      [update(1, size), true],
+      [update(1, pixels), false],
+      [update(2, pointer, pixels), false],
+      [update(0), false],
+      [Buffer.from([2]), false],
+    ] as const) {
+      const parser = new ServerMessageParser();
+      parser.push(serverInit);
+      assert.equal(parser.push(bytes)[0].isAside, isAside);
+    }
   });
 
   it("refuses what it does not know", () => {

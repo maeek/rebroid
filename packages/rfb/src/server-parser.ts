@@ -20,7 +20,16 @@ export interface ServerMessageEnd {
   type: ServerMessageType;
   /** The bytes of the chunk up to the end of the message. */
   end: number;
+  /**
+   * An update that changes no pixel, such as a new image of the pointer. A
+   * server sends these whenever it likes, and QEMU answers no request with one.
+   */
+  isAside: boolean;
 }
+
+/** Whether a rectangle changes pixels. Those that do not have negative numbers, and one of VMware's. */
+const changesPixels = (type: number) =>
+  type >= 0 && type !== encoding.vmwareCursor;
 
 /** What the walk over a message asks for next. Only `take` hands bytes over. */
 type Step = { take: number } | { skip: number } | { skipPast: number };
@@ -211,6 +220,8 @@ export class ServerMessageParser {
   #heldBytes = 0;
   #bytesPerPixel = 0;
   #bytesPerTightPixel = 0;
+  /** What the last framebuffer update held. */
+  #isAside = false;
 
   constructor() {
     this.#step = (this.#walk as Walk<ServerMessageType>).next().value as Step;
@@ -277,7 +288,9 @@ export class ServerMessageParser {
     if (next.done) {
       this.#walk = undefined;
       this.#step = undefined;
-      ends.push({ type: next.value, end: at });
+      const type = next.value;
+      const isAside = type === "framebufferUpdate" && this.#isAside;
+      ends.push({ type, end: at, isAside });
     } else {
       this.#step = next.value;
     }
@@ -327,12 +340,14 @@ export class ServerMessageParser {
   *#framebufferUpdate(): Walk {
     yield* skip(1);
     const count = yield* u16();
+    this.#isAside = count > 0;
     for (let index = 0; index < count || count === untilLastRect; index++) {
       const header = yield* take(12);
       const type = header.readInt32BE(8);
       if (type === encoding.lastRect) return;
       const walk = rectangles.get(type);
       if (!walk) throw unsupported(`the encoding ${type}`);
+      if (changesPixels(type)) this.#isAside = false;
       yield* walk({
         width: header.readUInt16BE(4),
         height: header.readUInt16BE(6),

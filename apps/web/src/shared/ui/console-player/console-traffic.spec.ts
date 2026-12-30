@@ -70,7 +70,9 @@ describe('watchConsoleTraffic', () => {
     const fence = new Uint8Array([248, 0, 0, 0, 0, 0, 0, 1, 1, 7])
     for (let index = 0; index < 3; index++) socket.send(fence)
     expect(sent).toHaveBeenCalledTimes(3)
-    expect(traffic.read().updates).toBe(3)
+    expect(traffic.read()).toMatchObject({ updates: 3, delayMs: null })
+    socket.send(new Uint8Array([248, 0, 0, 0, 0, 0, 0, 1, 8, 0, 0, 0, 2, 0, 0, 1, 4]))
+    expect(traffic.read()).toMatchObject({ updates: 4, delayMs: 260 })
   })
 
   it('counts what came until it is stopped', () => {
@@ -79,7 +81,7 @@ describe('watchConsoleTraffic', () => {
     receive(100)
     receive(20)
     socket.send(nextUpdate)
-    expect(traffic.read()).toEqual({ bytes: 120, updates: 1 })
+    expect(traffic.read()).toEqual({ bytes: 120, updates: 1, delayMs: null })
     traffic.stop()
     receive(5)
     expect(traffic.read().bytes).toBe(120)

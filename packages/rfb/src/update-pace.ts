@@ -54,6 +54,9 @@ export class UpdatePace {
     this.#dueAt = Math.max(this.#dueAt + betweenMs, now);
   }
 
+  /** How long the last answer took, with the pictures that waited before it. Null before the first. */
+  delayMs: number | null = null;
+
   /** The viewer answered: it has drawn this update and all before it. */
   arrived(id: number, now: number) {
     const index = this.#onTheWay.findIndex((update) => update.id === id);
@@ -61,7 +64,8 @@ export class UpdatePace {
     const done = this.#onTheWay.splice(0, index + 1);
     const first = done[0];
     const last = done[index];
-    this.#roundTripMs = Math.min(this.#roundTripMs, now - last.at);
+    this.delayMs = now - last.at;
+    this.#roundTripMs = Math.min(this.#roundTripMs, this.delayMs);
     // The connection was busy with it from its start, or since the answer before.
     const from = Math.max(first.at + this.#roundTripMs, this.#lastArrivalAt);
     const carried = done.reduce((sum, { bytes }) => sum + bytes, 0);

@@ -1531,7 +1531,9 @@
       "updates": "Odświeżanie",
       "updatesUnit": "/s",
       "received": "Odbieranie",
-      "receivedUnit": "Mbit/s"
+      "receivedUnit": "Mbit/s",
+      "delay": "Opóźnienie",
+      "delayUnit": "ms"
     },
     "scaling": {
       "label": "Rozmiar na ekranie",
