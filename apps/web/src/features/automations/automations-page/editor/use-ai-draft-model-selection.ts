@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
+import { readAiModelCatalog } from '@/shared/actions/ai-model-reads'
 import { useFeatureFlags } from '@/shared/model/features/feature-flags-context'
-import { readAiModelCatalog } from '@/shared/ui/ai/ai-model-reads'
 import { selectAiDraftProviderAndModel } from './ai-draft-model-selection-utils'
 import type { AutomationAiModelCatalogProvider } from '@/shared/contracts/ai-provider'
 

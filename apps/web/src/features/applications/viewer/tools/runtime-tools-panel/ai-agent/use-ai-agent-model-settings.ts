@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState } from 'react'
-import { checkAiModelHealth, readAiModelCatalog } from '@/shared/ui/ai/ai-model-reads'
+import { checkAiModelHealth, readAiModelCatalog } from '@/shared/actions/ai-model-reads'
 import { useAiModelCatalogSelection, type AiModelSelectionPatch } from '@/shared/ui/ai/use-ai-model-catalog-selection'
 import { clampAdHocTimeoutMinutes, DEFAULT_AD_HOC_AI_TIMEOUT_MINUTES } from './ai-agent-chat-utils'
 
