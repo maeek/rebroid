@@ -462,6 +462,7 @@ A value that means "off" or "never" gets its own switch. Never ask for `-1` or `
 - **What stays true** and explains the page, such as an agent that is offline or a list that could not be read, is a `Notice` at the top of the page, with its retry. It stands in a panel only when that panel alone is concerned and has nothing else to show.
 - **In a dialog** a failure that the person corrects there stays in the dialog, and so does what they must know before they confirm.
 - **A hint about one field** is plain text at the field.
+- **The bell** opens the notification center: what runs, then what ended and what went wrong, newest first, by day. Every entry opens its details. From 1280px with a mouse it can stand beside the page, at the right edge. That place (`shared/ui/side-panel`) holds one panel at a time, so the details of a list and the center replace each other, and the page always makes room.
 
 ## Do's and Don'ts
 

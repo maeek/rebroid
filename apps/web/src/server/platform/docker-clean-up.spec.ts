@@ -60,7 +60,7 @@ it('records who changed the settings, and who removed how much', async () => {
   await startCleanUp(choice)
   expect(request).toHaveBeenLastCalledWith(
     '/platform/docker/clean-up/run',
-    { method: 'POST', body: JSON.stringify(choice) },
+    { method: 'POST', body: JSON.stringify(choice), headers: { 'x-rebroid-started-by': expect.any(String) } },
     expect.anything()
   )
   expect(recordAuditEvent).toHaveBeenLastCalledWith(

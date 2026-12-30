@@ -238,7 +238,7 @@ export const platformOperations = [
       assertAdmin(actor)
       const task = businessTask(await orchestratorScheduledTasksClient.get(params.id))
       requireWrite(actor)
-      return businessTask(await orchestratorScheduledTasksClient.runNow(params.id, task.actionType))
+      return businessTask(await orchestratorScheduledTasksClient.runNow(params.id, actor.ownerUserId, task.actionType))
     }
   ),
   platform.delete(

@@ -118,7 +118,9 @@ const recordToast = (props: ToastInput) => {
   recordNotification({
     title,
     description: textOf(props.title) ? description : undefined,
-    tone: variant
+    tone: variant,
+    requestId: props.requestId ?? props.data?.requestId,
+    errorCode: props.errorCode ?? props.data?.errorCode
   })
 }
 

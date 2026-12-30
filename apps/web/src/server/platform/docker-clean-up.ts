@@ -11,6 +11,7 @@ import { recordAuditEvent } from '@/server/audit/events'
 import { requireAdmin } from '@/server/auth/authorization'
 import { PublicActionError } from '@/server/errors/public-action-error'
 import { requireFeature } from '@/server/orchestrator/features'
+import { startedBy } from '@/server/orchestrator/jobs/client'
 import { runAuditedPlatformAction } from '@/server/orchestrator/platform/platform-audit'
 import { request } from '@/server/orchestrator/request'
 
@@ -78,7 +79,11 @@ export const startCleanUp = async (input: unknown) => {
       volumes: volumes.length,
       buildCache
     },
-    operation: () =>
-      request(`${path}/run`, { method: 'POST', body: JSON.stringify(parsed.data) }, dockerCleanUpRunSchema)
+    operation: adminId =>
+      request(
+        `${path}/run`,
+        { method: 'POST', body: JSON.stringify(parsed.data), headers: startedBy(adminId) },
+        dockerCleanUpRunSchema
+      )
   })
 }

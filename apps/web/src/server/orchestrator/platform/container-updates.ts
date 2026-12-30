@@ -12,10 +12,10 @@ import type { ScheduledTask } from '@/shared/contracts/scheduled-task'
 
 /** Asks the registries about every connected host, and adds up what they said. */
 const checkEveryHost = async (
-  check: (hostId: string) => Promise<Omit<PlatformUpdateCheck, 'unavailableHosts'>>
+  check: (hostId: string, adminId: string) => Promise<Omit<PlatformUpdateCheck, 'unavailableHosts'>>
 ): Promise<PlatformUpdateCheck> => {
-  await requireAdmin('api')
-  const { answers, unavailableHosts } = await checkEveryDockerHost(check)
+  const { id } = await requireAdmin('api')
+  const { answers, unavailableHosts } = await checkEveryDockerHost(hostId => check(hostId, id))
   const total = (field: 'checked' | 'available' | 'failed' | 'notReached') =>
     answers.reduce((sum, answer) => sum + answer[field], 0)
   return {
@@ -29,11 +29,11 @@ const checkEveryHost = async (
 
 /** Looks for newer images of the containers. */
 export const checkContainerUpdates = (signal?: AbortSignal) =>
-  checkEveryHost(hostId => orchestratorPlatformClient.checkContainerUpdates(hostId, signal))
+  checkEveryHost((hostId, adminId) => orchestratorPlatformClient.checkContainerUpdates(hostId, adminId, signal))
 
 /** Looks for newer versions of all images. */
 export const checkImageUpdates = (signal?: AbortSignal) =>
-  checkEveryHost(hostId => orchestratorPlatformClient.checkImageUpdates(hostId, signal))
+  checkEveryHost((hostId, adminId) => orchestratorPlatformClient.checkImageUpdates(hostId, adminId, signal))
 
 /** The maintenance task that looks for newer versions of all images by itself. */
 export const readAutomaticUpdateCheck = async (): Promise<ScheduledTask> => {

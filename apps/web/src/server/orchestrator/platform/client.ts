@@ -41,6 +41,7 @@ import {
 import { containerMetricsSchema, hostMetricsSchema } from '@rebroid/core/contracts/metrics'
 import { z } from 'zod'
 import { isLocalDockerHost, localDockerHostId } from '@/shared/model/platform/docker-host'
+import { startedBy } from '../jobs/client'
 import { encodePathSegment } from '../path-segment'
 import { emptyRequest, jsonRequest, OrchestratorRequestError, streamRequest } from '../request'
 import type { ResponseParser } from '../response-schema'
@@ -179,17 +180,21 @@ export const orchestratorPlatformClient = {
     return dockerHostRequest(hostId, 'images', z.array(dockerInventoryImageSchema), { signal })
   },
 
-  checkImageUpdates(hostId: string, signal?: AbortSignal) {
+  checkImageUpdates(hostId: string, userId: string, signal?: AbortSignal) {
     return dockerHostRequest(hostId, 'images/check', imageUpdateCheckSchema, {
       method: 'POST',
+      headers: startedBy(userId),
       signal,
       timeoutMs: updateCheckTimeoutMs
     })
   },
 
-  startPlatformImagePull(hostId: string, image: string) {
+  startPlatformImagePull(hostId: string, image: string, userId?: string) {
     const input = { hostId, image } satisfies PullImage
-    return fromDockerHost(hostId, jsonRequest('/platform/container-images/pulls', 'POST', input, imagePullSchema))
+    return fromDockerHost(
+      hostId,
+      jsonRequest('/platform/container-images/pulls', 'POST', input, imagePullSchema, { headers: startedBy(userId) })
+    )
   },
 
   getPlatformImagePull(id: string) {
@@ -380,22 +385,24 @@ export const orchestratorPlatformClient = {
     )
   },
 
-  checkContainerUpdates(hostId: string, signal?: AbortSignal) {
+  checkContainerUpdates(hostId: string, userId: string, signal?: AbortSignal) {
     return dockerHostRequest(hostId, 'container-updates/check', containerUpdateCheckSchema, {
       method: 'POST',
+      headers: startedBy(userId),
       signal,
       timeoutMs: updateCheckTimeoutMs
     })
   },
 
-  startContainerUpdate(hostId: string, containerId: string) {
+  startContainerUpdate(hostId: string, containerId: string, userId: string) {
     return fromDockerHost(
       hostId,
       jsonRequest(
         `/platform/docker/hosts/${encodePathSegment(hostId)}/container-updates`,
         'POST',
         { containerId } satisfies StartContainerUpdate,
-        startedContainerUpdateSchema
+        startedContainerUpdateSchema,
+        { headers: startedBy(userId) }
       )
     )
   },

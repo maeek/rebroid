@@ -16,6 +16,7 @@ import {
 } from '../../host-disk/testing/fake-host-disk';
 import { InstanceAdmissionService } from '../../instance-admission/instance-admission.service';
 import { ContainerImagePullService } from './container-image-pull.service';
+import { jobLogRecorder } from '../../job-log/testing/job-log-recorder';
 
 // Jest fakes only the global timers.
 jest.mock('node:timers/promises', () => ({
@@ -55,17 +56,22 @@ const setup = () => {
   const admission = new InstanceAdmissionService();
   const disk = new FakeHostDisk();
   const notePull = jest.fn(() => Promise.resolve());
+  const { log, jobs } = jobLogRecorder();
   const service = new ContainerImagePullService(
     { pullImage } as unknown as DockerImageRuntimePort,
     {
       getSettings: () => Promise.resolve({ dockerImageRegistry: 'docker.io' }),
     },
     admission,
-    { remote } as unknown as DockerHostsPort,
+    {
+      list: () => Promise.resolve([{ id: farHostId, name: 'far' }]),
+      remote,
+    } as unknown as DockerHostsPort,
     disk,
     { notePull } as unknown as ImageRegistryService,
+    log,
   );
-  return { service, admission, disk, pullImage, remote, notePull };
+  return { service, jobs, admission, disk, pullImage, remote, notePull };
 };
 
 describe('a pull on the host Rebroid runs on', () => {

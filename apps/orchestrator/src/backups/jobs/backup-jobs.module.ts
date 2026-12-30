@@ -11,6 +11,7 @@ import { BackupArchiveBuilder } from './services/backup-archive-builder.service'
 import { BackupEstimateService } from './services/backup-estimate.service';
 import { BackupJobService } from './services/backup-job.service';
 import { BackupSourcesService } from './services/backup-sources.service';
+import { JobLogModule } from '../../job-log/job-log.module';
 
 @Module({
   imports: [
@@ -19,6 +20,7 @@ import { BackupSourcesService } from './services/backup-sources.service';
     ApkModule,
     DockerModule,
     BackupFilesModule,
+    JobLogModule,
   ],
   controllers: [BackupJobsController],
   providers: [

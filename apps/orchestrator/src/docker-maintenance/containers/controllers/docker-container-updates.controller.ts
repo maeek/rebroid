@@ -17,6 +17,7 @@ import {
   type StartContainerUpdate,
   type StartedContainerUpdate,
 } from '@rebroid/core/contracts/docker';
+import { JobStarter } from '../../../job-log/job-starter.decorator';
 import { RequiresFeature } from '../../../feature-flags/feature-flags.guard';
 import { DockerHostIdPipe } from '../../hosts/docker-host-id';
 import { DockerContainerUpdateService } from '../services/docker-container-update.service';
@@ -34,8 +35,9 @@ export class DockerContainerUpdatesController {
   @ApiOkResponse({ standardSchema: containerUpdateCheckSchema })
   checkForUpdates(
     @Param('hostId', DockerHostIdPipe) hostId: string,
+    @JobStarter() startedByUserId?: string,
   ): Promise<ContainerUpdateCheck> {
-    return this.updates.check(hostId);
+    return this.updates.check(hostId, startedByUserId);
   }
 
   @Post()
@@ -48,8 +50,9 @@ export class DockerContainerUpdatesController {
     @Param('hostId', DockerHostIdPipe) hostId: string,
     @Body({ schema: startContainerUpdateSchema })
     { containerId }: StartContainerUpdate,
+    @JobStarter() startedByUserId?: string,
   ): Promise<StartedContainerUpdate> {
-    return this.updates.start(hostId, containerId);
+    return this.updates.start(hostId, containerId, startedByUserId);
   }
 
   @Get(':id')

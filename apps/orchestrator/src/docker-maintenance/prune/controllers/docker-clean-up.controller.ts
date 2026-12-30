@@ -32,6 +32,7 @@ import {
   DOCKER_PLATFORM_PRUNE,
   type DockerPlatformPrunePort,
 } from '../../../docker/contracts/docker-platform-prune.port';
+import { JobStarter } from '../../../job-log/job-starter.decorator';
 import { RequiresFeature } from '../../../feature-flags/feature-flags.guard';
 import { DockerCleanUpRunService } from '../services/docker-clean-up-run.service';
 
@@ -94,7 +95,8 @@ export class DockerCleanUpController {
   @ApiAcceptedResponse({ standardSchema: dockerCleanUpRunSchema })
   run(
     @Body({ schema: runDockerCleanUpSchema }) dto: RunDockerCleanUp,
+    @JobStarter() startedByUserId?: string,
   ): DockerCleanUpRun {
-    return this.runs.start(dto);
+    return this.runs.start(dto, startedByUserId);
   }
 }

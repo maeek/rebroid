@@ -4,11 +4,18 @@ import type {
   RunDockerCleanUp,
 } from '@rebroid/core/contracts/docker-clean-up';
 import { getErrorMessage } from '../../../common/error-message';
+import { publicFailureMessage } from '../../../common/errors/public-failure-message';
 import { RequestRejectedError } from '../../../common/errors/request-rejected.error';
 import {
   DOCKER_PLATFORM_PRUNE,
   type DockerPlatformPrunePort,
 } from '../../../docker/contracts/docker-platform-prune.port';
+
+import {
+  JOB_LOG,
+  type JobLogPort,
+} from '../../../job-log/contracts/job-log.port';
+import { cleanUpReport, reportBuildCache } from './clean-up-report';
 
 /** Runs what a person confirmed in the background, because many images take longer than a request may. */
 @Injectable()
@@ -30,13 +37,14 @@ export class DockerCleanUpRunService {
   constructor(
     @Inject(DOCKER_PLATFORM_PRUNE)
     private readonly prune: DockerPlatformPrunePort,
+    @Inject(JOB_LOG) private readonly jobs: JobLogPort,
   ) {}
 
   current(): DockerCleanUpRun {
     return this.last;
   }
 
-  start(choice: RunDockerCleanUp): DockerCleanUpRun {
+  start(choice: RunDockerCleanUp, startedByUserId?: string): DockerCleanUpRun {
     if (this.last.state === 'running')
       throw new RequestRejectedError(
         'conflict',
@@ -60,18 +68,26 @@ export class DockerCleanUpRunService {
       },
       finishedAt: null,
     };
-    void this.run(choice);
+    void this.run(choice, startedByUserId);
     return this.last;
   }
 
-  private async run(choice: RunDockerCleanUp) {
+  private async run(choice: RunDockerCleanUp, startedByUserId?: string) {
+    const job = this.jobs.start({ kind: 'docker_clean_up', startedByUserId });
+    const { item } = cleanUpReport(job, this.last.chosen);
     let state: DockerCleanUpRun['state'] = 'finished';
     try {
-      await this.prune.pruneAll(choice, (removed) => {
-        this.last = { ...this.last, removed };
+      const { buildCacheBytes } = await this.prune.pruneAll(choice, {
+        item,
+        removed: (removed) => {
+          this.last = { ...this.last, removed };
+        },
       });
+      reportBuildCache(job, buildCacheBytes);
+      job.succeed();
     } catch (error) {
       state = 'failed';
+      job.fail(publicFailureMessage(error));
       this.logger.warn(
         `The Docker clean-up did not finish: ${getErrorMessage(error)}`,
       );

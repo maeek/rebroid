@@ -62,6 +62,11 @@ import {
 import { BackupEstimateService } from './backup-estimate.service';
 import { BackupJobError } from './backup-job-error';
 import { receiveWebSnapshot, type WebSnapshot } from './web-snapshot-receiver';
+import {
+  JOB_LOG,
+  type JobLogPort,
+  type OpenJob,
+} from '../../../job-log/contracts/job-log.port';
 
 export interface BackupJobView {
   id: string;
@@ -177,6 +182,33 @@ const present = (job: BackupJob): BackupJobView => ({
   ownerLabel: job.ownerLabel,
 });
 
+const phaseLines: Partial<Record<BackupJob['phase'], string>> = {
+  stopping_devices: 'Stopping devices.',
+  databases: 'Saving the databases.',
+  apks: 'Saving the APK library.',
+  volumes: 'Saving the volumes.',
+  finalizing: 'Finishing the file.',
+};
+
+const countOf = (json: string | undefined) =>
+  json === undefined ? 0 : (JSON.parse(json) as unknown[]).length;
+
+const endLog = (log: OpenJob, outcome: BackupJobPatch) => {
+  const skipped = countOf(outcome.skippedDevicesJson);
+  if (skipped > 0)
+    log.line(`Devices that were left out: ${skipped}.`, 'warning');
+  const stillStopped = countOf(outcome.notRestartedDevicesJson);
+  if (stillStopped > 0)
+    log.line(
+      `Devices that could not be started again: ${stillStopped}.`,
+      'warning',
+    );
+  if (outcome.status === 'cancelled') log.cancel();
+  else if (outcome.status === 'failed')
+    log.fail(outcome.error ?? GENERIC_FAILURE);
+  else log.succeed();
+};
+
 /**
  * Backup jobs, one at a time. Creating a job checks the options, the
  * passphrase and the space, then waits for web's database snapshot; the
@@ -210,6 +242,7 @@ export class BackupJobService
     @Inject(INSTANCE_ADMISSION)
     private readonly admission: InstanceAdmissionPort,
     @Inject(HOST_DISK) private readonly disk: HostDiskPort,
+    @Inject(JOB_LOG) private readonly jobLog: JobLogPort,
     @Optional() @Inject(BACKUP_JOB_TIMING) timing?: Partial<BackupJobTiming>,
   ) {
     this.timing = { ...defaultTiming, ...timing };
@@ -452,6 +485,11 @@ export class BackupJobService
     let lastProgress = 0;
     let progressWrite = Promise.resolve();
     let outcome: BackupJobPatch;
+    const log = this.jobLog.start({
+      kind: 'backup',
+      subject: fileName,
+      startedByUserId: job.ownerUserId,
+    });
     try {
       await this.jobs.update(id, { fileName });
       const estimate = await this.estimates.estimate(
@@ -471,7 +509,11 @@ export class BackupJobService
         webSnapshot: snapshot,
         stagingDir,
         signal: controller.signal,
-        onPhase: (phase) => this.jobs.update(id, { phase }),
+        onPhase: (phase) => {
+          const line = phaseLines[phase];
+          if (line) log.line(line);
+          return this.jobs.update(id, { phase });
+        },
         onProgress: (bytesWritten) => {
           const now = Date.now();
           if (now - lastProgress < this.timing.progressIntervalMs) return;
@@ -522,6 +564,7 @@ export class BackupJobService
         };
     }
     await this.finish(id, 'running', outcome);
+    endLog(log, outcome);
   }
 
   /** Starts the devices a job stopped, and returns those it could not start. */

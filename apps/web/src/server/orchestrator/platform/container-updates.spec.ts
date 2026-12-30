@@ -14,6 +14,7 @@ const away = { id: 'attic', name: 'Attic', reason: null }
 
 beforeEach(() => {
   vi.resetAllMocks()
+  vi.mocked(requireAdmin).mockResolvedValue({ id: 'ada' } as Awaited<ReturnType<typeof requireAdmin>>)
   vi.mocked(checkEveryDockerHost).mockImplementation(async ask => ({
     answers: [await ask('local'), await ask('cellar')],
     unavailableHosts: [away]
@@ -38,8 +39,8 @@ describe.each([
       unavailableHosts: [away]
     })
     expect(vi.mocked(orchestratorPlatformClient[request]).mock.calls).toEqual([
-      ['local', signal],
-      ['cellar', signal]
+      ['local', 'ada', signal],
+      ['cellar', 'ada', signal]
     ])
   })
 

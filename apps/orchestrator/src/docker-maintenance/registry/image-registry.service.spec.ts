@@ -119,6 +119,7 @@ describe(ImageRegistryService.name, () => {
     expect(service.recordsOf(local)('web:1')).toEqual({
       answer,
       failedAt: Date.now(),
+      problem: null,
     });
   });
 

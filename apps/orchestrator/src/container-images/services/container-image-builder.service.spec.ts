@@ -7,6 +7,7 @@ import { ContainerImageBuilderService } from './container-image-builder.service'
 import type { ContainerImageBuildJob } from '../entities/container-image-build-job.entity';
 import type { ContainerImageBuildJobService } from './container-image-build-job.service';
 import { ContainerImageBuildLifecycleService } from './container-image-build-lifecycle.service';
+import { jobLogRecorder } from '../../job-log/testing/job-log-recorder';
 
 it('fails and releases a Dockerfile build if the initial phase write fails', async () => {
   const job = {
@@ -30,6 +31,7 @@ it('fails and releases a Dockerfile build if the initial phase write fails', asy
     jobService,
     {} as never,
     new InstanceAdmissionService(),
+    jobLogRecorder().log,
   );
   const builder = new ContainerImageBuilderService(
     jobService,
@@ -134,6 +136,7 @@ it('keeps a Dockerfile build admitted until it finishes, so a restore waits for 
     jobs as never,
     {} as never,
     admission,
+    jobLogRecorder().log,
   );
   const builder = new ContainerImageBuilderService(
     jobs as never,

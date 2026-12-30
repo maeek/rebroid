@@ -1766,6 +1766,129 @@
         ]
       }
     },
+    "/api/v1/platform/jobs": {
+      "get": {
+        "operationId": "JobsController_list",
+        "parameters": [
+          {
+            "name": "before",
+            "required": false,
+            "in": "query",
+            "description": "The last job of the page before, to go on after it.",
+            "schema": {
+              "description": "The last job of the page before, to go on after it.",
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobsDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "What goes on in the background, and what ended lately.",
+        "tags": [
+          "platform-jobs"
+        ]
+      }
+    },
+    "/api/v1/platform/jobs/{id}": {
+      "get": {
+        "operationId": "JobsController_read",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobDetailsDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "One job with what it said while it went on.",
+        "tags": [
+          "platform-jobs"
+        ]
+      }
+    },
+    "/api/v1/events/token": {
+      "post": {
+        "operationId": "BrowserEventsController_createToken",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateBrowserEventsTokenDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BrowserEventsTokenDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "A single-use token that opens or renews the live stream of one browser tab for 60 seconds.",
+        "tags": [
+          "events"
+        ]
+      }
+    },
+    "/api/v1/events/revoke": {
+      "post": {
+        "operationId": "BrowserEventsController_revoke",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RevokeBrowserEventsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "summary": "Close the live streams of the supplied accounts and drop their unused tokens.",
+        "tags": [
+          "events"
+        ]
+      }
+    },
     "/api/v1/devices/default-image/play-services": {
       "get": {
         "operationId": "AndroidAppsController_defaultImagePlayServices",
@@ -2361,63 +2484,6 @@
         },
         "tags": [
           "devices"
-        ]
-      }
-    },
-    "/api/v1/events/token": {
-      "post": {
-        "operationId": "BrowserEventsController_createToken",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CreateBrowserEventsTokenDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/BrowserEventsTokenDto"
-                }
-              }
-            }
-          }
-        },
-        "summary": "A single-use token that opens or renews the live stream of one browser tab for 60 seconds.",
-        "tags": [
-          "events"
-        ]
-      }
-    },
-    "/api/v1/events/revoke": {
-      "post": {
-        "operationId": "BrowserEventsController_revoke",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/RevokeBrowserEventsDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "204": {
-            "description": ""
-          }
-        },
-        "summary": "Close the live streams of the supplied accounts and drop their unused tokens.",
-        "tags": [
-          "events"
         ]
       }
     },
@@ -22405,6 +22471,392 @@
           "isShared"
         ]
       },
+      "JobsDto": {
+        "type": "object",
+        "properties": {
+          "running": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/JobDto"
+            }
+          },
+          "ended": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/JobDto"
+            },
+            "description": "The latest first."
+          },
+          "hasMore": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "running",
+          "ended",
+          "hasMore"
+        ]
+      },
+      "JobDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "description": "The type of a maintenance task's action, or `docker_clean_up`, `image_pull`, `container_update`, `image_build` or `backup`.",
+            "example": "check_image_updates"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "running",
+              "succeeded",
+              "partly",
+              "failed",
+              "cancelled"
+            ],
+            "description": "`partly` went on past something that did not work, which its lines name."
+          },
+          "subject": {
+            "nullable": true,
+            "description": "What it is about, such as an image or a container.",
+            "type": "string"
+          },
+          "hostId": {
+            "nullable": true,
+            "type": "string"
+          },
+          "hostName": {
+            "nullable": true,
+            "type": "string"
+          },
+          "taskName": {
+            "nullable": true,
+            "description": "The maintenance task that started it.",
+            "type": "string"
+          },
+          "startedByUserId": {
+            "nullable": true,
+            "description": "The account that started it. Null when Rebroid did, as on a schedule, or when nobody noted who.",
+            "type": "string"
+          },
+          "done": {
+            "nullable": true,
+            "type": "integer",
+            "minimum": 0
+          },
+          "total": {
+            "nullable": true,
+            "description": "Null while nobody knows how much there is to do.",
+            "type": "integer",
+            "minimum": 0
+          },
+          "latest": {
+            "nullable": true,
+            "description": "Its last line.",
+            "type": "string"
+          },
+          "facts": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "description": "What it counted."
+          },
+          "error": {
+            "nullable": true,
+            "type": "string"
+          },
+          "startedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endedAt": {
+            "nullable": true,
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "state",
+          "subject",
+          "hostId",
+          "hostName",
+          "taskName",
+          "startedByUserId",
+          "done",
+          "total",
+          "latest",
+          "facts",
+          "error",
+          "startedAt",
+          "endedAt"
+        ]
+      },
+      "JobDetailsDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "description": "The type of a maintenance task's action, or `docker_clean_up`, `image_pull`, `container_update`, `image_build` or `backup`.",
+            "example": "check_image_updates"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "running",
+              "succeeded",
+              "partly",
+              "failed",
+              "cancelled"
+            ],
+            "description": "`partly` went on past something that did not work, which its lines name."
+          },
+          "subject": {
+            "nullable": true,
+            "description": "What it is about, such as an image or a container.",
+            "type": "string"
+          },
+          "hostId": {
+            "nullable": true,
+            "type": "string"
+          },
+          "hostName": {
+            "nullable": true,
+            "type": "string"
+          },
+          "taskName": {
+            "nullable": true,
+            "description": "The maintenance task that started it.",
+            "type": "string"
+          },
+          "startedByUserId": {
+            "nullable": true,
+            "description": "The account that started it. Null when Rebroid did, as on a schedule, or when nobody noted who.",
+            "type": "string"
+          },
+          "done": {
+            "nullable": true,
+            "type": "integer",
+            "minimum": 0
+          },
+          "total": {
+            "nullable": true,
+            "description": "Null while nobody knows how much there is to do.",
+            "type": "integer",
+            "minimum": 0
+          },
+          "latest": {
+            "nullable": true,
+            "description": "Its last line.",
+            "type": "string"
+          },
+          "facts": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "description": "What it counted."
+          },
+          "error": {
+            "nullable": true,
+            "type": "string"
+          },
+          "startedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endedAt": {
+            "nullable": true,
+            "type": "string",
+            "format": "date-time"
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/JobLineDto"
+            }
+          },
+          "linesLeftOut": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "How many of the first lines were dropped, because a job keeps 500."
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "state",
+          "subject",
+          "hostId",
+          "hostName",
+          "taskName",
+          "startedByUserId",
+          "done",
+          "total",
+          "latest",
+          "facts",
+          "error",
+          "startedAt",
+          "endedAt",
+          "lines",
+          "linesLeftOut"
+        ]
+      },
+      "JobLineDto": {
+        "type": "object",
+        "properties": {
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "level": {
+            "type": "string",
+            "enum": [
+              "info",
+              "success",
+              "warning",
+              "error"
+            ]
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "at",
+          "level",
+          "text"
+        ]
+      },
+      "BrowserEventFrameDto": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "ready",
+              "changed",
+              "event",
+              "heartbeat"
+            ]
+          },
+          "topic": {
+            "description": "`alerts`, `devices`, `features`, `jobs`, `restore`, `runs` or `run:<run id>`.",
+            "type": "string"
+          },
+          "event": {
+            "type": "object",
+            "properties": {},
+            "additionalProperties": {}
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "CreateBrowserEventsTokenDto": {
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "pattern": "^\\S(?:.*\\S)?$"
+          },
+          "scope": {
+            "type": "string",
+            "enum": [
+              "all",
+              "owner"
+            ],
+            "description": "`all` for administrators; `owner` limits the stream to what the account owns."
+          },
+          "feeds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "feature.docker",
+                "feature.android",
+                "feature.external-devices",
+                "feature.display-virtual",
+                "feature.display-webrtc",
+                "feature.firewall",
+                "feature.egress-gateways",
+                "feature.ocr",
+                "feature.ai",
+                "feature.workflows",
+                "feature.mcp",
+                "feature.image-builder",
+                "feature.resource-quota",
+                "feature.virtual-machines",
+                "feature.container-workspaces",
+                "feature.remote-desktops"
+              ]
+            },
+            "description": "The features whose feeds the account may receive, whether or not they are on."
+          }
+        },
+        "required": [
+          "userId",
+          "scope",
+          "feeds"
+        ],
+        "additionalProperties": false
+      },
+      "BrowserEventsTokenDto": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string",
+            "description": "Single-use token: it opens the WebSocket at /api/v1/events/ws?token=..., or renews an open one that is sent `{\"type\":\"renew\",\"token\":\"...\"}`."
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the token stops working. The stream it opened or renewed ends then too, unless it was renewed again."
+          }
+        },
+        "required": [
+          "token",
+          "expiresAt"
+        ]
+      },
+      "RevokeBrowserEventsDto": {
+        "type": "object",
+        "properties": {
+          "ownerUserIds": {
+            "minItems": 1,
+            "maxItems": 256,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^\\S(?:.*\\S)?$"
+            },
+            "description": "Accounts whose streams close and whose unused tokens stop."
+          }
+        },
+        "required": [
+          "ownerUserIds"
+        ],
+        "additionalProperties": false
+      },
       "DefaultImagePlayServicesDto": {
         "type": "object",
         "properties": {
@@ -23915,125 +24367,6 @@
           "cleanupQueued",
           "removedData"
         ]
-      },
-      "BrowserEventFrameDto": {
-        "type": "object",
-        "properties": {
-          "type": {
-            "type": "string",
-            "enum": [
-              "ready",
-              "changed",
-              "event",
-              "heartbeat"
-            ]
-          },
-          "topic": {
-            "description": "`alerts`, `devices`, `features`, `restore`, `runs` or `run:<run id>`.",
-            "type": "string"
-          },
-          "event": {
-            "type": "object",
-            "properties": {},
-            "additionalProperties": {}
-          },
-          "at": {
-            "type": "string",
-            "format": "date-time"
-          }
-        },
-        "required": [
-          "type"
-        ]
-      },
-      "CreateBrowserEventsTokenDto": {
-        "type": "object",
-        "properties": {
-          "userId": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 200,
-            "pattern": "^\\S(?:.*\\S)?$"
-          },
-          "scope": {
-            "type": "string",
-            "enum": [
-              "all",
-              "owner"
-            ],
-            "description": "`all` for administrators; `owner` limits the stream to what the account owns."
-          },
-          "feeds": {
-            "type": "array",
-            "items": {
-              "type": "string",
-              "enum": [
-                "feature.docker",
-                "feature.android",
-                "feature.external-devices",
-                "feature.display-virtual",
-                "feature.display-webrtc",
-                "feature.firewall",
-                "feature.egress-gateways",
-                "feature.ocr",
-                "feature.ai",
-                "feature.workflows",
-                "feature.mcp",
-                "feature.image-builder",
-                "feature.resource-quota",
-                "feature.virtual-machines",
-                "feature.container-workspaces",
-                "feature.remote-desktops"
-              ]
-            },
-            "description": "The features whose feeds the account may receive, whether or not they are on."
-          }
-        },
-        "required": [
-          "userId",
-          "scope",
-          "feeds"
-        ],
-        "additionalProperties": false
-      },
-      "BrowserEventsTokenDto": {
-        "type": "object",
-        "properties": {
-          "token": {
-            "type": "string",
-            "description": "Single-use token: it opens the WebSocket at /api/v1/events/ws?token=..., or renews an open one that is sent `{\"type\":\"renew\",\"token\":\"...\"}`."
-          },
-          "expiresAt": {
-            "type": "string",
-            "format": "date-time",
-            "description": "When the token stops working. The stream it opened or renewed ends then too, unless it was renewed again."
-          }
-        },
-        "required": [
-          "token",
-          "expiresAt"
-        ]
-      },
-      "RevokeBrowserEventsDto": {
-        "type": "object",
-        "properties": {
-          "ownerUserIds": {
-            "minItems": 1,
-            "maxItems": 256,
-            "type": "array",
-            "items": {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": 200,
-              "pattern": "^\\S(?:.*\\S)?$"
-            },
-            "description": "Accounts whose streams close and whose unused tokens stop."
-          }
-        },
-        "required": [
-          "ownerUserIds"
-        ],
-        "additionalProperties": false
       },
       "ScrcpySessionDto": {
         "type": "object",

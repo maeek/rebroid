@@ -12,6 +12,7 @@ import { requiredRuntimeImageLabels } from '../utils/container-image-dockerfile-
 import type { ContainerImageBuildJobService } from './container-image-build-job.service';
 import { ContainerImageBuildLifecycleService } from './container-image-build-lifecycle.service';
 import { ContainerImageGappsBuilderService } from './container-image-gapps-builder.service';
+import { jobLogRecorder } from '../../job-log/testing/job-log-recorder';
 
 const nextTurn = () => new Promise<void>((resolve) => setImmediate(resolve));
 const deferred = <T>() => {
@@ -569,6 +570,7 @@ const createQueuedBuild = (
     jobService,
     workerInventory,
     admission,
+    jobLogRecorder().log,
   );
   const cache = {
     clear: jest.fn(),

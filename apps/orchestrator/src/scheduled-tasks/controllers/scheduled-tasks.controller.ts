@@ -16,6 +16,7 @@ import {
   ApiOkResponse,
   ApiTags,
 } from '@nestjs/swagger';
+import { JobStarter } from '../../job-log/job-starter.decorator';
 import {
   createScheduledTaskSchema,
   schedulePreviewQuerySchema,
@@ -105,8 +106,9 @@ export class ScheduledTasksController {
   runNow(
     @Param('id') id: string,
     @Headers(expectedActionHeader) expectedAction?: string,
+    @JobStarter() startedByUserId?: string,
   ): Promise<ScheduledTask> {
-    return this.tasks.runNow(id, expectedAction);
+    return this.tasks.runNow(id, expectedAction, startedByUserId);
   }
 
   @Delete(':id')

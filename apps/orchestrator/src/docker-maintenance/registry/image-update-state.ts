@@ -1,5 +1,6 @@
 import type { DockerImageUpdateState } from '@rebroid/core/contracts/docker';
 import {
+  type EngineErrorKind,
   isPinnedReference,
   type PlatformContainer,
   type PlatformImage,
@@ -29,6 +30,8 @@ export interface RegistryRecord {
   } | null;
   /** When the last read failed, or null when it did not. */
   failedAt: number | null;
+  /** Why it failed. */
+  problem?: EngineErrorKind | null;
 }
 
 export type RecordOf = (reference: string) => RegistryRecord | undefined;
@@ -109,7 +112,7 @@ export class HostImages {
         updateReference: reference,
         updateCheckedAt: null,
       };
-    const known = question && stateOf(question, recordOf(reference));
+    const known = question && questionStateOf(question, recordOf(reference));
     return {
       update: known?.update ?? null,
       updateReference: reference,
@@ -140,7 +143,7 @@ export const questionsOf = (image: NamedImage): RegistryQuestion[] =>
     .filter((tag) => !isPinnedReference(tag) && cameFromRegistry(image, tag))
     .map((reference) => ({ reference, image, isNamed: true }));
 
-const stateOf = (
+export const questionStateOf = (
   question: RegistryQuestion,
   { answer, failedAt }: RegistryRecord = { answer: null, failedAt: null },
 ): { update: 'available' | 'current' | 'failed' | null; at: number | null } => {
@@ -163,7 +166,7 @@ export const containerUpdateOf = (
 ): ContainerUpdateState => {
   if (question === 'replaced') return 'available';
   if (!question) return null;
-  const { update } = stateOf(question, recordOf(question.reference));
+  const { update } = questionStateOf(question, recordOf(question.reference));
   return update === 'failed' ? null : update;
 };
 
@@ -176,7 +179,7 @@ export const imageUpdateOf = (
 ): DockerImageUpdateState => {
   const states = questionsOf(image).map((question) => ({
     reference: question.reference,
-    ...stateOf(question, recordOf(question.reference)),
+    ...questionStateOf(question, recordOf(question.reference)),
   }));
   for (const update of mostPressingFirst) {
     const state = states.find((one) => one.update === update);

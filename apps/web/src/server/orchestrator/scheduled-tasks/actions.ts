@@ -129,7 +129,7 @@ export const saveWorkflowHistoryRetentionAction = async (days: number) =>
 export const runScheduledTaskNowAction = async (taskId: string) =>
   adminTaskAction('Could not run the maintenance task.', async admin => {
     const { id } = parseActionInput(taskTarget, { id: taskId })
-    return auditTask(admin, 'run', await orchestratorScheduledTasksClient.runNow(id))
+    return auditTask(admin, 'run', await orchestratorScheduledTasksClient.runNow(id, admin.id))
   })
 
 export const deleteScheduledTaskAction = async (taskId: string) =>

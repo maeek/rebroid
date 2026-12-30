@@ -5,9 +5,15 @@ import { ScheduledTaskActionsModule } from '../../scheduled-tasks/scheduled-task
 import { DockerCleanUpController } from './controllers/docker-clean-up.controller';
 import { DockerCleanUpRunService } from './services/docker-clean-up-run.service';
 import { DockerMaintenancePruneScheduledTaskActions } from './services/docker-maintenance-prune-scheduled-task-actions';
+import { JobLogModule } from '../../job-log/job-log.module';
 
 @Module({
-  imports: [DockerModule, FeatureFlagsModule, ScheduledTaskActionsModule],
+  imports: [
+    JobLogModule,
+    DockerModule,
+    FeatureFlagsModule,
+    ScheduledTaskActionsModule,
+  ],
   controllers: [DockerCleanUpController],
   providers: [
     DockerCleanUpRunService,

@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useEffectEvent, useLayoutEffect, useRef, type MouseEvent, type ReactNode } from 'react'
+import { useEffect, useEffectEvent, useRef, type MouseEvent, type ReactNode } from 'react'
 import { IconArrowUpRight, IconDotsVertical, IconX } from '@tabler/icons-react'
 import { flexRender, type RowData } from '@tanstack/react-table'
 import Link from 'next/link'
@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button'
 import { ContextMenu, ContextMenuContent, ContextMenuTrigger } from '@/components/ui/context-menu'
 import { RowActionButton } from '@/components/ui/row-actions'
 import { cn } from '@/lib/utils'
+import { useSidePanel } from '@/shared/ui/side-panel'
 import { openContextMenuFromButton } from './data-grid-columns'
 import { DataGridDetailsResize } from './data-grid-details-resize'
 import styles from './data-grid-details.module.css'
@@ -99,13 +100,7 @@ export const DataGridDetails = <TData extends RowData>({
   const title = cells.find(cell => getCompactSlot(cell.column.columnDef.meta) === 'title')
   const facts = cells.filter(cell => cell !== title && cell.column.columnDef.meta?.label)
 
-  useLayoutEffect(() => {
-    // The page makes room for the panel and leaves the shortcuts out, see `data-grid-details` in globals.css.
-    document.documentElement.dataset.gridDetails = ''
-    return () => {
-      delete document.documentElement.dataset.gridDetails
-    }
-  }, [])
+  useSidePanel(onClose)
 
   useEffect(() => {
     if (!focusPanelRef.current) return

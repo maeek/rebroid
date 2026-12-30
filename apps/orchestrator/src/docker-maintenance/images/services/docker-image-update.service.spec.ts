@@ -4,6 +4,7 @@ import { hostEnginesOver } from '../../hosts/testing/host-engines';
 import { ImageRegistryService } from '../../registry/image-registry.service';
 import type { NamedImage } from '../../registry/image-update-state';
 import { DockerImageUpdateService } from './docker-image-update.service';
+import { jobLogRecorder } from '../../../job-log/testing/job-log-recorder';
 
 const local = LOCAL_ENGINE_HOST;
 const remote = '6b3f0d2a-4c1e-4f7a-9a51-0c2d7e1f8a01';
@@ -44,6 +45,7 @@ const setup = (
       },
     }),
   } as unknown as DockerHostsPort;
+  const { log, jobs } = jobLogRecorder();
   const engines = hostEnginesOver({
     containers: { listPlatformContainers: () => Promise.resolve(containers) },
     images: imagesPort,
@@ -53,9 +55,10 @@ const setup = (
     hosts,
     engines,
     new ImageRegistryService(engines),
+    log,
   );
   const asked = () => readDigest.mock.calls.map(([reference]) => reference);
-  return { service, asked };
+  return { service, asked, jobs };
 };
 
 describe(DockerImageUpdateService.name, () => {
@@ -93,12 +96,13 @@ describe(DockerImageUpdateService.name, () => {
   });
 
   it('joins a running check of the same host', async () => {
-    const { service, asked } = setup([image('web')]);
+    const { service, asked, jobs } = setup([image('web')]);
     const [one, other] = await Promise.all([
       service.check(local),
       service.check(local),
     ]);
     expect(one).toBe(other);
+    expect(jobs).toHaveLength(1);
     expect(asked()).toHaveLength(1);
   });
 
@@ -108,7 +112,7 @@ describe(DockerImageUpdateService.name, () => {
       name,
       state,
     });
-    const { service } = setup(
+    const { jobs, service } = setup(
       [],
       [],
       [
@@ -117,9 +121,9 @@ describe(DockerImageUpdateService.name, () => {
         host(remote, 'cellar'),
       ],
     );
-    const nothing = { checked: 0, available: 0, failed: 0, notReached: 0 };
-    const check = jest
-      .spyOn(service, 'check')
+    const nothing = { checked: 0, failed: 0, notReached: 0 };
+    const ask = jest
+      .spyOn(ImageRegistryService.prototype, 'ask')
       .mockRejectedValueOnce(new Error('gone'))
       .mockResolvedValueOnce({ ...nothing, notReached: 5 })
       .mockResolvedValueOnce({ ...nothing, notReached: 2 })
@@ -129,6 +133,42 @@ describe(DockerImageUpdateService.name, () => {
       'Could not check the images of: This host.',
     );
     // It goes on while a check reaches more, and gives up when it does not.
-    expect(check.mock.calls).toEqual([[local], [remote], [remote], [remote]]);
+    expect(ask.mock.calls.map(([hostId]) => hostId)).toEqual([
+      local,
+      remote,
+      remote,
+      remote,
+    ]);
+    ask.mockRestore();
+    expect(jobs.map(({ host, end }) => [host?.name, end])).toEqual([
+      ['This host', 'failed: gone'],
+      ['cellar', 'succeeded'],
+    ]);
+  });
+
+  it('writes down what each registry said, with one job for each host', async () => {
+    const { service, jobs } = setup(
+      [image('web'), image('db', 'new'), image('private')],
+      [],
+      [
+        { id: local, name: 'home', state: 'connected' },
+        { id: remote, name: 'nas', state: 'offline' },
+      ],
+    );
+    await service.checkEverywhere({ taskName: 'Check for image updates' });
+    expect(jobs).toEqual([
+      expect.objectContaining({
+        kind: 'check_image_updates',
+        host: { id: local, name: 'home' },
+        taskName: 'Check for image updates',
+        facts: { checked: 3, available: 1, failed: 1 },
+        end: 'succeeded',
+      }),
+    ]);
+    expect([...jobs[0].lines].sort()).toEqual([
+      'info: db:1: up to date',
+      'success: web:1: update available',
+      'warning: private:1: could not be checked, the registry refused or could not be reached',
+    ]);
   });
 });

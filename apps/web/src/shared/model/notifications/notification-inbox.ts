@@ -14,6 +14,11 @@ export type InboxNotification = {
   read: boolean
   /** The page that shows more about it. */
   href?: Route
+  /** The page that was open when it came. */
+  page?: string
+  /** What the server's logs call the failed request. */
+  requestId?: string
+  errorCode?: string
 }
 
 const notificationInboxLimit = 50
@@ -27,17 +32,19 @@ let state: InboxState = emptyState
 let hydrated = false
 const listeners = new Set<() => void>()
 
+const isOptionalText = (value: unknown) => value === undefined || typeof value === 'string'
+
 const isInboxNotification = (value: unknown): value is InboxNotification => {
   if (typeof value !== 'object' || value === null) return false
   const item = value as Record<string, unknown>
   return (
     typeof item.id === 'string' &&
     typeof item.title === 'string' &&
-    (item.description === undefined || typeof item.description === 'string') &&
+    isOptionalText(item.description) &&
     typeof item.tone === 'string' &&
     typeof item.createdAt === 'number' &&
     typeof item.read === 'boolean' &&
-    (item.href === undefined || typeof item.href === 'string')
+    [item.href, item.page, item.requestId, item.errorCode].every(isOptionalText)
   )
 }
 
@@ -82,7 +89,9 @@ export const recordNotification = ({
   description,
   tone,
   href,
-  createdAt
+  createdAt,
+  requestId,
+  errorCode
 }: {
   title: string
   description?: string
@@ -90,8 +99,16 @@ export const recordNotification = ({
   href?: Route
   /** When it happened, for something that is told later. Now when left out. */
   createdAt?: number
+  requestId?: string
+  errorCode?: string
 }) => {
   hydrate()
+  const about = {
+    // Something from before says nothing about the page that is open now.
+    ...(createdAt === undefined && { page: window.location.pathname }),
+    ...(requestId && { requestId }),
+    ...(errorCode && { errorCode })
+  }
   const [latest] = state.items
   // Repeated notices, such as a polling failure, refresh the newest entry instead of filling the inbox.
   if (
@@ -101,7 +118,7 @@ export const recordNotification = ({
     latest.description === description &&
     latest.tone === tone
   ) {
-    commit([{ ...latest, createdAt: Date.now(), read: false }, ...state.items.slice(1)])
+    commit([{ ...latest, ...about, createdAt: Date.now(), read: false }, ...state.items.slice(1)])
     return
   }
   const item: InboxNotification = {
@@ -111,7 +128,8 @@ export const recordNotification = ({
     tone,
     createdAt: createdAt ?? Date.now(),
     read: false,
-    ...(href && { href })
+    ...(href && { href }),
+    ...about
   }
   const items = [item, ...state.items].sort((left, right) => right.createdAt - left.createdAt)
   commit(items.slice(0, notificationInboxLimit))

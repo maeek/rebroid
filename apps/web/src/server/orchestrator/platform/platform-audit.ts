@@ -19,14 +19,14 @@ export const runAuditedPlatformAction = async <T>({
   action: string
   details?: Record<string, unknown>
   feature?: FeatureFlagKey
-  operation: () => Promise<T>
+  operation: (adminId: string) => Promise<T>
   response?: 'api'
   resourceId?: string
   resourceType: string
 }) => {
   const admin = await requireAdmin(response)
   if (feature) await requireFeature(feature, response)
-  const result = await operation()
+  const result = await operation(admin.id)
   recordAuditEvent({
     actorUserId: admin.id,
     actorLabel: auditActorLabel(admin),
@@ -49,13 +49,13 @@ export const runAuditedDockerHostAction = <T>({
 }: {
   action: string
   details?: Record<string, unknown>
-  operation: () => Promise<T>
+  operation: (adminId: string) => Promise<T>
   resourceType: string
   target: DockerResourceRef
 }) =>
   runAuditedPlatformAction({
     ...event,
     details: { ...details, hostId: target.hostId },
-    operation: () => askDockerHost(target.hostId, operation),
+    operation: adminId => askDockerHost(target.hostId, () => operation(adminId)),
     resourceId: target.id
   })

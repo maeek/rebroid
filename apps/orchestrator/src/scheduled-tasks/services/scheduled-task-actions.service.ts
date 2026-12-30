@@ -1,6 +1,11 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
+import { BadRequestException, Inject, Injectable } from '@nestjs/common';
 import type { ScheduledTaskAction } from '@rebroid/core/contracts/scheduled-tasks';
 import { FeatureFlagsService } from '../../feature-flags/feature-flags.service';
+import {
+  JOB_LOG,
+  type JobLogPort,
+  type JobReporter,
+} from '../../job-log/contracts/job-log.port';
 import type {
   PredefinedScheduledTaskContribution,
   ScheduledTaskActionContribution,
@@ -10,6 +15,12 @@ import type {
 
 export type PredefinedScheduledTask = PredefinedScheduledTaskContribution & {
   actionType: string;
+};
+
+const silentJob: JobReporter = {
+  line: () => undefined,
+  progress: () => undefined,
+  facts: () => undefined,
 };
 
 const unavailableErrors = new WeakSet<object>();
@@ -24,7 +35,10 @@ export class ScheduledTaskActionsService implements ScheduledTaskActionRegistryP
   private readonly actions = new Map<string, ScheduledTaskActionContribution>();
   private readonly predefinedKeys = new Set<string>();
 
-  constructor(private readonly features: FeatureFlagsService) {}
+  constructor(
+    private readonly features: FeatureFlagsService,
+    @Inject(JOB_LOG) private readonly jobs: JobLogPort,
+  ) {}
 
   register(action: ScheduledTaskActionContribution) {
     if (this.actions.has(action.type))
@@ -82,14 +96,20 @@ export class ScheduledTaskActionsService implements ScheduledTaskActionRegistryP
     type: string,
     payload: ScheduledTaskActionPayload,
     taskName: string,
+    startedByUserId?: string,
   ) {
+    const task = { taskName, startedByUserId };
     const action = this.actions.get(type);
     if (!action)
       throw new Error(
         `The scheduled task action "${type}" is not available in this version.`,
       );
     this.assertAvailable(action);
-    return action.run(payload, { taskName });
+    if (action.keepsOwnJobs)
+      return action.run(payload, { ...task, job: silentJob });
+    return this.jobs.run({ kind: type, ...task }, (job) =>
+      action.run(payload, { ...task, job }),
+    );
   }
 
   /** Whether what the action found is gone after a restart. */

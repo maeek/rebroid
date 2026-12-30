@@ -207,6 +207,65 @@
       "Today": "Dzisiaj",
       "Yesterday": "Wczoraj",
       "Earlier": "Wcześniej"
+    },
+    "running": "W toku",
+    "runningCount": "{count, plural, one {# w toku} few {# w toku} many {# w toku} other {# w toku}}",
+    "back": "Wszystkie powiadomienia",
+    "openPanel": "Otwórz obok strony",
+    "closePanel": "Zamknij",
+    "search": "Szukaj w powiadomieniach",
+    "show": {
+      "label": "Pokaż",
+      "all": "Wszystkie",
+      "problems": "Problemy"
+    },
+    "noMatches": "Nic nie pasuje.",
+    "chooseEntry": "Wybierz pozycję, aby zobaczyć, co się stało.",
+    "earlierJobs": "Pokaż wcześniejsze zadania",
+    "jobsFailed": "Nie udało się odczytać zadań w tle.",
+    "clearNotices": "Wyczyść wiadomości",
+    "emptyWithJobs": "Tutaj pojawiają się błędy, alerty i zadania w tle, na przykład sprawdzanie obrazów.",
+    "state": {
+      "running": "W toku",
+      "succeeded": "Gotowe",
+      "partly": "Gotowe częściowo",
+      "failed": "Błąd",
+      "cancelled": "Anulowano"
+    },
+    "job": {
+      "starting": "Uruchamianie…",
+      "progress": "{done, number} z {total, number}",
+      "checked": "{available, plural, =0 {Brak aktualizacji} one {# dostępna aktualizacja} few {# dostępne aktualizacje} many {# dostępnych aktualizacji} other {# dostępnej aktualizacji}}{failed, plural, =0 {} one {, # nie udało się sprawdzić} few {, # nie udało się sprawdzić} many {, # nie udało się sprawdzić} other {, # nie udało się sprawdzić}}",
+      "removed": "{removed, plural, =0 {Nic nie usunięto} one {Usunięto # element} few {Usunięto # elementy} many {Usunięto # elementów} other {Usunięto # elementu}}{kept, plural, =0 {} one {, # pozostał} few {, # pozostały} many {, # pozostało} other {, # pozostało}}"
+    },
+    "jobKind": {
+      "backup": "Kopia zapasowa",
+      "container_update": "Aktualizacja kontenera",
+      "docker_clean_up": "Czyszczenie Dockera",
+      "image_build": "Budowanie obrazu",
+      "image_pull": "Pobieranie obrazu"
+    },
+    "details": {
+      "subject": "Dotyczy",
+      "agent": "Agent",
+      "task": "Zadanie konserwacji",
+      "startedBy": "Uruchomione przez",
+      "removedAccount": "Usunięte konto",
+      "started": "Rozpoczęto",
+      "took": "Czas trwania",
+      "openPage": "Otwórz stronę",
+      "openAudit": "Znajdź w dzienniku audytu",
+      "output": "Przebieg",
+      "noLines": "Zadanie nic nie zapisało.",
+      "noLinesYet": "Jeszcze nic.",
+      "leftOut": "{count, plural, one {Pominięto # wcześniejszy wiersz} few {Pominięto # wcześniejsze wiersze} many {Pominięto # wcześniejszych wierszy} other {Pominięto # wcześniejszego wiersza}}",
+      "loadFailed": "Nie udało się odczytać przebiegu.",
+      "retry": "Spróbuj ponownie",
+      "time": "Czas",
+      "page": "Na stronie",
+      "errorCode": "Kod błędu",
+      "reference": "Numer zgłoszenia",
+      "referenceHint": "Pod tym numerem znajdziesz nieudane żądanie w logach serwera."
     }
   },
   "health": {

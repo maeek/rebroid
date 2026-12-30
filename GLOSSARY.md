@@ -127,5 +127,9 @@ _Avoid_: Command, action
 Something a **Workflow target** can do for a step, such as start it, read its state or show its screen. A step names the ones it needs.
 _Avoid_: **Capability** (alone), command
 
+**Job**:
+Work that Rebroid does in the background, such as a check for image updates, a clean-up or a backup, with its progress, output and end. Administrators see it in the bell. A maintenance task is the schedule, and each of its runs is a job.
+_Avoid_: Task, activity, run (that is a workflow's)
+
 **Outside change**:
 A change to a **Virtual machine** that Rebroid didn't make, such as one made in virt-manager or virsh. Recorded in the activity log with the actor "Outside Rebroid".

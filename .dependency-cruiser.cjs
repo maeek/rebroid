@@ -44,6 +44,7 @@ const platformModules = [
   "health",
   "host-disk",
   "instance-admission",
+  "job-log",
   "logging",
   "metrics",
   "open-machine-ledger",
@@ -573,7 +574,7 @@ module.exports = {
       severity: "error",
       from: { path: "^apps/orchestrator/src/scheduled-tasks/" },
       to: {
-        path: "^apps/orchestrator/src/(?!scheduled-tasks/|common/|database/|feature-flags/)",
+        path: "^apps/orchestrator/src/(?!scheduled-tasks/|common/|database/|feature-flags/|job-log/)",
       },
     },
     {

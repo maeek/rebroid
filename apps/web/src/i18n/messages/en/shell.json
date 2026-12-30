@@ -207,6 +207,65 @@
       "Today": "Today",
       "Yesterday": "Yesterday",
       "Earlier": "Earlier"
+    },
+    "running": "Running",
+    "runningCount": "{count, plural, one {# running} other {# running}}",
+    "back": "All notifications",
+    "openPanel": "Open beside the page",
+    "closePanel": "Close",
+    "search": "Search notifications",
+    "show": {
+      "label": "Show",
+      "all": "All",
+      "problems": "Problems"
+    },
+    "noMatches": "Nothing matches.",
+    "chooseEntry": "Choose an entry to see what happened.",
+    "earlierJobs": "Show earlier jobs",
+    "jobsFailed": "Background jobs could not be read.",
+    "clearNotices": "Clear messages",
+    "emptyWithJobs": "Errors, alerts and background jobs, such as image checks, show up here.",
+    "state": {
+      "running": "Running",
+      "succeeded": "Done",
+      "partly": "Done in part",
+      "failed": "Failed",
+      "cancelled": "Cancelled"
+    },
+    "job": {
+      "starting": "Starting…",
+      "progress": "{done, number} of {total, number}",
+      "checked": "{available, plural, =0 {No updates found} one {# update available} other {# updates available}}{failed, plural, =0 {} one {, # could not be checked} other {, # could not be checked}}",
+      "removed": "{removed, plural, =0 {Nothing removed} one {# item removed} other {# items removed}}{kept, plural, =0 {} one {, # stayed} other {, # stayed}}"
+    },
+    "jobKind": {
+      "backup": "Backup",
+      "container_update": "Container update",
+      "docker_clean_up": "Docker clean-up",
+      "image_build": "Image build",
+      "image_pull": "Image pull"
+    },
+    "details": {
+      "subject": "About",
+      "agent": "Agent",
+      "task": "Maintenance task",
+      "startedBy": "Started by",
+      "removedAccount": "A removed account",
+      "started": "Started",
+      "took": "Took",
+      "openPage": "Open page",
+      "openAudit": "Find in audit log",
+      "output": "Output",
+      "noLines": "It wrote nothing down.",
+      "noLinesYet": "Nothing yet.",
+      "leftOut": "{count, plural, one {# earlier line left out} other {# earlier lines left out}}",
+      "loadFailed": "The output could not be read.",
+      "retry": "Try again",
+      "time": "Time",
+      "page": "On page",
+      "errorCode": "Error code",
+      "reference": "Reference",
+      "referenceHint": "The server's logs name the failed request with this reference."
     }
   },
   "health": {

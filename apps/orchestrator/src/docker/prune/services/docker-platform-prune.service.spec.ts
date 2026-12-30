@@ -581,6 +581,7 @@ describe('a full clean-up', () => {
       ],
     });
     const heard = jest.fn();
+    const item = jest.fn();
     await prune.pruneAll(
       {
         containers: [],
@@ -589,7 +590,7 @@ describe('a full clean-up', () => {
         volumes: [volumeName('1')],
         buildCache: true,
       },
-      heard,
+      { removed: heard, item },
     );
     expect(removed).toEqual(['old-net', 'old-image', volumeName('1')]);
     expect(heard).toHaveBeenLastCalledWith({
@@ -599,6 +600,16 @@ describe('a full clean-up', () => {
       volumes: 1,
       buildCacheBytes: 512,
     });
+    expect(item.mock.calls.map(([result]) => result)).toEqual([
+      { kind: 'network', id: 'old-net', name: 'old-net', keptBecause: null },
+      { kind: 'image', id: 'old-image', name: 'old:1', keptBecause: null },
+      {
+        kind: 'volume',
+        id: volumeName('1'),
+        name: volumeName('1'),
+        keptBecause: null,
+      },
+    ]);
     const { path } = docker.modem.dial.mock.calls.at(-1)![0];
     expect(new URLSearchParams(path.split('?')[1]).get('filters')).toBe(
       '{"until":["168h"]}',

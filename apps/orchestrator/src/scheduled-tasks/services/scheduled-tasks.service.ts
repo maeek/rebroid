@@ -219,8 +219,8 @@ export class ScheduledTasksService
     return removed;
   }
 
-  async runNow(id: string, expectedAction?: string) {
-    await this.runner.runTask(id, undefined, expectedAction);
+  async runNow(id: string, expectedAction?: string, startedByUserId?: string) {
+    await this.runner.runTask(id, undefined, expectedAction, startedByUserId);
     return this.get(id);
   }
 

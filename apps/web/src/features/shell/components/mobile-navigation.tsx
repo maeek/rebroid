@@ -172,7 +172,10 @@ export const MobileNavigation = ({
             icon={IconDots}
             label={t('mobile.more')}
           />
-          <NotificationUnreadDot className='top-1.5 left-1/2 ms-2.5' />
+          <NotificationUnreadDot
+            withJobs={user.isPlatformAdmin}
+            className='top-1.5 left-1/2 ms-2.5'
+          />
         </DrawerTrigger>
         <DrawerContent className='max-h-[85dvh] border-0 bg-surface-navigation lg:hidden'>
           <div className='flex min-h-0 flex-col'>
@@ -203,6 +206,7 @@ export const MobileNavigation = ({
                 {showAccount ? t('mobile.accountDescription') : t('mobile.navigationDescription')}
               </DrawerDescription>
               <NotificationBell
+                withJobs={user.isPlatformAdmin}
                 popupPosition={navigationPopupPositions.drawer}
                 className='ml-auto size-11'
               />

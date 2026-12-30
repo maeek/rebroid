@@ -4,6 +4,7 @@ import type { FeatureFlagsService } from '../../feature-flags/feature-flags.serv
 import type { ScheduledTaskActionContribution } from '../contracts/scheduled-task-actions.port';
 import { withRetention } from '../contracts/scheduled-task-retention-payload';
 import { ScheduledTaskActionsService } from './scheduled-task-actions.service';
+import { jobLogRecorder } from '../../job-log/testing/job-log-recorder';
 
 // A flag key the registry accepts; the fake decides whether it is on.
 const gate = 'feature.ocr' as const;
@@ -16,7 +17,12 @@ const createRegistry = (enabled = true) => {
       if (!state.enabled) throw new FeatureDisabledException(gate);
     }),
   } as unknown as FeatureFlagsService;
-  return { state, registry: new ScheduledTaskActionsService(features) };
+  const { log, jobs } = jobLogRecorder();
+  return {
+    state,
+    jobs,
+    registry: new ScheduledTaskActionsService(features, log),
+  };
 };
 
 const action = (
@@ -62,13 +68,22 @@ describe('scheduled task action registry', () => {
   });
 
   it('runs an action with the stored payload and the task name', async () => {
-    const { registry } = createRegistry();
+    const { jobs, registry } = createRegistry();
     const run = jest.fn(async () => 'ok');
     registry.register(action({ run }));
     await expect(registry.run('demo', { a: 1 }, 'Nightly demo')).resolves.toBe(
       'ok',
     );
-    expect(run).toHaveBeenCalledWith({ a: 1 }, { taskName: 'Nightly demo' });
+    expect(run).toHaveBeenCalledWith(
+      { a: 1 },
+      expect.objectContaining({ taskName: 'Nightly demo' }),
+    );
+    expect(jobs).toEqual([
+      expect.objectContaining({
+        taskName: 'Nightly demo',
+        end: 'succeeded',
+      }),
+    ]);
   });
 
   it('normalizes a payload with the action and drops it without a normalizer', () => {
@@ -176,16 +191,22 @@ describe('retention payload helper', () => {
       expect(() => normalizePayload?.(payload)).toThrow(
         'retentionDays must be an integer',
       );
-      await expect(async () => run(payload, { taskName: 'T' })).rejects.toThrow(
-        'retentionDays must be an integer',
-      );
+      await expect(async () =>
+        run(payload, {
+          taskName: 'T',
+          job: jobLogRecorder().log.start({ kind: 'test' }),
+        }),
+      ).rejects.toThrow('retentionDays must be an integer');
       expect(cleanup).not.toHaveBeenCalled();
     },
   );
 
   it('uses the default and accepts numeric strings', async () => {
     expect(normalizePayload?.(null)).toEqual({ retentionDays: 30 });
-    await run({ retentionDays: '5' }, { taskName: 'T' });
+    await run(
+      { retentionDays: '5' },
+      { taskName: 'T', job: jobLogRecorder().log.start({ kind: 'test' }) },
+    );
     expect(cleanup).toHaveBeenCalledWith(5);
   });
 });

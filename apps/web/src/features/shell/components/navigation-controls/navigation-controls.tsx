@@ -32,11 +32,14 @@ export const NavigationControls = ({ user, placement }: { user: ShellUser; place
         <div className={cn('min-w-0', !compact && 'flex-1')}>
           <NavigationAccount
             initialUser={user}
-            popupPosition={navigationPopupPositions[placement]}
+            popupPosition={compact ? navigationPopupPositions.beside : navigationPopupPositions.sidebar}
             showName={!compact}
           />
         </div>
-        <NotificationBell popupPosition={navigationPopupPositions[compact ? 'rail' : 'sidebarEnd']} />
+        <NotificationBell
+          withJobs={user.isPlatformAdmin}
+          popupPosition={navigationPopupPositions.beside}
+        />
       </div>
     </div>
   )

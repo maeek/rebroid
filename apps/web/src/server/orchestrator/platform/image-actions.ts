@@ -90,7 +90,7 @@ export const pullPlatformImageAction = async (
 
       return runAuditedDockerHostAction({
         action: 'docker.image.pull',
-        operation: () => startImagePull(hostId, image),
+        operation: adminId => startImagePull(hostId, image, adminId),
         resourceType: 'docker_image',
         target: { hostId, id: image }
       })

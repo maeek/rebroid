@@ -4,6 +4,7 @@ import {
   scheduledTaskSchema
 } from '@rebroid/core/contracts/scheduled-tasks'
 import { z } from 'zod'
+import { startedBy } from '../jobs/client'
 import { encodePathSegment } from '../path-segment'
 import { request } from '../request'
 import type { SaveScheduledTaskInput, ScheduledTaskActionType } from '@/shared/contracts/scheduled-task'
@@ -55,12 +56,12 @@ export const orchestratorScheduledTasksClient = {
     )
   },
 
-  runNow(id: string, expected?: ScheduledTaskActionType) {
+  runNow(id: string, userId?: string, expected?: ScheduledTaskActionType) {
     return request(
       `/scheduled-tasks/${encodePathSegment(id)}/run`,
       {
         method: 'POST',
-        headers: actionGuard(expected)
+        headers: { ...actionGuard(expected), ...startedBy(userId) }
       },
       scheduledTaskSchema
     )

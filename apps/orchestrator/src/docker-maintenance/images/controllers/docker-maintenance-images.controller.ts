@@ -10,6 +10,7 @@ import {
   type DockerRemoval,
   type ImageUpdateCheck,
 } from '@rebroid/core/contracts/docker';
+import { JobStarter } from '../../../job-log/job-starter.decorator';
 import { z } from 'zod';
 import { DockerImageUpdateService } from '../services/docker-image-update.service';
 import { DockerHostIdPipe } from '../../hosts/docker-host-id';
@@ -47,8 +48,9 @@ export class DockerMaintenanceImagesController {
   @ApiOkResponse({ standardSchema: imageUpdateCheckSchema })
   checkForUpdates(
     @Param('hostId', DockerHostIdPipe) hostId: string,
+    @JobStarter() startedByUserId?: string,
   ): Promise<ImageUpdateCheck> {
-    return this.updates.check(hostId);
+    return this.updates.check(hostId, { startedByUserId });
   }
 
   @Get(':id')

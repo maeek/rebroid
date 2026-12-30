@@ -4,7 +4,10 @@ import {
   SCHEDULED_TASK_ACTIONS,
   type ScheduledTaskActionRegistryPort,
 } from '../../../scheduled-tasks/contracts/scheduled-task-actions.port';
-import { DockerImageUpdateService } from './docker-image-update.service';
+import {
+  checkImageUpdatesKind,
+  DockerImageUpdateService,
+} from './docker-image-update.service';
 
 @Injectable()
 export class ImageUpdatesScheduledTaskAction {
@@ -14,13 +17,15 @@ export class ImageUpdatesScheduledTaskAction {
     updates: DockerImageUpdateService,
   ) {
     registry.register({
-      type: 'check_image_updates',
+      type: checkImageUpdatesKind,
       label: 'Check for image updates',
       description:
         'Ask the registries of every image on every Docker host whether there is a newer version. Nothing is downloaded, and no container is stopped, restarted or updated.',
       capability: DOCKER_FEATURE,
       featureFlag: DOCKER_FEATURE,
-      run: () => updates.checkEverywhere(),
+      keepsOwnJobs: true,
+      run: (_payload, { taskName, startedByUserId }) =>
+        updates.checkEverywhere({ taskName, startedByUserId }),
       runAfterStart: true,
       predefined: [
         {

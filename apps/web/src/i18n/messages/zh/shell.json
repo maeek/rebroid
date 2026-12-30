@@ -207,6 +207,65 @@
       "Today": "今天",
       "Yesterday": "昨天",
       "Earlier": "更早"
+    },
+    "running": "进行中",
+    "runningCount": "{count, plural, other {# 项进行中}}",
+    "back": "全部通知",
+    "openPanel": "在页面旁打开",
+    "closePanel": "关闭",
+    "search": "搜索通知",
+    "show": {
+      "label": "显示",
+      "all": "全部",
+      "problems": "有问题的"
+    },
+    "noMatches": "没有匹配的内容。",
+    "chooseEntry": "选择一项以查看发生了什么。",
+    "earlierJobs": "显示更早的任务",
+    "jobsFailed": "无法读取后台任务。",
+    "clearNotices": "清除消息",
+    "emptyWithJobs": "错误、警报以及检查镜像等后台任务会显示在这里。",
+    "state": {
+      "running": "进行中",
+      "succeeded": "已完成",
+      "partly": "部分完成",
+      "failed": "失败",
+      "cancelled": "已取消"
+    },
+    "job": {
+      "starting": "正在启动…",
+      "progress": "{done, number} / {total, number}",
+      "checked": "{available, plural, =0 {没有可用更新} other {# 个可用更新}}{failed, plural, =0 {} other {，# 个无法检查}}",
+      "removed": "{removed, plural, =0 {未移除任何内容} other {已移除 # 项}}{kept, plural, =0 {} other {，保留 # 项}}"
+    },
+    "jobKind": {
+      "backup": "备份",
+      "container_update": "容器更新",
+      "docker_clean_up": "Docker 清理",
+      "image_build": "镜像构建",
+      "image_pull": "镜像拉取"
+    },
+    "details": {
+      "subject": "对象",
+      "agent": "代理",
+      "task": "维护任务",
+      "startedBy": "启动者",
+      "removedAccount": "已移除的账户",
+      "started": "开始时间",
+      "took": "用时",
+      "openPage": "打开页面",
+      "openAudit": "在审计日志中查找",
+      "output": "输出",
+      "noLines": "没有任何记录。",
+      "noLinesYet": "暂无内容。",
+      "leftOut": "{count, plural, other {已省略更早的 # 行}}",
+      "loadFailed": "无法读取输出。",
+      "retry": "重试",
+      "time": "时间",
+      "page": "所在页面",
+      "errorCode": "错误代码",
+      "reference": "参考编号",
+      "referenceHint": "服务器日志用此编号标识失败的请求。"
     }
   },
   "health": {

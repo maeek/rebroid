@@ -18,6 +18,7 @@ import { openOwnHost } from '../../hosts/testing/own-docker-host';
 import { ImageRegistryService } from '../../registry/image-registry.service';
 import type { NamedImage } from '../../registry/image-update-state';
 import { DockerContainerUpdateService } from './docker-container-update.service';
+import { jobLogRecorder } from '../../../job-log/testing/job-log-recorder';
 
 const local = LOCAL_ENGINE_HOST;
 const remote = '6b3f0d2a-4c1e-4f7a-9a51-0c2d7e1f8a01';
@@ -111,7 +112,9 @@ const setup = (
     readRegistryDigest: digestFor,
     getPlatformImageDetails: inspectImage,
   };
+  const { log, jobs } = jobLogRecorder();
   const hosts = {
+    list: () => Promise.resolve([{ id: local, name: 'home' }]),
     remote: () => ({
       ports,
       inventory: { listContainers: () => Promise.resolve(rows), listImages },
@@ -124,12 +127,15 @@ const setup = (
     resources,
     engines,
     new ImageRegistryService(engines),
+    hosts,
+    log,
   );
   const list = (hostId: string = local, listed: Partial<Row>[] = rows) =>
     service.withUpdates(hostId, listed as unknown as DockerListedContainer[]);
   const stateOf = async (id: string, hostId: string = local) =>
     (await list(hostId)).find((one) => one.id === id)?.update;
   return {
+    jobs,
     service,
     own,
     digestFor,

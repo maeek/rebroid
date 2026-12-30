@@ -18,9 +18,11 @@ import { DockerContainerUpdateService } from './services/docker-container-update
 import { DockerTerminalActivityService } from './services/docker-terminal-activity.service';
 import { DockerTerminalAuthorizationService } from './services/docker-terminal-authorization.service';
 import { DockerTerminalSessionService } from './services/docker-terminal-session.service';
+import { JobLogModule } from '../../job-log/job-log.module';
 
 @Module({
   imports: [
+    JobLogModule,
     AndroidAppsModule,
     DockerModule,
     DockerMaintenanceMetricsModule,

@@ -36,6 +36,8 @@ import {
   localDeviceId,
   openRemoteHost,
 } from './testing/remote-host';
+import { JOB_LOG } from '../../job-log/contracts/job-log.port';
+import { jobLogRecorder } from '../../job-log/testing/job-log-recorder';
 
 /** Answers every method with its own name and what it was asked for, and counts the calls. */
 const localPort = (...methods: string[]) =>
@@ -139,6 +141,7 @@ const openRoutes = async () => {
       DockerContainerUpdateService,
       DockerImageUpdateService,
       ImageRegistryService,
+      { provide: JOB_LOG, useValue: jobLogRecorder().log },
       {
         provide: ContainerMetricsService,
         useValue: {

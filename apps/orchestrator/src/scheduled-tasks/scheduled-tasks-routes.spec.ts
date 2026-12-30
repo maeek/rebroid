@@ -10,6 +10,8 @@ import { ScheduledTaskPredefinedSeederService } from './services/scheduled-task-
 import { ScheduledTaskRunnerService } from './services/scheduled-task-runner.service';
 import { ScheduledTasksService } from './services/scheduled-tasks.service';
 import { ScheduledTasksController } from './controllers/scheduled-tasks.controller';
+import { JOB_LOG } from '../job-log/contracts/job-log.port';
+import { jobLogRecorder } from '../job-log/testing/job-log-recorder';
 
 const request = {
   name: 'Log retention',
@@ -39,6 +41,7 @@ describe('ScheduledTasksController', () => {
       providers: [
         ScheduledTasksService,
         ScheduledTaskActionsService,
+        { provide: JOB_LOG, useValue: jobLogRecorder().log },
         { provide: FeatureFlagsService, useValue: {} },
         { provide: ScheduledTasksRepository, useValue: tasks },
         {

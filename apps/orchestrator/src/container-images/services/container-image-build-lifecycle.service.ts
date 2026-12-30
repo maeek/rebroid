@@ -8,6 +8,7 @@ import {
   INSTANCE_ADMISSION,
   type InstanceAdmissionPort,
 } from '../../instance-admission/contracts/instance-admission.port';
+import { JOB_LOG, type JobLogPort } from '../../job-log/contracts/job-log.port';
 import type { ContainerImageBuildJob } from '../entities/container-image-build-job.entity';
 import { ContainerImageBuildJobService } from './container-image-build-job.service';
 
@@ -31,6 +32,7 @@ export class ContainerImageBuildLifecycleService {
     private readonly worker: DockerGappsWorkerPort,
     @Inject(INSTANCE_ADMISSION)
     private readonly admission: Pick<InstanceAdmissionPort, 'track'>,
+    @Inject(JOB_LOG) private readonly jobLog: JobLogPort,
   ) {}
 
   activeBuildIds() {
@@ -103,17 +105,25 @@ export class ContainerImageBuildLifecycleService {
     };
     const { signal } = active.cancellation;
     this.active.set(job.id, active);
+    const log = this.jobLog.start({
+      kind: 'image_build',
+      subject: job.targetImage,
+    });
     try {
       if (!(await this.jobs.markRunning(job))) return;
       signal.throwIfAborted();
       const imageId = await build(signal);
       signal.throwIfAborted();
       await this.jobs.markSucceeded(job, imageId);
+      log.succeed();
     } catch (error) {
       if (!signal.aborted) {
         await this.jobs.markFailed(job, getErrorMessage(error));
+        log.fail('The image could not be built. Its build log says more.');
       }
     } finally {
+      // Whatever ended it before, only the first end counts.
+      log.cancel();
       try {
         await cleanup?.();
       } catch (error) {

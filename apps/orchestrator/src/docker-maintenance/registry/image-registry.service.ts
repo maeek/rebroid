@@ -1,6 +1,7 @@
 import { Injectable, type OnModuleDestroy } from '@nestjs/common';
 import {
   EngineError,
+  type EngineErrorKind,
   isPinnedReference,
 } from '@rebroid/engine-adapter/contracts';
 import pLimit, { type LimitFunction } from 'p-limit';
@@ -29,6 +30,15 @@ const maxRecords = 2_000;
 
 type Outcome = 'answered' | 'failed' | 'notReached';
 
+/** One name of a check that had its turn. */
+export interface SettledQuestion {
+  question: RegistryQuestion;
+  record: RegistryRecord | undefined;
+  outcome: Outcome;
+  done: number;
+  total: number;
+}
+
 export interface RegistryCheck {
   checked: number;
   failed: number;
@@ -46,6 +56,11 @@ export const isUnsupported = (error: unknown) =>
   error instanceof Error &&
   error.cause instanceof EngineError &&
   error.cause.kind === 'unsupported';
+
+const problemOf = (error: unknown): EngineErrorKind | null =>
+  error instanceof Error && error.cause instanceof EngineError
+    ? error.cause.kind
+    : null;
 
 /**
  * What the registries said about the names of images, by host and name. The
@@ -79,6 +94,7 @@ export class ImageRegistryService implements OnModuleDestroy {
   async ask(
     hostId: string,
     groups: readonly (readonly RegistryQuestion[])[],
+    onSettled?: (settled: SettledQuestion) => void,
   ): Promise<RegistryCheck> {
     const registry = this.registryOf(hostId);
     const givenUp = new AbortController();
@@ -99,12 +115,28 @@ export class ImageRegistryService implements OnModuleDestroy {
         const name = normalizeImageReference(question.reference);
         if (!questions.has(name)) questions.set(name, question);
       }
+    let done = 0;
     try {
       const outcomes = await Promise.all(
         Array.from(questions, ([name, question]) =>
-          registry.limit(() =>
-            this.settle(hostId, registry, name, question, signal),
-          ),
+          registry.limit(async () => {
+            const outcome = await this.settle(
+              hostId,
+              registry,
+              name,
+              question,
+              signal,
+            );
+            done += 1;
+            onSettled?.({
+              question,
+              record: registry.records.get(name),
+              outcome,
+              done,
+              total: questions.size,
+            });
+            return outcome;
+          }),
         ),
       );
       const count = (outcome: Outcome) =>
@@ -216,6 +248,7 @@ export class ImageRegistryService implements OnModuleDestroy {
       this.remember(registry, name, {
         answer: registry.records.get(name)?.answer ?? null,
         failedAt: Date.now(),
+        problem: problemOf(error),
       });
       return 'failed';
     }

@@ -21,6 +21,14 @@ Rebroid logs warnings and errors by default. To troubleshoot, open **Administrat
 
 `REBROID_LOG_LEVEL` in `.env` (`error`, `warn`, `info` or `debug`) sets the level services start with until you save one in the console. nginx, the OCR service and the stream relay follow only this variable. Apply a change with `docker compose up -d`. Below `debug`, nginx logs only server errors.
 
+## Notifications and background jobs
+
+The bell in the sidebar keeps what went wrong in this browser tab. For administrators it also shows what Rebroid does in the background, on every agent: checks for image updates, clean-ups, image downloads and builds, container updates, backups and other [maintenance tasks](#maintenance-tasks). A job that runs shows its progress.
+
+Click an entry to see what happened: when it ran, who started it, on which agent, and its output, such as why an image could not be removed. **Find in audit log** opens the matching entries of a job that a person started. On a large screen, **Open beside the page** keeps the list open on every page, with a search and a filter for problems.
+
+Jobs are kept for 30 days, at most the last 1,000.
+
 ## Alerts
 
 Rebroid checks its own host, every host with an [agent](deployment.md#add-a-host-with-an-agent) and their containers once a minute. **Administration → System → Alerts** lists what is wrong now and what was wrong in the last 90 days. New alerts also show in the bell and on the Overview of every administrator.

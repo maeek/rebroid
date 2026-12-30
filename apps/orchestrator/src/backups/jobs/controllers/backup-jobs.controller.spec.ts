@@ -49,6 +49,7 @@ describe('BackupJobsController', () => {
       unused,
       { assertOpen: () => undefined } as never,
       { assertRoom: async () => undefined },
+      unused,
     );
     server = await serveControllers({
       controllers: [BackupJobsController],

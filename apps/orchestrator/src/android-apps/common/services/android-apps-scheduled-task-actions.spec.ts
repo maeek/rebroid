@@ -3,6 +3,7 @@ import type {
   ScheduledTaskActionRegistryPort,
 } from '../../../scheduled-tasks/contracts/scheduled-task-actions.port';
 import { AndroidAppsScheduledTaskActions } from './android-apps-scheduled-task-actions';
+import { jobLogRecorder } from '../../../job-log/testing/job-log-recorder';
 
 const cleanup = jest.fn();
 const registered: ScheduledTaskActionContribution[] = [];
@@ -27,7 +28,10 @@ it.each([true, [1], -1, 3651])(
       'retentionDays must be an integer',
     );
     await expect(async () =>
-      action.run(payload, { taskName: 'T' }),
+      action.run(payload, {
+        taskName: 'T',
+        job: jobLogRecorder().log.start({ kind: 'test' }),
+      }),
     ).rejects.toThrow('retentionDays must be an integer');
     expect(cleanup).not.toHaveBeenCalled();
   },

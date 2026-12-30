@@ -4,6 +4,7 @@ import type { SavedSignInsPort } from '../../saved-sign-ins/contracts/saved-sign
 import { ScheduledTaskActionsService } from '../../scheduled-tasks/services/scheduled-task-actions.service';
 import type { MachineMetadataService } from './machine-metadata.service';
 import { VirtualMachinesScheduledTaskActions } from './virtual-machines-scheduled-task-actions';
+import { jobLogRecorder } from '../../job-log/testing/job-log-recorder';
 
 describe('VirtualMachinesScheduledTaskActions', () => {
   const setup = (
@@ -19,7 +20,10 @@ describe('VirtualMachinesScheduledTaskActions', () => {
         if (!enabled) throw new Error('feature.virtual-machines is disabled.');
       },
     } as unknown as FeatureFlagsService;
-    const registry = new ScheduledTaskActionsService(flags);
+    const registry = new ScheduledTaskActionsService(
+      flags,
+      jobLogRecorder().log,
+    );
     new VirtualMachinesScheduledTaskActions(
       registry,
       { sweep } as unknown as MachineMetadataService,

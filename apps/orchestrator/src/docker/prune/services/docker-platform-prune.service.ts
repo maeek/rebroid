@@ -20,6 +20,8 @@ import {
 } from '../../contracts/docker-clean-up-settings.port';
 import type {
   DockerCleanUpCounts,
+  DockerCleanUpItemResult,
+  DockerCleanUpWatcher,
   DockerPlatformPrunePort,
 } from '../../contracts/docker-platform-prune.port';
 import { normalizeImageReference } from '../../contracts/image-reference-match';
@@ -74,6 +76,16 @@ const describe = ({ id, name, since, sizeBytes }: Unused) => ({
   since,
   sizeBytes,
 });
+
+/** The engine's refusal in Rebroid's words. Docker and Podman say each of them in their own way. */
+const reasonOf = (message: string) => {
+  const text = message.toLowerCase();
+  if (/dependent child|image has child|used by child|depend/.test(text))
+    return 'another image is built on it';
+  if (/container|in use|being used|active endpoints/.test(text))
+    return 'it is in use';
+  return 'the container engine refused to remove it';
+};
 
 const namesOf = ({ Names }: { Names?: string[] }) =>
   (Names ?? []).map((name) => name.replace(/^\//, ''));
@@ -130,10 +142,7 @@ export class DockerPlatformPruneService implements DockerPlatformPrunePort {
     };
   }
 
-  async pruneAll(
-    choice?: RunDockerCleanUp,
-    onRemoved?: (removed: DockerCleanUpCounts) => void,
-  ) {
+  async pruneAll(choice?: RunDockerCleanUp, watcher?: DockerCleanUpWatcher) {
     const settings = this.settings.current();
     const removed: DockerCleanUpCounts = {
       containers: 0,
@@ -150,21 +159,29 @@ export class DockerPlatformPruneService implements DockerPlatformPrunePort {
     ] as const satisfies [RemovableKind, unknown][];
     for (const [kind, prune] of steps) {
       if (!settings[kind].include || choice?.[kind].length === 0) continue;
-      await prune.call(this, choice && new Set(choice[kind]), () => {
-        removed[kind] += 1;
-        onRemoved?.({ ...removed });
-      });
+      await prune.call(
+        this,
+        {
+          item: (result) => {
+            watcher?.item?.(result);
+            if (result.keptBecause !== null) return;
+            removed[kind] += 1;
+            watcher?.removed?.({ ...removed });
+          },
+        },
+        choice && new Set(choice[kind]),
+      );
     }
     if (settings.buildCache.include && choice?.buildCache !== false) {
       removed.buildCacheBytes = await this.pruneBuildCache();
-      onRemoved?.({ ...removed });
+      watcher?.removed?.({ ...removed });
     }
     return removed;
   }
 
   async pruneContainers(
+    watcher?: DockerCleanUpWatcher,
     chosen?: ReadonlySet<string>,
-    onRemoved?: () => void,
   ): Promise<string[]> {
     return this.removeEach(
       'container',
@@ -174,13 +191,13 @@ export class DockerPlatformPruneService implements DockerPlatformPrunePort {
           await this.listContainers(),
         ),
       chosen,
-      onRemoved,
+      watcher,
     );
   }
 
   async pruneNetworks(
+    watcher?: DockerCleanUpWatcher,
     chosen?: ReadonlySet<string>,
-    onRemoved?: () => void,
   ): Promise<string[]> {
     return this.removeEach(
       'network',
@@ -190,33 +207,33 @@ export class DockerPlatformPruneService implements DockerPlatformPrunePort {
           await this.listContainers(),
         ),
       chosen,
-      onRemoved,
+      watcher,
     );
   }
 
   async pruneImages(
+    watcher?: DockerCleanUpWatcher,
     chosen?: ReadonlySet<string>,
-    onRemoved?: () => void,
   ): Promise<string[]> {
     return this.removeEach(
       'image',
       async () =>
         this.unusedImages(this.settings.current(), await this.listContainers()),
       chosen,
-      onRemoved,
+      watcher,
     );
   }
 
   /** Only unnamed volumes, as Docker's own prune does. Podman's takes named ones too. */
   async pruneVolumes(
+    watcher?: DockerCleanUpWatcher,
     chosen?: ReadonlySet<string>,
-    onRemoved?: () => void,
   ): Promise<string[]> {
     return this.removeEach(
       'volume',
       async () => this.unusedVolumes(await this.listContainers(), []),
       chosen,
-      onRemoved,
+      watcher,
     );
   }
 
@@ -511,14 +528,14 @@ export class DockerPlatformPruneService implements DockerPlatformPrunePort {
    * rest goes on, as in its own prune.
    */
   private removeEach(
-    what: string,
+    what: DockerCleanUpItemResult['kind'],
     find: () => Promise<Unused[]>,
     chosen: ReadonlySet<string> | undefined,
-    onRemoved?: () => void,
+    watcher: DockerCleanUpWatcher | undefined,
   ): Promise<string[]> {
     return this.engine.mutate(async () => {
       const removed: string[] = [];
-      for (const { id, remove } of await find()) {
+      for (const { id, name, remove } of await find()) {
         if (chosen && !chosen.has(id)) continue;
         try {
           await remove();
@@ -529,10 +546,18 @@ export class DockerPlatformPruneService implements DockerPlatformPrunePort {
             this.logger.warn(
               `Clean-up kept ${what} ${id}: ${this.engine.errorMessage(error)}`,
             );
+          // Something else removed it first.
+          if (status !== 404)
+            watcher?.item?.({
+              kind: what,
+              id,
+              name,
+              keptBecause: reasonOf(this.engine.errorMessage(error)),
+            });
           continue;
         }
         removed.push(id);
-        onRemoved?.();
+        watcher?.item?.({ kind: what, id, name, keptBecause: null });
       }
       return removed;
     }, `Prune Docker ${what}s`);

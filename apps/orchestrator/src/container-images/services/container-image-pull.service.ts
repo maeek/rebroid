@@ -35,6 +35,7 @@ import {
   INSTANCE_ADMISSION,
   type InstanceAdmissionPort,
 } from '../../instance-admission/contracts/instance-admission.port';
+import { JOB_LOG, type JobLogPort } from '../../job-log/contracts/job-log.port';
 import {
   CONTAINER_IMAGE_REGISTRY_SETTINGS,
   type ContainerImageRegistrySettings,
@@ -73,6 +74,7 @@ export class ContainerImagePullService implements OnModuleDestroy {
     private readonly hosts: DockerHostsPort,
     @Inject(HOST_DISK) private readonly disk: HostDiskPort,
     private readonly registry: ImageRegistryService,
+    @Inject(JOB_LOG) private readonly jobs: JobLogPort,
   ) {}
 
   onModuleDestroy() {
@@ -81,21 +83,30 @@ export class ContainerImagePullService implements OnModuleDestroy {
     );
   }
 
-  start({ image, hostId }: PullImage): Promise<ImagePull> {
+  start(
+    { image, hostId }: PullImage,
+    startedByUserId?: string,
+  ): Promise<ImagePull> {
     return hostId === LOCAL_ENGINE_HOST
-      ? this.admission.admit('upload', () => this.startLocal(image))
-      : this.startRemote(hostId, image);
+      ? this.admission.admit('upload', () =>
+          this.startLocal(image, startedByUserId),
+        )
+      : this.startRemote(hostId, image, startedByUserId);
   }
 
-  private async startLocal(reference: string): Promise<ImagePull> {
+  private async startLocal(
+    reference: string,
+    startedByUserId: string | undefined,
+  ): Promise<ImagePull> {
     const image = await this.resolveImage(reference);
     // Asked before the lookup, so that two requests at once still share one pull.
     if (!this.findActive(LOCAL_ENGINE_HOST, image))
       await this.disk.assertRoom();
+    const name = await this.nameOf(LOCAL_ENGINE_HOST);
     const existing = this.findActive(LOCAL_ENGINE_HOST, image);
     if (existing) return { ...existing };
     const job = this.createJob(LOCAL_ENGINE_HOST, image);
-    const completion = this.run(job, () =>
+    const completion = this.run(job, { name, startedByUserId }, () =>
       this.images.pullImage(image, undefined, (phase) => {
         job.phase = phase;
       }),
@@ -113,13 +124,17 @@ export class ContainerImagePullService implements OnModuleDestroy {
   private async startRemote(
     hostId: string,
     reference: string,
+    startedByUserId: string | undefined,
   ): Promise<ImagePull> {
     const image = await this.resolveImage(reference);
+    const name = await this.nameOf(hostId);
     const existing = this.findActive(hostId, image);
     if (existing) return { ...existing };
     const { images } = this.hosts.remote(hostId).ports;
     const job = this.createJob(hostId, image);
-    void this.run(job, () => this.pullRemotely(job, images));
+    void this.run(job, { name, startedByUserId }, () =>
+      this.pullRemotely(job, images),
+    );
     return { ...job };
   }
 
@@ -161,14 +176,28 @@ export class ContainerImagePullService implements OnModuleDestroy {
     return resolveContainerImage(reference, settings.dockerImageRegistry);
   }
 
-  private async run(job: ImagePull, pull: () => Promise<void>) {
+  private async run(
+    job: ImagePull,
+    { name, startedByUserId }: { name: string; startedByUserId?: string },
+    pull: () => Promise<void>,
+  ) {
+    const log = this.jobs.start({
+      kind: 'image_pull',
+      subject: job.image,
+      host: { id: job.hostId, name },
+      startedByUserId,
+    });
     try {
       await pull();
       // Before the end is told, so that a list read after it knows the new state.
       await this.registry.notePull(job.hostId, job.image);
       job.phase = 'pulled';
+      log.succeed();
     } catch (error) {
       job.phase = 'failed';
+      log.fail(
+        'The image could not be pulled. Check its name, its tag and whether the registry needs a sign-in.',
+      );
       this.logger.warn(
         `Image pull ${job.id} failed: ${error instanceof Error ? error.message : String(error)}`,
       );
@@ -180,6 +209,11 @@ export class ContainerImagePullService implements OnModuleDestroy {
         if (!oldest.done) this.finished.delete(oldest.value);
       }
     }
+  }
+
+  private async nameOf(hostId: string) {
+    const hosts = await this.hosts.list().catch(() => []);
+    return hosts.find(({ id }) => id === hostId)?.name ?? hostId;
   }
 
   /** Asks for the pull once, whatever comes back, and then only how it is going. */

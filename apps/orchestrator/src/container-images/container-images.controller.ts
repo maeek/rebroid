@@ -52,6 +52,7 @@ import {
   type StartImageBuild,
 } from '@rebroid/core/contracts/container-images';
 import { z } from 'zod';
+import { JobStarter } from '../job-log/job-starter.decorator';
 import { RequiresFeature } from '../feature-flags/feature-flags.guard';
 import {
   presentBuildContextFile,
@@ -85,8 +86,9 @@ export class ContainerImagesController {
   @ApiCreatedResponse({ standardSchema: imagePullSchema })
   startPull(
     @Body({ schema: pullImageSchema }) dto: PullImage,
+    @JobStarter() startedByUserId?: string,
   ): Promise<ImagePull> {
-    return this.pulls.start(dto);
+    return this.pulls.start(dto, startedByUserId);
   }
 
   @Get('pulls/:id')

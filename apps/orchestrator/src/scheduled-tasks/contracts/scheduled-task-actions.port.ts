@@ -1,4 +1,5 @@
 import type { FeatureFlagKey } from '../../feature-flags/feature-flag.registry';
+import type { JobReporter } from '../../job-log/contracts/job-log.port';
 
 export const SCHEDULED_TASK_ACTIONS = Symbol('SCHEDULED_TASK_ACTIONS');
 
@@ -8,6 +9,10 @@ export type ScheduledTaskActionPayload = Record<string, unknown> | null;
 interface ScheduledTaskRunContext {
   /** The task's name. Actions that write to the activity log use it as the actor. */
   taskName: string;
+  /** The account that chose **Run now**. */
+  startedByUserId?: string;
+  /** Where the run says what it does. Not for an action that `keepsOwnJobs`. */
+  job: JobReporter;
 }
 
 /** A task the scheduler creates once, for an action, when it first starts. */
@@ -49,6 +54,8 @@ export interface ScheduledTaskActionContribution {
     context: ScheduledTaskRunContext,
   ) => Promise<unknown>;
   predefined?: readonly PredefinedScheduledTaskContribution[];
+  /** Starts a job of its own for each part of the work, such as one for each host. */
+  keepsOwnJobs?: boolean;
   /**
    * Runs the enabled tasks of this action a minute after Rebroid started as
    * well, for an action that fills what is only kept in memory.

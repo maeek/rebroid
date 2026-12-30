@@ -30,7 +30,12 @@ export class ScheduledTaskRunnerService {
     private readonly registry: ScheduledTaskCronRegistryService,
   ) {}
 
-  async runTask(id: string, tick?: ScheduledTaskTick, expectedAction?: string) {
+  async runTask(
+    id: string,
+    tick?: ScheduledTaskTick,
+    expectedAction?: string,
+    startedByUserId?: string,
+  ) {
     if (this.runningTasks.has(id)) {
       if (!tick)
         throw new ConflictException(
@@ -68,6 +73,7 @@ export class ScheduledTaskRunnerService {
           task.actionType,
           requireScheduledTaskPayload(task.payloadJson),
           task.name,
+          startedByUserId,
         );
       } catch (error) {
         // A gated action with its feature off: cron stays silent, Run now fails.

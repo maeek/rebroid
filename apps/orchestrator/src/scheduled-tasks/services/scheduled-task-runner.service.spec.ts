@@ -15,6 +15,7 @@ import { ScheduledTaskActionsService } from './scheduled-task-actions.service';
 import { ScheduledTaskCronRegistryService } from './scheduled-task-cron-registry.service';
 import { ScheduledTaskRunnerService } from './scheduled-task-runner.service';
 import { ScheduledTasksService } from './scheduled-tasks.service';
+import { jobLogRecorder } from '../../job-log/testing/job-log-recorder';
 
 const deferred = () => {
   let resolve!: () => void;
@@ -346,12 +347,15 @@ describe('a task of a feature-gated action', () => {
       synchronize: true,
     }).initialize();
     tasks = new ScheduledTasksRepository(database.getRepository(ScheduledTask));
-    const actions = new ScheduledTaskActionsService({
-      isEnabled: () => enabled,
-      assertEnabled: () => {
-        if (!enabled) throw new FeatureDisabledException('feature.ocr');
-      },
-    } as unknown as FeatureFlagsService);
+    const actions = new ScheduledTaskActionsService(
+      {
+        isEnabled: () => enabled,
+        assertEnabled: () => {
+          if (!enabled) throw new FeatureDisabledException('feature.ocr');
+        },
+      } as unknown as FeatureFlagsService,
+      jobLogRecorder().log,
+    );
     actions.register({
       type: 'gated',
       label: 'Gated',

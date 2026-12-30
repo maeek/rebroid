@@ -12,6 +12,7 @@ import { CONTAINER_WORKSPACES_FEATURE } from '../workspace-kind';
 import { ContainerWorkspacesScheduledTaskActions } from './container-workspaces-scheduled-task-actions';
 import { WorkspaceImageMaintenance } from './workspace-image-maintenance.service';
 import { WorkspaceImagesInUse } from './workspace-images-in-use';
+import { jobLogRecorder } from '../../job-log/testing/job-log-recorder';
 
 const firefox = findWorkspaceImage('firefox')!;
 const digest = (character: string) => `sha256:${character.repeat(64)}`;
@@ -70,7 +71,10 @@ const openMaintenance = async () => {
     world.templateRows,
     world.rows,
   );
-  const registry = new ScheduledTaskActionsService(world.features);
+  const registry = new ScheduledTaskActionsService(
+    world.features,
+    jobLogRecorder().log,
+  );
   new ContainerWorkspacesScheduledTaskActions(
     registry,
     new WorkspaceImageMaintenance(

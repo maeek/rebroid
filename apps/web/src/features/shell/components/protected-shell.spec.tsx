@@ -5,6 +5,7 @@ import { TooltipProvider } from '@/components/ui/tooltip'
 import { usePollingQuery } from '@/hooks/use-polling-query'
 import { FeatureFlagsProvider } from '@/shared/model/features/feature-flags-context'
 import { useStreamLive } from '@/shared/model/live/live-events-provider'
+import { WithQueries } from '@/test/with-queries'
 import { ProtectedShell } from './protected-shell'
 
 vi.mock('next/navigation', () => ({
@@ -16,6 +17,7 @@ vi.mock('@/hooks/use-polling-query', () => ({
   usePollingQuery: vi.fn(() => ({ isLoading: false, mutate: vi.fn() }))
 }))
 vi.mock('@/shared/model/live/live-events-provider', () => ({ useStreamLive: vi.fn() }))
+vi.mock('@/lib/http/bff', () => ({ getBff: vi.fn().mockResolvedValue({ running: [], ended: [], hasMore: false }) }))
 vi.mock('./restore-in-progress-notice', () => ({ RestoreInProgressNotice: () => null }))
 
 describe('protected shell service health', () => {
@@ -33,7 +35,8 @@ describe('protected shell service health', () => {
             Apps
           </ProtectedShell>
         </FeatureFlagsProvider>
-      </TooltipProvider>
+      </TooltipProvider>,
+      { wrapper: WithQueries }
     )
 
     expect(vi.mocked(usePollingQuery).mock.calls.map(([key]) => key)).not.toContain('orchestrator:health')
@@ -53,7 +56,8 @@ describe('protected shell service health', () => {
             Apps
           </ProtectedShell>
         </FeatureFlagsProvider>
-      </TooltipProvider>
+      </TooltipProvider>,
+      { wrapper: WithQueries }
     )
     const options = vi.mocked(usePollingQuery).mock.calls.findLast(([key]) => key === 'navigation:recent-apps')?.[2]
     expect(options?.intervalMs).toBe(intervalMs)
@@ -69,7 +73,8 @@ describe('protected shell service health', () => {
         <FeatureFlagsProvider manifest={null}>
           <ProtectedShell user={{ name: 'Admin', avatarDataUrl: null, isPlatformAdmin: true }}>Apps</ProtectedShell>
         </FeatureFlagsProvider>
-      </TooltipProvider>
+      </TooltipProvider>,
+      { wrapper: WithQueries }
     )
     const sidebar = within(screen.getByRole('complementary', { name: 'Primary navigation' }))
     fireEvent.click(sidebar.getByRole('button', { name: 'Expand System menu' }))
@@ -87,7 +92,8 @@ describe('protected shell service health', () => {
             Inventory
           </ProtectedShell>
         </FeatureFlagsProvider>
-      </TooltipProvider>
+      </TooltipProvider>,
+      { wrapper: WithQueries }
     )
     expect(
       within(screen.getByRole('navigation', { name: 'Mobile navigation' })).getByRole('link', { name: 'Machines' })
@@ -109,7 +115,8 @@ describe('protected shell service health', () => {
             <h1>Administration</h1>
           </ProtectedShell>
         </FeatureFlagsProvider>
-      </TooltipProvider>
+      </TooltipProvider>,
+      { wrapper: WithQueries }
     )
 
     expect(screen.queryByRole('combobox', { name: 'Administration section' })).not.toBeInTheDocument()

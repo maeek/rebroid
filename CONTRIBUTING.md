@@ -180,6 +180,15 @@ Every host measures itself and keeps its own history. The code for it is in `@re
 - **Destinations** are sealed, as their address is often a secret of its own. Only the host name of the server is answered, and no failure or log names more. Only administrators may set one, so any address is allowed, also in the LAN.
 - **A new kind** needs an entry in `contracts/alert-values`, a source, the message in `delivery/alert-text`, and in web the texts in `alerts.json` and `shared/model/alerts/alert-text`.
 
+### Background jobs
+
+`job-log` keeps what goes on without a page, for the bell of the administrators: the runs of maintenance tasks, clean-ups, image pulls and builds, container updates and backups. A module that does such work injects `JOB_LOG` from `job-log/contracts` and wraps it in `run`, or calls `start` when the end comes from somewhere else. The log never throws and never holds up the work.
+
+- **Words.** The lines and errors of a job are Rebroid's own. What an engine or a registry said goes in only as its public message.
+- **Storage.** A running job is in memory and is written down when it starts and when it ends. A job that was running when Rebroid stopped ends as failed at the next start. `jobLimits` in core has how many jobs and lines are kept, and for how long.
+- **Who started it** comes from web in the header `x-rebroid-started-by`, read with `@JobStarter()`. It is for display only and grants nothing.
+- **A new kind** needs an entry in `jobKinds`, and in web its name in `shell.json` and its icon and page in `features/shell/notification-center/job-text`. The run of a maintenance action has the type of the action as its kind. An action that logs its own jobs says so with `keepsOwnJobs`.
+
 ### Virtual machines
 
 Virtual machines run on libvirt hosts, beside devices and not behind a shared backend interface. A host is `local` (the socket of the machine Rebroid runs on), `agent` (recommended) or `ssh` (not recommended).

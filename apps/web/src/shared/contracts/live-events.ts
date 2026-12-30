@@ -12,7 +12,15 @@ export type LiveEvent = VirtualMachineStreamEvent | ContainerWorkspaceEvent
  * two are not among those: the tab derives them from the events of their domain.
  */
 export type LiveTopic =
-  'alerts' | 'devices' | 'features' | 'restore' | 'runs' | `run:${string}` | 'virtual-machines' | 'container-workspaces'
+  | 'alerts'
+  | 'devices'
+  | 'features'
+  | 'jobs'
+  | 'restore'
+  | 'runs'
+  | `run:${string}`
+  | 'virtual-machines'
+  | 'container-workspaces'
 
 /**
  * What the BFF hands the browser for the live stream: an absolute `wss://` URL that opens it, and the token in that

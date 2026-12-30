@@ -126,7 +126,7 @@ const startPlatformContainerUpdateAction = async (container: DockerResourceRef) 
       const { hostId, id } = parseActionInput(platformResourceTarget, container)
       return runAuditedDockerHostAction({
         action: 'docker.container.update',
-        operation: () => orchestratorPlatformClient.startContainerUpdate(hostId, id),
+        operation: adminId => orchestratorPlatformClient.startContainerUpdate(hostId, id, adminId),
         resourceType: 'docker_container',
         target: { hostId, id }
       })

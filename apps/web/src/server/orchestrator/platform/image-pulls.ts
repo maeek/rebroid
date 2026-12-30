@@ -22,9 +22,9 @@ const readImage = async (hostId: string, id: string) => {
 }
 
 /** Starts a pull, and says which image has the name now, because that one loses it to the new one. */
-export const startImagePull = async (hostId: string, image: string): Promise<StartedImagePull> => {
+export const startImagePull = async (hostId: string, image: string, userId: string): Promise<StartedImagePull> => {
   const current = await readImage(hostId, image)
-  const pull = await orchestratorPlatformClient.startPlatformImagePull(hostId, image)
+  const pull = await orchestratorPlatformClient.startPlatformImagePull(hostId, image, userId)
   return { ...pull, replacesId: current?.image.id }
 }
 

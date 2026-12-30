@@ -4,11 +4,9 @@ import { useRef, type RefObject } from 'react'
 import { useSearchParams } from 'next/navigation'
 import { useMediaQuery } from '@/hooks/use-media-query'
 import { afterClosingBackEntry } from '@/lib/navigation/back-layers'
+import { sidePanelViewport } from '@/shared/ui/side-panel'
 
 const param = 'details'
-/** Room for a list with a panel beside it, and a mouse. Anywhere else a row opens its page. */
-const detailsViewport = '(min-width: 80rem) and (pointer: fine)'
-
 export type GridDetailsState = {
   /** The row whose details are open. The list may not hold it any more. */
   openId: string | null
@@ -49,7 +47,7 @@ export const keepOpenDetails = <Href extends string>(href: Href) => {
 export const useGridDetails = (): GridDetailsState | undefined => {
   const openId = useSearchParams().get(param)
   const focusPanelRef = useRef(false)
-  const roomy = useMediaQuery(detailsViewport, false)
+  const roomy = useMediaQuery(sidePanelViewport, false)
   if (!roomy) return undefined
   return {
     openId,

@@ -5,6 +5,7 @@ import { PinnedViewerProvider } from '@/features/applications/viewer/mini-player
 import { AlertWatch } from '@/features/shell/alert-watch'
 import { ProtectedShell } from '@/features/shell/components/protected-shell'
 import { LocaleSuggestion } from '@/features/shell/locale-suggestion/locale-suggestion'
+import { NotificationPanel } from '@/features/shell/notification-center/center-panel'
 import { ConsoleWorkflowShortcuts } from '@/features/shortcuts/workflow-shortcuts'
 import { polledBudgetMs, settleWithin } from '@/lib/async/settle-within'
 import { getCurrentUser } from '@/server/auth/authorization'
@@ -50,6 +51,7 @@ export default async function FilesLayout({ children }: { children: React.ReactN
           </GridViewsProvider>
         </ProtectedShell>
         {user.isPlatformAdmin ? <AlertWatch /> : null}
+        <NotificationPanel withJobs={user.isPlatformAdmin} />
         {/* The viewer and the forced password change live outside this layout, so the suggestion never covers them. */}
         <LocaleSuggestion
           userId={user.id}

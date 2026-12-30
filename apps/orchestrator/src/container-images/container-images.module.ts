@@ -26,9 +26,11 @@ import { ContainerImageGappsPresetService } from './services/container-image-gap
 import { ContainerImageGappsSourceService } from './services/container-image-gapps-source.service';
 import { ContainerImageGappsWorkerService } from './services/container-image-gapps-worker.service';
 import { FeatureFlagsModule } from '../feature-flags/feature-flags.module';
+import { JobLogModule } from '../job-log/job-log.module';
 
 @Module({
   imports: [
+    JobLogModule,
     DockerModule,
     ImageRegistryModule,
     ApkModule,

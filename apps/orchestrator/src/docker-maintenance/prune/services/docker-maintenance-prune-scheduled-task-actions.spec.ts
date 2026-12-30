@@ -4,6 +4,7 @@ import type {
 } from '../../../scheduled-tasks/contracts/scheduled-task-actions.port';
 import { DockerMaintenanceVolumesScheduledTaskActions } from '../../volumes/services/docker-maintenance-volumes-scheduled-task-actions';
 import { DockerMaintenancePruneScheduledTaskActions } from './docker-maintenance-prune-scheduled-task-actions';
+import { jobLogRecorder } from '../../../job-log/testing/job-log-recorder';
 
 const pruneImages = jest.fn();
 const registered: ScheduledTaskActionContribution[] = [];
@@ -56,6 +57,9 @@ it('belongs to the Docker feature, like the volume measurement', () => {
 
 it('ignores the flag for images that earlier releases stored', async () => {
   expect(imagesAction.normalizePayload).toBeUndefined();
-  await imagesAction.run({ danglingOnly: false }, { taskName: 'T' });
-  expect(pruneImages.mock.calls).toEqual([[]]);
+  await imagesAction.run(
+    { danglingOnly: false },
+    { taskName: 'T', job: jobLogRecorder().log.start({ kind: 'test' }) },
+  );
+  expect(pruneImages.mock.calls).toEqual([[{ item: expect.any(Function) }]]);
 });

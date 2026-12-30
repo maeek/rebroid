@@ -56,7 +56,7 @@ export const liveEventFrameSchema = named("BrowserEventFrameDto", {
   type: z.enum(["ready", "changed", "event", "heartbeat"]),
   topic: z.string().optional().meta({
     description:
-      "`alerts`, `devices`, `features`, `restore`, `runs` or `run:<run id>`.",
+      "`alerts`, `devices`, `features`, `jobs`, `restore`, `runs` or `run:<run id>`.",
   }),
   event: z.looseObject({}).optional(),
   at: isoDateTimeField.optional(),

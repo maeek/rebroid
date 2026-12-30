@@ -2,53 +2,12 @@
 
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import {
-  recordNotification,
-  resetNotificationInbox,
-  type InboxNotification
-} from '@/shared/model/notifications/notification-inbox'
+import { recordNotification, resetNotificationInbox } from '@/shared/model/notifications/notification-inbox'
 import { renderWithLocale } from '@/test/i18n'
-import { groupNotificationsByDay, NotificationBell } from './notification-bell'
+import { WithQueries } from '@/test/with-queries'
+import { NotificationBell } from './notification-bell'
 import { navigationPopupPositions } from './popup-position'
 import type { Route } from 'next'
-
-const at = (date: string) => new Date(date).getTime()
-
-const notification = (id: string, createdAt: number): InboxNotification => ({
-  id,
-  title: id,
-  tone: 'info',
-  createdAt,
-  read: false
-})
-
-describe('groupNotificationsByDay', () => {
-  it('splits newest-first notifications into today, yesterday and earlier', () => {
-    const now = at('2026-12-09T15:00:00')
-    const groups = groupNotificationsByDay(
-      [
-        notification('a', at('2026-12-09T14:55:00')),
-        notification('b', at('2026-12-09T00:00:00')),
-        notification('c', at('2026-12-08T23:59:59')),
-        notification('d', at('2026-12-08T00:00:00')),
-        notification('e', at('2026-12-07T23:59:59'))
-      ],
-      now
-    )
-
-    expect(groups.map(group => [group.label, group.items.map(item => item.id)])).toEqual([
-      ['Today', ['a', 'b']],
-      ['Yesterday', ['c', 'd']],
-      ['Earlier', ['e']]
-    ])
-  })
-
-  it('keeps one unlabelled group until the clock is known', () => {
-    const groups = groupNotificationsByDay([notification('a', 1), notification('b', 2)], null)
-
-    expect(groups).toEqual([{ label: null, items: [notification('a', 1), notification('b', 2)] }])
-  })
-})
 
 describe('NotificationBell', () => {
   beforeEach(() => {
@@ -61,7 +20,15 @@ describe('NotificationBell', () => {
     resetNotificationInbox()
   })
 
-  const renderBell = () => render(<NotificationBell popupPosition={navigationPopupPositions.sidebarEnd} />)
+  const bell = (
+    <WithQueries>
+      <NotificationBell
+        withJobs={false}
+        popupPosition={navigationPopupPositions.beside}
+      />
+    </WithQueries>
+  )
+  const renderBell = () => render(bell)
 
   it('shows unread notifications under a day heading and marks them read', async () => {
     recordNotification({ title: 'Workflow run finished', tone: 'success' })
@@ -87,15 +54,16 @@ describe('NotificationBell', () => {
     expect(screen.getByRole('button', { name: 'Clear all' })).toBeTruthy()
   })
 
-  it('follows the link of a notice and closes', async () => {
+  it('opens a notice, follows its link and closes', async () => {
     recordNotification({ title: 'db keeps restarting', tone: 'danger', href: '/admin/system/alerts' as Route })
     recordNotification({ title: 'Older', tone: 'info', createdAt: Date.now() - 60_000 })
     renderBell()
     fireEvent.click(screen.getByRole('button', { name: /Notifications/ }))
 
-    const link = await screen.findByRole('link', { name: 'db keeps restarting' })
+    expect((await screen.findAllByRole('listitem')).map(item => item.textContent)[1]).toContain('Older')
+    fireEvent.click(screen.getByRole('button', { name: /db keeps restarting/ }))
+    const link = await screen.findByRole('link', { name: 'Open page' })
     expect(link).toHaveAttribute('href', '/admin/system/alerts')
-    expect(screen.getAllByRole('listitem').map(item => item.textContent)[1]).toContain('Older')
     link.addEventListener('click', event => event.preventDefault())
     fireEvent.click(link)
     await waitFor(() => expect(screen.queryByRole('link')).toBeNull())
@@ -130,7 +98,7 @@ describe('NotificationBell', () => {
     [5, 'Powiadomienia, 5 nieprzeczytanych', '5 nowych']
   ])('counts %i unread notifications with the Polish plural', async (count, trigger, badge) => {
     for (let index = 0; index < count; index += 1) recordNotification({ title: `Run ${index}`, tone: 'info' })
-    renderWithLocale(<NotificationBell popupPosition={navigationPopupPositions.sidebarEnd} />, 'pl')
+    renderWithLocale(bell, 'pl')
 
     fireEvent.click(screen.getByRole('button', { name: trigger }))
 

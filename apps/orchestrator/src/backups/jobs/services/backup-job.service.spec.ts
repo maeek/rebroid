@@ -37,6 +37,7 @@ import { BackupEstimateService } from './backup-estimate.service';
 import { BackupJobService, type BackupJobView } from './backup-job.service';
 import { BackupSourcesService } from './backup-sources.service';
 import { setWorkflowKeyring } from '../../../database/workflow-keyring';
+import { jobLogRecorder } from '../../../job-log/testing/job-log-recorder';
 
 const PASSPHRASE = 'correct horse battery';
 const WORKFLOW_KEY = 'ab'.repeat(32);
@@ -244,6 +245,7 @@ async function setup(
     volumes,
     admission,
     disk,
+    jobLogRecorder().log,
     { snapshotTimeoutMs: 60_000, progressIntervalMs: 0 },
   );
   await service.onModuleInit();

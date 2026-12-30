@@ -16,6 +16,7 @@ import {
   startVirtualMachineAction,
   VirtualMachinePowerScheduledTaskActions,
 } from './virtual-machine-power-scheduled-task-actions';
+import { jobLogRecorder } from '../../job-log/testing/job-log-recorder';
 
 const [seedA, seedB] = seedHosts(['a', 'b']);
 
@@ -54,12 +55,15 @@ describe('VirtualMachinePowerScheduledTaskActions', () => {
     );
     recorder.onModuleInit();
     limits = { openDeviceLimit: jest.fn().mockResolvedValue(undefined) };
-    registry = new ScheduledTaskActionsService({
-      isEnabled: (key: string) => world.enabled.has(key),
-      assertEnabled: (key: string) => {
-        if (!world.enabled.has(key)) throw new Error(`${key} is disabled.`);
-      },
-    } as never);
+    registry = new ScheduledTaskActionsService(
+      {
+        isEnabled: (key: string) => world.enabled.has(key),
+        assertEnabled: (key: string) => {
+          if (!world.enabled.has(key)) throw new Error(`${key} is disabled.`);
+        },
+      } as never,
+      jobLogRecorder().log,
+    );
     new VirtualMachinePowerScheduledTaskActions(
       registry,
       world.lifecycle,
