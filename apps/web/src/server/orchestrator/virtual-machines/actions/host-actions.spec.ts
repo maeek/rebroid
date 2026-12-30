@@ -86,7 +86,13 @@ beforeEach(() => {
 })
 afterEach(() => vi.unstubAllGlobals())
 
-const newHost = { kind: 'agent' as const, name: ' Lab ', address: 'rebroid.example.com', docker: true }
+const newHost = {
+  kind: 'agent' as const,
+  name: ' Lab ',
+  address: 'rebroid.example.com',
+  virtualMachines: true,
+  docker: true
+}
 const newSshHost = { kind: 'ssh' as const, name: ' Lab ', address: 'kvm.example.com', port: 22, username: 'root' }
 const audited = () => vi.mocked(recordAuditEvent).mock.calls.map(([event]) => event)
 
@@ -100,6 +106,7 @@ describe('host actions', () => {
       kind: 'agent',
       name: 'Lab',
       address: 'rebroid.example.com',
+      virtualMachines: true,
       docker: true
     })
     expect(audited()).toEqual([

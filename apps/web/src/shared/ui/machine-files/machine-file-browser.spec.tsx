@@ -1,12 +1,15 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { TooltipProvider } from '@/components/ui/tooltip'
+import { toast } from '@/hooks/use-toast'
 import { ActionResultError } from '@/shared/actions/action-result'
 import { QueryClientWrapper } from '@/shared/testing/query-client-wrapper'
 import { MachineFileBrowser } from './machine-file-browser'
 import { MachineFilesLoading } from './machine-files-loading'
 import type { MachineFileSource } from './machine-file-source'
 import type { MachineFiles } from '@rebroid/core/contracts/machine-files'
+
+vi.mock('@/hooks/use-toast', () => ({ toast: vi.fn() }))
 
 const list = vi.fn<MachineFileSource['list']>()
 const upload = vi.fn<NonNullable<MachineFileSource['upload']>>()
@@ -100,8 +103,8 @@ it('saves a file from the row and from its details, and offers no change to it',
 })
 
 it('sends files to the open folder one after another, and reads it again', async () => {
-  const first = Promise.withResolvers<{ name: string }>()
-  upload.mockReturnValueOnce(first.promise)
+  const [first, second] = [Promise.withResolvers<{ name: string }>(), Promise.withResolvers<{ name: string }>()]
+  upload.mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise)
   show()
   await screen.findByRole('button', { name: 'q&a #1.pdf' })
   const [one, two] = [new File(['1'], 'one.txt'), new File(['2'], 'two.txt')]
@@ -114,6 +117,14 @@ it('sends files to the open folder one after another, and reads it again', async
   expect(await screen.findByText('Saved as one (1).txt')).toBeInTheDocument()
   await waitFor(() => expect(upload).toHaveBeenLastCalledWith('Downloads', two, expect.anything()))
   expect(await screen.findByRole('button', { name: 'one (1).txt' })).toBeVisible()
+  expect(toast).not.toHaveBeenCalled()
+  second.resolve({ name: 'two.txt' })
+  await waitFor(() =>
+    expect(toast).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ title: '2 files uploaded', description: 'one.txt is saved as one (1).txt' })
+    )
+  )
+  expect(screen.queryByText('Saved as one (1).txt')).toBeNull()
 })
 
 it('sends no file over the limit of the machine, and goes on with the next', async () => {
