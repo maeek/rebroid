@@ -456,6 +456,13 @@ A value that means "off" or "never" gets its own switch. Never ask for `-1` or `
 - A dialog with many rows grows wide, not tall: `FormDialog` with `5xl` or `7xl`, and a column for each group. Its buttons stay in view on a laptop.
 - A dialog has its own Cancel and Save. A switch that applies at once uses `MutationSwitch`.
 
+### Notifications and notices
+
+- **What came of an action** is a toast: saved, started, removed, finished, or failed. It never stands as a `Notice` in a panel, a card or a list. A job that takes longer shows its progress where it was started, and a toast when it ends. The toast is green only when everything worked, and amber when a part did not; what failed also stays in the bell.
+- **What stays true** and explains the page, such as an agent that is offline or a list that could not be read, is a `Notice` at the top of the page, with its retry. It stands in a panel only when that panel alone is concerned and has nothing else to show.
+- **In a dialog** a failure that the person corrects there stays in the dialog, and so does what they must know before they confirm.
+- **A hint about one field** is plain text at the field.
+
 ## Do's and Don'ts
 
 ### Do:

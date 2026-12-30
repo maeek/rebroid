@@ -17,6 +17,7 @@ import { CleanUpOptions, draftOf, settingsOf } from './clean-up-options'
 import { CleanUpProgress } from './clean-up-progress'
 import { UnusedNow } from './unused-now'
 import { useCleanUp } from './use-clean-up'
+import { useCleanUpOutcome } from './use-clean-up-outcome'
 import type { DockerCleanUpPreview, DockerCleanUpSettings } from '@rebroid/core/contracts/docker-clean-up'
 
 export const DockerCleanUpPageClient = ({
@@ -37,6 +38,7 @@ export const DockerCleanUpPageClient = ({
   })
   const { run: runStart, pending: starting } = useAction()
   const cleanUp = useCleanUp(form.saved, !loading)
+  useCleanUpOutcome(cleanUp.run)
   const [confirming, setConfirming] = useState<DockerCleanUpPreview | null>(null)
   const [dialogOpen, setDialogOpen] = useState(false)
 
@@ -57,9 +59,8 @@ export const DockerCleanUpPageClient = ({
             preview={cleanUp.preview}
             failed={cleanUp.previewFailed}
             dirty={form.changeCount > 0}
-            running={cleanUp.running}
             saving={form.pending}
-            progress={cleanUp.run ? <CleanUpProgress run={cleanUp.run} /> : undefined}
+            progress={cleanUp.running && cleanUp.run ? <CleanUpProgress run={cleanUp.run} /> : undefined}
             onRetry={cleanUp.retryPreview}
             onCleanUp={() => {
               setConfirming(cleanUp.preview)

@@ -3,6 +3,7 @@ import { defaultDockerCleanUpSettings as defaults } from '@rebroid/core/contract
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, expect, it, vi } from 'vitest'
+import { toast } from '@/hooks/use-toast'
 import { getBff, sendBff } from '@/lib/http/bff'
 import { DockerCleanUpPageClient } from './page-client'
 import { DockerCleanUpPageSkeleton } from './page-skeleton'
@@ -17,6 +18,7 @@ vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn(), back: vi.fn(), refresh: vi.fn() }),
   usePathname: () => '/admin/docker/clean-up'
 }))
+vi.mock('@/hooks/use-toast', () => ({ toast: vi.fn(), toastFailure: vi.fn() }))
 vi.mock('@/lib/http/bff', () => ({ getBff: vi.fn(), sendBff: vi.fn() }))
 
 const mib = 1024 ** 2
@@ -102,8 +104,13 @@ it('lists what is unused and removes only that, after a confirmation', async () 
     },
     'POST'
   )
-  expect(await screen.findByText(/2 items removed\. 1 item stayed/, undefined, { timeout: 4_000 })).toBeInTheDocument()
-  expect(await screen.findByText('Nothing to clean up.')).toBeVisible()
+  expect(await screen.findByText('Nothing to clean up.', undefined, { timeout: 4_000 })).toBeVisible()
+  expect(toast).toHaveBeenCalledExactlyOnceWith({
+    title: 'Clean-up finished',
+    description: expect.stringMatching(/^2 items removed\. 1 item stayed/),
+    variant: 'warning'
+  })
+  expect(within(unused).queryByText('Clean-up finished')).not.toBeInTheDocument()
   expect(cleanUp()).toBeDisabled()
 })
 
@@ -135,7 +142,7 @@ it('says nothing of a clean-up from before', async () => {
   run = { ...idle, state: 'finished', chosen: 2, finishedAt: '2026-11-08T12:00:00.000Z' }
   open()
   await waitFor(() => expect(cleanUp()).toBeEnabled())
-  expect(screen.queryByText('Clean-up finished')).not.toBeInTheDocument()
+  expect(toast).not.toHaveBeenCalled()
 })
 
 it('keeps the settings when nobody can tell what is unused', async () => {

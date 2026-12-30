@@ -1,6 +1,5 @@
 'use client'
 
-import { useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { getBff, sendBff } from '@/lib/http/bff'
 import { choiceOf } from './clean-up-amounts'
@@ -23,9 +22,6 @@ export const useCleanUp = (settings: DockerCleanUpSettings, enabled: boolean) =>
     refetchInterval: query => (query.state.data?.state === 'running' ? 1_500 : false)
   })
   const running = run.data?.state === 'running'
-  // The outcome of a clean-up from before this page opened is old news.
-  const [watched, setWatched] = useState(false)
-  if (running && !watched) setWatched(true)
 
   // A finished clean-up and saved settings each make another list.
   const preview = useQuery({
@@ -40,7 +36,7 @@ export const useCleanUp = (settings: DockerCleanUpSettings, enabled: boolean) =>
     preview: running ? null : (preview.data ?? null),
     previewFailed: preview.isError,
     retryPreview: () => void preview.refetch(),
-    run: watched ? run.data : undefined,
+    run: run.data,
     running,
     start: async (confirmed: DockerCleanUpPreview) => {
       queries.setQueryData(runKey, await sendBff<DockerCleanUpRun>(`${url}/run`, choiceOf(confirmed), 'POST'))

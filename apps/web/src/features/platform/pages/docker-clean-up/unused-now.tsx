@@ -139,7 +139,6 @@ export const UnusedNow = ({
   preview,
   failed,
   dirty,
-  running,
   saving,
   progress,
   onRetry,
@@ -151,9 +150,8 @@ export const UnusedNow = ({
   failed: boolean
   /** Whether changes are not saved yet, which the list does not know of. */
   dirty: boolean
-  running: boolean
   saving: boolean
-  /** How far the clean-up is, and afterwards what came of it. */
+  /** How far the clean-up is, while it runs. */
   progress?: ReactNode
   onRetry: () => void
   onCleanUp: () => void
@@ -183,7 +181,7 @@ export const UnusedNow = ({
   )
   // The list is out of date with the first thing that goes, so only the progress shows until it ends.
   let content: ReactNode = rows
-  if (running) content = <SettingsBlock>{progress}</SettingsBlock>
+  if (progress) content = <SettingsBlock>{progress}</SettingsBlock>
   else if (kinds.length === 0 || (empty && !failed))
     content = (
       <SettingsBlock className='text-sm text-foreground-muted'>
@@ -194,11 +192,10 @@ export const UnusedNow = ({
     <SettingsSection
       title={t('title')}
       description={dirty ? t('dirty') : t('description')}
-      notice={running ? undefined : progress}
       actions={
         <Button
           variant='outline'
-          disabled={preview === null || failed || empty || dirty || running || saving}
+          disabled={preview === null || failed || empty || dirty || Boolean(progress) || saving}
           onClick={onCleanUp}
         >
           {t('cleanUp')}
