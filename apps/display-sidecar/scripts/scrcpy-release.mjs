@@ -48,7 +48,9 @@ export const SCRCPY_PROTOCOL_PATHS = [
 const DOCKERFILE_VERSION = /^ARG SCRCPY_VERSION=(\S+)$/gm;
 const DOCKERFILE_CHECKSUM =
   /^(ADD --checksum=sha256:)([a-f0-9]{64})(\s*\\\s*\n\s*https:\/\/github\.com\/Genymobile\/scrcpy\/releases\/download\/v\$\{SCRCPY_VERSION\}\/scrcpy-linux-x86_64-v\$\{SCRCPY_VERSION\}\.tar\.gz )/gm;
-const NOTICE_LINE = /^- \*\*scrcpy (\S+)\*\*,.*SHA-256 `([a-f0-9]{64})`.*$/gm;
+// The entry can span several lines, but the checksum must be in the same list item.
+const NOTICE_ENTRY =
+  /^- \*\*scrcpy (\S+)\*\*,(?:(?!\n- )[\s\S])*?SHA-256 `([a-f0-9]{64})`/gm;
 const CONFIG_DEFAULT = /(environment\.SCRCPY_VERSION \|\| ")([^"]+)(")/g;
 
 /** Returns a validated `X.Y` or `X.Y.Z` version, accepting a leading `v`. */
@@ -126,15 +128,15 @@ export function rewriteDockerfile(dockerfile, { version, sha256 }) {
 }
 
 export function rewriteNotices(notices, { version, sha256 }) {
-  const [line, oldVersion, oldSha256] = matchOne(
+  const [entry, oldVersion, oldSha256] = matchOne(
     notices,
-    NOTICE_LINE,
-    "scrcpy line in THIRD_PARTY_NOTICES.md",
+    NOTICE_ENTRY,
+    "scrcpy entry in THIRD_PARTY_NOTICES.md",
   );
-  const updated = line
+  const updated = entry
     .replace(`**scrcpy ${oldVersion}**`, `**scrcpy ${parseVersion(version)}**`)
     .replace(`\`${oldSha256}\``, `\`${parseSha256(sha256)}\``);
-  return notices.replace(line, () => updated);
+  return notices.replace(entry, () => updated);
 }
 
 export function rewriteConfigDefault(source, { version }) {

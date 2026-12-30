@@ -122,6 +122,20 @@ test("rewrites the notice and the config fallback", () => {
     rewriteNotices(notice, { version: "5.1", sha256: newSha }),
     `# Notices\n\n- **scrcpy 5.1**, Copyright. SHA-256 \`${newSha}\` and more.\n- **Other 5.0.1** \`${oldSha}\`\n`,
   );
+  // The same entry with one sentence per line, and one whose checksum is in the next entry.
+  const lines = `- **scrcpy 5.0.1**, Copyright.\n  SHA-256 \`${oldSha}\` and more.\n- **Other**\n`;
+  assert.equal(
+    rewriteNotices(lines, { version: "5.1", sha256: newSha }),
+    `- **scrcpy 5.1**, Copyright.\n  SHA-256 \`${newSha}\` and more.\n- **Other**\n`,
+  );
+  assert.throws(
+    () =>
+      rewriteNotices(
+        `- **scrcpy 5.0.1**, Copyright.\n- **Other** SHA-256 \`${oldSha}\`\n`,
+        { version: "5.1", sha256: newSha },
+      ),
+    /Expected one scrcpy entry/,
+  );
   assert.equal(
     rewriteConfigDefault(`x = environment.SCRCPY_VERSION || "5.0.1";`, {
       version: "5.1",
@@ -136,7 +150,7 @@ test("the repository files match the layout the rewrite expects", () => {
   assert.match(
     rewriteNotices(read(SCRCPY_FILES.notices), current),
     new RegExp(
-      `scrcpy ${current.version.replace(/\./g, "\\.")}\\*\\*.*${current.sha256}`,
+      `scrcpy ${current.version.replace(/\./g, "\\.")}\\*\\*[\\s\\S]*?${current.sha256}`,
     ),
   );
   assert.match(

@@ -12,8 +12,8 @@ Google components remain subject to their own terms.
 
 ## Display sidecar
 
-- **scrcpy 5.1**, Copyright Genymobile and contributors, Apache License 2.0.
-  The build verifies the official `linux-x86_64` release archive with SHA-256 `2baf9aa7ce484f23fea9acde48dc9d339a271c04ba36df301a6741ffa96e769e` and copies its Android server into the runtime image.
+- **scrcpy 5.2**, Copyright Genymobile and contributors, Apache License 2.0.
+  The build verifies the official `linux-x86_64` release archive with SHA-256 `b5a13b73dd82d39dd2816b68e28c2f1ef8944d116b29b21b7f0ffd4cda174a9d` and copies its Android server into the runtime image.
   [Source and license](https://github.com/Genymobile/scrcpy)
 - **Pion WebRTC**, Copyright Pion contributors, MIT License.
   It is compiled from the versions recorded in `apps/display-sidecar/webrtc-bridge/go.sum`.
