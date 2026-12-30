@@ -22,6 +22,7 @@ import {
   closeConsoleSocket,
   type ConsoleCloseReason,
 } from '../../src/console-sessions/console-close-reasons';
+import type { StreamGate } from '../../src/container-workspaces/streams/workspace-screen-holds';
 import { runStreamPipe } from '../../src/container-workspaces/streams/workspace-stream-pipe';
 import { StreamRelayService } from '../../src/stream-relay/stream-relay.service';
 import { RdCleanPathExchange } from '../../src/console-sessions/rdp/rdcleanpath-exchange';
@@ -91,6 +92,12 @@ const openVncThroughAgent = async (reader: number): Promise<Duplex> => {
 
 // ---- one stream of each kind, put together as its service does ----
 
+/** Nobody holds a screen here, so every message passes. */
+const openGate: StreamGate = {
+  pass: (message) => message,
+  onFreed: () => quiet,
+};
+
 const callbacks = { onInput: quiet, onBytes: quiet, onDrained: quiet };
 
 const policy: FilterPolicy = {
@@ -129,6 +136,7 @@ const pipes: Readonly<
       browser: socket,
       workspace: await relay.openWorkspaceStream('127.0.0.1', 'token'),
       signal,
+      gate: openGate,
       onPaused: quiet,
     });
   },

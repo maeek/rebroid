@@ -14,7 +14,7 @@ vi.restoreAllMocks()
 vi.useRealTimers()
 resetAnimationFrames()
 
-// jsdom keeps one window, document and storage for the worker.
+// jsdom keeps one window, document, address and storage for the worker.
 if (typeof document !== 'undefined') {
   restoreBrowserGlobals()
   document.head.replaceChildren()
@@ -23,6 +23,7 @@ if (typeof document !== 'undefined') {
   for (const { name } of [...document.body.attributes]) document.body.removeAttribute(name)
   localStorage.clear()
   sessionStorage.clear()
+  history.replaceState(null, '', '/')
 }
 
 // A test that fakes timers can strand an animation frame, and the next test would wait on it forever.
