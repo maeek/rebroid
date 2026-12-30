@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { useTranslations } from 'next-intl'
+import { useValueChange } from '@/hooks/use-value-change'
 import { CompactPageHeader } from '@/shared/ui/page/page-header'
 import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
 import { CreateGroupDialog } from './components/create-group-dialog'
@@ -17,6 +18,7 @@ export const GroupsSettings = ({
 }) => {
   const t = useTranslations('settingsUsers.page')
   const [groups, setGroups] = useState(initialGroups)
+  useValueChange([initialGroups], () => setGroups(initialGroups))
 
   return (
     <StandardPage

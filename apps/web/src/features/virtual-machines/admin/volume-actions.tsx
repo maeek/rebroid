@@ -34,10 +34,7 @@ const useVolumeDelete = (pool: VolumePool) => {
     try {
       const results = await runBulkItems(names, part => removeVolumesAction(pool.hostId, pool.uuid, part))
       const count = names.length
-      toast({
-        variant: 'success',
-        ...summarizeBulkResults(failureText, results, t('done', { count }), t('failed', { count }))
-      })
+      toast(summarizeBulkResults(failureText, results, t('done', { count }), t('failed', { count })))
       router.refresh()
       return names.filter((_, index) => !bulkFailure(results[index]))
     } finally {

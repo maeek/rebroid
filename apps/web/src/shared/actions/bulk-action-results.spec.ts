@@ -27,7 +27,8 @@ it('keeps item order across settled, structured, and rejected results', async ()
 
 it('returns the operation title on complete success', () => {
   expect(summarizeBulkResults(failureText(), [actionOk(undefined)], 'Selected triggers deleted', 'Failed')).toEqual({
-    title: 'Selected triggers deleted'
+    title: 'Selected triggers deleted',
+    variant: 'success'
   })
 })
 

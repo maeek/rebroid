@@ -151,7 +151,9 @@ export const useAiProviderEditController = (initialProvider: AutomationAiProvide
 
       mutationInFlight.current = true
       try {
-        const savedModel = await createAutomationAiProviderModelAction(initialProvider.id, nextModel)
+        const savedModel = unwrapActionResult(
+          await createAutomationAiProviderModelAction(initialProvider.id, nextModel)
+        )
         setProvider(current => ({
           ...current,
           models: normalizeModelDefaults([...current.models, savedModel])
@@ -202,7 +204,7 @@ export const useAiProviderEditController = (initialProvider: AutomationAiProvide
       const results = await Promise.all(
         active.map(async download => {
           try {
-            return await getAutomationAiProviderModelDownloadAction(initialProvider.id, download.id)
+            return unwrapActionResult(await getAutomationAiProviderModelDownloadAction(initialProvider.id, download.id))
           } catch {
             return null
           }
@@ -261,10 +263,12 @@ export const useAiProviderEditController = (initialProvider: AutomationAiProvide
     mutationInFlight.current = true
     setIsDownloadingModel(true)
     try {
-      const job = await downloadAutomationAiProviderModelAction(initialProvider.id, {
-        modelId: normalizedModelId,
-        label: label?.trim() || undefined
-      })
+      const job = unwrapActionResult(
+        await downloadAutomationAiProviderModelAction(initialProvider.id, {
+          modelId: normalizedModelId,
+          label: label?.trim() || undefined
+        })
+      )
       setTrackedDownloads(current => ({ ...current, [job.modelId]: job }))
       toast({ title: t('downloadStarted'), description: normalizedModelId, variant: 'success' })
     } catch (error) {
@@ -292,7 +296,7 @@ export const useAiProviderEditController = (initialProvider: AutomationAiProvide
     saveFeedback.resetSaveFeedback()
     setIsSaving(true)
     try {
-      const saved = await updateAutomationAiProviderAction(initialProvider.id, input)
+      const saved = unwrapActionResult(await updateAutomationAiProviderAction(initialProvider.id, input))
       const nextProvider = structuredClone(saved)
       setProvider(nextProvider)
       saveFeedback.confirmSaved(JSON.stringify(nextProvider))

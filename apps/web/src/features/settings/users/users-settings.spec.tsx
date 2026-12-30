@@ -9,8 +9,10 @@ import { UsersSettings } from './users-settings'
 import type { ActionResult } from '@/shared/actions/action-result'
 import type { PublicUser } from '@/shared/contracts/auth-user'
 
+const mocks = vi.hoisted(() => ({ refresh: vi.fn() }))
 vi.mock('next/navigation', async importOriginal => ({
   ...(await importOriginal<typeof import('next/navigation')>()),
+  useRouter: () => ({ refresh: mocks.refresh }),
   useSearchParams: () => new URLSearchParams()
 }))
 vi.mock('@/hooks/use-toast', () => ({ toast: vi.fn() }))
@@ -244,6 +246,8 @@ describe('Users account access actions', () => {
     )
     expect(within(dialog).getByRole('button', { name: 'Disable user' })).toBeEnabled()
     expect(screen.getByText('Active')).toBeVisible()
+    // The server may have changed them before the connection was lost.
+    expect(mocks.refresh).toHaveBeenCalledOnce()
   })
 
   it('deletes the selection in one request and keeps the users the server refused', async () => {

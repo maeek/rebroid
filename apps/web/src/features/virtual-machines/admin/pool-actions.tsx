@@ -52,15 +52,14 @@ export const usePoolActions = () => {
         part => requestChange(part, kind)
       )
       const count = targets.length
-      toast({
-        variant: 'success',
-        ...summarizeBulkResults(
+      toast(
+        summarizeBulkResults(
           failureText,
           results,
           t(`toasts.${kind}` as 'toasts.activate', { count }),
           t(`toasts.${kind}Failed` as 'toasts.activateFailed', { count })
         )
-      })
+      )
       router.refresh()
       return targets.filter((_, index) => !bulkFailure(results[index]))
     } finally {

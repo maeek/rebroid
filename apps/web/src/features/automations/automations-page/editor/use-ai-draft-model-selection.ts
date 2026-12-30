@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
-import { listAutomationAiModelCatalogAction } from '@/server/orchestrator/settings/actions'
 import { useFeatureFlags } from '@/shared/model/features/feature-flags-context'
+import { readAiModelCatalog } from '@/shared/ui/ai/ai-model-reads'
 import { selectAiDraftProviderAndModel } from './ai-draft-model-selection-utils'
 import type { AutomationAiModelCatalogProvider } from '@/shared/contracts/ai-provider'
 
@@ -18,7 +18,7 @@ export const useAiDraftModelSelection = (permitted: boolean) => {
   useEffect(() => {
     if (!aiEnabled) return
     let cancelled = false
-    void listAutomationAiModelCatalogAction().then(
+    void readAiModelCatalog().then(
       nextCatalog => {
         if (cancelled) return
         setModels(nextCatalog)

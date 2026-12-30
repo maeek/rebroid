@@ -22,7 +22,7 @@ export const reportBulkResults = (
   results: readonly BulkResult[],
   { successTitle, failureTitle }: BulkActionTitles
 ) => {
-  toast({ variant: 'success', ...summarizeBulkResults(failureText, results, successTitle, failureTitle) })
+  toast(summarizeBulkResults(failureText, results, successTitle, failureTitle))
   return successfulBulkIds(items, results)
 }
 

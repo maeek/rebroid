@@ -277,15 +277,14 @@ export const useVirtualMachineActionRunner = () => {
         }
         const results = await settled
         const count = targets.length
-        toast({
-          variant: 'success',
-          ...summarizeBulkResults(
+        toast(
+          summarizeBulkResults(
             failure,
             results,
             t(`bulkDone.${action}`, { count }),
             t(`bulkFailed.${action}`, { count })
           )
-        })
+        )
         return targets.filter((_, index) => !bulkFailure(results[index]))
       },
       setAutostart: (target: VirtualMachineTarget, enabled: boolean) =>

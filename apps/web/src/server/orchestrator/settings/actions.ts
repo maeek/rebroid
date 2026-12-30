@@ -154,32 +154,40 @@ export const listAutomationAiProvidersAction = async () => {
   return orchestratorSettingsClient.listAiProviders()
 }
 
-export const createAutomationAiProviderAction = async (request: AutomationAiProvider) => {
-  const input = parseActionInput(aiProviderInput, request)
-  const admin = await requireAdmin()
-  const result = await orchestratorSettingsClient.createAiProvider(input)
-  recordAuditEvent({
-    actorUserId: admin.id,
-    actorLabel: auditActorLabel(admin),
-    category: 'settings',
-    action: 'settings.ai_provider.create',
-    resourceType: 'ai_provider',
-    resourceId: result.id
-  })
-  revalidateOrchestratorSettingsPage()
-  return result
-}
+export const createAutomationAiProviderAction = async (request: AutomationAiProvider) =>
+  runSafeAction(
+    async () => {
+      const input = parseActionInput(aiProviderInput, request)
+      const admin = await requireAdmin()
+      const result = await orchestratorSettingsClient.createAiProvider(input)
+      recordAuditEvent({
+        actorUserId: admin.id,
+        actorLabel: auditActorLabel(admin),
+        category: 'settings',
+        action: 'settings.ai_provider.create',
+        resourceType: 'ai_provider',
+        resourceId: result.id
+      })
+      revalidateOrchestratorSettingsPage()
+      return result
+    },
+    { fallbackMessage: 'Could not add the AI provider.', logLabel: 'createAutomationAiProviderAction failed' }
+  )
 
-export const checkAutomationAiProviderCandidateHealthAction = async (request: AutomationAiProvider) => {
-  const input = parseActionInput(aiProviderInput, request)
-  await requireAdmin()
-  return orchestratorSettingsClient.checkAiProviderCandidateHealth(input)
-}
+export const checkAutomationAiProviderCandidateHealthAction = async (request: AutomationAiProvider) =>
+  runSafeAction(
+    async () => {
+      const input = parseActionInput(aiProviderInput, request)
+      await requireAdmin()
+      return orchestratorSettingsClient.checkAiProviderCandidateHealth(input)
+    },
+    {
+      fallbackMessage: 'Could not check the AI provider.',
+      logLabel: 'checkAutomationAiProviderCandidateHealthAction failed'
+    }
+  )
 
-export const updateAutomationAiProviderAction = async (
-  requestedProviderId: string,
-  request: Partial<AutomationAiProvider>
-) => {
+const updateAutomationAiProvider = async (requestedProviderId: string, request: Partial<AutomationAiProvider>) => {
   const { providerId, input } = parseActionInput(providerUpdateInput, {
     providerId: requestedProviderId,
     input: request
@@ -198,6 +206,12 @@ export const updateAutomationAiProviderAction = async (
   return result
 }
 
+export const updateAutomationAiProviderAction = async (providerId: string, request: Partial<AutomationAiProvider>) =>
+  runSafeAction(() => updateAutomationAiProvider(providerId, request), {
+    fallbackMessage: 'Could not update the AI provider.',
+    logLabel: 'updateAutomationAiProviderAction failed'
+  })
+
 // All providers are stored in one settings record.
 const oneProviderAtATime = { concurrency: 1 }
 
@@ -205,7 +219,7 @@ export const setAutomationAiProvidersEnabledAction = async (providerIds: string[
   runBulk(
     providerIds,
     providerId =>
-      runSafeAction(() => updateAutomationAiProviderAction(providerId, { enabled }), {
+      runSafeAction(() => updateAutomationAiProvider(providerId, { enabled }), {
         fallbackMessage: 'Could not update the AI provider.',
         logLabel: 'setAutomationAiProvidersEnabledAction failed'
       }),
@@ -242,15 +256,19 @@ export const checkAutomationAiProviderHealthAction = async (
   requestedProviderId: string,
   requestedModelId?: string,
   requestedRole?: 'controller' | 'planner' | 'vision'
-) => {
-  const { providerId, modelId, role } = parseActionInput(providerHealthInput, {
-    providerId: requestedProviderId,
-    modelId: requestedModelId,
-    role: requestedRole
-  })
-  await requireAutomationAiRunUser()
-  return orchestratorSettingsClient.checkAiProviderHealth(providerId, modelId, role)
-}
+) =>
+  runSafeAction(
+    async () => {
+      const { providerId, modelId, role } = parseActionInput(providerHealthInput, {
+        providerId: requestedProviderId,
+        modelId: requestedModelId,
+        role: requestedRole
+      })
+      await requireAutomationAiRunUser()
+      return orchestratorSettingsClient.checkAiProviderHealth(providerId, modelId, role)
+    },
+    { fallbackMessage: 'Could not check the AI provider.', logLabel: 'checkAutomationAiProviderHealthAction failed' }
+  )
 
 /** Returns a result: a thrown error loses its message in production builds and shows as a React error code. */
 export const listAutomationAiProviderRemoteModelsAction = async (requestedProviderId: string) =>
@@ -263,59 +281,81 @@ export const listAutomationAiProviderRemoteModelsAction = async (requestedProvid
 export const createAutomationAiProviderModelAction = async (
   requestedProviderId: string,
   request: AutomationAiProviderModel
-) => {
-  const { providerId, input } = parseActionInput(modelCreateInput, { providerId: requestedProviderId, input: request })
-  const admin = await requireAdmin()
-  const result = await orchestratorSettingsClient.createAiProviderModel(providerId, input)
-  recordAuditEvent({
-    actorUserId: admin.id,
-    actorLabel: auditActorLabel(admin),
-    category: 'settings',
-    action: 'settings.ai_provider_model.create',
-    resourceType: 'ai_provider',
-    resourceId: providerId,
-    details: { modelId: result.id }
-  })
-  revalidateOrchestratorSettingsPage()
-  return result
-}
+) =>
+  runSafeAction(
+    async () => {
+      const { providerId, input } = parseActionInput(modelCreateInput, {
+        providerId: requestedProviderId,
+        input: request
+      })
+      const admin = await requireAdmin()
+      const result = await orchestratorSettingsClient.createAiProviderModel(providerId, input)
+      recordAuditEvent({
+        actorUserId: admin.id,
+        actorLabel: auditActorLabel(admin),
+        category: 'settings',
+        action: 'settings.ai_provider_model.create',
+        resourceType: 'ai_provider',
+        resourceId: providerId,
+        details: { modelId: result.id }
+      })
+      revalidateOrchestratorSettingsPage()
+      return result
+    },
+    { fallbackMessage: 'Could not add the model.', logLabel: 'createAutomationAiProviderModelAction failed' }
+  )
 
 export const downloadAutomationAiProviderModelAction = async (
   requestedProviderId: string,
   request: { modelId: string; label?: string }
-) => {
-  const { providerId, input } = parseActionInput(modelDownloadInput, {
-    providerId: requestedProviderId,
-    input: request
-  })
-  const admin = await requireAdmin()
-  const result = await orchestratorSettingsClient.downloadAiProviderModel(providerId, input)
-  recordAuditEvent({
-    actorUserId: admin.id,
-    actorLabel: auditActorLabel(admin),
-    category: 'settings',
-    action: 'settings.ai_provider_model.download',
-    resourceType: 'ai_provider',
-    resourceId: providerId,
-    details: { modelId: input.modelId }
-  })
-  revalidateOrchestratorSettingsPage()
-  return result
-}
+) =>
+  runSafeAction(
+    async () => {
+      const { providerId, input } = parseActionInput(modelDownloadInput, {
+        providerId: requestedProviderId,
+        input: request
+      })
+      const admin = await requireAdmin()
+      const result = await orchestratorSettingsClient.downloadAiProviderModel(providerId, input)
+      recordAuditEvent({
+        actorUserId: admin.id,
+        actorLabel: auditActorLabel(admin),
+        category: 'settings',
+        action: 'settings.ai_provider_model.download',
+        resourceType: 'ai_provider',
+        resourceId: providerId,
+        details: { modelId: input.modelId }
+      })
+      revalidateOrchestratorSettingsPage()
+      return result
+    },
+    { fallbackMessage: 'Could not download the model.', logLabel: 'downloadAutomationAiProviderModelAction failed' }
+  )
 
 export const getAutomationAiProviderModelDownloadAction = async (
   requestedProviderId: string,
   requestedDownloadId: string
-) => {
-  const { providerId, downloadId } = parseActionInput(modelDownloadTarget, {
-    providerId: requestedProviderId,
-    downloadId: requestedDownloadId
-  })
-  await requireAdmin()
-  return orchestratorSettingsClient.getAiProviderModelDownload(providerId, downloadId)
-}
+) =>
+  runSafeAction(
+    async () => {
+      const { providerId, downloadId } = parseActionInput(modelDownloadTarget, {
+        providerId: requestedProviderId,
+        downloadId: requestedDownloadId
+      })
+      await requireAdmin()
+      return orchestratorSettingsClient.getAiProviderModelDownload(providerId, downloadId)
+    },
+    {
+      fallbackMessage: 'Could not read the progress of the download.',
+      logLabel: 'getAutomationAiProviderModelDownloadAction failed'
+    }
+  )
 
-export const listAutomationAiModelCatalogAction = async () => {
-  await requireAutomationAiRunUser()
-  return orchestratorSettingsClient.listAiModelCatalog()
-}
+export const listAutomationAiModelCatalogAction = async () =>
+  runSafeAction(
+    async () => {
+      await requireAutomationAiRunUser()
+      return orchestratorSettingsClient.listAiModelCatalog()
+    },
+    { fallbackMessage: 'Could not load the AI models.', logLabel: 'listAutomationAiModelCatalogAction failed' }
+  )

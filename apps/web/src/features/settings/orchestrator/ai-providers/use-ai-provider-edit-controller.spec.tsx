@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { actionError, actionOk } from '@/shared/actions/action-result'
 import { QueryClientWrapper } from '@/shared/testing/query-client-wrapper'
 import { OrchestratorAiProviderEditPageClient } from './orchestrator-ai-provider-edit-page-client'
 import { emptyModel, emptyProvider } from './provider-form-model'
@@ -91,7 +92,7 @@ describe('provider editor persistence', () => {
     await waitFor(() => expect(mocks.toast).toHaveBeenCalledWith(expect.objectContaining({ variant: 'danger' })))
     expect(key).toHaveAccessibleDescription(/Unsaved change/)
     mocks.save.mockImplementation((_id: string, input: AutomationAiProvider) =>
-      Promise.resolve({ ...input, apiKey: '********' })
+      Promise.resolve(actionOk({ ...input, apiKey: '********' }))
     )
     fireEvent.click(screen.getByRole('button', { name: 'Save changes' }))
     await waitFor(() => expect(key).not.toHaveAccessibleDescription(/Unsaved change/))
@@ -114,7 +115,7 @@ describe('provider editor persistence', () => {
       percent: 25
     }
     mocks.lookup.mockResolvedValueOnce([job])
-    mocks.progress.mockResolvedValueOnce({ ...job, status: 'completed', percent: 100 })
+    mocks.progress.mockResolvedValueOnce(actionOk({ ...job, status: 'completed', percent: 100 }))
     const { result } = renderHook(() => useAiProviderEditController({ ...provider, kind: 'ollama' }), {
       wrapper: QueryClientWrapper
     })
@@ -144,7 +145,7 @@ describe('provider editor persistence', () => {
       createdAt: '',
       updatedAt: ''
     }
-    mocks.download.mockResolvedValue(job)
+    mocks.download.mockResolvedValue(actionOk(job))
     mocks.progress.mockRejectedValueOnce(new Error('Temporary network error'))
     const { result } = renderHook(() => useAiProviderEditController(provider), {
       wrapper: QueryClientWrapper
@@ -169,7 +170,7 @@ describe('provider editor persistence', () => {
     })
     expect(mocks.progress).toHaveBeenCalledTimes(2)
     await act(async () => {
-      complete({ ...job, status: 'completed' })
+      complete(actionOk({ ...job, status: 'completed' }))
       await Promise.resolve()
     })
     expect(result.current.modelDownloads.model.status).toBe('completed')
@@ -181,7 +182,7 @@ describe('provider editor persistence', () => {
   })
 
   it('registers the exact model ID and selected purposes immediately without creating an unsaved draft', async () => {
-    mocks.add.mockImplementation((_id: string, model: AutomationAiProviderModel) => Promise.resolve(model))
+    mocks.add.mockImplementation((_id: string, model: AutomationAiProviderModel) => Promise.resolve(actionOk(model)))
     const { result } = renderHook(() => useAiProviderEditController(provider), {
       wrapper: QueryClientWrapper
     })
@@ -234,7 +235,7 @@ describe('provider editor persistence', () => {
     })
     expect(result.current.isDirty).toBe(true)
     expect(result.current.provider.models[0].settings.temperature).toBe(0.4)
-    mocks.save.mockImplementation((_id: string, input: AutomationAiProvider) => Promise.resolve(input))
+    mocks.save.mockImplementation((_id: string, input: AutomationAiProvider) => Promise.resolve(actionOk(input)))
     await act(async () => {
       await result.current.saveProvider()
     })
@@ -248,6 +249,17 @@ describe('provider editor persistence', () => {
       })
     )
     expect(result.current.isDirty).toBe(false)
+  })
+
+  it('says why the orchestrator refused to save', async () => {
+    const { result } = renderHook(() => useAiProviderEditController(provider), { wrapper: QueryClientWrapper })
+    mocks.save.mockResolvedValueOnce(actionError({ message: 'This provider ID is already in use.' }))
+    await act(async () => {
+      await result.current.saveProvider()
+    })
+    expect(mocks.toast).toHaveBeenLastCalledWith(
+      expect.objectContaining({ variant: 'danger', detail: 'This provider ID is already in use.' })
+    )
   })
 
   it('prevents duplicate registration requests while the first is pending', async () => {
@@ -270,7 +282,7 @@ describe('provider editor persistence', () => {
     })
     expect(mocks.add).toHaveBeenCalledTimes(1)
     await act(async () => {
-      complete({ ...emptyModel(), id: 'model', label: 'model' })
+      complete(actionOk({ ...emptyModel(), id: 'model', label: 'model' }))
       await request
     })
     await waitFor(() => expect(result.current.provider.models).toHaveLength(1))

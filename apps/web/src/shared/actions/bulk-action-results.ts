@@ -25,9 +25,9 @@ export const summarizeBulkResults = (
   results: readonly BulkResult[],
   successTitle: string,
   failureTitle: string
-): { title: string; description?: string; variant?: 'danger' } => {
+): { title: string; description?: string; variant: 'success' | 'danger' } => {
   const failures = results.flatMap(result => bulkFailure(result) ?? [])
-  if (!failures.length) return { title: successTitle }
+  if (!failures.length) return { title: successTitle, variant: 'success' }
 
   const succeeded = results.length - failures.length
   const message = failureText.message(failures[0].error)

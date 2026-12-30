@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { IconPencil, IconTrash } from '@tabler/icons-react'
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
 import { ContextMenuItem, ContextMenuSeparator } from '@/components/ui/context-menu'
@@ -15,7 +16,7 @@ import { isBuiltInGroup } from '@/shared/permissions/effective-access'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
 import { DataGridEmptyState } from '@/shared/ui/data-grid/data-grid-empty-state'
 import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
-import { runBulkAction } from '@/shared/ui/data-grid/run-bulk-action'
+import { needsRefreshAfterBulk, runBulkAction } from '@/shared/ui/data-grid/run-bulk-action'
 import { useGridDetails } from '@/shared/ui/data-grid/use-grid-details'
 import { useLocalGridSearch } from '@/shared/ui/data-grid/use-local-grid-search'
 import { useRowSelection } from '@/shared/ui/data-grid/use-row-selection'
@@ -35,6 +36,7 @@ export const GroupsSection = ({
 }) => {
   const t = useTranslations('settingsUsers.groupList')
   const details = useGridDetails()
+  const router = useRouter()
   const failureText = useFailureText()
   const { run, pending: isSaving } = useAction()
   const { selectedIds, setSelectedIds, deselect } = useRowSelection(groups)
@@ -76,7 +78,7 @@ export const GroupsSection = ({
   const deleteGroups = async (targets: UserGroup[]) => {
     if (targets.length === 0) return
     await run(async () => {
-      const { succeededIds: deletedIds } = await runBulkAction(
+      const { results, succeededIds: deletedIds } = await runBulkAction(
         failureText,
         targets,
         items => deleteUserGroupsAction(items.map(group => group.id)),
@@ -88,6 +90,7 @@ export const GroupsSection = ({
       onGroupsDeleted(deletedIds)
       deselect(deletedIds)
       setPendingDeleteGroups([])
+      if (needsRefreshAfterBulk(results)) router.refresh()
     })
   }
 

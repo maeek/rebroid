@@ -122,7 +122,11 @@ export const ContainerProcessesContent = ({
   const titles = processes?.titles ?? loadingTitles
   const titleKey = titles.join('\n')
   const rows = useMemo(() => (processes ? processRows(processes) : []), [processes])
-  const { rows: shown, search } = useLocalGridSearch(
+  const {
+    rows: shown,
+    focusRow,
+    search
+  } = useLocalGridSearch(
     rows,
     row => ({ key: row.id, title: row.values.at(-1) ?? row.id, detail: row.id, keywords: row.values.join(' ') }),
     { live: true }
@@ -200,6 +204,7 @@ export const ContainerProcessesContent = ({
           columns={columns}
           data={shown}
           getRowId={row => row.id}
+          focusRow={focusRow}
           minWidth='56rem'
           sorting={busiestFirst ? [{ id: 'cpu', desc: true }] : []}
           emptyState={

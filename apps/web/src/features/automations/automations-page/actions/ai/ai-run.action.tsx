@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useMemo } from 'react'
+import { useMemo } from 'react'
 import { aiCapabilityEffect } from '@rebroid/core/automation/ai-run'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
@@ -10,6 +10,7 @@ import { useCatalogLabel } from '@/i18n/catalog'
 import { automationActionPresentation } from '@/shared/model/workflow-action-presentation'
 import { AiModelCatalogFields } from '@/shared/ui/ai/ai-model-catalog-fields'
 import { AiModelPickerHealthFooter } from '@/shared/ui/ai/ai-model-picker-parts'
+import { checkAiModelHealth, readAiModelCatalog } from '@/shared/ui/ai/ai-model-reads'
 import { useAiModelCatalogSelection } from '@/shared/ui/ai/use-ai-model-catalog-selection'
 import { NumberField, SelectField, TextField } from '../shared/action-fields'
 import { AdvancedActionFields } from '../shared/advanced-action-fields'
@@ -23,7 +24,6 @@ import {
   summarizeAiRunInput
 } from './ai-run.model'
 import type { AutomationActionDefinition, AutomationActionEditorProps } from '../automation-action-definition'
-import type { AiModelRole } from '@/shared/model/ai-model-catalog'
 
 export const aiRunAction: AutomationActionDefinition = {
   uses: 'ai.run',
@@ -49,24 +49,10 @@ function AiRunEditor({ commands, input, patchInput }: AutomationActionEditorProp
     return effect && t(`capabilityEffects.${effect}`)
   }
   const selectedCapabilities = capabilities ?? defaultAiRunCapabilities(selectableCommands)
-  const loadCatalog = useCallback(
-    () =>
-      import('@/server/orchestrator/settings/actions').then(({ listAutomationAiModelCatalogAction }) =>
-        listAutomationAiModelCatalogAction()
-      ),
-    []
-  )
-  const checkModelHealth = useCallback(
-    (nextProviderId: string, nextModelId: string, role: AiModelRole) =>
-      import('@/server/orchestrator/settings/actions').then(({ checkAutomationAiProviderHealthAction }) =>
-        checkAutomationAiProviderHealthAction(nextProviderId, nextModelId, role)
-      ),
-    []
-  )
   const modelSelection = useAiModelCatalogSelection({
-    checkHealth: checkModelHealth,
+    checkHealth: checkAiModelHealth,
     role: 'controller',
-    loadCatalog,
+    loadCatalog: readAiModelCatalog,
     modelId,
     onSelectionChange: patchInput,
     providerId,

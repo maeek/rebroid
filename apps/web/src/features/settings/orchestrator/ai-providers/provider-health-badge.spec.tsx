@@ -3,6 +3,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, fireEvent, render as renderTree, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import * as actions from '@/server/orchestrator/settings/actions'
+import { actionOk, type ActionResult } from '@/shared/actions/action-result'
 import { ProviderHealthBadge } from './provider-health-badge'
 import type { AutomationAiProvider, AutomationAiProviderHealth } from '@/shared/contracts/ai-provider'
 
@@ -67,7 +68,7 @@ describe('ProviderHealthBadge', () => {
 
   it('keeps the previous health label while refreshing a known provider/model', async () => {
     const providerId = `provider_${crypto.randomUUID()}`
-    vi.mocked(actions.checkAutomationAiProviderHealthAction).mockResolvedValueOnce(okHealth(providerId))
+    vi.mocked(actions.checkAutomationAiProviderHealthAction).mockResolvedValueOnce(actionOk(okHealth(providerId)))
 
     const { unmount } = render(
       <ProviderHealthBadge
@@ -80,9 +81,9 @@ describe('ProviderHealthBadge', () => {
     expect(await screen.findByText('Online')).toBeTruthy()
     unmount()
 
-    let resolveRefresh: (health: AutomationAiProviderHealth) => void = () => undefined
+    let resolveRefresh: (health: ActionResult<AutomationAiProviderHealth>) => void = () => undefined
     vi.mocked(actions.checkAutomationAiProviderHealthAction).mockReturnValueOnce(
-      new Promise<AutomationAiProviderHealth>(resolve => {
+      new Promise<ActionResult<AutomationAiProviderHealth>>(resolve => {
         resolveRefresh = resolve
       })
     )
@@ -103,14 +104,14 @@ describe('ProviderHealthBadge', () => {
     expect(screen.queryByText('Checking')).toBeNull()
 
     await act(async () => {
-      resolveRefresh(okHealth(providerId))
+      resolveRefresh(actionOk(okHealth(providerId)))
       await Promise.resolve()
     })
   })
 
   it('disables the refresh button while a manual health check runs', async () => {
     const providerId = `provider_${crypto.randomUUID()}`
-    vi.mocked(actions.checkAutomationAiProviderHealthAction).mockResolvedValueOnce(okHealth(providerId))
+    vi.mocked(actions.checkAutomationAiProviderHealthAction).mockResolvedValueOnce(actionOk(okHealth(providerId)))
 
     render(
       <ProviderHealthBadge
@@ -122,9 +123,9 @@ describe('ProviderHealthBadge', () => {
 
     expect(await screen.findByText('Online')).toBeTruthy()
 
-    let resolveRefresh: (health: AutomationAiProviderHealth) => void = () => undefined
+    let resolveRefresh: (health: ActionResult<AutomationAiProviderHealth>) => void = () => undefined
     vi.mocked(actions.checkAutomationAiProviderHealthAction).mockReturnValueOnce(
-      new Promise<AutomationAiProviderHealth>(resolve => {
+      new Promise<ActionResult<AutomationAiProviderHealth>>(resolve => {
         resolveRefresh = resolve
       })
     )
@@ -135,7 +136,7 @@ describe('ProviderHealthBadge', () => {
     await waitFor(() => expect(refreshButton).toHaveProperty('disabled', true))
 
     await act(async () => {
-      resolveRefresh(okHealth(providerId))
+      resolveRefresh(actionOk(okHealth(providerId)))
       await Promise.resolve()
     })
   })

@@ -365,12 +365,11 @@ export const DataGridTable = <TData extends RowData>({
             event.preventDefault()
             return
           }
-          if (details) {
-            if (isPlainClick(event) && !window.getSelection()?.toString()) details.open(row.id)
-            return
-          }
-          if (rowActivation) {
-            rowActivation.onActivate(row.original)
+          if (details || rowActivation) {
+            // A person who selects text or holds a key for a new tab does not mean to leave the list.
+            if (!isPlainClick(event) || window.getSelection()?.toString()) return
+            if (details) details.open(row.id)
+            else rowActivation?.onActivate(row.original)
             return
           }
           openTitleLink(event)

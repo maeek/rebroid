@@ -10,6 +10,7 @@ import { Surface, type SurfaceTone } from '@/components/ui/surface'
 import { useFailureText, type FailureText } from '@/hooks/use-failure-text'
 import { cn } from '@/lib/utils'
 import { AiHealthBadge } from '@/shared/ui/ai/ai-health-indicator'
+import { checkAiModelHealth } from '@/shared/ui/ai/ai-model-reads'
 import type { AutomationAiProvider, AutomationAiProviderHealth } from '@/shared/contracts/ai-provider'
 import styles from '@/shared/ui/data-grid/data-grid-table.module.css'
 
@@ -48,8 +49,7 @@ const readProviderHealth = async (
   modelId?: string
 ): Promise<AutomationAiProviderHealth> => {
   try {
-    const { checkAutomationAiProviderHealthAction } = await import('@/server/orchestrator/settings/actions')
-    return await checkAutomationAiProviderHealthAction(providerId, modelId)
+    return await checkAiModelHealth(providerId, modelId)
   } catch (error) {
     return {
       providerId,

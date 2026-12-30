@@ -1,16 +1,18 @@
 'use client'
 
 import { useRef, useState } from 'react'
+import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
 import { useAction } from '@/hooks/use-action'
 import { useFailureText } from '@/hooks/use-failure-text'
 import { toast } from '@/hooks/use-toast'
+import { useValueChange } from '@/hooks/use-value-change'
 import { deleteUsersAction, setUsersDisabledAction } from '@/server/users/actions/bulk-account-actions'
 import { deleteUserAction } from '@/server/users/actions/delete-user-action'
 import { revokeAccountSessionsAction } from '@/server/users/actions/revoke-account-sessions-action'
 import { unwrapActionResult } from '@/shared/actions/action-result'
-import { runBulkAction } from '@/shared/ui/data-grid/run-bulk-action'
+import { needsRefreshAfterBulk, runBulkAction } from '@/shared/ui/data-grid/run-bulk-action'
 import { useRowSelection } from '@/shared/ui/data-grid/use-row-selection'
 import { CompactPageHeader } from '@/shared/ui/page/page-header'
 import { StandardPage } from '@/shared/ui/page/page-layout'
@@ -33,7 +35,9 @@ export const UsersSettings = ({
   const t = useTranslations('settingsUsers')
   const sessionsText = useTranslations('settingsSecurity.sessions')
   const failureText = useFailureText()
+  const router = useRouter()
   const [users, setUsers] = useState(initialUsers)
+  useValueChange([initialUsers], () => setUsers(initialUsers))
   const { selectedIds, setSelectedIds, deselect } = useRowSelection(users)
   const { run, pendingKey: busyUserId = null } = useAction<string>()
   const [pendingDisableUsers, setPendingDisableUsers] = useState<UserListEntry[]>([])
@@ -87,7 +91,11 @@ export const UsersSettings = ({
       async () => {
         let successTitle = disabled ? t('users.selectedDisabled') : t('users.selectedEnabled')
         if (changedUsers.length === 1) successTitle = disabled ? t('users.disabled') : t('users.enabled')
-        const { values: updatedUsers, succeededIds } = await runBulkAction(
+        const {
+          results,
+          values: updatedUsers,
+          succeededIds
+        } = await runBulkAction(
           failureText,
           changedUsers,
           items =>
@@ -99,6 +107,7 @@ export const UsersSettings = ({
         )
         setUsers(current => current.map(user => updatedUsers.get(user.id) ?? user))
         deselect(succeededIds)
+        if (needsRefreshAfterBulk(results)) router.refresh()
         if (disabled) {
           setPendingDisableUsers(changedUsers.filter(user => !succeededIds.has(user.id)))
         }
@@ -111,7 +120,7 @@ export const UsersSettings = ({
     if (targets.length === 0) return
     await run(
       async () => {
-        const { succeededIds: deletedIds } = await runBulkAction(
+        const { results, succeededIds: deletedIds } = await runBulkAction(
           failureText,
           targets,
           items => deleteUsersAction(items.map(user => user.id)),
@@ -123,6 +132,7 @@ export const UsersSettings = ({
         setUsers(current => current.filter(user => !deletedIds.has(user.id)))
         deselect(deletedIds)
         setPendingDeleteUsers([])
+        if (needsRefreshAfterBulk(results)) router.refresh()
       },
       { key: 'bulk' }
     )

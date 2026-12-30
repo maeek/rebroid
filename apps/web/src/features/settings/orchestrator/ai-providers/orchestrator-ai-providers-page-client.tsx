@@ -18,6 +18,7 @@ import {
   deleteAutomationAiProvidersAction,
   setAutomationAiProvidersEnabledAction
 } from '@/server/orchestrator/settings/actions'
+import { unwrapActionResult } from '@/shared/actions/action-result'
 import { saveAiUiSettings } from '@/shared/model/settings/use-orchestrator-ui-settings'
 import { pagePath } from '@/shared/navigation/path'
 import { PlatformPageRefreshButton } from '@/shared/ui/actions/platform-page-refresh-button'
@@ -87,12 +88,12 @@ export const OrchestratorAiProvidersPageClient = ({
     setIsSaving(true)
     setCreationError(null)
     try {
-      const health = await checkAutomationAiProviderCandidateHealthAction(input)
+      const health = unwrapActionResult(await checkAutomationAiProviderCandidateHealthAction(input))
       if (health.status !== 'ok') {
         setCreationError(health.message)
         return
       }
-      const saved = await createAutomationAiProviderAction(input)
+      const saved = unwrapActionResult(await createAutomationAiProviderAction(input))
       setProviders(current => {
         const withoutCurrent = current.filter(provider => provider.id !== saved.id)
         return [...withoutCurrent, saved].sort((left, right) => left.label.localeCompare(right.label))

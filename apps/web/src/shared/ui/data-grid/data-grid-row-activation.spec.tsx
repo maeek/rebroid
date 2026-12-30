@@ -100,6 +100,24 @@ describe('DataGrid row activation', () => {
     expect(onActivate).toHaveBeenLastCalledWith(rows[0])
   })
 
+  it('stays in the list for a click with a key for a new tab', () => {
+    const onActivate = vi.fn()
+    render(
+      <DataGrid
+        columns={columns}
+        data={rows}
+        totalItems={1}
+        pageIndex={0}
+        pageSize={20}
+        getRowId={row => row.id}
+        rowActivation={{ getLabel: row => `Open ${row.name}`, onActivate }}
+      />
+    )
+    fireEvent.click(screen.getByText('Alpha'), { ctrlKey: true })
+    fireEvent.click(screen.getByText('Alpha'), { metaKey: true })
+    expect(onActivate).not.toHaveBeenCalled()
+  })
+
   it('does not activate the row from nested controls', () => {
     const onActivate = vi.fn()
     render(
