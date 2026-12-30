@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { useFailureText } from '@/hooks/use-failure-text'
+import { toast } from '@/hooks/use-toast'
 import { useValueChange } from '@/hooks/use-value-change'
 import { useVisibilityAwareInterval } from '@/hooks/use-visibility-aware-interval'
 import { sendBff } from '@/lib/http/bff'
@@ -34,9 +35,8 @@ export const useWorkflowRunUpdates = (
   const runId = run?.id ?? ''
   const active = !!run && isActiveRunStatus(run.status)
   const feed = useAutomationRunEvents(run ?? { id: runId, status: 'queued' }, !!run && (active || showEvents))
-  const [cancellation, setCancellation] = useState<{ runId: string; error?: string }>()
+  const [cancellation, setCancellation] = useState<string>()
   const canStop = !!run && isActiveRunStatus(feed.status)
-  const currentCancellation = cancellation?.runId === runId ? cancellation : undefined
   const [failedRunId, setFailedRunId] = useState<string>()
   const queue = useRef<RefreshQueue | undefined>(undefined)
   const readRun = useRef(refresh)
@@ -95,16 +95,17 @@ export const useWorkflowRunUpdates = (
     task: () => enqueue()
   })
 
-  const stopping = canStop && !!currentCancellation && !currentCancellation.error
+  const stopping = canStop && cancellation === runId
   const stop = async () => {
     if (!canStop || stopping) return
     const current = queue.current
-    setCancellation({ runId })
+    setCancellation(runId)
     try {
       await sendBff(`/api/bff/automations/runs/${encodeURIComponent(runId)}/cancel`, {})
     } catch (error) {
       if (queue.current === current) {
-        setCancellation({ runId, error: failureText.message(error, t('stopFailed')) })
+        setCancellation(undefined)
+        toast({ title: t('stopFailed'), ...failureText.toastFields(error), variant: 'danger' })
       }
       return
     }
@@ -115,5 +116,5 @@ export const useWorkflowRunUpdates = (
     }
   }
 
-  return { feed, active: canStop, stopping, stop, stopError: currentCancellation?.error }
+  return { feed, active: canStop, stopping, stop }
 }

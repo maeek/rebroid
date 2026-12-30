@@ -8,6 +8,7 @@ import { OperationProgress } from '@/components/ui/operation-progress'
 import { Surface } from '@/components/ui/surface'
 import { uploadApkWithProgress } from '@/features/applications/apks/upload'
 import { useFailureText } from '@/hooks/use-failure-text'
+import { toast } from '@/hooks/use-toast'
 import { uploadTransferDetails, type UploadTransfer } from '@/lib/http/upload-transfer'
 import { useFormatters } from '@/lib/use-formatters'
 
@@ -47,6 +48,7 @@ export const useLibraryUploads = (refresh: () => Promise<void>) => {
         setItems(current => current.map((item, position) => (position === index ? { ...item, ...patch } : item)))
       }
     }
+    const skipped = entries.filter(({ status }) => status === 'skipped').length
     let saved = 0
     try {
       for (const [index, item] of entries.entries()) {
@@ -72,7 +74,22 @@ export const useLibraryUploads = (refresh: () => Promise<void>) => {
           })
         }
       }
-      if (saved && !controller.signal.aborted) await refresh()
+      if (controller.signal.aborted) return
+      if (saved) await refresh()
+      // What was saved is in the list now. The queue keeps what still needs a person.
+      setItems(current => current.filter(({ status }) => status !== 'saved'))
+      const failed = entries.length - saved - skipped
+      if (failed + skipped === 0)
+        toast({ title: t(publish ? 'queue.sharedAll' : 'queue.savedAll', { count: saved }), variant: 'success' })
+      else
+        toast({
+          title: t(publish ? 'queue.summaryShared' : 'queue.summaryUploaded', { saved, count: entries.length }),
+          description: [
+            ...(failed ? [t('queue.summaryFailed', { count: failed })] : []),
+            ...(skipped ? [t('queue.summarySkipped', { count: skipped })] : [])
+          ].join(' · '),
+          variant: saved ? 'warning' : 'danger'
+        })
     } finally {
       active.current = null
       if (!controller.signal.aborted) setPending(false)
@@ -102,7 +119,7 @@ export const ApkLibraryUploadQueue = ({
   const failed = items.filter(item => item.status === 'failed')
   const skipped = items.filter(item => item.status === 'skipped').length
   const summary = [
-    t(shared ? 'summaryShared' : 'summaryUploaded', { saved, count: items.length }),
+    pending ? t(shared ? 'summaryShared' : 'summaryUploaded', { saved, count: items.length }) : '',
     failed.length ? t('summaryFailed', { count: failed.length }) : '',
     skipped ? t('summarySkipped', { count: skipped }) : ''
   ]

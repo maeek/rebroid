@@ -80,8 +80,6 @@
     "submitting": "Wysyłanie żądania budowania…",
     "filesUploaded": "Przesłano {completed, number} z {total, number} plików",
     "status": "{status, select, queued {W kolejce} running {W toku} succeeded {Zakończono pomyślnie} failed {Niepowodzenie} cancelled {Anulowano} other {{status}}}",
-    "cancelledTitle": "Anulowano budowanie",
-    "failedTitle": "Budowanie nie powiodło się",
     "builtImage": "Zbudowany obraz",
     "updatingDefault": "Aktualizowanie domyślnego obrazu…",
     "useAsDefault": "Ustaw jako domyślny"
@@ -228,6 +226,8 @@
     "cacheCleared": "Wyczyszczono pamięć podręczną GApps dla Androida {version}",
     "cacheClearFailed": "Nie udało się wyczyścić pamięci podręcznej",
     "defaultUpdated": "Zaktualizowano domyślny obraz",
-    "defaultUpdateFailed": "Nie udało się zaktualizować domyślnego obrazu"
+    "defaultUpdateFailed": "Nie udało się zaktualizować domyślnego obrazu",
+    "buildSucceeded": "Zbudowano obraz",
+    "buildFailed": "Budowanie nie powiodło się"
   }
 }

@@ -625,7 +625,6 @@
       "stopping": "Stopping…",
       "stopRun": "Stop run",
       "refreshFailed": "Could not refresh workflow run",
-      "stopFailed": "Could not stop workflow run",
       "summary": "Summary",
       "events": "Events"
     },
@@ -825,7 +824,9 @@
         "invalidResponse": "The upload service returned an invalid response.",
         "timedOut": "File upload timed out.",
         "tooLarge": "File upload exceeds the {limit, number} MB limit."
-      }
+      },
+      "uploaded": "{count, plural, one {# file uploaded} other {# files uploaded}}",
+      "renamed": "{file} is saved as {name}"
     },
     "toasts": {
       "created": "Folder created",

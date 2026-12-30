@@ -2,9 +2,12 @@ import type { PropsWithChildren } from 'react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, renderHook, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { toast } from '@/hooks/use-toast'
 import { ActionResultError } from '@/shared/actions/action-result'
 import { useFileUploads } from './use-file-uploads'
 import type { FileFolder, FileSource, FileUploads, UploadedFile } from './file-source'
+
+vi.mock('@/hooks/use-toast', () => ({ toast: vi.fn() }))
 
 const send = vi.fn<FileUploads['send']>()
 const source: FileSource = {
@@ -121,31 +124,52 @@ describe('useFileUploads', () => {
     }
     expect(uploadOptions.signal.aborted).toBe(true)
     pending.reject(new DOMException('Upload canceled.', 'AbortError'))
-    await waitFor(() => expect(result.current.items[0]?.status).toBe('canceled'))
+    await waitFor(() => expect(result.current.items).toEqual([]))
 
     act(() => result.current.addFiles([new File(['x'], 'existing.txt')], '/data'))
-    await waitFor(() => expect(result.current.items[1]?.status).toBe('conflict'))
-    const conflictItem = result.current.items[1]
+    await waitFor(() => expect(result.current.items[0]?.status).toBe('conflict'))
+    const conflictItem = result.current.items[0]
     if (!conflictItem) throw new Error('Expected a conflicting upload.')
     const conflictId = conflictItem.id
     act(() => result.current.retry(conflictId, true))
     await waitFor(() => expect(send).toHaveBeenCalledTimes(3))
     expect(send.mock.calls[2]?.[0]).toMatchObject({ overwrite: true, folder: '/data' })
   })
+
   it('shows a sent file at once, and reads the folder again where the source knows only its name', async () => {
     const key = ['files', 'one', '/data']
     queryClient.setQueryData<FileFolder>(key, { entries: [], truncated: true })
     send.mockResolvedValueOnce(uploadedFile('a.txt', '/data'))
     const { result } = renderHook(() => useFileUploads(source), { wrapper })
     act(() => result.current.addFiles([new File(['x'], 'a.txt')], '/data'))
-    await waitFor(() => expect(result.current.items[0]?.status).toBe('completed'))
+    await waitFor(() => expect(toast).toHaveBeenCalledOnce())
     expect(queryClient.getQueryData(key)).toEqual({ entries: [uploadedFile('a.txt', '/data').entry], truncated: true })
     expect(queryClient.getQueryState(key)?.isInvalidated).toBe(false)
 
     send.mockResolvedValueOnce({ name: 'a (1).txt' })
     act(() => result.current.addFiles([new File(['x'], 'a.txt')], '/data'))
-    await waitFor(() => expect(result.current.items[1]).toMatchObject({ status: 'completed', name: 'a (1).txt' }))
+    await waitFor(() =>
+      expect(toast).toHaveBeenLastCalledWith(
+        expect.objectContaining({ title: '1 file uploaded', description: 'a.txt is saved as a (1).txt' })
+      )
+    )
     expect(queryClient.getQueryState(key)?.isInvalidated).toBe(true)
+  })
+
+  it('says once how many files arrived and keeps only those that still need a person', async () => {
+    send.mockResolvedValueOnce(uploadedFile('a.txt')).mockResolvedValueOnce(uploadedFile('b.txt'))
+    send.mockRejectedValueOnce(new Error('offline'))
+    const { result } = renderHook(() => useFileUploads(source), { wrapper })
+    act(() =>
+      result.current.addFiles(
+        ['a.txt', 'b.txt', 'c.txt'].map(name => new File(['x'], name)),
+        '/data/Documents'
+      )
+    )
+    await waitFor(() => expect(result.current.items).toMatchObject([{ status: 'failed', file: { name: 'c.txt' } }]))
+    expect(toast).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ title: '2 files uploaded', variant: 'success' })
+    )
   })
 
   it('says what failed in the words of the source, one file at a time where it takes no more', async () => {

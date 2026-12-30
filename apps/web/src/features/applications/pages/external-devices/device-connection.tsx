@@ -21,6 +21,7 @@ import { MutationButton } from '@/components/ui/mutation-button'
 import { MutationSwitch } from '@/components/ui/mutation-switch'
 import { Notice } from '@/components/ui/notice'
 import { useFailureText } from '@/hooks/use-failure-text'
+import { toast } from '@/hooks/use-toast'
 import { sendBff } from '@/lib/http/bff'
 import { ActionResultError } from '@/shared/actions/action-result'
 import { externalDeviceBffPath } from '@/shared/contracts/external-device'
@@ -42,7 +43,6 @@ type ExternalDeviceInteraction = {
   requestId?: string
   forgetting?: boolean
   verification?: ExternalVerificationInstructions
-  rememberFailed?: boolean
 }
 
 // Whether the remember dialog is offered for an attachment. The device page remounts this section per attachment when it
@@ -101,7 +101,7 @@ export function ExternalDeviceConnection({
     lifetime.current = controller
     return () => controller.abort()
   }, [])
-  const [{ pending, error, failedAction, requestId, forgetting, verification, rememberFailed }, setInteraction] =
+  const [{ pending, error, failedAction, requestId, forgetting, verification }, setInteraction] =
     useState<ExternalDeviceInteraction>({})
   const updateInteraction = (patch: ExternalDeviceInteraction) => setInteraction(current => ({ ...current, ...patch }))
   const { state, attemptId, attachmentId, failure } = device.connection
@@ -172,7 +172,6 @@ export function ExternalDeviceConnection({
       if (changed.connection.state === 'ready') setCode('')
       // Ask to remember once the person has proved they hold the device.
       if (action === 'verify' && canRemember && changed.connection.state === 'ready' && !changed.remembered) {
-        updateInteraction({ rememberFailed: false })
         setOfferRemember(true, changed.connection.attachmentId)
       }
       if (action !== 'refresh' || changed.connection.attemptId !== attemptId || changed.connection.state !== state) {
@@ -203,12 +202,13 @@ export function ExternalDeviceConnection({
       if (phoneCode && conflict) codeInput.current?.select()
       if (uncertainDelivery) setDelivery('unconfirmed')
       else if (phoneCode) setCodeError(message)
-      else
-        updateInteraction({
-          failedAction: operation,
-          error: message,
-          requestId: cause instanceof ActionResultError ? cause.failure.requestId : undefined
-        })
+      else {
+        const reference = cause instanceof ActionResultError ? cause.failure.requestId : undefined
+        // A connection that failed stays on the page, and the dialog that forgets the device shows its own failure.
+        if (operation === 'connect' || operation === 'forget')
+          updateInteraction({ failedAction: operation, error: message, requestId: reference })
+        else toast({ title: tc('actionFailedTitle'), description: message, requestId: reference, variant: 'danger' })
+      }
     } finally {
       busy.current = false
       if (!signal.aborted) updateInteraction({ pending: undefined })
@@ -290,13 +290,11 @@ export function ExternalDeviceConnection({
       </DropdownMenuContent>
     </DropdownMenu>
   )
-  const actionError = !forgetting && !pending && (error || (enabled && connectionFailed)) && (
+  const connectionError = !forgetting && !pending && (error || (enabled && connectionFailed)) && (
     <Notice
       tone='danger'
       live='assertive'
-      title={
-        failedAction === 'connect' || (!error && connectionFailed) ? tc('connectFailedTitle') : tc('actionFailedTitle')
-      }
+      title={tc('connectFailedTitle')}
       description={error ?? recovery}
       requestId={requestId}
     />
@@ -352,15 +350,8 @@ export function ExternalDeviceConnection({
               </>
             }
           />
-          {actionError}
+          {connectionError}
           {workflowConnect}
-          {rememberFailed && !device.remembered ? (
-            <Notice
-              tone='warning'
-              title={tc('notRememberedTitle')}
-              description={tc('notRememberedDescription')}
-            />
-          ) : null}
         </div>
       ) : (
         <ConnectionSetupStage step={step}>
@@ -378,7 +369,7 @@ export function ExternalDeviceConnection({
               <p className={styles.help}>{enabled ? help : tc('unavailable')}</p>
             )}
           </div>
-          {actionError}
+          {connectionError}
           {phoneVerification ? (
             <form
               className={styles.codeForm}
@@ -540,7 +531,12 @@ export function ExternalDeviceConnection({
           canAllowWorkflows={canAllowWorkflows}
           onOpenChange={open => setOfferRemember(open)}
           onRemembered={changed => {
-            updateInteraction({ rememberFailed: !changed.remembered })
+            if (!changed.remembered)
+              toast({
+                title: tc('notRememberedTitle'),
+                description: tc('notRememberedDescription'),
+                variant: 'warning'
+              })
             onChange(changed)
           }}
         />

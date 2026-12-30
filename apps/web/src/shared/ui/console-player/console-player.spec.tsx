@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { TooltipProvider } from '@/components/ui/tooltip'
+import { toast } from '@/hooks/use-toast'
 import { ActionResultError } from '@/shared/actions/action-result'
 import { pagePath } from '@/shared/navigation/path'
 import { stubViewport } from '@/shared/testing/viewport'
@@ -8,6 +9,11 @@ import { ConsolePlayer, type ConsolePlayerProps } from './console-player'
 import { consoleClipboardSyncKey, consoleQualityKey, consoleScalingKey } from './console-preferences'
 import { FakeConsoleSocket } from './console-socket.test-support'
 import type { ConsoleSession } from './console-session'
+
+vi.mock('@/hooks/use-toast', async importOriginal => ({
+  ...(await importOriginal<typeof import('@/hooks/use-toast')>()),
+  toast: vi.fn()
+}))
 
 class ResizeObserverStub {
   observe() {}
@@ -464,25 +470,17 @@ describe('ConsolePlayer input', () => {
     const { player } = renderPlayer({ keyboardLayout: 'us' })
     await connected(player)
     type('€a')
-    expect(screen.getByText('Not typed, because the keyboard layout has no key for it: €')).toBeInTheDocument()
+    expect(toast).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        title: 'Not typed, because the keyboard layout has no key for it: €',
+        variant: 'warning',
+        // It can be part of a password.
+        record: false
+      })
+    )
     await waitFor(() => expect(keysyms()).toEqual([0x61, 0x61]))
     type('b')
-    expect(screen.queryByText(/Not typed/)).not.toBeInTheDocument()
-  })
-
-  it('drops the characters it could not type when the keyboard closes or the session ends', async () => {
-    const { player } = renderPlayer({ createSession: vi.fn(() => Promise.resolve(session())) })
-    await connected(player)
-    type('€')
-    expect(screen.getByText(/Not typed/)).toBeInTheDocument()
-    fireEvent.blur(screen.getByLabelText('Keyboard'))
-    expect(screen.queryByText(/Not typed/)).not.toBeInTheDocument()
-
-    type('€')
-    act(() => FakeConsoleSocket.last.serverClose(1006, ''))
-    expect(screen.queryByText(/Not typed/)).not.toBeInTheDocument()
-    await connected(player)
-    expect(screen.queryByText(/Not typed/)).not.toBeInTheDocument()
+    expect(toast).toHaveBeenCalledOnce()
   })
 
   it('keeps the relative pointer notice while it reconnects', async () => {

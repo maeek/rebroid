@@ -625,7 +625,6 @@
       "stopping": "正在停止…",
       "stopRun": "停止运行",
       "refreshFailed": "无法刷新工作流运行",
-      "stopFailed": "无法停止工作流运行",
       "summary": "摘要",
       "events": "事件"
     },
@@ -825,7 +824,9 @@
         "invalidResponse": "上传服务返回了无效的响应。",
         "timedOut": "文件上传超时。",
         "tooLarge": "文件上传超出 {limit, number} MB 的限制。"
-      }
+      },
+      "uploaded": "{count, plural, other {已上传 # 个文件}}",
+      "renamed": "{file} 已保存为 {name}"
     },
     "toasts": {
       "created": "已创建文件夹",

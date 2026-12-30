@@ -7,6 +7,7 @@ import { Notice } from '@/components/ui/notice'
 import { useAction } from '@/hooks/use-action'
 import { useFailureText } from '@/hooks/use-failure-text'
 import { useRefreshAction } from '@/hooks/use-refresh-action'
+import { toast } from '@/hooks/use-toast'
 import { getBff, sendBff } from '@/lib/http/bff'
 import { afterClosingBackEntry } from '@/lib/navigation/back-layers'
 import { useFormatters } from '@/lib/use-formatters'
@@ -46,6 +47,8 @@ import type {
 
 const api = '/api/bff/apk-library'
 const maxSelectedApks = 100
+/** How many skipped APKs a toast names. */
+const shownSkips = 3
 const getRowId = (row: ApkLibraryEntry) => row.id
 const filterChoices = { status: statusFilters, usage: usageFilters }
 
@@ -86,7 +89,6 @@ export const ApkLibraryPageClient = ({
   const [reason, setReason] = useState('')
   const { run, pending: working, failure: actionFailure, clearFailure } = useAction()
   const [readError, setReadError] = useState<string>()
-  const [result, setResult] = useState<{ message: string; details: string[] }>()
   const filtered = filterLibraryEntries(data.entries, query, status, usage)
   const { selectedIds, selected, setSelectedIds, deselect, clearSelection } = useRowSelection(filtered)
   const canManage = data.canBlock || data.canDelete
@@ -128,7 +130,6 @@ export const ApkLibraryPageClient = ({
   const openAction = (next: ApkLibraryAction, entries: ApkLibraryEntry[]) => {
     if (busy || readError || !entries.length) return
     clearFailure()
-    setResult(undefined)
     setReason('')
     setScope(next === 'delete' ? 'sha256' : (availableBlockScopes(entries, next)[0] ?? 'sha256'))
     setAction({ action: next, entries })
@@ -168,12 +169,20 @@ export const ApkLibraryPageClient = ({
           unblock: t('result.unblocked', { count, target }),
           delete: t('result.deleted', { count, size: formatters.bytes(updated.bytesFreed) })
         }[action.action]
-        setResult({
-          message: details.length ? t('result.withSkipped', { message, count: details.length }) : message,
-          details
-        })
         await refresh()
         setAction(null)
+        if (details.length === 0) toast({ title: message, variant: 'success' })
+        else {
+          const more = details.length - shownSkips
+          toast({
+            title: [message, t('result.skipped', { count: details.length })].join(' · '),
+            description: [
+              ...details.slice(0, shownSkips),
+              ...(more > 0 ? [t('result.andMore', { count: more })] : [])
+            ].join('\n'),
+            variant: 'warning'
+          })
+        }
         if (action.action === 'delete' && inspectedId && changedIds.has(inspectedId)) closeInspector()
       },
       { fallback: t('actionFailed') }
@@ -274,20 +283,6 @@ export const ApkLibraryPageClient = ({
                 tone='warning'
                 title={readError}
               />
-            ) : null}
-            {result ? (
-              <Notice
-                tone={result.details.length ? 'warning' : 'success'}
-                title={result.message}
-              >
-                {result.details.length ? (
-                  <ul className='list-disc pl-4 [overflow-wrap:anywhere]'>
-                    {result.details.map((detail, index) => (
-                      <li key={`${index}:${detail}`}>{detail}</li>
-                    ))}
-                  </ul>
-                ) : null}
-              </Notice>
             ) : null}
           </>
         }

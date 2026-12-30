@@ -222,7 +222,8 @@
     "internetRoute": {
       "description": "容器访问互联网的方式。服务器本地网络上的地址始终直连。",
       "loadFailed": "无法读取网关列表。"
-    }
+    },
+    "saveFailed": "无法保存模板"
   },
   "problems": {
     "nameTooShort": "请至少输入 {min, plural, other {# 个字符}}。",

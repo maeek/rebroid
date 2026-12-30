@@ -1,12 +1,11 @@
 'use client'
 
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useParams, useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { countFieldChanges } from '@/components/ui/field-changes'
 import { FormLoadingBoundary } from '@/components/ui/form-loading-boundary'
-import { Notice } from '@/components/ui/notice'
 import { Section } from '@/components/ui/section'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { panelSurfaceClassName } from '@/components/ui/surface'
@@ -67,12 +66,7 @@ const Editor = ({ template, hosts: source }: { template: VirtualMachineTemplate 
   }))
   const [details, setDetails] = useState<TemplateDetails>(saved.details)
   const [submitted, setSubmitted] = useState(false)
-  const { run, pending, failure, clearFailure } = useAction()
-  const failureNotice = useRef<HTMLDivElement>(null)
-  // The save bar may be far from the notice.
-  useEffect(() => {
-    if (failure) failureNotice.current?.focus()
-  }, [failure])
+  const { run, pending } = useAction()
   const problems = draft && options ? draftProblems(draft, options, true) : {}
   const blocked = !draft || Object.keys(problems).length > 0
   const summaryText = useMachineSummaryText()
@@ -85,37 +79,39 @@ const Editor = ({ template, hosts: source }: { template: VirtualMachineTemplate 
     startRecipeOver()
     setDetails(saved.details)
     setSubmitted(false)
-    clearFailure()
     if (saved.hostId && hostId !== saved.hostId) setHostId(saved.hostId)
   }
 
   const save = async () => {
     setSubmitted(true)
     if (!draft || !hostId || blocked || !details.name.trim()) return
-    await run(async () => {
-      const { name } = unwrapActionResult(
-        await saveVirtualMachineTemplateAction(template?.id ?? null, {
-          name: details.name.trim(),
-          description: details.description.trim(),
-          hostId,
-          recipe: recipeOf(draft, { forTemplate: true }),
-          maxPerUser: details.maxPerUser,
-          enabled: details.enabled
-        })
-      )
-      await queryClient.invalidateQueries({ queryKey: machineTemplatesQueryKey })
-      if (template) {
-        const named = { ...details, name: details.name.trim(), description: details.description.trim() }
-        setDetails(named)
-        setSaved({ hostId, details: named })
-        keepSaved(draft)
-        feedback.confirmSaved(JSON.stringify([draft, named]))
-        router.refresh()
-        return
-      }
-      toast({ title: t('templates.form.saved', { name }), variant: 'success' })
-      router.push(pagePath('/admin/virtual-machines/templates'))
-    })
+    await run(
+      async () => {
+        const { name } = unwrapActionResult(
+          await saveVirtualMachineTemplateAction(template?.id ?? null, {
+            name: details.name.trim(),
+            description: details.description.trim(),
+            hostId,
+            recipe: recipeOf(draft, { forTemplate: true }),
+            maxPerUser: details.maxPerUser,
+            enabled: details.enabled
+          })
+        )
+        await queryClient.invalidateQueries({ queryKey: machineTemplatesQueryKey })
+        if (template) {
+          const named = { ...details, name: details.name.trim(), description: details.description.trim() }
+          setDetails(named)
+          setSaved({ hostId, details: named })
+          keepSaved(draft)
+          feedback.confirmSaved(JSON.stringify([draft, named]))
+          router.refresh()
+          return
+        }
+        toast({ title: t('templates.form.saved', { name }), variant: 'success' })
+        router.push(pagePath('/admin/virtual-machines/templates'))
+      },
+      { failed: t('templates.form.saveFailed') }
+    )
   }
 
   const status = () => {
@@ -144,18 +140,6 @@ const Editor = ({ template, hosts: source }: { template: VirtualMachineTemplate 
           onChange={setDraft}
           leading={
             <>
-              {failure ? (
-                <div
-                  ref={failureNotice}
-                  tabIndex={-1}
-                >
-                  <Notice
-                    tone='danger'
-                    title={failure.message}
-                    requestId={failure.requestId}
-                  />
-                </div>
-              ) : null}
               <Section
                 surface='panel'
                 title={t('templates.form.details')}

@@ -5,10 +5,10 @@ import { externalDeviceTrustDurations, type ExternalDeviceTrustDuration } from '
 import { useTranslations } from 'next-intl'
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
 import { MutationSwitch } from '@/components/ui/mutation-switch'
-import { Notice } from '@/components/ui/notice'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useFailureText } from '@/hooks/use-failure-text'
+import { toast } from '@/hooks/use-toast'
 import { updateExternalDeviceTrustPolicyAction } from '@/server/orchestrator/external-devices/broker-actions'
 import { ActionResultError } from '@/shared/actions/action-result'
 import { SettingsBlock, SettingsField, SettingsSection } from '@/shared/ui/settings/settings-layout'
@@ -47,6 +47,10 @@ export const RememberedDevicesSection = ({
     setError('')
     try {
       const result = await updateExternalDeviceTrustPolicyAction(next)
+      if (!result.ok && !confirmingOff) {
+        failureText.toast(t('notSaved'), new ActionResultError(result.error))
+        return
+      }
       if (!result.ok) {
         const failure = failureText.describe(new ActionResultError(result.error))
         setError(
@@ -61,7 +65,8 @@ export const RememberedDevicesSection = ({
       setSaved(field)
       setConfirmingOff(false)
     } catch {
-      setError(t('saveFailed'))
+      if (confirmingOff) setError(t('saveFailed'))
+      else toast({ title: t('notSaved'), description: t('saveFailed'), variant: 'danger' })
     } finally {
       setPending(undefined)
     }
@@ -123,16 +128,6 @@ export const RememberedDevicesSection = ({
                 </SelectContent>
               </Select>
             </SettingsField>
-            {error && !confirmingOff ? (
-              <SettingsBlock>
-                <Notice
-                  tone='danger'
-                  live='assertive'
-                  title={t('notSaved')}
-                  description={error}
-                />
-              </SettingsBlock>
-            ) : null}
           </>
         ) : (
           <SettingsBlock>

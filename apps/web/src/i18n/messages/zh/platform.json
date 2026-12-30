@@ -376,9 +376,7 @@
       "queued": "等待 Docker…",
       "contacting-registry": "正在连接镜像仓库…",
       "transferring-layers": "正在下载并解压层…",
-      "registering": "正在本地注册镜像…",
-      "pulled": "镜像已拉取",
-      "failed": "镜像拉取失败"
+      "registering": "正在本地注册镜像…"
     },
     "failedTitle": "无法拉取镜像",
     "failedMessage": "请检查镜像引用和镜像仓库访问权限，然后重试。",
@@ -389,8 +387,10 @@
     "unchanged": "“{name}”已是最新镜像",
     "oldContainers": "{count, plural, other {# 个容器仍在使用旧镜像。}}",
     "showContainers": "显示容器",
-    "dismiss": "关闭 {name}",
-    "listLabel": "镜像拉取"
+    "listLabel": "镜像拉取",
+    "failedNamed": "无法拉取“{name}”",
+    "unconfirmedNamed": "无法确认“{name}”的拉取",
+    "onAgent": "在代理 {name} 上"
   },
   "networks": {
     "details": {
@@ -468,9 +468,6 @@
       "progressLabel": "卷大小测量",
       "starting": "正在开始测量…",
       "left": "还剩 {count, plural, other {# 个卷}}。每批完成后会填入大小，你可以离开此页面。",
-      "unmeasuredTitle": "{count, plural, other {# 个卷尚未测量}}",
-      "unmeasuredDescription": "扫描每个文件可能需要一些时间。请立即测量，或在<link>维护任务</link>中计划<strong>测量 Docker 卷大小</strong>。",
-      "measureUnmeasured": "{count, plural, other {测量这 # 个}}",
       "unavailableTitle": "卷大小不可用",
       "unavailableDescription": "大小由辅助容器测量，而此编排器没有对应的镜像。请在容器中运行编排器，或将 BACKUP_HELPER_IMAGE 设置为带有 du 的镜像并重启。",
       "measureSelected": "测量所选",
@@ -478,7 +475,7 @@
       "measureSizes": "测量大小",
       "measureSize": "测量大小",
       "inProgressHint": "正在测量大小",
-      "measureShownHint": "测量此处显示的卷"
+      "measureShownHint": "测量此处显示的卷。扫描每个文件可能需要一些时间。如需按计划执行，请使用“维护任务”。"
     },
     "orphans": {
       "title": "{count, plural, other {# 个卷属于已移除的机器}}",

@@ -73,9 +73,8 @@
     "notRestarted": "{count, plural, one {# device was not started again} other {# devices were not started again}}",
     "cancelledNotRestarted": "Backup cancelled; {devices}",
     "createdNotRestarted": "Backup created; {devices}",
-    "failed": "Backup failed",
-    "notRestartedList": "{devices}:",
-    "deviceMessage": "<strong>{name}</strong>: {message}"
+    "deviceMessage": "<strong>{name}</strong>: {message}",
+    "failedNotRestarted": "Backup failed; {devices}"
   },
   "restoreResult": {
     "dismiss": "Dismiss",
@@ -320,7 +319,6 @@
     }
   },
   "setup": {
-    "uploadFailed": "Could not upload the backup.",
     "heading": "Moving from another host?",
     "description": "Restore a backup to bring back its accounts, devices, workflows and settings. Its own accounts replace this one.",
     "uploadingTitle": "Uploading {fileName}",

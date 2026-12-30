@@ -132,7 +132,8 @@
     },
     "settings": {
       "title": "Webhook details",
-      "appliesTo": "These settings apply to {workflows}."
+      "appliesTo": "These settings apply to {workflows}.",
+      "saveFailed": "Could not save the webhook settings"
     },
     "fields": {
       "methods": "Allowed HTTP methods",

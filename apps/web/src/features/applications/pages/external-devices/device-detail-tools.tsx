@@ -7,11 +7,11 @@ import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { MutationButton } from '@/components/ui/mutation-button'
-import { Notice } from '@/components/ui/notice'
 import { Section } from '@/components/ui/section'
 import { AiAgentToolsSection } from '@/features/applications/viewer/tools/runtime-tools-panel/ai-agent/ai-agent-tools-section'
 import { runtimeInlineSectionClassName } from '@/features/applications/viewer/tools/runtime-tools-panel/runtime-tool-definitions'
 import { RuntimeToolPanelLayout } from '@/features/applications/viewer/tools/runtime-tools-panel/runtime-tool-panel-layout'
+import { useAction } from '@/hooks/use-action'
 import { sendBff } from '@/lib/http/bff'
 import { draftWorkflowFromAdHocRunAction } from '@/server/orchestrator/automations/automation-management-actions'
 import { suggestAdHocAiPromptsAction } from '@/server/orchestrator/automations/automation-run-actions'
@@ -97,23 +97,21 @@ export function ExternalDetailConnection({
 
 export function ExternalDeviceDiagnostics({ device, attachmentId }: { device: ExternalDevice; attachmentId: string }) {
   const t = useTranslations('applications.externalDevices.tools')
-  const [pending, setPending] = useState(false)
+  const { run, pending } = useAction()
   const [log, setLog] = useState<ExternalDeviceLogcat>()
-  const [error, setError] = useState('')
-  const read = async () => {
-    setPending(true)
-    setError('')
-    setLog(undefined)
-    try {
-      setLog(
-        await sendBff<ExternalDeviceLogcat>(`${externalDeviceBffPath}/${device.id}`, { action: 'logcat', attachmentId })
-      )
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : t('logsFailed'))
-    } finally {
-      setPending(false)
-    }
-  }
+  const read = () =>
+    run(
+      async () => {
+        setLog(undefined)
+        setLog(
+          await sendBff<ExternalDeviceLogcat>(`${externalDeviceBffPath}/${device.id}`, {
+            action: 'logcat',
+            attachmentId
+          })
+        )
+      },
+      { failed: t('logsFailed') }
+    )
   return (
     <>
       <ExternalDeviceDesktopModeCheck
@@ -133,7 +131,6 @@ export function ExternalDeviceDiagnostics({ device, attachmentId }: { device: Ex
         >
           {t('readLogs')}
         </MutationButton>
-        {error ? <Notice tone='danger'>{error}</Notice> : null}
         {log ? (
           <LogsConsole
             output={{ label: t('recentLogs'), className: 'max-h-80' }}

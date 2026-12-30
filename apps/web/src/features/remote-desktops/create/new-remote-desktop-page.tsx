@@ -5,7 +5,6 @@ import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { FormLoadingBoundary } from '@/components/ui/form-loading-boundary'
 import { MutationButton } from '@/components/ui/mutation-button'
-import { Notice } from '@/components/ui/notice'
 import { Section } from '@/components/ui/section'
 import { useStreamed } from '@/hooks/use-streamed'
 import { toast } from '@/hooks/use-toast'
@@ -73,6 +72,7 @@ export const NewRemoteDesktopPage = ({
   const { data: ownMachines } = useStreamed(ownMachinesSource)
   const form = useRemoteDesktopForm({
     save: createRemoteDesktopAction,
+    failed: t('failed'),
     onSaved: ({ id, name }) => {
       toast({ title: t('added', { name }), variant: 'success' })
       router.push(remoteDesktopHref(id))
@@ -95,13 +95,6 @@ export const NewRemoteDesktopPage = ({
             pending={form.pending}
           />
         </form>
-        {form.failure ? (
-          <Notice
-            tone='danger'
-            title={t('failed')}
-            description={form.failure.message}
-          />
-        ) : null}
         {/* Under the form, so that nothing in it moves when they come. */}
         {available === false ? <RelayMissingNotice /> : null}
         {ownMachines?.length ? <OwnMachines machines={ownMachines} /> : null}

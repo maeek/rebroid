@@ -72,12 +72,6 @@ export const volumeHref = ({ hostId, name }: { hostId: string; name: string }) =
 export const measurableVolumes = <T extends { hostId: string }>(volumes: readonly T[]) =>
   volumes.filter(volume => isLocalDockerHost(volume.hostId))
 
-/** Volumes that have never been measured, so the page can say how to measure them. */
-export const unmeasuredVolumeNames = (volumes: OnDockerHost<Pick<PlatformVolume, 'name' | 'size'>>[]) =>
-  measurableVolumes(volumes)
-    .filter(volume => volume.size.bytes === null && volume.size.state === 'unknown')
-    .map(volume => volume.name)
-
 export type VolumeRemovalBlock = { reason: 'deviceData' } | { reason: 'mounted'; containers: number }
 
 /**

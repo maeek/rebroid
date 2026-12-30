@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 import { libvirtNamePattern, machineMetadataLimits } from '@rebroid/core/virtual-machines/limits'
 import { IconCode, IconTemplate } from '@tabler/icons-react'
 import { useQueryClient } from '@tanstack/react-query'
@@ -165,7 +165,6 @@ const CreateForm = ({ hosts: source }: { hosts?: NewMachineHosts }) => {
   const { run, pending, failure, clearFailure } = useAction()
   const reportCreated = useMachineCreatedToast()
   const summaryText = useMachineSummaryText()
-  const failureNotice = useRef<HTMLDivElement>(null)
 
   const hostName =
     hostNameOverride ?? (machineNameFrom(displayName) || (draft ? machineNameFrom(t(`presets.${draft.osPreset}`)) : ''))
@@ -182,20 +181,13 @@ const CreateForm = ({ hosts: source }: { hosts?: NewMachineHosts }) => {
     return blocked ? t('summary.fixFields') : summaryText(draft)
   }
 
-  // The bar may be far from the notice. The XML dialog shows its own.
-  useEffect(() => {
-    if (failure && !xmlOpen) failureNotice.current?.focus()
-  }, [failure, xmlOpen])
-
   const startOver = () => {
     startRecipeOver()
     setDisplayName('')
     setHostNameOverride(null)
     setColor(null)
-    clearFailure()
   }
 
-  /** A failure belongs to the page or to the dialog, whichever sent the machine. */
   const showXml = (open: boolean) => {
     clearFailure()
     setXmlOpen(open)
@@ -203,23 +195,27 @@ const CreateForm = ({ hosts: source }: { hosts?: NewMachineHosts }) => {
 
   const create = async (xml: string | null) => {
     if (blocked || !hostId || !recipe) return
-    await run(async () => {
-      const created = unwrapActionResult(
-        await createVirtualMachineAction(hostId, {
-          name: hostName,
-          displayName: displayName.trim() || null,
-          color,
-          recipe,
-          xml,
-          start
-        })
-      )
-      const { machine } = created
-      await queryClient.invalidateQueries({ queryKey: virtualMachineListQueryKey })
-      reportCreated(created, start)
-      setXmlOpen(false)
-      router.push(virtualMachineViewHref(machine.hostId, machine.uuid))
-    })
+    // The XML dialog shows its own failure, because the XML is corrected there.
+    await run(
+      async () => {
+        const created = unwrapActionResult(
+          await createVirtualMachineAction(hostId, {
+            name: hostName,
+            displayName: displayName.trim() || null,
+            color,
+            recipe,
+            xml,
+            start
+          })
+        )
+        const { machine } = created
+        await queryClient.invalidateQueries({ queryKey: virtualMachineListQueryKey })
+        reportCreated(created, start)
+        setXmlOpen(false)
+        router.push(virtualMachineViewHref(machine.hostId, machine.uuid))
+      },
+      xmlOpen ? undefined : { failed: t('createFailed') }
+    )
   }
 
   return (
@@ -238,18 +234,6 @@ const CreateForm = ({ hosts: source }: { hosts?: NewMachineHosts }) => {
                   tone='warning'
                   title={t('noPools')}
                 />
-              ) : null}
-              {failure ? (
-                <div
-                  ref={failureNotice}
-                  tabIndex={-1}
-                >
-                  <Notice
-                    tone='danger'
-                    title={failure.message}
-                    requestId={failure.requestId}
-                  />
-                </div>
               ) : null}
               <NameSection
                 displayName={displayName}

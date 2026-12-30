@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, type ReactNode } from 'react'
+import { useEffect, useEffectEvent, useState, type ReactNode } from 'react'
 import { machineColorOf } from '@rebroid/core/machines/colors'
 import { useQueryClient } from '@tanstack/react-query'
 import { useRouter } from 'next/navigation'
@@ -36,7 +36,7 @@ import {
 } from '@/shared/ui/settings/settings-layout'
 import { UnsavedChanges } from '@/shared/ui/settings/unsaved-changes'
 import { useSavedDraft } from '@/shared/ui/settings/use-saved-draft'
-import { HostEnrolment, useHostEnrolment } from './host-enrolment'
+import { connectedAgent, enrolledAgentConnected, HostEnrolment, useHostEnrolment } from './host-enrolment'
 import { agentServesDocker, hostServes, hostStateTone, isLocalHost, virtualMachineHostsQueryKey } from './host-model'
 import { useHostCache } from './use-host-cache'
 import { useHostReason } from './use-host-reason'
@@ -502,6 +502,15 @@ export const HostAgentSection = ({
   const docker = dockerEnabled && (!virtualMachinesEnabled || (chosenDocker ?? agentServesDocker(host)))
   const [confirming, setConfirming] = useState(false)
   const duplicate = host.agent?.duplicate
+  const connected = enrol.enrolment !== null && enrolledAgentConnected(host)
+  // The command has done its work, so it leaves the panel.
+  const announceConnected = useEffectEvent(() => {
+    toast({ title: t('connected', connectedAgent(host)), variant: 'success' })
+    enrol.clear()
+  })
+  useEffect(() => {
+    if (connected) announceConnected()
+  }, [connected])
   const renew = () => {
     // The old agent goes away before the new one connects, and with it what it served.
     setChosenDocker(docker)
@@ -574,7 +583,7 @@ export const HostAgentSection = ({
           />
         </SettingsField>
       ) : null}
-      {enrol.enrolment ? (
+      {enrol.enrolment && !connected ? (
         <SettingsBlock>
           <HostEnrolment
             host={host}

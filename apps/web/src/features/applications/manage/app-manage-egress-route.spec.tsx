@@ -5,6 +5,7 @@ import {
   type EgressRouteApi
 } from '@/features/applications/components/egress-route/egress-route-api'
 import { mapAndroidApplicationToAppDefinition } from '@/features/applications/domain/app-mapper'
+import { toast } from '@/hooks/use-toast'
 import { updateNetworkPolicyAction } from '@/server/orchestrator/applications/actions/configuration/network-policy-actions'
 import { actionError, actionOk } from '@/shared/actions/action-result'
 import { applicationPreview } from '@/shared/testing/application-preview'
@@ -116,7 +117,11 @@ describe('Internet route on the Network tab', () => {
     await chooseGateway('Sweden VPN')
     save()
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('Could not change the internet route')
+    await waitFor(() =>
+      expect(toast).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({ title: 'Could not change the internet route', variant: 'danger' })
+      )
+    )
     expect(onUpdated).not.toHaveBeenCalled()
     expect(screen.getByRole('radio', { name: /Through an egress gateway/ })).toBeChecked()
   })

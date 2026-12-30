@@ -2,6 +2,7 @@
 
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { toast } from '@/hooks/use-toast'
 import { sendBff } from '@/lib/http/bff'
 import {
   createVirtualMachineAction,
@@ -21,6 +22,10 @@ import type { PageRead } from '@/shared/model/streamed'
 
 const push = vi.fn()
 const refresh = vi.fn()
+vi.mock('@/hooks/use-toast', async importOriginal => ({
+  ...(await importOriginal<typeof import('@/hooks/use-toast')>()),
+  toast: vi.fn()
+}))
 vi.mock('next/navigation', () => ({
   unstable_rethrow: vi.fn(),
   usePathname: () => '/machines/new/vm/custom',
@@ -132,14 +137,16 @@ describe('a new virtual machine', () => {
     expect(cpus).toHaveValue(2)
   })
 
-  it('moves to the failure when the host refuses the machine', async () => {
+  it('says so when the host refuses the machine', async () => {
     offer(options)
     vi.mocked(createVirtualMachineAction).mockResolvedValue(actionError({ code: 'conflict', message: 'x' }) as never)
     open()
     fireEvent.click(summary().getByRole('button', { name: 'Create machine' }))
-    const alert = await screen.findByRole('alert')
-    // eslint-disable-next-line testing-library/no-node-access -- the focus target only wraps the notice
-    await waitFor(() => expect(alert.closest('[tabindex="-1"]')).toHaveFocus())
+    await waitFor(() =>
+      expect(toast).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({ title: 'Could not create the machine', variant: 'danger' })
+      )
+    )
     expect(push).not.toHaveBeenCalled()
   })
 })
@@ -218,6 +225,7 @@ describe('the XML of a new machine', () => {
     const editor = await openXml()
     fireEvent.click(create())
     await screen.findByRole('alert')
+    expect(toast).not.toHaveBeenCalled()
     fireEvent.change(editor, { target: { value: '<domain type="kvm"/>' } })
     expect(screen.queryByRole('alert')).toBeNull()
 

@@ -625,7 +625,6 @@
       "stopping": "Zatrzymywanie…",
       "stopRun": "Zatrzymaj uruchomienie",
       "refreshFailed": "Nie udało się odświeżyć uruchomienia",
-      "stopFailed": "Nie udało się zatrzymać uruchomienia",
       "summary": "Podsumowanie",
       "events": "Zdarzenia"
     },
@@ -825,7 +824,9 @@
         "invalidResponse": "Usługa przesyłania zwróciła nieprawidłową odpowiedź.",
         "timedOut": "Przekroczono czas przesyłania pliku.",
         "tooLarge": "Plik przekracza limit {limit, number} MB."
-      }
+      },
+      "uploaded": "{count, plural, one {Przesłano # plik} few {Przesłano # pliki} many {Przesłano # plików} other {Przesłano # pliku}}",
+      "renamed": "{file} zapisano jako {name}"
     },
     "toasts": {
       "created": "Utworzono folder",

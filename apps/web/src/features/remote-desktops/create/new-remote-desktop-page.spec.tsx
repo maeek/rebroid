@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, expect, it, vi } from 'vitest'
 import { TooltipProvider } from '@/components/ui/tooltip'
+import { toast } from '@/hooks/use-toast'
 import { getBff, sendBff } from '@/lib/http/bff'
 import { createRemoteDesktopAction } from '@/server/orchestrator/remote-desktops/actions'
 import { actionError, actionOk } from '@/shared/actions/action-result'
@@ -98,7 +99,11 @@ it('saves a new sign-in once, also when the entry is refused at first', async ()
   type(/^User name/, 'anna')
   fireEvent.change(screen.getByLabelText(/^Password/), { target: { value: 'test-password' } })
   submit()
-  expect(await screen.findByText('The remote desktop was not added')).toBeInTheDocument()
+  await waitFor(() =>
+    expect(toast).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ title: 'The remote desktop was not added', variant: 'danger' })
+    )
+  )
   submit()
   await waitFor(() => expect(router.push).toHaveBeenCalled())
 
@@ -127,7 +132,11 @@ it('keeps the form and says why when it was not added', async () => {
   show()
   type(/^Address/, 'office.example.com')
   submit()
-  expect(await screen.findByText('The remote desktop was not added')).toBeInTheDocument()
+  await waitFor(() =>
+    expect(toast).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ title: 'The remote desktop was not added', variant: 'danger' })
+    )
+  )
   expect(field(/^Address/)).toHaveValue('office.example.com')
   expect(router.push).not.toHaveBeenCalled()
 })

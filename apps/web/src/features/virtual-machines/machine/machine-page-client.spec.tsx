@@ -4,6 +4,7 @@ import { useEffect, type ReactNode } from 'react'
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { usePathname } from 'next/navigation'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { toast } from '@/hooks/use-toast'
 import { forceOffVirtualMachine } from '@/lib/http/force-off-virtual-machine'
 import {
   setVirtualMachineAutostartAction,
@@ -586,7 +587,9 @@ describe('Console tab', () => {
     })
     fireEvent.click(screen.getByRole('button', { name: 'Set up console' }))
     await waitFor(() => expect(setUpVirtualMachineConsoleAction).toHaveBeenCalledWith(hostId, uuid))
-    expect(await screen.findByText('Console setup saved')).toBeVisible()
+    await waitFor(() =>
+      expect(toast).toHaveBeenCalledWith(expect.objectContaining({ title: 'Console setup saved', variant: 'success' }))
+    )
   })
 
   it('does not speak of a next start for a machine that is off', async () => {
@@ -607,7 +610,7 @@ describe('Console tab', () => {
     // The page reads the console again once it took the answer.
     await waitFor(() => expect(reads).toHaveBeenCalledWith(expect.stringMatching(/console/), expect.anything()))
     vi.unstubAllGlobals()
-    expect(screen.queryByText('Console setup saved')).toBeNull()
+    expect(toast).not.toHaveBeenCalled()
   })
 
   it('shows readiness without setup or layout controls to an account that may only open the console', () => {

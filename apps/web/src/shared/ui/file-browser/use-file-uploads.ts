@@ -1,8 +1,9 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
+import { toast } from '@/hooks/use-toast'
 import { fileFolderKey } from './file-browser-model'
 import type { FileFolder, FileSource } from './file-source'
 
@@ -26,7 +27,7 @@ export const isUploadActive = (item: Pick<FileUploadItem, 'status'>) =>
 
 /** The files on their way to a source. They stop when the component goes, so give it a `key` of the source. */
 export const useFileUploads = ({ queryKey, uploads, failureText }: FileSource) => {
-  const t = useTranslations('sharedUi.fileBrowser.uploads.errors')
+  const t = useTranslations('sharedUi.fileBrowser.uploads')
   const queryClient = useQueryClient()
   const [items, setItems] = useState<FileUploadItem[]>([])
   const controllersRef = useRef(new Map<string, AbortController>())
@@ -65,7 +66,7 @@ export const useFileUploads = ({ queryKey, uploads, failureText }: FileSource) =
             updateItem(item.id, { error: undefined, status: 'canceled' })
             return
           }
-          const message = error instanceof Error ? error.message : t('failed')
+          const message = error instanceof Error ? error.message : t('errors.failed')
           updateItem(item.id, {
             error: failureText?.(error) ?? message,
             status: uploads.isTaken?.(error) ? 'conflict' : 'failed'
@@ -131,6 +132,28 @@ export const useFileUploads = ({ queryKey, uploads, failureText }: FileSource) =
   )
 
   const activeCount = useMemo(() => items.filter(isUploadActive).length, [items])
+
+  /** Once nothing is on its way, says what arrived. The queue keeps the files that still need a person. */
+  const settle = useEffectEvent(() => {
+    const uploaded = items.filter(item => item.status === 'completed')
+    setItems(current => current.filter(item => item.status !== 'completed' && item.status !== 'canceled'))
+    if (uploaded.length === 0) return
+    // A source may give a file another name when its own is taken.
+    const renamed = uploaded.flatMap(({ file, name }) =>
+      name && name !== file.name ? [t('renamed', { file: file.name, name })] : []
+    )
+    toast({
+      title: t('uploaded', { count: uploaded.length }),
+      description: renamed.slice(0, 3).join('\n') || undefined,
+      variant: 'success'
+    })
+  })
+  const active = activeCount > 0
+  const wasActive = useRef(false)
+  useEffect(() => {
+    if (wasActive.current && !active) settle()
+    wasActive.current = active
+  }, [active])
 
   return { activeCount, addFiles, cancel, dismiss, items, retry }
 }

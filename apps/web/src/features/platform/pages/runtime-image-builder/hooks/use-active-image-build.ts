@@ -21,12 +21,20 @@ export const useActiveImageBuild = (initialJob: ContainerImageBuildJob | null) =
   const jobId = activeJob?.id
   const isRunning = isLive(activeJob)
 
+  const announce = ({ status, targetImage, error }: ContainerImageBuildJob) => {
+    if (status === 'succeeded') toast({ title: t('buildSucceeded'), description: targetImage, variant: 'success' })
+    else if (status === 'failed')
+      toast({ title: t('buildFailed'), description: error ?? targetImage, variant: 'danger' })
+    else toast({ title: t('buildCancelled') })
+  }
+
+  /** Takes over what the server says about the build that is followed, and says once how it ended. */
   const acceptSnapshot = (expectedId: string, next: ContainerImageBuildJob) => {
     const current = currentJob.current
-    if (current?.id !== expectedId || next.id !== expectedId || !isLive(current)) return false
+    if (current?.id !== expectedId || next.id !== expectedId || !isLive(current)) return
     currentJob.current = next
     setActiveJob(next)
-    return true
+    if (!isLive(next)) announce(next)
   }
 
   useVisibilityAwareInterval({
@@ -60,9 +68,7 @@ export const useActiveImageBuild = (initialJob: ContainerImageBuildJob | null) =
     await run(
       async () => {
         const next = await sendBff<ContainerImageBuildJob>(`${buildPath(job.id)}/cancel`, {})
-        if (acceptSnapshot(job.id, next) && next.status === 'cancelled') {
-          toast({ title: t('buildCancelled'), variant: 'success' })
-        }
+        acceptSnapshot(job.id, next)
       },
       { key: 'cancel', failed: t('cancelFailed') }
     )

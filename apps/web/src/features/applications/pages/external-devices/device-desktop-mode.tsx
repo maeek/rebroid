@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl'
 import { MutationButton } from '@/components/ui/mutation-button'
 import { Notice } from '@/components/ui/notice'
 import { Section } from '@/components/ui/section'
+import { useAction } from '@/hooks/use-action'
 import { sendBff } from '@/lib/http/bff'
 import { externalDeviceBffPath } from '@/shared/contracts/external-device'
 import { DateTimeValue } from '@/shared/ui/date-time-value'
@@ -19,26 +20,21 @@ const offered = (dex: unknown, second: boolean) => {
 
 export function ExternalDeviceDesktopModeCheck({ deviceId, attachmentId }: { deviceId: string; attachmentId: string }) {
   const t = useTranslations('applications.externalDevices')
-  const [pending, setPending] = useState(false)
+  const { run, pending } = useAction()
   const [report, setReport] = useState<ExternalDeviceDesktopMode>()
-  const [error, setError] = useState('')
-  const check = async () => {
-    setPending(true)
-    setError('')
-    try {
-      setReport(
-        await sendBff<ExternalDeviceDesktopMode>(`${externalDeviceBffPath}/${deviceId}`, {
-          action: 'desktopMode',
-          attachmentId
-        })
-      )
-    } catch (cause) {
-      setReport(undefined)
-      setError(cause instanceof Error ? cause.message : t('desktopMode.failed'))
-    } finally {
-      setPending(false)
-    }
-  }
+  const check = () =>
+    run(
+      async () => {
+        setReport(undefined)
+        setReport(
+          await sendBff<ExternalDeviceDesktopMode>(`${externalDeviceBffPath}/${deviceId}`, {
+            action: 'desktopMode',
+            attachmentId
+          })
+        )
+      },
+      { failed: t('desktopMode.failed') }
+    )
   const verdict = report && desktopModeVerdict(t, report)
   return (
     <Section
@@ -56,7 +52,6 @@ export function ExternalDeviceDesktopModeCheck({ deviceId, attachmentId }: { dev
       >
         {report ? t('desktopMode.checkAgain') : t('desktopMode.check')}
       </MutationButton>
-      {error ? <Notice tone='danger'>{error}</Notice> : null}
       {report && verdict ? (
         <>
           <Notice

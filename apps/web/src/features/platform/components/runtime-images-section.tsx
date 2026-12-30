@@ -164,7 +164,7 @@ export const RuntimeImagesSection = ({
         }}
       >
         <RuntimeImagePullList
-          pulls={pulls}
+          pulls={pulls.pulls}
           hosts={grid.hosts}
         />
       </RuntimeInventoryGrid>

@@ -146,7 +146,12 @@ const FailedJobCell = ({ job }: { job: BackupJob }) => {
   return (
     <div className={cn('grid min-w-0 gap-1', styles.settingsStack)}>
       <span className='truncate font-medium text-danger'>{t('failed')}</span>
-      <span className='truncate text-xs text-foreground-muted'>{t('noPartialFile', { reason })}</span>
+      <span
+        data-grid-hint={t('noPartialFile', { reason })}
+        className='truncate text-xs text-foreground-muted'
+      >
+        {t('noPartialFile', { reason })}
+      </span>
     </div>
   )
 }

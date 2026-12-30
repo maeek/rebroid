@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, expect, it, vi } from 'vitest'
+import { Toaster } from '@/components/ui/toaster'
 import { applyUsageSetupAction, refreshUsageSetupSupportAction } from '@/server/orchestrator/settings/actions'
 import { actionError, actionOk } from '@/shared/actions/action-result'
 import { UsageSetupPageClient } from './page-client'
@@ -159,20 +160,23 @@ it('disables a tile whose backend is missing and checks again on request', async
   expect(refreshUsageSetupSupportAction).toHaveBeenCalledOnce()
 })
 
-it('keeps the selection and shows the error when saving fails', async () => {
+it('keeps the selection and says why when saving fails', async () => {
   vi.mocked(applyUsageSetupAction).mockResolvedValue(
     actionError({ code: 'validation', message: 'Select at least one option.' })
   )
   render(
-    <UsageSetupPageClient
-      setup={available}
-      displayName='Admin'
-    />
+    <>
+      <UsageSetupPageClient
+        setup={available}
+        displayName='Admin'
+      />
+      <Toaster />
+    </>
   )
 
   fireEvent.click(screen.getByRole('button', { name: 'Continue' }))
 
-  expect(await screen.findByRole('alert')).toHaveTextContent('Could not continue')
+  expect(await screen.findByTestId('toast-danger')).toHaveTextContent('Could not continue')
   expect(tile(/^Android/)).toBeChecked()
   expect(router.replace).not.toHaveBeenCalled()
 })

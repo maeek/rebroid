@@ -8,8 +8,11 @@ import { imagePullKey, useRuntimeImagePulls } from './use-runtime-image-pull'
 
 vi.mock('@/lib/http/bff', () => ({ getBff: vi.fn() }))
 vi.mock('@/hooks/use-toast', () => ({ toast: vi.fn() }))
+vi.mock('next/navigation', () => ({ unstable_rethrow: vi.fn(), useRouter: () => router }))
 vi.mock('@/server/orchestrator/platform/image-actions', () => ({ pullPlatformImageAction: vi.fn() }))
 
+const router = { push: vi.fn() }
+const attic = { id: '0b6f8a52-3c1e-4d7a-9f10-2e5b7c8d9a01', name: 'Attic' }
 const nginx = { hostId: 'local', registry: 'docker-hub', image: 'nginx' } as const
 const redis = { hostId: 'local', registry: 'from-reference', image: 'redis:8' } as const
 const started = (id: string, image: string) =>
@@ -22,9 +25,9 @@ const progress = (id: string, phase: string, replaced: object | null = null) => 
   replaced
 })
 
-const setup = () => {
+const setup = (hosts?: Parameters<typeof useRuntimeImagePulls>[1]) => {
   const onPulled = vi.fn()
-  const { result } = renderHook(() => useRuntimeImagePulls(onPulled))
+  const { result } = renderHook(() => useRuntimeImagePulls(onPulled, hosts))
   return { result, onPulled }
 }
 
@@ -74,15 +77,21 @@ describe('useRuntimeImagePulls', () => {
     expect(result.current.pulls).toHaveLength(1)
   })
 
-  it('keeps a pull that left containers on the old image until it is dismissed', async () => {
+  it('leads to the containers that stay on the old image, and names the agent when there are several', async () => {
     vi.mocked(pullPlatformImageAction).mockResolvedValue(started('one', 'docker.io/nginx:latest'))
     vi.mocked(getBff).mockResolvedValue(progress('one', 'pulled', { newer: true, containers: 2 }))
-    const { result } = setup()
-    await act(() => result.current.pull(nginx))
-    await waitFor(() => expect(result.current.pulls[0]).toMatchObject({ phase: 'pulled', oldContainers: 2 }))
-    expect(result.current.phases.size).toBe(0)
-    act(() => result.current.dismiss(imagePullKey('local', 'nginx')))
-    expect(result.current.pulls).toEqual([])
+    const { result } = setup([{ id: 'local', name: 'Rebroid' }, attic] as never)
+    await act(() => result.current.pull({ ...nginx, hostId: attic.id }))
+    await waitFor(() => expect(result.current.pulls).toEqual([]))
+    expect(toast).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        description: '2 containers still run the old image.',
+        detail: 'On agent Attic',
+        variant: 'success'
+      })
+    )
+    vi.mocked(toast).mock.calls[0][0].action?.onClick()
+    expect(router.push).toHaveBeenCalledWith(`/admin/docker/containers?image=sha256%3Aold&host=${attic.id}`)
   })
 
   it('says when the host had the newest image already', async () => {
@@ -95,25 +104,32 @@ describe('useRuntimeImagePulls', () => {
     )
   })
 
-  it('answers a form why a pull was refused, and shows the refusal of any other pull', async () => {
+  it('answers a form why a pull was refused, and offers to try any other refused pull again', async () => {
     vi.mocked(pullPlatformImageAction).mockResolvedValue(actionError({ message: 'The host is away.' }))
     const { result } = setup()
     await act(async () => {
       await expect(result.current.request(nginx)).resolves.toMatchObject({ message: 'The host is away.' })
     })
     expect(result.current.pulls).toEqual([])
+    expect(toast).not.toHaveBeenCalled()
 
     await act(() => result.current.pull(nginx))
-    expect(result.current.pulls[0]).toMatchObject({ phase: 'failed', failure: { message: 'The host is away.' } })
+    expect(result.current.pulls).toEqual([])
+    expect(toast).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        title: 'Could not pull “nginx”',
+        description: expect.stringContaining('The host is away.') as string,
+        variant: 'danger'
+      })
+    )
 
     vi.mocked(pullPlatformImageAction).mockResolvedValue(started('two', 'docker.io/nginx:latest'))
     vi.mocked(getBff).mockResolvedValue(progress('two', 'queued'))
-    await act(() => result.current.pull(nginx))
-    expect(result.current.pulls).toHaveLength(1)
-    expect(result.current.pulls[0]).toMatchObject({ phase: 'queued', failure: null })
+    await act(async () => vi.mocked(toast).mock.calls[0][0].action?.onClick())
+    await waitFor(() => expect(result.current.pulls).toMatchObject([{ phase: 'queued' }]))
   })
 
-  it('asks again after a lost answer, and stops once the job is unknown', async () => {
+  it('asks again after a lost answer, and does not offer to repeat a pull that may still run', async () => {
     vi.mocked(pullPlatformImageAction).mockResolvedValue(started('one', 'docker.io/nginx:latest'))
     vi.mocked(getBff)
       .mockRejectedValueOnce(new Error('offline'))
@@ -121,10 +137,13 @@ describe('useRuntimeImagePulls', () => {
     const { result } = setup()
     await act(() => result.current.pull(nginx))
     await waitFor(() => expect(result.current.pulls[0].stale).toBe(true))
-    await waitFor(() => expect(result.current.pulls[0].phase).toBe('failed'), { timeout: 3000 })
-    expect(result.current.pulls[0]).toMatchObject({
-      stale: false,
-      failure: { messageKey: 'platform.imagePull.unconfirmedMessage', requestId: 'r-1' }
-    })
+    await waitFor(() => expect(result.current.pulls).toEqual([]), { timeout: 3000 })
+    expect(toast).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        title: 'The pull of “nginx” could not be confirmed',
+        requestId: 'r-1',
+        action: undefined
+      })
+    )
   })
 })

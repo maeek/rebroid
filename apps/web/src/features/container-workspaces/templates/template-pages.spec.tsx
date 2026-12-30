@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { Toaster } from '@/components/ui/toaster'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { saveWorkspaceTemplateAction } from '@/server/orchestrator/container-workspaces/template-actions'
 import { actionError, actionOk } from '@/shared/actions/action-result'
@@ -187,12 +188,13 @@ describe('a saved workspace', () => {
     await waitFor(() => expect(document.activeElement?.textContent).toBe(message))
   })
 
-  it('shows a refusal without a field above the form', async () => {
+  it('says why a template without a wrong field was refused', async () => {
     vi.mocked(saveWorkspaceTemplateAction).mockResolvedValue(actionError({ code: 'conflict', message: 'Refused.' }))
+    render(<Toaster />)
     showSaved()
     type('Name', 'Research')
     await save()
-    expect(await screen.findByText(/Refused\./)).toBeInTheDocument()
+    expect(await screen.findByTestId('toast-danger')).toHaveTextContent('Refused.')
   })
 
   it('can store the defaults over settings that cannot be read', async () => {

@@ -73,9 +73,8 @@
     "notRestarted": "{count, plural, other {# 台设备未重新启动}}",
     "cancelledNotRestarted": "备份已取消；{devices}",
     "createdNotRestarted": "备份已创建；{devices}",
-    "failed": "备份失败",
-    "notRestartedList": "{devices}：",
-    "deviceMessage": "<strong>{name}</strong>：{message}"
+    "deviceMessage": "<strong>{name}</strong>：{message}",
+    "failedNotRestarted": "备份失败；{devices}"
   },
   "restoreResult": {
     "dismiss": "关闭",
@@ -320,7 +319,6 @@
     }
   },
   "setup": {
-    "uploadFailed": "无法上传备份。",
     "heading": "从其他主机迁移？",
     "description": "还原备份以恢复其账户、设备、工作流和设置。它自带的账户会替换当前的账户。",
     "uploadingTitle": "正在上传 {fileName}",

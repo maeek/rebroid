@@ -45,7 +45,6 @@
       "steps": "Kroki",
       "events": "Zdarzenia"
     },
-    "stopFailed": "Nie udało się zatrzymać uruchomienia",
     "failed": "Uruchomienie przepływu nie powiodło się",
     "viewFailedStep": "Pokaż nieudany krok",
     "failedStep": "Nieudany krok {number, number, ::group-off} · {label}",

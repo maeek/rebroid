@@ -80,8 +80,6 @@
     "submitting": "Submitting build request…",
     "filesUploaded": "{completed, number} of {total, number} files uploaded",
     "status": "{status, select, queued {Queued} running {Running} succeeded {Succeeded} failed {Failed} cancelled {Cancelled} other {{status}}}",
-    "cancelledTitle": "Build cancelled",
-    "failedTitle": "Build failed",
     "builtImage": "Built image",
     "updatingDefault": "Updating default…",
     "useAsDefault": "Use as default"
@@ -228,6 +226,8 @@
     "cacheCleared": "Android {version} GApps cache cleared",
     "cacheClearFailed": "Could not clear cache",
     "defaultUpdated": "Default image updated",
-    "defaultUpdateFailed": "Could not update default image"
+    "defaultUpdateFailed": "Could not update default image",
+    "buildSucceeded": "Image built",
+    "buildFailed": "Build failed"
   }
 }

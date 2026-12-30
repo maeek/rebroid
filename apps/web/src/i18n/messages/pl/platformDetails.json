@@ -604,7 +604,6 @@
       "measuring": "Mierzenie…",
       "measure": "Zmierz",
       "measureAgain": "Zmierz ponownie",
-      "measuringTitle": "Mierzenie tego woluminu",
       "measuringDescription": "Pomiar dużych woluminów może potrwać kilka minut. Możesz opuścić tę stronę.",
       "failedTitle": "Nie udało się zmierzyć tego woluminu",
       "failedDescription": "{reason} Sprawdź, czy jego magazyn jest dostępny, a potem wybierz Zmierz ponownie.",
@@ -613,7 +612,8 @@
       "unavailableDescription": "Rozmiary mierzy kontener pomocniczy, a ten orkiestrator nie ma dla niego obrazu. Uruchom orkiestrator w jego kontenerze albo ustaw BACKUP_HELPER_IMAGE na obraz z du i uruchom go ponownie.",
       "unmeasured": "Pomiar wymaga sprawdzenia wszystkich plików. Wybierz Zmierz lub zaplanuj zadanie <task>Zmierz rozmiary woluminów Docker</task> w sekcji <link>Zadania konserwacji</link>.",
       "lastMeasured": "Ostatnio zmierzony rozmiar",
-      "measured": "Zmierzono"
+      "measured": "Zmierzono",
+      "measuredTitle": "Zmierzono rozmiar woluminu"
     }
   },
   "relatedContainers": {

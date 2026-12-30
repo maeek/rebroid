@@ -9,7 +9,6 @@ import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { MutationButton } from '@/components/ui/mutation-button'
-import { Notice } from '@/components/ui/notice'
 import { Skeleton } from '@/components/ui/skeleton'
 import { chosenSurfaceClassName, controlHoverClassName, controlSurfaceClassName } from '@/components/ui/surface'
 import { AuthHeading } from '@/features/auth/components/auth-panel'
@@ -175,7 +174,6 @@ export const UsageSetupPageClient = (props: UsageSetupPageProps) => {
   const [setup, setSetup] = useState(props.loading ? null : props.setup)
   const [selection, setSelection] = useState(() => initialUsageSelection(setup?.options ?? []))
   const [pendingAction, setPendingAction] = useState<'continue' | 'check' | null>(null)
-  const [error, setError] = useState<string | null>(null)
 
   // An option stands for its features here: Docker's tile says whether this deployment has Docker.
   const isSupported = (key: FeatureFlagKey) =>
@@ -183,14 +181,13 @@ export const UsageSetupPageClient = (props: UsageSetupPageProps) => {
 
   const checkAgain = async () => {
     if (!setup || pendingAction) return
-    setError(null)
     setPendingAction('check')
     try {
       const next = unwrapActionResult(await refreshUsageSetupSupportAction())
       setSetup(next)
       setSelection(current => reconcileUsageSelection(next.options, current))
     } catch (checkError) {
-      setError(failureText.message(checkError))
+      failureText.toast(t('errorTitle'), checkError)
     } finally {
       setPendingAction(null)
     }
@@ -198,14 +195,13 @@ export const UsageSetupPageClient = (props: UsageSetupPageProps) => {
 
   const submit = async () => {
     if (!setup || pendingAction || selection.selected.length === 0) return
-    setError(null)
     setPendingAction('continue')
     try {
       unwrapActionResult(await applyUsageSetupAction({ revision: setup.revision, selection: [...selection.selected] }))
       router.replace(pagePath('/machines'))
       router.refresh()
     } catch (submitError) {
-      setError(failureText.message(submitError))
+      failureText.toast(t('errorTitle'), submitError)
       setPendingAction(null)
     }
   }
@@ -246,13 +242,6 @@ export const UsageSetupPageClient = (props: UsageSetupPageProps) => {
       ) : (
         <LoadingTiles />
       )}
-      {error ? (
-        <Notice
-          tone='danger'
-          title={t('errorTitle')}
-          description={error}
-        />
-      ) : null}
       <div className='grid gap-2 @lg/setup:flex @lg/setup:items-center'>
         <MutationButton
           type='button'

@@ -52,7 +52,7 @@ export function MachineRunDetails({
     query.error instanceof ActionResultError &&
     ['unauthenticated', 'forbidden', 'not_found'].includes(query.error.failure.code)
   const run = accessLost ? undefined : query.data
-  const { feed, active, stopping, stop, stopError } = useWorkflowRunUpdates(run, tab === 'events', () =>
+  const { feed, active, stopping, stop } = useWorkflowRunUpdates(run, tab === 'events', () =>
     query.refetch({ throwOnError: true })
   )
   const finished = Boolean(run && !isActiveRunStatus(feed.status))
@@ -126,13 +126,6 @@ export function MachineRunDetails({
         <Notice
           title={t('details.refreshFailed')}
           tone='warning'
-        />
-      ) : null}
-      {stopError ? (
-        <Notice
-          title={t('details.stopFailed')}
-          description={stopError}
-          tone='danger'
         />
       ) : null}
       <TabsRoot

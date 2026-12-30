@@ -42,7 +42,7 @@ test('APK library has one upload action and confirms the audience before transfe
   await expect(dialog.getByRole('radio', { name: 'All library users' })).toBeChecked()
   expect(transfers).toEqual([])
   await dialog.getByRole('button', { name: 'Upload and share' }).press('Enter')
-  await expect(page.getByText('2 of 2 shared')).toBeVisible()
+  await expect(page.getByTestId('toast-success').getByText('2 APKs uploaded and shared')).toBeVisible()
   expect(transfers).toEqual(['library', 'library'])
   await upload.click()
   await expect(personal).toBeChecked()

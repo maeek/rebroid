@@ -129,7 +129,7 @@ describe('RuntimeVolumePageContent', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Measure' }))
 
     expect(measurePlatformVolumeSizesAction).toHaveBeenCalledWith(['rebroid-app-1-data'])
-    await waitFor(() => expect(statusWith('Measuring this volume')).toBeVisible())
+    await waitFor(() => expect(statusWith('Measurement may take a few minutes')).toBeVisible())
     await waitFor(() => expect(router.refresh).toHaveBeenCalled())
   })
 

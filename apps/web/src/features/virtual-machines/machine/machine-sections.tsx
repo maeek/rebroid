@@ -1,6 +1,5 @@
 'use client'
 
-import { useState } from 'react'
 import { keyboardLayouts } from '@rebroid/core/virtual-machines/limits'
 import { IconEdit, IconUserCheck, IconUserMinus } from '@tabler/icons-react'
 import { useQueryClient } from '@tanstack/react-query'
@@ -13,6 +12,7 @@ import { Notice } from '@/components/ui/notice'
 import { Section } from '@/components/ui/section'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
+import { toast } from '@/hooks/use-toast'
 import { isVirtualMachineHostCurrent } from '@/shared/model/machines/machine-list-item'
 import { isVirtualMachineOff, virtualMachinePowerActions } from '@/shared/model/machines/virtual-machine-power-actions'
 import { type DetailField } from '@/shared/ui/detail-fields'
@@ -232,7 +232,6 @@ export const MachineConsoleSection = ({
   const powerLabel = useVirtualMachineActionLabels()
   const queryClient = useQueryClient()
   const { info, refetch } = useVirtualMachineConsoleInfo(machine.hostId, machine.uuid, initial, machine.state)
-  const [applied, setApplied] = useState<'next-start' | null>(null)
   const current = isVirtualMachineHostCurrent(host)
   const pending = runner.pending(machine)
   const needsSetup = info.vnc.state === 'setup-required' && abilities.configureConsole
@@ -245,7 +244,8 @@ export const MachineConsoleSection = ({
     const result = await runner.setUpConsole(machine)
     if (!result.ok) return
     // A machine that is off has nothing to shut down first.
-    setApplied(result.data.appliesAt === 'next-start' && !isVirtualMachineOff(machine.state) ? 'next-start' : null)
+    if (result.data.appliesAt === 'next-start' && !isVirtualMachineOff(machine.state))
+      toast({ title: t('setupSaved'), description: t('setupAppliesAtNextStart'), variant: 'success' })
     await refetch()
   }
 
@@ -259,13 +259,6 @@ export const MachineConsoleSection = ({
 
   return (
     <>
-      {applied ? (
-        <Notice
-          tone='info'
-          title={t('setupSaved')}
-          description={t('setupAppliesAtNextStart')}
-        />
-      ) : null}
       <ConsoleCapabilities
         info={info}
         actions={

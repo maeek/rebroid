@@ -64,11 +64,7 @@ export function AutomationRunTrace({
   const [jumpToFailure, setJumpToFailure] = useState(false)
   // Events are the only record of a step that a run left without a result.
   const mayHaveLeftCommand = run.targetKind === 'container' && (run.status === 'canceled' || run.status === 'failed')
-  const { feed, active, stopping, stop, stopError } = useWorkflowRunUpdates(
-    run,
-    tab === 'events' || mayHaveLeftCommand,
-    refresh
-  )
+  const { feed, active, stopping, stop } = useWorkflowRunUpdates(run, tab === 'events' || mayHaveLeftCommand, refresh)
   const failureIndex = run.stepResults.findIndex(step => step.status === 'failed')
   const failedStep = run.stepResults[failureIndex]
   const authorizationFailure = useRunAuthorizationFailure(run.failureCode, run.targetKind)
@@ -119,12 +115,6 @@ export function AutomationRunTrace({
           {t('tabs.events')}
         </TabsTrigger>
       </TabsList>
-      {stopError ? (
-        <Notice
-          tone='danger'
-          title={t('stopFailed')}
-        />
-      ) : null}
       <TabsPanel
         value='summary'
         className='grid min-w-0 gap-5'

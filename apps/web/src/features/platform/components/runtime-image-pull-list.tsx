@@ -1,118 +1,45 @@
 'use client'
 
-import { IconAlertTriangle, IconCircleCheck, IconLoader2, IconX } from '@tabler/icons-react'
-import Link from 'next/link'
+import { IconLoader2 } from '@tabler/icons-react'
 import { useTranslations } from 'next-intl'
-import { Button } from '@/components/ui/button'
-import { RowActionButton } from '@/components/ui/row-actions'
 import { Surface } from '@/components/ui/surface'
 import { shortImageReference } from '@/shared/model/runtime-image/image-display-name'
 import { HostName } from '@/shared/ui/host-name'
-import { buildContainersGridHref } from './runtime-containers-section-model'
-import { useImagePullFailure } from './runtime-image-pull-notice'
-import type { FollowedImagePull, RuntimeImagePulls } from './use-runtime-image-pull'
+import type { FollowedImagePull } from './use-runtime-image-pull'
 import type { DockerHostsRead } from '@/shared/contracts/platform'
 
-const PullIcon = ({ phase }: Pick<FollowedImagePull, 'phase'>) => {
-  if (phase === 'failed') return <IconAlertTriangle className='text-danger' />
-  if (phase === 'pulled') return <IconCircleCheck className='text-success' />
-  return <IconLoader2 className='text-foreground-muted motion-safe:animate-spin' />
-}
-
-const PullLine = ({
-  pull,
-  hosts,
-  onRetry,
-  onDismiss
-}: {
-  pull: FollowedImagePull
-  hosts: DockerHostsRead['hosts']
-  onRetry: () => void
-  onDismiss: () => void
-}) => {
+const PullLine = ({ pull, hosts }: { pull: FollowedImagePull; hosts: DockerHostsRead['hosts'] }) => {
   const t = useTranslations('platform.imagePull')
-  const tCommon = useTranslations('common.actions')
-  const describeFailure = useImagePullFailure()
-  const { hostId, phase, stale, oldContainers, job } = pull
-  const failure = pull.failure && describeFailure(pull.failure)
-  const ended = phase === 'failed' || phase === 'pulled'
-  const name = shortImageReference(pull.image)
-  const host = hosts.length > 1 ? hosts.find(({ id }) => id === hostId) : undefined
-
-  let text = t(`phase.${phase}`)
-  if (stale) text = t('stale')
-  if (failure)
-    text = [
-      `${failure.title}.`,
-      failure.description,
-      pull.failure?.requestId ? t('requestId', { id: pull.failure.requestId }) : null
-    ]
-      .filter(Boolean)
-      .join(' ')
-  if (oldContainers > 0) text = t('oldContainers', { count: oldContainers })
-
+  const host = hosts.length > 1 ? hosts.find(({ id }) => id === pull.hostId) : undefined
   return (
-    <li className='flex min-w-0 flex-wrap items-center gap-x-3 px-4 py-2 text-sm'>
-      <span
+    <li className='flex min-w-0 items-center gap-x-3 px-4 py-2 text-sm'>
+      <IconLoader2
         aria-hidden='true'
-        className='shrink-0 [&_svg]:size-4'
-      >
-        <PullIcon phase={phase} />
-      </span>
+        className='size-4 shrink-0 text-foreground-muted motion-safe:animate-spin'
+      />
       <div
-        role={failure ? 'alert' : 'status'}
-        className='flex min-w-0 flex-1 basis-40 flex-wrap gap-x-3 [overflow-wrap:anywhere]'
+        role='status'
+        className='flex min-w-0 flex-1 flex-wrap gap-x-3 [overflow-wrap:anywhere]'
       >
-        <span className='font-medium text-foreground'>{name}</span>
+        <span className='font-medium text-foreground'>{shortImageReference(pull.image)}</span>
         {host ? (
           <HostName
             hostId={host.id}
             name={host.name}
           />
         ) : null}
-        <span className='text-foreground-muted'>{text}</span>
+        <span className='text-foreground-muted'>{pull.stale ? t('stale') : t(`phase.${pull.phase}`)}</span>
       </div>
-      {ended ? (
-        <div className='ms-auto flex shrink-0 items-center gap-1'>
-          {failure && !failure.unconfirmed ? (
-            <Button
-              type='button'
-              size='sm'
-              variant='outline'
-              onClick={onRetry}
-            >
-              {tCommon('retry')}
-            </Button>
-          ) : null}
-          {oldContainers > 0 && job?.replacesId ? (
-            <Button
-              asChild
-              size='sm'
-              variant='outline'
-            >
-              <Link href={buildContainersGridHref({ gridQuery: {}, patch: { image: job.replacesId, host: host?.id } })}>
-                {t('showContainers')}
-              </Link>
-            </Button>
-          ) : null}
-          <RowActionButton
-            label={t('dismiss', { name })}
-            onClick={onDismiss}
-          >
-            <IconX className='size-4' />
-          </RowActionButton>
-        </div>
-      ) : null}
     </li>
   )
 }
 
-/** The pulls that run or left something to do, one line each. */
+/** The pulls that run, one line each. A toast says how each one ended. */
 export const RuntimeImagePullList = ({
-  pulls: { pulls, pull: start, dismiss },
+  pulls,
   hosts
 }: {
-  pulls: Pick<RuntimeImagePulls, 'pulls' | 'pull' | 'dismiss'>
+  pulls: FollowedImagePull[]
   /** Every host. A pull names its own when there are several. */
   hosts: DockerHostsRead['hosts']
 }) => {
@@ -129,8 +56,6 @@ export const RuntimeImagePullList = ({
             key={pull.key}
             pull={pull}
             hosts={hosts}
-            onRetry={() => void start(pull)}
-            onDismiss={() => dismiss(pull.key)}
           />
         ))}
       </ul>

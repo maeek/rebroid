@@ -132,7 +132,8 @@
     },
     "settings": {
       "title": "Webhook 详情",
-      "appliesTo": "这些设置适用于 {workflows}。"
+      "appliesTo": "这些设置适用于 {workflows}。",
+      "saveFailed": "无法保存 webhook 设置"
     },
     "fields": {
       "methods": "允许的 HTTP 方法",

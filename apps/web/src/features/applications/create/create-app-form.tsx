@@ -88,14 +88,27 @@ type CreateAppFormProps = {
  * over from the file's values; a file that cannot be imported leaves the form as it was.
  */
 export const CreateAppForm = (props: CreateAppFormProps) => {
+  const t = useTranslations('applications.create.form')
+  const tDefinition = useTranslations('applications.definition')
   const [discards, setDiscards] = useState(0)
+  const failedImport = useRef<ReturnType<typeof toast>>(undefined)
   const definitionImport = useDeviceDefinitionImport({
     // The images say which values of the file apply.
     importKey: props.imagesRead === 'waiting' ? undefined : props.importKey,
     images: props.images,
     initialSettings: props.initialSettings,
     permissions: props.permissions,
-    onImported: () => setDiscards(count => count + 1)
+    onImported: () => {
+      failedImport.current?.dismiss()
+      setDiscards(count => count + 1)
+    },
+    onFailed: error => {
+      failedImport.current = toast({
+        title: t('importFailedTitle'),
+        description: t('importFailedDescription', { error: describeDefinitionError(tDefinition, error) }),
+        variant: 'danger'
+      })
+    }
   })
   const { imported } = definitionImport
   // The props describe only the first mount; later mounts start from the imported file or a blank form.
@@ -145,7 +158,6 @@ const CreateAppFormContent = ({
   onDiscard: () => void
 }) => {
   const t = useTranslations('applications.create.form')
-  const tDefinition = useTranslations('applications.definition')
   const tValidation = useTranslations('applications.create.validation')
   const tDestinations = useTranslations('applications.components.outboundDestinations')
   const tReadiness = useTranslations('applications.create.readiness')
@@ -511,15 +523,6 @@ const CreateAppFormContent = ({
                       ) : null}
                     </Notice>
                   </div>
-                ) : null}
-                {definitionImport.error ? (
-                  <Notice
-                    tone='danger'
-                    title={t('importFailedTitle')}
-                    description={t('importFailedDescription', {
-                      error: describeDefinitionError(tDefinition, definitionImport.error)
-                    })}
-                  />
                 ) : null}
                 {importNotice ? <CreateAppImportNotice notice={importNotice} /> : null}
                 {needsInternetPermission && (

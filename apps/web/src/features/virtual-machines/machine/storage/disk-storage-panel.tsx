@@ -108,7 +108,8 @@ const JobCard = ({
   const end = (pivot: boolean) =>
     mutation.run(
       () => endVirtualMachineBlockJobAction(machine.hostId, machine.uuid, disk.target, pivot),
-      () => t(pivot ? 'pivoted' : 'ended', { disk: disk.target })
+      () => t(pivot ? 'pivoted' : 'ended', { disk: disk.target }),
+      { failed: t(pivot ? 'pivotFailed' : 'endFailed') }
     )
   const applySpeed = async () => {
     const value = jobSpeedOf(shownSpeed)
@@ -116,7 +117,8 @@ const JobCard = ({
     if (value === null) return
     const ok = await mutation.run(
       () => setVirtualMachineBlockJobSpeedAction(machine.hostId, machine.uuid, disk.target, value),
-      () => t('speedSet', { disk: disk.target })
+      () => t('speedSet', { disk: disk.target }),
+      { failed: t('speedFailed') }
     )
     if (ok) setSpeed(null)
   }
@@ -296,12 +298,6 @@ export const DiskStoragePanel = ({
             disk={disk}
             job={disk.job}
             mutation={inline}
-          />
-        ) : null}
-        {inline.failure ? (
-          <Notice
-            tone='danger'
-            title={inline.failure.message}
           />
         ) : null}
         {running ? null : <p className='text-xs text-foreground-muted'>{t('stoppedHint')}</p>}

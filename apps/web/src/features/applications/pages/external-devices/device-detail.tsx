@@ -176,6 +176,7 @@ export const externalDeviceSectionPage =
               attachmentId={attachment}
               workflows={workflows}
               initialWorkflowId={launchWorkflow}
+              canViewFullTrace={canViewFullWorkflowTrace(user.permissions)}
             />
           )
         } else if (attachment) {

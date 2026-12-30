@@ -136,14 +136,13 @@ export const RuntimeImageDetail = ({
   const { updateReference } = image
   const { data: shownHostName = null } = useStreamed(hostName)
 
-  const pulls = useRuntimeImagePulls(() => {
+  const { pulls, phases, pull } = useRuntimeImagePulls(() => {
     // The address runs ahead of the page while Back is loading another one.
     if (!updateReference || window.location.pathname !== pathname) return
     const href = platformResourceViewHref(imageHref({ hostId, id: updateReference }), view)
     if (href === pathname) router.refresh()
     else router.replace(href)
   })
-  const { phases, pull } = pulls
   const phase = updateReference ? phases.get(imagePullKey(hostId, updateReference)) : undefined
   const pullImage = (reference: string) => void pull({ hostId, registry: 'from-reference', image: reference })
 

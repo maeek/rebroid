@@ -179,7 +179,11 @@ describe('App network policy settings', () => {
     addDestination('192.0.2.10')
     save()
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('Request ID net-123')
+    await waitFor(() =>
+      expect(toast).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({ requestId: 'net-123', variant: 'danger' })
+      )
+    )
     expect(onUpdated).not.toHaveBeenCalled()
     expect(listedDestinations()).toEqual(['10.0.0.0/24', '192.0.2.10/32'])
     expect(screen.getByRole('button', { name: 'Save changes' })).toBeEnabled()
@@ -195,10 +199,16 @@ describe('App network policy settings', () => {
     addDestination('192.0.2.10')
     save()
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('Settings saved. Check firewall enforcement.')
+    await waitFor(() =>
+      expect(toast).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({
+          title: expect.stringContaining('Settings saved. Check firewall enforcement.') as string,
+          variant: 'warning'
+        })
+      )
+    )
     expect(getBff).toHaveBeenCalledWith(`/api/bff/devices/${applicationPreview.id}`)
     expect(onUpdated).toHaveBeenCalledWith(expect.objectContaining({ networkPolicyAllowCidrs: cidrs }))
-    expect(toast).not.toHaveBeenCalled()
   })
 
   it('keeps the draft and exposes both request IDs when recovery also fails', async () => {
@@ -216,9 +226,15 @@ describe('App network policy settings', () => {
     addDestination('192.0.2.10')
     save()
 
-    const notice = await screen.findByRole('alert')
-    expect(notice).toHaveTextContent('Request ID save-1')
-    expect(notice).toHaveTextContent('Request ID read-2')
+    await waitFor(() =>
+      expect(toast).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({
+          requestId: 'save-1',
+          detail: expect.stringContaining('Request ID read-2') as string,
+          variant: 'danger'
+        })
+      )
+    )
     expect(listedDestinations()).toEqual(['10.0.0.0/24', '192.0.2.10/32'])
   })
 

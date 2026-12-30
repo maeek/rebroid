@@ -45,7 +45,7 @@ test('a definition file fills the create form and says what to review', async ({
     'broken.yaml',
     'apiVersion: rebroid.io/device/v1\nkind: ManagedDevice\nspec:\n  runtime:\n    imagee: x\n'
   )
-  const failure = page.getByRole('alert').filter({ hasText: 'Could not import the file' })
+  const failure = page.getByTestId('toast-danger').filter({ hasText: 'Could not import the file' })
   await expect(failure).toContainText('Unknown key spec.runtime.imagee. The form was not changed.')
   await expect(nameField(page)).toHaveValue('')
 

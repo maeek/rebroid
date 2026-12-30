@@ -2,10 +2,16 @@ import { useState } from 'react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import { beforeEach, expect, it, vi } from 'vitest'
+import { toast } from '@/hooks/use-toast'
 import { sendBff } from '@/lib/http/bff'
+import { ActionResultError } from '@/shared/actions/action-result'
 import { ExternalDeviceConnection } from './device-connection'
 import type { ExternalDevice } from '@/shared/contracts/external-device'
 
+vi.mock('@/hooks/use-toast', async importOriginal => ({
+  ...(await importOriginal<typeof import('@/hooks/use-toast')>()),
+  toast: vi.fn()
+}))
 vi.mock('@/lib/http/bff', () => ({ sendBff: vi.fn() }))
 
 const send = vi.mocked(sendBff)
@@ -180,4 +186,44 @@ it.each([
 ])('does not offer workflow connections for %s', (_case, props) => {
   renderSetup(props)
   expect(screen.queryByRole('switch', { name: 'Let workflows connect it' })).not.toBeInTheDocument()
+})
+
+it('says in a toast why an action failed, and leaves the connection as it was', async () => {
+  send.mockRejectedValue(new ActionResultError({ message: 'The policy changed.', code: 'forbidden', requestId: 'r-1' }))
+  renderSetup({ device: ready(true) })
+  fireEvent.click(screen.getByRole('switch', { name: 'Let workflows connect it' }))
+  await vi.waitFor(() =>
+    expect(toast).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ title: 'Device action failed', requestId: 'r-1', variant: 'danger' })
+    )
+  )
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+})
+
+it('keeps a failed connection on the page', async () => {
+  send.mockRejectedValue(new ActionResultError({ message: 'No route.', code: 'internal', requestId: 'r-2' }))
+  renderSetup({
+    device: { ...device, connection: { ...device.connection, state: 'disconnected', attemptId: null } }
+  })
+  fireEvent.click(screen.getByRole('button', { name: 'Connect' }))
+  expect(await screen.findByRole('alert')).toHaveTextContent('Could not connect to the device')
+  expect(toast).not.toHaveBeenCalled()
+})
+
+it('warns when the device could not be remembered', async () => {
+  send.mockImplementation((_path, body) =>
+    Promise.resolve(
+      (body as { action: string; code?: string }).code || (body as { action: string }).action === 'remember'
+        ? ready(false)
+        : device
+    )
+  )
+  renderSetup()
+  verifyWithCode()
+  fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Remember device' }))
+  await vi.waitFor(() =>
+    expect(toast).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ title: 'Device not remembered', variant: 'warning' })
+    )
+  )
 })

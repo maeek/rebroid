@@ -34,7 +34,6 @@ import {
   hasUnavailableVolumeSizes,
   measurableVolumes,
   orphanedVolumesNotice,
-  unmeasuredVolumeNames,
   volumeDeviceHref,
   volumeNameBatches,
   volumeHref,
@@ -209,7 +208,6 @@ export const RuntimeVolumesSection = (list: InventoryList<PlatformVolumesGridRes
     setKeptOnRemove(kept)
     setPendingRemove(volumes)
   }
-  const unmeasured = unmeasuredVolumeNames(grid.items)
   const measurableShown = measurableVolumes(grid.items).map(volume => volume.name)
 
   const columns = useMemo(
@@ -349,25 +347,6 @@ export const RuntimeVolumesSection = (list: InventoryList<PlatformVolumesGridRes
               />
             )}
           </Notice>
-        ) : null}
-        {unmeasured.length > 0 && !progress && !hasUnavailableVolumeSizes(grid.items) ? (
-          <Notice
-            title={t('volumes.measure.unmeasuredTitle', { count: unmeasured.length })}
-            description={t.rich('volumes.measure.unmeasuredDescription', {
-              strong: chunks => <strong className='font-medium'>{chunks}</strong>,
-              link: chunks => <ResourceLink href={pagePath('/admin/system/maintenance-tasks')}>{chunks}</ResourceLink>
-            })}
-            actions={
-              <Button
-                type='button'
-                variant='outline'
-                disabled={measureBusy}
-                onClick={() => void measureSizes(unmeasured)}
-              >
-                {t('volumes.measure.measureUnmeasured', { count: unmeasured.length })}
-              </Button>
-            }
-          />
         ) : null}
         {hasUnavailableVolumeSizes(grid.items) ? (
           <Notice

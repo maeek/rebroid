@@ -6,7 +6,6 @@ import {
   hasUnavailableVolumeSizes,
   measurableVolumes,
   orphanedVolumesNotice,
-  unmeasuredVolumeNames,
   volumeHref,
   volumeNameBatches,
   volumeRef,
@@ -78,19 +77,10 @@ describe('runtime volumes section model', () => {
     expect(volumeSizeSummary(size({ state: 'unavailable' }))).toMatchObject({ value: null, status: 'unavailable' })
   })
 
-  it('links a volume to its own page and names the ones never measured', () => {
+  it('links a volume to its own page', () => {
     expect(volumeHref({ hostId: 'local', name: 'immich_app data' })).toBe(
       '/admin/docker/volumes/local/immich_app%20data'
     )
-    const volume = (name: string, patch: Partial<PlatformVolumeSize>) => ({ ...local, name, size: size(patch) })
-    expect(
-      unmeasuredVolumeNames([
-        volume('new', {}),
-        volume('queued', { state: 'measuring' }),
-        volume('broken', { state: 'failed' }),
-        volume('sized', { bytes: 1, measuredAt: '2026-12-13T08:00:00Z', state: 'measured' })
-      ])
-    ).toEqual(['new'])
   })
 
   it('keeps the host of a volume in its link and in what an action is sent', () => {
@@ -102,8 +92,6 @@ describe('runtime volumes section model', () => {
   it('leaves the volumes of other hosts out of everything about sizes', () => {
     const volumes = [local, remote].map(host => ({ ...host, name: 'data', size: size() }))
     expect(measurableVolumes(volumes)).toEqual([volumes[0]])
-    expect(unmeasuredVolumeNames(volumes)).toEqual(['data'])
-    expect(unmeasuredVolumeNames([volumes[1]])).toEqual([])
     expect(hasUnavailableVolumeSizes([{ ...remote, size: size({ state: 'unavailable' }) }])).toBe(false)
   })
 

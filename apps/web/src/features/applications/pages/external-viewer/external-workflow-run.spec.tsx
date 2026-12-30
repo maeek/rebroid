@@ -1,6 +1,7 @@
 import type { ReactElement } from 'react'
 import { fireEvent, render as renderTree, screen, waitFor, within } from '@testing-library/react'
 import { beforeAll, expect, it, vi } from 'vitest'
+import { toast } from '@/hooks/use-toast'
 import { getBff } from '@/lib/http/bff'
 import { runAutomationAction } from '@/server/orchestrator/automations/automation-run-actions'
 import { actionError, actionOk } from '@/shared/actions/action-result'
@@ -18,8 +19,16 @@ const render = (ui: ReactElement) => renderTree(ui, { wrapper: QueryClientWrappe
 
 vi.mock('next/navigation', () => ({ unstable_rethrow: vi.fn(), useRouter: () => ({ refresh: vi.fn() }) }))
 vi.mock('@/lib/http/bff', () => ({ getBff: vi.fn() }))
+vi.mock('@/hooks/use-toast', () => ({ toast: vi.fn() }))
 vi.mock('@/server/orchestrator/automations/automation-run-actions', () => ({ runAutomationAction: vi.fn() }))
 vi.mock('@/shared/ui/automation/use-workflow-run-updates', () => ({ useWorkflowRunUpdates: () => ({ active: false }) }))
+
+/** Every text of the toasts so far. */
+const said = () =>
+  vi
+    .mocked(toast)
+    .mock.calls.map(([{ title, description, detail }]) => [title, description, detail].filter(Boolean).join(' '))
+    .join('\n')
 
 it('opens shortcut review on the selected external device with reusable text and a prompt for one-run secrets', async () => {
   const option: RunnableAutomationOption = {
@@ -70,6 +79,7 @@ it('discards entered values on a revision change and submits new values with the
       attachmentId='attachment'
       initialWorkflowId={workflow.id}
       workflows={[workflow]}
+      canViewFullTrace
     />
   )
   const { rerender } = render(viewer(option))
@@ -92,7 +102,7 @@ it('discards entered values on a revision change and submits new values with the
       inputs: { pin: 'public fixture' }
     })
   )
-  expect(await screen.findByText(/Workflow inputs changed/)).toBeVisible()
+  await waitFor(() => expect(said()).toMatch(/Workflow inputs changed/))
 })
 
 it('says in the active language that the inputs changed', async () => {
@@ -110,7 +120,7 @@ it('says in the active language that the inputs changed', async () => {
     { wrapper: QueryClientWrapper }
   )
   fireEvent.click(screen.getByRole('button', { name: 'Uruchom przepływ pracy' }))
-  expect(await screen.findByText(/Dane wejściowe przepływu pracy uległy zmianie/)).toBeVisible()
+  await waitFor(() => expect(said()).toMatch(/Dane wejściowe przepływu pracy uległy zmianie/))
 })
 
 it('shows why the server refused the run, with its kind in the active language', async () => {
@@ -136,7 +146,7 @@ it('shows why the server refused the run, with its kind in the active language',
     { wrapper: QueryClientWrapper }
   )
   fireEvent.click(screen.getByRole('button', { name: 'Uruchom przepływ pracy' }))
-  expect(
-    await screen.findByText(/^Element zmienił się lub jest w użyciu\..*The verified attachment changed/)
-  ).toBeVisible()
+  await waitFor(() =>
+    expect(said()).toMatch(/Element zmienił się lub jest w użyciu\..*The verified attachment changed/)
+  )
 })

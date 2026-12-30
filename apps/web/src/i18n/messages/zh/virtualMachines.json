@@ -2616,7 +2616,10 @@
         "cancel": "取消",
         "pivoted": "{disk} 现在使用新镜像",
         "ended": "{disk} 上的任务已结束",
-        "speedSet": "已更改 {disk} 上任务的速度"
+        "speedSet": "已更改 {disk} 上任务的速度",
+        "pivotFailed": "无法切换到副本",
+        "endFailed": "无法结束磁盘作业",
+        "speedFailed": "无法更改速度限制"
       },
       "resize": {
         "title": "调整 {disk} 的大小",
@@ -2760,7 +2763,8 @@
         "emptyTitle": "还没有备份",
         "emptyDescription": "立即备份，或先添加备份点，使以后的备份仅复制更改的内容。",
         "emptyStopped": "启动机器以进行备份。",
-        "addPoint": "添加备份点"
+        "addPoint": "添加备份点",
+        "cancelFailed": "无法取消备份"
       },
       "guest": {
         "title": "客户机文件系统",
@@ -2773,7 +2777,8 @@
           "title": "冻结客户机的文件系统？",
           "description": "写入磁盘的应用将一直等待，直到你解冻文件系统。",
           "pending": "正在冻结…"
-        }
+        },
+        "thawFailed": "无法解冻文件系统，它们可能仍处于冻结状态"
       }
     },
     "workflows": {
@@ -3015,7 +3020,8 @@
     "shortcuts": {
       "newPool": "新建存储",
       "upload": "上传到 {pool}"
-    }
+    },
+    "createFailed": "无法创建机器"
   },
   "templates": {
     "title": "模板",
@@ -3061,7 +3067,8 @@
       "save": "保存模板",
       "saving": "正在保存…",
       "saved": "{name} 已保存。",
-      "nameMissing": "请输入名称。"
+      "nameMissing": "请输入名称。",
+      "saveFailed": "无法保存模板"
     },
     "summary": {
       "disk": {

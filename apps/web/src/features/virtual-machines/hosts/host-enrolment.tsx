@@ -23,6 +23,12 @@ const removeCommand = 'docker rm -f rebroid-host-agent'
 export const enrolledAgentConnected = (host: VirtualMachineHost) =>
   host.openEnrolment === null && host.kind === 'agent' && host.state.state === 'connected'
 
+/** What names the agent that has connected. */
+export const connectedAgent = (host: VirtualMachineHost) => ({
+  hostname: host.state.info?.hostname ?? host.name,
+  address: host.agent?.address ?? ''
+})
+
 /** The command of one host. It stays in this state only: nothing caches it, and it cannot be read back. */
 export const useHostEnrolment = (initial?: VirtualMachineHostEnrolment) => {
   const t = useTranslations('virtualMachines.hosts.agent')
@@ -114,13 +120,12 @@ export const HostEnrolment = ({
   })
   if (connected)
     return (
-      <Notice
-        tone='success'
-        title={t('connected', {
-          hostname: host.state.info?.hostname ?? host.name,
-          address: host.agent?.address ?? ''
-        })}
-      />
+      <p
+        role='status'
+        className='text-sm'
+      >
+        {t('connected', connectedAgent(host))}
+      </p>
     )
   // An agent that enrolled in time but has not connected is past the command: only its reason is left to show.
   if (timeIsUp && host.openEnrolment)

@@ -222,7 +222,8 @@
     "internetRoute": {
       "description": "Sposób dostępu kontenerów do internetu. Adresy w sieciach lokalnych serwera zawsze korzystają z połączenia bezpośredniego.",
       "loadFailed": "Nie udało się odczytać listy bram."
-    }
+    },
+    "saveFailed": "Nie udało się zapisać szablonu"
   },
   "problems": {
     "nameTooShort": "Wpisz co najmniej {min, plural, one {# znak} few {# znaki} many {# znaków} other {# znaku}}.",

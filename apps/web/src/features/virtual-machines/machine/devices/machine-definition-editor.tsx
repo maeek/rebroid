@@ -408,6 +408,16 @@ const DefinitionEditor = ({
             const first = Object.keys(fieldErrors)[0]
             const target = first === undefined ? undefined : devices.find(item => first.startsWith(`${item.id}/`))
             if (target) select(target.id)
+            const wholeChange = fieldErrors['/']
+            if (wholeChange) {
+              toast({
+                title: t('failed.title'),
+                description: wholeChange.map(code => t(`errors.${code}` as never)).join(' '),
+                requestId: refusal.requestId,
+                variant: 'danger'
+              })
+              return
+            }
           }
           failureText.toast(t('failed.title'), error)
         }
@@ -437,7 +447,6 @@ const DefinitionEditor = ({
       setConflict(false)
     })
 
-  const wholeChangeCodes = errors['/']
   const detailErrors = deviceFieldErrors(errors, current?.id ?? '')
   const resources = resourceState(definition, draft, capacity, allowXml)
   const { invalid } = resources
@@ -671,13 +680,6 @@ const DefinitionEditor = ({
           title={t('conflict.title')}
           description={t('conflict.description')}
           retry={{ onRetry: () => void reload(), pending: reloading, label: t('conflict.reload') }}
-        />
-      ) : null}
-      {wholeChangeCodes ? (
-        <Notice
-          tone='danger'
-          title={t('failed.title')}
-          description={wholeChangeCodes.map(code => t(`errors.${code}` as never)).join(' ')}
         />
       ) : null}
       <div

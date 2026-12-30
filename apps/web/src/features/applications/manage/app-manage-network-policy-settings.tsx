@@ -4,7 +4,6 @@ import { useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { IconShield, IconShieldCheck, IconShieldExclamation, IconShieldX } from '@tabler/icons-react'
 import { useTranslations } from 'next-intl'
 import { MutationButton } from '@/components/ui/mutation-button'
-import { Notice } from '@/components/ui/notice'
 import { Skeleton } from '@/components/ui/skeleton'
 import { AppNetworkPolicyEditorSection } from '@/features/applications/components/app-network-policy-editor-section'
 import { useEgressRouteApi } from '@/features/applications/components/egress-route/egress-route-api'
@@ -84,7 +83,6 @@ export const AppManageNetworkPolicySettings = ({
   const [destinationsError, setDestinationsError] = useState<string>()
   const [routeDraft, setRouteDraft] = useState<string | null>()
   const [routeError, setRouteError] = useState<string>()
-  const [failure, setFailure] = useState<Failure>()
   const [pending, setPending] = useState<'save' | 'retry'>()
   const routeApi = useEgressRouteApi()
   const routeEditable = egressRoute?.editable === true
@@ -103,6 +101,20 @@ export const AppManageNetworkPolicySettings = ({
   const dirty = mode !== savedMode || destinationsChanged || routeChanged
   const enforcement = enforcementForApp(app)
   const canRetry = enforcement.tone === 'danger' || enforcement.tone === 'warning'
+
+  const showFailure = (failure: Failure) => {
+    const { recovery } = failure
+    toast({
+      title: failureTitle(t, failure),
+      description: failure.message,
+      detail:
+        recovery &&
+        [t('verifyFailed'), ...(recovery.requestId ? [t('requestId', { id: recovery.requestId })] : [])].join(' '),
+      requestId: failure.requestId,
+      // Saved, but not enforced yet.
+      variant: failure.saved ? 'warning' : 'danger'
+    })
+  }
 
   const resetPolicyDraft = () => {
     setAccessDraft(undefined)
@@ -125,7 +137,7 @@ export const AppManageNetworkPolicySettings = ({
       setRouteDraft(undefined)
       return { next, requestId: result.requestId }
     }
-    setFailure({
+    showFailure({
       title: policySaved ? t('routeFailedAfterPolicy') : t('routeFailed'),
       message: result?.error.message ?? t('routeFailedRetry'),
       requestId: result?.error.requestId
@@ -141,7 +153,6 @@ export const AppManageNetworkPolicySettings = ({
     saveFeedback.resetSaveFeedback()
     submitting.current = true
     setPending(saving ? 'save' : 'retry')
-    setFailure(undefined)
     try {
       let next: AppDefinition | undefined
       let requestId: string | undefined
@@ -161,7 +172,7 @@ export const AppManageNetworkPolicySettings = ({
       if (!next) return
       const state = enforcementForApp(next)
       if (state.tone === 'danger' || state.tone === 'warning') {
-        setFailure({ message: state.description, requestId, saved: saving })
+        showFailure({ message: state.description, requestId, saved: saving })
       } else {
         if (saving)
           saveFeedback.confirmSaved(
@@ -193,7 +204,7 @@ export const AppManageNetworkPolicySettings = ({
           recovery = { requestId: readError instanceof ActionResultError ? readError.failure.requestId : undefined }
         }
       }
-      setFailure({
+      showFailure({
         message: details?.message ?? t('requestFailed'),
         requestId: details?.requestId,
         saved,
@@ -257,31 +268,12 @@ export const AppManageNetworkPolicySettings = ({
           ) : undefined
         }
         feedback={
-          <>
-            {egressRoute ? (
-              <EgressRouteDownNotice
-                route={app.egressRoute}
-                canChange={routeEditable}
-              />
-            ) : null}
-            {failure ? (
-              <Notice
-                tone='danger'
-                title={failureTitle(t, failure)}
-                description={failure.message}
-              >
-                {failure.requestId ? (
-                  <p className='text-xs text-foreground-muted'>{t('requestId', { id: failure.requestId })}</p>
-                ) : null}
-                {failure.recovery ? (
-                  <p className='text-sm'>
-                    {t('verifyFailed')}
-                    {failure.recovery.requestId ? ` ${t('requestId', { id: failure.recovery.requestId })}` : null}
-                  </p>
-                ) : null}
-              </Notice>
-            ) : null}
-          </>
+          egressRoute ? (
+            <EgressRouteDownNotice
+              route={app.egressRoute}
+              canChange={routeEditable}
+            />
+          ) : null
         }
       >
         <AppNetworkPolicyEditorSection
@@ -325,7 +317,6 @@ export const AppManageNetworkPolicySettings = ({
         onSave={() => formRef.current?.requestSubmit()}
         onDiscard={() => {
           resetDraft()
-          setFailure(undefined)
         }}
       />
     </form>

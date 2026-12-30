@@ -26,54 +26,35 @@ const DeviceMessageList = ({
   )
 }
 
-/** Devices the job stopped and could not start again, for example because their owner is at the open-device limit. */
-const notRestartedList = (job: BackupJob) =>
-  job.devicesNotRestarted.length ? <DeviceMessageList devices={job.devicesNotRestarted} /> : null
+const outcomeTitle = {
+  failed: 'failedNotRestarted',
+  cancelled: 'cancelledNotRestarted',
+  completed: 'createdNotRestarted'
+} as const
 
 /**
- * What the newest finished backup needs the administrator to see. The grid row shows the progress and the new
- * file, so a clean backup needs no notice; a failure, or devices left stopped, does.
+ * The devices that the newest backup could not start again. The grid row shows the rest: the progress, the new file or
+ * why the backup failed.
  */
-const backupOutcomeNeedsNotice = (job: BackupJob) => job.status === 'failed' || job.devicesNotRestarted.length > 0
-
-/** The failure of the newest backup job, or the devices it could not start again. */
 export const BackupOutcomeNotice = ({ job, onDismiss }: { job: BackupJob; onDismiss: () => void }) => {
   const t = useTranslations('settingsBackups.jobNotice')
-  const tGrid = useTranslations('settingsBackups.grid')
-  if (!backupOutcomeNeedsNotice(job)) return null
-  const devices = t('notRestarted', { count: job.devicesNotRestarted.length })
-  const dismiss = (
-    <Button
-      size='sm'
-      variant='ghost'
-      onClick={onDismiss}
-    >
-      {t('dismiss')}
-    </Button>
-  )
-  if (job.status === 'failed')
-    return (
-      <Notice
-        tone='danger'
-        title={t('failed')}
-        description={tGrid('noPartialFile', { reason: job.error ?? tGrid('writeFailed') })}
-        actions={dismiss}
-      >
-        {job.devicesNotRestarted.length ? (
-          <>
-            <p className='mt-1'>{t('notRestartedList', { devices })}</p>
-            {notRestartedList(job)}
-          </>
-        ) : null}
-      </Notice>
-    )
+  if (job.devicesNotRestarted.length === 0) return null
+  const outcome = job.status === 'failed' || job.status === 'cancelled' ? job.status : 'completed'
   return (
     <Notice
       tone='warning'
-      title={t(job.status === 'cancelled' ? 'cancelledNotRestarted' : 'createdNotRestarted', { devices })}
-      actions={dismiss}
+      title={t(outcomeTitle[outcome], { devices: t('notRestarted', { count: job.devicesNotRestarted.length }) })}
+      actions={
+        <Button
+          size='sm'
+          variant='ghost'
+          onClick={onDismiss}
+        >
+          {t('dismiss')}
+        </Button>
+      }
     >
-      {notRestartedList(job)}
+      <DeviceMessageList devices={job.devicesNotRestarted} />
     </Notice>
   )
 }

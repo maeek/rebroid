@@ -1,14 +1,17 @@
 'use client'
 
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
+import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { toast } from '@/hooks/use-toast'
 import { getBff } from '@/lib/http/bff'
 import { pullPlatformImageAction } from '@/server/orchestrator/platform/image-actions'
 import { ActionResultError, type ActionError } from '@/shared/actions/action-result'
+import { shortImageReference } from '@/shared/model/runtime-image/image-display-name'
 import { fullImageReference } from '@/shared/model/runtime-image/image-reference'
-import { unconfirmedImagePull } from './runtime-image-pull-notice'
-import type { ImagePullProgress, PlatformImagePull } from '@/shared/contracts/platform'
+import { buildContainersGridHref } from './runtime-containers-section-model'
+import { unconfirmedImagePull, useImagePullFailure } from './runtime-image-pull-notice'
+import type { DockerHostsRead, ImagePullProgress, PlatformImagePull } from '@/shared/contracts/platform'
 
 const pollMs = 1_500
 
@@ -26,7 +29,7 @@ export interface ImagePullRequest {
   image: string
 }
 
-export type ImagePullPhase = 'submitting' | PlatformImagePull['phase']
+export type ImagePullPhase = 'submitting' | Exclude<PlatformImagePull['phase'], 'pulled' | 'failed'>
 
 export interface FollowedImagePull extends ImagePullRequest {
   key: string
@@ -35,32 +38,17 @@ export interface FollowedImagePull extends ImagePullRequest {
   job: { id: string; replacesId?: string } | null
   /** The last try to read the progress failed, and another one follows. */
   stale: boolean
-  /** Why it ended with `failed`. */
-  failure: ActionError | null
-  /** How many containers stay on the old image after the pull. */
-  oldContainers: number
 }
 
 /** Names a pull. The same image on the same host is pulled once at a time, however its name is written. */
 export const imagePullKey = (hostId: string, image: string) => `${hostId}/${fullImageReference(image)}`
-
-const isRunning = ({ phase }: FollowedImagePull) => phase !== 'pulled' && phase !== 'failed'
 
 const newPull = (request: ImagePullRequest): FollowedImagePull => ({
   ...request,
   key: imagePullKey(request.hostId, request.image),
   phase: 'submitting',
   job: null,
-  stale: false,
-  failure: null,
-  oldContainers: 0
-})
-
-const failedWith = (pull: FollowedImagePull, failure: ActionError): FollowedImagePull => ({
-  ...pull,
-  phase: 'failed',
-  stale: false,
-  failure
+  stale: false
 })
 
 /** The job is unknown, or this account may no longer ask. Asking again changes nothing. */
@@ -76,11 +64,14 @@ const readProgress = ({ job }: FollowedImagePull, signal: AbortSignal) => {
  * Pulls images and follows them until they end, several at once. The work is done on the host, so it goes on when the
  * page is left. `onPulled` runs after each one that went well.
  *
- * What a person still has to know stays in `pulls`: a pull that runs or failed, and one that left containers on the old
- * image.
+ * `pulls` holds those that run. A toast says how each one ended, with what to do next: try again, or see the containers
+ * that stay on the old image. It names the host when there are several.
  */
-export const useRuntimeImagePulls = (onPulled: () => void) => {
+export const useRuntimeImagePulls = (onPulled: () => void, hosts: DockerHostsRead['hosts'] = []) => {
   const t = useTranslations('platform.imagePull')
+  const tCommon = useTranslations('common.actions')
+  const router = useRouter()
+  const describeFailure = useImagePullFailure()
   const [pulls, setPulls] = useState<FollowedImagePull[]>([])
   const inFlight = useRef(new Set<string>())
 
@@ -92,18 +83,62 @@ export const useRuntimeImagePulls = (onPulled: () => void) => {
         : [...current, pull]
     )
 
-  /** What a pull becomes with an answer about it, or null once there is nothing more to say. */
-  const next = (pull: FollowedImagePull, { image, phase, replaced }: ImagePullProgress): FollowedImagePull | null => {
-    if (phase === 'failed') return failedWith(pull, failedPull)
-    if (phase !== 'pulled') return { ...pull, phase, stale: false }
+  const hostDetail = (hostId: string) => {
+    const host = hosts.length > 1 ? hosts.find(({ id }) => id === hostId) : undefined
+    return host && t('onAgent', { name: host.name })
+  }
+
+  const announcePulled = (pull: FollowedImagePull, { image, replaced }: ImagePullProgress) => {
     const oldContainers = replaced?.containers ?? 0
-    const name = pull.image || image
+    const replacesId = pull.job?.replacesId
     toast({
-      title: t(replaced?.newer === false ? 'unchanged' : 'pulled', { name }),
+      title: t(replaced?.newer === false ? 'unchanged' : 'pulled', { name: shortImageReference(pull.image || image) }),
       description: oldContainers > 0 ? t('oldContainers', { count: oldContainers }) : undefined,
-      variant: 'success'
+      detail: hostDetail(pull.hostId),
+      variant: 'success',
+      action:
+        oldContainers > 0 && replacesId
+          ? {
+              label: t('showContainers'),
+              onClick: () =>
+                router.push(
+                  buildContainersGridHref({
+                    gridQuery: {},
+                    patch: { image: replacesId, host: hosts.length > 1 ? pull.hostId : undefined }
+                  })
+                )
+            }
+          : undefined
     })
-    return oldContainers > 0 ? { ...pull, phase, stale: false, oldContainers } : null
+  }
+
+  const announceFailure = ({ hostId, registry, image }: FollowedImagePull, failure: ActionError) => {
+    const { unconfirmed, description } = describeFailure(failure)
+    toast({
+      title: t(unconfirmed ? 'unconfirmedNamed' : 'failedNamed', { name: shortImageReference(image) }),
+      description,
+      detail: hostDetail(hostId),
+      requestId: failure.requestId || undefined,
+      variant: 'danger',
+      // It may still run, so nothing offers to start it twice.
+      action: unconfirmed
+        ? undefined
+        : { label: tCommon('retry'), onClick: () => void startPull({ hostId, registry, image }) }
+    })
+  }
+
+  /** Says how a pull ended when the answer about it says so. Otherwise returns the pull as it is now. */
+  const next = (pull: FollowedImagePull, progress: ImagePullProgress): FollowedImagePull | null => {
+    const { phase } = progress
+    if (phase === 'failed') {
+      announceFailure(pull, failedPull)
+      return null
+    }
+    if (phase === 'pulled') {
+      announcePulled(pull, progress)
+      return null
+    }
+    return { ...pull, phase, stale: false }
   }
 
   // An answer can come after the page has rendered again.
@@ -112,7 +147,7 @@ export const useRuntimeImagePulls = (onPulled: () => void) => {
   const poll = useEffectEvent(async (signal: AbortSignal) => {
     const answers = await Promise.all(
       pulls
-        .filter(pull => pull.job && isRunning(pull))
+        .filter(pull => pull.job)
         .map(async pull => {
           try {
             return { pull, progress: await readProgress(pull, signal) }
@@ -128,9 +163,11 @@ export const useRuntimeImagePulls = (onPulled: () => void) => {
       if (progress) {
         update = next(pull, progress)
         if (progress.phase === 'pulled') pulled()
-      } else if (isFinal(error))
-        update = failedWith(pull, { ...unconfirmedImagePull, requestId: error.failure.requestId })
-      if (!update || !isRunning(update)) inFlight.current.delete(pull.key)
+      } else if (isFinal(error)) {
+        announceFailure(pull, { ...unconfirmedImagePull, requestId: error.failure.requestId })
+        update = null
+      }
+      if (!update) inFlight.current.delete(pull.key)
       changed.set(pull.key, update)
     }
     setPulls(current =>
@@ -141,7 +178,7 @@ export const useRuntimeImagePulls = (onPulled: () => void) => {
     )
   })
 
-  const following = pulls.some(pull => pull.job !== null && isRunning(pull))
+  const following = pulls.some(pull => pull.job !== null)
   useEffect(() => {
     if (!following) return
     const watch = new AbortController()
@@ -167,7 +204,9 @@ export const useRuntimeImagePulls = (onPulled: () => void) => {
       const result = await pullPlatformImageAction(wanted.registry, wanted.image, wanted.hostId)
       if (result.ok) {
         const { id, phase, replacesId } = result.data
-        put({ ...pull, phase, job: { id, replacesId } })
+        // One that has ended already is announced by the first read, which knows what it replaced.
+        const ended = phase === 'pulled' || phase === 'failed'
+        put({ ...pull, phase: ended ? pull.phase : phase, job: { id, replacesId } })
         return null
       }
       failure = result.error
@@ -178,25 +217,26 @@ export const useRuntimeImagePulls = (onPulled: () => void) => {
     return failure
   }
 
-  /** Starts a pull at once. Whatever comes of it shows in `pulls`. */
-  const pull = async (wanted: ImagePullRequest) => {
+  /** Starts a pull at once. Whatever comes of it is said in a toast. */
+  async function startPull(wanted: ImagePullRequest) {
     const started = newPull(wanted)
     if (inFlight.current.has(started.key)) return
     put(started)
     const failure = await request(wanted)
-    if (failure) put(failedWith(started, failure))
+    if (!failure) return
+    setPulls(current => current.filter(({ key }) => key !== started.key))
+    announceFailure(started, failure)
   }
 
   // Stable while nothing changes, because the cells of the list are made from it.
-  const phases = useMemo(() => new Map(pulls.filter(isRunning).map(({ key, phase }) => [key, phase])), [pulls])
+  const phases = useMemo(() => new Map(pulls.map(({ key, phase }) => [key, phase])), [pulls])
 
   return {
     pulls,
     /** The phase of each running pull, by `imagePullKey`. */
     phases,
     request,
-    pull,
-    dismiss: (key: string) => setPulls(current => current.filter(one => one.key !== key))
+    pull: startPull
   }
 }
 

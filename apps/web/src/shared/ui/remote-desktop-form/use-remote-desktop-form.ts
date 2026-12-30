@@ -11,11 +11,14 @@ import type { CreateRemoteDesktopInput, RemoteDesktop } from '@/shared/contracts
 export const useRemoteDesktopForm = ({
   desktop,
   save,
+  failed,
   onSaved
 }: {
   /** The one to change. */
   desktop?: RemoteDesktop
   save: (input: CreateRemoteDesktopInput) => Promise<ActionResult<RemoteDesktop>>
+  /** The title of the toast when saving fails. A dialog leaves it out and shows `failure` itself. */
+  failed?: string
   onSaved: (desktop: RemoteDesktop) => void
 }) => {
   const [draft, setDraft] = useState<RemoteDesktopDraft>(() => (desktop ? draftOf(desktop) : newRemoteDesktopDraft))
@@ -30,7 +33,7 @@ export const useRemoteDesktopForm = ({
     setSubmitted(true)
     clearFailure()
     if (invalid.length > 0 || access.invalid.length > 0) return
-    await run(async () => onSaved(unwrapActionResult(await save({ ...input, ...(await access.save()) }))))
+    await run(async () => onSaved(unwrapActionResult(await save({ ...input, ...(await access.save()) }))), { failed })
   }
 
   return {

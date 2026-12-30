@@ -46,19 +46,21 @@ export const useDeviceDefinitionImport = ({
   images,
   initialSettings,
   permissions,
-  onImported
+  onImported,
+  onFailed
 }: {
   importKey?: string
   images: PlatformImage[]
   initialSettings: OrchestratorUiSettings
   permissions: PermissionMap
   onImported: () => void
+  /** The file or draft could not be imported, and the form stayed as it was. */
+  onFailed: (error: DeviceDefinitionError) => void
 }) => {
   const settings = useOrchestratorUiSettings(initialSettings)
   const { isFeatureEnabled } = useFeatureFlags()
   const egressRouteApi = useEgressRouteApi()
   const [imported, setImported] = useState<ImportedDefinition | null>(null)
-  const [error, setError] = useState<DeviceDefinitionError>()
   const { run, pending } = useAction()
   /** A valid file that waits for the person to agree to replace what they entered. */
   const [awaitingReplace, setAwaitingReplace] = useState<ReadDefinition | null>(null)
@@ -97,7 +99,6 @@ export const useDeviceDefinitionImport = ({
         ...(expected && expectsApk && !apk ? { missingApk: expected } : {})
       }
     })
-    setError(undefined)
     onImported()
   }
 
@@ -106,13 +107,11 @@ export const useDeviceDefinitionImport = ({
     await run(
       async () => {
         const result = await read()
-        if (!result.ok) setError(result.error)
-        else if (confirm) {
-          setError(undefined)
-          setAwaitingReplace(result)
-        } else await applyDefinition(result)
+        if (!result.ok) onFailed(result.error)
+        else if (confirm) setAwaitingReplace(result)
+        else await applyDefinition(result)
       },
-      { failed: () => setError({ key: 'unreadable' }) }
+      { failed: () => onFailed({ key: 'unreadable' }) }
     )
   }
 
@@ -136,7 +135,6 @@ export const useDeviceDefinitionImport = ({
 
   return {
     imported,
-    error,
     pending,
     /** The file waiting for the person to confirm that it replaces what they entered. */
     awaitingReplace: awaitingReplace?.fileName ?? null,
@@ -150,9 +148,6 @@ export const useDeviceDefinitionImport = ({
       return Promise.resolve()
     },
     keepEntered: () => setAwaitingReplace(null),
-    clear: () => {
-      setImported(null)
-      setError(undefined)
-    }
+    clear: () => setImported(null)
   }
 }

@@ -2616,7 +2616,10 @@
         "cancel": "Cancel",
         "pivoted": "{disk} now uses the new image",
         "ended": "The job on {disk} ended",
-        "speedSet": "Changed the speed of the job on {disk}"
+        "speedSet": "Changed the speed of the job on {disk}",
+        "pivotFailed": "Could not switch to the copy",
+        "endFailed": "Could not end the disk job",
+        "speedFailed": "Could not change the speed limit"
       },
       "resize": {
         "title": "Resize {disk}",
@@ -2760,7 +2763,8 @@
         "emptyTitle": "No backups yet",
         "emptyDescription": "Back up now, or add a backup point first so later backups copy only what changed.",
         "emptyStopped": "Start the machine to back it up.",
-        "addPoint": "Add backup point"
+        "addPoint": "Add backup point",
+        "cancelFailed": "Could not cancel the backup"
       },
       "guest": {
         "title": "Guest filesystems",
@@ -2773,7 +2777,8 @@
           "title": "Freeze the guest's filesystems?",
           "description": "Applications that write to disk will wait until you thaw the filesystems.",
           "pending": "Freezing…"
-        }
+        },
+        "thawFailed": "Could not thaw the filesystems. They may still be frozen"
       }
     },
     "workflows": {
@@ -3015,7 +3020,8 @@
     "shortcuts": {
       "newPool": "New storage",
       "upload": "Upload to {pool}"
-    }
+    },
+    "createFailed": "Could not create the machine"
   },
   "templates": {
     "title": "Templates",
@@ -3061,7 +3067,8 @@
       "save": "Save template",
       "saving": "Saving…",
       "saved": "{name} was saved.",
-      "nameMissing": "Enter a name."
+      "nameMissing": "Enter a name.",
+      "saveFailed": "Could not save the template"
     },
     "summary": {
       "disk": {

@@ -25,6 +25,7 @@ const mergeJob = (jobs: BackupJob[], next: BackupJob) =>
 
 export const useBackupsController = (initial: BackupsOverview) => {
   const t = useTranslations('settingsBackups.toasts')
+  const tGrid = useTranslations('settingsBackups.grid')
   const failureText = useFailureText()
   const [files, setFiles] = useState(initial.files)
   const [jobs, setJobs] = useState(initial.jobs)
@@ -61,6 +62,12 @@ export const useBackupsController = (initial: BackupsOverview) => {
         return
       }
       const { fileName } = next
+      if (next.status === 'failed')
+        toast({
+          title: tGrid('failed'),
+          description: tGrid('noPartialFile', { reason: next.error ?? tGrid('writeFailed') }),
+          variant: 'danger'
+        })
       if (next.status === 'completed' && fileName) setNewFileNames(current => new Set(current).add(fileName))
       // Settling stops this poll and aborts its signal, so the reload runs without it.
       try {

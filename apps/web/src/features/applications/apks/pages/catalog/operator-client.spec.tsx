@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
+import { Toaster } from '@/components/ui/toaster'
 import { uploadApkWithProgress } from '@/features/applications/apks/upload'
 import { getBff } from '@/lib/http/bff'
 import { OperatorApksClient } from './operator-client'
@@ -34,12 +35,15 @@ it('retains the page-wide drag overlay across child elements and privately uploa
     .mockRejectedValueOnce(new Error('This APK was blocked.'))
     .mockResolvedValueOnce(published)
   render(
-    <OperatorApksClient
-      entries={[]}
-      canCreate
-      canUpload
-      canPublish
-    />
+    <>
+      <OperatorApksClient
+        entries={[]}
+        canCreate
+        canUpload
+        canPublish
+      />
+      <Toaster />
+    </>
   )
 
   const blocked = new File(['apk'], 'blocked.apk')
@@ -59,7 +63,9 @@ it('retains the page-wide drag overlay across child elements and privately uploa
   expect(draft.getByRole('radio', { name: 'Only me' })).toBeChecked()
   expect(uploadApkWithProgress).not.toHaveBeenCalled()
   fireEvent.click(draft.getByRole('button', { name: 'Upload privately' }))
-  expect(await screen.findByText('1 of 3 uploaded · 1 failed · 1 skipped')).toBeVisible()
+  const result = await screen.findByTestId('toast-warning')
+  expect(result).toHaveTextContent('1 of 3 uploaded')
+  expect(result).toHaveTextContent('1 failed · 1 skipped')
   expect(screen.getByText('This APK was blocked.')).toBeVisible()
   expect(screen.getByText('Choose an .apk file.')).toBeVisible()
   expect(uploadApkWithProgress).toHaveBeenCalledTimes(2)
@@ -73,11 +79,14 @@ it('shares a multi-file selection only after choosing the audience and confirmin
   vi.mocked(getBff).mockResolvedValue([published])
   vi.mocked(uploadApkWithProgress).mockResolvedValue(published)
   render(
-    <OperatorApksClient
-      entries={[]}
-      canUpload
-      canPublish
-    />
+    <>
+      <OperatorApksClient
+        entries={[]}
+        canUpload
+        canPublish
+      />
+      <Toaster />
+    </>
   )
   fireEvent.click(screen.getByRole('button', { name: 'Upload APK' }))
   const dialog = within(screen.getByRole('dialog', { name: 'Upload APK' }))
@@ -93,7 +102,7 @@ it('shares a multi-file selection only after choosing the audience and confirmin
   expect(dialog.getByText('Everyone with APK library access can use these files on their devices.')).toBeVisible()
   expect(uploadApkWithProgress).not.toHaveBeenCalled()
   fireEvent.click(dialog.getByRole('button', { name: 'Upload and share' }))
-  expect(await screen.findByText('2 of 2 shared')).toBeVisible()
+  expect(await screen.findByText('2 APKs uploaded and shared')).toBeVisible()
   expect(uploadApkWithProgress).toHaveBeenCalledTimes(2)
   for (const file of files)
     expect(uploadApkWithProgress).toHaveBeenCalledWith(expect.objectContaining({ file, destination: 'library' }))

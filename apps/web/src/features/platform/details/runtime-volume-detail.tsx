@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { IconLoader2, IconRuler2, IconTrash } from '@tabler/icons-react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useRouter } from 'next/navigation'
@@ -84,6 +84,22 @@ const useVolumeMeasurement = (volume: PlatformVolume) => {
   const { run, pending: requesting } = useAction()
   const [requested, setRequested] = useState(false)
   const measuring = volume.size.state === 'measuring'
+  const { locale } = useFormatters()
+  // Whether this page started the measurement, so that it says when it is done.
+  const startedHere = useRef(false)
+
+  const announce = useEffectEvent((size: PlatformVolume['size']) => {
+    if (!startedHere.current || size.state === 'measuring') return
+    startedHere.current = false
+    // The page itself says why a measurement failed.
+    if (size.state === 'measured')
+      toast({
+        title: t('measuredTitle'),
+        description: volumeSizeSummary(size, locale).value ?? undefined,
+        variant: 'success'
+      })
+  })
+  useEffect(() => announce(volume.size), [volume.size])
 
   useVisibilityAwareInterval({
     enabled: measuring || requested,
@@ -103,6 +119,7 @@ const useVolumeMeasurement = (volume: PlatformVolume) => {
           toast({ title: t('notFound'), description: t('notFoundDescription'), variant: 'danger' })
           return
         }
+        startedHere.current = true
         setRequested(true)
       },
       { failed: t('measureError') }
@@ -143,12 +160,12 @@ const VolumeSizeNotice = ({ size, measuring }: { size: PlatformVolume['size']; m
   const { status, failureReason } = volumeSizeSummary(size)
   if (measuring)
     return (
-      <Notice
-        icon={<IconLoader2 className='size-5 motion-safe:animate-spin' />}
-        title={t('measuringTitle')}
-        description={t('measuringDescription')}
-        live='polite'
-      />
+      <p
+        role='status'
+        className='text-sm text-foreground-muted'
+      >
+        {t('measuringDescription')}
+      </p>
     )
   if (status === 'failed')
     return (

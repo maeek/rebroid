@@ -5,7 +5,6 @@ import { useTranslations } from 'next-intl'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { MutationButton } from '@/components/ui/mutation-button'
-import { Notice } from '@/components/ui/notice'
 import { Skeleton } from '@/components/ui/skeleton'
 import { StateTransition } from '@/components/ui/state-transition'
 import { inventoryLabels } from '@/shared/model/applications/inventory-labels'
@@ -122,13 +121,7 @@ export const BuildRunPanel = ({
                 </Badge>
                 <span className='min-w-0 break-all font-mono text-sm'>{job.targetImage}</span>
               </div>
-              {job.error ? (
-                <Notice
-                  tone={job.status === 'cancelled' ? 'info' : 'danger'}
-                  title={job.status === 'cancelled' ? t('run.cancelledTitle') : t('run.failedTitle')}
-                  description={job.error}
-                />
-              ) : null}
+              {job.error ? <p className='text-sm text-foreground-muted [overflow-wrap:anywhere]'>{job.error}</p> : null}
               {children}
               <StateTransition
                 as='div'

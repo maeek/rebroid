@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { toast } from '@/hooks/use-toast'
 import { getBff, sendBff } from '@/lib/http/bff'
 import { previewRun, previewRunEvent } from '@/shared/testing/automation-preview'
 import { renderWithLocale } from '@/test/i18n'
@@ -7,6 +8,7 @@ import { AutomationRunTrace } from './automation-run-trace'
 import type { AutomationRun, AutomationRunEvent } from '@/shared/contracts/automation'
 
 vi.mock('@/lib/http/bff', () => ({ getBff: vi.fn(), sendBff: vi.fn() }))
+vi.mock('@/hooks/use-toast', () => ({ toast: vi.fn() }))
 
 const run: AutomationRun = previewRun({
   automationId: 'workflow-1',
@@ -39,7 +41,7 @@ describe('workflow trace cancellation', () => {
     await waitFor(() => expect(refresh).toHaveBeenCalledOnce())
     expect(sendBff).toHaveBeenCalledExactlyOnceWith('/api/bff/automations/runs/run-1/cancel', {})
     expect(screen.getByRole('button', { name: 'Stopping…' })).toBeDisabled()
-    expect(screen.queryByText('Could not stop the run')).toBeNull()
+    expect(toast).not.toHaveBeenCalled()
 
     rerender(
       <AutomationRunTrace
@@ -69,7 +71,7 @@ describe('workflow trace cancellation', () => {
       pending.reject(new Error('Unavailable'))
       await pending.promise.catch(() => undefined)
     })
-    expect(screen.queryByText('Could not stop the run')).toBeNull()
+    expect(toast).not.toHaveBeenCalled()
     expect(screen.getByRole('button', { name: 'Stop run' })).toBeEnabled()
     expect(refresh).not.toHaveBeenCalled()
   })
@@ -86,7 +88,11 @@ describe('workflow trace cancellation', () => {
     )
 
     fireEvent.click(screen.getByRole('button', { name: 'Stop run' }))
-    expect(await screen.findByText('Could not stop the run')).toBeVisible()
+    await waitFor(() =>
+      expect(toast).toHaveBeenCalledWith(
+        expect.objectContaining({ title: 'Could not stop workflow run', variant: 'danger' })
+      )
+    )
     expect(screen.getByRole('button', { name: 'Stop run' })).toBeEnabled()
     expect(refresh).not.toHaveBeenCalled()
   })

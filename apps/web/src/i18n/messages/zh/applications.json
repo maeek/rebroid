@@ -49,10 +49,11 @@
       "skippedEntry": "{name} · {reason}",
       "unknownApk": "APK",
       "result": {
-        "blocked": "{target, select, package {{count, plural, other {# 个包已屏蔽。}}} other {{count, plural, other {# 个 APK 已屏蔽。}}}}",
-        "unblocked": "{target, select, package {{count, plural, other {# 个包已取消屏蔽。}}} other {{count, plural, other {# 个 APK 已取消屏蔽。}}}}",
-        "deleted": "{count, plural, other {# 个文件已删除}} · 释放 {size}。",
-        "withSkipped": "{message} 已跳过 {count, number} 个。"
+        "blocked": "{target, select, package {{count, plural, other {# 个包已屏蔽}}} other {{count, plural, other {# 个 APK 已屏蔽}}}}",
+        "unblocked": "{target, select, package {{count, plural, other {# 个包已取消屏蔽}}} other {{count, plural, other {# 个 APK 已取消屏蔽}}}}",
+        "deleted": "{count, plural, other {# 个文件已删除}} · 释放 {size}",
+        "skipped": "已跳过 {count, number} 个",
+        "andMore": "以及另外 {count, number} 个"
       },
       "search": "搜索 APK",
       "filterTitle": "筛选 APK",
@@ -232,7 +233,9 @@
         },
         "inspecting": "正在检查…",
         "uploadingProgress": "正在上传 {progress, number}%",
-        "progress": "{name} 的上传进度"
+        "progress": "{name} 的上传进度",
+        "savedAll": "{count, plural, other {已上传 # 个 APK}}",
+        "sharedAll": "{count, plural, other {已上传并共享 # 个 APK}}"
       }
     },
     "picker": {
@@ -540,8 +543,6 @@
           "description": "无法完整分析该 APK，但上传仍然有效。"
         }
       },
-      "includedTitle": "已包含 Google Play 服务",
-      "includedDescription": "所选运行时镜像包含 Google Play 服务。你可以创建此应用。",
       "useRecommended": "使用推荐镜像",
       "buildImage": "构建 Google Play 镜像",
       "imageLacks": "此运行时镜像不包含 Google Play 服务。",
@@ -859,7 +860,7 @@
       "checking": "正在检查…",
       "checkAgain": "再次检查",
       "check": "检查显示",
-      "failed": "无法检查设备显示。",
+      "failed": "无法检查设备显示屏",
       "offered": {
         "dex": "DeX 桌面",
         "second": "第二显示",
@@ -956,7 +957,6 @@
       "openLiveScreen": "打开实时屏幕",
       "unavailableTitle": "外部设备连接不可用",
       "unavailable": "外部设备连接不可用。",
-      "notRememberedTitle": "未能记住设备",
       "notRememberedDescription": "无法记住该设备。下次你需要再次验证。",
       "codeLabel": "验证码",
       "codeDescription": "输入或粘贴全部六位数字以自动验证。",
@@ -982,7 +982,8 @@
         "description": "从 Rebroid 中移除 {name} 并结束其连接。",
         "confirm": "忘记设备",
         "pending": "正在忘记…"
-      }
+      },
+      "notRememberedTitle": "未能记住设备"
     },
     "details": {
       "title": "设备详情",
@@ -1008,7 +1009,7 @@
       "logsTitle": "Android 日志",
       "reading": "正在读取…",
       "readLogs": "读取 Android 日志",
-      "logsFailed": "无法读取 Android 日志。",
+      "logsFailed": "无法读取 Android 日志",
       "recentLogs": "最近的 Android 日志",
       "noLogs": "没有最近的日志条目。"
     },
@@ -1063,10 +1064,11 @@
       "run": "运行工作流",
       "stopping": "正在停止…",
       "stop": "停止工作流",
-      "startFailed": "工作流无法启动。",
-      "failed": "工作流失败。",
-      "completed": "工作流已完成。",
-      "canceled": "工作流已取消。"
+      "startFailed": "无法启动工作流",
+      "failed": "工作流“{name}”失败",
+      "completed": "工作流“{name}”已完成",
+      "canceled": "工作流“{name}”已取消",
+      "viewRun": "查看运行"
     }
   },
   "hooks": {
@@ -1177,10 +1179,10 @@
       "chooseGateway": "选择一个网关，或让设备保持直连。",
       "retrying": "正在重试…",
       "retry": "重试执行",
-      "requestId": "请求 ID {id}",
       "verifyFailed": "无法验证已保存的策略。",
       "enforcementTitle": "防火墙执行",
-      "appliesRunning": "适用于正在运行的设备"
+      "appliesRunning": "适用于正在运行的设备",
+      "requestId": "请求 ID {id}"
     },
     "profiles": {
       "removeErrorTitle": "无法移除配置",

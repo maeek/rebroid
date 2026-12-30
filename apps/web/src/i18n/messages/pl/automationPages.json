@@ -132,7 +132,8 @@
     },
     "settings": {
       "title": "Szczegóły webhooka",
-      "appliesTo": "Te ustawienia dotyczą: {workflows}."
+      "appliesTo": "Te ustawienia dotyczą: {workflows}.",
+      "saveFailed": "Nie udało się zapisać ustawień webhooka"
     },
     "fields": {
       "methods": "Dozwolone metody HTTP",

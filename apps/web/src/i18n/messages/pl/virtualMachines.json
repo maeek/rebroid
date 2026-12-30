@@ -2616,7 +2616,10 @@
         "cancel": "Anuluj",
         "pivoted": "{disk} używa teraz nowego obrazu",
         "ended": "Zadanie na {disk} zakończone",
-        "speedSet": "Zmieniono prędkość zadania na {disk}"
+        "speedSet": "Zmieniono prędkość zadania na {disk}",
+        "pivotFailed": "Nie udało się przełączyć na kopię",
+        "endFailed": "Nie udało się zakończyć zadania dysku",
+        "speedFailed": "Nie udało się zmienić limitu szybkości"
       },
       "resize": {
         "title": "Zmień rozmiar {disk}",
@@ -2760,7 +2763,8 @@
         "emptyTitle": "Brak kopii zapasowych",
         "emptyDescription": "Wykonaj kopię teraz albo najpierw dodaj punkt kopii, aby kolejne kopie obejmowały tylko zmiany.",
         "emptyStopped": "Uruchom maszynę, aby wykonać kopię.",
-        "addPoint": "Dodaj punkt kopii"
+        "addPoint": "Dodaj punkt kopii",
+        "cancelFailed": "Nie udało się anulować kopii zapasowej"
       },
       "guest": {
         "title": "Systemy plików gościa",
@@ -2773,7 +2777,8 @@
           "title": "Zamrozić systemy plików gościa?",
           "description": "Aplikacje zapisujące dane na dysku będą czekać do wznowienia zapisu w systemach plików.",
           "pending": "Zamrażanie…"
-        }
+        },
+        "thawFailed": "Nie udało się odmrozić systemów plików. Mogą być nadal zamrożone"
       }
     },
     "workflows": {
@@ -3015,7 +3020,8 @@
     "shortcuts": {
       "newPool": "Nowy magazyn",
       "upload": "Prześlij do {pool}"
-    }
+    },
+    "createFailed": "Nie udało się utworzyć maszyny"
   },
   "templates": {
     "title": "Szablony",
@@ -3061,7 +3067,8 @@
       "save": "Zapisz szablon",
       "saving": "Zapisywanie…",
       "saved": "Zapisano {name}.",
-      "nameMissing": "Wpisz nazwę."
+      "nameMissing": "Wpisz nazwę.",
+      "saveFailed": "Nie udało się zapisać szablonu"
     },
     "summary": {
       "disk": {

@@ -222,7 +222,8 @@
     "internetRoute": {
       "description": "How containers reach the internet. Addresses on the server's local networks always use a direct connection.",
       "loadFailed": "The list of gateways could not be read."
-    }
+    },
+    "saveFailed": "Could not save the template"
   },
   "problems": {
     "nameTooShort": "Enter at least {min, plural, one {# character} other {# characters}}.",

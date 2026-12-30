@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useId, useMemo, useState } from 'react'
+import { useEffect, useEffectEvent, useId, useMemo, useState } from 'react'
 import { valueInputs } from '@rebroid/core/automation/workflow-inputs'
 import { IconClock, IconDotsVertical, IconPlus, IconWebhook } from '@tabler/icons-react'
 import { useRouter, useSearchParams } from 'next/navigation'
@@ -111,6 +111,13 @@ function WorkflowStartSummary({
   const [expanded, setExpanded] = useState(false)
   const reviewListener = useSearchParams()?.get('reviewListener')
   const [linked, setLinked] = useState(false)
+  // A link from a delivery can name a connection that is gone by now. Removing it on this page says so itself.
+  const sayWhenGone = useEffectEvent(() => {
+    if (!reviewListener || data.endpoints.some(({ listeners }) => listeners.some(({ id }) => id === reviewListener)))
+      return
+    toast({ title: t('listenerRemoved') })
+  })
+  useEffect(() => sayWhenGone(), [reviewListener])
   useEffect(() => {
     const reveal = () => {
       const hash = window.location.hash
@@ -360,10 +367,6 @@ function WorkflowStartSummary({
           toast({ title: t('webhookAdded'), variant: 'success' })
         }}
       />
-      {reviewListener &&
-        !data.endpoints.some(endpoint => endpoint.listeners.some(listener => listener.id === reviewListener)) && (
-          <Notice>{t('listenerRemoved')}</Notice>
-        )}
       {rows.length > 0 && (
         <>
           <ul className='grid gap-1'>{expanded || linked || reviewListener ? rows : rows.slice(0, 3)}</ul>

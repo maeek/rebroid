@@ -45,7 +45,6 @@
       "steps": "步骤",
       "events": "事件"
     },
-    "stopFailed": "无法停止该运行",
     "failed": "工作流运行失败",
     "viewFailedStep": "查看失败的步骤",
     "failedStep": "失败的步骤 {number, number, ::group-off} · {label}",

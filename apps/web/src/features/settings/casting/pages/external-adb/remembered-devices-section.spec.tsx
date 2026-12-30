@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import { beforeEach, expect, it, vi } from 'vitest'
+import { Toaster } from '@/components/ui/toaster'
 import { updateExternalDeviceTrustPolicyAction } from '@/server/orchestrator/external-devices/broker-actions'
 import { RememberedDevicesSection } from './remembered-devices-section'
 
@@ -35,10 +36,17 @@ it('turns remembered devices on without a confirmation and reports failures', as
     requestId: 'trust-failed',
     error: { code: 'upstream_unavailable', message: 'Could not save.', requestId: 'trust-failed' }
   })
-  render(<RememberedDevicesSection initialPolicy={{ enabled: false, days: null }} />)
+  render(
+    <>
+      <RememberedDevicesSection initialPolicy={{ enabled: false, days: null }} />
+      <Toaster />
+    </>
+  )
   fireEvent.click(screen.getByRole('switch', { name: 'Allow remembered devices' }))
 
   expect(updatePolicy).toHaveBeenCalledWith({ enabled: true, days: null })
-  expect(await screen.findByText(/Reference trust-failed/)).toBeVisible()
+  const failure = await screen.findByTestId('toast-danger')
+  expect(failure).toHaveTextContent('Could not save.')
+  expect(failure).toHaveTextContent('Reference: trust-failed')
   expect(screen.getByRole('switch', { name: 'Allow remembered devices' })).not.toBeChecked()
 })

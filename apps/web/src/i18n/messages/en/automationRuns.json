@@ -45,7 +45,6 @@
       "steps": "Steps",
       "events": "Events"
     },
-    "stopFailed": "Could not stop the run",
     "failed": "Workflow run failed",
     "viewFailedStep": "View failed step",
     "failedStep": "Failed step {number, number, ::group-off} · {label}",

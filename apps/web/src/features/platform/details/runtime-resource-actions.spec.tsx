@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { fireEvent, render as renderAlone, screen, waitFor, within } from '@testing-library/react'
 import { usePathname } from 'next/navigation'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { toast } from '@/hooks/use-toast'
 import { getBff } from '@/lib/http/bff'
 import { pullPlatformImageAction, removePlatformImageAction } from '@/server/orchestrator/platform/image-actions'
 import {
@@ -142,14 +143,16 @@ describe('runtime resource header actions', () => {
     expect(replace).not.toHaveBeenCalled()
 
     pull.resolve(actionError({ message: 'The registry rejected the pull.', requestId: 'pull-request' }))
-    expect(await screen.findByRole('alert')).toHaveTextContent('Request ID pull-request')
+    await waitFor(() =>
+      expect(toast).toHaveBeenLastCalledWith(expect.objectContaining({ requestId: 'pull-request', variant: 'danger' }))
+    )
     expect(replace).not.toHaveBeenCalled()
 
     fireEvent.click(await screen.findByRole('button', { name: 'Pull again' }))
     await waitFor(() =>
       expect(replace).toHaveBeenCalledWith(`/admin/docker/images/local/${encodeURIComponent(reference)}`)
     )
-    expect(screen.queryByRole('alert')).toBeNull()
+    expect(toast).toHaveBeenLastCalledWith(expect.objectContaining({ variant: 'success' }))
   })
 
   it('keeps a running pull while the section changes and stays in that section afterwards', async () => {
@@ -215,7 +218,7 @@ describe('runtime resource header actions', () => {
     expect(screen.queryByText('Redroid')).toBeNull()
 
     fireEvent.click(screen.getByRole('button', { name: 'Pull again' }))
-    await screen.findByRole('alert')
+    await waitFor(() => expect(toast).toHaveBeenCalledWith(expect.objectContaining({ variant: 'danger' })))
     expect(pullPlatformImageAction).toHaveBeenLastCalledWith('from-reference', 'redroid/redroid:14', hostId)
 
     fireEvent.click(screen.getByRole('button', { name: 'Remove' }))
@@ -259,7 +262,11 @@ describe('runtime resource header actions', () => {
     fireEvent.click(facts.getByRole('button', { name: 'Update available. Pull shop:stable again' }))
     expect(pullPlatformImageAction).toHaveBeenLastCalledWith('from-reference', 'shop:stable', 'local')
     expect(facts.getByText('Starting…')).toBeVisible()
-    expect(await screen.findByRole('alert')).toHaveTextContent('The registry said no.')
+    await waitFor(() =>
+      expect(toast).toHaveBeenLastCalledWith(
+        expect.objectContaining({ title: 'Could not pull “shop:stable”', variant: 'danger' })
+      )
+    )
     expect(facts.getByRole('button', { name: /^Update available/ })).toBeEnabled()
   })
 

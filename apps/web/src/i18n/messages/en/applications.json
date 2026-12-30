@@ -49,10 +49,11 @@
       "skippedEntry": "{name} · {reason}",
       "unknownApk": "APK",
       "result": {
-        "blocked": "{target, select, package {{count, plural, one {# package blocked.} other {# packages blocked.}}} other {{count, plural, one {# APK blocked.} other {# APKs blocked.}}}}",
-        "unblocked": "{target, select, package {{count, plural, one {# package unblocked.} other {# packages unblocked.}}} other {{count, plural, one {# APK unblocked.} other {# APKs unblocked.}}}}",
-        "deleted": "{count, plural, one {# file deleted} other {# files deleted}} · {size} freed.",
-        "withSkipped": "{message} {count, number} skipped."
+        "blocked": "{target, select, package {{count, plural, one {# package blocked} other {# packages blocked}}} other {{count, plural, one {# APK blocked} other {# APKs blocked}}}}",
+        "unblocked": "{target, select, package {{count, plural, one {# package unblocked} other {# packages unblocked}}} other {{count, plural, one {# APK unblocked} other {# APKs unblocked}}}}",
+        "deleted": "{count, plural, one {# file deleted} other {# files deleted}} · {size} freed",
+        "skipped": "{count, number} skipped",
+        "andMore": "and {count, number} more"
       },
       "search": "Search APKs",
       "filterTitle": "Filter APKs",
@@ -232,7 +233,9 @@
         },
         "inspecting": "Inspecting…",
         "uploadingProgress": "Uploading {progress, number}%",
-        "progress": "Upload progress for {name}"
+        "progress": "Upload progress for {name}",
+        "savedAll": "{count, plural, one {# APK uploaded} other {# APKs uploaded}}",
+        "sharedAll": "{count, plural, one {# APK uploaded and shared} other {# APKs uploaded and shared}}"
       }
     },
     "picker": {
@@ -540,8 +543,6 @@
           "description": "The APK could not be fully analyzed, but the upload remains valid."
         }
       },
-      "includedTitle": "Google Play services included",
-      "includedDescription": "The selected runtime image includes Google Play services. You can create this app.",
       "useRecommended": "Use recommended image",
       "buildImage": "Build Google Play image",
       "imageLacks": "This runtime image does not include Google Play services.",
@@ -859,7 +860,7 @@
       "checking": "Checking…",
       "checkAgain": "Check again",
       "check": "Check displays",
-      "failed": "Could not check the device displays.",
+      "failed": "Could not check the device displays",
       "offered": {
         "dex": "DeX desktop",
         "second": "Second display",
@@ -956,7 +957,6 @@
       "openLiveScreen": "Open live screen",
       "unavailableTitle": "External device connections are unavailable",
       "unavailable": "External device connections are unavailable.",
-      "notRememberedTitle": "Device not remembered",
       "notRememberedDescription": "The device could not be remembered. You'll need to verify it again next time.",
       "codeLabel": "Verification code",
       "codeDescription": "Enter or paste all six digits to verify automatically.",
@@ -982,7 +982,8 @@
         "description": "Remove {name} from Rebroid and end its connection.",
         "confirm": "Forget device",
         "pending": "Forgetting…"
-      }
+      },
+      "notRememberedTitle": "Device not remembered"
     },
     "details": {
       "title": "Device details",
@@ -1008,7 +1009,7 @@
       "logsTitle": "Android logs",
       "reading": "Reading…",
       "readLogs": "Read Android logs",
-      "logsFailed": "Could not read Android logs.",
+      "logsFailed": "Could not read Android logs",
       "recentLogs": "Recent Android logs",
       "noLogs": "No recent log entries."
     },
@@ -1063,10 +1064,11 @@
       "run": "Run workflow",
       "stopping": "Stopping…",
       "stop": "Stop workflow",
-      "startFailed": "The workflow could not start.",
-      "failed": "Workflow failed.",
-      "completed": "Workflow completed.",
-      "canceled": "Workflow canceled."
+      "startFailed": "The workflow could not start",
+      "failed": "Workflow “{name}” failed",
+      "completed": "Workflow “{name}” completed",
+      "canceled": "Workflow “{name}” canceled",
+      "viewRun": "View run"
     }
   },
   "hooks": {
@@ -1177,10 +1179,10 @@
       "chooseGateway": "Choose a gateway, or keep the device Direct.",
       "retrying": "Retrying…",
       "retry": "Retry enforcement",
-      "requestId": "Request ID {id}",
       "verifyFailed": "Could not verify the saved policy.",
       "enforcementTitle": "Firewall enforcement",
-      "appliesRunning": "Applies to the running device"
+      "appliesRunning": "Applies to the running device",
+      "requestId": "Request ID {id}"
     },
     "profiles": {
       "removeErrorTitle": "Could not remove profile",

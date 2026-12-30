@@ -58,17 +58,25 @@ describe('BackupOutcomeNotice', () => {
     expect(container).toBeEmptyDOMElement()
   })
 
-  it('reports a failed backup as an error the administrator can dismiss', () => {
+  it('says that the backup failed too, above the devices it left stopped', () => {
     const onDismiss = vi.fn()
-    render(
+    const failed = { status: 'failed', fileName: null, error: 'The disk is full.' } as const
+    const { container, rerender } = render(
       <BackupOutcomeNotice
-        job={job({ status: 'failed', fileName: null, error: 'The disk is full.' })}
+        job={job(failed)}
         onDismiss={onDismiss}
       />
     )
+    // Its row and a toast say it.
+    expect(container).toBeEmptyDOMElement()
 
-    expect(screen.getByText('Backup failed')).toBeInTheDocument()
-    expect(screen.getByText('The disk is full. No partial file was kept.')).toBeInTheDocument()
+    rerender(
+      <BackupOutcomeNotice
+        job={job({ ...failed, devicesNotRestarted: [{ deviceId: 'a', name: 'Signal', message: 'Limit.' }] })}
+        onDismiss={onDismiss}
+      />
+    )
+    expect(screen.getByText('Backup failed; 1 device was not started again')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Dismiss' }))
     expect(onDismiss).toHaveBeenCalledTimes(1)
   })

@@ -80,8 +80,6 @@
     "submitting": "正在提交构建请求…",
     "filesUploaded": "已上传 {completed, number} / {total, number} 个文件",
     "status": "{status, select, queued {排队中} running {运行中} succeeded {已成功} failed {失败} cancelled {已取消} other {{status}}}",
-    "cancelledTitle": "构建已取消",
-    "failedTitle": "构建失败",
     "builtImage": "已构建的镜像",
     "updatingDefault": "正在更新默认…",
     "useAsDefault": "设为默认"
@@ -228,6 +226,8 @@
     "cacheCleared": "Android {version} 的 GApps 缓存已清除",
     "cacheClearFailed": "无法清除缓存",
     "defaultUpdated": "默认镜像已更新",
-    "defaultUpdateFailed": "无法更新默认镜像"
+    "defaultUpdateFailed": "无法更新默认镜像",
+    "buildSucceeded": "镜像已构建",
+    "buildFailed": "构建失败"
   }
 }

@@ -26,7 +26,7 @@ export const RuntimeImagesPageClient = ({ source }: { source?: InventorySource<P
   const t = useTranslations('platform')
   const { isFeatureEnabled } = useFeatureFlags()
   const page = useInventoryPage('images', source, noImages)
-  const pulls = useRuntimeImagePulls(page.refresh.onRefresh)
+  const pulls = useRuntimeImagePulls(page.refresh.onRefresh, page.list.grid.hosts)
   const [pullOpen, setPullOpen] = useState(false)
 
   return (

@@ -57,7 +57,7 @@ const ResizeDiskForm = ({ machine, mutation, close, disk }: FormProps & { disk: 
     const ok = await mutation.run(
       () => resizeVirtualMachineDiskAction(machine.hostId, machine.uuid, disk.target, bytes),
       () => t('done', { disk: disk.target, size: formatBytes(bytes) }),
-      t('failed')
+      { fallback: t('failed') }
     )
     if (ok) close()
   }
@@ -187,7 +187,7 @@ const BlockJobForm = ({
     const ok = await mutation.run(
       () => startVirtualMachineBlockJobAction(machine.hostId, machine.uuid, disk.target, request(disk)),
       () => t('done', { disk: disk.target }),
-      t('failed')
+      { fallback: t('failed') }
     )
     if (ok) close()
   }
@@ -467,7 +467,7 @@ const CheckpointForm = ({ machine, mutation, close, disks, taken, running }: For
           quiesce: running && quiesce ? true : undefined
         }),
       checkpoint => t('done', { name: checkpoint.name }),
-      t('failed')
+      { fallback: t('failed') }
     )
     if (ok) close()
   }
@@ -581,7 +581,7 @@ const BackupForm = ({
           checkpointName: mark ? checkpointName : undefined
         }),
       () => t('started'),
-      t('failed')
+      { fallback: t('failed') }
     )
     if (ok) close()
   }

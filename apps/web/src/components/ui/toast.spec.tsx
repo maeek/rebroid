@@ -1,4 +1,4 @@
-import { act, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, renderHook, screen, waitFor, within } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { useFailureText } from '@/hooks/use-failure-text'
 import { toast } from '@/hooks/use-toast'
@@ -63,6 +63,27 @@ describe('Toast', () => {
       notice.dismiss()
     })
     await waitFor(() => expect(screen.queryByText('Ready')).toBeNull())
+  })
+
+  it('shows inside the element that fills the screen, which would cover it', () => {
+    render(
+      <>
+        <section aria-label='Player' />
+        <Toaster />
+      </>
+    )
+    const player = screen.getByRole('region', { name: 'Player' })
+    Object.defineProperty(document, 'fullscreenElement', { configurable: true, value: player })
+    try {
+      fireEvent(document, new Event('fullscreenchange'))
+      act(() => {
+        toast({ title: 'Shown over the player', timeout: 0 })
+      })
+      expect(within(player).getByText('Shown over the player')).toBeInTheDocument()
+    } finally {
+      Reflect.deleteProperty(document, 'fullscreenElement')
+      fireEvent(document, new Event('fullscreenchange'))
+    }
   })
 
   it('runs its action and closes', async () => {

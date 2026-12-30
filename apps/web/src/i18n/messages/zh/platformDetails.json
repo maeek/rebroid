@@ -604,7 +604,6 @@
       "measuring": "正在测量…",
       "measure": "测量",
       "measureAgain": "再次测量",
-      "measuringTitle": "正在测量此卷",
       "measuringDescription": "较大的卷可能需要几分钟才能完成测量。你可以离开此页面。",
       "failedTitle": "无法测量此卷",
       "failedDescription": "{reason} 请检查其存储是否可用，然后选择「再次测量」。",
@@ -613,7 +612,8 @@
       "unavailableDescription": "大小由辅助容器测量，而此编排器没有对应的镜像。请在容器中运行编排器，或将 BACKUP_HELPER_IMAGE 设置为带有 du 的镜像并重启。",
       "unmeasured": "测量会扫描每个文件。选择「测量」，或在<link>维护任务</link>中计划<task>测量 Docker 卷大小</task>。",
       "lastMeasured": "上次测量大小",
-      "measured": "已测量"
+      "measured": "已测量",
+      "measuredTitle": "已测量卷大小"
     }
   },
   "relatedContainers": {

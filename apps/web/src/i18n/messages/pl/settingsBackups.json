@@ -73,9 +73,8 @@
     "notRestarted": "{count, plural, one {# urządzenie nie zostało ponownie uruchomione} few {# urządzenia nie zostały ponownie uruchomione} many {# urządzeń nie zostało ponownie uruchomionych} other {# urządzenia nie zostało ponownie uruchomione}}",
     "cancelledNotRestarted": "Anulowano tworzenie kopii zapasowej; {devices}",
     "createdNotRestarted": "Utworzono kopię zapasową; {devices}",
-    "failed": "Nie udało się utworzyć kopii zapasowej",
-    "notRestartedList": "{devices}:",
-    "deviceMessage": "<strong>{name}</strong>: {message}"
+    "deviceMessage": "<strong>{name}</strong>: {message}",
+    "failedNotRestarted": "Nie udało się utworzyć kopii zapasowej; {devices}"
   },
   "restoreResult": {
     "dismiss": "Ukryj",
@@ -320,7 +319,6 @@
     }
   },
   "setup": {
-    "uploadFailed": "Nie udało się przesłać kopii zapasowej.",
     "heading": "Przenosisz się z innego hosta?",
     "description": "Przywróć kopię zapasową, aby odzyskać jej konta, urządzenia, przepływy pracy i ustawienia. Jej konta zastąpią to konto.",
     "uploadingTitle": "Przesyłanie {fileName}",

@@ -1,5 +1,6 @@
 'use client'
 
+import { createPortal } from 'react-dom'
 import { FailureDetails } from '@/components/ui/failure-details'
 import {
   Toast,
@@ -17,17 +18,23 @@ import {
   ToastViewport
 } from '@/components/ui/toast'
 import { Visible } from '@/components/ui/visible'
+import { useFullscreenElement } from '@/hooks/use-fullscreen-element'
 import { TOAST_LIMIT, toastManager, useToast } from '@/hooks/use-toast'
 
 export function Toaster() {
+  const fullscreen = useFullscreenElement()
+  const viewport = (
+    <ToastViewport>
+      <ToastList />
+    </ToastViewport>
+  )
   return (
     <ToastProvider
       limit={TOAST_LIMIT}
       toastManager={toastManager}
     >
-      <ToastViewport>
-        <ToastList />
-      </ToastViewport>
+      {/* A screen that fills the display would cover them. */}
+      {fullscreen ? createPortal(viewport, fullscreen) : viewport}
     </ToastProvider>
   )
 }

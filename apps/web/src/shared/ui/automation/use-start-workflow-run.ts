@@ -9,7 +9,8 @@ interface StartOptions {
   staleInputs: () => void
   /** The title of a failure toast. Without it the failure is kept in `failure`. */
   failed?: string
-  fallback: string
+  /** The text of a failure that brings none. */
+  fallback?: string
 }
 
 /** Starts one workflow run at a time and shows why one did not start, in the language of the page. */

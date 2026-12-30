@@ -25,9 +25,6 @@ test('volumes of removed devices are explained once, with a way to list only the
   await expect(grid(page).getByText('3f1c9a52-7d0e-4c55-9a7e-0f6b2d1e8c44')).toHaveCount(0)
   await expect(grid(page).getByText("Couldn't measure again")).toBeVisible()
   await expect(grid(page).getByText('Not measured')).toBeVisible()
-  await expect(page.getByRole('status').filter({ hasText: '1 volume has not been measured' })).toContainText(
-    'Measure Docker volume sizes'
-  )
   await expect(page.getByRole('button', { name: 'Measure sizes' }).first()).toBeEnabled()
   await expect(grid(page).getByRole('link', { name: 'rebroid-app-1c9e7b42-data', exact: true })).toHaveAttribute(
     'href',

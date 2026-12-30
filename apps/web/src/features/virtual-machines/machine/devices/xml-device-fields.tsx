@@ -26,13 +26,8 @@ export const XmlDeviceFields = ({
   const id = useId()
   if (typeof DOMParser === 'undefined') return null
   const doc = new DOMParser().parseFromString(xml, 'application/xml')
-  if (doc.querySelector('parsererror') || doc.doctype)
-    return (
-      <Notice
-        tone='danger'
-        title={t('errors.xml_invalid')}
-      />
-    )
+  // The detail pane says above the fields that the XML is not valid.
+  if (doc.querySelector('parsererror') || doc.doctype) return null
   const fields: { path: string; value: string; write: (value: string) => void }[] = []
   const visit = (element: Element, path: string) => {
     for (const attr of Array.from(element.attributes)) {

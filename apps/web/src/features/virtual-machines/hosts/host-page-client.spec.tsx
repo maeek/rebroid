@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { toast } from '@/hooks/use-toast'
 import { getBff } from '@/lib/http/bff'
 import {
   enrolHostAction,
@@ -17,6 +18,10 @@ import type { VirtualMachineHost } from '@/shared/contracts/virtual-machines'
 
 const replace = vi.fn()
 const refresh = vi.fn()
+vi.mock('@/hooks/use-toast', async importOriginal => ({
+  ...(await importOriginal<typeof import('@/hooks/use-toast')>()),
+  toast: vi.fn()
+}))
 vi.mock('next/navigation', () => ({
   unstable_rethrow: vi.fn(),
   usePathname: () => '/',
@@ -375,7 +380,7 @@ describe('the agent section', () => {
     expect(screen.queryByRole('dialog')).toBeNull()
   })
 
-  it('shows the replacing agent once it is connected', async () => {
+  it('says once when the replacing agent is connected, and takes the command away', async () => {
     vi.mocked(enrolHostAction).mockImplementation(() => {
       served = [localHost, agentHost('lab-1', { ...connectedState, since: '2026-12-17T11:00:00Z' }, { name: 'Lab 1' })]
       return Promise.resolve(actionOk(hostEnrolment()))
@@ -384,9 +389,14 @@ describe('the agent section', () => {
     enterAddress()
     renew()
     fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'New enrolment command' }))
-    expect(
-      await screen.findByText('kvm1 is connected from 192.0.2.10.', undefined, { timeout: 5000 })
-    ).toBeInTheDocument()
+    await waitFor(
+      () =>
+        expect(toast).toHaveBeenCalledExactlyOnceWith({
+          title: 'kvm1 is connected from 192.0.2.10.',
+          variant: 'success'
+        }),
+      { timeout: 5000 }
+    )
     expect(screen.queryByLabelText(commandField)).toBeNull()
   })
 

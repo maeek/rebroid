@@ -604,7 +604,6 @@
       "measuring": "Measuring…",
       "measure": "Measure",
       "measureAgain": "Measure again",
-      "measuringTitle": "Measuring this volume",
       "measuringDescription": "Measurement may take a few minutes for large volumes. You can leave this page.",
       "failedTitle": "Couldn't measure this volume",
       "failedDescription": "{reason} Check that its storage is available, then choose Measure again.",
@@ -613,7 +612,8 @@
       "unavailableDescription": "Sizes are measured by a helper container, and this orchestrator has no image for it. Run the orchestrator in its container, or set BACKUP_HELPER_IMAGE to an image with du and restart it.",
       "unmeasured": "Measuring scans every file. Choose Measure, or schedule <task>Measure Docker volume sizes</task> in <link>Maintenance tasks</link>.",
       "lastMeasured": "Last measured size",
-      "measured": "Measured"
+      "measured": "Measured",
+      "measuredTitle": "Volume size measured"
     }
   },
   "relatedContainers": {

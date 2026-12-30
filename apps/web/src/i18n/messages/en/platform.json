@@ -376,9 +376,7 @@
       "queued": "Waiting for Docker…",
       "contacting-registry": "Contacting registry…",
       "transferring-layers": "Downloading and extracting layers…",
-      "registering": "Registering image locally…",
-      "pulled": "Image pulled",
-      "failed": "Image pull failed"
+      "registering": "Registering image locally…"
     },
     "failedTitle": "Could not pull image",
     "failedMessage": "Check the image reference and registry access, then try again.",
@@ -389,8 +387,10 @@
     "unchanged": "“{name}” is already the newest image",
     "oldContainers": "{count, plural, one {# container still runs the old image.} other {# containers still run the old image.}}",
     "showContainers": "Show containers",
-    "dismiss": "Dismiss {name}",
-    "listLabel": "Image pulls"
+    "listLabel": "Image pulls",
+    "failedNamed": "Could not pull “{name}”",
+    "unconfirmedNamed": "The pull of “{name}” could not be confirmed",
+    "onAgent": "On agent {name}"
   },
   "networks": {
     "details": {
@@ -468,9 +468,6 @@
       "progressLabel": "Volume size measurement",
       "starting": "Starting the measurement…",
       "left": "{count, plural, one {# volume left} other {# volumes left}}. Sizes fill in as each batch finishes, and you can leave this page.",
-      "unmeasuredTitle": "{count, plural, one {# volume has not been measured} other {# volumes have not been measured}}",
-      "unmeasuredDescription": "Scanning every file can take time. Measure now, or schedule <strong>Measure Docker volume sizes</strong> in <link>Maintenance tasks</link>.",
-      "measureUnmeasured": "{count, plural, one {Measure it} other {Measure these #}}",
       "unavailableTitle": "Volume sizes are unavailable",
       "unavailableDescription": "Sizes are measured by a helper container, and this orchestrator has no image for it. Run the orchestrator in its container, or set BACKUP_HELPER_IMAGE to an image with du and restart it.",
       "measureSelected": "Measure selected",
@@ -478,7 +475,7 @@
       "measureSizes": "Measure sizes",
       "measureSize": "Measure size",
       "inProgressHint": "Sizes are being measured",
-      "measureShownHint": "Measure the volumes shown here"
+      "measureShownHint": "Measure the volumes shown here. Scanning every file can take time. To do it on a schedule, use Maintenance tasks."
     },
     "orphans": {
       "title": "{count, plural, one {# volume belongs to a removed machine} other {# volumes belong to removed machines}}",

@@ -96,7 +96,8 @@ const RunningBackup = ({
         onClick={() =>
           void inline.run(
             () => abortVirtualMachineJobAction(machine.hostId, machine.uuid),
-            () => t('cancelled')
+            () => t('cancelled'),
+            { failed: t('cancelFailed') }
           )
         }
       >
@@ -257,7 +258,9 @@ const GuestFilesystems = ({
   const set = (frozen: boolean, through: StorageMutation) =>
     through.run(
       () => setVirtualMachineFilesystemsFrozenAction(machine.hostId, machine.uuid, frozen),
-      result => t(frozen ? 'frozen' : 'thawed', { count: result.count })
+      result => t(frozen ? 'frozen' : 'thawed', { count: result.count }),
+      // The dialog that freezes shows its own failure.
+      frozen ? undefined : { failed: t('thawFailed') }
     )
   return (
     <div className='flex flex-wrap items-center justify-between gap-3 border-t border-surface-border/45 pt-4'>
@@ -335,7 +338,7 @@ export const MachineBackupsSection = ({ machine }: { machine: Machine }) => {
   const t = useTranslations('virtualMachines.machine.storage.backup')
   const failureText = useFailureText()
   const query = useMachineStorage(machine.hostId, machine.uuid)
-  // Dialogs show their own failures; the section shows those of actions taken in place.
+  // Dialogs show their own failures. Those of actions taken in place are toasts.
   const mutation = useStorageMutation(machine.hostId, machine.uuid)
   const inline = useStorageMutation(machine.hostId, machine.uuid)
   const [dialog, setDialog] = useState<'backup' | 'checkpoint' | null>(null)
@@ -368,12 +371,6 @@ export const MachineBackupsSection = ({ machine }: { machine: Machine }) => {
           title={t('unavailable')}
           description={failureText.message(query.error)}
           retry={{ onRetry: () => void query.refetch(), pending: query.isFetching }}
-        />
-      ) : null}
-      {inline.failure ? (
-        <Notice
-          tone='danger'
-          title={inline.failure.message}
         />
       ) : null}
       {storage ? (

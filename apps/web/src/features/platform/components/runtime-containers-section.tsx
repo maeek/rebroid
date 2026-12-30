@@ -119,7 +119,7 @@ export const RuntimeContainersSection = (
   } = inventory
   const updates = useContainerUpdates(refresh)
   const { phases } = updates
-  const pulls = useRuntimeImagePulls(refresh)
+  const pulls = useRuntimeImagePulls(refresh, grid.hosts)
   const actions = useRuntimeContainerActions({
     selectedContainers,
     deselectItems,
@@ -278,7 +278,7 @@ export const RuntimeContainersSection = (
           />
         </Visible>
         <RuntimeImagePullList
-          pulls={pulls}
+          pulls={pulls.pulls}
           hosts={grid.hosts}
         />
       </RuntimeInventoryGrid>

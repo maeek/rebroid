@@ -150,7 +150,7 @@ describe('RuntimeVolumesSection', () => {
     await waitFor(() => expect(fetch).toHaveBeenCalledWith('/api/bff/platform/volumes', expect.anything()))
   })
 
-  it('says a volume has not been measured and how to measure it, without measuring it', () => {
+  it('marks a volume that has not been measured in its row, without measuring it', () => {
     const fetch = vi.fn(() => new Promise(() => undefined))
     vi.stubGlobal('fetch', fetch)
     render(
@@ -161,12 +161,6 @@ describe('RuntimeVolumesSection', () => {
     )
 
     expect(screen.getByText('Not measured')).toBeVisible()
-    const notice = statusWith('1 volume has not been measured')
-    expect(notice).toHaveTextContent('Measure Docker volume sizes')
-    expect(screen.getByRole('link', { name: 'Maintenance tasks' })).toHaveAttribute(
-      'href',
-      '/admin/system/maintenance-tasks'
-    )
     expect(measurePlatformVolumeSizesAction).not.toHaveBeenCalled()
     expect(fetch).not.toHaveBeenCalled()
   })
@@ -366,24 +360,6 @@ describe('RuntimeVolumesSection', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Measure selected' }))
 
     await waitFor(() => expect(measurePlatformVolumeSizesAction).toHaveBeenCalledWith(['scratch']))
-  })
-
-  it('measures only the shown volumes that were never measured from the notice', async () => {
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(() => new Promise(() => undefined))
-    )
-    vi.mocked(measurePlatformVolumeSizesAction).mockResolvedValue(actionOk({ queued: true, volumeCount: 1 }))
-    render(
-      <RuntimeVolumesSection
-        grid={grid([untracked, volume({})])}
-        gridQuery={{ ownership: 'all' }}
-      />
-    )
-
-    fireEvent.click(within(statusWith('1 volume has not been measured')).getByRole('button', { name: 'Measure it' }))
-
-    await waitFor(() => expect(measurePlatformVolumeSizesAction).toHaveBeenCalledWith(['rebroid-data-1']))
   })
 
   it('removes only the selected volumes nothing uses, after confirmation, and says which stay', async () => {

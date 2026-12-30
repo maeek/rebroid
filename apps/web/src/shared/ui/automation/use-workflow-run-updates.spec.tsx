@@ -1,5 +1,6 @@
 import { act, renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { toast } from '@/hooks/use-toast'
 import { sendBff } from '@/lib/http/bff'
 import { ActionResultError } from '@/shared/actions/action-result'
 import { previewRunEvent } from '@/shared/testing/automation-preview'
@@ -14,6 +15,7 @@ vi.mock('./use-automation-run-events', async importOriginal => ({
 }))
 
 vi.mock('@/lib/http/bff', () => ({ sendBff: vi.fn() }))
+vi.mock('@/hooks/use-toast', () => ({ toast: vi.fn() }))
 
 const run = { id: 'run', status: 'running' as const }
 const event = (sequence: number, type: AutomationRunEvent['type']): AutomationRunEvent =>
@@ -119,7 +121,14 @@ describe('workflow run refresh', () => {
       wrapper: withIntl('pl')
     })
     await act(() => result.current.stop())
-    expect(result.current.stopError).toMatch(/^Nie masz .*The run belongs to another account\./)
+    expect(toast).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        description: expect.stringMatching(/^Nie masz /) as string,
+        detail: expect.stringContaining('The run belongs to another account.') as string,
+        requestId: 'r-1',
+        variant: 'danger'
+      })
+    )
     expect(result.current.stopping).toBe(false)
     unmount()
   })

@@ -12,7 +12,7 @@ import { useFocusOnProblem } from '@/hooks/use-focus-on-problem'
 import { useSaveFeedback } from '@/hooks/use-save-feedback'
 import { toast } from '@/hooks/use-toast'
 import { saveWorkspaceTemplateAction } from '@/server/orchestrator/container-workspaces/template-actions'
-import { ActionResultError, type ActionError } from '@/shared/actions/action-result'
+import { ActionResultError } from '@/shared/actions/action-result'
 import { workspaceTemplatesQueryKey } from '@/shared/model/machines/container-workspace'
 import { pagePath } from '@/shared/navigation/path'
 import { CreateSummary, createPageClassName, createPageGridClassName } from '@/shared/ui/create-summary'
@@ -45,7 +45,6 @@ export const TemplateEditor = ({ options, ...subject }: { options: TemplateOptio
   const [submitted, setSubmitted] = useState(false)
   const [pending, setPending] = useState(false)
   const [refused, setRefused] = useState<FieldErrors>({})
-  const [failure, setFailure] = useState<ActionError | null>(null)
   const { root, focusProblem } = useFocusOnProblem()
   const feedback = useSaveFeedback(JSON.stringify(draft))
 
@@ -59,13 +58,11 @@ export const TemplateEditor = ({ options, ...subject }: { options: TemplateOptio
     setDraft(current => ({ ...current, ...patch }))
     // What the server said is about the values it was sent.
     setRefused(current => Object.fromEntries(Object.entries(current).filter(([field]) => !Object.hasOwn(patch, field))))
-    setFailure(null)
   }
   const discard = () => {
     setDraft(saved.draft)
     setSubmitted(false)
     setRefused({})
-    setFailure(null)
   }
 
   const save = async () => {
@@ -76,15 +73,14 @@ export const TemplateEditor = ({ options, ...subject }: { options: TemplateOptio
       return
     }
     setPending(true)
-    setFailure(null)
     setRefused({})
     try {
       const result = await saveWorkspaceTemplateAction(subject.template?.id ?? null, requestOf(draft, catalog))
       if (!result.ok) {
         const fields = refusedFields(result.error.fieldErrors)
         setRefused(fields)
-        if (Object.keys(fields).length === 0) setFailure(result.error)
-        focusProblem()
+        if (Object.keys(fields).length === 0) failureText.toast(t('saveFailed'), new ActionResultError(result.error))
+        else focusProblem()
         return
       }
       await queryClient.invalidateQueries({ queryKey: workspaceTemplatesQueryKey })
@@ -108,18 +104,6 @@ export const TemplateEditor = ({ options, ...subject }: { options: TemplateOptio
   const form = { ...options, draft, errors, update }
   const sections = (
     <SettingsSections>
-      {failure ? (
-        <div
-          data-save-failure
-          tabIndex={-1}
-        >
-          <Notice
-            tone='danger'
-            title={failureText.message(new ActionResultError(failure))}
-            requestId={failure.requestId}
-          />
-        </div>
-      ) : null}
       {saved.unreadable ? (
         <Notice
           tone='warning'

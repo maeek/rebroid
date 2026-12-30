@@ -18,6 +18,7 @@ import { Notice } from '@/components/ui/notice'
 import { PortalContainerContext } from '@/components/ui/portal-container'
 import { useFailureText } from '@/hooks/use-failure-text'
 import { useLingering } from '@/hooks/use-lingering'
+import { toast } from '@/hooks/use-toast'
 import { ViewerTopBar } from '@/shared/ui/device-page/viewer-top-bar'
 import { ScreenStage } from '@/shared/ui/screen-stage/screen-stage'
 import { StateView, type StateViewAction } from '@/shared/ui/state-view'
@@ -266,8 +267,6 @@ export const ConsolePlayer = ({
   /** What was last copied in the guest of a Remote Desktop, and the session that can read it. */
   const [copied, setCopied] = useState<{ files: CopiedFile[]; session: ConsoleSession | null } | null>(null)
   const [received, setReceived] = useState<string | null>(null)
-  /** What the on-screen keyboard could not type, and the session it was meant for. */
-  const [untyped, setUntyped] = useState<{ characters: string; session: ConsoleSession | null } | null>(null)
   /** The person types on the keyboard of a phone, with these modifiers down until the next key. */
   const [typing, setTyping] = useState(false)
   const [heldKeys, setHeldKeys] = useState<readonly ChordModifier[]>([])
@@ -306,13 +305,14 @@ export const ConsolePlayer = ({
       setHeldKeys([])
       return
     }
-    setUntyped({ characters: screen.current?.sendText?.(text, keyboardLayout) ?? '', session })
+    const characters = screen.current?.sendText?.(text, keyboardLayout)
+    // The text can be part of a password, so the bell keeps none of it.
+    if (characters)
+      toast({ id: 'console-untyped', title: t('untyped', { characters }), variant: 'warning', record: false })
   }
   const changeTyping = (next: boolean) => {
     setTyping(next)
-    if (next) return
-    setUntyped(null)
-    setHeldKeys([])
+    if (!next) setHeldKeys([])
   }
   const toggleFullscreen = async () => {
     if (document.fullscreenElement) await document.exitFullscreen()
@@ -515,8 +515,6 @@ export const ConsolePlayer = ({
     !fullscreen
   )
     notices.push({ key: 'pointer', text: t('relativePointer') })
-  if (untyped?.characters && untyped.session === session)
-    notices.push({ key: 'untyped', text: t('untyped', { characters: untyped.characters }) })
 
   const phaseName = () => {
     if (shownBlock) return 'blocked'

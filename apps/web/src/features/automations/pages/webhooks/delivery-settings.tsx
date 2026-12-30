@@ -3,7 +3,6 @@
 import { useId, type ReactNode } from 'react'
 import { useRouter } from 'next/navigation'
 import { useFormatter, useTranslations } from 'next-intl'
-import { Notice } from '@/components/ui/notice'
 import { Section } from '@/components/ui/section'
 import { Skeleton } from '@/components/ui/skeleton'
 import { updateWebhookSettingsAction } from '@/server/orchestrator/automations/webhook-actions'
@@ -55,6 +54,7 @@ export function DeliverySettings({
       router.refresh()
       return changed
     },
+    failed: t('saveFailed'),
     loading: !endpoint,
     countChanges: (draft, saved) => Object.keys(changesOf(draft, settingsOf(saved))).length
   })
@@ -110,12 +110,6 @@ export function DeliverySettings({
               </>
             )}
           </fieldset>
-          {form.failure && (
-            <Notice
-              tone='danger'
-              title={form.failure.message}
-            />
-          )}
         </Section>
       </form>
       {children}

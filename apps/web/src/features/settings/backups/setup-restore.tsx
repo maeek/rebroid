@@ -25,7 +25,6 @@ export const SetupRestore = () => {
   const fileInput = useRef<HTMLInputElement>(null)
   const uploadAbort = useRef<AbortController | null>(null)
   const [upload, setUpload] = useState<{ fileName: string; percent: number } | null>(null)
-  const [uploadError, setUploadError] = useState<string | null>(null)
   const [uploaded, setUploaded] = useState<{ fileName: string; passphraseProtected?: boolean } | null>(null)
   const fileName = uploaded?.fileName ?? null
   const [dialogOpen, setDialogOpen] = useState(false)
@@ -35,7 +34,6 @@ export const SetupRestore = () => {
     if (uploadAbort.current) return
     const controller = new AbortController()
     uploadAbort.current = controller
-    setUploadError(null)
     setUpload({ fileName: file.name, percent: 0 })
     try {
       const stored = await uploadBackupFile(file, {
@@ -47,7 +45,7 @@ export const SetupRestore = () => {
       setDialogOpen(true)
     } catch (error) {
       if (!(error instanceof DOMException && error.name === 'AbortError'))
-        setUploadError(failureText.message(error, t('uploadFailed')))
+        failureText.toast(t('uploadFailedTitle'), error)
     } finally {
       uploadAbort.current = null
       setUpload(null)
@@ -141,13 +139,6 @@ export const SetupRestore = () => {
           ) : null}
         </div>
       )}
-      {uploadError ? (
-        <Notice
-          tone='danger'
-          title={t('uploadFailedTitle')}
-          description={uploadError}
-        />
-      ) : null}
       <RestoreBackupDialog
         open={dialogOpen}
         fileName={fileName}

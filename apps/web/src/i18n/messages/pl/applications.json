@@ -49,10 +49,11 @@
       "skippedEntry": "{name} · {reason}",
       "unknownApk": "APK",
       "result": {
-        "blocked": "{target, select, package {{count, plural, one {Zablokowano # pakiet.} few {Zablokowano # pakiety.} many {Zablokowano # pakietów.} other {Zablokowano # pakietu.}}} other {{count, plural, one {Zablokowano # plik APK.} few {Zablokowano # pliki APK.} many {Zablokowano # plików APK.} other {Zablokowano # pliku APK.}}}}",
-        "unblocked": "{target, select, package {{count, plural, one {Odblokowano # pakiet.} few {Odblokowano # pakiety.} many {Odblokowano # pakietów.} other {Odblokowano # pakietu.}}} other {{count, plural, one {Odblokowano # plik APK.} few {Odblokowano # pliki APK.} many {Odblokowano # plików APK.} other {Odblokowano # pliku APK.}}}}",
-        "deleted": "{count, plural, one {Usunięto # plik} few {Usunięto # pliki} many {Usunięto # plików} other {Usunięto # pliku}} · zwolniono {size}.",
-        "withSkipped": "{message} Pominięto: {count, number}."
+        "blocked": "{target, select, package {{count, plural, one {Zablokowano # pakiet} few {Zablokowano # pakiety} many {Zablokowano # pakietów} other {Zablokowano # pakietu}}} other {{count, plural, one {Zablokowano # plik APK} few {Zablokowano # pliki APK} many {Zablokowano # plików APK} other {Zablokowano # pliku APK}}}}",
+        "unblocked": "{target, select, package {{count, plural, one {Odblokowano # pakiet} few {Odblokowano # pakiety} many {Odblokowano # pakietów} other {Odblokowano # pakietu}}} other {{count, plural, one {Odblokowano # plik APK} few {Odblokowano # pliki APK} many {Odblokowano # plików APK} other {Odblokowano # pliku APK}}}}",
+        "deleted": "{count, plural, one {Usunięto # plik} few {Usunięto # pliki} many {Usunięto # plików} other {Usunięto # pliku}} · zwolniono {size}",
+        "skipped": "Pominięto: {count, number}",
+        "andMore": "i jeszcze {count, number}"
       },
       "search": "Szukaj plików APK",
       "filterTitle": "Filtruj pliki APK",
@@ -232,7 +233,9 @@
         },
         "inspecting": "Sprawdzanie…",
         "uploadingProgress": "Przesyłanie {progress, number}%",
-        "progress": "Postęp przesyłania pliku {name}"
+        "progress": "Postęp przesyłania pliku {name}",
+        "savedAll": "{count, plural, one {Przesłano # plik APK} few {Przesłano # pliki APK} many {Przesłano # plików APK} other {Przesłano # pliku APK}}",
+        "sharedAll": "{count, plural, one {Przesłano i udostępniono # plik APK} few {Przesłano i udostępniono # pliki APK} many {Przesłano i udostępniono # plików APK} other {Przesłano i udostępniono # pliku APK}}"
       }
     },
     "picker": {
@@ -540,8 +543,6 @@
           "description": "Nie udało się w pełni przeanalizować pliku APK, ale przesłany plik pozostaje prawidłowy."
         }
       },
-      "includedTitle": "Usługi Google Play są dostępne",
-      "includedDescription": "Wybrany obraz środowiska zawiera usługi Google Play. Możesz utworzyć tę aplikację.",
       "useRecommended": "Użyj zalecanego obrazu",
       "buildImage": "Zbuduj obraz z Google Play",
       "imageLacks": "Ten obraz środowiska nie zawiera usług Google Play.",
@@ -859,7 +860,7 @@
       "checking": "Sprawdzanie…",
       "checkAgain": "Sprawdź ponownie",
       "check": "Sprawdź ekrany",
-      "failed": "Nie udało się sprawdzić ekranów urządzenia.",
+      "failed": "Nie udało się sprawdzić ekranów urządzenia",
       "offered": {
         "dex": "Pulpit DeX",
         "second": "Drugi ekran",
@@ -956,7 +957,6 @@
       "openLiveScreen": "Otwórz ekran na żywo",
       "unavailableTitle": "Połączenia z urządzeniami zewnętrznymi są niedostępne",
       "unavailable": "Połączenia z urządzeniami zewnętrznymi są niedostępne.",
-      "notRememberedTitle": "Nie zapamiętano urządzenia",
       "notRememberedDescription": "Nie udało się zapamiętać urządzenia. Przy następnym połączeniu trzeba będzie ponownie je zweryfikować.",
       "codeLabel": "Kod weryfikacyjny",
       "codeDescription": "Wpisz lub wklej wszystkie sześć cyfr, aby zweryfikować automatycznie.",
@@ -982,7 +982,8 @@
         "description": "Usuń {name} z Rebroid i zakończ jego połączenie.",
         "confirm": "Zapomnij urządzenie",
         "pending": "Zapominanie…"
-      }
+      },
+      "notRememberedTitle": "Nie zapamiętano urządzenia"
     },
     "details": {
       "title": "Szczegóły urządzenia",
@@ -1008,7 +1009,7 @@
       "logsTitle": "Logi Androida",
       "reading": "Odczytywanie…",
       "readLogs": "Odczytaj logi Androida",
-      "logsFailed": "Nie udało się odczytać logów Androida.",
+      "logsFailed": "Nie udało się odczytać logów Androida",
       "recentLogs": "Ostatnie logi Androida",
       "noLogs": "Brak ostatnich wpisów w logach."
     },
@@ -1063,10 +1064,11 @@
       "run": "Uruchom przepływ pracy",
       "stopping": "Zatrzymywanie…",
       "stop": "Zatrzymaj przepływ pracy",
-      "startFailed": "Nie udało się uruchomić przepływu pracy.",
-      "failed": "Przepływ pracy zakończył się błędem.",
-      "completed": "Przepływ pracy zakończony.",
-      "canceled": "Przepływ pracy anulowany."
+      "startFailed": "Nie udało się uruchomić przepływu pracy",
+      "failed": "Przepływ pracy „{name}” nie powiódł się",
+      "completed": "Przepływ pracy „{name}” zakończony",
+      "canceled": "Przepływ pracy „{name}” anulowany",
+      "viewRun": "Pokaż uruchomienie"
     }
   },
   "hooks": {
@@ -1177,10 +1179,10 @@
       "chooseGateway": "Wybierz bramę albo pozostaw urządzenie z połączeniem bezpośrednim.",
       "retrying": "Ponawianie…",
       "retry": "Ponów egzekwowanie",
-      "requestId": "ID żądania {id}",
       "verifyFailed": "Nie udało się zweryfikować zapisanej zasady.",
       "enforcementTitle": "Egzekwowanie zapory",
-      "appliesRunning": "Dotyczy działającego urządzenia"
+      "appliesRunning": "Dotyczy działającego urządzenia",
+      "requestId": "ID żądania {id}"
     },
     "profiles": {
       "removeErrorTitle": "Nie udało się usunąć profilu",

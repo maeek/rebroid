@@ -36,16 +36,6 @@ export const CreateAppGooglePlayGuidance = ({
   const analysis = uploadedApk.googlePlayServices
   const needsGapps = analysis.verdict === 'required' || analysis.verdict === 'likely'
 
-  if (needsGapps && imageIncludesGooglePlay) {
-    return (
-      <Notice
-        tone='success'
-        title={t('includedTitle')}
-        description={t('includedDescription')}
-      />
-    )
-  }
-
   const recommendation = needsGapps ? recommendGooglePlayImage(images, selectedImage) : null
   let action: ReactNode = null
 
