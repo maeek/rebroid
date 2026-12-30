@@ -9,9 +9,10 @@ import type { FeatureFlagState } from '@/shared/contracts/feature-flags'
 import type { LogLevelSettings } from '@/shared/contracts/log-level'
 import type { ServiceLogs } from '@rebroid/core/contracts/logging'
 
-vi.mock('next/navigation', () => ({
+vi.mock('next/navigation', async () => ({
   useRouter: () => ({ push: vi.fn(), back: vi.fn(), refresh: vi.fn() }),
-  usePathname: () => '/admin/system/logs'
+  usePathname: () => '/admin/system/logs',
+  useSearchParams: (await import('@/shared/testing/address-search-params')).useAddressSearchParams
 }))
 vi.mock('@/lib/http/bff', () => ({ sendBff: vi.fn(), getBff: vi.fn() }))
 

@@ -26,8 +26,9 @@ import { DataGridEmptyState } from '@/shared/ui/data-grid/data-grid-empty-state'
 import { dataGridFilterChips, DataGridFilterSelect } from '@/shared/ui/data-grid/data-grid-filter-select'
 import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
 import { hostColumn } from '@/shared/ui/data-grid/host-column'
+import { useAddressFilters } from '@/shared/ui/data-grid/use-address-filters'
 import { useGridDetails } from '@/shared/ui/data-grid/use-grid-details'
-import { useLocalGridSearch } from '@/shared/ui/data-grid/use-local-grid-search'
+import { useAddressGridSearch } from '@/shared/ui/data-grid/use-local-grid-search'
 import { useRowSelection } from '@/shared/ui/data-grid/use-row-selection'
 import { HostName } from '@/shared/ui/host-name'
 import { MachineIconTile } from '@/shared/ui/machine-icon/machine-icon'
@@ -84,17 +85,16 @@ const YesNo = ({ value }: { value: boolean }) => {
 
 const noAccounts: readonly VirtualMachineAccount[] = []
 
+const filterChoices = { host: null, state: [...stateIds, restartNeededFilter], owner: null, tag: null }
+
 /** Every libvirt machine on every host, with what an administrator can do with each. */
 export const RawMachinesGrid = ({
   machines,
   hosts,
   accounts: knownAccounts,
-  loading = false,
-  initialHost
+  loading = false
 }: {
   machines: VirtualMachineSummary[]
-  /** The `?host=` filter the page was opened with. */
-  initialHost?: string
   hosts: readonly HostReadStatus[]
   /** Undefined while they are read. */
   accounts?: readonly VirtualMachineAccount[]
@@ -110,9 +110,7 @@ export const RawMachinesGrid = ({
   const accounts = knownAccounts ?? noAccounts
   const accountsRead = knownAccounts !== undefined
   const machineActions = useVirtualMachineActions({ runner, accounts, isAdmin: true })
-  const [chosenFilters, setFilters] = useState<RawMachineFilters>(() =>
-    initialHost ? { ...noRawMachineFilters, host: initialHost } : noRawMachineFilters
-  )
+  const { filters: chosenFilters, setFilters, resetFilters } = useAddressFilters(filterChoices)
   // An address may name a host that is gone, which is known once the hosts are read.
   const filters = useMemo(
     () =>
@@ -121,8 +119,7 @@ export const RawMachinesGrid = ({
         : { ...chosenFilters, host: noRawMachineFilters.host },
     [chosenFilters, hosts]
   )
-  const setFilter = (key: keyof RawMachineFilters) => (value: string) =>
-    setFilters(current => ({ ...current, [key]: value }))
+  const setFilter = (key: keyof RawMachineFilters) => (value: string) => setFilters({ [key]: value })
 
   const tags = useMemo(() => [...new Set(machines.flatMap(machine => machine.tags))].toSorted(), [machines])
   const owners = useMemo(
@@ -130,7 +127,7 @@ export const RawMachinesGrid = ({
     [accounts, machines]
   )
   const filtered = useMemo(() => filterRawMachines(machines, filters), [machines, filters])
-  const { rows, focusRow, search } = useLocalGridSearch(filtered, machine => ({
+  const { rows, focusRow, search } = useAddressGridSearch(filtered, machine => ({
     key: hostResourceKey(machine),
     title: machineTitle(machine),
     detail: machine.name,
@@ -443,7 +440,9 @@ export const RawMachinesGrid = ({
               id: 'owner',
               label: tGrid('filters.owner'),
               value: filters.owner,
-              valueLabel: ownerOptions.find(option => option.value === filters.owner)?.label,
+              valueLabel:
+                ownerOptions.find(option => option.value === filters.owner)?.label ??
+                (accountsRead ? t('owner.unknownAccount') : '…'),
               onClear: () => setFilter('owner')(allFilter)
             },
             {
@@ -453,7 +452,7 @@ export const RawMachinesGrid = ({
               onClear: () => setFilter('tag')(allFilter)
             }
           ]),
-          onReset: () => setFilters(noRawMachineFilters)
+          onReset: resetFilters
         }}
       >
         <DataGrid

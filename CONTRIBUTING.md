@@ -146,7 +146,8 @@ A bulk action in `web` is one Server Action that takes the list of items and cal
 ### Grids
 
 - **Sorting.** A grid that holds all its rows leaves out `onSortingChange` and gives each column an `accessorFn`; `DataGrid` sorts by it, text in natural order. `sorting` is then only the first order. A grid that the server sorts passes `onSortingChange`.
-- **Text search.** `useLocalGridSearch` holds the typed and the applied text of a grid whose rows are all in the browser. Spread its `search` into the workspace's `search`.
+- **Filters and text in the address.** The main list of a page keeps its filters and its text there, so a reload, Back and a shared link keep them. When all its rows are in the browser, `useAddressFilters` holds the filters and `useAddressGridSearch` the text, as `q`; pages need not read them on the server. A list in a dialog, a second list of a page and a text that may hold a secret, as in logs, stay out of it. A filter chosen while the details of a row are open stays when they close, also with Back. Never pass `window.history.state` on to `replaceState`: Next.js ignores an address that comes with its own marks, and writes the old one back later.
+- **Text search.** `useAddressGridSearch`, and `useLocalGridSearch` for a list outside the address, hold the typed and the applied text and find rows that the text hides. Spread their `search` into the workspace's `search`.
 - **Actions on selected rows.** Describe each once, in `selection.bulkActions` of `DataGridWorkspace`. The selection bar shows them, and so does the menu of a row that is one of several selected. `selection.actions` is for controls that are no plain actions.
 - **Docker resources.** The lists of containers, images, networks and volumes are one `RuntimeInventoryGrid`. A kind brings its columns, filters, actions and notices.
 

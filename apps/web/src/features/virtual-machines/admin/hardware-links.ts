@@ -64,7 +64,7 @@ export const machineHardwareLinks = (
     const link = diskLink(disk.source, inventory.pools, inventory.volumesOf)
     if (!link) continue
     disks[disk.target] = {
-      href: link.volume ? withQuery(poolViewHref(link.pool, 'volumes'), { volume: link.volume }) : poolHref(link.pool),
+      href: link.volume ? withQuery(poolViewHref(link.pool, 'volumes'), { q: link.volume }) : poolHref(link.pool),
       pool: link.pool.name,
       volume: link.volume
     }

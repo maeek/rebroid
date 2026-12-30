@@ -168,7 +168,7 @@ describe('feature-gated routes', () => {
     ],
     [
       'Raw virtual machines',
-      () => RawMachinesPage({ searchParams: Promise.resolve({}) }),
+      RawMachinesPage,
       RawMachinesPageEntry,
       'feature.virtual-machines',
       'virtual-machines',
@@ -176,7 +176,7 @@ describe('feature-gated routes', () => {
     ],
     [
       'Virtual machine networks',
-      () => NetworksPage({ searchParams: Promise.resolve({}) }),
+      NetworksPage,
       NetworksPageEntry,
       'feature.virtual-machines',
       'virtual-machines',
@@ -184,7 +184,7 @@ describe('feature-gated routes', () => {
     ],
     [
       'Virtual machine storage pools',
-      () => StoragePoolsPage({ searchParams: Promise.resolve({ host: 'lab-1' }) }),
+      StoragePoolsPage,
       StoragePoolsPageEntry,
       'feature.virtual-machines',
       'virtual-machines',

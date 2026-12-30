@@ -30,12 +30,9 @@ export const CastingSessionsSection = ({
   const {
     sessions,
     search,
-    statusFilter,
-    setStatusFilter,
-    applicationFilter,
-    setApplicationFilter,
-    ownerFilter,
-    setOwnerFilter,
+    filters: { status: statusFilter, device: applicationFilter, owner: ownerFilter },
+    setFilters,
+    resetFilters,
     selectedIds,
     setSelectedIds,
     pendingEndSessions,
@@ -75,7 +72,7 @@ export const CastingSessionsSection = ({
                 id='casting-session-status'
                 label={t('status')}
                 value={statusFilter}
-                onChange={setStatusFilter}
+                onChange={status => setFilters({ status })}
                 allLabel={t('anyStatus')}
                 options={Array.from(new Set(sessions.map(session => session.status)), status => ({
                   value: status,
@@ -86,7 +83,7 @@ export const CastingSessionsSection = ({
                 id='casting-session-application'
                 label={t('device')}
                 value={applicationFilter}
-                onChange={setApplicationFilter}
+                onChange={device => setFilters({ device })}
                 allLabel={t('anyDevice')}
                 options={Array.from(deviceNames, ([id, name]) => ({ value: id, label: name }))}
               />
@@ -94,7 +91,7 @@ export const CastingSessionsSection = ({
                 id='casting-session-owner'
                 label={t('owner')}
                 value={ownerFilter}
-                onChange={setOwnerFilter}
+                onChange={owner => setFilters({ owner })}
                 allLabel={t('anyOwner')}
                 options={owners.map(owner => ({ value: owner.id, label: owner.name }))}
               />
@@ -106,28 +103,24 @@ export const CastingSessionsSection = ({
               label: t('status'),
               value: statusFilter,
               valueLabel: statusLabel(statusFilter),
-              onClear: () => setStatusFilter('all')
+              onClear: () => setFilters({ status: 'all' })
             },
             {
               id: 'application',
               label: t('device'),
               value: applicationFilter,
-              valueLabel: deviceNames.get(applicationFilter) ?? applicationFilter,
-              onClear: () => setApplicationFilter('all')
+              valueLabel: deviceNames.get(applicationFilter) ?? (loading ? '…' : applicationFilter),
+              onClear: () => setFilters({ device: 'all' })
             },
             {
               id: 'owner',
               label: t('owner'),
               value: ownerFilter,
-              valueLabel: ownerNames.get(ownerFilter) ?? ownerFilter,
-              onClear: () => setOwnerFilter('all')
+              valueLabel: ownerNames.get(ownerFilter) ?? (loading ? '…' : ownerFilter),
+              onClear: () => setFilters({ owner: 'all' })
             }
           ]),
-          onReset: () => {
-            setStatusFilter('all')
-            setApplicationFilter('all')
-            setOwnerFilter('all')
-          }
+          onReset: resetFilters
         }}
         selection={{
           count: selectedSessions.length,

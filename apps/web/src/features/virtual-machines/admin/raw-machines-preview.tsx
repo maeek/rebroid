@@ -159,7 +159,7 @@ export const previewHardwareLinks = {
           hostId: 'local',
           poolUuid: 'default-pool'
         }),
-        { volume: 'build-ubuntu.qcow2' }
+        { q: 'build-ubuntu.qcow2' }
       ),
       pool: 'default',
       volume: 'build-ubuntu.qcow2'

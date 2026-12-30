@@ -5,20 +5,20 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { toast } from '@/hooks/use-toast'
 import { actionError, actionOk } from '@/shared/actions/action-result'
 import { GridViewsProvider } from '@/shared/model/settings/grid-views-context'
+import { openAddress } from '@/shared/testing/address-search-params'
 import { QueryClientWrapper } from '@/shared/testing/query-client-wrapper'
 import { previewEmptyVolumes, previewNetworkReads, previewPoolReads, previewVolumes } from './inventory-preview'
 import { NetworksPageClient } from './networks-page-client'
 import { StoragePoolsPageClient } from './storage-pools-page-client'
 import { VolumesPageClient } from './volumes-page-client'
 
-const address = vi.hoisted(() => ({ search: '' }))
 const push = vi.fn()
 const refresh = vi.fn()
-vi.mock('next/navigation', () => ({
+vi.mock('next/navigation', async () => ({
   useParams: () => ({}),
   usePathname: () => '/admin/virtual-machines/networks',
   useRouter: () => ({ push, refresh, replace: vi.fn() }),
-  useSearchParams: () => new URLSearchParams(address.search)
+  useSearchParams: (await import('@/shared/testing/address-search-params')).useAddressSearchParams
 }))
 
 vi.mock('@/hooks/use-toast', async importOriginal => ({
@@ -65,8 +65,7 @@ const wrap = { wrapper: QueryClientWrapper }
 
 beforeEach(() => {
   vi.clearAllMocks()
-  address.search = ''
-  window.history.replaceState(null, '', '/')
+  openAddress()
 })
 
 describe('the networks and the storage as cards', () => {
@@ -126,7 +125,8 @@ describe('autostart in the list of networks and of storage', () => {
     ['storage', StoragePoolsPageClient, previewPoolReads]
   ] as const)('cannot change %s of a host that is away', (_, Page, reads) => {
     const page = (props: object) => <Page {...props} />
-    render(page({ source: { value: { ok: true, data: reads } }, host: 'lab-2' }), wrap)
+    openAddress('/?host=lab-2')
+    render(page({ source: { value: { ok: true, data: reads } } }), wrap)
     expect(screen.getByRole('switch', { name: 'Autostart of default' })).toHaveAttribute('aria-disabled', 'true')
   })
 })
@@ -151,23 +151,13 @@ describe('NetworksPageClient', () => {
   })
 
   it('opens already filtered to the host in ?host= and ignores an unknown one', () => {
-    const { unmount } = render(
-      <NetworksPageClient
-        source={{ value: { ok: true, data: previewNetworkReads } }}
-        host='lab-1'
-      />,
-      wrap
-    )
+    openAddress('/?host=lab-1')
+    const { unmount } = render(<NetworksPageClient source={{ value: { ok: true, data: previewNetworkReads } }} />, wrap)
     expect(rowNames()).toHaveLength(2)
     expect(rowNames().every(text => text.includes('Lab 1'))).toBe(true)
     unmount()
-    render(
-      <NetworksPageClient
-        source={{ value: { ok: true, data: previewNetworkReads } }}
-        host='gone'
-      />,
-      wrap
-    )
+    openAddress('/?host=gone')
+    render(<NetworksPageClient source={{ value: { ok: true, data: previewNetworkReads } }} />, wrap)
     expect(rowNames()).toHaveLength(5)
   })
 
@@ -244,13 +234,8 @@ describe('StoragePoolsPageClient', () => {
   })
 
   it('filters to one host from ?host=', () => {
-    render(
-      <StoragePoolsPageClient
-        source={{ value: { ok: true, data: previewPoolReads } }}
-        host='lab-2'
-      />,
-      wrap
-    )
+    openAddress('/?host=lab-2')
+    render(<StoragePoolsPageClient source={{ value: { ok: true, data: previewPoolReads } }} />, wrap)
     expect(rowNames()).toHaveLength(1)
   })
 })
@@ -346,7 +331,7 @@ describe('VolumesPageClient', () => {
   })
 
   it('starts with the format in the address, as the server rendered it', () => {
-    address.search = '?format=iso'
+    openAddress('/?format=iso')
     render(
       <VolumesPageClient
         data={previewVolumes}

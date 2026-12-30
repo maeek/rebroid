@@ -44,6 +44,7 @@ Changes that matter to people running Rebroid. Each release starts with its upgr
 - Radio cards, icon and screen size tiles, memory nodes, webhook methods and the options of a log show what is chosen in the same way, with an edge that is easy to see in every theme and accent color.
 - The switch between **Visual editor** and **YAML** in the workflow editor is a grey pill like the other controls of its toolbar, so only **Save** stands out.
 - Every list has its controls in one row right above it: what it shows, **Filters** and the search on the left, actions, **Refresh** and the choice between a table and cards on the right. What adds to a list, such as **Upload APK**, is beside the page title.
+- Every main list keeps its filters and search text in the address, as the Docker lists do, so they are still there after a reload or **Back**, and a link you share shows the same rows. The text also appears in the history of your browser. On the **Logs** page only the service and the level are kept.
 
 ### Fixed
 

@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { allHosts, answeredHosts, failedHostNames, initialHostFilter, poolAllocationShare } from './inventory-model'
+import { allHosts, answeredHosts, failedHostNames, listedHostFilter, poolAllocationShare } from './inventory-model'
 import { previewNetworkReads } from './inventory-preview'
 
 describe('inventory model', () => {
   it('keeps only a requested host that exists', () => {
-    expect(initialHostFilter(previewNetworkReads, 'lab-1')).toBe('lab-1')
-    expect(initialHostFilter(previewNetworkReads, 'gone')).toBe(allHosts)
-    expect(initialHostFilter(previewNetworkReads, undefined)).toBe(allHosts)
+    expect(listedHostFilter(previewNetworkReads, 'lab-1')).toBe('lab-1')
+    expect(listedHostFilter(previewNetworkReads, 'gone')).toBe(allHosts)
+    expect(listedHostFilter(previewNetworkReads, allHosts)).toBe(allHosts)
   })
 
   it('separates hosts that answered from hosts whose read failed', () => {

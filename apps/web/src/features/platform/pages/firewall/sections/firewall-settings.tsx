@@ -15,7 +15,12 @@ import {
   reconcileNetworkPoliciesAction
 } from '@/server/orchestrator/applications/actions/configuration/network-policy-actions'
 import { appResourceHref } from '@/shared/model/applications/app-resource-links'
-import { outboundAccessMode, type OutboundAccessMode } from '@/shared/model/network/outbound-policy'
+import {
+  outboundAccessMode,
+  outboundEnforcementIds,
+  outboundEnforcementLabel,
+  type OutboundAccessMode
+} from '@/shared/model/network/outbound-policy'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
 import { DataGridEmptyState } from '@/shared/ui/data-grid/data-grid-empty-state'
 import {
@@ -25,7 +30,8 @@ import {
 } from '@/shared/ui/data-grid/data-grid-filter-select'
 import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
 import { needsRefreshAfterBulk, reportBulkResults, runBulkItems } from '@/shared/ui/data-grid/run-bulk-action'
-import { useLocalGridSearch } from '@/shared/ui/data-grid/use-local-grid-search'
+import { useAddressFilters } from '@/shared/ui/data-grid/use-address-filters'
+import { useAddressGridSearch } from '@/shared/ui/data-grid/use-local-grid-search'
 import { useRowSelection } from '@/shared/ui/data-grid/use-row-selection'
 import {
   firewallSearchText,
@@ -58,6 +64,8 @@ const confirmedEnforcement = (
   return { status: 'rejected', reason: new Error(reported ?? reasons[tone]) }
 }
 
+const filterChoices = { access: accessModes, runtime: null, enforcement: outboundEnforcementIds }
+
 export const FirewallSettings = ({
   initialApplications,
   loading = false
@@ -75,9 +83,8 @@ export const FirewallSettings = ({
   const { run, pending: reconciling } = useAction()
   const busy = reconciling || refreshing
   const syncDisabled = busy || applications.length === 0
-  const [accessFilter, setAccessFilter] = useState('all')
-  const [runtimeFilter, setRuntimeFilter] = useState('all')
-  const [enforcementFilter, setEnforcementFilter] = useState('all')
+  const { filters, setFilters, resetFilters } = useAddressFilters(filterChoices)
+  const { access: accessFilter, runtime: runtimeFilter, enforcement: enforcementFilter } = filters
   if (snapshot !== initialApplications) {
     setSnapshot(initialApplications)
     setApplications(initialApplications)
@@ -88,13 +95,12 @@ export const FirewallSettings = ({
       applications.filter(application => {
         if (!matchesAccess(application, accessFilter)) return false
         if (runtimeFilter !== 'all' && application.status.currentStatus !== runtimeFilter) return false
-        if (enforcementFilter !== 'all' && firewallPolicyEnforcement(application).label !== enforcementFilter)
-          return false
+        if (enforcementFilter !== 'all' && firewallPolicyEnforcement(application).id !== enforcementFilter) return false
         return true
       }),
     [applications, accessFilter, enforcementFilter, runtimeFilter]
   )
-  const { rows, search, clearSearch } = useLocalGridSearch(candidates, application => ({
+  const { rows, search, clearSearch } = useAddressGridSearch(candidates, application => ({
     key: application.id,
     title: application.name,
     detail: firewallPolicyEnforcement(application).label,
@@ -102,6 +108,10 @@ export const FirewallSettings = ({
     href: appResourceHref(application.id, 'network')
   }))
   const { selectedIds, selected: selectedApplications, setSelectedIds } = useRowSelection(rows)
+  const enforcementOptions = Array.from(
+    new Set(applications.map(application => firewallPolicyEnforcement(application).id)),
+    value => ({ value, label: outboundEnforcementLabel(value) })
+  )
   const syncLabel = t('sync.selected', { count: selectedApplications.length })
 
   const refreshPage = () => startRefresh(() => router.refresh())
@@ -139,18 +149,18 @@ export const FirewallSettings = ({
       { successTitle: t('sync.selectedSynced'), failureTitle: t('sync.partialTitle') }
     )
     const failedUpdates = updated.filter(application => !syncedIds.has(application.id))
-    if (failedUpdates.some(application => !matchesAccess(application, accessFilter))) setAccessFilter('all')
+    if (failedUpdates.some(application => !matchesAccess(application, accessFilter))) setFilters({ access: 'all' })
     if (
       runtimeFilter !== 'all' &&
       failedUpdates.some(application => application.status.currentStatus !== runtimeFilter)
     ) {
-      setRuntimeFilter('all')
+      setFilters({ runtime: 'all' })
     }
     if (
       enforcementFilter !== 'all' &&
-      failedUpdates.some(application => firewallPolicyEnforcement(application).label !== enforcementFilter)
+      failedUpdates.some(application => firewallPolicyEnforcement(application).id !== enforcementFilter)
     ) {
-      setEnforcementFilter('all')
+      setFilters({ enforcement: 'all' })
     }
     if (filterFirewallApplications(failedUpdates, search.applied).length !== failedUpdates.length) clearSearch()
     setApplications(current => mergeFirewallApplications(current, updated))
@@ -177,14 +187,14 @@ export const FirewallSettings = ({
             <DataGridFilterSelect
               label={t('grid.accessFilter')}
               value={accessFilter}
-              onChange={setAccessFilter}
+              onChange={access => setFilters({ access })}
               allLabel={t('grid.anyAccess')}
               options={accessModes.map(value => ({ value, label: t(`access.${value}`) }))}
             />
             <DataGridFilterSelect
               label={t('grid.runtimeFilter')}
               value={runtimeFilter}
-              onChange={setRuntimeFilter}
+              onChange={runtime => setFilters({ runtime })}
               allLabel={t('grid.anyRuntime')}
               options={dataGridFilterValueOptions(
                 new Set(applications.map(application => application.status.currentStatus))
@@ -193,11 +203,9 @@ export const FirewallSettings = ({
             <DataGridFilterSelect
               label={t('grid.enforcementFilter')}
               value={enforcementFilter}
-              onChange={setEnforcementFilter}
+              onChange={enforcement => setFilters({ enforcement })}
               allLabel={t('grid.anyEnforcement')}
-              options={dataGridFilterValueOptions(
-                new Set(applications.map(application => firewallPolicyEnforcement(application).label))
-              )}
+              options={enforcementOptions}
             />
           </>
         ),
@@ -207,21 +215,23 @@ export const FirewallSettings = ({
             label: t('grid.accessChip'),
             value: accessFilter,
             valueLabel: isAccessMode(accessFilter) ? t(`access.${accessFilter}`) : undefined,
-            onClear: () => setAccessFilter('all')
+            onClear: () => setFilters({ access: 'all' })
           },
-          { id: 'runtime', label: t('grid.runtimeChip'), value: runtimeFilter, onClear: () => setRuntimeFilter('all') },
+          {
+            id: 'runtime',
+            label: t('grid.runtimeChip'),
+            value: runtimeFilter,
+            onClear: () => setFilters({ runtime: 'all' })
+          },
           {
             id: 'enforcement',
             label: t('grid.enforcementChip'),
             value: enforcementFilter,
-            onClear: () => setEnforcementFilter('all')
+            valueLabel: enforcementFilter === 'all' ? undefined : outboundEnforcementLabel(enforcementFilter),
+            onClear: () => setFilters({ enforcement: 'all' })
           }
         ]),
-        onReset: () => {
-          setAccessFilter('all')
-          setRuntimeFilter('all')
-          setEnforcementFilter('all')
-        }
+        onReset: resetFilters
       }}
       selection={{
         count: selectedApplications.length,

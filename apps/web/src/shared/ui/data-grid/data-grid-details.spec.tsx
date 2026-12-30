@@ -1,25 +1,15 @@
-import { useSyncExternalStore } from 'react'
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ContextMenuItem } from '@/components/ui/context-menu'
+import { openAddress } from '@/shared/testing/address-search-params'
 import { DataGrid } from './data-grid'
 import { useGridDetails, keepOpenDetails } from './use-grid-details'
 import type { DataGridColumnDef } from './data-grid-features'
 import type { Route } from 'next'
 
-const address = vi.hoisted(() => ({ listeners: new Set<() => void>() }))
-vi.mock('next/navigation', () => ({
+vi.mock('next/navigation', async () => ({
   usePathname: () => '/things',
-  useSearchParams: () =>
-    new URLSearchParams(
-      useSyncExternalStore(
-        listener => {
-          address.listeners.add(listener)
-          return () => address.listeners.delete(listener)
-        },
-        () => window.location.search
-      )
-    )
+  useSearchParams: (await import('@/shared/testing/address-search-params')).useAddressSearchParams
 }))
 
 type Thing = { id: string; name: string; size: string | null }
@@ -75,21 +65,12 @@ let roomy = true
 
 beforeEach(() => {
   roomy = true
-  window.history.replaceState(null, '', '/things?q=x')
+  openAddress('/things?q=x')
   vi.stubGlobal('matchMedia', (query: string) => ({
     matches: roomy && query.includes('80rem'),
     addEventListener: vi.fn(),
     removeEventListener: vi.fn()
   }))
-  const tell = () => address.listeners.forEach(listener => listener())
-  for (const method of ['pushState', 'replaceState'] as const) {
-    const original = History.prototype[method]
-    vi.spyOn(window.history, method).mockImplementation((...input) => {
-      original.apply(window.history, input)
-      tell()
-    })
-  }
-  window.addEventListener('popstate', () => act(tell))
 })
 
 describe('the details of a row beside its list', () => {

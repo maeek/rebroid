@@ -15,6 +15,7 @@ import { isApplicationId } from '@/shared/model/application-id'
 import { PlatformPageRefreshButton } from '@/shared/ui/actions/platform-page-refresh-button'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
 import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
+import { useAddressFilters, useAddressText } from '@/shared/ui/data-grid/use-address-filters'
 import { useRowSelection } from '@/shared/ui/data-grid/use-row-selection'
 import { ApkListEmptyState } from '../apk-list-empty-state'
 import { useApkUploadControls } from '../catalog/apk-upload-controls'
@@ -25,7 +26,6 @@ import {
   entryLabel,
   filterLibraryEntries,
   getActionExclusion,
-  readLibraryFilter,
   statusFilters,
   usageFilters
 } from './model/library-grid'
@@ -47,12 +47,7 @@ import type {
 const api = '/api/bff/apk-library'
 const maxSelectedApks = 100
 const getRowId = (row: ApkLibraryEntry) => row.id
-const replaceLibraryQuery = (params: URLSearchParams) => {
-  const encoded = params.toString()
-  if (encoded === window.location.search.slice(1)) return false
-  window.history.replaceState(null, '', encoded ? `?${encoded}` : window.location.pathname)
-  return true
-}
+const filterChoices = { status: statusFilters, usage: usageFilters }
 
 export const ApkLibraryPageClient = ({
   initialData,
@@ -78,14 +73,14 @@ export const ApkLibraryPageClient = ({
   }
   const usageOptions = { all: tFilter('usage.all'), unused: tFilter('usage.unused'), used: tFilter('usage.used') }
   const params = useSearchParams()
-  const query = params.get('q') ?? ''
-  const status = readLibraryFilter(params.get('status'), statusFilters, 'all')
-  const usage = readLibraryFilter(params.get('usage'), usageFilters, 'all')
+  const { filters, setFilters, resetFilters } = useAddressFilters(filterChoices)
+  const { status, usage } = filters
+  const { search } = useAddressText()
+  const query = search.applied.trim()
   const linkedAppId = params.get('app')
   const hasLinkedApp = isApplicationId(linkedAppId)
   const { inspectedId, inspect } = useInspectedApk()
   const [data, setData] = useState(initialData)
-  const [search, setSearch] = useState(query)
   const [action, setAction] = useState<PendingLibraryAction | null>(null)
   const [scope, setScope] = useState<ApkBlockScope>('sha256')
   const [reason, setReason] = useState('')
@@ -99,16 +94,6 @@ export const ApkLibraryPageClient = ({
     if (inspectedId) return entry.id === inspectedId
     return hasLinkedApp && entry.apps.some(app => app.id === linkedAppId)
   })
-
-  const updateFilters = (changes: Record<string, string>) => {
-    const updated = new URLSearchParams(window.location.search)
-    for (const [key, value] of Object.entries(changes)) {
-      if (value && (key === 'q' || value !== 'all')) updated.set(key, value)
-      else updated.delete(key)
-    }
-    if (!replaceLibraryQuery(updated)) return
-    clearSelection()
-  }
 
   const { refreshing, refresh } = useRefreshAction(async () => {
     try {
@@ -199,21 +184,18 @@ export const ApkLibraryPageClient = ({
     <RegistryApksFrame actions={upload.button}>
       <DataGridWorkspace
         search={{
-          value: search,
-          applied: query,
+          ...search,
           scope: 'apkReview',
           placeholder: t('search'),
-          items: text =>
-            filterLibraryEntries(data.entries, text, status, usage).map(entry => ({
+          items: term =>
+            filterLibraryEntries(data.entries, term, status, usage).map(entry => ({
               key: entry.id,
               title: entryLabel(entry),
               artwork: apkSearchArtwork(entry.id),
               detail: entry.packageName ?? entry.originalName,
               keywords: [entry.displayName, entry.originalName, entry.packageName, entry.sha256].join(' '),
               open: () => inspectEntry(entry)
-            })),
-          onChange: setSearch,
-          onSubmit: value => updateFilters({ q: value.trim() })
+            }))
         }}
         filter={{
           content: (
@@ -222,13 +204,13 @@ export const ApkLibraryPageClient = ({
                 label={tFilter('status.label')}
                 value={status}
                 options={statusOptions}
-                onChange={value => updateFilters({ status: value })}
+                onChange={value => setFilters({ status: value })}
               />
               <ApkLibraryFilter
                 label={tFilter('usage.label')}
                 value={usage}
                 options={usageOptions}
-                onChange={value => updateFilters({ usage: value })}
+                onChange={value => setFilters({ usage: value })}
               />
             </>
           ),
@@ -241,7 +223,7 @@ export const ApkLibraryPageClient = ({
                     id: 'status',
                     label: tFilter('status.label'),
                     value: statusOptions[status],
-                    onRemove: () => updateFilters({ status: 'all' })
+                    onRemove: () => setFilters({ status: 'all' })
                   }
                 ]),
             ...(usage === 'all'
@@ -251,11 +233,11 @@ export const ApkLibraryPageClient = ({
                     id: 'usage',
                     label: tFilter('usage.label'),
                     value: usageOptions[usage],
-                    onRemove: () => updateFilters({ usage: 'all' })
+                    onRemove: () => setFilters({ usage: 'all' })
                   }
                 ])
           ],
-          onReset: () => updateFilters({ status: 'all', usage: 'all' })
+          onReset: resetFilters
         }}
         selection={{
           count: selected.length,

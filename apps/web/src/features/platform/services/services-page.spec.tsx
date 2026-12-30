@@ -16,9 +16,10 @@ const navigation = vi.hoisted(() => ({
   replace: vi.fn()
 }))
 
-vi.mock('next/navigation', () => ({
+vi.mock('next/navigation', async () => ({
   usePathname: () => '/admin/system/health',
-  useRouter: () => navigation
+  useRouter: () => navigation,
+  useSearchParams: (await import('@/shared/testing/address-search-params')).useAddressSearchParams
 }))
 
 vi.mock('@/features/platform/system/system-resources-page', () => ({

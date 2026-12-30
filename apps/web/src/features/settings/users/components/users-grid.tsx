@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useMemo } from 'react'
 import { cutText } from '@rebroid/core/text/cut-text'
 import { IconLogout, IconPencil, IconTrash, IconUserCheck, IconUserOff } from '@tabler/icons-react'
 import Link from 'next/link'
@@ -15,8 +15,9 @@ import { DataGridStatus, DataGridTags } from '@/shared/ui/data-grid/data-grid-ce
 import { DataGridEmptyState } from '@/shared/ui/data-grid/data-grid-empty-state'
 import { DataGridFilterSelect, dataGridFilterChips } from '@/shared/ui/data-grid/data-grid-filter-select'
 import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
+import { useAddressFilters } from '@/shared/ui/data-grid/use-address-filters'
 import { useGridDetails } from '@/shared/ui/data-grid/use-grid-details'
-import { useLocalGridSearch } from '@/shared/ui/data-grid/use-local-grid-search'
+import { useAddressGridSearch } from '@/shared/ui/data-grid/use-local-grid-search'
 import { ResourceLink } from '@/shared/ui/resource-link'
 import type { UserListEntry, UserGroupOption } from '@/shared/contracts/auth-user'
 import type { DataGridColumnDef } from '@/shared/ui/data-grid/data-grid-features'
@@ -100,6 +101,8 @@ const UserStatus = ({ user, busy }: { user: UserListEntry; busy: boolean }) => {
   )
 }
 
+const filterChoices = { status: ['active', 'disabled'], mfa: ['enabled', 'disabled'] } as const
+
 export const UsersGrid = ({
   users,
   loading = false,
@@ -128,8 +131,8 @@ export const UsersGrid = ({
   const t = useTranslations('settingsUsers.userList')
   const details = useGridDetails()
   const sessionsText = useTranslations('settingsSecurity.sessions')
-  const [statusFilter, setStatusFilter] = useState('all')
-  const [mfaFilter, setMfaFilter] = useState('all')
+  const { filters, setFilters, resetFilters } = useAddressFilters(filterChoices)
+  const { status: statusFilter, mfa: mfaFilter } = filters
   const names = useMemo(() => new Map(groups.map(group => [group.id, group.name])), [groups])
   // Users that sort alike keep this order by ID.
   const rows = useMemo(
@@ -148,7 +151,7 @@ export const UsersGrid = ({
       return true
     })
   }, [mfaFilter, rows, statusFilter])
-  const { rows: visibleUsers, search } = useLocalGridSearch(candidates, user => ({
+  const { rows: visibleUsers, search } = useAddressGridSearch(candidates, user => ({
     key: user.id,
     title: user.name,
     detail: user.username,
@@ -200,6 +203,15 @@ export const UsersGrid = ({
     [busyUserId, names, t]
   )
 
+  const statusOptions = [
+    { value: 'active', label: t('status.active') },
+    { value: 'disabled', label: t('status.disabled') }
+  ]
+  const mfaOptions = [
+    { value: 'enabled', label: t('filters.mfaEnabled') },
+    { value: 'disabled', label: t('filters.mfaDisabled') }
+  ]
+
   return (
     <div className='grid gap-3'>
       <DataGridWorkspace
@@ -214,33 +226,36 @@ export const UsersGrid = ({
               <DataGridFilterSelect
                 label={t('columns.status')}
                 value={statusFilter}
-                onChange={setStatusFilter}
+                onChange={status => setFilters({ status })}
                 allLabel={t('filters.anyStatus')}
-                options={[
-                  { value: 'active', label: t('status.active') },
-                  { value: 'disabled', label: t('status.disabled') }
-                ]}
+                options={statusOptions}
               />
               <DataGridFilterSelect
                 label={t('filters.mfa')}
                 value={mfaFilter}
-                onChange={setMfaFilter}
+                onChange={mfa => setFilters({ mfa })}
                 allLabel={t('filters.anyMfa')}
-                options={[
-                  { value: 'enabled', label: t('filters.mfaEnabled') },
-                  { value: 'disabled', label: t('filters.mfaDisabled') }
-                ]}
+                options={mfaOptions}
               />
             </>
           ),
           active: dataGridFilterChips([
-            { id: 'status', label: t('columns.status'), value: statusFilter, onClear: () => setStatusFilter('all') },
-            { id: 'mfa', label: t('filters.mfa'), value: mfaFilter, onClear: () => setMfaFilter('all') }
+            {
+              id: 'status',
+              label: t('columns.status'),
+              value: statusFilter,
+              valueLabel: statusOptions.find(({ value }) => value === statusFilter)?.label,
+              onClear: () => setFilters({ status: 'all' })
+            },
+            {
+              id: 'mfa',
+              label: t('filters.mfa'),
+              value: mfaFilter,
+              valueLabel: mfaOptions.find(({ value }) => value === mfaFilter)?.label,
+              onClear: () => setFilters({ mfa: 'all' })
+            }
           ]),
-          onReset: () => {
-            setStatusFilter('all')
-            setMfaFilter('all')
-          }
+          onReset: resetFilters
         }}
         selection={{
           count: selectedUsers.length,

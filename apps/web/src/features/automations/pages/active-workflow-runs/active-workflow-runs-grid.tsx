@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useMemo } from 'react'
 import { useTranslations } from 'next-intl'
 import { workflowTraceHref } from '@/shared/model/workflow-trace-href'
 import { workflowMachineLookup } from '@/shared/model/workflows/workflow-machine'
@@ -10,6 +10,7 @@ import { DataGrid } from '@/shared/ui/data-grid/data-grid'
 import { DataGridTime } from '@/shared/ui/data-grid/data-grid-cells'
 import { DataGridEmptyState } from '@/shared/ui/data-grid/data-grid-empty-state'
 import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
+import { useAddressGridSearch } from '@/shared/ui/data-grid/use-local-grid-search'
 import { ResourceLink } from '@/shared/ui/resource-link'
 import type { ActiveWorkflowRun } from '@/shared/contracts/active-workflow-run'
 import type { WorkflowMachine } from '@/shared/contracts/automation'
@@ -26,8 +27,6 @@ export const ActiveWorkflowRunsGrid = ({
   loading: boolean
 }) => {
   const t = useTranslations('automationPages.activeRuns')
-  const [search, setSearch] = useState('')
-  const [appliedSearch, setAppliedSearch] = useState('')
   const machines = useMemo(() => workflowMachineLookup(targets), [targets])
   const columns = useMemo<DataGridColumnDef<ActiveWorkflowRun>[]>(
     () => [
@@ -85,38 +84,30 @@ export const ActiveWorkflowRunsGrid = ({
     ],
     [machines, t]
   )
-  const query = appliedSearch.trim().toLowerCase()
-  const matches = runs.filter(run =>
-    [run.workflowName ?? '', run.id, machines.nameOf(run)].some(value => value.toLowerCase().includes(query))
-  )
+  const { rows, search } = useAddressGridSearch(runs, run => {
+    const machine = machines.nameOf(run)
+    return {
+      key: run.id,
+      title: run.workflowName ?? t('runId', { id: run.id }),
+      detail: t('searchDetail', { target: machine, status: run.status }),
+      keywords: [run.workflowName ?? '', run.id, machine].join(' '),
+      href: workflowTraceHref(run.automationId, run.id)
+    }
+  })
 
   return (
     <DataGridWorkspace
       search={{
-        value: search,
-        applied: appliedSearch,
+        ...search,
         scope: 'activeRuns',
-        placeholder: t('search'),
-        items: () =>
-          runs.map(run => ({
-            key: run.id,
-            title: run.workflowName ?? t('runId', { id: run.id }),
-            detail: t('searchDetail', {
-              target: machines.nameOf(run),
-              status: run.status
-            }),
-            keywords: run.id,
-            href: workflowTraceHref(run.automationId, run.id)
-          })),
-        onChange: setSearch,
-        onSubmit: setAppliedSearch
+        placeholder: t('search')
       }}
       disabled={loading}
     >
       <DataGrid
         columns={columns}
-        data={matches}
-        virtualized={{ fillPage: true, label: t('gridLabel'), resetKey: query }}
+        data={rows}
+        virtualized={{ fillPage: true, label: t('gridLabel'), resetKey: search.applied }}
         getRowId={run => run.id}
         minWidth='44rem'
         loading={loading}

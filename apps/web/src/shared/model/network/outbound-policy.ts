@@ -30,33 +30,54 @@ export const outboundAccessLabel = (policy: OutboundAccessFlags) => accessLabels
 
 const enforcementStates = {
   enforced: {
+    id: 'enforced',
     label: 'Enforced',
     tone: 'success',
     description: 'The firewall reported that the saved policy is active.'
   },
   unrestricted: {
+    id: 'unrestricted',
     label: 'No app restriction',
     tone: 'neutral',
     description: 'The saved policy allows all outbound destinations.'
   },
   nextStart: {
+    id: 'nextStart',
     label: 'On next start',
     tone: 'neutral',
     description: 'The saved policy takes effect when the app starts.'
   },
-  starting: { label: 'Starting', tone: 'neutral', description: 'Enforcement is checked as the app starts.' },
-  inactive: { label: 'Inactive', tone: 'neutral', description: 'The app is being removed or has been removed.' },
+  starting: {
+    id: 'starting',
+    label: 'Starting',
+    tone: 'neutral',
+    description: 'Enforcement is checked as the app starts.'
+  },
+  inactive: {
+    id: 'inactive',
+    label: 'Inactive',
+    tone: 'neutral',
+    description: 'The app is being removed or has been removed.'
+  },
   unverified: {
+    id: 'unverified',
     label: 'Unverified',
     tone: 'warning',
     description: 'The firewall has yet to confirm the saved policy for this runtime.'
   },
   failed: {
+    id: 'failed',
     label: 'Needs attention',
     tone: 'danger',
     description: 'The firewall could not enforce the saved policy. Check firewall health before retrying.'
   }
 } as const
+
+type EnforcementId = keyof typeof enforcementStates
+
+export const outboundEnforcementIds = Object.values(enforcementStates).map(({ id }) => id)
+
+export const outboundEnforcementLabel = (id: EnforcementId) => enforcementStates[id].label
 
 export const outboundEnforcement = (
   runtime: AndroidApplication['status']['currentStatus'],

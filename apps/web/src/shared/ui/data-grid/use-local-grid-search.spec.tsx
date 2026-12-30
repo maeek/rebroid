@@ -9,7 +9,8 @@ const candidates = [
 const describeRow = (row: (typeof candidates)[number]) => ({ ...row })
 
 it('reveals a metadata match hidden by the current text filter without applying a mutation', () => {
-  const { result } = renderHook(() => useLocalGridSearch(candidates, describeRow, { initialText: 'morning' }))
+  const { result } = renderHook(() => useLocalGridSearch(candidates, describeRow))
+  act(() => result.current.search.onSubmit('morning'))
   expect(result.current.rows.map(row => row.key)).toEqual(['first'])
   const matches = result.current.search.items('NIGHTLY')
   expect(matches.map(item => item.title)).toEqual(['Scanner'])

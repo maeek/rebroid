@@ -267,7 +267,7 @@ describe('machine page for an administrator', () => {
                   hostId: 'local',
                   poolUuid: 'p1'
                 }),
-                { volume: 'a' }
+                { q: 'a' }
               ),
               pool: 'default',
               volume: 'a'
@@ -288,7 +288,7 @@ describe('machine page for an administrator', () => {
     expect(screen.getByRole('heading', { name: 'Processor and memory' })).toBeVisible()
     expect(screen.getByRole('button', { name: 'vda' })).toBeVisible()
     const hrefs = screen.getAllByRole('link').map(link => link.getAttribute('href'))
-    expect(hrefs).toContain('/admin/virtual-machines/storage-pools/local/p1?volume=a')
+    expect(hrefs).toContain('/admin/virtual-machines/storage-pools/local/p1?q=a')
     expect(hrefs).toContain('/admin/virtual-machines/networks/local/n1')
     expect(screen.getAllByRole('button', { name: 'Add device' })[0]!).toBeVisible()
     expect(screen.queryByRole('region', { name: 'Hardware' })).toBeNull()

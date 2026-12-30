@@ -125,32 +125,10 @@ export const connectStages = (host: VirtualMachineHost): ConnectStage[] => {
 export const hostStates = Object.keys(stateTones) as HostStateName[]
 export const hostKinds = ['local', 'agent', 'ssh'] as const
 
-export const allHostsFilter = 'all'
+const allHostsFilter = 'all'
 export type HostFilters = { kind: string; state: string }
-export const noHostFilters: HostFilters = { kind: allHostsFilter, state: allHostsFilter }
-
-const isOneOf = (values: readonly string[], value: string | null): value is string =>
-  value !== null && values.includes(value)
-
-/** The filters a page URL carries; a value the grid does not know is dropped. */
-export const hostFiltersFromParams = (params: { get: (name: string) => string | null }): HostFilters => {
-  const kind = params.get('kind')
-  const state = params.get('state')
-  return {
-    kind: isOneOf(hostKinds, kind) ? kind : allHostsFilter,
-    state: isOneOf(hostStates, state) ? state : allHostsFilter
-  }
-}
-
-/** `search` with the host filters replaced by `filters`; other parameters stay. */
-export const hostFiltersSearch = (search: string, filters: HostFilters) => {
-  const params = new URLSearchParams(search)
-  for (const key of ['kind', 'state'] as const) {
-    if (filters[key] === allHostsFilter) params.delete(key)
-    else params.set(key, filters[key])
-  }
-  return params.toString()
-}
+/** What the filters of the list know, for `useAddressFilters`. */
+export const hostFilterChoices = { kind: hostKinds, state: hostStates }
 
 export const filterHosts = (hosts: readonly VirtualMachineHost[], filters: HostFilters) =>
   hosts.filter(

@@ -17,10 +17,11 @@ import { schedulerPreviewActions, schedulerPreviewTasks } from './scheduled-task
 const render = (ui: ReactElement) => renderTree(ui, { wrapper: QueryClientWrapper })
 
 const refresh = vi.fn()
-vi.mock('next/navigation', () => ({
+vi.mock('next/navigation', async () => ({
   unstable_rethrow: vi.fn(),
   usePathname: () => '/admin/system/maintenance-tasks',
-  useRouter: () => ({ refresh })
+  useRouter: () => ({ refresh }),
+  useSearchParams: (await import('@/shared/testing/address-search-params')).useAddressSearchParams
 }))
 vi.mock('@/hooks/use-toast', () => ({ toast: vi.fn() }))
 

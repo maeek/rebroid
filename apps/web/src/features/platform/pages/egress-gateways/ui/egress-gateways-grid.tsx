@@ -10,7 +10,7 @@ import { DataGrid } from '@/shared/ui/data-grid/data-grid'
 import { DataGridEmpty, DataGridStatus, DataGridTime } from '@/shared/ui/data-grid/data-grid-cells'
 import { DataGridEmptyState } from '@/shared/ui/data-grid/data-grid-empty-state'
 import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
-import { useLocalGridSearch } from '@/shared/ui/data-grid/use-local-grid-search'
+import { useAddressGridSearch } from '@/shared/ui/data-grid/use-local-grid-search'
 import { ResourceDetail, ResourceNameCell } from '@/shared/ui/resource-tile/resource-tile'
 import { skippedDeleteTitle, skippedTestTitle } from '../egress-gateway-bulk-actions'
 import { egressStatePresentation, exitLocationText } from '../egress-gateway-text'
@@ -111,7 +111,7 @@ export const EgressGatewaysGrid = ({
 }) => {
   const t = useTranslations('platformEgressGateways')
   const locale = useLocale()
-  const { rows, focusRow, search } = useLocalGridSearch(gateways, gateway => ({
+  const { rows, focusRow, search } = useAddressGridSearch(gateways, gateway => ({
     key: gateway.id,
     title: gateway.name,
     detail: gateway.containerName

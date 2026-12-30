@@ -7,7 +7,7 @@ import { useAiModelLabels } from '@/shared/ui/ai/use-ai-model-labels'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
 import { DataGridEmptyState } from '@/shared/ui/data-grid/data-grid-empty-state'
 import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
-import { useLocalGridSearch } from '@/shared/ui/data-grid/use-local-grid-search'
+import { useAddressGridSearch } from '@/shared/ui/data-grid/use-local-grid-search'
 import { useRowSelection } from '@/shared/ui/data-grid/use-row-selection'
 import { ResourceLink } from '@/shared/ui/resource-link'
 import { ResourceNameCell } from '@/shared/ui/resource-tile/resource-tile'
@@ -117,7 +117,7 @@ export const ProvidersGrid = ({
     ],
     [billingIssues, t, aiLabels]
   )
-  const { rows: visibleProviders, search } = useLocalGridSearch(providers, provider => ({
+  const { rows: visibleProviders, search } = useAddressGridSearch(providers, provider => ({
     key: provider.id,
     title: provider.label,
     detail: provider.baseUrl,

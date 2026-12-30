@@ -1,6 +1,6 @@
 'use client'
 
-import { useRef, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { FieldChangesProvider } from '@/components/ui/field-changes'
@@ -8,11 +8,13 @@ import { useEngineLeftOut } from '@/features/platform/system/use-engine-left-out
 import { useStreamed } from '@/hooks/use-streamed'
 import { sendBff } from '@/lib/http/bff'
 import { pagePath } from '@/shared/navigation/path'
+import { useAddressFilters } from '@/shared/ui/data-grid/use-address-filters'
 import { CompactPageHeader } from '@/shared/ui/page/page-header'
 import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
 import { PageLoadFailure } from '@/shared/ui/page/page-load-failure'
 import { UnsavedChanges } from '@/shared/ui/settings/unsaved-changes'
 import { useSavedDraft } from '@/shared/ui/settings/use-saved-draft'
+import { logLevelFilters, logServices } from './model/log-services'
 import { useServiceLogs } from './model/use-service-logs'
 import { ServiceLogBrowser } from './ui/service-log-browser'
 import { ServiceLogLevels, type LogLevelDraft } from './ui/service-log-levels'
@@ -34,6 +36,8 @@ const draftFrom = (settings: LogLevelSettings): LogLevelDraft => {
 
 const changedServices = (draft: LogLevelDraft, committed: LogLevelDraft) =>
   (Object.keys(draft) as AdjustableLogService[]).filter(service => draft[service] !== committed[service])
+
+const filterChoices = { service: logServices.map(({ service }) => service), level: logLevelFilters }
 
 /** Shown nowhere: the levels have placeholders until they are read. */
 const unread: LogLevelSettings = { startupLevel: 'info', services: [] }
@@ -57,14 +61,17 @@ export const LoggingPageClient = ({
     failed: t('saveFailed'),
     loading
   })
-  const [filters, setFilters] = useState<LogEntryFilters>({ service: 'all', level: 'all', search: '' })
+  const { filters: addressed, setFilters } = useAddressFilters(filterChoices)
+  // What people search logs for can be a secret, so the text stays out of the address.
+  const [search, setSearch] = useState('')
+  const filters = useMemo<LogEntryFilters>(() => ({ ...addressed, search }), [addressed, search])
   const entriesRef = useRef<HTMLDivElement>(null)
   const noEngine = useEngineLeftOut()
   const logs = useServiceLogs({ enabled: !noEngine })
   const entriesLeftOut = useEngineLeftOut(logs.unavailable)
 
   const showEntries = (service: LogService) => {
-    setFilters(current => ({ ...current, service }))
+    setFilters({ service })
     entriesRef.current?.scrollIntoView?.({ block: 'start' })
   }
 
@@ -115,7 +122,10 @@ export const LoggingPageClient = ({
               <ServiceLogBrowser
                 controller={logs}
                 filters={filters}
-                onFiltersChange={setFilters}
+                onFiltersChange={next => {
+                  setSearch(next.search)
+                  setFilters({ service: next.service, level: next.level })
+                }}
               />
             </div>
           )}

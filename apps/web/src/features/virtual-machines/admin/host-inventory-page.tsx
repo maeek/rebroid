@@ -8,8 +8,9 @@ import { PageHeaderActionButton } from '@/shared/ui/actions/page-header-action-b
 import { ActionsWait } from '@/shared/ui/actions-wait'
 import { PageLoadFailure } from '@/shared/ui/page/page-load-failure'
 import { VmInventoryPage } from '../grid/vm-inventory-page'
-import { initialHostFilter, type HostRead } from './inventory-model'
 import { InventoryNotices } from './inventory-notices'
+import { useHostFilter, type HostFilter } from './use-host-filter'
+import type { HostRead } from './inventory-model'
 import type { HostReadStatus } from '@/shared/contracts/virtual-machines'
 import type { PageRead, Streamed } from '@/shared/model/streamed'
 import type { AppPath } from '@/shared/navigation/pages'
@@ -19,8 +20,6 @@ type Reads<List extends { host: HostReadStatus }> = readonly HostRead<List>[]
 export type HostInventoryPageProps<List extends { host: HostReadStatus }> = {
   /** The lists of the hosts. Without it the page is loading, with what it showed last. */
   source?: Streamed<PageRead<Reads<List>>>
-  /** The `?host=` filter the page was opened with. */
-  host?: string
 }
 
 const none: readonly never[] = []
@@ -28,7 +27,6 @@ const none: readonly never[] = []
 /** An administration page that lists what libvirt keeps on every host, such as its networks, and adds to it. */
 export const HostInventoryPage = <List extends { host: HostReadStatus }>({
   source,
-  host,
   page,
   copy,
   grid: Grid,
@@ -36,11 +34,12 @@ export const HostInventoryPage = <List extends { host: HostReadStatus }>({
 }: HostInventoryPageProps<List> & {
   page: AppPath
   copy: { description: string; add: string; loadFailureTitle: string }
-  grid: ComponentType<{ reads: Reads<List>; initialHost?: string; loading?: boolean }>
+  grid: ComponentType<{ reads: Reads<List>; hostFilter: HostFilter; loading?: boolean }>
   addDialog: (dialog: {
     open: boolean
     onOpenChange: (open: boolean) => void
     reads: Reads<List>
+    /** The host that the list is filtered to, which the dialog starts with. */
     initialHost: string
   }) => ReactNode
 }) => {
@@ -49,7 +48,7 @@ export const HostInventoryPage = <List extends { host: HostReadStatus }>({
   const loading = !data && !failure
   const refresh = useInventoryRefresh(reads)
   const [adding, setAdding] = useState(false)
-  const initialHost = initialHostFilter(reads, host)
+  const hostFilter = useHostFilter(reads)
   return (
     <VmInventoryPage
       page={page}
@@ -78,13 +77,12 @@ export const HostInventoryPage = <List extends { host: HostReadStatus }>({
           <InventoryNotices reads={reads} />
           <ActionsWait waiting={outdated}>
             <Grid
-              key={host ?? 'all'}
               reads={reads}
-              initialHost={initialHost}
+              hostFilter={hostFilter}
               loading={loading}
             />
           </ActionsWait>
-          {addDialog({ open: adding, onOpenChange: setAdding, reads, initialHost })}
+          {addDialog({ open: adding, onOpenChange: setAdding, reads, initialHost: hostFilter.host })}
         </>
       )}
     </VmInventoryPage>

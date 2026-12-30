@@ -11,11 +11,14 @@ import {
   releaseDisplaySidecarSessionsAction
 } from '@/server/orchestrator/diagnostics/actions'
 import { runBulkAction } from '@/shared/ui/data-grid/run-bulk-action'
-import { useLocalGridSearch } from '@/shared/ui/data-grid/use-local-grid-search'
+import { useAddressFilters } from '@/shared/ui/data-grid/use-address-filters'
+import { useAddressGridSearch } from '@/shared/ui/data-grid/use-local-grid-search'
 import { useRowSelection } from '@/shared/ui/data-grid/use-row-selection'
 import { activeStatuses, castingErrorMessage, filterSessions, sessionSearchText } from './casting-sidecar-utils'
 import type { CastingApplication } from './casting-sidecar-utils'
 import type { DisplaySidecarSession, ServiceHealth } from '@/shared/contracts/diagnostics'
+
+const filterChoices = { status: null, device: null, owner: null }
 
 export const useCastingSidecarController = ({
   initialHealth,
@@ -49,34 +52,38 @@ export const useCastingSidecarController = ({
     setSessionsKnown(initialSessions !== null)
   }
   const [busy, setBusy] = useState<string | null>(null)
-  const [statusFilter, setStatusFilter] = useState('all')
-  const [applicationFilter, setApplicationFilter] = useState('all')
-  const [ownerFilter, setOwnerFilter] = useState('all')
+  // The page of external devices lists them below another list, so its address does not name their filters.
+  const inAddress = { local: provider === 'external' }
+  const { filters, setFilters, resetFilters } = useAddressFilters(filterChoices, inAddress)
   const [pendingEndSessions, setPendingEndSessions] = useState<DisplaySidecarSession[]>([])
   const appsById = useMemo(() => new Map(applications.map(app => [app.id, app])), [applications])
   const candidates = useMemo(
     () =>
       filterSessions(sessions, appsById, {
         search: '',
-        status: statusFilter,
-        applicationId: applicationFilter,
-        ownerId: ownerFilter
+        status: filters.status,
+        applicationId: filters.device,
+        ownerId: filters.owner
       }),
-    [applicationFilter, appsById, ownerFilter, sessions, statusFilter]
+    [appsById, filters, sessions]
   )
   const {
     rows: visibleSessions,
     focusRow,
     search
-  } = useLocalGridSearch(candidates, session => {
-    const app = session.applicationId ? appsById.get(session.applicationId) : undefined
-    return {
-      key: session.id,
-      title: session.deviceName ?? app?.name ?? session.id,
-      detail: tStatus('statusValue', { status: session.status }) + ' · ' + session.id,
-      keywords: sessionSearchText(session, app)
-    }
-  })
+  } = useAddressGridSearch(
+    candidates,
+    session => {
+      const app = session.applicationId ? appsById.get(session.applicationId) : undefined
+      return {
+        key: session.id,
+        title: session.deviceName ?? app?.name ?? session.id,
+        detail: tStatus('statusValue', { status: session.status }) + ' · ' + session.id,
+        keywords: sessionSearchText(session, app)
+      }
+    },
+    inAddress
+  )
   const { selectedIds, selected: selectedSessions, setSelectedIds, deselect } = useRowSelection(visibleSessions)
 
   const listSessions = useCallback(
@@ -220,12 +227,9 @@ export const useCastingSidecarController = ({
         ? sessions.filter(session => session.provider !== 'external' && activeStatuses.has(session.status)).length
         : null,
     search,
-    statusFilter,
-    setStatusFilter,
-    applicationFilter,
-    setApplicationFilter,
-    ownerFilter,
-    setOwnerFilter,
+    filters,
+    setFilters,
+    resetFilters,
     selectedIds,
     setSelectedIds,
     pendingEndSessions,

@@ -11,9 +11,10 @@ import { schedulerPreviewActions, schedulerPreviewTasks } from './scheduled-task
 import type { ScheduledTask, ScheduledTaskAction } from '@/shared/contracts/scheduled-task'
 import type { VirtualMachineList, VirtualMachineSummary } from '@/shared/contracts/virtual-machines'
 
-vi.mock('next/navigation', () => ({
+vi.mock('next/navigation', async () => ({
   usePathname: () => '/admin/system/maintenance-tasks',
-  useRouter: () => ({ refresh: vi.fn() })
+  useRouter: () => ({ refresh: vi.fn() }),
+  useSearchParams: (await import('@/shared/testing/address-search-params')).useAddressSearchParams
 }))
 vi.mock('@/hooks/use-toast', () => ({ toast: vi.fn() }))
 vi.mock('@/lib/http/bff', () => ({ getBff: vi.fn() }))

@@ -4,8 +4,9 @@ import { uploadApkWithProgress } from '@/features/applications/apks/upload'
 import { getBff } from '@/lib/http/bff'
 import { OperatorApksClient } from './operator-client'
 
-vi.mock('next/navigation', () => ({
-  usePathname: () => window.location.pathname
+vi.mock('next/navigation', async () => ({
+  usePathname: () => window.location.pathname,
+  useSearchParams: (await import('@/shared/testing/address-search-params')).useAddressSearchParams
 }))
 vi.mock('@/features/applications/apks/upload', () => ({ uploadApkWithProgress: vi.fn() }))
 vi.mock('@/lib/http/bff', () => ({ getBff: vi.fn(), sendBff: vi.fn() }))

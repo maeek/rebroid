@@ -16,7 +16,7 @@ import { DataGridEmpty, DataGridTime } from '@/shared/ui/data-grid/data-grid-cel
 import { DataGridEmptyState } from '@/shared/ui/data-grid/data-grid-empty-state'
 import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
 import { hostColumn } from '@/shared/ui/data-grid/host-column'
-import { useLocalGridSearch } from '@/shared/ui/data-grid/use-local-grid-search'
+import { useAddressGridSearch } from '@/shared/ui/data-grid/use-local-grid-search'
 import type { Alert, Alerts } from '@/shared/contracts/alerts'
 import type { DataGridColumnDef } from '@/shared/ui/data-grid/data-grid-features'
 
@@ -60,7 +60,7 @@ export const AlertsGrid = ({ alerts, loading = false }: { alerts: Alerts; loadin
     () => [...alerts.open, ...alerts.ended].map(alert => ({ alert, text: textOf(alert) })),
     [alerts, textOf]
   )
-  const { rows, focusRow, search } = useLocalGridSearch(all, ({ alert, text }) => ({
+  const { rows, focusRow, search } = useAddressGridSearch(all, ({ alert, text }) => ({
     key: alert.id,
     title: text.title,
     detail: text.host,

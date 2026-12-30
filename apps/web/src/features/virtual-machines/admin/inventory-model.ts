@@ -23,9 +23,9 @@ export const hostIsAway = (reads: readonly HostRead<{ host: HostReadStatus }>[],
 export const hostNameOf = (reads: readonly { hostId: string; name: string }[], hostId: string) =>
   reads.find(read => read.hostId === hostId)?.name ?? hostId
 
-/** The host filter's value from a `?host=` link: only a host that exists is kept. */
-export const initialHostFilter = (reads: readonly { hostId: string }[], requested: string | undefined) =>
-  requested && reads.some(read => read.hostId === requested) ? requested : allHosts
+/** The host that a list is filtered to. The address may name one that is gone. */
+export const listedHostFilter = (reads: readonly { hostId: string }[], requested: string) =>
+  reads.some(read => read.hostId === requested) ? requested : allHosts
 
 const poolTones = {
   running: 'success',

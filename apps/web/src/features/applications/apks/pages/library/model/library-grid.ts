@@ -60,6 +60,3 @@ export const getActionExclusion = (
 
 export const availableBlockScopes = (entries: ApkLibraryEntry[], action: 'block' | 'unblock'): ApkBlockScope[] =>
   (['sha256', 'package'] as const).filter(scope => entries.some(entry => !getActionExclusion(entry, action, scope)))
-
-export const readLibraryFilter = <T extends string>(value: string | null, allowed: readonly T[], fallback: T): T =>
-  value && (allowed as readonly string[]).includes(value) ? (value as T) : fallback

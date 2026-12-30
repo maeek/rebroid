@@ -3,7 +3,8 @@ import { FormField } from '@/components/ui/form-field'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import type { DataGridFilterEntry } from './data-grid-workspace'
 
-const dataGridAllFilterValue = 'all'
+/** What a filter says while it leaves nothing out. */
+export const dataGridAllFilterValue = 'all'
 
 export type DataGridFilterOption<Value extends string = string> = { value: Value; label: ReactNode }
 

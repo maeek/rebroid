@@ -23,7 +23,7 @@ import { dataGridFilterChips, DataGridFilterSelect } from '@/shared/ui/data-grid
 import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
 import { hostColumn } from '@/shared/ui/data-grid/host-column'
 import { useGridDetails } from '@/shared/ui/data-grid/use-grid-details'
-import { useLocalGridSearch } from '@/shared/ui/data-grid/use-local-grid-search'
+import { useAddressGridSearch } from '@/shared/ui/data-grid/use-local-grid-search'
 import { useRowSelection } from '@/shared/ui/data-grid/use-row-selection'
 import { HostName } from '@/shared/ui/host-name'
 import { ResourceDetail, ResourceNameCell } from '@/shared/ui/resource-tile/resource-tile'
@@ -42,6 +42,7 @@ import {
 } from './network-model'
 import { StopNetworksDialog } from './network-stop-dialog'
 import { useNetworkActions } from './use-network-actions'
+import type { HostFilter } from './use-host-filter'
 import type { VirtualMachineNetworkList } from '@/shared/contracts/virtual-machines'
 import type { DataGridColumnDef } from '@/shared/ui/data-grid/data-grid-features'
 
@@ -62,19 +63,17 @@ const addresses = (values: string[]) => (
 /** Every libvirt network on every host that answered. A row opens the network; networks start and stop here. */
 export const NetworksGrid = ({
   reads,
-  initialHost = allHosts,
+  hostFilter,
   loading = false
 }: {
   reads: readonly HostRead<VirtualMachineNetworkList>[]
-  initialHost?: string
+  hostFilter: HostFilter
   loading?: boolean
 }) => {
   const t = useTranslations('virtualMachines.admin.networks.grid')
   const details = useGridDetails()
   const tDelete = useTranslations('virtualMachines.admin.networks.delete')
-  const [chosenHost, setHost] = useState<string>()
-  // Which host the address means is known once the hosts are read.
-  const host = chosenHost ?? initialHost
+  const { host, setHost, clearHost } = hostFilter
   const router = useRouter()
   const actions = useNetworkActions()
   const [pendingStop, setPendingStop] = useState<readonly NetworkRow[] | null>(null)
@@ -84,7 +83,7 @@ export const NetworksGrid = ({
     () => (host === allHosts ? networks : networks.filter(network => network.hostId === host)),
     [networks, host]
   )
-  const { rows, focusRow, search } = useLocalGridSearch(filtered, network => ({
+  const { rows, focusRow, search } = useAddressGridSearch(filtered, network => ({
     key: hostResourceKey(network),
     title: network.name,
     detail: hostNameOf(reads, network.hostId),
@@ -275,10 +274,10 @@ export const NetworksGrid = ({
                   label: t('filters.host'),
                   value: host,
                   valueLabel: hostNameOf(reads, host),
-                  onClear: () => setHost(allHosts)
+                  onClear: clearHost
                 }
               ]),
-              onReset: () => setHost(allHosts)
+              onReset: clearHost
             }}
           >
             <DataGrid

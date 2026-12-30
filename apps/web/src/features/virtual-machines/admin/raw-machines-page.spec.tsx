@@ -141,6 +141,7 @@ describe('raw machines list', () => {
     await waitFor(() => expect(screen.queryByText('build-ubuntu')).toBeNull())
     expect(screen.getByText('legacy-bsd')).toBeVisible()
     expect(screen.getAllByRole('row')).toHaveLength(4)
+    expect(window.location.search).toBe('?owner=unowned')
   })
 
   it('sorts by owner with unowned machines first, an unknown account by its id, and equal rows by UUID', () => {

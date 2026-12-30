@@ -22,11 +22,8 @@ const refreshedQueries = [virtualMachineListQueryKey]
 /** Administration → Virtual machines → Machines: every libvirt machine on every host, owned or not. */
 export const RawMachinesPageClient = ({
   source,
-  accounts: accountsSource,
-  host
+  accounts: accountsSource
 }: {
-  /** The `?host=` filter the page was opened with. */
-  host?: string
   /** Without it the page is loading, with the machines this tab knows. */
   source?: Streamed<PageRead<VirtualMachineList>>
   accounts?: Streamed<readonly VirtualMachineAccount[]>
@@ -67,7 +64,6 @@ export const RawMachinesPageClient = ({
               hosts={list.hosts}
               accounts={accounts}
               loading={!known}
-              initialHost={host}
             />
           </ActionsWait>
         </>

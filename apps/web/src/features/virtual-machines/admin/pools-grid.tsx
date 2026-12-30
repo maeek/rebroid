@@ -21,7 +21,7 @@ import { dataGridFilterChips, DataGridFilterSelect } from '@/shared/ui/data-grid
 import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
 import { hostColumn } from '@/shared/ui/data-grid/host-column'
 import { useGridDetails } from '@/shared/ui/data-grid/use-grid-details'
-import { useLocalGridSearch } from '@/shared/ui/data-grid/use-local-grid-search'
+import { useAddressGridSearch } from '@/shared/ui/data-grid/use-local-grid-search'
 import { useRowSelection } from '@/shared/ui/data-grid/use-row-selection'
 import { HostName } from '@/shared/ui/host-name'
 import { ResourceDetail, ResourceNameCell } from '@/shared/ui/resource-tile/resource-tile'
@@ -46,6 +46,7 @@ import {
   type PoolTarget
 } from './pool-actions'
 import { UploadVolumeDialog } from './upload-volume-dialog'
+import type { HostFilter } from './use-host-filter'
 import type { VirtualMachineStoragePoolList } from '@/shared/contracts/virtual-machines'
 import type { DataGridColumnDef } from '@/shared/ui/data-grid/data-grid-features'
 
@@ -63,11 +64,11 @@ const changes: readonly PoolChange[] = ['activate', 'deactivate', 'autostartOn',
 /** The storage of every host that answered. A row opens its page; selected ones can be changed together. */
 export const StoragePoolsGrid = ({
   reads,
-  initialHost = allHosts,
+  hostFilter,
   loading = false
 }: {
   reads: readonly HostRead<VirtualMachineStoragePoolList>[]
-  initialHost?: string
+  hostFilter: HostFilter
   loading?: boolean
 }) => {
   const t = useTranslations('virtualMachines.admin.pools.grid')
@@ -76,15 +77,13 @@ export const StoragePoolsGrid = ({
   const tRemove = useTranslations('virtualMachines.admin.pools.remove')
   const tVolumes = useTranslations('virtualMachines.admin.volumes.actions')
   const router = useRouter()
-  const [chosenHost, setHost] = useState<string>()
-  // Which host the address means is known once the hosts are read.
-  const host = chosenHost ?? initialHost
+  const { host, setHost, clearHost } = hostFilter
   const pools = useMemo(() => reads.flatMap(read => read.list?.pools ?? []), [reads])
   const filtered = useMemo(
     () => (host === allHosts ? pools : pools.filter(pool => pool.hostId === host)),
     [pools, host]
   )
-  const { rows, focusRow, search } = useLocalGridSearch(filtered, pool => ({
+  const { rows, focusRow, search } = useAddressGridSearch(filtered, pool => ({
     key: hostResourceKey(pool),
     title: pool.name,
     detail: hostNameOf(reads, pool.hostId),
@@ -225,10 +224,10 @@ export const StoragePoolsGrid = ({
                 label: t('filters.host'),
                 value: host,
                 valueLabel: hostNameOf(reads, host),
-                onClear: () => setHost(allHosts)
+                onClear: clearHost
               }
             ]),
-            onReset: () => setHost(allHosts)
+            onReset: clearHost
           }}
           selection={{
             count: selected.length,

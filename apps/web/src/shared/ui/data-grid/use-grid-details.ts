@@ -25,6 +25,16 @@ const hrefFor = (id: string | null) => {
   return url
 }
 
+type DetailsHistory = { rebroidDetails?: boolean; rebroidDetailsList?: boolean } | null
+const historyState = () => window.history.state as DetailsHistory
+
+/** What a new address of the entry keeps in its state, so that closing the details still goes back to the list. */
+export const detailsMark = () => (historyState()?.rebroidDetails ? { rebroidDetails: true } : null)
+
+/** Whether Back has just closed the details, so that the address is that of the list from before they opened. */
+export const backFromDetails = (queryBefore: string | undefined) =>
+  new URLSearchParams(queryBefore).has(param) && Boolean(historyState()?.rebroidDetailsList)
+
 /** The address of a list after a new search, filter or order, with the row that is open now. */
 export const keepOpenDetails = <Href extends string>(href: Href) => {
   const id = new URL(window.location.href).searchParams.get(param)
@@ -52,14 +62,14 @@ export const useGridDetails = (): GridDetailsState | undefined => {
       focusPanelRef.current = Boolean(options?.focusPanel)
       afterClosingBackEntry(() => {
         // Going from row to row stays one step for Back.
-        const state = window.history.state as { rebroidDetails?: boolean } | null
-        if (openId === null) window.history.pushState({ rebroidDetails: true }, '', hrefFor(id))
-        else window.history.replaceState({ rebroidDetails: state?.rebroidDetails }, '', hrefFor(id))
+        if (openId === null) {
+          window.history.replaceState({ ...historyState(), rebroidDetailsList: true }, '')
+          window.history.pushState({ rebroidDetails: true }, '', hrefFor(id))
+        } else window.history.replaceState(detailsMark(), '', hrefFor(id))
       })
     },
     close: () => {
-      const state = window.history.state as { rebroidDetails?: boolean } | null
-      if (state?.rebroidDetails) window.history.back()
+      if (historyState()?.rebroidDetails) window.history.back()
       else window.history.replaceState(null, '', hrefFor(null))
     }
   }

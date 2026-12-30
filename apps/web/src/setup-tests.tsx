@@ -24,6 +24,10 @@ vi.mock('@testing-library/react', async importOriginal => {
 afterEach(cleanup)
 // The navigation keeps open groups for the page session, which would otherwise carry from one test to the next.
 afterEach(resetNavigationExpansionForTests)
+// Lists keep their filters in the address.
+afterEach(() => {
+  if (window.location.search) window.history.replaceState(null, '', window.location.pathname)
+})
 
 if (!globalThis.PointerEvent) {
   class PointerEventPolyfill extends MouseEvent {

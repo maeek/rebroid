@@ -14,7 +14,7 @@ import { DataGrid } from '@/shared/ui/data-grid/data-grid'
 import { DataGridStatus } from '@/shared/ui/data-grid/data-grid-cells'
 import { DataGridEmptyState } from '@/shared/ui/data-grid/data-grid-empty-state'
 import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
-import { useLocalGridSearch } from '@/shared/ui/data-grid/use-local-grid-search'
+import { useAddressGridSearch } from '@/shared/ui/data-grid/use-local-grid-search'
 import { ServiceConnectionLinks } from '@/shared/ui/platform/service-connection-links'
 import { ResourceLink } from '@/shared/ui/resource-link'
 import { ResourceNameCell } from '@/shared/ui/resource-tile/resource-tile'
@@ -185,7 +185,7 @@ export const ServicesGrid = ({
     ],
     [detailsLabel, formatters, t]
   )
-  const { rows: visibleRows, search } = useLocalGridSearch(rows, service => ({
+  const { rows: visibleRows, search } = useAddressGridSearch(rows, service => ({
     key: service.id,
     title: service.title,
     detail: [service.state?.label, service.description].filter(Boolean).join(' · '),

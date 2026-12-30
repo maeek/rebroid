@@ -10,7 +10,7 @@ import { DataGrid } from '@/shared/ui/data-grid/data-grid'
 import { DataGridStatus, DataGridTime } from '@/shared/ui/data-grid/data-grid-cells'
 import { DataGridEmptyState } from '@/shared/ui/data-grid/data-grid-empty-state'
 import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
-import { useLocalGridSearch } from '@/shared/ui/data-grid/use-local-grid-search'
+import { useAddressGridSearch } from '@/shared/ui/data-grid/use-local-grid-search'
 import { CompactPageHeader } from '@/shared/ui/page/page-header'
 import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
 import { ResourceLink } from '@/shared/ui/resource-link'
@@ -115,7 +115,7 @@ export function WebhooksPage({
       ? menuTrigger.current
       : grid.current?.closest('main')?.querySelector<HTMLButtonElement>('[data-slot="data-grid-toolbar"] button')
   )
-  const { rows: visible, search } = useLocalGridSearch(endpoints, endpoint => {
+  const { rows: visible, search } = useAddressGridSearch(endpoints, endpoint => {
     const state = stateLabel(webhookState(endpoint, now))
     return {
       key: endpoint.id,

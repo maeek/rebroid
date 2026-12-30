@@ -19,6 +19,7 @@ import { pagePath, withQuery } from '@/shared/navigation/path'
 import { PlatformPageRefreshButton } from '@/shared/ui/actions/platform-page-refresh-button'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
 import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
+import { useAddressFilters, useAddressText } from '@/shared/ui/data-grid/use-address-filters'
 import { DetailFields } from '@/shared/ui/detail-fields'
 import { ApkListEmptyState } from '../apk-list-empty-state'
 import { ApkLibraryFilter } from '../library/ui/library-filter'
@@ -28,7 +29,8 @@ import { useApkUploadControls } from './apk-upload-controls'
 import { useCatalogColumns } from './operator-columns'
 import type { ApkChoice } from '@/shared/contracts/apk-library'
 
-type Scope = 'all' | 'account' | 'shared'
+const filterChoices = { scope: ['account', 'shared'] } as const
+type Scope = 'all' | (typeof filterChoices.scope)[number]
 const getRowId = (row: ApkChoice) => row.id
 
 export function OperatorApksClient({
@@ -55,8 +57,9 @@ export function OperatorApksClient({
     shared: tAudience('shared')
   }
   const [rows, setRows] = useState(entries)
-  const [search, setSearch] = useState('')
-  const [scope, setScope] = useState<Scope>('all')
+  const { filters, setFilters, resetFilters } = useAddressFilters(filterChoices)
+  const { scope } = filters
+  const { search } = useAddressText()
   const [error, setError] = useState<string>()
   const { inspectedId: selectedId, inspect } = useInspectedApk()
   const selected = rows.find(row => row.id === selectedId)
@@ -85,7 +88,7 @@ export function OperatorApksClient({
         [row.originalName, row.displayName, row.packageName, row.sha256].some(v => v?.toLowerCase().includes(query))
     )
   }
-  const filtered = matchingApks(search)
+  const filtered = matchingApks(search.applied)
   let emptyDescription = t('empty.description')
   if (rows.length) emptyDescription = t('empty.noMatchesDescription')
   else if (mayUpload) emptyDescription = t('empty.uploadDescription')
@@ -110,12 +113,10 @@ export function OperatorApksClient({
     <RegistryApksFrame actions={upload.button}>
       <DataGridWorkspace
         search={{
-          value: search,
+          ...search,
           items: searchApks,
           scope: 'apkLibrary',
-          placeholder: t('search'),
-          onChange: setSearch,
-          onSubmit: setSearch
+          placeholder: t('search')
         }}
         filter={{
           content: (
@@ -123,14 +124,14 @@ export function OperatorApksClient({
               label={t('availability')}
               value={scope}
               options={scopes}
-              onChange={setScope}
+              onChange={next => setFilters({ scope: next })}
             />
           ),
           active:
             scope === 'all'
               ? []
-              : [{ id: 'scope', label: t('availability'), value: scopes[scope], onRemove: () => setScope('all') }],
-          onReset: () => setScope('all')
+              : [{ id: 'scope', label: t('availability'), value: scopes[scope], onRemove: resetFilters }],
+          onReset: resetFilters
         }}
         disabled={loading}
         refresh={
@@ -167,7 +168,7 @@ export function OperatorApksClient({
           data={filtered}
           getRowId={getRowId}
           loading={loading}
-          virtualized={{ fillPage: true, label: t('title'), resetKey: JSON.stringify([scope, search]) }}
+          virtualized={{ fillPage: true, label: t('title'), resetKey: JSON.stringify([scope, search.applied]) }}
           rowActivation={{ getLabel: row => t('view', { name: row.originalName }), onActivate: row => inspect(row.id) }}
           rowContextMenu={({ original: apk }) => (
             <>

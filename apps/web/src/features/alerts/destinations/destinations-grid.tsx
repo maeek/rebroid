@@ -12,7 +12,7 @@ import { useCellHint } from '@/shared/ui/data-grid/data-grid-cell-hint'
 import { DataGridTime } from '@/shared/ui/data-grid/data-grid-cells'
 import { DataGridEmptyState } from '@/shared/ui/data-grid/data-grid-empty-state'
 import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
-import { useLocalGridSearch } from '@/shared/ui/data-grid/use-local-grid-search'
+import { useAddressGridSearch } from '@/shared/ui/data-grid/use-local-grid-search'
 import { ResourceDetail, ResourceNameCell } from '@/shared/ui/resource-tile/resource-tile'
 import { useDeliveryProblem, useDestinationTypeName } from './destination-text'
 import type { AlertDestination } from '@/shared/contracts/alerts'
@@ -61,7 +61,7 @@ export const DestinationsGrid = ({
 }) => {
   const t = useTranslations('alerts.destinations')
   const typeName = useDestinationTypeName()
-  const { rows, focusRow, search } = useLocalGridSearch(destinations, ({ id, name, type, server }) => ({
+  const { rows, focusRow, search } = useAddressGridSearch(destinations, ({ id, name, type, server }) => ({
     key: id,
     title: name,
     detail: server,

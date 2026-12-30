@@ -14,7 +14,7 @@ import { DataGrid } from '@/shared/ui/data-grid/data-grid'
 import { DataGridEmptyState } from '@/shared/ui/data-grid/data-grid-empty-state'
 import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
 import { hostColumn } from '@/shared/ui/data-grid/host-column'
-import { useLocalGridSearch } from '@/shared/ui/data-grid/use-local-grid-search'
+import { useAddressGridSearch } from '@/shared/ui/data-grid/use-local-grid-search'
 import { MachineIconTile } from '@/shared/ui/machine-icon/machine-icon'
 import { ResourceLink } from '@/shared/ui/resource-link'
 import { vmGridPrimaryCell, VmStateStatus } from '../grid/vm-grid-cells'
@@ -59,7 +59,7 @@ export const TemplatesGrid = ({
   const manage = mode === 'manage'
   const hostName = (template: VirtualMachineTemplate) => hostNames[template.hostId] ?? ''
 
-  const { rows, focusRow, search } = useLocalGridSearch(templates, template => ({
+  const { rows, focusRow, search } = useAddressGridSearch(templates, template => ({
     key: template.id,
     title: template.name,
     detail: tPresets(template.summary.osPreset),

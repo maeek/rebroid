@@ -10,10 +10,7 @@ import {
   connectStages,
   filterHosts,
   hostActionBlock,
-  hostFiltersFromParams,
-  hostFiltersSearch,
-  hostsFor,
-  noHostFilters
+  hostsFor
 } from './host-model'
 
 const line =
@@ -62,20 +59,14 @@ describe('connectStages', () => {
 })
 
 describe('host filters and actions', () => {
+  const noFilters = { kind: 'all', state: 'all' }
   const lab = agentHost('lab', connectedState)
   const off = agentHost('off', { state: 'disabled' })
 
-  it('reads known filters from the URL and ignores unknown values', () => {
-    const filters = hostFiltersFromParams(new URLSearchParams('kind=agent&state=bogus'))
-    expect(filters).toEqual({ kind: 'agent', state: 'all' })
-    expect(hostFiltersSearch('a=1&kind=agent', noHostFilters)).toBe('a=1')
-    expect(hostFiltersSearch('', { ...noHostFilters, state: 'not-enrolled' })).toBe('state=not-enrolled')
-  })
-
   it('filters by kind and state together', () => {
     const hosts = [localHost, lab, off]
-    expect(filterHosts(hosts, noHostFilters)).toEqual(hosts)
-    expect(filterHosts(hosts, { ...noHostFilters, kind: 'agent' })).toEqual([lab, off])
+    expect(filterHosts(hosts, noFilters)).toEqual(hosts)
+    expect(filterHosts(hosts, { ...noFilters, kind: 'agent' })).toEqual([lab, off])
     expect(filterHosts(hosts, { kind: 'agent', state: 'connected' })).toEqual([lab])
   })
 
@@ -84,7 +75,7 @@ describe('host filters and actions', () => {
     const sshOff = sshHost('ssh-off', { state: 'disabled' })
     expect(hostActionBlock(sshOff, 'reconnect')).toBe('disabled')
     expect(hostsFor([localHost, lab, ssh, sshOff], 'reconnect')).toEqual([ssh])
-    expect(filterHosts([localHost, lab, ssh], { ...noHostFilters, kind: 'ssh' })).toEqual([ssh])
+    expect(filterHosts([localHost, lab, ssh], { ...noFilters, kind: 'ssh' })).toEqual([ssh])
   })
 
   it('names why an action cannot run', () => {

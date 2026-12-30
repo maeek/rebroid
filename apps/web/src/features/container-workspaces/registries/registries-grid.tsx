@@ -10,7 +10,7 @@ import { useFormatters } from '@/lib/use-formatters'
 import { cn } from '@/lib/utils'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
 import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
-import { useLocalGridSearch } from '@/shared/ui/data-grid/use-local-grid-search'
+import { useAddressGridSearch } from '@/shared/ui/data-grid/use-local-grid-search'
 import { useRowSelection } from '@/shared/ui/data-grid/use-row-selection'
 import { ResourceDetail, ResourceNameCell } from '@/shared/ui/resource-tile/resource-tile'
 import type { WorkspaceRegistries, WorkspaceRegistry } from '@/shared/contracts/container-workspaces'
@@ -57,7 +57,7 @@ export const RegistriesGrid = ({
     ],
     [builtInImages, registries, t]
   )
-  const { rows, focusRow, search } = useLocalGridSearch(all, ({ id, name, source }) => ({
+  const { rows, focusRow, search } = useAddressGridSearch(all, ({ id, name, source }) => ({
     key: id,
     title: name,
     detail: source,

@@ -4,8 +4,7 @@ import { pageMetadata } from '@/shared/navigation/page-metadata'
 
 export const generateMetadata = pageMetadata('/admin/virtual-machines/networks')
 
-export default async function NetworksPage({ searchParams }: { searchParams: Promise<{ host?: string | string[] }> }) {
+export default async function NetworksPage() {
   await requireFeature('feature.virtual-machines')
-  const { host } = await searchParams
-  return <NetworksPageEntry host={typeof host === 'string' ? host : undefined} />
+  return <NetworksPageEntry />
 }

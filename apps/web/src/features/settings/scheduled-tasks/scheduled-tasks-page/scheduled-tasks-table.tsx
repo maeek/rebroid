@@ -14,12 +14,20 @@ import { DataGridEmptyState } from '@/shared/ui/data-grid/data-grid-empty-state'
 import { DataGridFilterSelect, dataGridFilterChips } from '@/shared/ui/data-grid/data-grid-filter-select'
 import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
 import { reportBulkResults } from '@/shared/ui/data-grid/run-bulk-action'
-import { useLocalGridSearch } from '@/shared/ui/data-grid/use-local-grid-search'
+import { useAddressFilters } from '@/shared/ui/data-grid/use-address-filters'
+import { useAddressGridSearch } from '@/shared/ui/data-grid/use-local-grid-search'
 import { useRowSelection } from '@/shared/ui/data-grid/use-row-selection'
 import { destructiveRunActionFor, groupByCapability } from './schedule-utils'
 import { scheduledTaskColumns } from './scheduled-task-columns'
 import type { ScheduledTask } from '@/shared/contracts/scheduled-task'
 import type { SortingState } from '@tanstack/react-table'
+
+const filterChoices = {
+  feature: null,
+  kind: ['predefined', 'custom'],
+  state: ['enabled', 'paused'],
+  result: ['never_run', 'success', 'failed']
+} as const
 
 export const ScheduledTasksTable = ({ loading = false }: { loading?: boolean }) => {
   const t = useTranslations('settingsScheduledTasks.table')
@@ -31,11 +39,8 @@ export const ScheduledTasksTable = ({ loading = false }: { loading?: boolean }) 
   const { actionByType, busyTaskId, deleteTask, deleteTasks, openEditForm, runNow, setTasksEnabled, tasks } =
     useScheduledTasksControllerContext()
   const [sorting, setSorting] = useState<SortingState>([{ id: 'name', desc: false }])
-  const [featureFilter, setFeatureFilter] = useState('all')
-  const [kindFilter, setKindFilter] = useState('all')
-  const [enabledFilter, setEnabledFilter] = useState('all')
-  const [statusFilter, setStatusFilter] = useState('all')
-  const { selectedIds, setSelectedIds, deselect } = useRowSelection(tasks)
+  const { filters, setFilters, resetFilters } = useAddressFilters(filterChoices)
+  const { feature: featureFilter, kind: kindFilter, state: enabledFilter, result: statusFilter } = filters
   const bulkInFlight = useRef(false)
   const [bulkRunProgress, setBulkRunProgress] = useState<{ settled: number; total: number } | null>(null)
   const [bulkPending, setBulkPending] = useState(false)
@@ -73,7 +78,7 @@ export const ScheduledTasksTable = ({ loading = false }: { loading?: boolean }) 
     rows: filteredTasks,
     focusRow,
     search
-  } = useLocalGridSearch(candidates, task => ({
+  } = useAddressGridSearch(candidates, task => ({
     key: task.id,
     title: task.name,
     detail: `${featureLabel(task)} · ${actionLabel(task)}`,
@@ -84,7 +89,7 @@ export const ScheduledTasksTable = ({ loading = false }: { loading?: boolean }) 
     () => groupByCapability(sortTasks(filteredTasks, sorting, actionLabel), capabilityOf),
     [actionLabel, capabilityOf, filteredTasks, sorting]
   )
-  const selectedTasks = sortedTasks.filter(task => selectedIds.has(task.id))
+  const { selectedIds, selected: selectedTasks, setSelectedIds, deselect } = useRowSelection(sortedTasks)
   const selectedTasksAreCustom = selectedTasks.every(task => task.kind === 'custom')
   const busy = bulkPending || busyTaskId !== null
   const pendingRunAction = pendingRun ? destructiveRunActionFor(pendingRun) : undefined
@@ -189,14 +194,14 @@ export const ScheduledTasksTable = ({ loading = false }: { loading?: boolean }) 
                 <DataGridFilterSelect
                   label={t('feature')}
                   value={featureFilter}
-                  onChange={setFeatureFilter}
+                  onChange={feature => setFilters({ feature })}
                   allLabel={t('anyFeature')}
                   options={featureOptions}
                 />
                 <DataGridFilterSelect
                   label={t('kind')}
                   value={kindFilter}
-                  onChange={setKindFilter}
+                  onChange={kind => setFilters({ kind })}
                   allLabel={t('anyKind')}
                   options={[
                     { value: 'predefined', label: tRow('builtIn') },
@@ -206,7 +211,7 @@ export const ScheduledTasksTable = ({ loading = false }: { loading?: boolean }) 
                 <DataGridFilterSelect
                   label={t('state')}
                   value={enabledFilter}
-                  onChange={setEnabledFilter}
+                  onChange={state => setFilters({ state })}
                   allLabel={t('anyState')}
                   options={[
                     { value: 'enabled', label: t('enabled') },
@@ -216,7 +221,7 @@ export const ScheduledTasksTable = ({ loading = false }: { loading?: boolean }) 
                 <DataGridFilterSelect
                   label={t('lastResult')}
                   value={statusFilter}
-                  onChange={setStatusFilter}
+                  onChange={result => setFilters({ result })}
                   allLabel={t('anyResult')}
                   options={statusOptions}
                 />
@@ -227,37 +232,34 @@ export const ScheduledTasksTable = ({ loading = false }: { loading?: boolean }) 
                 id: 'feature',
                 label: t('feature'),
                 value: featureFilter,
-                valueLabel: featureOptions.find(option => option.value === featureFilter)?.label ?? featureFilter,
-                onClear: () => setFeatureFilter('all')
+                valueLabel:
+                  featureOptions.find(option => option.value === featureFilter)?.label ??
+                  (loading ? '…' : featureFilter),
+                onClear: () => setFilters({ feature: 'all' })
               },
               {
                 id: 'kind',
                 label: t('kind'),
                 value: kindFilter,
                 valueLabel: kindFilter === 'predefined' ? tRow('builtIn') : tRow('custom'),
-                onClear: () => setKindFilter('all')
+                onClear: () => setFilters({ kind: 'all' })
               },
               {
                 id: 'enabled',
                 label: t('state'),
                 value: enabledFilter,
                 valueLabel: enabledFilter === 'enabled' ? t('enabled') : t('paused'),
-                onClear: () => setEnabledFilter('all')
+                onClear: () => setFilters({ state: 'all' })
               },
               {
                 id: 'status',
                 label: t('result'),
                 value: statusFilter,
                 valueLabel: statusOptions.find(option => option.value === statusFilter)?.label ?? statusFilter,
-                onClear: () => setStatusFilter('all')
+                onClear: () => setFilters({ result: 'all' })
               }
             ]),
-            onReset: () => {
-              setFeatureFilter('all')
-              setKindFilter('all')
-              setEnabledFilter('all')
-              setStatusFilter('all')
-            }
+            onReset: resetFilters
           }}
           selection={{
             count: selectedTasks.length,

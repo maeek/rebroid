@@ -11,7 +11,6 @@ import {
   IconTrash
 } from '@tabler/icons-react'
 import Link from 'next/link'
-import { useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { ContextMenuItem, ContextMenuSeparator } from '@/components/ui/context-menu'
 import { RowActionButton } from '@/components/ui/row-actions'
@@ -20,10 +19,15 @@ import { pagePath } from '@/shared/navigation/path'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
 import { DataGridEmpty, DataGridTime } from '@/shared/ui/data-grid/data-grid-cells'
 import { DataGridEmptyState } from '@/shared/ui/data-grid/data-grid-empty-state'
-import { dataGridFilterChips, DataGridFilterSelect } from '@/shared/ui/data-grid/data-grid-filter-select'
+import {
+  dataGridAllFilterValue,
+  dataGridFilterChips,
+  DataGridFilterSelect
+} from '@/shared/ui/data-grid/data-grid-filter-select'
 import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
+import { useAddressFilters } from '@/shared/ui/data-grid/use-address-filters'
 import { useGridDetails } from '@/shared/ui/data-grid/use-grid-details'
-import { useLocalGridSearch } from '@/shared/ui/data-grid/use-local-grid-search'
+import { useAddressGridSearch } from '@/shared/ui/data-grid/use-local-grid-search'
 import { useRowSelection } from '@/shared/ui/data-grid/use-row-selection'
 import { HostPulse } from '@/shared/ui/machine-pulse/machine-pulse'
 import { ResourceLink } from '@/shared/ui/resource-link'
@@ -31,18 +35,15 @@ import { ResourceNameCell } from '@/shared/ui/resource-tile/resource-tile'
 import { vmGridPrimaryCell, VmOpenMenuItem, VmStateStatus } from '../grid/vm-grid-cells'
 import { DisableHostsDialog } from './disable-hosts-dialog'
 import {
-  allHostsFilter,
   filterHosts,
   hostActions,
-  hostFiltersFromParams,
-  hostFiltersSearch,
+  hostFilterChoices,
   hostIsRetrying,
   hostServes,
   hostKinds,
   hostStates,
   hostStateTone,
   isLocalHost,
-  noHostFilters,
   type HostAction,
   type HostFilters
 } from './host-model'
@@ -95,19 +96,12 @@ export const HostsGrid = ({
   const details = useGridDetails()
   const states = useTranslations('virtualMachines.hostState')
   const tActions = useTranslations('virtualMachines.hosts.actions')
-  const searchParams = useSearchParams()
-  const urlFilters = hostFiltersFromParams(searchParams)
-  const [filters, setFiltersState] = useState<HostFilters>(urlFilters)
-  const setFilters = useCallback((next: HostFilters) => {
-    setFiltersState(next)
-    const query = hostFiltersSearch(window.location.search, next)
-    window.history.replaceState(window.history.state, '', `${window.location.pathname}${query ? `?${query}` : ''}`)
-  }, [])
+  const { filters, setFilters, resetFilters } = useAddressFilters(hostFilterChoices)
   // The host stays while its dialog closes.
   const [dialog, setDialog] = useState<{ kind: 'switch' | 'remove'; host: VirtualMachineHost; open: boolean } | null>(
     null
   )
-  const setFilter = (key: keyof HostFilters) => (value: string) => setFilters({ ...filters, [key]: value })
+  const setFilter = (key: keyof HostFilters) => (value: string) => setFilters({ [key]: value })
 
   const endpoint = useCallback(
     (host: VirtualMachineHost) => (isLocalHost(host) ? t('localSocket') : hostEndpoint(host)),
@@ -285,7 +279,7 @@ export const HostsGrid = ({
   )
 
   const filtered = useMemo(() => filterHosts(hosts, filters), [filters, hosts])
-  const { rows, search } = useLocalGridSearch(filtered, host => ({
+  const { rows, search } = useAddressGridSearch(filtered, host => ({
     key: host.id,
     title: host.name,
     detail: endpoint(host) ?? t(`kind.${host.kind}`),
@@ -376,17 +370,17 @@ export const HostsGrid = ({
               label: t('filters.kind'),
               value: filters.kind,
               valueLabel: kindOptions.find(option => option.value === filters.kind)?.label,
-              onClear: () => setFilter('kind')(allHostsFilter)
+              onClear: () => setFilter('kind')(dataGridAllFilterValue)
             },
             {
               id: 'state',
               label: t('filters.state'),
               value: filters.state,
               valueLabel: stateOptions.find(option => option.value === filters.state)?.label,
-              onClear: () => setFilter('state')(allHostsFilter)
+              onClear: () => setFilter('state')(dataGridAllFilterValue)
             }
           ]),
-          onReset: () => setFilters(noHostFilters)
+          onReset: resetFilters
         }}
         selection={{
           count: selected.length,

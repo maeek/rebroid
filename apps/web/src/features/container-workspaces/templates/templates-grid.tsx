@@ -15,7 +15,7 @@ import { pagePath } from '@/shared/navigation/path'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
 import { DataGridEmptyState } from '@/shared/ui/data-grid/data-grid-empty-state'
 import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
-import { useLocalGridSearch } from '@/shared/ui/data-grid/use-local-grid-search'
+import { useAddressGridSearch } from '@/shared/ui/data-grid/use-local-grid-search'
 import { useRowSelection } from '@/shared/ui/data-grid/use-row-selection'
 import { ResourceLink } from '@/shared/ui/resource-link'
 import { ImageReference } from '@/shared/ui/runtime-image/image-reference'
@@ -106,7 +106,7 @@ export const TemplatesGrid = ({
   const router = useRouter()
   const accessText = useAccessText(groups)
   const offerContext = useMemo(() => ({ ...offerSwitch, disabled: outdated }), [offerSwitch, outdated])
-  const { rows, focusRow, search } = useLocalGridSearch(templates, template => ({
+  const { rows, focusRow, search } = useAddressGridSearch(templates, template => ({
     key: template.id,
     title: template.name,
     detail: imageText(template),

@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { IconPlayerPlayFilled, IconPlayerStopFilled } from '@tabler/icons-react'
-import { useParams, useRouter, useSearchParams } from 'next/navigation'
+import { useParams, useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -223,7 +223,6 @@ export const VolumesPageClient = ({
   const tPool = useTranslations('virtualMachines.admin.pools.grid')
   const failed = !loading && !data
   const refresh = useInventoryRefresh(data)
-  const searchParams = useSearchParams()
   const pool = data?.pool ?? null
   // A host that is away has no pool to show, so its volumes are unknown and nothing reads them.
   const volumes = data && !pool ? null : data?.volumes.volumes
@@ -363,7 +362,6 @@ export const VolumesPageClient = ({
                 pool={pool}
                 users={data?.users}
                 loading={volumes === undefined}
-                initialSearch={searchParams.get('volume') ?? ''}
               />
             ) : null}
           </>

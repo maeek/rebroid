@@ -18,7 +18,7 @@ import { DataGridEmptyState } from '@/shared/ui/data-grid/data-grid-empty-state'
 import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
 import { runBulkAction } from '@/shared/ui/data-grid/run-bulk-action'
 import { useGridDetails } from '@/shared/ui/data-grid/use-grid-details'
-import { useLocalGridSearch } from '@/shared/ui/data-grid/use-local-grid-search'
+import { useAddressGridSearch } from '@/shared/ui/data-grid/use-local-grid-search'
 import { useRowSelection } from '@/shared/ui/data-grid/use-row-selection'
 import { ResourceLink } from '@/shared/ui/resource-link'
 import { ResourceNameCell } from '@/shared/ui/resource-tile/resource-tile'
@@ -41,7 +41,7 @@ export const GroupsSection = ({
   const { run, pending: isSaving } = useAction()
   const { selectedIds, setSelectedIds, deselect } = useRowSelection(groups)
   const [pendingDeleteGroups, setPendingDeleteGroups] = useState<UserGroup[]>([])
-  const { rows: visibleGroups, search } = useLocalGridSearch(groups, group => ({
+  const { rows: visibleGroups, search } = useAddressGridSearch(groups, group => ({
     key: group.id,
     title: group.name,
     detail: group.description ?? '',

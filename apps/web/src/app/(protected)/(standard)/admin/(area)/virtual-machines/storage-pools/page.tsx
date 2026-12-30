@@ -4,12 +4,7 @@ import { pageMetadata } from '@/shared/navigation/page-metadata'
 
 export const generateMetadata = pageMetadata('/admin/virtual-machines/storage-pools')
 
-export default async function StoragePoolsPage({
-  searchParams
-}: {
-  searchParams: Promise<{ host?: string | string[] }>
-}) {
+export default async function StoragePoolsPage() {
   await requireFeature('feature.virtual-machines')
-  const { host } = await searchParams
-  return <StoragePoolsPageEntry host={typeof host === 'string' ? host : undefined} />
+  return <StoragePoolsPageEntry />
 }

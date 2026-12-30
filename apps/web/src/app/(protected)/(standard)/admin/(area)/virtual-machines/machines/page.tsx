@@ -4,12 +4,7 @@ import { pageMetadata } from '@/shared/navigation/page-metadata'
 
 export const generateMetadata = pageMetadata('/admin/virtual-machines/machines')
 
-export default async function RawMachinesPage({
-  searchParams
-}: {
-  searchParams: Promise<{ host?: string | string[] }>
-}) {
+export default async function RawMachinesPage() {
   await requireFeature('feature.virtual-machines')
-  const { host } = await searchParams
-  return <RawMachinesPageEntry host={typeof host === 'string' ? host : undefined} />
+  return <RawMachinesPageEntry />
 }

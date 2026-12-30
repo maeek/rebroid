@@ -2,7 +2,6 @@
 
 import { useMemo, useState } from 'react'
 import { IconCopy, IconTrash, IconUpload } from '@tabler/icons-react'
-import { useSearchParams } from 'next/navigation'
 import { useLocale, useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { ContextMenuItem, ContextMenuSeparator } from '@/components/ui/context-menu'
@@ -12,9 +11,14 @@ import { formatBytes } from '@/lib/format-bytes'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
 import { DataGridEmpty } from '@/shared/ui/data-grid/data-grid-cells'
 import { DataGridEmptyState } from '@/shared/ui/data-grid/data-grid-empty-state'
-import { dataGridFilterChips, DataGridFilterSelect } from '@/shared/ui/data-grid/data-grid-filter-select'
+import {
+  dataGridAllFilterValue,
+  dataGridFilterChips,
+  DataGridFilterSelect
+} from '@/shared/ui/data-grid/data-grid-filter-select'
 import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
-import { useLocalGridSearch } from '@/shared/ui/data-grid/use-local-grid-search'
+import { useAddressFilters } from '@/shared/ui/data-grid/use-address-filters'
+import { useAddressGridSearch } from '@/shared/ui/data-grid/use-local-grid-search'
 import { useRowSelection } from '@/shared/ui/data-grid/use-row-selection'
 import { ResourceDetail, ResourceNameCell } from '@/shared/ui/resource-tile/resource-tile'
 import { vmGridPrimaryCell } from '../grid/vm-grid-cells'
@@ -25,34 +29,18 @@ import type { DataGridColumnDef } from '@/shared/ui/data-grid/data-grid-features
 
 export type VolumeRow = VirtualMachineVolumeList['volumes'][number]
 
-const formatParam = 'format'
-const anyFormat = 'all'
+const filterChoices = { format: null }
 const noVolumes: readonly VolumeRow[] = []
 /** Unique in the storage that the page shows. */
 const volumeId = ({ name }: VolumeRow) => name
 const nameOrder = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' })
-
-/** The `?format=` filter, kept in the address without a navigation. */
-const useFormatParam = () => {
-  const searchParams = useSearchParams()
-  const [format, setFormatState] = useState(() => searchParams.get(formatParam) ?? anyFormat)
-  const setFormat = (next: string) => {
-    setFormatState(next)
-    const url = new URL(window.location.href)
-    if (next === anyFormat) url.searchParams.delete(formatParam)
-    else url.searchParams.set(formatParam, next)
-    window.history.replaceState(window.history.state, '', url)
-  }
-  return [format, setFormat] as const
-}
 
 /** The volumes of one storage pool. Selected volumes can be deleted together; a volume in use asks first. */
 export const VolumesGrid = ({
   volumes: listed,
   pool,
   users,
-  loading = false,
-  initialSearch = ''
+  loading = false
 }: {
   /** Null when they are unknown because the pool is not running. */
   volumes: readonly VolumeRow[] | null
@@ -60,27 +48,26 @@ export const VolumesGrid = ({
   /** Undefined while they are read. Deleting a volume waits for them, because it asks about those in use. */
   users?: VolumeUsers
   loading?: boolean
-  /** The volume a link named, shown on its own at first. */
-  initialSearch?: string
 }) => {
   const t = useTranslations('virtualMachines.admin.volumes.grid')
   const tActions = useTranslations('virtualMachines.admin.volumes.actions')
   const locale = useLocale()
   const volumes = listed ?? noVolumes
-  const [format, setFormat] = useFormatParam()
+  const { filters, setFilters, resetFilters } = useAddressFilters(filterChoices)
+  const { format } = filters
   const formats = useMemo(
     () => [...new Set(volumes.map(volume => volume.format).filter((value): value is string => value !== null))].sort(),
     [volumes]
   )
   const filtered = useMemo(
-    () => (format === anyFormat ? [...volumes] : volumes.filter(volume => volume.format === format)),
+    () => (format === dataGridAllFilterValue ? [...volumes] : volumes.filter(volume => volume.format === format)),
     [volumes, format]
   )
-  const { rows, focusRow, search } = useLocalGridSearch(
-    filtered,
-    volume => ({ key: volume.name, title: volume.name, detail: volume.format ?? '' }),
-    { initialText: initialSearch }
-  )
+  const { rows, focusRow, search } = useAddressGridSearch(filtered, volume => ({
+    key: volume.name,
+    title: volume.name,
+    detail: volume.format ?? ''
+  }))
   const { selectedIds, selected, setSelectedIds, deselect } = useRowSelection(rows, volumeId)
   const [deleting, setDeleting] = useState<readonly string[] | null>(null)
   const copyPath = useCopyVolumePath(pool ?? { path: null })
@@ -162,7 +149,7 @@ export const VolumesGrid = ({
             <DataGridFilterSelect
               label={t('filters.format')}
               value={format}
-              onChange={setFormat}
+              onChange={value => setFilters({ format: value })}
               allLabel={t('filters.anyFormat')}
               options={formats.map(value => ({ value, label: value }))}
             />
@@ -173,10 +160,10 @@ export const VolumesGrid = ({
               label: t('filters.format'),
               value: format,
               valueLabel: format,
-              onClear: () => setFormat(anyFormat)
+              onClear: resetFilters
             }
           ]),
-          onReset: () => setFormat(anyFormat)
+          onReset: resetFilters
         }}
         selection={
           manageable
