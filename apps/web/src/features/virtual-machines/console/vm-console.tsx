@@ -26,12 +26,12 @@ import {
 import { ConsolePlayer, type ConsolePlayerProps } from '@/shared/ui/console-player/console-player'
 import { ConsolePlayerSkeleton } from '@/shared/ui/console-player/console-player-skeleton'
 import { useConsoleChoice, useRemembersConnection } from '@/shared/ui/console-player/console-preferences'
+import { DocsLink } from '@/shared/ui/docs-link'
 import {
   ConfirmVirtualMachineActionDialog,
   type ConfirmedVirtualMachineAction
 } from '@/shared/ui/virtual-machine-actions/confirm-virtual-machine-action-dialog'
 import { useVirtualMachineActionLabels } from '@/shared/ui/virtual-machine-actions/virtual-machine-actions'
-import { DocsLink } from '@/shared/ui/docs-link'
 import { ConsoleSwitcher, linkChoice } from './console-switcher'
 import { LinkedConsole } from './linked-console'
 import { RemoteDesktopConsole } from './remote-desktop-console'

@@ -113,16 +113,28 @@ test("the texts of a host are trimmed", () => {
   });
 });
 
-test("an agent serves Docker only when that is asked for", () => {
-  assert.deepEqual(createHostSchema.parse(agent), { ...agent, docker: false });
+test("an agent serves virtual machines unless told not to, and Docker only when that is asked for", () => {
+  assert.deepEqual(createHostSchema.parse(agent), {
+    ...agent,
+    virtualMachines: true,
+    docker: false,
+  });
   const withDocker = { address: "rebroid", docker: true };
   assert.deepEqual(enrolHostSchema.parse(withDocker), withDocker);
-  assert.deepEqual(agentCommandQuerySchema.parse({}), { docker: false });
-  for (const docker of [true, false])
-    assert.deepEqual(agentCommandQuerySchema.parse({ docker: `${docker}` }), {
-      docker,
-    });
-  for (const query of [{ docker: "1" }, { docker: "" }, { more: "1" }])
+  const defaults = { virtualMachines: true, docker: false };
+  assert.deepEqual(agentCommandQuerySchema.parse({}), defaults);
+  for (const service of ["virtualMachines", "docker"])
+    for (const chosen of [true, false])
+      assert.deepEqual(
+        agentCommandQuerySchema.parse({ [service]: `${chosen}` }),
+        { ...defaults, [service]: chosen },
+      );
+  for (const query of [
+    { virtualMachines: "1" },
+    { docker: "1" },
+    { docker: "" },
+    { more: "1" },
+  ])
     assert.equal(
       agentCommandQuerySchema.safeParse(query).success,
       false,

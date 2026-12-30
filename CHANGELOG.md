@@ -50,6 +50,8 @@ This version works with agents from v1.0.0. Until you [update them](docs/operati
 - **Use clipboard in Rebroid** on the **Console** tab of a virtual machine whose clipboard belongs to SPICE, as in machines made in virt-manager. It applies after a shutdown and a start.
 - Backups hold the libvirt definitions of virtual machines, networks and storage, for the case that you lose a host. **Download definitions** in the menu of a backup gives you the files. A restore does not change your hosts. See [Operations](docs/operations.md#definitions-of-virtual-machines).
 - Files over RDP: paste them with **Ctrl+V** or drop them on the screen.
+- The consoles of virtual machines are sent as video, so they stay smooth over slow and distant connections, and the picture is exact as soon as it rests. This works on this server and on hosts with an agent, over HTTPS. An AMD or Intel GPU can do the encoding, for which an older Compose file needs two more entries. See [Smooth consoles](docs/deployment.md#smooth-consoles).
+- Sound in the console of a virtual machine that has a sound card, with a **Sound** button in the toolbar. See [Console sound](docs/deployment.md#console-sound).
 
 ### Changed
 
@@ -69,6 +71,7 @@ This version works with agents from v1.0.0. Until you [update them](docs/operati
 - The settings of the firewall, text recognition, Android defaults, AI providers and the display service open without waiting for the container engine. Health, the link to a container and device policies come in when they are read. The security audit keeps its last result while a new one runs.
 - A choice between a few options, such as the container profile, looks like a field with a soft accent edge around the chosen option, and no longer like a primary button.
 - Radio cards, icon and screen size tiles, memory nodes, webhook methods and the options of a log show what is chosen in the same way, with an edge that is easy to see in every theme and accent color.
+- For administrators, the name of an agent on the page of a virtual machine, container, image, network, volume or storage pool, and in the details of a notification, opens the page of that agent. In lists it stays plain text.
 - Graphs of CPU, memory, load, disk and network each have a color of their own, the same on every page. Where a graph has two lines, such as network in and out, the second is dashed.
 - The switch between **Visual editor** and **YAML** in the workflow editor is a grey pill like the other controls of its toolbar, so only **Save** stands out.
 - Every list has its controls in one row right above it: what it shows, **Filters** and the search on the left, actions, **Refresh** and the choice between a table and cards on the right. What adds to a list, such as **Upload APK**, is beside the page title.
