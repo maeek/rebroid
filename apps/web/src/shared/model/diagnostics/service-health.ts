@@ -31,6 +31,14 @@ export const serviceHealthState = (health?: DisplayServiceHealth) => {
   return { ...states[health.status], description: health.message }
 }
 
+/** What makes the whole system degraded. Optional backends listed under other keys never do. */
+export const failingServices = ({ services }: Pick<OrchestratorHealth, 'services'>) => {
+  const { orchestrator, docker, runtime, display, firewall, ocr } = services
+  return [orchestrator, docker, runtime, display, firewall, ocr].filter(
+    service => !service.ok && service.status !== 'disabled'
+  )
+}
+
 export const dockerRuntimeHealth = (health: Pick<OrchestratorHealth, 'services'>): DisplayServiceHealth => {
   const { docker, runtime } = health.services
   if (!docker.ok) return docker

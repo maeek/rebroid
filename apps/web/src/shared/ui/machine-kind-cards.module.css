@@ -142,75 +142,43 @@
   background: #0f1317d9;
 }
 
-.windows {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-/* A title bar with its buttons over the content of the app. */
-.window {
-  position: relative;
+.shipment {
   display: grid;
-  width: 36cqi;
-  height: 31cqi;
-  flex: none;
-  align-items: center;
-  padding: 5cqi 4.5cqi 0;
-  border: max(1px, 0.6cqi) solid #494d51;
-  border-radius: 2.4cqi;
-  background:
-    linear-gradient(#41464b, #41464b) top / 100% 5cqi no-repeat,
-    linear-gradient(145deg, #30363c, #191d23);
-  color: #8d949b;
+  width: 62cqi;
+  grid-template-columns: repeat(3, 17cqi);
+  justify-content: space-between;
+  row-gap: 3cqi;
 }
 
-.window::before {
-  position: absolute;
-  top: 1.9cqi;
-  left: 2.4cqi;
-  width: 1.3cqi;
-  height: 1.3cqi;
-  border-radius: 50%;
-  background: #8d949b;
-  box-shadow:
-    2.4cqi 0 #8d949b,
-    4.8cqi 0 #8d949b;
-  content: '';
+.app {
+  display: grid;
+  aspect-ratio: 1;
+  place-items: center;
+  border: max(1px, 0.5cqi) solid #494d51;
+  border-radius: 4cqi;
+  background: linear-gradient(145deg, #353c43, #1c2127);
+  color: #c3c8ce;
 }
 
-.window:first-child {
-  margin-inline-end: -18cqi;
-  justify-items: start;
+.app:nth-child(2) {
+  border-color: transparent;
+  background: var(--color-primary);
+  color: #10151a;
 }
 
-.window:last-child {
-  margin-inline-start: -18cqi;
-  justify-items: end;
+.appGlyph {
+  width: 10cqi;
+  height: 10cqi;
 }
 
-.window:nth-child(2) {
-  z-index: 1;
-  width: 48cqi;
-  height: 41cqi;
-  justify-items: center;
-  border-color: #64696f;
-  background:
-    linear-gradient(#4a4e52, #4a4e52) top / 100% 5cqi no-repeat,
-    radial-gradient(circle at 50% 58%, color-mix(in oklab, var(--color-primary) 55%, transparent), transparent 62%),
-    linear-gradient(160deg, #2b3640, #161b21);
-  box-shadow: 0 1cqi 3cqi #0006;
-  color: #e7eaed;
-}
-
-.windowGlyph {
-  width: 9cqi;
-  height: 9cqi;
-}
-
-.window:nth-child(2) .windowGlyph {
-  width: 19cqi;
-  height: 19cqi;
+/* One long freight container with corrugated sides, between its two end frames. */
+.hold {
+  grid-column: 1 / -1;
+  height: 22cqi;
+  border: 1.4cqi solid #64696f;
+  border-block-width: 1.8cqi;
+  border-radius: 1cqi;
+  background: repeating-linear-gradient(90deg, #3f464d 0 2cqi, #2b3137 2cqi 3.4cqi);
 }
 
 .remote {

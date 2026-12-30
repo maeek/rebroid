@@ -1,0 +1,75 @@
+{
+  "health": {
+    "problems": "{count, plural, other {# 个部分有问题}}"
+  },
+  "alerts": {
+    "open": "{count, plural, =0 {没有未结束的警报} other {# 条未结束的警报}}"
+  },
+  "features": {
+    "on": "已启用 {on, number} / {total, number}",
+    "notApplied": "{count, plural, other {# 项更改未应用}}"
+  },
+  "maintenanceTasks": {
+    "next": "下次运行：{when}",
+    "none": "没有计划任务",
+    "failed": "{count, plural, other {# 个任务失败}}"
+  },
+  "backups": {
+    "last": "上次备份：{when}",
+    "none": "还没有备份",
+    "failed": "上次备份失败",
+    "running": "正在备份"
+  },
+  "aiProviders": {
+    "none": "没有启用的模型",
+    "models": "{count, plural, other {已启用 # 个模型}}",
+    "billing": "账单问题"
+  },
+  "apiAccess": {
+    "on": "AI 助手已启用",
+    "off": "AI 助手已关闭"
+  },
+  "users": {
+    "count": "{count, plural, other {# 个账户}}",
+    "withoutMfa": "{count, number} 个未启用 MFA"
+  },
+  "groups": {
+    "count": "{count, plural, =0 {没有组} other {# 个组}}"
+  },
+  "auditLog": {
+    "recent": "24 小时内{count, plural, =0 {没有事件} other {有 # 个事件}}",
+    "failed": "{count, number} 个失败"
+  },
+  "machines": {
+    "running": "{total, number} 台中有 {running, number} 台正在运行",
+    "none": "没有机器",
+    "attention": "{count, plural, other {# 台需要处理}}"
+  },
+  "agentsAway": "{count, plural, other {# 个代理不可用}}",
+  "networks": {
+    "active": "{total, number} 个中有 {active, number} 个已激活",
+    "none": "没有网络"
+  },
+  "storagePools": {
+    "none": "没有存储",
+    "problems": "{count, plural, other {# 个有问题}}"
+  },
+  "templates": {
+    "count": "{count, plural, =0 {没有模板} other {# 个模板}}"
+  },
+  "workspaces": {
+    "count": "{count, plural, =0 {没有工作区} other {# 个工作区}}"
+  },
+  "imageRegistries": {
+    "images": "{count, plural, other {# 个镜像}}",
+    "added": "{count, plural, =0 {没有添加镜像仓库} other {已添加 # 个镜像仓库}}"
+  },
+  "externalDevices": {
+    "remembered": "{count, plural, =0 {没有已记住的设备} other {# 个已记住的设备}}",
+    "notConfigured": "未设置"
+  },
+  "egressGateways": {
+    "connected": "{total, number} 个中有 {connected, number} 个已连接",
+    "none": "没有网关"
+  }
+}

@@ -1,0 +1,75 @@
+{
+  "health": {
+    "problems": "{count, plural, one {# element ma problem} few {# elementy mają problem} many {# elementów ma problem} other {# elementu ma problem}}"
+  },
+  "alerts": {
+    "open": "{count, plural, =0 {Brak otwartych alertów} one {# otwarty alert} few {# otwarte alerty} many {# otwartych alertów} other {# otwartego alertu}}"
+  },
+  "features": {
+    "on": "Włączone: {on, number} z {total, number}",
+    "notApplied": "{count, plural, one {# niezastosowana zmiana} few {# niezastosowane zmiany} many {# niezastosowanych zmian} other {# niezastosowanej zmiany}}"
+  },
+  "maintenanceTasks": {
+    "next": "Następne uruchomienie {when}",
+    "none": "Nic nie zaplanowano",
+    "failed": "{count, plural, one {# zadanie nie powiodło się} few {# zadania nie powiodły się} many {# zadań nie powiodło się} other {# zadania nie powiodło się}}"
+  },
+  "backups": {
+    "last": "Ostatnia kopia {when}",
+    "none": "Nie ma jeszcze kopii zapasowych",
+    "failed": "Ostatnia kopia nie powiodła się",
+    "running": "Trwa tworzenie kopii"
+  },
+  "aiProviders": {
+    "none": "Żaden model nie jest włączony",
+    "models": "{count, plural, one {# włączony model} few {# włączone modele} many {# włączonych modeli} other {# włączonego modelu}}",
+    "billing": "Problem z rozliczeniami"
+  },
+  "apiAccess": {
+    "on": "Asystenci AI włączeni",
+    "off": "Asystenci AI wyłączeni"
+  },
+  "users": {
+    "count": "{count, plural, one {# konto} few {# konta} many {# kont} other {# konta}}",
+    "withoutMfa": "Bez MFA: {count, number}"
+  },
+  "groups": {
+    "count": "{count, plural, =0 {Brak grup} one {# grupa} few {# grupy} many {# grup} other {# grupy}}"
+  },
+  "auditLog": {
+    "recent": "{count, plural, =0 {Brak zdarzeń} one {# zdarzenie} few {# zdarzenia} many {# zdarzeń} other {# zdarzenia}} w ciągu 24 godzin",
+    "failed": "Nieudane: {count, number}"
+  },
+  "machines": {
+    "running": "Uruchomione: {running, number} z {total, number}",
+    "none": "Brak maszyn",
+    "attention": "{count, plural, one {# wymaga uwagi} few {# wymagają uwagi} many {# wymaga uwagi} other {# wymaga uwagi}}"
+  },
+  "agentsAway": "{count, plural, one {# agent niedostępny} few {# agenci niedostępni} many {# agentów niedostępnych} other {# agenta niedostępnego}}",
+  "networks": {
+    "active": "Aktywne: {active, number} z {total, number}",
+    "none": "Brak sieci"
+  },
+  "storagePools": {
+    "none": "Brak magazynów",
+    "problems": "{count, plural, one {# ma problem} few {# mają problem} many {# ma problem} other {# ma problem}}"
+  },
+  "templates": {
+    "count": "{count, plural, =0 {Brak szablonów} one {# szablon} few {# szablony} many {# szablonów} other {# szablonu}}"
+  },
+  "workspaces": {
+    "count": "{count, plural, =0 {Brak środowisk} one {# środowisko} few {# środowiska} many {# środowisk} other {# środowiska}}"
+  },
+  "imageRegistries": {
+    "images": "{count, plural, one {# obraz} few {# obrazy} many {# obrazów} other {# obrazu}}",
+    "added": "{count, plural, =0 {Brak dodanych rejestrów} one {# dodany rejestr} few {# dodane rejestry} many {# dodanych rejestrów} other {# dodanego rejestru}}"
+  },
+  "externalDevices": {
+    "remembered": "{count, plural, =0 {Brak zapamiętanych urządzeń} one {# zapamiętane urządzenie} few {# zapamiętane urządzenia} many {# zapamiętanych urządzeń} other {# zapamiętanego urządzenia}}",
+    "notConfigured": "Nie skonfigurowano"
+  },
+  "egressGateways": {
+    "connected": "Połączone: {connected, number} z {total, number}",
+    "none": "Brak bram"
+  }
+}

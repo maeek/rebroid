@@ -115,7 +115,7 @@ const DeploymentSetupButton = ({ look, ...setup }: DeploymentSetupProps & { look
         <Button
           type='button'
           size='sm'
-          variant='outline'
+          variant='secondary'
           aria-label={t('setUpFor', { name: setup.name })}
           onClick={() => setOpen(true)}
         >

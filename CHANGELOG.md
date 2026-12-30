@@ -12,7 +12,7 @@ Changes that matter to people running Rebroid. Each release starts with its upgr
 
 ### Added
 
-- The **Features** page and the first setup show what each feature needs from Docker Compose, as a `compose.override.yaml` to copy, and link to its documentation. The first setup shows its choices side by side, with a picture each.
+- The **Features** page and the first setup show what each feature needs from Docker Compose, as a `compose.override.yaml` to copy, and link to its documentation.
 - Workflows for apps and desktops in containers. Steps start, stop and restart a container you own, wait for its state, take screenshots, find text on the screen, click, scroll, drag, press keys and type. While a workflow uses the screen, people who watch cannot click, type or change its size. Schedules, webhooks and shortcuts run them too, and so does the public API with the new token scope `container-workspaces:use`. A container that was started before the upgrade takes clicks and keys after its next start.
 - A **Workflows** tab on the page of an app or desktop in a container: run a workflow on it, try a step and see its run history. The screen says when a workflow uses it.
 - More steps for workflows:
@@ -32,6 +32,7 @@ Changes that matter to people running Rebroid. Each release starts with its upgr
 
 ### Changed
 
+- The name of a group under **Administration**, such as **System** or **Security**, opens a page that lists what is in it. Each entry shows the most important thing about it at a glance: how full the disk is, how many alerts are open, when the next maintenance task runs, the risk score of the security audit and so on.
 - The form for an API token starts with a preset and asks for each area what the token may do, in place of a list of scopes. Tokens you have keep their scopes.
 - The clean-up tasks for Docker follow the **Clean-up** page. **Full Docker cleanup** no longer removes volumes unless you turn them on there, networks of stopped containers stay, and so do images from the last hour. The option **Dangling images only** of a task is gone: it never had an effect when it was off.
 - **Machines** and the lists of containers, images, networks and volumes open at once. A slow libvirt host no longer holds back the other machines. The pages show what you saw last while the new answer is on its way, and only rows that were never there have placeholders. Lists have a faint line between the rows. The page of a machine opens the same way: with its name, state and sections, and with a black screen in place of a grey one. A machine that is off no longer shows a place for its screen while it loads.

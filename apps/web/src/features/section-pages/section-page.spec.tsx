@@ -10,7 +10,10 @@ it('links to every page of its part, and says what each is for', () => {
   render(
     <FeatureFlagsProvider manifest={null}>
       <ShellUserProvider user={{ name: 'Admin', avatarDataUrl: null, isPlatformAdmin: true }}>
-        <SectionPage page='/admin/security' />
+        <SectionPage
+          page='/admin/security'
+          glances={{ '/admin/security/users': <span>5 accounts</span> }}
+        />
       </ShellUserProvider>
     </FeatureFlagsProvider>
   )
@@ -29,4 +32,5 @@ it('links to every page of its part, and says what each is for', () => {
   ])
   expect(screen.getByRole('link', { name: /^Audit log/ })).toHaveAttribute('href', '/admin/security/audit-log')
   expect(screen.getByRole('link', { name: /^Audit log/ })).toHaveTextContent('Who did what, and when.')
+  expect(screen.getByRole('link', { name: /^Users/ })).toHaveTextContent('5 accounts')
 })

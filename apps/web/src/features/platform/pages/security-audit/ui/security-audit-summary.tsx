@@ -3,14 +3,14 @@
 import { useTranslations } from 'next-intl'
 import { Badge } from '@/components/ui/badge'
 import { cn } from '@/lib/utils'
-import { SettingsBlock } from '@/shared/ui/settings/settings-layout'
 import {
   countSecurityAuditStatuses,
   securityAuditRisk,
   securityAuditRiskTone,
-  securityAuditStatusFill,
   securityAuditStatusOrder
-} from '../model/security-audit-presentation'
+} from '@/shared/model/platform/security-audit-score'
+import { SecurityAuditBar, securityAuditStatusFill } from '@/shared/ui/platform/security-audit-bar'
+import { SettingsBlock } from '@/shared/ui/settings/settings-layout'
 import type { SecurityAuditCheck } from '@/shared/contracts/security-audit'
 
 export const SecurityAuditSummary = ({
@@ -23,7 +23,6 @@ export const SecurityAuditSummary = ({
   const t = useTranslations('platformSecurityAudit.summary')
   const counts = countSecurityAuditStatuses(checks)
   const { score, level } = securityAuditRisk(checks)
-  const present = securityAuditStatusOrder.filter(status => counts[status] > 0)
   return (
     <SettingsBlock className='grid gap-3'>
       <div className='flex flex-wrap items-center justify-between gap-x-4 gap-y-2'>
@@ -37,15 +36,11 @@ export const SecurityAuditSummary = ({
       <div
         role='img'
         aria-label={t('barLabel', { score: String(score), level: t(`level.${level}`) })}
-        className='flex h-3 w-full gap-0.5 overflow-hidden rounded-full'
       >
-        {present.map(status => (
-          <div
-            key={status}
-            className={cn('h-full min-w-1.5', securityAuditStatusFill[status])}
-            style={{ flexGrow: counts[status], flexBasis: 0 }}
-          />
-        ))}
+        <SecurityAuditBar
+          counts={counts}
+          className='h-3 w-full'
+        />
       </div>
       <ul
         className='flex flex-wrap gap-x-4 gap-y-1.5'

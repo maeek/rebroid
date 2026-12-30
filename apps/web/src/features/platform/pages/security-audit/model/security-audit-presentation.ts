@@ -1,5 +1,4 @@
 import { pagePath } from '@/shared/navigation/path'
-import type { BadgeTone } from '@/components/ui/badge'
 import type { SecurityAuditCheck, SecurityAuditCheckId, SecurityAuditStatus } from '@/shared/contracts/security-audit'
 import type { Route } from 'next'
 
@@ -17,17 +16,6 @@ export const securityAuditGroups = [
   { id: 'containerWorkspaces', checks: ['workspace_lan_access'] }
 ] as const satisfies readonly { id: string; checks: readonly SecurityAuditCheckId[] }[]
 
-/** The summary order, most urgent first. */
-export const securityAuditStatusOrder: readonly SecurityAuditStatus[] = ['attention', 'review', 'unknown', 'in_place']
-
-/** The fill of each status in the risk bar and its legend. */
-export const securityAuditStatusFill: Record<SecurityAuditStatus, string> = {
-  attention: 'bg-danger',
-  review: 'bg-warning',
-  unknown: 'bg-foreground-muted/45',
-  in_place: 'bg-success'
-}
-
 const statusOrder: Record<SecurityAuditStatus, number> = { attention: 0, review: 1, unknown: 2, in_place: 3 }
 
 /** The checks of each group, most urgent first. Checks the orchestrator did not return are left out. */
@@ -37,47 +25,6 @@ export const groupSecurityAuditChecks = (checks: readonly SecurityAuditCheck[]) 
     id: group.id,
     checks: group.checks.flatMap(id => byId.get(id) ?? []).sort((a, b) => statusOrder[a.status] - statusOrder[b.status])
   }))
-}
-
-export const countSecurityAuditStatuses = (checks: readonly SecurityAuditCheck[]) => {
-  const counts: Record<SecurityAuditStatus, number> = { attention: 0, review: 0, unknown: 0, in_place: 0 }
-  for (const check of checks) counts[check.status] += 1
-  return counts
-}
-
-/**
- * How likely each result is to be exploited, as the share of risk it adds on its own. Risks combine as
- * independent chances: score = 100 * (1 - product of (1 - weight)), so each further problem adds less
- * and a measure that is in place adds nothing.
- */
-const securityAuditRiskWeights: Record<SecurityAuditStatus, number> = {
-  attention: 0.25,
-  review: 0.05,
-  unknown: 0.03,
-  in_place: 0
-}
-
-export type SecurityAuditRiskLevel = 'low' | 'moderate' | 'elevated' | 'high'
-
-/** The upper bound (exclusive) of each level; scores from the last bound up are high. */
-const riskLevelBounds: readonly [number, SecurityAuditRiskLevel][] = [
-  [15, 'low'],
-  [35, 'moderate'],
-  [60, 'elevated']
-]
-
-export const securityAuditRisk = (checks: readonly SecurityAuditCheck[]) => {
-  const safe = checks.reduce((product, check) => product * (1 - securityAuditRiskWeights[check.status]), 1)
-  const score = Math.round(100 * (1 - safe))
-  const level = riskLevelBounds.find(([bound]) => score < bound)?.[1] ?? 'high'
-  return { score, level }
-}
-
-export const securityAuditRiskTone: Record<SecurityAuditRiskLevel, BadgeTone> = {
-  low: 'success',
-  moderate: 'warning',
-  elevated: 'warning',
-  high: 'danger'
 }
 
 /** Where an administrator changes a check in the app rather than on the host. */

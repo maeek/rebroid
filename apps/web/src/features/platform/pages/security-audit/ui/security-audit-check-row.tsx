@@ -5,12 +5,12 @@ import { useTranslations } from 'next-intl'
 import { CopyButton } from '@/components/ui/copy-button'
 import { asDynamicTranslator } from '@/i18n/dynamic-translator'
 import { cn } from '@/lib/utils'
+import { securityAuditStatusFill } from '@/shared/ui/platform/security-audit-bar'
 import { SettingsBlock } from '@/shared/ui/settings/settings-layout'
 import {
   securityAuditResultKey,
   securityAuditSettingsLinks,
-  securityAuditSnippets,
-  securityAuditStatusFill
+  securityAuditSnippets
 } from '../model/security-audit-presentation'
 import type { SecurityAuditCheck } from '@/shared/contracts/security-audit'
 

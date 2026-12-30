@@ -6,6 +6,7 @@ import { usePollingQuery } from '@/hooks/use-polling-query'
 import { getBff } from '@/lib/http/bff'
 import {
   dockerRuntimeHealth,
+  failingServices,
   serviceHealthState,
   type DisplayServiceHealth
 } from '@/shared/model/diagnostics/service-health'
@@ -34,10 +35,7 @@ const getSystemStatus = (
     return { label: 'Offline', tone: 'danger', description: health.services.orchestrator.message }
   }
   if (health.ok) return undefined
-  // Optional backends listed under other keys never change the overall status.
-  const { orchestrator, docker, runtime, display, firewall, ocr } = health.services
-  const reasons = [orchestrator, docker, runtime, display, firewall, ocr]
-    .filter(service => !service.ok && service.status !== 'disabled')
+  const reasons = failingServices(health)
     .map(service => service.message.trim())
     .filter(Boolean)
   return {
