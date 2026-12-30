@@ -83,6 +83,22 @@ describe('SegmentedControl', () => {
     expect(transitions).toEqual([])
   })
 
+  it('draws no hairlines and no accent when it says which view is open', () => {
+    render(
+      <SegmentedControl
+        aria-label='Profile'
+        look='view'
+        value='privileged'
+        options={options}
+        onValueChange={() => {}}
+      />
+    )
+    expect(screen.getAllByRole('radio').filter(option => 'divided' in option.dataset)).toEqual([])
+    const group = screen.getByRole('radiogroup', { name: 'Profile' })
+    expect(group.dataset.highlight).toBe('ready')
+    expect(highlightOf(group).className).not.toContain('primary')
+  })
+
   it('draws a hairline only between two options that are not chosen', () => {
     const { rerender } = render(control('privileged'))
     const divided = () =>

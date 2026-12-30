@@ -251,6 +251,7 @@ Soft pills that only shout when they are the primary action.
 ### Segmented controls
 
 - **Style:** one box with the fill, quiet edge and corners of a field, 36px tall, with a hairline between the options. The chosen one has the chosen look, so it does not look like a primary button.
+- **View switch:** `look='view'` in a floating toolbar, such as **Visual editor** and **YAML** over a workflow. It says which view is open, so it is a pill in band grey like the buttons beside it, the open view stands on a lighter neutral pill, and it has no edge, hairline or accent.
 - **Motion:** one highlight slides to the chosen option and takes its width over 200ms on `ease-out-strong`, while the hairlines beside it fade. It follows a resize without motion.
 
 ### Sliders, meters and progress

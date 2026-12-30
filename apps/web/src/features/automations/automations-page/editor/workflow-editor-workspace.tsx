@@ -218,7 +218,7 @@ export const WorkflowEditorWorkspace = ({
 
 const historyButtonClassName = 'rounded-full max-lg:size-11 xl:size-10'
 
-/** Visual or YAML, with the app's segmented control at the height of the other toolbar controls. */
+/** Visual or YAML. It says which view is open, so it is a neutral pill like the toolbar controls beside it. */
 function EditorModeControl({
   yamlOpen,
   disabled,
@@ -233,6 +233,7 @@ function EditorModeControl({
   return (
     <SegmentedControl
       aria-label={t('mode')}
+      look='view'
       value={mode}
       disabled={disabled}
       options={[
@@ -242,7 +243,8 @@ function EditorModeControl({
       onValueChange={next => {
         if (next !== mode) onToggleYaml()
       }}
-      className='hidden h-(--page-header-control-visual-size) flex-nowrap lg:inline-flex'
+      // The options fill the pill, whose height is that of its neighbours. On touch screens they can be hit past it.
+      className="hidden h-(--page-header-control-visual-size) flex-nowrap lg:inline-flex [&_[role=radio]]:min-h-0 touch:[&_[role=radio]]:after:absolute touch:[&_[role=radio]]:after:inset-x-0 touch:[&_[role=radio]]:after:-inset-y-2 touch:[&_[role=radio]]:after:content-['']"
     />
   )
 }

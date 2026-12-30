@@ -87,6 +87,7 @@ export const SegmentedControl = <Value extends string>({
   onValueChange,
   disabled = false,
   size = 'md',
+  look = 'field',
   className,
   id,
   'aria-label': ariaLabel,
@@ -99,6 +100,8 @@ export const SegmentedControl = <Value extends string>({
   disabled?: boolean
   /** `sm` matches the height of small buttons, for toolbars. */
   size?: 'md' | 'sm'
+  /** `view` is for a floating toolbar, where the options say which view is open: a neutral pill without the accent. */
+  look?: 'field' | 'view'
   className?: string
   id?: string
   'aria-label'?: string
@@ -106,6 +109,7 @@ export const SegmentedControl = <Value extends string>({
   'aria-describedby'?: string
 }) => {
   const { groupRef, highlightRef } = useSlidingHighlight()
+  const isView = look === 'view'
   return (
     <RadioGroup
       ref={groupRef}
@@ -118,7 +122,10 @@ export const SegmentedControl = <Value extends string>({
       onValueChange={(next: Value) => onValueChange(next)}
       className={cn(
         // The edge is a ring, so the highlight lies over it. High contrast drops rings and shows the outline instead.
-        'group/segments relative isolate inline-flex max-w-full flex-wrap rounded-control bg-control inset-ring inset-ring-control-border/70 outline-1 -outline-offset-1 outline-transparent data-[disabled]:opacity-50',
+        'group/segments relative isolate inline-flex max-w-full flex-wrap outline-1 -outline-offset-1 outline-transparent data-[disabled]:opacity-50',
+        isView
+          ? 'rounded-full bg-surface-band p-1'
+          : 'rounded-control bg-control inset-ring inset-ring-control-border/70',
         className
       )}
     >
@@ -126,10 +133,12 @@ export const SegmentedControl = <Value extends string>({
         ref={highlightRef}
         aria-hidden='true'
         className={cn(
+          'pointer-events-none invisible absolute top-0 left-0 -z-10 transition-[translate,width,height] duration-200 ease-out-strong motion-reduce:transition-none group-data-[highlight=ready]/segments:visible',
           // A light tint in a softer accent edge, which at 70% still reaches 3:1 with every accent.
           // The fill is opaque, which keeps the grey edge from showing through the accent edge.
-          'pointer-events-none invisible absolute top-0 left-0 -z-10 rounded-control bg-control-chosen transition-[translate,width,height] duration-200 ease-out-strong motion-reduce:transition-none group-data-[highlight=ready]/segments:visible',
-          'inset-ring-2 inset-ring-primary/70'
+          isView
+            ? 'rounded-full bg-foreground/12'
+            : 'rounded-control bg-control-chosen inset-ring-2 inset-ring-primary/70'
         )}
       />
       {options.map((option, index) => (
@@ -137,16 +146,21 @@ export const SegmentedControl = <Value extends string>({
           key={option.value}
           value={option.value}
           disabled={option.disabled}
-          data-divided={index > 0 && option.value !== value && options[index - 1]?.value !== value ? '' : undefined}
+          data-divided={
+            !isView && index > 0 && option.value !== value && options[index - 1]?.value !== value ? '' : undefined
+          }
           className={cn(
-            'relative inline-flex cursor-pointer items-center justify-center rounded-control font-medium whitespace-nowrap text-foreground-muted transition-[color] duration-150 ease-out hover:text-foreground data-[checked]:text-foreground forced-colors:data-[checked]:underline data-[disabled]:pointer-events-none data-[disabled]:opacity-45',
+            'relative inline-flex cursor-pointer items-center justify-center font-medium whitespace-nowrap text-foreground-muted transition-[color] duration-150 ease-out hover:text-foreground data-[checked]:text-foreground forced-colors:data-[checked]:underline data-[disabled]:pointer-events-none data-[disabled]:opacity-45',
             // A hairline between two options, which gives way to the edge of the chosen one.
             'before:absolute before:inset-y-2 before:left-0 before:w-px before:bg-control-border before:opacity-0 before:transition-opacity before:duration-150 data-[divided]:before:opacity-100 data-[row-start]:before:hidden',
+            isView ? 'rounded-full' : 'rounded-control',
             size === 'sm' ? 'min-h-8 px-3 text-xs touch:min-h-10.5' : 'min-h-9 px-4 text-sm touch:min-h-11',
             // Two or three short options get cells of the same width.
             options.length <= 3 && (size === 'sm' ? 'min-w-12' : 'min-w-20'),
             // The look of the highlight, until the highlight itself has its place.
-            'group-not-data-[highlight=ready]/segments:data-[checked]:bg-control-chosen group-not-data-[highlight=ready]/segments:data-[checked]:inset-ring-2 group-not-data-[highlight=ready]/segments:data-[checked]:inset-ring-primary/70',
+            isView
+              ? 'group-not-data-[highlight=ready]/segments:data-[checked]:bg-foreground/12'
+              : 'group-not-data-[highlight=ready]/segments:data-[checked]:bg-control-chosen group-not-data-[highlight=ready]/segments:data-[checked]:inset-ring-2 group-not-data-[highlight=ready]/segments:data-[checked]:inset-ring-primary/70',
             filledFocusRingClassName
           )}
         >
