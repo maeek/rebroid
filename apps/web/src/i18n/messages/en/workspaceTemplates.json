@@ -4,7 +4,6 @@
   "back": "Back to workspaces",
   "search": "Search workspaces",
   "loadFailureTitle": "Could not load the workspaces",
-  "loadFailureDescription": "The orchestrator did not answer. Try again.",
   "columns": {
     "name": "Name",
     "image": "Image",
@@ -61,7 +60,6 @@
     "add": "Add registry",
     "search": "Search registries",
     "loadFailureTitle": "Could not load the registries",
-    "loadFailureDescription": "The orchestrator did not answer. Try again.",
     "builtIn": "Built-in images",
     "withRebroid": "With Rebroid",
     "columns": {

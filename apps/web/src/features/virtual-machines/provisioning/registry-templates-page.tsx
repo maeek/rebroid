@@ -2,6 +2,7 @@
 
 import { useMemo, type ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
+import { ActionsWait } from '@/shared/ui/actions-wait'
 import { PageLoadFailure } from '@/shared/ui/page/page-load-failure'
 import { VmInventoryPage } from '../grid/vm-inventory-page'
 import { TemplatesGrid } from './templates-grid'
@@ -38,17 +39,17 @@ export const RegistryTemplatesPage = ({
       {failure ? (
         <PageLoadFailure
           title={t('loadFailureTitle')}
-          description={t('loadFailureDescription')}
-          requestId={failure.requestId}
+          failure={failure}
         />
       ) : (
-        <TemplatesGrid
-          mode='browse'
-          mayStart={mayStart}
-          templates={templates}
-          loading={!read}
-          outdated={outdated}
-        />
+        <ActionsWait waiting={outdated}>
+          <TemplatesGrid
+            mode='browse'
+            mayStart={mayStart}
+            templates={templates}
+            loading={!read}
+          />
+        </ActionsWait>
       )}
     </RegistryTemplatesFrame>
   )

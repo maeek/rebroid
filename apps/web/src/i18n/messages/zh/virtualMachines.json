@@ -103,8 +103,7 @@
     "machines": {
       "page": {
         "description": "所有代理上的全部 libvirt 机器，无论是否有所有者。",
-        "loadFailureTitle": "无法加载机器",
-        "loadFailureDescription": "编排器没有响应。请重试。"
+        "loadFailureTitle": "无法加载机器"
       },
       "grid": {
         "label": "Libvirt 机器",
@@ -357,7 +356,6 @@
       "page": {
         "description": "所有代理上的 libvirt 网络。",
         "loadFailureTitle": "无法加载网络",
-        "loadFailureDescription": "编排器没有响应。请重试。",
         "add": "添加网络"
       },
       "grid": {
@@ -478,7 +476,6 @@
           "unavailableDescription": "重新加载页面以再次读取。"
         },
         "loadFailureTitle": "无法加载网络",
-        "loadFailureDescription": "编排器没有响应。请重试。",
         "mac": "网桥 MAC",
         "natPorts": "NAT 端口范围",
         "dns": "DNS",
@@ -807,8 +804,7 @@
     "pools": {
       "page": {
         "description": "每个代理为其虚拟机存放磁盘和镜像的位置。",
-        "loadFailureTitle": "无法加载存储",
-        "loadFailureDescription": "编排器没有响应。请重试。"
+        "loadFailureTitle": "无法加载存储"
       },
       "grid": {
         "label": "Libvirt 存储",
@@ -930,7 +926,6 @@
       "page": {
         "title": "卷",
         "loadFailureTitle": "无法加载卷",
-        "loadFailureDescription": "编排器没有响应。请重试。",
         "sections": "存储栏目",
         "views": {
           "overview": "概览",
@@ -1868,7 +1863,6 @@
       "description": "客户机未在两分钟内停止。机器仍在运行。"
     },
     "loadFailureTitle": "无法加载机器",
-    "loadFailureDescription": "编排器没有响应。请重试。",
     "backToMachines": "返回机器列表",
     "overview": {
       "resources": "资源",
@@ -3088,8 +3082,7 @@
     "createMachine": "创建机器",
     "browseEmpty": "没有可用的模板",
     "browseEmptyDescription": "管理员可以添加供你创建机器的模板。",
-    "loadFailureTitle": "无法加载模板",
-    "loadFailureDescription": "编排器没有响应。请重试。"
+    "loadFailureTitle": "无法加载模板"
   },
   "newMachine": {
     "templatesDescription": "每个模板决定机器的系统和硬件。",

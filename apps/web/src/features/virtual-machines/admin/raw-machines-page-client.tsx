@@ -1,11 +1,12 @@
 'use client'
 
-import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { useStreamed } from '@/hooks/use-streamed'
+import { useStreamedQuery } from '@/hooks/use-streamed-query'
 import { useStreamLive } from '@/shared/model/live/live-events-provider'
 import { virtualMachineListQueryKey } from '@/shared/model/virtual-machines/query-keys'
 import { readVirtualMachines } from '@/shared/model/virtual-machines/virtual-machine-cache'
+import { ActionsWait } from '@/shared/ui/actions-wait'
 import { HostReadStatusNotices } from '@/shared/ui/machine-state/host-read-status-notices'
 import { PageLoadFailure } from '@/shared/ui/page/page-load-failure'
 import { useQueriesRefresh, VmInventoryPage } from '../grid/vm-inventory-page'
@@ -31,16 +32,16 @@ export const RawMachinesPageClient = ({
   accounts?: Streamed<readonly VirtualMachineAccount[]>
 }) => {
   const t = useTranslations('virtualMachines.admin.machines.page')
-  const { data: read } = useStreamed(source)
   const { data: accounts } = useStreamed(accountsSource)
-  const failure = read && !read.ok ? read.failure : undefined
   const live = useStreamLive()
   // The stream keeps this current; the server's read is what shows before its first snapshot.
-  const { data: known } = useQuery({
+  const {
+    data: known,
+    outdated,
+    failure
+  } = useStreamedQuery(source, {
     queryKey: virtualMachineListQueryKey,
     queryFn: readVirtualMachines,
-    initialData: read?.ok ? read.data : undefined,
-    enabled: read?.ok === true,
     staleTime: live ? Infinity : 60_000,
     refetchOnWindowFocus: false
   })
@@ -50,25 +51,25 @@ export const RawMachinesPageClient = ({
     <VmInventoryPage
       page='/admin/virtual-machines/machines'
       description={t('description')}
-      refresh={read ? refresh : undefined}
+      refresh={outdated ? undefined : refresh}
     >
       {failure ? (
         <PageLoadFailure
-          requestId={failure.requestId}
+          failure={failure}
           title={t('loadFailureTitle')}
-          description={t('loadFailureDescription')}
         />
       ) : (
         <>
           <HostReadStatusNotices hosts={list.hosts} />
-          <RawMachinesGrid
-            machines={list.machines}
-            hosts={list.hosts}
-            accounts={accounts}
-            loading={!known}
-            outdated={!read}
-            initialHost={host}
-          />
+          <ActionsWait waiting={outdated}>
+            <RawMachinesGrid
+              machines={list.machines}
+              hosts={list.hosts}
+              accounts={accounts}
+              loading={!known}
+              initialHost={host}
+            />
+          </ActionsWait>
         </>
       )}
     </VmInventoryPage>

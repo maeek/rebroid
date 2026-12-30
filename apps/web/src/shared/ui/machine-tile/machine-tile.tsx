@@ -7,6 +7,7 @@ import { useTranslations } from 'next-intl'
 import { ContextMenu, ContextMenuTrigger } from '@/components/ui/context-menu'
 import { focusRingClassName } from '@/components/ui/surface'
 import { cn } from '@/lib/utils'
+import { useActionsWait } from '@/shared/ui/actions-wait'
 import { useDeviceGalleryItemProps } from '@/shared/ui/app-icon/device-gallery'
 import { desktopFrameRatio, DesktopFrameSlot } from '@/shared/ui/desktop-frame/desktop-frame'
 import { deviceQuickActionClassName, deviceScreenProps, DeviceStage } from '@/shared/ui/device-frame/device-frame'
@@ -16,7 +17,6 @@ import {
   type MachineActionGroup
 } from '@/shared/ui/machine-actions/machine-action'
 import { MachineContextMenu } from '@/shared/ui/machine-actions/machine-action-menus'
-import { useMachineActionsWait } from '@/shared/ui/machine-actions/machine-actions-wait'
 import type { MachineSelectionState } from '@/shared/model/machines/machine-inventory'
 import type { Route } from 'next'
 
@@ -193,7 +193,7 @@ export function MachineTile({
 
 const QuickAction = ({ action, name }: { action: MachineAction; name: string }) => {
   const t = useTranslations('machines.tile')
-  const waiting = useMachineActionsWait()
+  const waiting = useActionsWait()
   const { icon: Icon, label } = action
   const props = {
     'aria-label': t('quickAction', { action: label, name }),

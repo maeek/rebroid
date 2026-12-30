@@ -13,6 +13,7 @@ import { useValueChange } from '@/hooks/use-value-change'
 import { useVisibilityAwareInterval } from '@/hooks/use-visibility-aware-interval'
 import { forgetSeen } from '@/shared/model/seen-pages'
 import { pagePath } from '@/shared/navigation/path'
+import { ActionsWait } from '@/shared/ui/actions-wait'
 import { useRowSelection } from '@/shared/ui/data-grid/use-row-selection'
 import { AddEgressGatewayDialog } from '@/shared/ui/network/add-egress-gateway-dialog'
 import { CompactPageHeader } from '@/shared/ui/page/page-header'
@@ -265,24 +266,25 @@ export const EgressGatewaysPageClient = ({
                 setOpenId(gateway.id)
               }}
             />
-            <EgressGatewaysGrid
-              gateways={list.gateways}
-              loading={loading}
-              outdated={outdated}
-              available={available}
-              canAdd={available}
-              selection={selection}
-              bulk={bulk}
-              onAdd={() => setAdding(true)}
-              onOpen={gateway => {
-                setOpenStep('overview')
-                setOpenId(gateway.id)
-              }}
-              onEdit={gateway => setEditingId(gateway.id)}
-              onAttach={gateway => setRepairing({ id: gateway.id, mode: 'attach' })}
-              onRebuild={gateway => setRepairing({ id: gateway.id, mode: 'rebuild' })}
-              onDelete={setDeleting}
-            />
+            <ActionsWait waiting={outdated}>
+              <EgressGatewaysGrid
+                gateways={list.gateways}
+                loading={loading}
+                available={available}
+                canAdd={available}
+                selection={selection}
+                bulk={bulk}
+                onAdd={() => setAdding(true)}
+                onOpen={gateway => {
+                  setOpenStep('overview')
+                  setOpenId(gateway.id)
+                }}
+                onEdit={gateway => setEditingId(gateway.id)}
+                onAttach={gateway => setRepairing({ id: gateway.id, mode: 'attach' })}
+                onRebuild={gateway => setRepairing({ id: gateway.id, mode: 'rebuild' })}
+                onDelete={setDeleting}
+              />
+            </ActionsWait>
           </>
         )}
       </PageContent>

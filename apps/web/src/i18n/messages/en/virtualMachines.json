@@ -103,8 +103,7 @@
     "machines": {
       "page": {
         "description": "Every libvirt machine on every agent, owned or not.",
-        "loadFailureTitle": "Could not load the machines",
-        "loadFailureDescription": "The orchestrator did not answer. Try again."
+        "loadFailureTitle": "Could not load the machines"
       },
       "grid": {
         "label": "Libvirt machines",
@@ -357,7 +356,6 @@
       "page": {
         "description": "Libvirt networks on every agent.",
         "loadFailureTitle": "Could not load the networks",
-        "loadFailureDescription": "The orchestrator did not answer. Try again.",
         "add": "Add network"
       },
       "grid": {
@@ -478,7 +476,6 @@
           "unavailableDescription": "Reload the page to read it again."
         },
         "loadFailureTitle": "Could not load the network",
-        "loadFailureDescription": "The orchestrator did not answer. Try again.",
         "mac": "Bridge MAC",
         "natPorts": "NAT port range",
         "dns": "DNS",
@@ -807,8 +804,7 @@
     "pools": {
       "page": {
         "description": "Where every agent keeps disks and images for its virtual machines.",
-        "loadFailureTitle": "Could not load the storage",
-        "loadFailureDescription": "The orchestrator did not answer. Try again."
+        "loadFailureTitle": "Could not load the storage"
       },
       "grid": {
         "label": "Libvirt storage",
@@ -930,7 +926,6 @@
       "page": {
         "title": "Volumes",
         "loadFailureTitle": "Could not load the volumes",
-        "loadFailureDescription": "The orchestrator did not answer. Try again.",
         "sections": "Storage sections",
         "views": {
           "overview": "Overview",
@@ -1868,7 +1863,6 @@
       "description": "The guest did not stop within two minutes. The machine is still running."
     },
     "loadFailureTitle": "Could not load the machine",
-    "loadFailureDescription": "The orchestrator did not answer. Try again.",
     "backToMachines": "Back to Machines",
     "overview": {
       "resources": "Resources",
@@ -3088,8 +3082,7 @@
     "createMachine": "Create machine",
     "browseEmpty": "No templates to use",
     "browseEmptyDescription": "An administrator can add templates you may create machines from.",
-    "loadFailureTitle": "Could not load the templates",
-    "loadFailureDescription": "The orchestrator did not answer. Try again."
+    "loadFailureTitle": "Could not load the templates"
   },
   "newMachine": {
     "templatesDescription": "Each template sets the machine's system and hardware.",

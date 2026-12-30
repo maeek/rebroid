@@ -5,6 +5,7 @@ import { IconPlus } from '@tabler/icons-react'
 import { useInventoryRefresh } from '@/hooks/use-router-refresh'
 import { useStreamedPage } from '@/hooks/use-streamed'
 import { PageHeaderActionButton } from '@/shared/ui/actions/page-header-action-button'
+import { ActionsWait } from '@/shared/ui/actions-wait'
 import { PageLoadFailure } from '@/shared/ui/page/page-load-failure'
 import { VmInventoryPage } from '../grid/vm-inventory-page'
 import { initialHostFilter, type HostRead } from './inventory-model'
@@ -34,8 +35,8 @@ export const HostInventoryPage = <List extends { host: HostReadStatus }>({
   addDialog
 }: HostInventoryPageProps<List> & {
   page: AppPath
-  copy: { description: string; add: string; loadFailureTitle: string; loadFailureDescription: string }
-  grid: ComponentType<{ reads: Reads<List>; initialHost?: string; loading?: boolean; outdated?: boolean }>
+  copy: { description: string; add: string; loadFailureTitle: string }
+  grid: ComponentType<{ reads: Reads<List>; initialHost?: string; loading?: boolean }>
   addDialog: (dialog: {
     open: boolean
     onOpenChange: (open: boolean) => void
@@ -69,20 +70,20 @@ export const HostInventoryPage = <List extends { host: HostReadStatus }>({
     >
       {failure ? (
         <PageLoadFailure
-          requestId={failure.requestId}
+          failure={failure}
           title={copy.loadFailureTitle}
-          description={copy.loadFailureDescription}
         />
       ) : (
         <>
           <InventoryNotices reads={reads} />
-          <Grid
-            key={host ?? 'all'}
-            reads={reads}
-            initialHost={initialHost}
-            loading={loading}
-            outdated={outdated}
-          />
+          <ActionsWait waiting={outdated}>
+            <Grid
+              key={host ?? 'all'}
+              reads={reads}
+              initialHost={initialHost}
+              loading={loading}
+            />
+          </ActionsWait>
           {addDialog({ open: adding, onOpenChange: setAdding, reads, initialHost })}
         </>
       )}

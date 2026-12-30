@@ -17,8 +17,7 @@ export const StoragePoolsPageClient = (props: HostInventoryPageProps<VirtualMach
       copy={{
         description: t('page.description'),
         add: t('add.action'),
-        loadFailureTitle: t('page.loadFailureTitle'),
-        loadFailureDescription: t('page.loadFailureDescription')
+        loadFailureTitle: t('page.loadFailureTitle')
       }}
       grid={StoragePoolsGrid}
       addDialog={({ reads, initialHost, ...dialog }) => (

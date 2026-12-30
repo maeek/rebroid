@@ -68,6 +68,8 @@
     "engineDescription": "Rebroid got no answer from Docker or Podman."
   },
   "pageLoadFailure": {
+    "description": "The orchestrator did not answer. Try again.",
+    "turnedOff": "This feature was turned off, so there is nothing to show here.",
     "retry": "Try again",
     "retrying": "Retrying…"
   },

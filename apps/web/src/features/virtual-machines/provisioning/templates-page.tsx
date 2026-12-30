@@ -13,6 +13,7 @@ import { deleteVirtualMachineTemplateAction } from '@/server/orchestrator/virtua
 import { unwrapActionResult } from '@/shared/actions/action-result'
 import { pagePath } from '@/shared/navigation/path'
 import { PageHeaderActionButton } from '@/shared/ui/actions/page-header-action-button'
+import { ActionsWait } from '@/shared/ui/actions-wait'
 import { PageLoadFailure } from '@/shared/ui/page/page-load-failure'
 import { VmInventoryPage } from '../grid/vm-inventory-page'
 import { TemplatesGrid } from './templates-grid'
@@ -77,21 +78,21 @@ export const TemplatesPage = ({
       {loadFailure ? (
         <PageLoadFailure
           title={t('loadFailureTitle')}
-          description={t('loadFailureDescription')}
-          requestId={loadFailure.requestId}
+          failure={loadFailure}
         />
       ) : (
-        <TemplatesGrid
-          mode='manage'
-          templates={templates ?? none}
-          loading={!templates}
-          outdated={outdated}
-          hostNames={hostNames}
-          onDelete={template => {
-            clearFailure()
-            setDeleting(template)
-          }}
-        />
+        <ActionsWait waiting={outdated}>
+          <TemplatesGrid
+            mode='manage'
+            templates={templates ?? none}
+            loading={!templates}
+            hostNames={hostNames}
+            onDelete={template => {
+              clearFailure()
+              setDeleting(template)
+            }}
+          />
+        </ActionsWait>
       )}
       <ConfirmMutationDialog
         open={deleting !== null}

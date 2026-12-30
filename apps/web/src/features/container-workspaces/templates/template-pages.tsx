@@ -94,7 +94,7 @@ export const NewTemplatePage = (reads: Partial<TemplateOptionReads>) => {
       <PlatformRouteUnavailable
         page={newPage}
         description={t('chooseDescription')}
-        requestId={failure.requestId}
+        failure={failure}
         backAction={backAction}
       />
     )
@@ -149,7 +149,7 @@ export const TemplatePage = ({
         page={savedPage}
         title={template.name}
         description={t('editDescription')}
-        requestId={failure.requestId}
+        failure={failure}
         backAction={backAction}
       />
     )

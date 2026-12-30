@@ -15,10 +15,10 @@ import { useKnownContainer } from '@/shared/model/machines/known-machines'
 import { useShellUser } from '@/shared/model/shell-user-context'
 import { containerWorkspaceAbilities } from '@/shared/permissions/container-workspaces'
 import { LoadingPageRefresh } from '@/shared/ui/actions/loading-page-refresh'
+import { ActionsWait } from '@/shared/ui/actions-wait'
 import { ConsolePlayerSkeleton } from '@/shared/ui/console-player/console-player-skeleton'
 import { MachinePageLayout } from '@/shared/ui/device-page/machine-page-layout'
 import { MachineHeaderActions } from '@/shared/ui/machine-actions/machine-action-menus'
-import { MachineActionsWait } from '@/shared/ui/machine-actions/machine-actions-wait'
 import { useWorkspaceIdentity } from './use-workspace-identity'
 import { useWorkspacePageLabels } from './use-workspace-page-labels'
 import { WorkspaceDetails } from './workspace-details'
@@ -55,13 +55,13 @@ export const WorkspaceLoading = () => {
       view={view}
       actions={
         known && (
-          <MachineActionsWait waiting>
+          <ActionsWait waiting>
             <MachineHeaderActions
               name={known.target.name}
               primary={actions.primaryFor(known.target, abilities, { page: true })}
               groups={actions.groupsFor(known.target, abilities, { page: true })}
             />
-          </MachineActionsWait>
+          </ActionsWait>
         )
       }
       viewer={<ConsolePlayerSkeleton toolbar={known?.workspace?.state === 'running'} />}

@@ -4,7 +4,6 @@
   "back": "返回工作区",
   "search": "搜索工作区",
   "loadFailureTitle": "无法加载工作区",
-  "loadFailureDescription": "编排器没有响应。请重试。",
   "columns": {
     "name": "名称",
     "image": "镜像",
@@ -61,7 +60,6 @@
     "add": "添加镜像仓库",
     "search": "搜索镜像仓库",
     "loadFailureTitle": "无法加载镜像仓库",
-    "loadFailureDescription": "编排器没有响应。请重试。",
     "builtIn": "内置镜像",
     "withRebroid": "随 Rebroid 提供",
     "columns": {

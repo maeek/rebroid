@@ -45,6 +45,7 @@ Changes that matter to people running Rebroid. Each release starts with its upgr
 
 ### Fixed
 
+- Pages say that Docker or Podman did not answer, or that a feature was turned off, where they blamed the orchestrator.
 - When an AI provider cannot be added, changed or checked, the message says why.
 - Ctrl-click and selecting text in a list no longer leave the page.
 - A machine opens at the top of its page. The page no longer jumps down to its last section and back while its screen loads, and no longer starts where the list was scrolled to.

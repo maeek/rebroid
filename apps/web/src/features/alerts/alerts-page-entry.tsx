@@ -14,7 +14,7 @@ export const AlertsPageEntry = async ({ children }: { children: ReactNode }) => 
     <PlatformRouteUnavailable
       page='/admin/system/alerts'
       description={t('description')}
-      requestId={result.failure.requestId}
+      failure={result.failure}
     />
   )
 }

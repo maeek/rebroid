@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useRef, useState, type ReactNode } from 'react'
 import { IconRefresh } from '@tabler/icons-react'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
@@ -13,6 +13,7 @@ import { useImmediateSave } from '@/hooks/use-immediate-save'
 import { useStreamed } from '@/hooks/use-streamed'
 import { toast } from '@/hooks/use-toast'
 import { useValueChange } from '@/hooks/use-value-change'
+import { useVisibilityAwareInterval } from '@/hooks/use-visibility-aware-interval'
 import {
   previewFeatureImpactAction,
   refreshFeatureSupportAction,
@@ -165,11 +166,7 @@ export const FeaturesPage = ({ initialManifest }: { initialManifest: FeatureFlag
   const tearingDown = manifest.features.some(
     feature => feature.owner !== 'display' && !feature.enabled && feature.syncStatus === 'pending'
   )
-  useEffect(() => {
-    if (!tearingDown) return
-    const timer = setInterval(() => router.refresh(), teardownPollMs)
-    return () => clearInterval(timer)
-  }, [router, tearingDown])
+  useVisibilityAwareInterval({ enabled: tearingDown, intervalMs: teardownPollMs, task: () => router.refresh() })
 
   const showFailure = useCallback(
     (error: unknown) =>
@@ -303,7 +300,7 @@ export const FeaturesPageRoute = ({
     return (
       <PlatformRouteUnavailable
         page='/admin/system/features'
-        requestId={read.failure.requestId}
+        failure={read.failure}
         description={t('unavailableDescription')}
       />
     )

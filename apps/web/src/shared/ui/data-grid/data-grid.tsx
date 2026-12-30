@@ -4,6 +4,7 @@ import { useContext, useState, type ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
 import { ContextMenuSeparator } from '@/components/ui/context-menu'
 import { cn } from '@/lib/utils'
+import { useActionsWait } from '@/shared/ui/actions-wait'
 import { rankSearchItems, useGridSearchRows } from '@/shared/ui/workspace-search/search-context'
 import { DataGridBulkActionsContext, DataGridBulkMenuItems } from './data-grid-bulk-actions'
 import { DataGridColumnVisibilityMenu } from './data-grid-column-visibility'
@@ -113,7 +114,10 @@ export type DataGridProps<TData extends RowData> = {
   focusRow?: DataGridRowFocus
   className?: string
   loading?: boolean | DataGridLoadingState
-  /** The rows are from an earlier visit. They can be read and opened, and their actions wait for the new ones. */
+  /**
+   * The rows are from an earlier visit. They can be read and opened, and their actions wait for the new ones. A page
+   * says it once with `ActionsWait` around everything it shows; this is for a list that waits for a read of its own.
+   */
   outdated?: boolean
   /** A growing list: the next page loads near the end of the rows, with a button and retry as the fallback. */
   loadMore?: DataGridLoadMore
@@ -162,7 +166,7 @@ export function DataGrid<TData extends RowData>({
   focusRow,
   className,
   loading = false,
-  outdated = false,
+  outdated: ownOutdated = false,
   loadMore,
   fillPage = virtualized?.fillPage ?? false,
   unfilteredCount
@@ -171,6 +175,8 @@ export function DataGrid<TData extends RowData>({
 
   const t = useTranslations('sharedUi.dataGrid')
   const [searchFocus, setSearchFocus] = useState<DataGridRowFocus>()
+  const pageWaits = useActionsWait()
+  const outdated = ownOutdated || pageWaits
   const selection = givenSelection && outdated ? { ...givenSelection, disabled: true } : givenSelection
   const rowContextMenu = givenContextMenu && outdated ? waiting(givenContextMenu) : givenContextMenu
   const rowQuickAction = givenQuickAction && outdated ? waiting(givenQuickAction) : givenQuickAction

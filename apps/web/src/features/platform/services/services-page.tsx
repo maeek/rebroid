@@ -108,11 +108,13 @@ export const PlatformServicesPage = ({
   /** Without it the page still loads. */
   source?: Streamed<PlatformServicesData>
 }) => {
-  const { seen, remember } = useSeen<PlatformServicesData>('services', '')
+  const { seen, remember, forget } = useSeen<PlatformServicesData>('services', '')
   const { data, current } = useStreamed(source, seen)
   useEffect(() => {
-    if (current && data?.initialHealth?.services.orchestrator.ok) remember({ ...data, pendingContainers: undefined })
-  }, [current, data, remember])
+    if (!current) return
+    if (data?.initialHealth?.services.orchestrator.ok) remember({ ...data, pendingContainers: undefined })
+    else forget()
+  }, [current, data, forget, remember])
   const { checkedAt, initialHealth = null, initialSettings, pendingContainers, requestId } = data ?? {}
   const loading = !data
   const t = useTranslations('platformServices')

@@ -68,6 +68,8 @@
     "engineDescription": "Rebroid 未收到 Docker 或 Podman 的响应。"
   },
   "pageLoadFailure": {
+    "description": "编排器没有响应。请重试。",
+    "turnedOff": "此功能已关闭，因此这里没有可显示的内容。",
     "retry": "重试",
     "retrying": "正在重试…"
   },

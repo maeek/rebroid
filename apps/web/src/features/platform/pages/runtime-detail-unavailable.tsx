@@ -41,7 +41,7 @@ export const RuntimeDetailUnavailable = ({
         <PageLoadFailure
           title={missing ? t(`${resource}.notFound`) : t(`${resource}.unavailable`)}
           description={missing ? t('missingDescription') : unavailableDescription}
-          requestId={failure.requestId}
+          failure={failure}
           retry={!missing}
           backAction={{ label: t(`${resource}.back`), href: pagePath(resourceLists[resource]) }}
         />

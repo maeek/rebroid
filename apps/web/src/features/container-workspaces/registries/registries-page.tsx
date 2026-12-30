@@ -175,8 +175,7 @@ export const RegistriesPage = ({
       {read && !read.ok ? (
         <PageLoadFailure
           title={t('loadFailureTitle')}
-          description={t('loadFailureDescription')}
-          requestId={read.failure.requestId}
+          failure={read.failure}
         />
       ) : (
         <RegistriesGrid

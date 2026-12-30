@@ -68,6 +68,8 @@
     "engineDescription": "Rebroid nie otrzymał odpowiedzi od Dockera ani Podmana."
   },
   "pageLoadFailure": {
+    "description": "Orkiestrator nie odpowiedział. Spróbuj ponownie.",
+    "turnedOff": "Ta funkcja została wyłączona, więc nie ma tu czego pokazać.",
     "retry": "Spróbuj ponownie",
     "retrying": "Ponawianie…"
   },

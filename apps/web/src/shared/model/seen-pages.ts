@@ -39,6 +39,15 @@ export const findSeen = <T, Found>(
   return undefined
 }
 
-/** Drops what one kind of page showed, or everything, after a change that makes it wrong. */
-export const forgetSeen = (client: QueryClient, name?: string) =>
-  client.removeQueries({ queryKey: name === undefined ? [root] : [root, name] })
+/** Drops what one kind of page showed, after a change that makes it wrong. */
+export const forgetSeen = (client: QueryClient, name: string) => client.removeQueries({ queryKey: [root, name] })
+
+/**
+ * Drops everything this tab could still show from before, after a refusal or when a feature is turned on or off. That
+ * is what pages showed, and every answer that no open page uses: a page that opens would draw it before its own read.
+ */
+export const forgetEverythingShown = (client: QueryClient) => {
+  client.removeQueries({ queryKey: [root] })
+  // Not `type: 'inactive'`, which also means a query that an open page has switched off for now.
+  client.removeQueries({ predicate: query => query.getObserversCount() === 0 })
+}

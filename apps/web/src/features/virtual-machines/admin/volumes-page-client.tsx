@@ -309,7 +309,6 @@ export const VolumesPageClient = ({
           <PageLoadFailure
             requestId={requestId}
             title={t('loadFailureTitle')}
-            description={t('loadFailureDescription')}
           />
         ) : (
           <>
@@ -356,7 +355,6 @@ export const VolumesPageClient = ({
               <PageLoadFailure
                 requestId={data.volumesFailure.requestId}
                 title={t('loadFailureTitle')}
-                description={t('loadFailureDescription')}
               />
             ) : null}
             {view === 'volumes' && !data?.volumesFailure ? (

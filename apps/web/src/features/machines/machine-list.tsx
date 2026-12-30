@@ -21,13 +21,13 @@ import {
 } from '@/shared/model/machines/machine-inventory'
 import { newMachineDestination, type MachineKindId } from '@/shared/model/machines/machine-kinds'
 import { PlatformPageRefreshButton } from '@/shared/ui/actions/platform-page-refresh-button'
+import { ActionsWait } from '@/shared/ui/actions-wait'
 import { DeviceGallery } from '@/shared/ui/app-icon/device-gallery'
 import { useRegisterClearSelection } from '@/shared/ui/data-grid/data-grid-clear-selection'
 import { DataGridSelectionSlot } from '@/shared/ui/data-grid/data-grid-selection-bar'
 import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
 import { GalleryChoices } from '@/shared/ui/data-grid/gallery-choices'
 import { ConnectDeviceLink, connectDeviceHref } from '@/shared/ui/device-frame/connect-device-link'
-import { MachineActionsWait } from '@/shared/ui/machine-actions/machine-actions-wait'
 import { PageHeader } from '@/shared/ui/page/page-header'
 import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
 import { StateView } from '@/shared/ui/state-view'
@@ -178,9 +178,9 @@ export function MachineList({
       key: device.kind + ':' + device.id,
       ratio: kind.ratio(device, screenRatios[device.id]),
       node: (
-        <MachineActionsWait waiting={kind.outdated === true}>
+        <ActionsWait waiting={kind.outdated === true}>
           {kind.tile(device, duplicateNames.has(device.name.toLocaleLowerCase()) ? device.id.slice(-8) : undefined)}
-        </MachineActionsWait>
+        </ActionsWait>
       )
     }
   })
@@ -394,12 +394,12 @@ export function MachineList({
                         requestedPage={params.get(kind.pageParam)}
                         onPageChange={page => change(kind.pageParam, String(page))}
                         renderRow={device => (
-                          <MachineActionsWait
+                          <ActionsWait
                             key={device.id}
                             waiting={kind.outdated === true}
                           >
                             {kind.row(device)}
-                          </MachineActionsWait>
+                          </ActionsWait>
                         )}
                       />
                     )

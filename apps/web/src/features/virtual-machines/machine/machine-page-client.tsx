@@ -583,7 +583,6 @@ export const MachinePageFailure = ({ hostId, requestId }: { hostId: string; requ
         <PageLoadFailure
           requestId={requestId}
           title={t('loadFailureTitle')}
-          description={t('loadFailureDescription')}
           backAction={{ label: t('backToMachines'), href: pagePath('/machines'), variant: 'ghost' }}
         />
       </PageContent>

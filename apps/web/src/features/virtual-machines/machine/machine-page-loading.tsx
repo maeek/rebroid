@@ -13,9 +13,9 @@ import { isVirtualMachineInactive } from '@/shared/model/machines/virtual-machin
 import { useShellUser } from '@/shared/model/shell-user-context'
 import { virtualMachineAbilities } from '@/shared/permissions/virtual-machines'
 import { LoadingPageRefresh } from '@/shared/ui/actions/loading-page-refresh'
+import { ActionsWait } from '@/shared/ui/actions-wait'
 import { ConsolePlayerSkeleton } from '@/shared/ui/console-player/console-player-skeleton'
 import { MachineHeaderActions } from '@/shared/ui/machine-actions/machine-action-menus'
-import { MachineActionsWait } from '@/shared/ui/machine-actions/machine-actions-wait'
 import { machineIdentity, MachineLayout } from './machine-layout'
 import { MachinePerformanceSection } from './machine-performance-section'
 import { MachineViewSkeleton, TechnicalDetailsLoading } from './machine-section-loading'
@@ -58,13 +58,13 @@ export const MachinePageLoading = () => {
       }
       actions={
         known && (
-          <MachineActionsWait waiting>
+          <ActionsWait waiting>
             <MachineHeaderActions
               name={virtualMachineName(known.machine)}
               primary={actions.primaryFor(known, abilities, { page: true })}
               groups={actions.groupsFor(known, abilities, { page: true })}
             />
-          </MachineActionsWait>
+          </ActionsWait>
         )
       }
     >

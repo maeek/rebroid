@@ -11,8 +11,7 @@ export default async function DockerCleanUpPageEntry() {
       <PageLoadFailure
         title={t('unavailableTitle')}
         description={t('unavailableDescription')}
-        requestId={result.failure.requestId}
-        retry
+        failure={result.failure}
       />
     )
   }

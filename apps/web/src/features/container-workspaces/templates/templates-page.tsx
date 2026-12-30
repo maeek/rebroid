@@ -123,8 +123,7 @@ export const TemplatesPage = ({
       <Page>
         <PageLoadFailure
           title={t('loadFailureTitle')}
-          description={t('loadFailureDescription')}
-          requestId={failure.requestId}
+          failure={failure}
         />
       </Page>
     )

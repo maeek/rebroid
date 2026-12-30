@@ -4,7 +4,7 @@ import { useEffect, useRef } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useRouter } from 'next/navigation'
 import { useTopicChange } from '@/shared/model/live/live-events-provider'
-import { forgetSeen } from '@/shared/model/seen-pages'
+import { forgetEverythingShown } from '@/shared/model/seen-pages'
 
 /** Longer than the web service answers from its last read of the features (`feature-manifest-cache.ts`). */
 const refreshDelayMs = 2_000
@@ -18,7 +18,7 @@ export const FeatureChangeRefresh = () => {
   useTopicChange('features', () => {
     clearTimeout(timer.current)
     timer.current = setTimeout(() => {
-      forgetSeen(client)
+      forgetEverythingShown(client)
       router.refresh()
     }, refreshDelayMs)
   })

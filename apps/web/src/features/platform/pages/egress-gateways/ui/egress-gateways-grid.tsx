@@ -80,7 +80,6 @@ export type EgressGatewaySelection = {
 export const EgressGatewaysGrid = ({
   gateways,
   loading = false,
-  outdated = false,
   available,
   canAdd = false,
   selection,
@@ -94,7 +93,6 @@ export const EgressGatewaysGrid = ({
 }: {
   gateways: EgressGateway[]
   loading?: boolean
-  outdated?: boolean
   /** Whether the host can route egress traffic; Test, Rebuild and Attach need it. */
   available: boolean
   /** Whether the host can route, so the empty state offers to add the first gateway. */
@@ -255,7 +253,6 @@ export const EgressGatewaysGrid = ({
       >
         <DataGrid
           loading={loading}
-          outdated={outdated}
           columns={columns}
           data={rows}
           fillPage

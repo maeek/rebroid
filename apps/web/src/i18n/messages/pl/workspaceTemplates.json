@@ -4,7 +4,6 @@
   "back": "Wróć do środowisk",
   "search": "Szukaj środowisk",
   "loadFailureTitle": "Nie udało się wczytać przestrzeni roboczych",
-  "loadFailureDescription": "Orkiestrator nie odpowiedział. Spróbuj ponownie.",
   "columns": {
     "name": "Nazwa",
     "image": "Obraz",
@@ -61,7 +60,6 @@
     "add": "Dodaj rejestr",
     "search": "Szukaj rejestrów",
     "loadFailureTitle": "Nie udało się wczytać rejestrów",
-    "loadFailureDescription": "Orkiestrator nie odpowiedział. Spróbuj ponownie.",
     "builtIn": "Wbudowane obrazy",
     "withRebroid": "Razem z Rebroidem",
     "columns": {

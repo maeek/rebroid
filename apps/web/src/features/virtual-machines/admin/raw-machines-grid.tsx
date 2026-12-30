@@ -89,7 +89,6 @@ export const RawMachinesGrid = ({
   hosts,
   accounts: knownAccounts,
   loading = false,
-  outdated = false,
   initialHost
 }: {
   machines: VirtualMachineSummary[]
@@ -99,8 +98,6 @@ export const RawMachinesGrid = ({
   /** Undefined while they are read. */
   accounts?: readonly VirtualMachineAccount[]
   loading?: boolean
-  /** The machines are from an earlier visit: they show, and their actions wait. */
-  outdated?: boolean
 }) => {
   const t = useTranslations('virtualMachines.admin')
   const details = useGridDetails()
@@ -464,7 +461,6 @@ export const RawMachinesGrid = ({
       >
         <DataGrid
           loading={loading}
-          outdated={outdated}
           columns={columns}
           data={ordered}
           fillPage

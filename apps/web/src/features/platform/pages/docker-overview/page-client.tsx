@@ -34,10 +34,12 @@ export const DockerOverviewPageClient = ({
   const { data: healthAnswer } = useStreamed(health)
   const seenHosts = useSeen<DockerHost[]>('docker-overview-hosts', '')
   const { data: hosts, current: hostsAreCurrent } = useStreamed(hostsRead, seenHosts.seen)
-  const { remember } = seenHosts
+  const { remember, forget } = seenHosts
   useEffect(() => {
-    if (hostsAreCurrent && hosts) remember(hosts)
-  }, [hosts, hostsAreCurrent, remember])
+    if (!hostsAreCurrent) return
+    if (hosts) remember(hosts)
+    else forget()
+  }, [forget, hosts, hostsAreCurrent, remember])
   const loading = !healthAnswer
   const healthNow = healthAnswer?.ok ? healthAnswer.data : null
   const reachable = healthNow?.services.orchestrator.ok === true

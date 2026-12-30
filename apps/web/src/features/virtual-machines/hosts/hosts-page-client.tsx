@@ -6,6 +6,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { useStreamed } from '@/hooks/use-streamed'
 import { PageHeaderActionButton } from '@/shared/ui/actions/page-header-action-button'
+import { ActionsWait } from '@/shared/ui/actions-wait'
 import { PlatformRouteUnavailable } from '@/shared/ui/page/platform-route-unavailable'
 import { useQueriesRefresh, VmInventoryPage } from '../grid/vm-inventory-page'
 import { AddHostDialog } from './add-host-dialog'
@@ -67,7 +68,7 @@ export const HostsPageClient = ({
       <PlatformRouteUnavailable
         page='/admin/hosts'
         description={t('description')}
-        requestId={failure.requestId}
+        failure={failure}
         backAction={null}
       />
     )
@@ -87,16 +88,17 @@ export const HostsPageClient = ({
         />
       }
     >
-      <HostsGrid
-        hosts={hosts}
-        machineCounts={machineCounts}
-        machines={list?.machines}
-        virtualMachinesEnabled={featureEnabled}
-        dockerEnabled={dockerEnabled}
-        loading={!live.hosts}
-        outdated={live.outdated}
-        onAdd={() => setAdding(true)}
-      />
+      <ActionsWait waiting={live.outdated}>
+        <HostsGrid
+          hosts={hosts}
+          machineCounts={machineCounts}
+          machines={list?.machines}
+          virtualMachinesEnabled={featureEnabled}
+          dockerEnabled={dockerEnabled}
+          loading={!live.hosts}
+          onAdd={() => setAdding(true)}
+        />
+      </ActionsWait>
       <AddHostDialog
         open={adding}
         hosts={hosts}

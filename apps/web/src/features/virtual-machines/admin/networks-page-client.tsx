@@ -17,8 +17,7 @@ export const NetworksPageClient = (props: HostInventoryPageProps<VirtualMachineN
       copy={{
         description: t('description'),
         add: t('add'),
-        loadFailureTitle: t('loadFailureTitle'),
-        loadFailureDescription: t('loadFailureDescription')
+        loadFailureTitle: t('loadFailureTitle')
       }}
       grid={NetworksGrid}
       addDialog={({ reads, ...dialog }) => (

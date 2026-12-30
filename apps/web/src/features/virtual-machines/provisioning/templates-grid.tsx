@@ -39,7 +39,6 @@ export const TemplatesGrid = ({
   mayStart = false,
   hostNames = {},
   loading = false,
-  outdated = false,
   onDelete
 }: {
   templates: VirtualMachineTemplate[]
@@ -49,8 +48,6 @@ export const TemplatesGrid = ({
   mayStart?: boolean
   hostNames?: Record<string, string>
   loading?: boolean
-  /** The templates are from an earlier visit. */
-  outdated?: boolean
   onDelete?: (template: VirtualMachineTemplate) => void
 }) => {
   const t = useTranslations('virtualMachines.templates')
@@ -211,7 +208,6 @@ export const TemplatesGrid = ({
       >
         <DataGrid
           loading={loading}
-          outdated={outdated}
           columns={columns}
           data={rows}
           fillPage
@@ -286,7 +282,6 @@ export const TemplatesGrid = ({
       <CreateFromTemplateDialog
         template={creating}
         mayStart={manage || mayStart}
-        outdated={outdated}
         onOpenChange={next => {
           if (!next) setCreatingId(null)
         }}

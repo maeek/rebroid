@@ -25,6 +25,7 @@ import { useShellUser } from '@/shared/model/shell-user-context'
 import { machineIconFor } from '@/shared/model/virtual-machines/os-preset-icons'
 import { virtualMachineListQueryKey } from '@/shared/model/virtual-machines/query-keys'
 import { pagePath } from '@/shared/navigation/path'
+import { ActionsWait, useActionsWait } from '@/shared/ui/actions-wait'
 import { MachineColorField } from '@/shared/ui/machine-icon/machine-color-picker'
 import { MachineIconTile } from '@/shared/ui/machine-icon/machine-icon'
 import { PageHeader } from '@/shared/ui/page/page-header'
@@ -66,15 +67,15 @@ export const useTemplateSpec = () => {
 const CreateFromTemplateForm = ({
   template,
   mayStart,
-  outdated,
   close
 }: {
   template: VirtualMachineTemplate
   mayStart: boolean
-  outdated: boolean
   close: () => void
 }) => {
   const t = useTranslations('virtualMachines')
+  // The machine can be named already, and is created once the template is current.
+  const waiting = useActionsWait()
   const router = useRouter()
   const queryClient = useQueryClient()
   const spec = useTemplateSpec()
@@ -110,7 +111,7 @@ const CreateFromTemplateForm = ({
       submitLabel={t('newMachine.dialog.create')}
       pendingLabel={t('newMachine.dialog.creating')}
       pending={pending}
-      submitDisabled={outdated}
+      submitDisabled={waiting}
       failure={failure}
       onSubmit={() => void create()}
     >
@@ -158,14 +159,11 @@ const CreateFromTemplateForm = ({
 export const CreateFromTemplateDialog = ({
   template,
   mayStart,
-  outdated = false,
   onOpenChange
 }: {
   template: VirtualMachineTemplate | null
   /** Whether the account may start machines. Without it the new machine stays off. */
   mayStart: boolean
-  /** The template is from an earlier visit. The machine can be named, and is created once the template is current. */
-  outdated?: boolean
   onOpenChange: (open: boolean) => void
 }) => {
   const t = useTranslations('virtualMachines')
@@ -183,7 +181,6 @@ export const CreateFromTemplateDialog = ({
         <CreateFromTemplateForm
           template={shown}
           mayStart={mayStart}
-          outdated={outdated}
           close={() => onOpenChange(false)}
         />
       ) : null}
@@ -287,8 +284,7 @@ export const TemplateGallery = ({
         {failure ? (
           <PageLoadFailure
             title={t('templates.loadFailureTitle')}
-            description={t('templates.loadFailureDescription')}
-            requestId={failure.requestId}
+            failure={failure}
           />
         ) : null}
         {templates?.length === 0 && !isAdmin ? (
@@ -348,14 +344,15 @@ export const TemplateGallery = ({
                 ))}
           </div>
         )}
-        <CreateFromTemplateDialog
-          template={chosen}
-          mayStart={mayStart}
-          outdated={outdated}
-          onOpenChange={open => {
-            if (!open) setChosenId(null)
-          }}
-        />
+        <ActionsWait waiting={outdated}>
+          <CreateFromTemplateDialog
+            template={chosen}
+            mayStart={mayStart}
+            onOpenChange={open => {
+              if (!open) setChosenId(null)
+            }}
+          />
+        </ActionsWait>
       </PageContent>
     </StandardPage>
   )

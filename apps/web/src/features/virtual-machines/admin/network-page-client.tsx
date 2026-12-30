@@ -735,7 +735,6 @@ export const NetworkPageClient = ({
         <PageLoadFailure
           requestId={requestId}
           title={t('loadFailureTitle')}
-          description={t('loadFailureDescription')}
         />
       </PageContent>
     </StandardPage>

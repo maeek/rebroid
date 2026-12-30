@@ -10,7 +10,7 @@ import { updateHostAction } from '@/server/orchestrator/virtual-machines/actions
 import { unwrapActionResult } from '@/shared/actions/action-result'
 import { virtualMachineListQueryKey } from '@/shared/model/virtual-machines/query-keys'
 import { pagePath } from '@/shared/navigation/path'
-import { MachineActionsWait } from '@/shared/ui/machine-actions/machine-actions-wait'
+import { ActionsWait } from '@/shared/ui/actions-wait'
 import { PageHeader } from '@/shared/ui/page/page-header'
 import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
 import { ResourceNavigation } from '@/shared/ui/resource-navigation'
@@ -263,14 +263,14 @@ export const HostPageClient = ({
         }
         onRename={outdated ? undefined : rename}
         actions={
-          <MachineActionsWait waiting={outdated}>
+          <ActionsWait waiting={outdated}>
             <HostHeaderActions
               host={host}
               virtualMachinesEnabled={featureEnabled}
               machines={hostMachines}
               onSwitch={featureEnabled ? () => setSwitching(true) : undefined}
             />
-          </MachineActionsWait>
+          </ActionsWait>
         }
       />
       <PageContent>

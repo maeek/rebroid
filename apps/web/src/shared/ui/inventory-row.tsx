@@ -3,8 +3,8 @@ import { IconDotsVertical } from '@tabler/icons-react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
+import { useActionsWait } from '@/shared/ui/actions-wait'
 import { MachineActionsMenu } from '@/shared/ui/machine-actions/machine-action-menus'
-import { useMachineActionsWait } from '@/shared/ui/machine-actions/machine-actions-wait'
 import type { MachineSelectionState } from '@/shared/model/machines/machine-inventory'
 import type { MachineAction, MachineActionGroup } from '@/shared/ui/machine-actions/machine-action'
 import type { Route } from 'next'
@@ -114,7 +114,7 @@ export function InventoryRow({
 
 const RowQuickAction = ({ action, name }: { action: MachineAction; name: string }) => {
   const t = useTranslations('machines.tile')
-  const waiting = useMachineActionsWait()
+  const waiting = useActionsWait()
   const { icon: Icon, label } = action
   const props = {
     size: 'sm',

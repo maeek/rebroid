@@ -10,10 +10,10 @@ import { remoteDesktopHref, remoteDesktopPage, remoteDesktopViews } from '@/shar
 import { useShellUser } from '@/shared/model/shell-user-context'
 import { remoteDesktopAbilities } from '@/shared/permissions/remote-desktops'
 import { LoadingPageRefresh } from '@/shared/ui/actions/loading-page-refresh'
+import { ActionsWait } from '@/shared/ui/actions-wait'
 import { ConsolePlayerSkeleton } from '@/shared/ui/console-player/console-player-skeleton'
 import { MachinePageLayout } from '@/shared/ui/device-page/machine-page-layout'
 import { MachineHeaderActions } from '@/shared/ui/machine-actions/machine-action-menus'
-import { MachineActionsWait } from '@/shared/ui/machine-actions/machine-actions-wait'
 import { RemoteDesktopDetails } from './remote-desktop-details'
 import { RemoteDesktopSectionSkeleton } from './remote-desktop-section-skeleton'
 import { remoteDesktopViewsFor } from './remote-desktop-views'
@@ -52,13 +52,13 @@ export const RemoteDesktopLoading = () => {
       view={view}
       actions={
         desktop && (
-          <MachineActionsWait waiting>
+          <ActionsWait waiting>
             <MachineHeaderActions
               name={desktop.name}
               primary={actions.primaryFor(desktop, abilities)}
               groups={actions.groupsFor(desktop, abilities, { page: true })}
             />
-          </MachineActionsWait>
+          </ActionsWait>
         )
       }
       viewer={<ConsolePlayerSkeleton />}

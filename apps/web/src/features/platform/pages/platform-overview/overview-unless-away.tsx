@@ -21,7 +21,7 @@ export const OverviewUnlessAway = ({
   return (
     <PlatformRouteUnavailable
       title={tPages('administration')}
-      requestId={failure.requestId}
+      failure={failure}
       description={t('unavailableDescription')}
       backAction={null}
     />

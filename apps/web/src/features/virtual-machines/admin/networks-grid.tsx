@@ -63,14 +63,11 @@ const addresses = (values: string[]) => (
 export const NetworksGrid = ({
   reads,
   initialHost = allHosts,
-  loading = false,
-  outdated = false
+  loading = false
 }: {
   reads: readonly HostRead<VirtualMachineNetworkList>[]
   initialHost?: string
   loading?: boolean
-  /** The rows are from an earlier visit: they show, and their actions wait. */
-  outdated?: boolean
 }) => {
   const t = useTranslations('virtualMachines.admin.networks.grid')
   const details = useGridDetails()
@@ -289,7 +286,6 @@ export const NetworksGrid = ({
           >
             <DataGrid
               loading={loading}
-              outdated={outdated}
               columns={columns}
               data={rows}
               fillPage

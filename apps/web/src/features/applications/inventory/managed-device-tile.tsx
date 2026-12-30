@@ -3,9 +3,9 @@ import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { getAppStatusKey, getAppStatusLabel } from '@/shared/model/applications/app-status-label'
+import { useActionsWait } from '@/shared/ui/actions-wait'
 import { AppGalleryCard } from '@/shared/ui/app-icon/app-gallery-card'
 import { deviceQuickActionClassName } from '@/shared/ui/device-frame/device-frame'
-import { useMachineActionsWait } from '@/shared/ui/machine-actions/machine-actions-wait'
 import { useManagedDeviceActions, type ManagedDeviceAccess } from './use-managed-device-actions'
 import type { AppGalleryItem } from '@/shared/contracts/application-gallery'
 import type { MachineSelectionState } from '@/shared/model/machines/machine-inventory'
@@ -31,7 +31,7 @@ export const ManagedDeviceTile = ({
   onSelect?: () => void
 }) => {
   const t = useTranslations('applications.list.item')
-  const waiting = useMachineActionsWait()
+  const waiting = useActionsWait()
   const { start, stop, busy, groups } = useManagedDeviceActions(device, access)
   const owned = device.ownerUserId === access.userId
   const change = stop ?? start

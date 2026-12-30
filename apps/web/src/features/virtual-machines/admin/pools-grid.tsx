@@ -65,14 +65,11 @@ const changes: readonly PoolChange[] = ['activate', 'deactivate', 'autostartOn',
 export const StoragePoolsGrid = ({
   reads,
   initialHost = allHosts,
-  loading = false,
-  outdated = false
+  loading = false
 }: {
   reads: readonly HostRead<VirtualMachineStoragePoolList>[]
   initialHost?: string
   loading?: boolean
-  /** The rows are from an earlier visit: they show, and their actions wait. */
-  outdated?: boolean
 }) => {
   const t = useTranslations('virtualMachines.admin.pools.grid')
   const details = useGridDetails()
@@ -254,7 +251,6 @@ export const StoragePoolsGrid = ({
         >
           <DataGrid
             loading={loading}
-            outdated={outdated}
             columns={columns}
             data={rows}
             fillPage

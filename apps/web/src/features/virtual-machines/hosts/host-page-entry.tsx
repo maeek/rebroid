@@ -32,7 +32,7 @@ export const HostPageEntry = async ({ hostId, children }: { hostId: string; chil
       <PlatformRouteUnavailable
         page='/admin/hosts/[hostId]'
         description={t('description')}
-        requestId={result.failure.requestId}
+        failure={result.failure}
         backAction={{ label: t('title'), href: pagePath('/admin/hosts') }}
       />
     )

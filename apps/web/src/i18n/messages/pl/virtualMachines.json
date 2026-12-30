@@ -103,8 +103,7 @@
     "machines": {
       "page": {
         "description": "Każda maszyna libvirt na każdym agencie, z właścicielem lub bez.",
-        "loadFailureTitle": "Nie udało się wczytać maszyn",
-        "loadFailureDescription": "Orkiestrator nie odpowiedział. Spróbuj ponownie."
+        "loadFailureTitle": "Nie udało się wczytać maszyn"
       },
       "grid": {
         "label": "Maszyny libvirt",
@@ -357,7 +356,6 @@
       "page": {
         "description": "Sieci libvirt na każdym agencie.",
         "loadFailureTitle": "Nie udało się wczytać sieci",
-        "loadFailureDescription": "Orkiestrator nie odpowiedział. Spróbuj ponownie.",
         "add": "Dodaj sieć"
       },
       "grid": {
@@ -478,7 +476,6 @@
           "unavailableDescription": "Odśwież stronę, aby wczytać go ponownie."
         },
         "loadFailureTitle": "Nie udało się wczytać sieci",
-        "loadFailureDescription": "Orkiestrator nie odpowiedział. Spróbuj ponownie.",
         "mac": "MAC mostka",
         "natPorts": "Zakres portów NAT",
         "dns": "DNS",
@@ -807,8 +804,7 @@
     "pools": {
       "page": {
         "description": "Gdzie agenci przechowują dyski i obrazy swoich maszyn wirtualnych.",
-        "loadFailureTitle": "Nie udało się wczytać magazynów",
-        "loadFailureDescription": "Orkiestrator nie odpowiedział. Spróbuj ponownie."
+        "loadFailureTitle": "Nie udało się wczytać magazynów"
       },
       "grid": {
         "label": "Magazyny libvirt",
@@ -930,7 +926,6 @@
       "page": {
         "title": "Woluminy",
         "loadFailureTitle": "Nie udało się wczytać woluminów",
-        "loadFailureDescription": "Orkiestrator nie odpowiedział. Spróbuj ponownie.",
         "sections": "Sekcje magazynu",
         "views": {
           "overview": "Przegląd",
@@ -1868,7 +1863,6 @@
       "description": "System gościa nie zatrzymał się w ciągu dwóch minut. Maszyna nadal działa."
     },
     "loadFailureTitle": "Nie udało się wczytać maszyny",
-    "loadFailureDescription": "Orkiestrator nie odpowiedział. Spróbuj ponownie.",
     "backToMachines": "Wróć do maszyn",
     "overview": {
       "resources": "Zasoby",
@@ -3088,8 +3082,7 @@
     "createMachine": "Utwórz maszynę",
     "browseEmpty": "Brak szablonów do użycia",
     "browseEmptyDescription": "Administrator może dodać szablony, z których utworzysz maszyny.",
-    "loadFailureTitle": "Nie udało się wczytać szablonów",
-    "loadFailureDescription": "Orkiestrator nie odpowiedział. Spróbuj ponownie."
+    "loadFailureTitle": "Nie udało się wczytać szablonów"
   },
   "newMachine": {
     "templatesDescription": "Każdy szablon ustala system i sprzęt maszyny.",

@@ -28,8 +28,7 @@ export const RuntimeInventoryPage = ({
       <PlatformRouteUnavailable
         page={`/admin/docker/${resource}`}
         description={t(`${resource}.description`)}
-        requestId={failure.requestId}
-        engineUnavailable={failure.engineUnavailable}
+        failure={failure}
       />
     )
   }

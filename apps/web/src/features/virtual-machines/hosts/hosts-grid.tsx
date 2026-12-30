@@ -77,7 +77,6 @@ export const HostsGrid = ({
   virtualMachinesEnabled = true,
   dockerEnabled = false,
   loading = false,
-  outdated = false,
   onAdd
 }: {
   hosts: VirtualMachineHost[]
@@ -90,8 +89,6 @@ export const HostsGrid = ({
   /** Whether Docker is on, so that a new agent can be given the engine of its host. */
   dockerEnabled?: boolean
   loading?: boolean
-  /** The hosts are from an earlier visit: they show, and their actions wait. */
-  outdated?: boolean
   onAdd: () => void
 }) => {
   const t = useTranslations('virtualMachines.hosts')
@@ -426,7 +423,6 @@ export const HostsGrid = ({
           unfilteredCount={hosts.length}
           minWidth='58rem'
           loading={loading ? { rowCount: 3 } : false}
-          outdated={outdated}
           emptyState={
             <DataGridEmptyState
               artwork='inventory'
