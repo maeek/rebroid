@@ -342,7 +342,16 @@ export class ScrcpyService implements OnModuleDestroy {
     return new ScrcpySourceRun(this.host, options, source).run();
   }
 
+  /** Resizes the virtual display of a session without restarting its stream. */
+  resizeDisplay(sessionId: string, size: { width: number; height: number }) {
+    return this.controls.resizeDisplay(
+      sessionId,
+      this.controlCodec.resizeDisplayPayload(size),
+    );
+  }
+
   closeSession(sessionId: string) {
+    this.controls.forgetDisplaySize(sessionId);
     this.closeSource(sessionId, 4404, "Display session not found.");
     this.streamSessions.closeSession(sessionId);
   }

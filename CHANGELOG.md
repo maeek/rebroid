@@ -56,6 +56,8 @@ This version works with agents from v1.0.0. Until you [update them](docs/operati
 - Sound in the console of a virtual machine that has a sound card, with a **Sound** button in the toolbar. See [Console sound](docs/deployment.md#console-sound).
 - Import a virtual machine from a libvirt domain XML, such as one from virt-manager, Unraid or another Rebroid: **Import from file** on **Machines** takes it, for administrators. The page shows which disks and networks the host has, what it changes and what in the file reaches into the host. A missing disk does not stop the import. See the [user guide](docs/user-guide.md#import-and-export-a-virtual-machine).
 - **Export definition** in the menu of a virtual machine, for its domain XML.
+- **Fit to window** below the live screen of an Android device gives Android the size of your window while it streams, so a narrow window shows apps as on a phone and a wide one as on a tablet. It also works on virtual displays, DeX and the second display of a phone. The device keeps the size it is configured with, returns to it when nobody uses this any more, and runs workflows at it.
+- **Desktop mode** for the second display of phones with Android 17 or later, under **Streaming settings**: the Android desktop with apps in windows. It is off until you turn it on.
 
 ### Changed
 

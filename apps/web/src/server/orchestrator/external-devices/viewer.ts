@@ -14,7 +14,12 @@ import type { ExternalViewerDisplay } from '@rebroid/core/android/android-device
 
 const forbidden = () => forbiddenError('You lack access to this device attachment.')
 
-export async function loadExternalViewer(id: string, attachmentId: string, display: ExternalViewerDisplay = 'phone') {
+export async function loadExternalViewer(
+  id: string,
+  attachmentId: string,
+  display: ExternalViewerDisplay = 'phone',
+  desktopMode?: boolean
+) {
   await requireFeature('feature.external-devices', 'api')
   const [account, identity] = await Promise.all([getCurrentUser('api'), getCurrentSessionIdentity()])
   if (!canUseExternalDevice(account) || !isCurrentAccountSession(account, identity)) throw forbidden()
@@ -24,7 +29,7 @@ export async function loadExternalViewer(id: string, attachmentId: string, displ
   if (device.ownerUserId !== account.id) throw forbidden()
   const capabilities = viewerCapabilitiesFor(account.effectivePermissions)
   const grants = externalViewerGrants.filter(grant => capabilities[grant])
-  const session = await externalDeviceClient.viewer(id, { attachmentId, grants, display }, owner)
+  const session = await externalDeviceClient.viewer(id, { attachmentId, grants, display, desktopMode }, owner)
   const current = await userService.getUserById(account.id)
   if (
     !current ||

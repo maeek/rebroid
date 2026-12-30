@@ -55,3 +55,25 @@ test("mouse fields belong to live mouse pointers only", () => {
     assert.throws(() => validateDisplayControl(input));
   }
 });
+
+test("a display is fitted to a window of a possible size or not at all", () => {
+  const area = { width: 800.5, height: 600, pixelRatio: 1.5 };
+  assert.deepEqual(validateDisplayControl({ type: "display-size", area }), {
+    type: "display-size",
+    area,
+  });
+  assert.deepEqual(
+    validateDisplayControl({ type: "display-size", area: null }),
+    { type: "display-size", area: null },
+  );
+  for (const wrong of [
+    undefined,
+    { ...area, width: 0 },
+    { ...area, height: "600; reboot" },
+    { ...area, pixelRatio: 100 },
+    { width: 800, height: 600 },
+  ])
+    assert.throws(() =>
+      validateDisplayControl({ type: "display-size", area: wrong }),
+    );
+});

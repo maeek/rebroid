@@ -14,6 +14,7 @@ import {
   viewerClipboardTextMaxLength,
   viewerMessageType,
   type ViewerControlEventMessage,
+  type ViewerDisplayFitMessage,
   type ViewerKeyboardCaptureMessage,
   type ViewerPresentationMessage,
   type ViewerRecordInputMessage
@@ -53,7 +54,8 @@ export const DisplayViewerFrame = ({
   compact = false,
   onActivate,
   onMinimizeShortcut,
-  deviceId
+  deviceId,
+  fitDisplay
 }: {
   src: string
   /** The device shown, so a workflow recording on it can receive its input. */
@@ -68,6 +70,8 @@ export const DisplayViewerFrame = ({
   compact?: boolean
   onActivate?: () => void
   onMinimizeShortcut?: () => void
+  /** Resizes the Android display to this frame. Undefined for a display that keeps its own size. */
+  fitDisplay?: boolean
 }) => {
   const t = useTranslations('viewer.frame')
   const iframeRef = useRef<HTMLIFrameElement>(null)
@@ -81,6 +85,17 @@ export const DisplayViewerFrame = ({
   const getViewerOrigin = useCallback(() => viewerOriginRef.current ?? window.location.origin, [])
   const recordingDeviceId = useSyncExternalStore(subscribeViewerInputRecording, getRecordingDeviceId, () => null)
   const recordsInput = Boolean(deviceId && recordingDeviceId === deviceId && isActive && !compact)
+
+  // Recorded steps hold coordinates of the device's own size.
+  const fitsDisplay = fitDisplay === undefined ? undefined : fitDisplay && recordingDeviceId !== deviceId
+
+  const postDisplayFit = useCallback(() => {
+    if (fitsDisplay === undefined) return
+    iframeRef.current?.contentWindow?.postMessage(
+      { type: viewerMessageType.displayFit, enabled: fitsDisplay } satisfies ViewerDisplayFitMessage,
+      getViewerOrigin()
+    )
+  }, [fitsDisplay, getViewerOrigin])
 
   const postRecordInput = useCallback(() => {
     iframeRef.current?.contentWindow?.postMessage(
@@ -146,6 +161,7 @@ export const DisplayViewerFrame = ({
 
   useEffect(postPresentation, [postPresentation, src])
   useEffect(postRecordInput, [postRecordInput, src])
+  useEffect(postDisplayFit, [postDisplayFit, src])
 
   useEffect(() => {
     const handleMessage = (event: MessageEvent<unknown>) => {
@@ -332,6 +348,7 @@ export const DisplayViewerFrame = ({
         onLoad={() => {
           postPresentation()
           postRecordInput()
+          postDisplayFit()
           postKeyboardCapturePreference(enabledRef.current)
         }}
       />

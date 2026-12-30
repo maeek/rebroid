@@ -77,6 +77,7 @@ export interface ScrcpyStreamOptions {
     width: number;
     height: number;
     dpi: number;
+    desktopMode?: boolean;
   };
   maxSize: number;
   maxFps: number;

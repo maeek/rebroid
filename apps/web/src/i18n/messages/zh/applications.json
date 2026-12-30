@@ -1049,6 +1049,10 @@
       "label": "显示",
       "description": "切换会重启串流。"
     },
+    "desktopMode": {
+      "label": "桌面模式",
+      "description": "显示 Android 桌面，应用会在窗口中打开。更改后会在新的显示上重启串流。"
+    },
     "displayGroup": "设备显示",
     "unavailableTitle": "观看端不可用",
     "grantFailed": "请检查设备连接后重试。",

@@ -15,6 +15,7 @@ export const viewerMessageType = {
   controlEvent: "rebroid-viewer-control-event",
   presentation: "rebroid-viewer-presentation",
   recordInput: "rebroid-viewer-record-input",
+  displayFit: "rebroid-viewer-display-fit",
   // Viewer to embedding page.
   controlResult: "rebroid-viewer-control-result",
   clipboard: "rebroid-viewer-clipboard",
@@ -72,6 +73,12 @@ export type ViewerPresentationMessage = ViewerMessage<
 /** Asks the viewer to report the input it forwards, so it can become workflow steps. */
 export type ViewerRecordInputMessage = ViewerMessage<
   "recordInput",
+  { enabled: boolean }
+>;
+
+/** Fits the Android display to the viewer's own size while enabled, instead of keeping the size of the device. */
+export type ViewerDisplayFitMessage = ViewerMessage<
+  "displayFit",
   { enabled: boolean }
 >;
 
@@ -168,6 +175,12 @@ export const isViewerPresentationMessage = (
   isViewerMessage(value, viewerMessageType.presentation) &&
   typeof value.compact === "boolean" &&
   typeof value.minimizeShortcutEnabled === "boolean";
+
+export const isViewerDisplayFitMessage = (
+  value: unknown,
+): value is ViewerDisplayFitMessage =>
+  isViewerMessage(value, viewerMessageType.displayFit) &&
+  typeof value.enabled === "boolean";
 
 export const isViewerControlResultMessage = (
   value: unknown,

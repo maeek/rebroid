@@ -1,6 +1,7 @@
 import { applyVideoRecoveryStatus } from "./video-recovery-metrics.js";
 import { getViewerElements, readViewerConfig } from "./config.js";
 import { createControlChannel } from "./control-channel.js";
+import { setupDisplayFit } from "./display-fit.js";
 import { createDisplayStream } from "./display-stream.js";
 import { createPageLifecycle } from "./page-lifecycle.js";
 import { applyControlRelayMetrics } from "./relay-metrics.js";
@@ -121,6 +122,7 @@ const controlChannel = createControlChannel({
   presentation,
   onMessage: handleSidecarMessage,
 });
+setupDisplayFit({ controlChannel, lifecycle });
 if (config.transport === "websocket") {
   const displayStream = createDisplayStream({
     config,

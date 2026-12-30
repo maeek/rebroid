@@ -24,16 +24,20 @@ export const getDisplayViewportSize = ({
   ratio,
   workspaceSize,
   controlsEnabled,
-  compact = false
+  compact = false,
+  fill = false
 }: {
   ratio: number
   workspaceSize: { width: number; height: number; railWidth?: number; chromeHeight?: number; headerSpace?: number }
   controlsEnabled: boolean
   compact?: boolean
+  /** Takes all the room there is, for a display that is resized to fill it. */
+  fill?: boolean
 }) => {
+  const place = (width: number, height: number) =>
+    fill ? { width: Math.round(width), height: Math.round(height) } : fitAspectRatio(ratio, width, height)
   if (compact) {
-    return fitAspectRatio(
-      ratio,
+    return place(
       Math.max(1, (workspaceSize.width || 320) - workspacePadding),
       Math.max(1, (workspaceSize.height || fallbackDisplayViewportHeight) - workspacePadding)
     )
@@ -51,5 +55,5 @@ export const getDisplayViewportSize = ({
           (workspaceSize.headerSpace ?? 0)
       )
     : fallbackDisplayViewportHeight
-  return fitAspectRatio(ratio, availableWidth, availableHeight)
+  return place(availableWidth, availableHeight)
 }

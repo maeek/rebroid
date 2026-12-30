@@ -71,6 +71,12 @@ Only administrators can change container arguments other than the display settin
   A few seconds after the last viewer with those settings leaves, the stream restarts with the settings of a remaining viewer.
   The second display of a phone keeps its settings until every viewer has left.
 - **Mini-player.** On desktop, the screen follows you in a mini-player as you move between pages.
+- **Fit to window.** **Fit to window** below the screen resizes Android to your window, without restarting the stream.
+  A narrow window shows apps as on a phone, and a wide one as on a tablet.
+  The device keeps its own size: it returns to it when you choose **Use original size**, or 30 seconds after the last viewer that uses this closes.
+  When several viewers use it, the last one to change its window decides.
+  Workflows always run at the size of the device, so the screen keeps that size during a run.
+  Some apps restart when their size changes, as they do when a phone is turned.
 - **Virtual displays.** **Add virtual display** gives a device a second screen for apps that open on an external display.
   An administrator turns this on under **Administration → System → Features**.
 
@@ -107,6 +113,7 @@ Unlock the phone first: while it is locked, the DeX desktop does not update.
 **Second display.** Other phones on Android 10 or later open the phone screen.
 For a separate landscape screen, choose **Second display** above the live screen.
 Some phones show their home screen there, others stay blank until an app opens.
+On Android 17 or later, **Streaming settings → Desktop mode** shows the Android desktop there, with apps in windows.
 
 Apps open on DeX or the second display move to the phone screen when you switch back or close the viewer.
 If neither is offered, open **Diagnostics → Check displays** on the device: it shows what the phone reports and whether you need to reconnect it.

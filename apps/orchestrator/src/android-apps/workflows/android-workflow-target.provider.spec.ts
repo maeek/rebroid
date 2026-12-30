@@ -90,6 +90,21 @@ describe('AndroidWorkflowTargetProvider', () => {
     expect(inRuns.has('device-1')).toBe(false);
   });
 
+  it('keeps a managed device at its own size until the run gives it back', async () => {
+    const holdDisplaySize = jest.fn().mockResolvedValue(undefined);
+    const releaseDisplaySize = jest.fn().mockResolvedValue(undefined);
+    const { prepare } = createWorld({
+      get: jest.fn().mockResolvedValue(managed),
+      holdDisplaySize,
+      releaseDisplaySize,
+    });
+    const target = await prepare({ id: 'device-1' });
+    expect(holdDisplaySize).toHaveBeenCalledTimes(1);
+    expect(releaseDisplaySize).not.toHaveBeenCalled();
+    await target.release?.();
+    expect(releaseDisplaySize.mock.calls).toEqual(holdDisplaySize.mock.calls);
+  });
+
   it('lets go of a device that could not be prepared', async () => {
     const { prepare, inRuns } = createWorld({
       get: jest.fn().mockRejectedValue(new Error('gone')),

@@ -1049,6 +1049,10 @@
       "label": "Display",
       "description": "Switching restarts the stream."
     },
+    "desktopMode": {
+      "label": "Desktop mode",
+      "description": "Shows the Android desktop, where apps open in windows. Changing this restarts the stream on a new display."
+    },
     "displayGroup": "Device display",
     "unavailableTitle": "Viewer unavailable",
     "grantFailed": "Check the device connection, then try again.",

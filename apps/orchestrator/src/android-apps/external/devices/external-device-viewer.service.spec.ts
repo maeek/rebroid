@@ -178,6 +178,43 @@ describe('external attachment viewer admission', () => {
     );
   });
 
+  it.each([
+    ['37', true, true],
+    ['37', false, false],
+    ['36', true, false],
+  ])(
+    'asks a phone with SDK %s for the Android desktop: %s, gets it: %s',
+    async (sdk, wanted, shown) => {
+      get.mockResolvedValue({
+        ...makeDevice(),
+        connection: {
+          state: 'ready',
+          attachmentId: attachment,
+          virtualDisplays: true,
+          profile: { sdk },
+        },
+      });
+      createViewer.mockResolvedValue({
+        session: { id: 'session', viewerPath: '/viewer', capabilities: [] },
+      });
+      const size = { width: 1920, height: 1080, dpi: 240 };
+      const opened = await service.open(
+        id,
+        owner,
+        attachment,
+        [],
+        false,
+        'second',
+        wanted,
+      );
+      expect(opened.displaySize).toEqual(size);
+      expect(createViewer.mock.calls[0][4]).toEqual({
+        name: 'Second display',
+        newDisplay: shown ? { ...size, desktopMode: true } : size,
+      });
+    },
+  );
+
   it('opens only a DeX desktop display when the attachment supports it', async () => {
     get.mockResolvedValue({
       ...makeDevice(),

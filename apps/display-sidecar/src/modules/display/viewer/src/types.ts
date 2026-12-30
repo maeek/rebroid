@@ -46,6 +46,10 @@ export type ControlChannel = {
   sendScroll: (payload: JsonRecord) => void;
   /** Sends an unconfirmed mouse hover while no pointer is pressed. */
   sendHover?: (payload: JsonRecord) => void;
+  /** Sends state of this viewer over the open channel, if there is one. */
+  sendState: (payload: JsonRecord) => void;
+  /** Calls back for each channel that opens and may control the display. */
+  onLive: (listener: () => void) => void;
   useDataChannels: (
     reliable: RTCDataChannel,
     movement?: RTCDataChannel,

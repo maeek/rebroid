@@ -7,7 +7,11 @@ import {
 } from '@nestjs/common';
 import { FeatureFlagsService } from '../../../feature-flags/feature-flags.service';
 import { MetricsService } from '../../../metrics/metrics.service';
-import type { ExternalViewerDisplay } from '@rebroid/core/android/android-device';
+import {
+  offersAndroidDesktop,
+  type ExternalDeviceConnection,
+  type ExternalViewerDisplay,
+} from '@rebroid/core/android/android-device';
 import type { ExternalDeviceScreenshot } from '@rebroid/core/contracts/external-devices';
 import type { ScreenPreview } from '@rebroid/core/contracts/shared-answers';
 import { screenPreviewOf } from '../../../common/screen-preview';
@@ -30,12 +34,22 @@ const secondDisplay: ExternalDesktopDisplay = {
 
 const extraDisplay = (
   display: ExternalViewerDisplay,
-  connection: { desktopMode?: string; virtualDisplays?: boolean },
+  connection: Pick<
+    ExternalDeviceConnection,
+    'desktopMode' | 'virtualDisplays' | 'profile'
+  >,
+  desktopMode: boolean,
 ) => {
   if (display === 'dex')
     return connection.desktopMode === 'samsung-dex' ? dexDesktop : null;
-  if (display === 'second')
-    return connection.virtualDisplays ? secondDisplay : null;
+  if (display === 'second') {
+    if (!connection.virtualDisplays) return null;
+    if (!desktopMode || !offersAndroidDesktop(connection)) return secondDisplay;
+    return {
+      ...secondDisplay,
+      newDisplay: { ...secondDisplay.newDisplay, desktopMode },
+    };
+  }
   return undefined;
 };
 
@@ -102,6 +116,7 @@ export class ExternalDeviceViewerService {
     grants: string[],
     administrator = false,
     display: ExternalViewerDisplay = 'phone',
+    desktopMode = false,
   ) {
     const device = await this.attachedDevice(
       id,
@@ -109,7 +124,7 @@ export class ExternalDeviceViewerService {
       attachmentId,
       administrator,
     );
-    const desktop = extraDisplay(display, device.connection);
+    const desktop = extraDisplay(display, device.connection, desktopMode);
     if (desktop === null)
       throw new ConflictException({
         code: 'external_desktop_unavailable',
@@ -129,7 +144,13 @@ export class ExternalDeviceViewerService {
       viewerPath: session.viewerPath,
       audioSupported: session.capabilities.includes('audio'),
       display,
-      ...(desktop && { displaySize: desktop.newDisplay }),
+      ...(desktop && {
+        displaySize: {
+          width: desktop.newDisplay.width,
+          height: desktop.newDisplay.height,
+          dpi: desktop.newDisplay.dpi,
+        },
+      }),
     };
   }
 

@@ -9,7 +9,10 @@ import { externalDeviceBffPath, type ExternalDevice, ExternalViewerGrant } from 
 import { externalDeviceViewerHref } from '@/shared/model/applications/external-device-links'
 import { useFeatureFlags } from '@/shared/model/features/feature-flags-context'
 import { useLiveQueryOptions } from '@/shared/model/live/use-live-query-options'
-import { useExternalViewerDisplay } from '../../pages/external-viewer/external-viewer-display'
+import {
+  useExternalViewerDesktopMode,
+  useExternalViewerDisplay
+} from '../../pages/external-viewer/external-viewer-display'
 import {
   externalViewerSurface,
   useExternalViewerGrant,
@@ -90,9 +93,10 @@ function ExternalMiniStream({
   const { display: chosen } = useExternalViewerDisplay(device.id, device.connection)
   // A DeX-capable device with no saved choice shows its own screen here; the viewer page offers the choice.
   const display: ExternalViewerDisplay = chosen ?? 'phone'
+  const { desktopMode } = useExternalViewerDesktopMode(device.id, display, device.connection)
   const phoneSize = device.connection.displaySize ?? { width: 9, height: 20 }
   const size = display === 'phone' ? phoneSize : { width: 16, height: 9 }
-  const { grant, failure } = useExternalViewerGrant(device.id, attachmentId, display)
+  const { grant, failure } = useExternalViewerGrant(device.id, attachmentId, display, desktopMode)
   const surfaceName = useExternalViewerSurfaceName()
   const [settings] = useState(() => ({ ...loadViewerSettings(), soundEnabled: false }))
   const { isFeatureEnabled } = useFeatureFlags()

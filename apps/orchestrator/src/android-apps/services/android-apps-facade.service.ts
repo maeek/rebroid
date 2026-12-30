@@ -21,6 +21,7 @@ import type {
   AndroidAutomationEgressRoute,
   AndroidAutomationEgressRouteChange,
   AndroidAutomationTarget,
+  ManagedAutomationTarget,
 } from '../contracts/android-apps-automation.port';
 import { AndroidAppsRuntimeOperationGate } from '../common/services/android-apps-runtime-operation-gate.service';
 import { ExternalAutomationDeviceService } from '../external/devices/external-automation-device.service';
@@ -170,6 +171,18 @@ export class AndroidAppsFacadeService implements AndroidAppsAutomationPort {
       );
     }
     return this.runtimeOperations.run(expected, signal, operation);
+  }
+
+  holdDisplaySize(target: ManagedAutomationTarget, holdId: string) {
+    return this.runtimeOperations.run(target, undefined, (app) =>
+      this.adb.holdDisplaySize(app, holdId),
+    );
+  }
+
+  releaseDisplaySize(target: ManagedAutomationTarget, holdId: string) {
+    return this.runtimeOperations.run(target, undefined, (app) =>
+      this.adb.releaseDisplaySize(app, holdId),
+    );
   }
 
   start(

@@ -1,6 +1,7 @@
 'use client'
 
-import { storeChoice, useStoredText } from '@/hooks/use-stored-choice'
+import { offersAndroidDesktop } from '@rebroid/core/android/android-device'
+import { storeChoice, useStoredChoice, useStoredText } from '@/hooks/use-stored-choice'
 import type { ExternalDevice } from '@/shared/contracts/external-device'
 import type { ExternalViewerDisplay } from '@rebroid/core/android/android-device'
 
@@ -8,6 +9,27 @@ const storageKeyPrefix = 'rebroid.external-viewer-display.'
 
 export const setExternalViewerDisplay = (deviceId: string, display: ExternalViewerDisplay) =>
   storeChoice(storageKeyPrefix + deviceId, display)
+
+const desktopModeKeyPrefix = 'rebroid.external-viewer-desktop-mode.'
+
+/**
+ * Whether the second display of a device shows the desktop of Android, and how
+ * to change that. Off until this browser turns it on, since apps then open in
+ * windows. Older versions of Android do not offer it.
+ */
+export const useExternalViewerDesktopMode = (
+  deviceId: string,
+  display: ExternalViewerDisplay | null,
+  capabilities: Pick<ExternalDevice['connection'], 'virtualDisplays' | 'profile'>
+) => {
+  const [stored, store] = useStoredChoice(desktopModeKeyPrefix + deviceId, ['off', 'on'], 'off')
+  const offered = display === 'second' && offersAndroidDesktop(capabilities)
+  return {
+    offered,
+    desktopMode: offered && stored === 'on',
+    setDesktopMode: (enabled: boolean) => store(enabled ? 'on' : 'off')
+  }
+}
 
 type DisplayCapabilities = Pick<ExternalDevice['connection'], 'desktopMode' | 'virtualDisplays'>
 

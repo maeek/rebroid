@@ -1049,6 +1049,10 @@
       "label": "Ekran",
       "description": "Zmiana ekranu uruchamia transmisję ponownie."
     },
+    "desktopMode": {
+      "label": "Tryb pulpitu",
+      "description": "Pokazuje pulpit Androida, na którym aplikacje otwierają się w oknach. Zmiana uruchamia transmisję ponownie na nowym ekranie."
+    },
     "displayGroup": "Ekran urządzenia",
     "unavailableTitle": "Podgląd jest niedostępny",
     "grantFailed": "Sprawdź połączenie z urządzeniem i spróbuj ponownie.",

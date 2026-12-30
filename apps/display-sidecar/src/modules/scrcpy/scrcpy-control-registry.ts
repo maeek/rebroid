@@ -25,6 +25,8 @@ export class ScrcpyControlRegistry {
   private readonly sockets = new Map<string, ActiveControlSocket>();
   private readonly unavailable = new Set<string>();
   private readonly queue = new ScrcpyControlQueue();
+  /** The size each virtual display should have. A new capture starts at its first size. */
+  private readonly displaySizes = new Map<string, Buffer>();
 
   get(sessionId: string) {
     return this.sockets.get(sessionId);
@@ -61,6 +63,24 @@ export class ScrcpyControlRegistry {
     this.sockets.delete(sessionId);
     this.unavailable.delete(sessionId);
     this.queue.discard(sessionId);
+  }
+
+  /** Resizes a virtual display now, and again in each capture that replaces this one. */
+  async resizeDisplay(sessionId: string, payload: Buffer) {
+    this.displaySizes.set(sessionId, payload);
+    await this.applyDisplaySize(sessionId);
+  }
+
+  /** scrcpy ignores a size until its capture runs, so each capture asks for it then. */
+  async applyDisplaySize(sessionId: string) {
+    const payload = this.displaySizes.get(sessionId);
+    const active = this.sockets.get(sessionId);
+    if (payload && active?.captureReady)
+      await this.writePayloads(active, [payload]);
+  }
+
+  forgetDisplaySize(sessionId: string) {
+    this.displaySizes.delete(sessionId);
   }
 
   isWritable(sessionId: string) {

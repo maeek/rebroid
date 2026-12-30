@@ -42,6 +42,7 @@ describe('ExternalDeviceViewerController', () => {
       attachmentId,
       grants: ['control', 'screenshot'],
       display: 'dex',
+      desktopMode: true,
     });
     expect(response.statusCode).toBe(200);
     expect(response.json()).toEqual(session);
@@ -52,6 +53,7 @@ describe('ExternalDeviceViewerController', () => {
       ['control', 'screenshot'],
       false,
       'dex',
+      true,
     );
   });
 
@@ -62,6 +64,7 @@ describe('ExternalDeviceViewerController', () => {
     ['an unknown grant', { attachmentId, grants: ['audio'] }],
     ['too many grants', { attachmentId, grants: Array(4).fill('control') }],
     ['an unknown display', { attachmentId, grants: [], display: 'wall' }],
+    ['a wrong mode', { attachmentId, grants: [], desktopMode: 'on' }],
     ['an unknown field', { attachmentId, grants: [], more: 1 }],
   ])('refuses %s with one sentence', async (_label, payload) => {
     expect((await open(payload)).json()).toEqual({

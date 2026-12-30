@@ -163,6 +163,10 @@ const newDisplaySchema = named("DisplayNewDisplayDto", {
   width: z.int(),
   height: z.int(),
   dpi: z.int(),
+  desktopMode: z.boolean().optional().meta({
+    description:
+      "Let Android 17 or later run its desktop on the display, with apps in windows.",
+  }),
 });
 
 const displaySurfaceSchema = named("DisplaySurfaceDto", {

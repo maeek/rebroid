@@ -28,6 +28,7 @@ const externalDesktopDisplay = z.strictObject({
   width: z.number().int().min(640).max(3840),
   height: z.number().int().min(480).max(2160),
   dpi: z.number().int().min(120).max(640),
+  desktopMode: z.boolean().optional(),
 });
 const externalCapability = z.enum([
   "video",
@@ -108,6 +109,9 @@ export function isReusableFor(
     session.ownerUserId === body.ownerUserId &&
     session.surfaceKind === (body.surfaceKind ?? "main") &&
     session.surfaceId === (body.surfaceId ?? MAIN_SURFACE_ID) &&
+    // A display cannot change its desktop mode, so the other choice is another display.
+    Boolean(session.newDisplay?.desktopMode) ===
+      Boolean(body.newDisplay?.desktopMode) &&
     sameCapabilities(session.capabilities, capabilities)
   );
 }

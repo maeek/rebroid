@@ -26,6 +26,7 @@ import {
   type WorkflowTargetsPort,
 } from '../../workflow-targets/contracts/workflow-targets.port';
 import { ExternalAndroidDevicesService } from '../external/devices/external-android-devices.service';
+import { AndroidConfiguredDisplay } from './android-configured-display';
 import { AndroidDevicesInRuns } from './android-devices-in-runs';
 import { androidWorkflowTarget } from './android-workflow-target';
 import {
@@ -72,6 +73,7 @@ export class AndroidWorkflowTargetProvider implements WorkflowTargetProvider<Dev
     private readonly features: FeatureFlagsService,
     private readonly external: ExternalAndroidDevicesService,
     private readonly inRuns: AndroidDevicesInRuns,
+    private readonly display: AndroidConfiguredDisplay,
   ) {
     registry.register(this);
   }
@@ -134,7 +136,11 @@ export class AndroidWorkflowTargetProvider implements WorkflowTargetProvider<Dev
       prepared,
       request.target.attachmentId,
     );
-    if (prepared.target.kind !== 'external') return held;
+    if (prepared.target.kind !== 'external')
+      return {
+        ...held,
+        release: await this.display.hold(prepared.target, request.signal),
+      };
     return {
       ...held,
       confirm: async (signal) => {

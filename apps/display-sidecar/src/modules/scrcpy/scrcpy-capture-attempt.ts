@@ -604,9 +604,14 @@ export class ScrcpyCaptureAttempt {
       activeControl &&
       configPackets > 0 &&
       !packet.config &&
-      packet.keyFrame
+      packet.keyFrame &&
+      !activeControl.captureReady
     ) {
       activeControl.captureReady = true;
+      this.background(
+        this.host.controls.applyDisplaySize(this.sessionId),
+        "display size",
+      );
     }
     if (
       source &&

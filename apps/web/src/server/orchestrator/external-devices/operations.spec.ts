@@ -179,8 +179,10 @@ describe('device operations', () => {
     mocks.viewer.mockResolvedValue({ url: 'viewer' })
     mocks.viewerTool.mockResolvedValue({ ok: true })
 
-    await expect(operate({ action: 'viewer', attachmentId, display: 'phone' })).resolves.toEqual({ url: 'viewer' })
-    expect(mocks.viewer).toHaveBeenCalledWith(id, attachmentId, 'phone')
+    await expect(operate({ action: 'viewer', attachmentId, display: 'second', desktopMode: true })).resolves.toEqual({
+      url: 'viewer'
+    })
+    expect(mocks.viewer).toHaveBeenCalledWith(id, attachmentId, 'second', true)
     await expect(operate({ action: 'logcat', attachmentId })).resolves.toEqual({ ok: true })
     expect(mocks.viewerTool).toHaveBeenCalledWith(id, attachmentId, 'logcat')
   })

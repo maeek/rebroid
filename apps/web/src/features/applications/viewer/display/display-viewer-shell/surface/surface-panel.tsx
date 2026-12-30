@@ -41,6 +41,7 @@ export const SurfacePanel = ({
     compactSwitcher,
     multipleDisplays,
     displayHeaderSpace,
+    fit,
     fullscreenElement,
     fullscreenSurface,
     isActive,
@@ -176,6 +177,7 @@ export const SurfacePanel = ({
                     onStreamMetrics={onStreamMetrics}
                     onStreamStatus={onStreamStatus}
                     surfaceId={surface.id}
+                    fitDisplay={fit && fit.enabled && !miniPlayer}
                   />
                 )}
               </div>
@@ -210,6 +212,7 @@ export const SurfacePanel = ({
             showName={showName}
             actions={chromeActions}
             surface={surface}
+            fit={fit}
             isClosing={isClosing}
             isFullscreen={fullscreenSurface}
             streamStatus={streamStatus?.blocking ? undefined : streamStatus}

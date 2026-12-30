@@ -26,7 +26,12 @@ export function useExternalViewerSurfaceName() {
 }
 
 /** Requests a viewer grant for one display of an attached external device, again after each retry. */
-export function useExternalViewerGrant(deviceId: string, attachmentId: string, display: ExternalViewerDisplay) {
+export function useExternalViewerGrant(
+  deviceId: string,
+  attachmentId: string,
+  display: ExternalViewerDisplay,
+  desktopMode = false
+) {
   const t = useTranslations('applications.externalViewer')
   const [grant, setGrant] = useState<ExternalViewerGrant>()
   const [grantRevision, setGrantRevision] = useState(0)
@@ -37,7 +42,7 @@ export function useExternalViewerGrant(deviceId: string, attachmentId: string, d
     const timer = setTimeout(() => {
       void sendBff<ExternalViewerGrant>(
         `${externalDeviceBffPath}/${encodeURIComponent(deviceId)}`,
-        { action: 'viewer', attachmentId, display },
+        { action: 'viewer', attachmentId, display, ...(desktopMode && { desktopMode }) },
         'POST',
         controller.signal
       )
@@ -56,7 +61,7 @@ export function useExternalViewerGrant(deviceId: string, attachmentId: string, d
       clearTimeout(timer)
       controller.abort()
     }
-  }, [deviceId, attachmentId, display, generation])
+  }, [deviceId, attachmentId, display, desktopMode, generation])
 
   const retry = () => {
     setFailed(false)
@@ -95,6 +100,7 @@ export const externalViewerSurface = ({
     sessionId: session.id,
     clipboardPrefix: '/external-display' as const,
     displaySize: session.displaySize ?? size,
+    resizable: display !== 'phone',
     popoutUrl: externalDeviceViewerHref(deviceId, attachmentId),
     src: getProtectedDisplaySidecarSurfaceUrl({
       surface: { viewerPath: session.viewerPath, kind: 'main' },

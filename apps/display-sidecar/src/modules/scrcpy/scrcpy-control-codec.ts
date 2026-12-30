@@ -20,6 +20,7 @@ const CONTROL_MESSAGE = {
   SET_CLIPBOARD: 9,
   SET_DISPLAY_POWER: 10,
   ROTATE_DEVICE: 11,
+  RESIZE_DISPLAY: 21,
 } as const;
 
 const KEY_EVENT_ACTION_DOWN = 0;
@@ -225,6 +226,15 @@ export class ScrcpyControlCodec {
       Math.min(32767, Math.round(event.vertical * 2048)),
       15,
     );
+    return payload;
+  }
+
+  /** Resizes a virtual display. scrcpy rejects it for any other display. */
+  resizeDisplayPayload({ width, height }: { width: number; height: number }) {
+    const payload = Buffer.alloc(5);
+    payload.writeUInt8(CONTROL_MESSAGE.RESIZE_DISPLAY, 0);
+    payload.writeUInt16BE(this.clampUInt16(width), 1);
+    payload.writeUInt16BE(this.clampUInt16(height), 3);
     return payload;
   }
 

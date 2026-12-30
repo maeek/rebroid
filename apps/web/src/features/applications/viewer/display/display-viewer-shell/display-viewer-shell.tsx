@@ -17,6 +17,7 @@ import { useFeatureFlags } from '@/shared/model/features/feature-flags-context'
 import { ViewerTopBar } from '@/shared/ui/device-page/viewer-top-bar'
 import { DisplayViewerLayout } from './display-viewer-layout'
 import { useViewerMiniPlayer } from './hooks/use-viewer-mini-player'
+import { DisplayFitButton } from './surface/display-fit-button'
 import { ViewerClipboard } from './surface/viewer-clipboard'
 
 type DisplayViewerShellProps = {
@@ -50,6 +51,7 @@ export const DisplayViewerShellContent = ({
     compact,
     compactSwitcher,
     controlsEnabled,
+    displayFits,
     handleWorkspaceScroll,
     multipleDisplays,
     orderedSurfaces,
@@ -64,6 +66,7 @@ export const DisplayViewerShellContent = ({
   const headerSlot = useContext(ViewerTopBar)?.tools
   const pinnedViewer = usePinnedViewer()
   const status = activeSurface ? streamStatuses[activeSurface.id] : undefined
+  const activeFit = activeSurface && displayFits.get(activeSurface.id)
   const selector = compact && <MobileDisplaySelector canAddDisplay={canAddDisplay} />
 
   return (
@@ -92,7 +95,12 @@ export const DisplayViewerShellContent = ({
                 />
               )
             }
-            actions={streamingSettings}
+            actions={
+              <>
+                {activeFit ? <DisplayFitButton fit={activeFit} /> : null}
+                {streamingSettings}
+              </>
+            }
           />
         )
       }

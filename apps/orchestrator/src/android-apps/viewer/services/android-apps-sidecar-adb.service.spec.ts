@@ -366,6 +366,22 @@ describe('AndroidAppsSidecarAdbService UI text deadline', () => {
     },
   );
 
+  it('holds the configured size of a device and gives it back', async () => {
+    const service = createService(() => Promise.resolve());
+    const fetch = jest
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce(Response.json({ held: true }))
+      .mockResolvedValueOnce(Response.json({ held: false }));
+    await service.holdDisplaySize(app as never, 'hold-1');
+    await service.releaseDisplaySize(app as never, 'hold-1');
+    const url =
+      'http://sidecar.test/rebroid/adb/10.0.0.2%3A5555/display-size-holds/hold-1';
+    expect(fetch.mock.calls.map(([to, init]) => [to, init?.method])).toEqual([
+      [url, 'PUT'],
+      [url, 'DELETE'],
+    ]);
+  });
+
   it('does not dispatch a file write canceled during target preparation', async () => {
     const prepare = deferred<void>();
     const service = createService(() => prepare.promise);

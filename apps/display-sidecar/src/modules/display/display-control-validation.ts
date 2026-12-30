@@ -46,6 +46,18 @@ const controlSchema = z.discriminatedUnion("type", [
       .max(64 * 1024)
       .optional(),
   }),
+  z.object({
+    ...identity,
+    type: z.literal("display-size"),
+    // Null returns to the size of the device.
+    area: z
+      .object({
+        width: z.number().positive().max(16_384),
+        height: z.number().positive().max(16_384),
+        pixelRatio: z.number().min(0.25).max(8),
+      })
+      .nullable(),
+  }),
 ]);
 
 export const validateDisplayControl = (

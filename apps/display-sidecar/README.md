@@ -73,23 +73,43 @@ Record the before and after results in the pull request.
 A person verifies an external device by typing a six-digit code that Rebroid posts as a notification on it.
 `cmd notification post` can't offer a button or return a signed answer, so a notification that was posted or dismissed would prove nothing.
 
+## Display size
+
+A viewer can fit a display to its window while it streams.
+It sends its size in CSS pixels as `display-size` over the control connection, and `DisplaySizeService` keeps the request for as long as that connection lives.
+The last viewer to change decides, and a display returns to its configured size 30 seconds after the last one left.
+
+- **Managed device:** `wm size` and `wm density` over ADB.
+  scrcpy notices the new size and resets its capture by itself.
+  The setting `rebroid_fitted_display` marks a size that Rebroid set, so one that a person or a workflow set is never reset.
+- **Virtual display, DeX and second display:** scrcpy's `RESIZE_DISPLAY` control message, which needs `flex_display=true` at startup.
+  The density stays.
+  Each new capture starts at the first size, so the size is sent again when its first key frame arrives.
+- **The screen of a phone** is never resized.
+
+The configured number of pixels is the limit, so a fitted display costs no more to render and encode.
+A workflow run holds a managed device at its configured size through `display-size-holds`, because the coordinates of its steps belong to that size.
+The orchestrator renews the hold every minute, and it ends by itself after three.
+
 ## Manual verification
 
 Use a native Linux host with a rootful engine and binder support.
 Record the host, engine, Android image, scrcpy version, requested and effective stream profiles, relevant logs and results.
 
-| Area           | Coverage                                                                                                                                                                                                                               |
-| -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Android        | ReDroid 13–16 images and a physical phone over USB and TCP. First frame and input work.                                                                                                                                                |
-| Transport      | WebRTC and WebSocket, in Chromium and Firefox, directly and through the edge.                                                                                                                                                          |
-| Media          | Video with audio on and off; audible output; toggling and reopening.                                                                                                                                                                   |
-| Input          | Touch, keyboard (including non-ASCII text), clipboard (also from a workflow without a viewer), scrolling, pinch, ADB fallback.                                                                                                         |
-| Lifecycle      | Two viewers on one device, closing one, closing the one whose settings the stream uses, closing the last and waiting out the 30-second grace period, failed startup, unplugging during capture, ADB server restart, broker recreation. |
-| Cleanup        | No new `/data/local/tmp/rebroid-scrcpy-*.jar` files remain after the scenarios above.                                                                                                                                                  |
-| Access         | Revoking permissions or the account session during a stream ends control and media.                                                                                                                                                    |
-| Rotation       | Portrait to landscape and back keeps touch mapping correct on each transport.                                                                                                                                                          |
-| DeX            | A Samsung phone on One UI 8 or later offers DeX; other phones open the phone screen without asking. DeX takes mouse hover, right and middle clicks, and the wheel.                                                                     |
-| Second display | A non-Samsung phone on Android 10 or later opens the phone screen without asking and offers **Second display** under Display; it streams a 1920x1080 virtual display that takes touch, keys, Home and Back.                            |
+| Area           | Coverage                                                                                                                                                                                                                                                                                                                                                                                     |
+| -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Android        | ReDroid 13–16 images and a physical phone over USB and TCP. First frame and input work.                                                                                                                                                                                                                                                                                                      |
+| Transport      | WebRTC and WebSocket, in Chromium and Firefox, directly and through the edge.                                                                                                                                                                                                                                                                                                                |
+| Media          | Video with audio on and off; audible output; toggling and reopening.                                                                                                                                                                                                                                                                                                                         |
+| Input          | Touch, keyboard (including non-ASCII text), clipboard (also from a workflow without a viewer), scrolling, pinch, ADB fallback.                                                                                                                                                                                                                                                               |
+| Lifecycle      | Two viewers on one device, closing one, closing the one whose settings the stream uses, closing the last and waiting out the 30-second grace period, failed startup, unplugging during capture, ADB server restart, broker recreation.                                                                                                                                                       |
+| Cleanup        | No new `/data/local/tmp/rebroid-scrcpy-*.jar` files remain after the scenarios above.                                                                                                                                                                                                                                                                                                        |
+| Access         | Revoking permissions or the account session during a stream ends control and media.                                                                                                                                                                                                                                                                                                          |
+| Rotation       | Portrait to landscape and back keeps touch mapping correct on each transport.                                                                                                                                                                                                                                                                                                                |
+| DeX            | A Samsung phone on One UI 8 or later offers DeX; other phones open the phone screen without asking. DeX takes mouse hover, right and middle clicks, and the wheel.                                                                                                                                                                                                                           |
+| Second display | A non-Samsung phone on Android 10 or later opens the phone screen without asking and offers **Second display** under Display; it streams a 1920x1080 virtual display that takes touch, keys, Home and Back.                                                                                                                                                                                  |
+| Fit to window  | On a managed device, a virtual display, DeX and a second display, over WebRTC and WebSocket: dragging the window, fullscreen and the choice of the original size resize the picture without a new stream, and touches land where they are made. Two viewers, a reload, closing the last viewer, a device restart and a workflow run leave the configured size (`wm size` shows no override). |
+| Desktop mode   | A phone on Android 17 or later offers **Desktop mode** for its second display. It opens the Android desktop, and the launcher starts apps with and without it.                                                                                                                                                                                                                               |
 
 The ADB transport fixture shows that a retired relay refuses reconnection and that a new ADB server gives an old transport number to a different device.
 This is why operations are bound to a verified attachment and not to a transport number.

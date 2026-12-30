@@ -195,6 +195,10 @@ export type DisplayActionAcknowledgment = z.output<
   typeof displayActionAcknowledgmentSchema
 >;
 
+export const displaySizeHoldSchema = named("DisplaySizeHoldDto", {
+  held: z.boolean(),
+});
+
 export const displayHealthSchema = named("DisplayHealthDto", {
   ok: z.boolean(),
   service: z.string(),

@@ -175,6 +175,9 @@ The repository keeps no roadmap: ask the user what comes next, and treat somethi
 - The display sidecar owns scrcpy sources.
   A consumer disconnect releases its own transport.
   Changes to ADB or scrcpy startup, socket acquisition, retry or cleanup ordering require the [manual verification](apps/display-sidecar/README.md#protected-scrcpy-lifecycle).
+- The configured size of a device never changes because of a viewer.
+  Fitting a display to a window is an override that `DisplaySizeService` of the sidecar owns and takes back, and a workflow run suspends it.
+  Never resize the screen of an external device.
 - Keep APK publication, owner records and orphan deletion serialized by content hash.
   The managed GApps worker runs without root, secrets or the Docker socket.
   Hold its operation slot through cancellation and cleanup.

@@ -13,6 +13,7 @@ import {
   workspacePadding
 } from '@/features/applications/viewer/display/display-viewer-shell/surface/surface-layout'
 import { useValueChange } from '@/hooks/use-value-change'
+import type { DisplayFit } from './use-display-fit'
 import type { DisplayViewerSurface } from '@/features/applications/viewer/display/display-viewer-surfaces'
 import type {
   DisplayFrameSize,
@@ -48,7 +49,8 @@ export const useDisplayViewerShellState = ({
   onKeyboardCaptureChange,
   onStreamMetrics,
   onStreamIssue,
-  onFirstFrame
+  onFirstFrame,
+  displayFits
 }: {
   applicationId: string
   surfaces: DisplayViewerSurface[]
@@ -61,6 +63,8 @@ export const useDisplayViewerShellState = ({
   onStreamMetrics?: (surfaceId: string, metrics: ViewerStreamMetricsV4) => void
   onStreamIssue?: (surfaceId: string, status: ViewerStreamStatus) => void
   onFirstFrame?: (observation?: ViewerFrameObservation) => void
+  /** How each display is sized, by surface id. */
+  displayFits?: ReadonlyMap<string, DisplayFit>
 }) => {
   const [keyboardCaptureEnabled, setKeyboardCaptureEnabled] = useState(initialKeyboardCaptureEnabled)
   const [sessionRecovery] = useState(() => new DisplaySessionRecovery())
@@ -98,12 +102,13 @@ export const useDisplayViewerShellState = ({
               ratio: width / height,
               workspaceSize: { ...workspaceSize, headerSpace: multipleDisplays ? workspaceSize.headerSpace : 0 },
               compact,
-              controlsEnabled
+              controlsEnabled,
+              fill: displayFits?.get(surface.id)?.enabled
             })
           ]
         })
       ),
-    [compact, controlsEnabled, multipleDisplays, orderedSurfaces, streamSizes, workspaceSize]
+    [compact, controlsEnabled, displayFits, multipleDisplays, orderedSurfaces, streamSizes, workspaceSize]
   )
   const workspaceContentWidth = workspaceSize.width - workspacePadding
   const railSpace = controlsEnabled ? workspaceSize.railWidth + controlRailGap : 0

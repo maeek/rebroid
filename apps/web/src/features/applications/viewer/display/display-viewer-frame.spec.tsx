@@ -222,3 +222,34 @@ it('asks only the recorded device to report its input and passes the input on', 
   act(() => stop())
   expect(recordRequests(recordedPost).at(-1)).toMatchObject({ enabled: false })
 })
+
+it('asks its viewer to fit the display, but not while steps are recorded on the device', () => {
+  const frame = (fitDisplay?: boolean) => (
+    <DisplayViewerFrame
+      src='/viewer/main'
+      deviceId='device'
+      keyboardCaptureEnabled={false}
+      fitDisplay={fitDisplay}
+    />
+  )
+  const { rerender } = render(frame())
+  const post = vi.spyOn(screen.getByTitle<HTMLIFrameElement>('display viewer').contentWindow!, 'postMessage')
+  const requests = () =>
+    post.mock.calls
+      .map(([message]) => message as { type?: string; enabled?: boolean })
+      .filter(message => message.type === viewerMessageType.displayFit)
+      .map(message => message.enabled)
+  fireEvent.load(screen.getByTitle('display viewer'))
+  // A display that keeps its own size is left alone.
+  expect(requests()).toEqual([])
+  rerender(frame(true))
+  expect(requests()).toEqual([true])
+  let stop = () => {}
+  act(() => {
+    stop = startViewerInputRecording('device', vi.fn())
+  })
+  expect(requests()).toEqual([true, false])
+  act(() => stop())
+  rerender(frame(false))
+  expect(requests()).toEqual([true, false, true, false])
+})

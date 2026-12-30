@@ -26,6 +26,7 @@ import { ScrcpyControlCodec } from "./scrcpy-control-codec";
  *   9 SET_CLIPBOARD       type u8, sequence u64, paste u8, length u32, UTF-8 bytes
  *  10 SET_DISPLAY_POWER   type u8, on u8
  *  11 ROTATE_DEVICE       type u8
+ *  21 RESIZE_DISPLAY      type u8, width u16, height u16
  *
  * Pointer ids: -1 is the mouse, -2 a generic finger. Android motion actions:
  * DOWN 0, UP 1, MOVE 2, HOVER_MOVE 7. Buttons: primary 1, secondary 2,
@@ -451,5 +452,16 @@ test("mouse pointers encode as the scrcpy mouse with hover and buttons", () => {
         "00000000",
       ),
     ],
+  );
+});
+
+test("a display resize encodes its size and saturates at u16", () => {
+  assert.deepEqual(
+    hex(codec.resizeDisplayPayload({ width: 1280, height: 720 })),
+    [wire("15", "0500", "02d0")],
+  );
+  assert.deepEqual(
+    hex(codec.resizeDisplayPayload({ width: 70_000, height: 720 })),
+    [wire("15", "ffff", "02d0")],
   );
 });

@@ -3,6 +3,7 @@ import test from "node:test";
 import {
   createExternalAdbTcpAllowlist,
   isExternalAdbTcpNetwork,
+  offersAndroidDesktop,
 } from "./android-device";
 
 test("a CIDR permits all valid ports in the range and preserves exact endpoints", () => {
@@ -28,4 +29,14 @@ test("invalid CIDRs fail validation and broad ranges preserve restricted address
   assert.equal(allowed("127.0.0.1:5555"), false);
   assert.equal(allowed("169.254.169.254:80"), false);
   assert.equal(allowed("100.100.100.200:80"), false);
+});
+
+test("the Android desktop needs Android 17 and a second display", () => {
+  const device = (sdk: string, virtualDisplays = true) =>
+    offersAndroidDesktop({ virtualDisplays, profile: { sdk } });
+  assert.equal(device("37"), true);
+  assert.equal(device("38"), true);
+  assert.equal(device("36"), false);
+  assert.equal(device("37", false), false);
+  assert.equal(offersAndroidDesktop({ virtualDisplays: true }), false);
 });

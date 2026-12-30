@@ -142,6 +142,17 @@ export type ExternalExtraDisplay = (typeof externalExtraDisplays)[number];
 export const externalViewerDisplays = ["phone", "dex", "second"] as const;
 export type ExternalViewerDisplay = (typeof externalViewerDisplays)[number];
 
+/** The first Android version that offers its desktop on a second display. */
+const DESKTOP_MODE_SDK = 37;
+
+/** Whether the second display of a device can show the desktop of Android. */
+export const offersAndroidDesktop = (device: {
+  virtualDisplays?: boolean;
+  profile?: { sdk: string };
+}) =>
+  device.virtualDisplays === true &&
+  Number(device.profile?.sdk) >= DESKTOP_MODE_SDK;
+
 /**
  * What a device reported the last time it was verified. It is kept while the
  * device is disconnected, so the console can describe the device.

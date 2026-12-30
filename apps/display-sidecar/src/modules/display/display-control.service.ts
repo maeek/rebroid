@@ -15,6 +15,7 @@ import { VIEWER_CONTROL_COMMANDS } from "../scrcpy/scrcpy-control-codec";
 import { ScrcpyControlDispatchError } from "../scrcpy/scrcpy-control-dispatch-error";
 import { DisplaySessionService } from "./display-session.service";
 import type { DisplayActionAcknowledgment } from "./display.schemas";
+import { DisplaySizeService } from "./display-size.service";
 import { validateDisplayControl } from "./display-control-validation";
 import type { DisplayControlRequest, DisplaySession } from "./display.types";
 
@@ -26,6 +27,7 @@ export class DisplayControlService {
     private readonly scrcpy: ScrcpyService,
     private readonly clipboard: DeviceClipboard,
     @Optional() private readonly config?: SidecarConfigService,
+    @Optional() private readonly sizes?: DisplaySizeService,
   ) {}
 
   async executeAction(
@@ -177,6 +179,21 @@ export class DisplayControlService {
         command: undefined,
         executed: true as const,
         transport: "stream-control" as const,
+      };
+    }
+    if (request.type === "display-size") {
+      if (!connection || !this.sizes) {
+        throw new BadRequestException(
+          "Fitting the display requires a viewer connection.",
+        );
+      }
+      await this.sizes.fit(session, request.area, connection);
+      return {
+        command: undefined,
+        executed: true as const,
+        transport: session.newDisplay
+          ? ("stream-control" as const)
+          : ("adb" as const),
       };
     }
     if (request.type !== "clipboard") {

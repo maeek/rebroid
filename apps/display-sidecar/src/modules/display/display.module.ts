@@ -9,6 +9,8 @@ import { DisplayPublicController } from "./display-public.controller";
 import { DisplayViewerAssetsController } from "./display-viewer-assets.controller";
 import { DisplayGateway } from "./display.gateway";
 import { DisplayPrewarmService } from "./display-prewarm.service";
+import { DisplaySizeHoldController } from "./display-size-hold.controller";
+import { DisplaySizeService } from "./display-size.service";
 import { DisplaySessionService } from "./display-session.service";
 import { DisplayWebrtcService } from "./display-webrtc.service";
 import { DisplaySessionLifecycleService } from "./display-session-lifecycle.service";
@@ -20,6 +22,7 @@ import { ExternalAutomationController } from "./external-automation.controller";
   imports: [DisplayAdbModule, ScrcpyModule, ExternalAdbModule],
   controllers: [
     DisplayController,
+    DisplaySizeHoldController,
     DisplayPublicController,
     DisplayViewerAssetsController,
     ExternalDisplayToolsController,
@@ -31,6 +34,7 @@ import { ExternalAutomationController } from "./external-automation.controller";
     DisplayGateway,
     DisplayPrewarmService,
     DisplaySessionService,
+    DisplaySizeService,
     DisplaySessionLifecycleService,
     DisplayViewerAccessService,
     DisplayWebrtcService,

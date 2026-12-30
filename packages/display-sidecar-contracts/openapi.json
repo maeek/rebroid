@@ -1066,6 +1066,92 @@
         ]
       }
     },
+    "/rebroid/adb/{udid}/display-size-holds/{holdId}": {
+      "put": {
+        "operationId": "DisplaySizeHoldController_hold",
+        "parameters": [
+          {
+            "name": "udid",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "holdId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DisplaySizeHoldDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sidecar-secret": []
+          }
+        ],
+        "summary": "Keep a device at its configured size while a workflow uses it. Renew the hold every minute.",
+        "tags": [
+          "adb"
+        ]
+      },
+      "delete": {
+        "operationId": "DisplaySizeHoldController_release",
+        "parameters": [
+          {
+            "name": "udid",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "holdId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DisplaySizeHoldDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sidecar-secret": []
+          }
+        ],
+        "summary": "Let viewers fit the device to their windows again.",
+        "tags": [
+          "adb"
+        ]
+      }
+    },
     "/rebroid/display/public/sessions/{id}/actions": {
       "post": {
         "operationId": "DisplayPublicController_action",
@@ -2875,6 +2961,10 @@
           },
           "dpi": {
             "type": "integer"
+          },
+          "desktopMode": {
+            "description": "Let Android 17 or later run its desktop on the display, with apps in windows.",
+            "type": "boolean"
           }
         },
         "required": [
@@ -3301,6 +3391,17 @@
           "command",
           "executed",
           "transport"
+        ]
+      },
+      "DisplaySizeHoldDto": {
+        "type": "object",
+        "properties": {
+          "held": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "held"
         ]
       },
       "DisplayCommandResultDto": {

@@ -25,6 +25,13 @@ export interface DisplaySession {
   capabilities: string[];
 }
 
+/** The room a viewer has for the screen, in CSS pixels. */
+export interface ViewerArea {
+  width: number;
+  height: number;
+  pixelRatio: number;
+}
+
 export type DisplayNewDisplayConfig = NonNullable<
   PublicDisplaySession["newDisplay"]
 >;
@@ -34,4 +41,5 @@ export type DisplayControlRequest =
   | ({ id?: string; type: "keyboard" } & KeyboardControlPayload)
   | ({ id?: string; type: "touch" } & TouchControlPayload)
   | ({ id?: string; type: "scroll" } & ScrollControlPayload)
-  | { id?: string; type: "clipboard"; text?: string; paste?: boolean };
+  | { id?: string; type: "clipboard"; text?: string; paste?: boolean }
+  | { id?: string; type: "display-size"; area: ViewerArea | null };

@@ -37,6 +37,18 @@ describe('display viewer surface layout', () => {
     ).toEqual({ width: 302, height: 170 })
   })
 
+  it('takes the whole room for a display that is fitted to it, whatever its ratio', () => {
+    const workspaceSize = { width: 1000, height: 800 }
+    for (const ratio of [9 / 20, 16 / 9])
+      expect(getDisplayViewportSize({ ratio, workspaceSize, controlsEnabled: true, fill: true })).toEqual({
+        width: 944,
+        height: 746
+      })
+    expect(
+      getDisplayViewportSize({ ratio: 16 / 9, workspaceSize, controlsEnabled: true, compact: true, fill: true })
+    ).toEqual({ width: 984, height: 784 })
+  })
+
   it('reserves space for the wider touch control rail', () => {
     expect(
       getDisplayViewportSize({

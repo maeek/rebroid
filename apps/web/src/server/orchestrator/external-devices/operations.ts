@@ -196,7 +196,8 @@ const viewerTool = ({ id, input }: Operation<'screenshot' | 'preview' | 'logcat'
   runExternalViewerTool(id, input.attachmentId, input.action).catch(translateBrokerFailure)
 
 const operations: { [A in Action]: (operation: Operation<A>) => Promise<unknown> } = {
-  viewer: ({ id, input }) => loadExternalViewer(id, input.attachmentId, input.display).catch(translateBrokerFailure),
+  viewer: ({ id, input }) =>
+    loadExternalViewer(id, input.attachmentId, input.display, input.desktopMode).catch(translateBrokerFailure),
   screenshot: viewerTool,
   preview: viewerTool,
   logcat: viewerTool,

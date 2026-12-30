@@ -1009,3 +1009,96 @@ test("desktop mouse input hovers, right-clicks and releases one press at a time"
   assert.equal(new Set(sent.map(({ pointerId }) => pointerId)).size, 1);
   assert.equal(hovers.length, 1);
 });
+
+test("the viewer asks for a display of its own size on every channel that can control it", async (t) => {
+  const original = {
+    window: globalThis.window,
+    location: globalThis.location,
+    WebSocket: globalThis.WebSocket,
+  };
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const parent = {};
+  const origin = "https://rebroid.test";
+  const window = Object.assign(new EventTarget(), {
+    parent,
+    location: { origin },
+    innerWidth: 800,
+    innerHeight: 600,
+    devicePixelRatio: 2,
+    setTimeout,
+    clearTimeout,
+  });
+  Object.assign(globalThis, {
+    window,
+    location: { protocol: "https:", host: "rebroid.test" },
+    WebSocket: FakeWebSocket,
+  });
+  t.after(() => Object.assign(globalThis, original));
+  const tell = (enabled, source = parent) =>
+    window.dispatchEvent(
+      Object.assign(new Event("message"), {
+        origin,
+        source,
+        data: { type: "rebroid-viewer-display-fit", enabled },
+      }),
+    );
+
+  const { createControlChannel } =
+    await import("../dist/modules/display/viewer/assets/control-channel.js");
+  const { setupDisplayFit } =
+    await import("../dist/modules/display/viewer/assets/display-fit.js");
+  const lifecycle = {
+    hasDemand: () => true,
+    onDemandChange() {},
+    onClose() {},
+  };
+  const controlChannel = createControlChannel({
+    sessionId: "session",
+    lifecycle,
+  });
+  setupDisplayFit({ controlChannel, lifecycle });
+  const areas = (channel) =>
+    channel.messages
+      .filter((message) => message.type === "display-size")
+      .map((message) => message.area);
+  const area = { width: 800, height: 600, pixelRatio: 2 };
+
+  const socket = controlChannel.connect();
+  socket.open();
+  socket.reply({ type: "control-ready", canControl: true });
+  // Nothing is asked for until the page says what it wants.
+  tell(true, {});
+  t.mock.timers.tick(200);
+  assert.deepEqual(areas(socket), []);
+
+  tell(true);
+  t.mock.timers.tick(200);
+  assert.deepEqual(areas(socket), [area]);
+
+  const rtc = new FakeWebSocket();
+  controlChannel.useDataChannels(rtc, undefined, undefined, true);
+  rtc.readyState = "open";
+  rtc.onopen();
+  assert.deepEqual(areas(rtc), [area]);
+
+  // Dragging the edge of the window asks once.
+  for (const width of [810, 820, 830]) {
+    window.innerWidth = width;
+    window.dispatchEvent(new Event("resize"));
+    t.mock.timers.tick(50);
+  }
+  t.mock.timers.tick(200);
+  assert.deepEqual(areas(rtc), [area, { ...area, width: 830 }]);
+
+  tell(false);
+  t.mock.timers.tick(200);
+  assert.equal(areas(rtc).at(-1), null);
+  assert.equal(areas(socket).at(-1), null);
+
+  const viewOnly = new FakeWebSocket();
+  viewOnly.readyState = "open";
+  controlChannel.useDataChannels(viewOnly, undefined, undefined, false);
+  tell(true);
+  t.mock.timers.tick(200);
+  assert.deepEqual(areas(viewOnly), []);
+});

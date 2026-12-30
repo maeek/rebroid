@@ -425,6 +425,18 @@ export interface AndroidAppsAutomationPort {
     signal: AbortSignal | undefined,
     operation: (app: AndroidAutomationApplication) => Promise<T>,
   ): Promise<T>;
+  /**
+   * Keeps viewers from fitting a managed device to their windows. The hold ends
+   * by itself when it is not renewed with the same id for three minutes.
+   */
+  holdDisplaySize(
+    target: ManagedAutomationTarget,
+    holdId: string,
+  ): Promise<void>;
+  releaseDisplaySize(
+    target: ManagedAutomationTarget,
+    holdId: string,
+  ): Promise<void>;
   automationAdapters(canUseInternet: boolean): AndroidAutomationAdapters;
   connectedDeviceAdapters(): AndroidConnectedAdapters;
 }

@@ -78,6 +78,7 @@ export class ExternalDeviceViewerController {
       input.data.grants,
       administrator === 'true',
       input.data.display,
+      input.data.desktopMode,
     );
   }
 

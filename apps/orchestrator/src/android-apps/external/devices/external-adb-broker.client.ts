@@ -115,7 +115,12 @@ const adminSession = z.object({
 
 export type ExternalDesktopDisplay = {
   name: string;
-  newDisplay: { width: number; height: number; dpi: number };
+  newDisplay: {
+    width: number;
+    height: number;
+    dpi: number;
+    desktopMode?: boolean;
+  };
 };
 
 @Injectable()

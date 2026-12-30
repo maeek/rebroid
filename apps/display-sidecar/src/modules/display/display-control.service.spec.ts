@@ -8,6 +8,7 @@ import { DisplaySessionService } from "./display-session.service";
 import type { DisplayControlRequest } from "./display.types";
 import { setImmediate } from "node:timers/promises";
 import { DisplayController } from "./display.controller";
+import type { DisplaySizeService } from "./display-size.service";
 import { ScrcpyControlDispatchError } from "../scrcpy/scrcpy-control-dispatch-error";
 
 const requests: DisplayControlRequest[] = [
@@ -285,4 +286,35 @@ test("Home uses ADB during main capture recovery before any stream dispatch", as
       message: "Live controls are reconnecting. Try again in a moment.",
     },
   );
+});
+
+test("a display is fitted only for a viewer connection that ends", async () => {
+  const request = {
+    type: "display-size",
+    area: { width: 800, height: 600, pixelRatio: 1 },
+  } satisfies DisplayControlRequest;
+  await assert.rejects(
+    service(true).execute("session", request),
+    /requires a viewer connection/,
+  );
+  const fitted: unknown[] = [];
+  const session = { id: "session", udid: "127.0.0.1:5555" };
+  const controls = new DisplayControlService(
+    {
+      get: () => session,
+      assertCapability: () => undefined,
+      touch: () => undefined,
+    } as unknown as DisplaySessionService,
+    {} as AdbService,
+    {} as ScrcpyService,
+    {} as DeviceClipboard,
+    undefined,
+    {
+      fit: async (...input: unknown[]) => void fitted.push(input),
+    } as unknown as DisplaySizeService,
+  );
+  const { signal } = new AbortController();
+  const result = await controls.execute("session", request, signal);
+  assert.equal(result.transport, "adb");
+  assert.deepEqual(fitted, [[session, request.area, signal]]);
 });

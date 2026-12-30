@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button'
 import { FormField } from '@/components/ui/form-field'
 import { MutationButton } from '@/components/ui/mutation-button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { Switch } from '@/components/ui/switch'
 import { useFailureText } from '@/hooks/use-failure-text'
 import { sendBff } from '@/lib/http/bff'
 import { externalDeviceBffPath, type ExternalDevice } from '@/shared/contracts/external-device'
@@ -28,7 +29,11 @@ import {
 } from '../../viewer/player/android-viewer-layout'
 import { ViewerPlaceholderScreen } from '../../viewer/player/viewer-placeholder-screen'
 import { loadViewerSettings } from '../../viewer/settings/viewer-settings'
-import { setExternalViewerDisplay, useExternalViewerDisplay } from './external-viewer-display'
+import {
+  setExternalViewerDisplay,
+  useExternalViewerDesktopMode,
+  useExternalViewerDisplay
+} from './external-viewer-display'
 import {
   externalViewerSurface,
   useExternalViewerDisplayName,
@@ -227,12 +232,13 @@ function ExternalLiveScreen({
 }: {
   deviceId: string
   attachmentId: string
-  capabilities: Pick<ExternalDevice['connection'], 'desktopMode' | 'virtualDisplays'>
+  capabilities: Pick<ExternalDevice['connection'], 'desktopMode' | 'virtualDisplays' | 'profile'>
   size: DisplayFrameSize
 }) {
   const t = useTranslations('applications.externalViewer')
   const displayName = useExternalViewerDisplayName()
   const { display, choices } = useExternalViewerDisplay(deviceId, capabilities)
+  const { offered, desktopMode, setDesktopMode } = useExternalViewerDesktopMode(deviceId, display, capabilities)
   const choose = (next: ExternalViewerDisplay) => setExternalViewerDisplay(deviceId, next)
   // Nothing streams until a DeX-capable device has a chosen display.
   if (!display)
@@ -261,10 +267,11 @@ function ExternalLiveScreen({
     )
   return (
     <ExternalLiveStream
-      key={display}
+      key={`${display}:${desktopMode}`}
       deviceId={deviceId}
       attachmentId={attachmentId}
       display={display}
+      desktopMode={desktopMode}
       phoneSize={size}
       displaySwitch={
         choices.length > 1 ? (
@@ -277,34 +284,49 @@ function ExternalLiveScreen({
       }
       displayChoice={
         choices.length > 1 ? (
-          <FormField
-            label={t('displayField.label')}
-            description={t('displayField.description')}
-            layout='vertical'
-            className='mb-6'
-          >
-            <Select
-              value={display}
-              onValueChange={value => {
-                const next = choices.find(choice => choice === value)
-                if (next) choose(next)
-              }}
+          <>
+            <FormField
+              label={t('displayField.label')}
+              description={t('displayField.description')}
+              layout='vertical'
+              className='mb-6'
             >
-              <SelectTrigger className='w-full'>
-                <SelectValue>{displayName(display)}</SelectValue>
-              </SelectTrigger>
-              <SelectContent>
-                {choices.map(value => (
-                  <SelectItem
-                    key={value}
-                    value={value}
-                  >
-                    {displayName(value)}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </FormField>
+              <Select
+                value={display}
+                onValueChange={value => {
+                  const next = choices.find(choice => choice === value)
+                  if (next) choose(next)
+                }}
+              >
+                <SelectTrigger className='w-full'>
+                  <SelectValue>{displayName(display)}</SelectValue>
+                </SelectTrigger>
+                <SelectContent>
+                  {choices.map(value => (
+                    <SelectItem
+                      key={value}
+                      value={value}
+                    >
+                      {displayName(value)}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </FormField>
+            {offered ? (
+              <FormField
+                label={t('desktopMode.label')}
+                description={t('desktopMode.description')}
+                layout='horizontal'
+                className='mb-6'
+              >
+                <Switch
+                  checked={desktopMode}
+                  onCheckedChange={setDesktopMode}
+                />
+              </FormField>
+            ) : null}
+          </>
         ) : undefined
       }
     />
@@ -363,6 +385,7 @@ function ExternalLiveStream({
   deviceId,
   attachmentId,
   display,
+  desktopMode,
   phoneSize,
   displaySwitch,
   displayChoice
@@ -370,6 +393,7 @@ function ExternalLiveStream({
   deviceId: string
   attachmentId: string
   display: ExternalViewerDisplay
+  desktopMode: boolean
   phoneSize: DisplayFrameSize
   displaySwitch?: ReactNode
   displayChoice?: ReactNode
@@ -378,7 +402,7 @@ function ExternalLiveStream({
   const t = useTranslations('applications.externalViewer')
   const surfaceName = useExternalViewerSurfaceName()
   const size = display === 'phone' ? phoneSize : { width: 16, height: 9 }
-  const { grant, grantRevision, failure, retry } = useExternalViewerGrant(deviceId, attachmentId, display)
+  const { grant, grantRevision, failure, retry } = useExternalViewerGrant(deviceId, attachmentId, display, desktopMode)
   const [settings, setSettings] = useState(() => ({ ...loadViewerSettings(), soundEnabled: false }))
   const [metrics] = useState(createViewerStreamMetrics)
   const { isFeatureEnabled } = useFeatureFlags()

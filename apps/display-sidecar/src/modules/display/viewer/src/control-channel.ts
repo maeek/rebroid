@@ -67,6 +67,7 @@ class ViewerControlChannel {
   private readonly pending = new Map<string, (error?: Error) => void>();
   private inFlight = 0;
   private demand = new AbortController();
+  private readonly liveListeners = new Set<() => void>();
   private connectRequested = false;
   private readonly activePointers = new Map<number, ActivePointer>();
   private readonly sessionId: string | null;
@@ -263,6 +264,7 @@ class ViewerControlChannel {
         this.canControlWs = canControl;
         this.authorizedControlWs = socket;
         finish(true);
+        this.announceLive();
       };
       socket.onmessage = (event) =>
         this.readReply(event.data, markReady, this.controlWs === socket);
@@ -565,6 +567,36 @@ class ViewerControlChannel {
     }
   }
 
+  /**
+   * Tells the display about the state of this viewer. It is not queued: the
+   * listeners of {@link onLive} send it again for each new channel. The server
+   * keeps it for each connection, so every one that is open hears about it.
+   */
+  sendState(payload: JsonRecord): void {
+    if (!this.lifecycle.hasDemand()) return;
+    const channels = [
+      this.canControlRtc ? this.reliableDataChannel : null,
+      this.canControlWs ? this.authorizedControlWs : null,
+    ];
+    for (const channel of channels) {
+      if (!channel || !isChannelOpen(channel)) continue;
+      try {
+        channel.send(JSON.stringify({ ...payload, id: this.nextRequestId() }));
+      } catch {
+        // The next channel sends it again.
+      }
+    }
+  }
+
+  onLive(listener: () => void): void {
+    this.liveListeners.add(listener);
+  }
+
+  private announceLive(): void {
+    if (!this.liveChannel()) return;
+    for (const listener of this.liveListeners) listener();
+  }
+
   connect(): WebSocket | null {
     this.connectRequested = true;
     return this.connectControlWs();
@@ -586,6 +618,11 @@ class ViewerControlChannel {
         this.reliableDataChannel === reliable,
         onVideoReset,
       );
+    if (isChannelOpen(reliable)) this.announceLive();
+    else
+      reliable.onopen = () => {
+        if (this.reliableDataChannel === reliable) this.announceLive();
+      };
     reliable.onclose = () => {
       this.forgetClosedPointers(reliable);
       if (this.reliableDataChannel === reliable) {
@@ -610,6 +647,8 @@ export function createControlChannel(
     canSendLiveInput: () => channel.canSendLiveInput(),
     sendHover: (payload) => channel.sendHover(payload),
     sendScroll: (payload) => channel.sendScroll(payload),
+    sendState: (payload) => channel.sendState(payload),
+    onLive: (listener) => channel.onLive(listener),
     connect: () => channel.connect(),
     useDataChannels: (reliable, movement, onVideoReset, canControl) =>
       channel.useDataChannels(reliable, movement, onVideoReset, canControl),

@@ -4,6 +4,10 @@ import { createContext, useContext } from 'react'
 import type { ReactNode } from 'react'
 import { openViewerPopout } from '@/features/applications/viewer/display/display-viewer-shell/actions/viewer-popout'
 import { useDisplayViewerShellState } from '@/features/applications/viewer/display/display-viewer-shell/hooks/use-display-viewer-shell-state'
+import {
+  useDisplayFit,
+  type DisplayFit
+} from '@/features/applications/viewer/display/display-viewer-shell/hooks/use-display-fit'
 import { useDesktopViewport } from '@/hooks/use-desktop-viewport'
 import type { DisplayViewerSurface } from '@/features/applications/viewer/display/display-viewer-surfaces'
 import type { DockedViewer } from '@/features/applications/viewer/mini-player/pinned-viewer-context'
@@ -35,7 +39,7 @@ export type DisplayViewerProviderValue = {
 type DisplayViewerContextValue = Pick<
   DisplayViewerProviderValue,
   'applicationId' | 'canCaptureScreenshot' | 'canClipboard' | 'dockedSession' | 'canControl' | 'controlsEnabled'
-> & { compact: boolean } & DisplayViewerShellState
+> & { compact: boolean; displayFits: ReadonlyMap<string, DisplayFit> } & DisplayViewerShellState
 
 const DisplayViewerContext = createContext<DisplayViewerContextValue | null>(null)
 
@@ -47,6 +51,7 @@ export const DisplayViewerProvider = ({
   value: DisplayViewerProviderValue
 }) => {
   const compact = useDesktopViewport() === false
+  const displayFits = useDisplayFit(value.applicationId, value.surfaces, value.canControl)
   const shell = useDisplayViewerShellState({
     applicationId: value.applicationId,
     surfaces: value.surfaces,
@@ -58,7 +63,8 @@ export const DisplayViewerProvider = ({
     onKeyboardCaptureChange: value.onKeyboardCaptureChange,
     onStreamMetrics: value.onStreamMetrics,
     onStreamIssue: value.onStreamIssue,
-    onFirstFrame: value.onFirstFrame
+    onFirstFrame: value.onFirstFrame,
+    displayFits
   })
 
   return (
@@ -71,6 +77,7 @@ export const DisplayViewerProvider = ({
         canControl: value.canControl,
         controlsEnabled: value.controlsEnabled,
         compact,
+        displayFits,
         ...shell
       }}
     >
@@ -101,6 +108,7 @@ export const useDisplayViewerSurface = (surface: DisplayViewerSurface) => {
     controlsEnabled,
     compact,
     compactSwitcher,
+    displayFits,
     multipleDisplays,
     fullscreenElement,
     fullscreenSurfaceId,
@@ -142,6 +150,7 @@ export const useDisplayViewerSurface = (surface: DisplayViewerSurface) => {
     isClosing: viewerActions.closingSurfaceId === surface.id,
     keyboardCaptureEnabled,
     displaySize,
+    fit: displayFits.get(surface.id),
     streamStatus: streamStatuses[surface.id],
     frameGeneration: viewerRetry.frameGenerations[surface.id] ?? 0,
     isRetrying: viewerRetry.retryingSurfaceId === surface.id,

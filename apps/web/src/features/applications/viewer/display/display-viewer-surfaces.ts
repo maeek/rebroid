@@ -21,6 +21,8 @@ export type DisplayViewerSurface = {
   popoutUrl: string
   clipboardPrefix?: '/external-display'
   displaySize: DisplaySize
+  /** The display may be fitted to the window. A phone's own screen may not. */
+  resizable?: boolean
   newDisplay?: {
     width: number
     height: number
@@ -100,6 +102,7 @@ export const buildDisplayViewerSurfaces = ({
     kind: surface.kind,
     name: surface.name,
     newDisplay: surface.newDisplay,
+    resizable: true,
     displaySize: getSurfaceDisplaySize(surface, mainDisplaySize),
     popoutUrl: getProtectedViewerShellUrl(session.applicationId, settings, {
       controls: true,

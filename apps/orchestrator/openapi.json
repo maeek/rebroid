@@ -25220,6 +25220,10 @@
           },
           "dpi": {
             "type": "integer"
+          },
+          "desktopMode": {
+            "description": "Let Android 17 or later run its desktop on the display, with apps in windows.",
+            "type": "boolean"
           }
         },
         "required": [
@@ -26560,6 +26564,11 @@
               "dex",
               "second"
             ]
+          },
+          "desktopMode": {
+            "default": false,
+            "description": "Shows the desktop of Android on a second display. Devices with an Android version older than 17 ignore it.",
+            "type": "boolean"
           }
         },
         "required": [

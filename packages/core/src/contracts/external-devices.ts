@@ -412,6 +412,11 @@ export const openExternalViewerSchema = request("ExternalViewerInputDto", {
     .array(z.enum(externalViewerGrants))
     .max(externalViewerGrants.length),
   display: z.enum(externalViewerDisplays).optional().meta({ default: "phone" }),
+  desktopMode: z.boolean().optional().meta({
+    default: false,
+    description:
+      "Shows the desktop of Android on a second display. Devices with an Android version older than 17 ignore it.",
+  }),
 });
 export type OpenExternalViewer = z.output<typeof openExternalViewerSchema>;
 

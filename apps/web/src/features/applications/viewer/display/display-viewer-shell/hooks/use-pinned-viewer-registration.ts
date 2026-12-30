@@ -10,6 +10,7 @@ export function usePinnedViewerRegistration(
     dockedSession,
     frameGeneration,
     displaySize,
+    fit,
     compact,
     canControl,
     canClipboard,
@@ -30,6 +31,7 @@ export function usePinnedViewerRegistration(
   const register = pinnedViewer?.register
   const unregister = pinnedViewer?.unregister
   const managed = surface.kind === 'main' && Boolean(register && dockedSession)
+  const fitDisplay = fit?.enabled
   const active = viewerVisible && isActive
   const [registration] = useState(() => Symbol('viewer dock'))
   const [viewport, setViewport] = useState<HTMLDivElement | null>(null)
@@ -47,6 +49,7 @@ export function usePinnedViewerRegistration(
       surface,
       frameGeneration,
       displaySize,
+      fitDisplay,
       canControl,
       canClipboard: canClipboard === true,
       isActive: active,
@@ -69,6 +72,7 @@ export function usePinnedViewerRegistration(
     surface,
     frameGeneration,
     displaySize,
+    fitDisplay,
     compact,
     canControl,
     canClipboard,

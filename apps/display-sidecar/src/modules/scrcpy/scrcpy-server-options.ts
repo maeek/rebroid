@@ -64,7 +64,13 @@ export function buildScrcpyServerOptions(
     serverOptions.push(
       `new_display=${options.newDisplay.width}x${options.newDisplay.height}/${options.newDisplay.dpi}`,
       "vd_destroy_content=false",
+      // Lets a viewer resize the display while it streams.
+      "flex_display=true",
     );
+    // The launcher of some Android 17 phones starts no apps without it.
+    if (options.newDisplay.desktopMode) {
+      serverOptions.push("vd_desktop_mode=true");
+    }
   } else if (options.displayId !== undefined) {
     serverOptions.push(`display_id=${options.displayId}`);
   }

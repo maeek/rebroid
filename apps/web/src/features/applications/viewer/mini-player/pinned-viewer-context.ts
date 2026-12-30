@@ -14,6 +14,8 @@ export type DockedViewer = {
   surface: DisplayViewerSurface
   frameGeneration: number
   displaySize: DisplaySize
+  /** Fits the display to the docked viewer. Undefined for a display that keeps its own size. */
+  fitDisplay?: boolean
   canControl: boolean
   canClipboard: boolean
   isActive: boolean

@@ -78,9 +78,22 @@ test("scrcpy server options preserve reverse and forward tunnel protocol flags",
     assert.ok(virtual.includes("send_dummy_byte=true"));
     assert.ok(virtual.includes("tunnel_forward=true"));
     assert.ok(virtual.includes("new_display=800x600/160"));
+    assert.ok(virtual.includes("flex_display=true"));
+    assert.ok(!virtual.includes("vd_desktop_mode=true"));
     assert.ok(virtual.includes("control=true"));
     assert.ok(!virtual.includes("display_id=0"));
   }
+  const desktop = buildScrcpyServerOptions(
+    {
+      ...stream,
+      newDisplay: { width: 800, height: 600, dpi: 160, desktopMode: true },
+    },
+    "a1",
+    "forward",
+    settings,
+  );
+  assert.ok(desktop.includes("vd_desktop_mode=true"));
+  assert.ok(!reverse.includes("flex_display=true"));
 });
 
 test(

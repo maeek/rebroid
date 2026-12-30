@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import {
   externalViewerDisplayChoices,
   setExternalViewerDisplay,
+  useExternalViewerDesktopMode,
   useExternalViewerDisplay
 } from './external-viewer-display'
 
@@ -52,5 +53,21 @@ describe('external viewer display', () => {
 
     const view = renderHook(() => useExternalViewerDisplay('tablet', dex))
     expect(view.result.current.display).toBeNull()
+  })
+
+  it('offers the Android desktop on the second display of Android 17 and remembers it', () => {
+    const phone = (sdk: string) => ({
+      virtualDisplays: true,
+      profile: { manufacturer: 'Google', model: 'Pixel', androidRelease: '17', sdk }
+    })
+    const { result } = renderHook(() => useExternalViewerDesktopMode('pixel', 'second', phone('37')))
+    expect(result.current).toMatchObject({ offered: true, desktopMode: false })
+    act(() => result.current.setDesktopMode(true))
+    expect(result.current.desktopMode).toBe(true)
+
+    const main = renderHook(() => useExternalViewerDesktopMode('pixel', 'phone', phone('37')))
+    const older = renderHook(() => useExternalViewerDesktopMode('pixel', 'second', phone('36')))
+    for (const { current } of [main.result, older.result])
+      expect(current).toMatchObject({ offered: false, desktopMode: false })
   })
 })

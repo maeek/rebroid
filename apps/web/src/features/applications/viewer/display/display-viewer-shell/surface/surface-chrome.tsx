@@ -16,6 +16,8 @@ import { Visible } from '@/components/ui/visible'
 import { ViewerActionBar } from '@/features/applications/viewer/components/viewer-action-bar'
 import { IconActionButton } from '@/features/applications/viewer/display/display-viewer-shell/surface/icon-action-button'
 import { cn } from '@/lib/utils'
+import { DisplayFitButton } from './display-fit-button'
+import type { DisplayFit } from '../hooks/use-display-fit'
 import type { DisplayViewerSurface } from '@/features/applications/viewer/display/display-viewer-surfaces'
 import type { ViewerStreamStatus } from '@rebroid/core/android/viewer-stream'
 
@@ -62,6 +64,7 @@ export const StreamStatusIndicator = ({ status }: { status: ViewerStreamStatus }
 export const SurfaceChrome = ({
   showName,
   actions,
+  fit,
   isClosing,
   isFullscreen,
   streamStatus,
@@ -72,6 +75,7 @@ export const SurfaceChrome = ({
 }: {
   showName: boolean
   actions?: ReactNode
+  fit?: DisplayFit
   isClosing: boolean
   isFullscreen: boolean
   streamStatus?: ViewerStreamStatus
@@ -91,6 +95,7 @@ export const SurfaceChrome = ({
       </div>
       <div className='flex shrink-0 items-center gap-1'>
         {actions}
+        {fit ? <DisplayFitButton fit={fit} /> : null}
         <IconActionButton
           label={isFullscreen ? t('exitFullscreen') : t('enterFullscreen')}
           onClick={onToggleFullscreen}

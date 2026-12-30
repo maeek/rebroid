@@ -363,3 +363,19 @@ test("external devices open a second display only when the attachment supports i
     ["desktop"],
   );
 });
+
+test("a second display with another desktop mode is another session", () => {
+  const service = createService();
+  const display = (desktopMode?: boolean) =>
+    service.create({
+      udid: "attachment",
+      appId: "phone",
+      surfaceId: "desktop",
+      newDisplay: { width: 1920, height: 1080, dpi: 240, desktopMode },
+    });
+  const plain = display();
+  assert.equal(display(false).id, plain.id);
+  const desktop = display(true);
+  assert.notEqual(desktop.id, plain.id);
+  assert.equal(display(true).id, desktop.id);
+});

@@ -352,6 +352,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/rebroid/adb/{udid}/display-size-holds/{holdId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Keep a device at its configured size while a workflow uses it. Renew the hold every minute. */
+        put: operations["DisplaySizeHoldController_hold"];
+        post?: never;
+        /** Let viewers fit the device to their windows again. */
+        delete: operations["DisplaySizeHoldController_release"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/rebroid/display/public/sessions/{id}/actions": {
         parameters: {
             query?: never;
@@ -895,6 +913,8 @@ export interface components {
             width: number;
             height: number;
             dpi: number;
+            /** @description Let Android 17 or later run its desktop on the display, with apps in windows. */
+            desktopMode?: boolean;
         };
         DisplayPrewarmDto: {
             /** @description Encoder bitrate the viewer will request, in bits per second. */
@@ -1003,6 +1023,9 @@ export interface components {
             executed: true;
             /** @enum {string} */
             transport: "stream-control" | "adb";
+        };
+        DisplaySizeHoldDto: {
+            held: boolean;
         };
         DisplayCommandResultDto: {
             ok: boolean;
@@ -1828,6 +1851,50 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DisplayActionAcknowledgmentDto"];
+                };
+            };
+        };
+    };
+    DisplaySizeHoldController_hold: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                udid: string;
+                holdId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DisplaySizeHoldDto"];
+                };
+            };
+        };
+    };
+    DisplaySizeHoldController_release: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                udid: string;
+                holdId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DisplaySizeHoldDto"];
                 };
             };
         };

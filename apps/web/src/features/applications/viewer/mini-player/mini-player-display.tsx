@@ -159,6 +159,7 @@ export const MiniPlayerDisplay = ({
           key={frameKey}
           src={viewer.surface.src}
           compact={compact}
+          fitDisplay={viewer.fitDisplay && !floating}
           isActive={!floating && viewer.isActive && !blocked}
           onActivate={!floating && !blocked && !hidden ? viewer.onFocus : undefined}
           surfaceId={blocked ? undefined : controlSurface}

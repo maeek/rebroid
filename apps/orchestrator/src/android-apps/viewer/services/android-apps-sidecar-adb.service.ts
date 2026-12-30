@@ -27,6 +27,13 @@ import {
   type PreparedViewerTarget,
 } from './android-apps-viewer-network.service';
 
+/** Reading and setting the size of the display takes a few ADB commands. */
+const DISPLAY_SIZE_TIMEOUT_MS = 15_000;
+
+const displaySizeHoldSchema = z.object({
+  held: z.boolean(),
+}) satisfies z.ZodType<DisplaySidecarApiSchemas['DisplaySizeHoldDto']>;
+
 const uiTextResponseSchema = z.discriminatedUnion('status', [
   z.object({
     status: z.literal('found'),
@@ -175,6 +182,32 @@ export class AndroidAppsSidecarAdbService {
     signal?: AbortSignal,
   ) {
     return this.executeInput(app, '/rotate-display', { orientation }, signal);
+  }
+
+  /** Returns the device to its configured size and keeps it there. */
+  async holdDisplaySize(app: AndroidApplication, holdId: string) {
+    await this.changeDisplaySizeHold(app, holdId, 'PUT');
+  }
+
+  async releaseDisplaySize(app: AndroidApplication, holdId: string) {
+    await this.changeDisplaySizeHold(app, holdId, 'DELETE');
+  }
+
+  private async changeDisplaySizeHold(
+    app: AndroidApplication,
+    holdId: string,
+    method: 'PUT' | 'DELETE',
+  ) {
+    const result = await this.request(
+      app,
+      `/display-size-holds/${encodeURIComponent(holdId)}`,
+      {
+        method,
+        requestTimeoutMs: DISPLAY_SIZE_TIMEOUT_MS,
+        awaitMutation: true,
+      },
+    );
+    this.validate(result, displaySizeHoldSchema);
   }
 
   async shell(
