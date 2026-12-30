@@ -122,6 +122,16 @@ What to keep in mind when you change it:
 
 A handler that sends one request runs it through `useAction` (`apps/web/src/hooks/use-action.ts`). It keeps the pending state, ignores a second click, shows the failure as a toast or keeps it for the dialog, and passes a redirect to the sign-in on to Next. The operation throws when it fails, so give it the result of a Server Action through `unwrapActionResult`. Rows whose actions may overlap need more than one hook. Write the state by hand only where the hook does not fit, such as for uploads with progress, optimistic changes that are rolled back, and a button that stays pending while the page changes.
 
+### Behaviour that pages share
+
+A page says what is its own, and these decide the rest. Extend them before you write the same thing in a page.
+
+- **A settings form with a save bar**: `useSavedDraft` (`apps/web/src/shared/ui/settings/use-saved-draft.ts`) keeps what is saved and what the person edits, counts the changes, saves and confirms. When the saved values change elsewhere, the edited fields stay.
+- **A page that could not be read**: give `PageLoadFailure` or `PlatformRouteUnavailable` the `failure` of the read and a title. They choose the text, also for a silent container engine and a feature that was turned off.
+- **Rows of an earlier visit**: put `ActionsWait` around everything that shows them. Data grids, machine tiles and machine menus inside wait by themselves; a button of your own asks `useActionsWait`.
+- **What a tab remembers**: `useStreamedPage` and `useStreamedQuery` keep and drop it. `forgetEverythingShown` clears all of it after a refusal or a change of features.
+- **A Server Action called in the browser** answers through `runSafeAction` and never throws: a production build drops the text of a thrown error.
+
 ### Form dialogs
 
 A dialog with one form is a `FormDialog` with a `DialogForm` in it (`apps/web/src/components/ui/form-dialog.tsx`). They hold the title, the failure, Cancel and the submit button, disable the fields and stay open while the request runs, and become a drawer on phones. Keep the fields' state and `useAction` in a component inside the frame: it is mounted only while the dialog shows, so nothing has to be reset. A question without fields is a `ConfirmMutationDialog`. Build on `ResponsiveDialog` for dialogs with several steps, a fixed footer or their own scroll areas.

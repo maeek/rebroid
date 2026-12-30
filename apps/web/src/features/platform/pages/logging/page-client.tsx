@@ -5,8 +5,6 @@ import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { FieldChangesProvider } from '@/components/ui/field-changes'
 import { useEngineLeftOut } from '@/features/platform/system/use-engine-left-out'
-import { useAction } from '@/hooks/use-action'
-import { useSaveFeedback } from '@/hooks/use-save-feedback'
 import { useStreamed } from '@/hooks/use-streamed'
 import { sendBff } from '@/lib/http/bff'
 import { pagePath } from '@/shared/navigation/path'
@@ -14,6 +12,7 @@ import { CompactPageHeader } from '@/shared/ui/page/page-header'
 import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
 import { PageLoadFailure } from '@/shared/ui/page/page-load-failure'
 import { UnsavedChanges } from '@/shared/ui/settings/unsaved-changes'
+import { useSavedDraft } from '@/shared/ui/settings/use-saved-draft'
 import { useServiceLogs } from './model/use-service-logs'
 import { ServiceLogBrowser } from './ui/service-log-browser'
 import { ServiceLogLevels, type LogLevelDraft } from './ui/service-log-levels'
@@ -48,38 +47,21 @@ export const LoggingPageClient = ({
   const t = useTranslations('platformLogging.page')
   const { data: read } = useStreamed(source)
   const loading = !read
-  const [saved, setSaved] = useState<LogLevelSettings>()
-  const [edits, setEdits] = useState<Partial<LogLevelDraft>>({})
-  const committed = saved ?? (read?.ok ? read.data : unread)
-  const { run, pending: saving } = useAction()
+  const form = useSavedDraft({
+    saved: read?.ok ? read.data : unread,
+    toDraft: draftFrom,
+    save: (draft, saved) => {
+      const levels = changedServices(draft, draftFrom(saved)).map(service => ({ service, level: draft[service] }))
+      return sendBff<LogLevelSettings>('/api/bff/platform/logging', { services: levels }, 'PATCH')
+    },
+    failed: t('saveFailed'),
+    loading
+  })
   const [filters, setFilters] = useState<LogEntryFilters>({ service: 'all', level: 'all', search: '' })
   const entriesRef = useRef<HTMLDivElement>(null)
   const noEngine = useEngineLeftOut()
   const logs = useServiceLogs({ enabled: !noEngine })
   const entriesLeftOut = useEngineLeftOut(logs.unavailable)
-  const baseline = draftFrom(committed)
-  const draft: LogLevelDraft = { ...baseline, ...edits }
-  const changed = changedServices(draft, baseline)
-  const saveFeedback = useSaveFeedback(JSON.stringify(draft))
-  const dirty = !loading && changed.length > 0
-
-  const save = () =>
-    run(
-      async () => {
-        saveFeedback.resetSaveFeedback()
-        const answer = await sendBff<LogLevelSettings>(
-          '/api/bff/platform/logging',
-          { services: changed.map(service => ({ service, level: draft[service] })) },
-          'PATCH'
-        )
-        setEdits({})
-        setSaved(answer)
-        saveFeedback.confirmSaved(JSON.stringify(draftFrom(answer)))
-      },
-      { failed: t('saveFailed') }
-    )
-
-  const discard = () => setEdits({})
 
   const showEntries = (service: LogService) => {
     setFilters(current => ({ ...current, service }))
@@ -91,16 +73,12 @@ export const LoggingPageClient = ({
       <PageLoadFailure
         title={t('unavailableTitle')}
         description={t('unavailableDescription')}
-        requestId={read.failure.requestId}
-        retry
+        failure={read.failure}
       />
     )
 
   return (
-    <FieldChangesProvider
-      value={draft}
-      baseline={loading ? undefined : baseline}
-    >
+    <FieldChangesProvider {...form.fieldChanges}>
       <StandardPage className='gap-2'>
         <CompactPageHeader
           page='/admin/system/logs'
@@ -117,15 +95,15 @@ export const LoggingPageClient = ({
         />
         <PageContent className='gap-8'>
           <fieldset
-            disabled={loading || saving}
+            disabled={form.disabled}
             className='min-w-0'
           >
             <ServiceLogLevels
-              draft={draft}
-              startupLevel={committed.startupLevel}
+              draft={form.draft}
+              startupLevel={form.saved.startupLevel}
               sources={logs.logs?.sources}
               loading={loading}
-              onLevelChange={(service, level) => setEdits(current => ({ ...current, [service]: level }))}
+              onLevelChange={(service, level) => form.change({ [service]: level })}
               onShowEntries={entriesLeftOut ? undefined : showEntries}
             />
           </fieldset>
@@ -141,13 +119,7 @@ export const LoggingPageClient = ({
               />
             </div>
           )}
-          <UnsavedChanges
-            changeCount={dirty ? changed.length : 0}
-            saving={saving}
-            saved={saveFeedback.saved}
-            onSave={() => void save()}
-            onDiscard={discard}
-          />
+          <UnsavedChanges {...form.bar} />
         </PageContent>
       </StandardPage>
     </FieldChangesProvider>

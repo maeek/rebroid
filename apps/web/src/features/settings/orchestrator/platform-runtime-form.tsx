@@ -1,20 +1,19 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 import { androidRenderingSettingsSchema } from '@rebroid/core/contracts/settings-forms'
 import { useTranslations } from 'next-intl'
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
 import { Notice } from '@/components/ui/notice'
 import { PlatformRuntimeFieldsSection } from '@/features/settings/orchestrator/platform-runtime-fields-section'
-import { useAction } from '@/hooks/use-action'
 import { useRouterRefresh } from '@/hooks/use-router-refresh'
-import { useSaveFeedback } from '@/hooks/use-save-feedback'
 import { toast } from '@/hooks/use-toast'
 import {
   resetOrchestratorUiSettings,
   saveOrchestratorUiSettings
 } from '@/shared/model/settings/use-orchestrator-ui-settings'
 import { UnsavedChanges } from '@/shared/ui/settings/unsaved-changes'
+import { useSavedDraft } from '@/shared/ui/settings/use-saved-draft'
 import { PlatformRuntimePageLayout } from './platform-runtime-page-layout'
 import type { PlatformImage } from '@/shared/contracts/platform'
 import type { OrchestratorUiSettings, RuntimeUiSettingsPatch } from '@/shared/model/settings/orchestrator-ui-settings'
@@ -56,17 +55,20 @@ export const PlatformRuntimeForm = ({
 }) => {
   const t = useTranslations('settingsOrchestrator')
   const { isRefreshing: refreshing, refresh } = useRouterRefresh()
-  const [form, setForm] = useState({ settings: initialSettings, savedSettings: initialSettings })
-  const { settings, savedSettings } = form
-  const saveFeedback = useSaveFeedback(JSON.stringify(settings))
-  const { run, pending, pendingKey: operation } = useAction<'save' | 'restore'>()
+  const form = useSavedDraft({
+    saved: initialSettings,
+    toDraft: settings => settings,
+    save: (draft, saved) => saveOrchestratorUiSettings(getRuntimeSettingsPatch(draft, saved)),
+    failed: t('runtime.saveFailed'),
+    countChanges: (draft, saved) => Object.keys(getRuntimeSettingsPatch(draft, saved)).length
+  })
+  const { draft: settings, saved: savedSettings } = form
   const [confirmSave, setConfirmSave] = useState<'rendering' | 'security' | null>(null)
   const [restoreOpen, setRestoreOpen] = useState(false)
-  const initialSnapshot = useRef(JSON.stringify(initialSettings))
   const patch = getRuntimeSettingsPatch(settings, savedSettings)
-  const hasChanges = Object.keys(patch).length > 0
+  const hasChanges = form.changeCount > 0
   const renderingValid = androidRenderingSettingsSchema.safeParse(settings.androidRendering).success
-  const isBusy = pending || unavailable
+  const isBusy = form.pending || unavailable
   const confirmText =
     confirmSave === 'security'
       ? {
@@ -84,43 +86,17 @@ export const PlatformRuntimeForm = ({
           confirm: t('runtime.renderingConfirm.confirm')
         }
 
-  useEffect(() => {
-    const snapshot = JSON.stringify(initialSettings)
-    if (initialSnapshot.current === snapshot) return
-    initialSnapshot.current = snapshot
-    setForm(current => ({
-      settings: { ...initialSettings, ...getRuntimeSettingsPatch(current.settings, current.savedSettings) },
-      savedSettings: initialSettings
-    }))
-  }, [initialSettings])
-
-  const discardChanges = () => setForm(current => ({ ...current, settings: current.savedSettings }))
-
   const saveSettings = async () => {
     if (isBusy || !hasChanges || !renderingValid) return
-    saveFeedback.resetSaveFeedback()
-    await run(
-      async () => {
-        const saved = await saveOrchestratorUiSettings(patch)
-        setForm({ settings: saved, savedSettings: saved })
-        saveFeedback.confirmSaved(JSON.stringify(saved))
-        setConfirmSave(null)
-      },
-      { key: 'save', failed: t('runtime.saveFailed') }
-    )
+    if (await form.save()) setConfirmSave(null)
   }
 
   const restoreSettings = async () => {
     if (isBusy) return
-    await run(
-      async () => {
-        const saved = await resetOrchestratorUiSettings()
-        setForm({ settings: saved, savedSettings: saved })
-        setRestoreOpen(false)
-        toast({ title: t('runtime.restored'), variant: 'success' })
-      },
-      { key: 'restore', failed: t('runtime.restoreFailed') }
-    )
+    const restored = await form.replace(() => resetOrchestratorUiSettings(), { failed: t('runtime.restoreFailed') })
+    if (!restored) return
+    setRestoreOpen(false)
+    toast({ title: t('runtime.restored'), variant: 'success' })
   }
 
   return (
@@ -142,9 +118,7 @@ export const PlatformRuntimeForm = ({
         appliedRenderingSettings={appliedRenderingSettings}
         disabled={isBusy}
         onRestore={() => setRestoreOpen(true)}
-        onSettingsChange={changes =>
-          setForm(current => ({ ...current, settings: { ...current.settings, ...changes } }))
-        }
+        onSettingsChange={form.change}
         onSubmit={event => {
           event.preventDefault()
           if (isBusy || !hasChanges || !renderingValid) return
@@ -158,13 +132,10 @@ export const PlatformRuntimeForm = ({
         }}
       />
       <UnsavedChanges
-        changeCount={Object.keys(patch).length}
-        saving={operation === 'save'}
-        saved={saveFeedback.saved}
+        {...form.bar}
         disabled={isBusy}
         saveDisabled={!renderingValid}
         form='runtime-defaults-form'
-        onDiscard={discardChanges}
       />
       <ConfirmMutationDialog
         open={confirmSave !== null}
@@ -177,7 +148,7 @@ export const PlatformRuntimeForm = ({
         confirmLabel={confirmText.confirm}
         confirmDisabled={isBusy || !hasChanges || !renderingValid}
         tone='warning'
-        pending={operation === 'save'}
+        pending={form.bar.saving}
         pendingLabel={t('saving')}
         onConfirm={() => void saveSettings()}
       />
@@ -189,7 +160,7 @@ export const PlatformRuntimeForm = ({
         confirmLabel={t('runtime.restoreConfirm.confirm')}
         confirmDisabled={unavailable}
         tone='warning'
-        pending={operation === 'restore'}
+        pending={form.pending && !form.bar.saving}
         pendingLabel={t('runtime.restoreConfirm.pending')}
         onConfirm={() => void restoreSettings()}
       />

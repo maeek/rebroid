@@ -5,9 +5,7 @@ import { signOut } from 'next-auth/react'
 import { useTranslations } from 'next-intl'
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
 import { FieldChangesProvider } from '@/components/ui/field-changes'
-import { useAction } from '@/hooks/use-action'
 import { useFailureText } from '@/hooks/use-failure-text'
-import { useSaveFeedback } from '@/hooks/use-save-feedback'
 import { toast } from '@/hooks/use-toast'
 import {
   restoreAccountPolicyDefaultsAction,
@@ -19,7 +17,7 @@ import { pagePath } from '@/shared/navigation/path'
 import { CompactPageHeader } from '@/shared/ui/page/page-header'
 import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
 import { UnsavedChanges } from '@/shared/ui/settings/unsaved-changes'
-import { countAccountPolicyChanges } from './account-policy-options'
+import { useSavedDraft } from '@/shared/ui/settings/use-saved-draft'
 import { AccountPolicyFields, type AccountPolicyGroup } from './ui/account-policy-fields'
 import type { AccountPolicy } from '@/shared/model/settings/account-policy'
 
@@ -34,39 +32,25 @@ export const AccountPolicyPageClient = ({
 }) => {
   const p = useTranslations('settingsUsers.accountPolicy')
   const failureText = useFailureText()
-  const [policy, setPolicy] = useState(initialPolicy)
-  const [committed, setCommitted] = useState(initialPolicy)
-  const { run, pending: isSaving } = useAction()
+  const form = useSavedDraft({
+    saved: initialPolicy,
+    toDraft: policy => policy,
+    save: async policy => unwrapActionResult(await saveAccountPolicyAction(policy)),
+    failed: p('saveFailed'),
+    loading
+  })
   const [signOutOpen, setSignOutOpen] = useState(false)
   const [signingOut, setSigningOut] = useState(false)
   const [restoreOpen, setRestoreOpen] = useState(false)
-  const saveFeedback = useSaveFeedback(JSON.stringify(policy))
-  const changeCount = loading ? 0 : countAccountPolicyChanges(policy, committed)
 
-  const savePolicy = async () => {
-    saveFeedback.resetSaveFeedback()
-    await run(
-      async () => {
-        const saved = unwrapActionResult(await saveAccountPolicyAction(policy))
-        setPolicy(saved)
-        setCommitted(saved)
-        saveFeedback.confirmSaved(JSON.stringify(saved))
-      },
-      { failed: p('saveFailed') }
-    )
+  const restoreDefaults = async () => {
+    const restored = await form.replace(async () => unwrapActionResult(await restoreAccountPolicyDefaultsAction()), {
+      failed: p('restoreFailed')
+    })
+    if (!restored) return
+    setRestoreOpen(false)
+    toast({ title: p('restored'), variant: 'success' })
   }
-
-  const restoreDefaults = () =>
-    run(
-      async () => {
-        const saved = unwrapActionResult(await restoreAccountPolicyDefaultsAction())
-        setPolicy(saved)
-        setCommitted(saved)
-        setRestoreOpen(false)
-        toast({ title: p('restored'), variant: 'success' })
-      },
-      { failed: p('restoreFailed') }
-    )
 
   const signOutEveryone = async () => {
     setSigningOut(true)
@@ -80,10 +64,7 @@ export const AccountPolicyPageClient = ({
   }
 
   return (
-    <FieldChangesProvider
-      value={policy}
-      baseline={loading ? undefined : committed}
-    >
+    <FieldChangesProvider {...form.fieldChanges}>
       <StandardPage className='gap-2'>
         <CompactPageHeader
           page='/admin/security/account-policy'
@@ -91,26 +72,20 @@ export const AccountPolicyPageClient = ({
         />
         <PageContent>
           <fieldset
-            disabled={loading || isSaving}
+            disabled={form.disabled}
             className='min-w-0'
           >
             <AccountPolicyFields
-              policy={policy}
+              policy={form.draft}
               groups={groups}
               loading={loading}
-              onPolicyChange={patch => setPolicy(current => ({ ...current, ...patch }))}
+              onPolicyChange={form.change}
               onSignOutEveryone={() => setSignOutOpen(true)}
               onRestore={() => setRestoreOpen(true)}
-              dirty={changeCount > 0}
+              dirty={form.changeCount > 0}
             />
           </fieldset>
-          <UnsavedChanges
-            changeCount={changeCount}
-            saving={isSaving && !restoreOpen}
-            saved={saveFeedback.saved}
-            onSave={() => void savePolicy()}
-            onDiscard={() => setPolicy(committed)}
-          />
+          <UnsavedChanges {...form.bar} />
         </PageContent>
         <ConfirmMutationDialog
           open={signOutOpen}
@@ -127,13 +102,13 @@ export const AccountPolicyPageClient = ({
         <ConfirmMutationDialog
           open={restoreOpen}
           onOpenChange={open => {
-            if (!isSaving) setRestoreOpen(open)
+            if (!form.pending) setRestoreOpen(open)
           }}
           title={p('reset.confirmTitle')}
           description={p('reset.confirmDescription')}
           confirmLabel={p('reset.confirmAction')}
           pendingLabel={p('reset.pending')}
-          pending={restoreOpen && isSaving}
+          pending={restoreOpen && form.pending}
           tone='warning'
           onConfirm={() => void restoreDefaults()}
         />

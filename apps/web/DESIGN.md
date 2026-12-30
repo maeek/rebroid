@@ -446,7 +446,7 @@ A value that means "off" or "never" gets its own switch. Never ask for `-1` or `
 ### Layout and saving
 
 - Pages use `SettingsSection` and `SettingsField` in one full-width column. Dialogs use `FormField`, stacked, except switches, which stay on one line.
-- A page that edits something saved uses `UnsavedChanges`: a bar that appears with the first change and holds Discard and Save, and a question before leaving.
+- A page that edits something saved uses `UnsavedChanges`: a bar that appears with the first change and holds Discard and Save, and a question before leaving. `useSavedDraft` keeps the draft for it.
 - A page that creates something uses `CreateSummary`: a card beside the form when there is room, otherwise a bar at the bottom that opens the same details.
 - A row with nothing to choose and no limit to report is left out.
 - A dialog with many rows grows wide, not tall: `FormDialog` with `5xl` or `7xl`, and a column for each group. Its buttons stay in view on a laptop.

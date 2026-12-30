@@ -3,15 +3,15 @@
 import { useState } from 'react'
 import { cleanUpKinds } from '@rebroid/core/contracts/docker-values'
 import { useTranslations } from 'next-intl'
-import { countFieldChanges, FieldChangesProvider } from '@/components/ui/field-changes'
+import { FieldChangesProvider } from '@/components/ui/field-changes'
 import { useAction } from '@/hooks/use-action'
-import { useSaveFeedback } from '@/hooks/use-save-feedback'
 import { sendBff } from '@/lib/http/bff'
 import { pagePath } from '@/shared/navigation/path'
 import { CompactPageHeader } from '@/shared/ui/page/page-header'
 import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
 import { RelatedSettingsSection } from '@/shared/ui/platform/related-settings-section'
 import { UnsavedChanges } from '@/shared/ui/settings/unsaved-changes'
+import { useSavedDraft } from '@/shared/ui/settings/use-saved-draft'
 import { CleanUpDialog } from './clean-up-dialog'
 import { CleanUpOptions, draftOf, settingsOf } from './clean-up-options'
 import { CleanUpProgress } from './clean-up-progress'
@@ -27,44 +27,25 @@ export const DockerCleanUpPageClient = ({
   loading?: boolean
 }) => {
   const t = useTranslations('platformCleanUp')
-  const [saved, setSaved] = useState(initialSettings)
-  const [draft, setDraft] = useState(() => draftOf(initialSettings))
-  const { run: runSave, pending: saving } = useAction()
+  const form = useSavedDraft({
+    saved: initialSettings,
+    toDraft: draftOf,
+    save: draft =>
+      sendBff<DockerCleanUpSettings>('/api/bff/platform/docker-clean-up/settings', settingsOf(draft), 'PATCH'),
+    failed: t('page.saveFailed'),
+    loading
+  })
   const { run: runStart, pending: starting } = useAction()
-  const cleanUp = useCleanUp(saved, !loading)
+  const cleanUp = useCleanUp(form.saved, !loading)
   const [confirming, setConfirming] = useState<DockerCleanUpPreview | null>(null)
   const [dialogOpen, setDialogOpen] = useState(false)
-  const baseline = draftOf(saved)
-  const settings = settingsOf(draft)
-  const changeCount = loading ? 0 : countFieldChanges(draft, baseline)
-  const saveFeedback = useSaveFeedback(JSON.stringify(draft))
-
-  const save = () =>
-    runSave(
-      async () => {
-        saveFeedback.resetSaveFeedback()
-        const answer = await sendBff<DockerCleanUpSettings>(
-          '/api/bff/platform/docker-clean-up/settings',
-          settings,
-          'PATCH'
-        )
-        const next = draftOf(answer)
-        setSaved(answer)
-        setDraft(next)
-        saveFeedback.confirmSaved(JSON.stringify(next))
-      },
-      { failed: t('page.saveFailed') }
-    )
 
   const start = async (confirmed: DockerCleanUpPreview) => {
     if (await runStart(() => cleanUp.start(confirmed), { failed: t('run.startFailed') })) setDialogOpen(false)
   }
 
   return (
-    <FieldChangesProvider
-      value={draft}
-      baseline={loading ? undefined : baseline}
-    >
+    <FieldChangesProvider {...form.fieldChanges}>
       <StandardPage className='gap-2'>
         <CompactPageHeader
           page='/admin/docker/clean-up'
@@ -72,12 +53,12 @@ export const DockerCleanUpPageClient = ({
         />
         <PageContent>
           <UnusedNow
-            included={new Set(cleanUpKinds.filter(kind => saved[kind].include))}
+            included={new Set(cleanUpKinds.filter(kind => form.saved[kind].include))}
             preview={cleanUp.preview}
             failed={cleanUp.previewFailed}
-            dirty={changeCount > 0}
+            dirty={form.changeCount > 0}
             running={cleanUp.running}
-            saving={saving}
+            saving={form.pending}
             progress={cleanUp.run ? <CleanUpProgress run={cleanUp.run} /> : undefined}
             onRetry={cleanUp.retryPreview}
             onCleanUp={() => {
@@ -86,13 +67,13 @@ export const DockerCleanUpPageClient = ({
             }}
           />
           <fieldset
-            disabled={loading || saving}
+            disabled={form.disabled}
             className='min-w-0'
           >
             <CleanUpOptions
-              draft={draft}
+              draft={form.draft}
               loading={loading}
-              onChange={setDraft}
+              onChange={form.change}
             />
           </fieldset>
           <RelatedSettingsSection
@@ -111,12 +92,8 @@ export const DockerCleanUpPageClient = ({
             ]}
           />
           <UnsavedChanges
-            changeCount={changeCount}
-            saveDisabled={settings === null}
-            saving={saving}
-            saved={saveFeedback.saved}
-            onSave={() => void save()}
-            onDiscard={() => setDraft(baseline)}
+            {...form.bar}
+            saveDisabled={settingsOf(form.draft) === null}
           />
         </PageContent>
       </StandardPage>

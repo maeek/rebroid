@@ -2,7 +2,6 @@ import { apiTokenExpiryDays } from '@/shared/contracts/api-token'
 import {
   inactiveAccountDays,
   sessionIdleTimeoutHours,
-  type AccountPolicy,
   type MfaRequirement
 } from '@/shared/model/settings/account-policy'
 
@@ -34,8 +33,3 @@ export const apiTokenExpiryOptions = apiTokenExpiryDays.map(days => ({
 }))
 
 export const mfaRequirements = ['optional', 'admins', 'everyone'] as const satisfies readonly MfaRequirement[]
-
-export const countAccountPolicyChanges = (policy: AccountPolicy, baseline: AccountPolicy) =>
-  (Object.keys(policy) as (keyof AccountPolicy)[]).filter(
-    key => JSON.stringify(policy[key]) !== JSON.stringify(baseline[key])
-  ).length

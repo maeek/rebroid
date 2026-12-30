@@ -7,8 +7,6 @@ import { SegmentedControl, SegmentedControlPlaceholder } from '@/components/ui/s
 import { Skeleton } from '@/components/ui/skeleton'
 import { Switch } from '@/components/ui/switch'
 import { Textarea } from '@/components/ui/textarea'
-import { useAction } from '@/hooks/use-action'
-import { useSaveFeedback } from '@/hooks/use-save-feedback'
 import { saveAccessRulesAction } from '@/server/users/actions/access-rules-actions'
 import { unwrapActionResult } from '@/shared/actions/action-result'
 import {
@@ -24,13 +22,9 @@ import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
 import { ResourceLink } from '@/shared/ui/resource-link'
 import { SettingsField, SettingsItem, SettingsSection, SettingsSections } from '@/shared/ui/settings/settings-layout'
 import { UnsavedChanges } from '@/shared/ui/settings/unsaved-changes'
+import { useSavedDraft } from '@/shared/ui/settings/use-saved-draft'
 
 type CommandList = 'androidCommands' | 'containerCommands'
-
-const changesBetween = (rules: AccessRules, committed: AccessRules) =>
-  (Object.keys(rules) as (keyof AccessRules)[]).filter(
-    key => JSON.stringify(rules[key]) !== JSON.stringify(committed[key])
-  ).length
 
 export const ApiAccessPageClient = ({
   initialRules,
@@ -43,28 +37,20 @@ export const ApiAccessPageClient = ({
   loading?: boolean
 }) => {
   const t = useTranslations('settingsSecurity.apiAccess')
-  const [rules, setRules] = useState(initialRules)
-  const [committed, setCommitted] = useState(initialRules)
+  const form = useSavedDraft({
+    saved: initialRules,
+    toDraft: rules => rules,
+    save: async draft => {
+      const saved = unwrapActionResult(await saveAccessRulesAction(draft))
+      setTyped({})
+      return saved
+    },
+    failed: t('saveFailed'),
+    loading
+  })
+  const { draft: rules, change } = form
   // The text as typed: a list drops empty lines, which would take the line break from under the cursor.
   const [typed, setTyped] = useState<Partial<Record<CommandList, string>>>({})
-  const { run, pending } = useAction()
-  const saveFeedback = useSaveFeedback(JSON.stringify(rules))
-  const changeCount = loading ? 0 : changesBetween(rules, committed)
-  const change = (patch: Partial<AccessRules>) => setRules(current => ({ ...current, ...patch }))
-
-  const save = async () => {
-    saveFeedback.resetSaveFeedback()
-    await run(
-      async () => {
-        const saved = unwrapActionResult(await saveAccessRulesAction(rules))
-        setRules(saved)
-        setCommitted(saved)
-        setTyped({})
-        saveFeedback.confirmSaved(JSON.stringify(saved))
-      },
-      { failed: t('saveFailed') }
-    )
-  }
 
   const shellOptions = shellRules.map(value => ({ value, label: t(`shell.options.${value}`) }))
 
@@ -99,10 +85,7 @@ export const ApiAccessPageClient = ({
   }
 
   return (
-    <FieldChangesProvider
-      value={rules}
-      baseline={loading ? undefined : committed}
-    >
+    <FieldChangesProvider {...form.fieldChanges}>
       <StandardPage className='gap-2'>
         <CompactPageHeader
           page='/admin/integrations/api-access'
@@ -110,7 +93,7 @@ export const ApiAccessPageClient = ({
         />
         <PageContent>
           <fieldset
-            disabled={loading || pending}
+            disabled={form.disabled}
             className='min-w-0'
           >
             <SettingsSections>
@@ -184,12 +167,9 @@ export const ApiAccessPageClient = ({
             </SettingsSections>
           </fieldset>
           <UnsavedChanges
-            changeCount={changeCount}
-            saving={pending}
-            saved={saveFeedback.saved}
-            onSave={() => void save()}
+            {...form.bar}
             onDiscard={() => {
-              setRules(committed)
+              form.discard()
               setTyped({})
             }}
           />
