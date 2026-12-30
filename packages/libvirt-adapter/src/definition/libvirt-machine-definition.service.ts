@@ -12,7 +12,7 @@ import {
   type NonnullDomain,
 } from '@rebroid/libvirt-rpc';
 
-import { libvirtErrorKind } from '../connection/error-mapping';
+import { isRejection, libvirtErrorKind } from '../connection/error-mapping';
 import { LibvirtAdapterError } from '../contracts/libvirt-error';
 import type { MachineRef } from '../contracts/libvirt-host';
 import type {
@@ -48,18 +48,6 @@ const STORED_WITH_SECRETS = DomainXMLFlags.INACTIVE | DomainXMLFlags.SECURE;
 
 /** The running configuration without its runtime-only parts, with the secrets a definition must keep. */
 const RUNNING_WITH_SECRETS = DomainXMLFlags.MIGRATABLE | DomainXMLFlags.SECURE;
-
-/** What libvirt says when it refuses the definition itself rather than failing to work. */
-const rejectionCodes: ReadonlySet<number> = new Set([
-  ErrorNumber.ERR_XML_ERROR,
-  ErrorNumber.ERR_XML_DETAIL,
-  ErrorNumber.ERR_XML_INVALID_SCHEMA,
-  ErrorNumber.ERR_INVALID_ARG,
-  ErrorNumber.ERR_CONFIG_UNSUPPORTED,
-]);
-
-const isRejection = (error: unknown): boolean =>
-  error instanceof LibvirtError && rejectionCodes.has(error.code);
 
 const definitionOf = (
   xml: string,

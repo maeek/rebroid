@@ -1,13 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { canOwnVirtualMachines } from '@/server/users/virtual-machine-owners'
 import { fullPermissions } from '@/shared/permissions/permissions'
 import { accountContext, machineSummary, virtualMachineHostStatus } from '@/test/orchestrator-fixtures'
 import { getCurrentUserContext } from '../../current-user'
 import { requireFeature } from '../../features'
-import { previewNewMachineXml } from '../provisioning-reads'
+import { planVirtualMachineImport, previewNewMachineXml } from '../provisioning-reads'
 import {
   createVirtualMachineAction,
   createVirtualMachineFromTemplateAction,
   deleteVirtualMachineAction,
+  importVirtualMachineAction,
   saveVirtualMachineTemplateAction
 } from './provisioning-actions'
 
@@ -15,6 +17,9 @@ vi.mock('@/server/observability/request-id', () => ({ getRequestId: () => Promis
 vi.mock('@/server/observability/logger', () => ({ logger: { error: vi.fn(), warn: vi.fn() } }))
 vi.mock('../../current-user', () => ({ getCurrentUserContext: vi.fn() }))
 vi.mock('../../features', () => ({ requireFeature: vi.fn() }))
+vi.mock('@/server/users/virtual-machine-owners', () => ({
+  canOwnVirtualMachines: vi.fn()
+}))
 
 const templateId = '6f2c5d1a-3b8e-4c47-9a10-5e2d7f8b9c01'
 const host = virtualMachineHostStatus()
@@ -102,7 +107,14 @@ describe('what the provisioning actions send', () => {
       start: true
     })
     expect(result).toMatchObject({ ok: true })
-    expect(sentBody()).toEqual({ name: 'web-01', displayName: 'Web', recipe: small, xml: null, start: true })
+    expect(sentBody()).toEqual({
+      name: 'web-01',
+      displayName: 'Web',
+      recipe: small,
+      xml: null,
+      ownerUserId: 'user-1',
+      start: true
+    })
   })
 
   it.each([
@@ -126,6 +138,7 @@ describe('what the provisioning actions send', () => {
       () => createVirtualMachineFromTemplateAction(templateId, { displayName: 'x'.repeat(65), start: true }),
       'machine.displayName'
     ],
+    ['an import', () => importVirtualMachineAction('lab-1', { xml: '', name: 'web-01', start: false }), 'machine.xml'],
     ['a template', () => saveVirtualMachineTemplateAction(null, { ...template, name: 'x'.repeat(81) }), 'name'],
     [
       'a template with an unknown recipe field',
@@ -160,6 +173,50 @@ describe('what the provisioning actions send', () => {
     await expect(
       previewNewMachineXml('lab-1', { name: 'web-01', recipe: { ...recipe, more: 1 } })
     ).rejects.toMatchObject({ status: 400 })
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+})
+
+describe.each([
+  [
+    'from scratch',
+    (owner: { ownerUserId?: string | null }) =>
+      createVirtualMachineAction('lab-1', { name: 'web-01', recipe, start: false, ...owner })
+  ],
+  [
+    'from a file',
+    (owner: { ownerUserId?: string | null }) =>
+      importVirtualMachineAction('lab-1', { xml: '<domain/>', name: 'web-01', start: false, ...owner })
+  ]
+])('the owner of a machine %s', (_, make) => {
+  beforeEach(() => {
+    signIn(true)
+    // The shared setup resets mocks between tests.
+    vi.mocked(canOwnVirtualMachines).mockImplementation(async id => id === 'grace')
+    fetchMock.mockResolvedValue(Response.json({ host, machine, incomplete: [] }, { status: 201 }))
+  })
+
+  it.each([
+    ['is the account that makes it', {}, 'user-1'],
+    ['is the account that was chosen', { ownerUserId: 'grace' }, 'grace'],
+    ['can be nobody', { ownerUserId: null }, null]
+  ])('%s', async (_name, given, ownerUserId) => {
+    expect(await make(given)).toMatchObject({ ok: true })
+    expect(sentBody()).toMatchObject({ ownerUserId })
+  })
+
+  it('has to be able to own one', async () => {
+    expect(await make({ ownerUserId: 'eve' })).toMatchObject({ ok: false, error: { code: 'validation' } })
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+})
+
+describe('import a machine without being an administrator', () => {
+  it('neither plans nor creates it', async () => {
+    await expect(planVirtualMachineImport('lab-1', { xml: '<domain/>' })).rejects.toMatchObject({ status: 403 })
+    expect(await importVirtualMachineAction('lab-1', { xml: '<domain/>', name: 'web-01', start: false })).toMatchObject(
+      { ok: false, error: { code: 'forbidden' } }
+    )
     expect(fetchMock).not.toHaveBeenCalled()
   })
 })

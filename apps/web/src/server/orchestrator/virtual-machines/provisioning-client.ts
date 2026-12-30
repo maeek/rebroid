@@ -3,6 +3,7 @@ import {
   createMachineResponseSchema,
   creationOptionsSchema,
   deleteMachineResponseSchema,
+  machineImportPlanSchema,
   machineTemplateListSchema,
   machineTemplateSchema,
   machineXmlPreviewSchema,
@@ -17,6 +18,7 @@ import type {
   VirtualMachineCreateFromTemplateInput,
   VirtualMachineCreateInput,
   VirtualMachineDeleteInput,
+  VirtualMachineImportInput,
   VirtualMachineRecipe,
   VirtualMachineTemplateInput
 } from '@/shared/contracts/virtual-machines'
@@ -25,6 +27,9 @@ const templatePath = (id: string) => `/virtual-machines/templates/${encodePathSe
 
 /** Creating a machine copies or creates its disk on the host first, so it may take longer than other changes. */
 const createTimeoutMs = 10 * 60_000
+
+/** Planning an import looks every disk, network and device of the file up on the host. */
+const importPlanTimeoutMs = 60_000
 
 /** Creating, templating and deleting machines, through the orchestrator. */
 export const machineProvisioningClient = {
@@ -51,6 +56,30 @@ export const machineProvisioningClient = {
     maxOpenMachines: number | null
   ) {
     return jsonRequest(`${hostPath(hostId)}/machines`, 'POST', input, createMachineResponseSchema, {
+      headers: {
+        ...virtualMachineCallerHeaders(caller),
+        ...runtimeQuotaHeaderValues({ maxOpenApps: maxOpenMachines })
+      },
+      timeoutMs: createTimeoutMs
+    })
+  },
+
+  /** What a domain XML becomes on a host; for administrators. Nothing changes. */
+  planImport(caller: VirtualMachineCaller, hostId: string, xml: string, signal?: AbortSignal) {
+    return jsonRequest(`${hostPath(hostId)}/machines/import/plan`, 'POST', { xml }, machineImportPlanSchema, {
+      ...scoped(caller, signal),
+      timeoutMs: importPlanTimeoutMs
+    })
+  },
+
+  /** A machine from a domain XML; for administrators. Starting it passes the open-machine limit. */
+  importMachine(
+    caller: VirtualMachineCaller,
+    hostId: string,
+    input: VirtualMachineImportInput,
+    maxOpenMachines: number | null
+  ) {
+    return jsonRequest(`${hostPath(hostId)}/machines/import`, 'POST', input, createMachineResponseSchema, {
       headers: {
         ...virtualMachineCallerHeaders(caller),
         ...runtimeQuotaHeaderValues({ maxOpenApps: maxOpenMachines })

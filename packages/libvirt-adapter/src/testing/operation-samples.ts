@@ -531,6 +531,75 @@ export const operationSamples: OperationSamples = {
       ],
       result: { uuid },
     },
+    planImport: {
+      args: [hostId, { xml: '<domain/>', name: 'lab', uuid, replaceMacs: [] }],
+      result: {
+        xml: '<domain/>',
+        arch: 'x86_64',
+        machineType: null,
+        osId: null,
+        vcpus: 2,
+        memoryBytes: null,
+        firmware: { type: 'uefi', secureBoot: true },
+        tpm: true,
+        disks: [
+          {
+            target: 'vda',
+            device: 'disk',
+            source: '/images/lab.qcow2',
+            presence: 'found',
+            volume: {
+              pool: 'images',
+              name: 'lab.qcow2',
+              path: '/images/lab.qcow2',
+            },
+          },
+          {
+            target: 'sda',
+            device: 'cdrom',
+            source: null,
+            presence: 'found',
+            volume: null,
+          },
+        ],
+        interfaces: [
+          {
+            mac: null,
+            model: 'virtio',
+            attachment: { kind: 'network', network: 'default' },
+            presence: 'missing',
+          },
+        ],
+        reach: [
+          {
+            kind: 'host_device',
+            part: 'devices/hostdev',
+            value: 'pci 0000:01:00.0',
+            device: { presence: 'found', name: 'NVIDIA' },
+          },
+          {
+            kind: 'script',
+            part: 'devices/interface',
+            value: null,
+            device: null,
+          },
+        ],
+        changes: [{ code: 'video', from: 'qxl', to: 'virtio' }],
+        warnings: [{ code: 'vcpus', value: '64', limit: null }],
+      },
+    },
+    importMachine: {
+      args: [
+        hostId,
+        {
+          xml: '<domain/>',
+          name: 'lab',
+          uuid,
+          replaceMacs: ['52:54:00:00:00:01'],
+        },
+      ],
+      result: { uuid },
+    },
     removalDisks: {
       args: [ref],
       result: [

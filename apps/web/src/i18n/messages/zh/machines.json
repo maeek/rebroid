@@ -34,6 +34,14 @@
     "container-workspace": "启动应用或桌面",
     "remote-desktop": "添加远程桌面"
   },
+  "importFile": {
+    "file": "机器文件",
+    "importing": "正在导入…",
+    "import": "从文件导入",
+    "failed": "无法导入 {file}",
+    "unreadable": "无法读取该文件。",
+    "notAllowed": "你的账户无法添加这种机器。"
+  },
   "sections": {
     "managed": "虚拟设备",
     "external": "外部设备",

@@ -26,6 +26,7 @@
       "externalDevice": "Urządzenie zewnętrzne",
       "virtualMachine": "Maszyna wirtualna",
       "customMachine": "Własna maszyna wirtualna",
+      "importMachine": "Import maszyny wirtualnej",
       "console": "Konsola",
       "hardware": "Sprzęt",
       "xml": "XML",

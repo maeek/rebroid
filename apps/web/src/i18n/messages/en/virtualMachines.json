@@ -1893,6 +1893,12 @@
         }
       }
     },
+    "exportFile": {
+      "action": "Export definition",
+      "exported": "Definition exported",
+      "exportedDescription": "Your browser saves it as {file}.",
+      "failed": "Could not export {name}"
+    },
     "noConsole": {
       "title": "No console access",
       "description": "Your account cannot open this machine's console."
@@ -3097,6 +3103,208 @@
     "createFailed": "Could not create the machine",
     "openAgents": "Open Agents"
   },
+  "import": {
+    "description": "Make a machine from a libvirt domain XML. It uses the disks that are already on the host.",
+    "pick": {
+      "title": "Choose a domain XML",
+      "description": "A file from Rebroid, virt-manager, Unraid or virsh dumpxml.",
+      "file": "Domain XML file",
+      "action": "Choose file",
+      "reading": "Reading…",
+      "another": "Choose another file",
+      "failed": "Could not import {file}",
+      "tooLarge": "The file is longer than {max, number} characters. A domain XML is much shorter.",
+      "empty": "The file is empty.",
+      "unreadable": "The file could not be read.",
+      "gone": "The file is no longer available. Choose it again."
+    },
+    "planFailed": "The file could not be checked against the host",
+    "checking": "Checking the file…",
+    "nameTaken": "The host already has a machine with this name.",
+    "editXml": "Edit XML",
+    "startBlocked": "Something it needs is not on this host yet.",
+    "firmware": {
+      "label": "Firmware",
+      "bios": "BIOS",
+      "uefi": "UEFI",
+      "secureBoot": "UEFI with Secure Boot"
+    },
+    "machineType": "Machine type",
+    "parts": {
+      "title": "Disks and network",
+      "disk": "Disk {target}",
+      "cdrom": "CD/DVD drive {target}",
+      "floppy": "Floppy drive {target}",
+      "lun": "Disk {target}",
+      "emptyDrive": "Empty",
+      "card": "Network card",
+      "network": "Network {name}",
+      "bridge": "Bridge {name}",
+      "direct": "Host card {name}",
+      "other": "Connection of type {type}",
+      "found": "Found",
+      "missing": "Not on this host",
+      "unchecked": "Cannot be checked",
+      "inUse": "In use",
+      "usedBy": "{names} uses it too. Running both at once can destroy its data.",
+      "missingHint": "The machine is created anyway. Add what is missing, or change it on the machine’s Hardware tab, before you start it."
+    },
+    "reach": {
+      "title": "Reaches into the host",
+      "description": "These parts are kept. Check them if you did not make the file yourself.",
+      "onHost": "On this host: {name}.",
+      "notOnHost": "This host has no such device.",
+      "notChecked": "Whether this host has it could not be checked.",
+      "kinds": {
+        "qemu_arguments": {
+          "title": "Settings for QEMU itself",
+          "description": "They can run programs and open files on the host."
+        },
+        "host_device": {
+          "title": "Device of the host",
+          "description": "The machine takes it from the host when it starts."
+        },
+        "shared_folder": {
+          "title": "Folder of the host",
+          "description": "The machine can open what is in it."
+        },
+        "host_file": {
+          "title": "File outside the storage pools",
+          "description": "The machine can open it."
+        },
+        "disk_chain": {
+          "title": "Disk image that needs another file",
+          "description": "It names a file outside the storage pools, or could not be checked for one."
+        },
+        "network_disk": {
+          "title": "Disk on another server",
+          "description": "The host connects to it for the machine."
+        },
+        "script": {
+          "title": "Program on the host",
+          "description": "The host runs it for the machine."
+        },
+        "host_channel": {
+          "title": "Port to the host",
+          "description": "A port of the machine leads to a socket, a file or an address."
+        },
+        "network_listen": {
+          "title": "Screen open to the network",
+          "description": "Other computers can connect to it."
+        },
+        "unconfined": {
+          "title": "Runs without the host’s protection",
+          "description": "The host does not use security labels to confine the machine."
+        },
+        "other": {
+          "title": "Unknown to Rebroid",
+          "description": "Rebroid cannot say what it does."
+        }
+      }
+    },
+    "changes": {
+      "title": "Changed for this host",
+      "anotherMachine": "another machine",
+      "hostDefault": "the one of the host",
+      "codes": {
+        "uuid": {
+          "title": "New UUID",
+          "description": "The one in the file belongs to {holder}."
+        },
+        "mac": {
+          "title": "New MAC address",
+          "description": "{from} belongs to {holder}."
+        },
+        "emulator": {
+          "title": "Another QEMU",
+          "description": "{from} is not on this host. The machine uses {to}."
+        },
+        "machine_type": {
+          "title": "Another machine type",
+          "description": "This host has no {from}. The machine uses {to}."
+        },
+        "loader": {
+          "title": "Firmware of this host",
+          "description": "{from} is not on this host, so libvirt chooses the UEFI firmware."
+        },
+        "nvram": {
+          "title": "New UEFI settings",
+          "description": "The stored ones are not used, so the boot entries in them are lost."
+        },
+        "video": {
+          "title": "Another graphics card",
+          "description": "This host has no {from}. The machine uses {to}."
+        },
+        "spice": {
+          "title": "SPICE removed",
+          "description": "QEMU on this host lacks it. The screen is shown over VNC."
+        },
+        "accelerator": {
+          "title": "Processor is emulated",
+          "description": "This host has no KVM."
+        },
+        "console": {
+          "title": "Screen in Rebroid",
+          "description": "It opens in Rebroid’s console and no longer listens on the network."
+        }
+      },
+      "unknown": "Changed: {code}"
+    },
+    "warnings": {
+      "title": "May not work on this host",
+      "codes": {
+        "tpm_state": {
+          "title": "The TPM starts empty",
+          "description": "Its contents are not in the file. BitLocker asks for the recovery key."
+        },
+        "cpu_mode": {
+          "title": "Processor mode {value}",
+          "description": "This host does not offer it."
+        },
+        "cpu_model": {
+          "title": "Processor model {value}",
+          "description": "This host cannot run it."
+        },
+        "vcpus": {
+          "title": "{value} vCPUs",
+          "description": "This host allows up to {limit}."
+        },
+        "memory": {
+          "title": "{value} of memory",
+          "description": "This host has {limit}."
+        },
+        "machine_type": {
+          "title": "Machine type {value}",
+          "description": "This host does not list it or one that could replace it."
+        },
+        "uefi": {
+          "title": "UEFI",
+          "description": "This host has no UEFI firmware."
+        },
+        "secure_boot": {
+          "title": "Secure Boot",
+          "description": "This host has no firmware for it."
+        },
+        "no_kvm": {
+          "title": "No KVM",
+          "description": "Without it the machine is very slow."
+        }
+      },
+      "unknown": "Warning: {code}"
+    },
+    "xml": {
+      "title": "Edit XML",
+      "description": "This is the text of the file. When you apply it, the host checks it again.",
+      "label": "Domain XML",
+      "apply": "Apply"
+    },
+    "confirm": {
+      "title": "Give {name} access to the host?",
+      "description": "The file has parts that reach into {host}.",
+      "owner": "{owner} will own the machine and can use what these parts open to it.",
+      "create": "Create machine"
+    }
+  },
   "templates": {
     "title": "Templates",
     "description": "Preconfigured virtual machines that users can create themselves.",
@@ -3168,6 +3376,8 @@
     "templatesDescription": "Each template sets the machine's system and hardware.",
     "scratch": "From scratch",
     "scratchDescription": "Choose the system, size, disk and network yourself.",
+    "import": "Import a definition",
+    "importDescription": "Make a machine from a libvirt domain XML.",
     "manageTemplates": "Manage templates",
     "empty": "No templates are available",
     "emptyDescription": "An administrator makes templates available for creating machines.",

@@ -17,8 +17,14 @@ import {
   type DeleteMachineResponse,
   deleteMachineResponseSchema,
   deleteMachineSchema,
+  type ImportMachine,
+  importMachineSchema,
+  type MachineImportPlan,
+  machineImportPlanSchema,
   type MachineXmlPreview,
   machineXmlPreviewSchema,
+  type PlanMachineImport,
+  planMachineImportSchema,
   type PreviewMachineXml,
   previewMachineXmlSchema,
   type RemovalPlan,
@@ -113,6 +119,52 @@ export class MachineProvisioningController {
           ownerUserId: dto.ownerUserId ?? null,
           recipe: dto.recipe,
           xml: dto.xml ?? null,
+          start: dto.start,
+        },
+      ),
+    );
+  }
+
+  @Post('hosts/:hostId/machines/import/plan')
+  @HttpCode(200)
+  @ApiOperation({
+    summary:
+      'What a libvirt domain XML from elsewhere becomes on the host: which disks and networks it finds, what reaches out of the machine and what is changed. Changes nothing. Forbidden outside the `all` scope; 422 for a file that cannot be a machine here.',
+  })
+  @ApiOkResponse({ standardSchema: machineImportPlanSchema })
+  async planImport(
+    @CallerParam() caller: Caller,
+    @Param('hostId') hostId: string,
+    @Body({ schema: planMachineImportSchema }) dto: PlanMachineImport,
+  ): Promise<MachineImportPlan> {
+    const plan = await this.provisioning.planImport(caller, hostId, dto.xml);
+    return { ...plan, host: hostReadStatusDto(plan.host) };
+  }
+
+  @Post('hosts/:hostId/machines/import')
+  @HttpCode(201)
+  @ApiOperation({
+    summary:
+      'Defines the machine of a libvirt domain XML, with the disks it names, and starts it when asked. The UUID and the MAC addresses are kept unless a machine has them. Forbidden outside the `all` scope; 409 when the name is taken or a start would pass the open-machine limit; 422 when the host cannot take the definition.',
+  })
+  @ApiOpenMachineQuota()
+  @ApiCreatedResponse({ standardSchema: createMachineResponseSchema })
+  async importMachine(
+    @CallerParam() caller: Caller,
+    @OpenMachineQuota() maxOpenMachines: number | undefined,
+    @Param('hostId') hostId: string,
+    @Body({ schema: importMachineSchema }) dto: ImportMachine,
+  ): Promise<CreateMachineResponse> {
+    return this.respond(
+      await this.provisioning.importMachine(
+        userContext(caller, maxOpenMachines),
+        {
+          hostId,
+          xml: dto.xml,
+          name: dto.name,
+          displayName: dto.displayName ?? null,
+          color: dto.color ?? null,
+          ownerUserId: dto.ownerUserId ?? null,
           start: dto.start,
         },
       ),

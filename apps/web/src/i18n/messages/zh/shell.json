@@ -26,6 +26,7 @@
       "externalDevice": "外部设备",
       "virtualMachine": "虚拟机",
       "customMachine": "自定义虚拟机",
+      "importMachine": "导入虚拟机",
       "console": "控制台",
       "hardware": "硬件",
       "xml": "XML",

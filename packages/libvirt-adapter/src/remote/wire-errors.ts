@@ -47,6 +47,9 @@ const reason = schemaOf<LibvirtErrorReason>()(
     'machine_running',
     'media_locked',
     'disk_image_unsafe',
+    'import_unreadable',
+    'import_foreign',
+    'import_refused',
   ]),
 );
 

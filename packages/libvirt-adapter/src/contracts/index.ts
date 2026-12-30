@@ -1,4 +1,5 @@
 export { isGuestAddress, rdpAddressesOf } from '../guest/guest-address';
+export { readImportFile } from '../import/import-file';
 export * from './console-socket-dirs';
 export * from './console-video';
 export * from './libvirt-console.port';
@@ -10,6 +11,7 @@ export * from './libvirt-inventory-warning';
 export * from './libvirt-inventory.port';
 export * from './libvirt-machine';
 export * from './libvirt-machine-definition';
+export * from './libvirt-machine-import';
 export * from './libvirt-machine-insights';
 export * from './libvirt-machine-lifecycle.port';
 export * from './libvirt-machine-provisioning';

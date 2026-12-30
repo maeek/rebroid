@@ -22,6 +22,7 @@ This version works with agents from v1.0.0. Until you [update them](docs/operati
 - send consoles as video, or their sound
 - move the clipboard of a virtual machine from SPICE to the console, or insert and eject guest tools
 - give a backup the definitions of their storage
+- import a virtual machine from a file
 
 ### Added
 
@@ -52,6 +53,8 @@ This version works with agents from v1.0.0. Until you [update them](docs/operati
 - Files over RDP: paste them with **Ctrl+V** or drop them on the screen.
 - The consoles of virtual machines are sent as video, so they stay smooth over slow and distant connections, and the picture is exact as soon as it rests. This works on this server and on hosts with an agent, over HTTPS. An AMD or Intel GPU can do the encoding, for which an older Compose file needs two more entries. See [Smooth consoles](docs/deployment.md#smooth-consoles).
 - Sound in the console of a virtual machine that has a sound card, with a **Sound** button in the toolbar. See [Console sound](docs/deployment.md#console-sound).
+- Import a virtual machine from a libvirt domain XML, such as one from virt-manager, Unraid or another Rebroid: **Import from file** on **Machines** takes it, for administrators. The page shows which disks and networks the host has, what it changes and what in the file reaches into the host. A missing disk does not stop the import. See the [user guide](docs/user-guide.md#import-and-export-a-virtual-machine).
+- **Export definition** in the menu of a virtual machine, for its domain XML.
 
 ### Changed
 
@@ -89,6 +92,7 @@ This version works with agents from v1.0.0. Until you [update them](docs/operati
 
 ### Fixed
 
+- A virtual machine that an administrator creates from scratch belongs to them. Before, it had no owner until somebody adopted it.
 - Android devices and containers no longer stop for inactivity while a workflow uses them.
 - The first sign-in no longer ends on an empty page that loads without end. It happened after the administrator changed or skipped the password, until the page was reloaded.
 - Pages say that Docker or Podman did not answer, or that a feature was turned off, where they blamed the orchestrator.

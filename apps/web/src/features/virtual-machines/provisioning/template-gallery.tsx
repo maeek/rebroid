@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { IconAdjustmentsHorizontal, IconChevronRight, IconTemplate } from '@tabler/icons-react'
+import { IconAdjustmentsHorizontal, IconChevronRight, IconFileImport, IconTemplate } from '@tabler/icons-react'
 import { useQueryClient } from '@tanstack/react-query'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
@@ -37,6 +37,7 @@ import { useMachineCreatedToast } from './use-machine-created-toast'
 import { machineTemplatesQueryKey, useMachineTemplates, type MachineTemplatesRead } from './use-machine-templates'
 import type { VirtualMachineTemplate } from '@/shared/contracts/virtual-machines'
 import type { MachineColorKey } from '@rebroid/core/machines/colors'
+import type { Route } from 'next'
 
 const cardClassName = cn(
   panelSurfaceClassName,
@@ -243,9 +244,42 @@ const TemplateCard = ({
   )
 }
 
+/** A way to a machine that no template describes. */
+const OwnMachineCard = ({
+  href,
+  Icon,
+  title,
+  description
+}: {
+  href: Route
+  Icon: typeof IconFileImport
+  title: string
+  description: string
+}) => (
+  <Link
+    href={href}
+    className={cardClassName}
+  >
+    <span className='flex min-w-0 items-center gap-3'>
+      <span className='inline-flex size-10 shrink-0 items-center justify-center rounded-control bg-primary/12 text-primary'>
+        <Icon
+          aria-hidden
+          className='size-5'
+        />
+      </span>
+      <strong className='truncate font-medium'>{title}</strong>
+      <IconChevronRight
+        aria-hidden
+        className='ms-auto size-4 shrink-0 text-foreground-muted group-hover:text-foreground'
+      />
+    </span>
+    <span className='text-sm text-foreground-muted'>{description}</span>
+  </Link>
+)
+
 /**
  * Where a new virtual machine starts: the templates the account may use, and for administrators also a machine
- * from scratch and the way to the templates themselves.
+ * from scratch or from a file, and the way to the templates themselves.
  */
 export const TemplateGallery = ({
   source,
@@ -299,25 +333,20 @@ export const TemplateGallery = ({
         ) : (
           <div className='grid gap-4 sm:grid-cols-2 xl:grid-cols-3'>
             {isAdmin ? (
-              <Link
-                href={pagePath('/machines/new/vm/custom')}
-                className={cardClassName}
-              >
-                <span className='flex min-w-0 items-center gap-3'>
-                  <span className='inline-flex size-10 shrink-0 items-center justify-center rounded-control bg-primary/12 text-primary'>
-                    <IconAdjustmentsHorizontal
-                      aria-hidden
-                      className='size-5'
-                    />
-                  </span>
-                  <strong className='truncate font-medium'>{t('newMachine.scratch')}</strong>
-                  <IconChevronRight
-                    aria-hidden
-                    className='ms-auto size-4 shrink-0 text-foreground-muted group-hover:text-foreground'
-                  />
-                </span>
-                <span className='text-sm text-foreground-muted'>{t('newMachine.scratchDescription')}</span>
-              </Link>
+              <>
+                <OwnMachineCard
+                  href={pagePath('/machines/new/vm/custom')}
+                  Icon={IconAdjustmentsHorizontal}
+                  title={t('newMachine.scratch')}
+                  description={t('newMachine.scratchDescription')}
+                />
+                <OwnMachineCard
+                  href={pagePath('/machines/new/vm/import')}
+                  Icon={IconFileImport}
+                  title={t('newMachine.import')}
+                  description={t('newMachine.importDescription')}
+                />
+              </>
             ) : null}
             {templates?.map(template => (
               <TemplateCard

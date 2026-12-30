@@ -1,4 +1,4 @@
-import { previewMachineXmlSchema } from '@rebroid/core/virtual-machines/provisioning'
+import { planMachineImportSchema, previewMachineXmlSchema } from '@rebroid/core/virtual-machines/provisioning'
 import 'server-only'
 import { z } from 'zod'
 import { parseRouteInput, routeResourceId } from '@/server/http/route-input'
@@ -22,6 +22,13 @@ export const previewNewMachineXml = async (hostIdParam: string, body: unknown) =
   const { caller } = await authorizeVirtualMachines('admin')
   const input = parseRouteInput(previewInput, body, 'Invalid machine.')
   return client.previewXml(caller, hostId(hostIdParam), input.name, input.recipe)
+}
+
+/** What a domain XML becomes on a host, before anything is created. Administrators only. */
+export const planVirtualMachineImport = async (hostIdParam: string, body: unknown, signal?: AbortSignal) => {
+  const { caller } = await authorizeVirtualMachines('admin')
+  const { xml } = parseRouteInput(planMachineImportSchema, body, 'Invalid machine.')
+  return client.planImport(caller, hostId(hostIdParam), xml, signal)
 }
 
 /** The templates the account may use: every one for administrators, the enabled ones for creators. */

@@ -19,13 +19,12 @@ export type NewMachineHosts = Streamed<PageRead<readonly NewMachineHost[]>>
 const none: readonly NewMachineHost[] = []
 
 /**
- * The agent a machine or template is for, and what it offers: `stored` first, else the first one that is connected.
- * `trouble` takes the place of what needs the options while there are none.
+ * The agent a machine or template is for: `stored` first, else the first one that is connected. `trouble` says why there
+ * is none to choose.
  */
-export const useMachineHost = (source: NewMachineHosts | undefined, stored: string | null = null) => {
+export const useChosenHost = (source: NewMachineHosts | undefined, stored: string | null = null) => {
   const t = useTranslations('virtualMachines.provisioning')
   const router = useRouter()
-  const failureText = useFailureText()
   const administrator = useShellUser()?.isPlatformAdmin ?? false
   const { data: read } = useStreamed(source)
   const [hostId, setHostId] = useState(stored)
@@ -33,18 +32,8 @@ export const useMachineHost = (source: NewMachineHosts | undefined, stored: stri
   const first = hosts.find(host => host.connected) ?? hosts.at(0)
   // Kept from then on, so that an agent that connects later does not start the form over.
   if (hostId === null && first) setHostId(first.id)
-  const query = useCreationOptions(hostId)
 
   const trouble = () => {
-    if (query.isError)
-      return (
-        <Notice
-          tone='warning'
-          title={t('loadFailed')}
-          description={failureText.message(query.error)}
-          retry={{ onRetry: () => void query.refetch() }}
-        />
-      )
     if (hostId !== null || !read) return null
     if (read.ok)
       return (
@@ -65,5 +54,30 @@ export const useMachineHost = (source: NewMachineHosts | undefined, stored: stri
       />
     )
   }
-  return { hosts, hostId, setHostId, options: query.data, trouble: trouble() }
+  return { hosts, hostId, setHostId, trouble: trouble() }
+}
+
+/**
+ * The chosen agent and what it offers a new machine. `trouble` takes the place of what needs the options while there are
+ * none.
+ */
+export const useMachineHost = (source: NewMachineHosts | undefined, stored: string | null = null) => {
+  const t = useTranslations('virtualMachines.provisioning')
+  const failureText = useFailureText()
+  const { trouble, ...host } = useChosenHost(source, stored)
+  const query = useCreationOptions(host.hostId)
+  return {
+    ...host,
+    options: query.data,
+    trouble: query.isError ? (
+      <Notice
+        tone='warning'
+        title={t('loadFailed')}
+        description={failureText.message(query.error)}
+        retry={{ onRetry: () => void query.refetch() }}
+      />
+    ) : (
+      trouble
+    )
+  }
 }

@@ -35,6 +35,10 @@ const reasonMessages: Partial<Record<LibvirtErrorReason, string>> = {
   agent_outdated: 'The agent of the host has to be updated for this.',
   disk_image_unsafe:
     'The disk image refers to a file outside the storage pools of its host.',
+  import_unreadable: 'The file is not a libvirt domain definition.',
+  import_foreign:
+    'The machine is for another processor architecture or another hypervisor.',
+  import_refused: 'libvirt on the host refused the definition.',
 };
 
 /** What every libvirt operation of the adapter throws. The message is safe to show. */
@@ -70,6 +74,9 @@ export class LibvirtAdapterError extends Error {
  * closed, because it uses the disc in it.
  * `disk_image_unsafe` (`Unsupported`): the image names a file outside the
  * host's storage pools, which a machine that uses it would read.
+ * `import_unreadable` (`Unsupported`): an imported file is not a domain XML.
+ * `import_foreign` (`Unsupported`): it is one that this host cannot run at
+ * all. `import_refused` (`Unsupported`): libvirt refused to define it.
  */
 export type LibvirtErrorReason =
   | 'host_busy'
@@ -84,7 +91,10 @@ export type LibvirtErrorReason =
   | 'machine_exists'
   | 'machine_running'
   | 'media_locked'
-  | 'disk_image_unsafe';
+  | 'disk_image_unsafe'
+  | 'import_unreadable'
+  | 'import_foreign'
+  | 'import_refused';
 
 /**
  * Whether a change that failed with `error` may have run on the host: the

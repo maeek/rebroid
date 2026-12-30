@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo } from 'react'
 import { useSearchParams } from 'next/navigation'
-import { ImportDefinitionButton } from '@/features/applications/definition/import-definition-button'
+import { useDeviceDefinitionImporter } from '@/features/applications/definition/use-device-definition-importer'
 import {
   useExternalInventory,
   type ExternalInventoryRead
@@ -10,9 +10,11 @@ import {
 import { useManagedInventory, type ManagedInventory } from '@/features/applications/inventory/use-managed-inventory'
 import { AppsListProvider } from '@/features/applications/list/components/apps-list-context'
 import { useContainerWorkspaceInventory } from '@/features/container-workspaces/inventory/use-container-workspace-inventory'
+import { ImportFileButton } from '@/features/machines/import/import-file-button'
 import { MachineList } from '@/features/machines/machine-list'
 import { useInventorySelection } from '@/features/machines/selection/use-inventory-selection'
 import { useRemoteDesktopInventory } from '@/features/remote-desktops/inventory/use-remote-desktop-inventory'
+import { useMachineXmlImporter } from '@/features/virtual-machines/import/use-machine-xml-importer'
 import { useVirtualMachineInventory } from '@/features/virtual-machines/inventory/use-virtual-machine-inventory'
 import { useStreamed } from '@/hooks/use-streamed'
 import { readFilters } from '@/shared/model/machines/machine-inventory'
@@ -108,6 +110,9 @@ export function MachineInventory({
   const offered = account?.addable.filter(kind => kind !== 'external' || !externalOff)
   const mayAddAndroid = offered?.includes('android') ?? false
   const isAdmin = useShellUser()?.isPlatformAdmin
+  // A domain XML can reach into its host, so importing one is for administrators.
+  const mayImportXml = Boolean(isAdmin && offered?.includes('virtual-machine'))
+  const importers = [useMachineXmlImporter(mayImportXml), useDeviceDefinitionImporter(mayAddAndroid)]
   const selection = useInventorySelection()
   const common = { filters, userId, showOwner, selection }
   const devices = useManagedInventory({ inventory: managed.data, filters, mayAdd: mayAddAndroid, selection })
@@ -136,7 +141,7 @@ export function MachineInventory({
         canFilterByOwner={showOwner}
         addable={offered}
         selection={selection}
-        headerActions={mayAddAndroid && <ImportDefinitionButton />}
+        headerActions={<ImportFileButton importers={importers} />}
         onRetry={async () => {
           if (devices.kind.failed) await devices.refetch()
         }}

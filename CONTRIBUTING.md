@@ -526,6 +526,14 @@ The orchestrator also refuses a disk whose machine uses it as raw while the pool
 Call the check wherever a volume gets a new use.
 XML that an administrator writes is not checked.
 
+**Import of a domain XML.** `planImport` (`import/`) keeps the file as it is and changes only what would stop libvirt from defining it: its identity, firmware, emulator, machine type, screen and what this QEMU lacks.
+Whatever else does not fit is a finding: a code with values, which web puts into words.
+`importMachine` makes the plan again from the file and defines its result, so the page and the machine cannot differ.
+The orchestrator decides whether the UUID and the MAC addresses of the file are free, because only it knows every host.
+`harmless-parts.ts` is a table of what stays inside a machine, and the plan lists every part that is not in it.
+When libvirt gets something new, add it to the table only if it reaches nothing outside its machine.
+Neither the file nor its result is logged, because they can hold passwords.
+
 `InventoryReadModel` (`virtual-machines/inventory`) keeps each host's objects in memory: built after a connect, then read again 250 ms after an object changed.
 Every read says for each host whether its data is `available` and `stale`.
 `VirtualMachineFeed` puts the caller's machines on the [live stream](#live-updates).

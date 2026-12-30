@@ -391,6 +391,7 @@ describe('lifecycle from the list', () => {
       'Force off',
       'Edit',
       'Adopt',
+      'Export definition',
       'Delete'
     ])
     expect(items.filter(item => item.getAttribute('aria-disabled') === 'true')).toEqual(items.slice(2, 6))

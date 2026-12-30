@@ -139,6 +139,9 @@ export const libvirtOperations = {
       results.createdObject,
       { deadlineMs: 125 * MINUTE },
     ),
+    planImport: read([hostId, args.importRequest], results.importPlan),
+    // G: the uuid
+    importMachine: change([hostId, args.importRequest], results.createdObject),
     removalDisks: read([ref], listOf(results.removalDisk)),
     // G. Three calls, then 10 min for the volumes.
     remove: change([ref, args.removal], results.removalReport, {

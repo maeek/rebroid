@@ -62,6 +62,19 @@ const kindOfLibvirtCode = (code: number): LibvirtErrorKind => {
 export const isDriverMissing = (error: unknown): boolean =>
   error instanceof LibvirtError && error.code === ErrorNumber.ERR_NO_SUPPORT;
 
+/** What libvirt says when it refuses the definition itself rather than failing to work. */
+const rejectionCodes: ReadonlySet<number> = new Set([
+  ErrorNumber.ERR_XML_ERROR,
+  ErrorNumber.ERR_XML_DETAIL,
+  ErrorNumber.ERR_XML_INVALID_SCHEMA,
+  ErrorNumber.ERR_INVALID_ARG,
+  ErrorNumber.ERR_CONFIG_UNSUPPORTED,
+]);
+
+/** libvirt refused the XML it was asked to define. */
+export const isRejection = (error: unknown): boolean =>
+  error instanceof LibvirtError && rejectionCodes.has(error.code);
+
 /** The package gave up an attempt at its own `timeout`: a `TimeoutError` cause. */
 export const isPackageTimeout = (error: unknown): boolean =>
   error instanceof ConnectionClosedError &&

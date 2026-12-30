@@ -4,13 +4,14 @@ import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { CopyButton } from '@/components/ui/copy-button'
 import { Skeleton } from '@/components/ui/skeleton'
+import { machineXmlFileName } from '@/shared/model/virtual-machines/machine-xml-file-name'
 import { SettingsField, SettingsSection } from '@/shared/ui/settings/settings-layout'
 import { MachineBackupsLoading, MachineBackupsSection } from '../storage/machine-backups-section'
 import type { RawMachineXml } from '../../admin/raw-machine-model'
 import type { VirtualMachineSummary } from '@/shared/contracts/virtual-machines'
 
 /** The machine's definition to copy or download; `xml` is undefined until it is read. */
-const DefinitionExport = ({ xml }: { xml?: RawMachineXml }) => {
+const DefinitionExport = ({ xml, name = '' }: { xml?: RawMachineXml; name?: string }) => {
   const t = useTranslations('virtualMachines.machine.recovery')
   return (
     <SettingsSection
@@ -30,7 +31,7 @@ const DefinitionExport = ({ xml }: { xml?: RawMachineXml }) => {
               variant='secondary'
             >
               <a
-                download='domain.xml'
+                download={machineXmlFileName(name)}
                 href={'data:application/xml;charset=utf-8,' + encodeURIComponent(xml.xml.xml)}
               >
                 {t('download')}
@@ -58,13 +59,16 @@ export const MachineRecoverySection = ({
   xml,
   backups
 }: {
-  machine: Pick<VirtualMachineSummary, 'hostId' | 'uuid' | 'state'>
+  machine: Pick<VirtualMachineSummary, 'hostId' | 'uuid' | 'name' | 'state'>
   /** Undefined until it is read. */
   xml: RawMachineXml | undefined
   backups: boolean
 }) => (
   <div className='grid gap-6'>
-    <DefinitionExport xml={xml} />
+    <DefinitionExport
+      xml={xml}
+      name={machine.name}
+    />
     {backups ? <MachineBackupsSection machine={machine} /> : null}
   </div>
 )

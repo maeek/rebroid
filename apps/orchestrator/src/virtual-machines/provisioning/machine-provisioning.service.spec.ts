@@ -1,5 +1,7 @@
 import { BadRequestException } from '@nestjs/common';
 import {
+  type ImportPlan,
+  type ImportRequest,
   LibvirtAdapterError,
   type LibvirtMachineProvisioningPort,
   type MachineBlueprint,
@@ -16,6 +18,7 @@ import {
   noMachineActionJournal,
   userContext,
 } from '../lifecycle/machine-actions';
+import { newRecord } from '../metadata/machine-metadata.rules';
 import { NetworkConfigService } from '../networks/network-config.service';
 import {
   FakeNetworkConfig,
@@ -700,5 +703,184 @@ describe('MachineProvisioningService on machines that exist', () => {
         }),
       ),
     ).rejects.toMatchObject({ response: { code: 'clone_source_in_use' } });
+  });
+});
+
+describe('MachineProvisioningService import', () => {
+  const newUuid = '7c1f0e5a-2b34-4c6d-8e9f-0a1b2c3d4e5f';
+  const [seededWeb] = seedA.machines;
+  const fileOf = ({ name = 'lab', uuid = newUuid, address = mac } = {}) =>
+    `<domain type='kvm'><name>${name}</name><uuid>${uuid}</uuid><devices><interface type='network'><mac address='${address}'/></interface></devices></domain>`;
+
+  let fake: InMemoryLibvirt;
+  let world: Awaited<ReturnType<typeof openLifecycleWorld>>;
+  let requests: ImportRequest[];
+  let importMachine: LibvirtMachineProvisioningPort['importMachine'];
+  let service: MachineProvisioningService;
+
+  beforeEach(async () => {
+    fake = new InMemoryLibvirt([
+      { id: 'a', seed: seedA },
+      { id: 'b', seed: seedB },
+    ]);
+    world = await openLifecycleWorld(fake);
+    requests = [];
+    importMachine = (hostId, { name, uuid }) => {
+      fake.defineMachine(hostId, { name, uuid });
+      return Promise.resolve({ uuid });
+    };
+    const planImport = (
+      _hostId: string,
+      request: ImportRequest,
+    ): Promise<ImportPlan> => {
+      requests.push(request);
+      return Promise.resolve({
+        xml: request.xml,
+        arch: 'x86_64',
+        machineType: 'q35',
+        osId: null,
+        vcpus: 2,
+        memoryBytes: 1024 ** 3,
+        firmware: { type: 'bios', secureBoot: false },
+        tpm: false,
+        disks: [
+          {
+            target: 'vda',
+            device: 'disk',
+            source: seededWeb.disks[0].file ?? null,
+            presence: 'found',
+            volume: null,
+          },
+        ],
+        interfaces: [],
+        reach: [],
+        changes: request.replaceMacs.map((from) => ({
+          code: 'mac' as const,
+          from,
+          to: null,
+        })),
+        warnings: [],
+      });
+    };
+    service = new MachineProvisioningService(
+      world.changes,
+      {
+        planImport,
+        importMachine: (...args: Parameters<typeof importMachine>) => {
+          requests.push(args[1]);
+          return importMachine(...args);
+        },
+      } as unknown as LibvirtMachineProvisioningPort,
+      fake.lifecyclePort,
+      { listDisks: () => Promise.resolve([]) },
+      world.model,
+      world.store,
+      world.claims,
+      world.lifecycle,
+      {} as never,
+      {} as never,
+      noMachineActionJournal,
+    );
+  });
+
+  afterEach(() => world.close());
+
+  const plan = (xml: string) => service.planImport(context.caller, 'a', xml);
+  const importFile = (xml: string, overrides = {}) =>
+    service.importMachine(context, {
+      hostId: 'a',
+      xml,
+      name: 'lab',
+      displayName: null,
+      ownerUserId: 'alice',
+      start: false,
+      ...overrides,
+    });
+
+  it('keeps the UUID and the MAC address, and records the owner', async () => {
+    const { machine } = await importFile(fileOf());
+    expect(machine).toMatchObject({ name: 'lab', uuid: newUuid });
+    expect(world.store.ownerOf(machine)).toBe('alice');
+    expect(requests).toMatchObject([{ uuid: newUuid, replaceMacs: [] }]);
+  });
+
+  it('starts the machine when asked', async () => {
+    const { machine } = await importFile(fileOf(), { start: true });
+    expect(machine.state).toBe('running');
+  });
+
+  it.each([lifecycleMachines.db, lifecycleMachines.archive])(
+    'replaces a UUID that a machine of any host has: $hostId',
+    async ({ uuid }) => {
+      const { machine } = await importFile(fileOf({ uuid }));
+      expect(machine.uuid).not.toBe(uuid);
+      expect(world.store.ownerOf({ hostId: 'a', uuid: machine.uuid })).toBe(
+        'alice',
+      );
+    },
+  );
+
+  it('names the machines that have the address, the disk and the name', async () => {
+    const address = seededWeb.interfaces[0].mac;
+    const result = await plan(
+      fileOf({ name: 'a-web', address: address.toUpperCase() }),
+    );
+    expect(result).toMatchObject({
+      name: 'a-web',
+      displayName: null,
+      nameTaken: true,
+      disks: [{ usedBy: ['a-web'] }],
+      changes: [{ code: 'mac', from: address, holder: 'a-web' }],
+    });
+    expect(result).not.toHaveProperty('xml');
+  });
+
+  it('makes a valid name and keeps the one in the file for display', async () => {
+    await expect(
+      plan(fileOf({ name: 'Windows 10 Gaming' })),
+    ).resolves.toMatchObject({
+      name: 'windows-10-gaming',
+      displayName: 'Windows 10 Gaming',
+      nameTaken: false,
+    });
+  });
+
+  it('gives back the record that the UUID had when the import fails', async () => {
+    const ref = { hostId: 'a', uuid: newUuid };
+    await world.store.update([ref], () => ({
+      ...newRecord('a', newUuid, new Date(0)),
+      ownerUserId: 'bob',
+      note: 'was here before',
+    }));
+    importMachine = () => {
+      expect(world.store.ownerOf(ref)).toBe('alice');
+      return Promise.reject(
+        new LibvirtAdapterError('Unsupported', undefined, 'import_refused'),
+      );
+    };
+    await expect(importFile(fileOf())).rejects.toMatchObject({
+      reason: 'import_refused',
+    });
+    expect(world.store.get(ref)).toMatchObject({
+      ownerUserId: 'bob',
+      note: 'was here before',
+    });
+  });
+
+  it('is only for administrators', async () => {
+    await expect(
+      service.planImport(alice.caller, 'a', fileOf()),
+    ).rejects.toBeDefined();
+    await expect(
+      service.importMachine(alice, {
+        hostId: 'a',
+        xml: fileOf(),
+        name: 'lab',
+        displayName: null,
+        ownerUserId: 'alice',
+        start: false,
+      }),
+    ).rejects.toBeDefined();
+    expect(requests).toEqual([]);
   });
 });

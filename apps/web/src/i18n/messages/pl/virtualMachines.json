@@ -1893,6 +1893,12 @@
         }
       }
     },
+    "exportFile": {
+      "action": "Eksportuj definicję",
+      "exported": "Wyeksportowano definicję",
+      "exportedDescription": "Przeglądarka zapisze ją jako {file}.",
+      "failed": "Nie udało się wyeksportować maszyny {name}"
+    },
     "noConsole": {
       "title": "Brak dostępu do konsoli",
       "description": "Twoje konto nie może otwierać konsoli tej maszyny."
@@ -3097,6 +3103,208 @@
     "createFailed": "Nie udało się utworzyć maszyny",
     "openAgents": "Otwórz stronę Agenci"
   },
+  "import": {
+    "description": "Utwórz maszynę z pliku XML domeny libvirt. Użyje ona dysków, które już są na hoście.",
+    "pick": {
+      "title": "Wybierz XML domeny",
+      "description": "Plik z Rebroid, virt-managera, Unraida lub polecenia virsh dumpxml.",
+      "file": "Plik XML domeny",
+      "action": "Wybierz plik",
+      "reading": "Odczytywanie…",
+      "another": "Wybierz inny plik",
+      "failed": "Nie udało się zaimportować pliku {file}",
+      "tooLarge": "Plik jest dłuższy niż {max, number} znaków. XML domeny jest znacznie krótszy.",
+      "empty": "Plik jest pusty.",
+      "unreadable": "Nie udało się odczytać pliku.",
+      "gone": "Plik nie jest już dostępny. Wybierz go ponownie."
+    },
+    "planFailed": "Nie udało się porównać pliku z hostem",
+    "checking": "Sprawdzanie pliku…",
+    "nameTaken": "Na hoście jest już maszyna o tej nazwie.",
+    "editXml": "Edytuj XML",
+    "startBlocked": "Na tym hoście brakuje jeszcze czegoś, czego maszyna potrzebuje.",
+    "firmware": {
+      "label": "Firmware",
+      "bios": "BIOS",
+      "uefi": "UEFI",
+      "secureBoot": "UEFI z Secure Boot"
+    },
+    "machineType": "Typ maszyny",
+    "parts": {
+      "title": "Dyski i sieć",
+      "disk": "Dysk {target}",
+      "cdrom": "Napęd CD/DVD {target}",
+      "floppy": "Stacja dyskietek {target}",
+      "lun": "Dysk {target}",
+      "emptyDrive": "Pusty",
+      "card": "Karta sieciowa",
+      "network": "Sieć {name}",
+      "bridge": "Mostek {name}",
+      "direct": "Karta hosta {name}",
+      "other": "Połączenie typu {type}",
+      "found": "Znaleziono",
+      "missing": "Brak na tym hoście",
+      "unchecked": "Nie można sprawdzić",
+      "inUse": "W użyciu",
+      "usedBy": "Używa go też {names}. Uruchomienie obu maszyn naraz może zniszczyć dane.",
+      "missingHint": "Maszyna i tak zostanie utworzona. Przed jej uruchomieniem dodaj to, czego brakuje, albo zmień to na karcie Sprzęt."
+    },
+    "reach": {
+      "title": "Sięga do hosta",
+      "description": "Te części zostają. Sprawdź je, jeśli plik nie jest Twój.",
+      "onHost": "Na tym hoście: {name}.",
+      "notOnHost": "Ten host nie ma takiego urządzenia.",
+      "notChecked": "Nie udało się sprawdzić, czy ten host je ma.",
+      "kinds": {
+        "qemu_arguments": {
+          "title": "Ustawienia samego QEMU",
+          "description": "Mogą uruchamiać programy i otwierać pliki na hoście."
+        },
+        "host_device": {
+          "title": "Urządzenie hosta",
+          "description": "Maszyna przejmuje je od hosta przy uruchomieniu."
+        },
+        "shared_folder": {
+          "title": "Folder hosta",
+          "description": "Maszyna może otwierać jego zawartość."
+        },
+        "host_file": {
+          "title": "Plik poza pulami magazynu",
+          "description": "Maszyna może go otworzyć."
+        },
+        "disk_chain": {
+          "title": "Obraz dysku, który wymaga innego pliku",
+          "description": "Wskazuje plik poza pulami magazynu albo nie udało się tego sprawdzić."
+        },
+        "network_disk": {
+          "title": "Dysk na innym serwerze",
+          "description": "Host łączy się z nim w imieniu maszyny."
+        },
+        "script": {
+          "title": "Program na hoście",
+          "description": "Host uruchamia go dla maszyny."
+        },
+        "host_channel": {
+          "title": "Port do hosta",
+          "description": "Port maszyny prowadzi do gniazda, pliku lub adresu."
+        },
+        "network_listen": {
+          "title": "Ekran dostępny w sieci",
+          "description": "Inne komputery mogą się z nim połączyć."
+        },
+        "unconfined": {
+          "title": "Działa bez ochrony hosta",
+          "description": "Host nie ogranicza maszyny etykietami bezpieczeństwa."
+        },
+        "other": {
+          "title": "Nieznane w Rebroid",
+          "description": "Rebroid nie wie, co robi ta część."
+        }
+      }
+    },
+    "changes": {
+      "title": "Zmienione dla tego hosta",
+      "anotherMachine": "inna maszyna",
+      "hostDefault": "wersja z hosta",
+      "codes": {
+        "uuid": {
+          "title": "Nowy UUID",
+          "description": "UUID z pliku ma już: {holder}."
+        },
+        "mac": {
+          "title": "Nowy adres MAC",
+          "description": "Adres {from} ma już: {holder}."
+        },
+        "emulator": {
+          "title": "Inne QEMU",
+          "description": "Na tym hoście nie ma {from}. Zamiast tego: {to}."
+        },
+        "machine_type": {
+          "title": "Inny typ maszyny",
+          "description": "Ten host nie ma typu {from}. Zamiast tego: {to}."
+        },
+        "loader": {
+          "title": "Firmware tego hosta",
+          "description": "Na tym hoście nie ma {from}, więc libvirt sam wybierze firmware UEFI."
+        },
+        "nvram": {
+          "title": "Nowe ustawienia UEFI",
+          "description": "Zapisane ustawienia nie są używane, więc wpisy rozruchu przepadną."
+        },
+        "video": {
+          "title": "Inna karta graficzna",
+          "description": "Ten host nie ma {from}. Zamiast tego: {to}."
+        },
+        "spice": {
+          "title": "Usunięto SPICE",
+          "description": "QEMU na tym hoście go nie ma. Ekran jest wyświetlany przez VNC."
+        },
+        "accelerator": {
+          "title": "Procesor jest emulowany",
+          "description": "Ten host nie ma KVM."
+        },
+        "console": {
+          "title": "Ekran w Rebroid",
+          "description": "Otwiera się w konsoli Rebroid i nie nasłuchuje już w sieci."
+        }
+      },
+      "unknown": "Zmieniono: {code}"
+    },
+    "warnings": {
+      "title": "Może nie działać na tym hoście",
+      "codes": {
+        "tpm_state": {
+          "title": "TPM będzie pusty",
+          "description": "Jego zawartości nie ma w pliku. BitLocker poprosi o klucz odzyskiwania."
+        },
+        "cpu_mode": {
+          "title": "Tryb procesora {value}",
+          "description": "Ten host go nie oferuje."
+        },
+        "cpu_model": {
+          "title": "Model procesora {value}",
+          "description": "Ten host nie może go uruchomić."
+        },
+        "vcpus": {
+          "title": "Liczba vCPU: {value}",
+          "description": "Ten host pozwala na najwyżej {limit}."
+        },
+        "memory": {
+          "title": "Pamięć: {value}",
+          "description": "Ten host ma {limit}."
+        },
+        "machine_type": {
+          "title": "Typ maszyny {value}",
+          "description": "Ten host nie ma go na liście ani typu, który by go zastąpił."
+        },
+        "uefi": {
+          "title": "UEFI",
+          "description": "Ten host nie ma firmware’u UEFI."
+        },
+        "secure_boot": {
+          "title": "Secure Boot",
+          "description": "Ten host nie ma do niego firmware’u."
+        },
+        "no_kvm": {
+          "title": "Brak KVM",
+          "description": "Bez niego maszyna działa bardzo wolno."
+        }
+      },
+      "unknown": "Ostrzeżenie: {code}"
+    },
+    "xml": {
+      "title": "Edytuj XML",
+      "description": "To treść pliku. Po zastosowaniu host sprawdzi ją ponownie.",
+      "label": "XML domeny",
+      "apply": "Zastosuj"
+    },
+    "confirm": {
+      "title": "Dać maszynie {name} dostęp do hosta?",
+      "description": "Plik zawiera części, które sięgają do hosta {host}.",
+      "owner": "Właścicielem maszyny będzie {owner} i będzie mieć dostęp do tego, co otwierają te części.",
+      "create": "Utwórz maszynę"
+    }
+  },
   "templates": {
     "title": "Szablony",
     "description": "Wstępnie skonfigurowane maszyny wirtualne, które użytkownicy mogą tworzyć samodzielnie.",
@@ -3168,6 +3376,8 @@
     "templatesDescription": "Każdy szablon ustala system i sprzęt maszyny.",
     "scratch": "Od zera",
     "scratchDescription": "Sam wybierz system, rozmiar, dysk i sieć.",
+    "import": "Importuj definicję",
+    "importDescription": "Utwórz maszynę z pliku XML domeny libvirt.",
     "manageTemplates": "Zarządzaj szablonami",
     "empty": "Brak dostępnych szablonów",
     "emptyDescription": "Administrator udostępnia szablony do tworzenia maszyn.",

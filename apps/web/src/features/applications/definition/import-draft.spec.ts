@@ -1,20 +1,20 @@
 import { describe, expect, it } from 'vitest'
-import { readDeviceDefinitionFile, storeImportDraft, takeImportDraft } from './import-draft'
+import { deviceImportDrafts, readDeviceDefinitionFile } from './import-draft'
 
 const yaml = 'apiVersion: rebroid.io/device/v1\nkind: ManagedDevice\nmetadata:\n  name: Signal\n'
 
 describe('device definition import draft', () => {
   it('hands a file to the create page once', () => {
-    const key = storeImportDraft({ fileName: 'signal.rebroid.yaml', text: yaml })
+    const key = deviceImportDrafts.store({ fileName: 'signal.rebroid.yaml', text: yaml })
     expect(key).toMatch(/^[\w-]+$/)
-    expect(takeImportDraft(key)).toEqual({ fileName: 'signal.rebroid.yaml', text: yaml })
-    expect(takeImportDraft(key)).toBeNull()
+    expect(deviceImportDrafts.take(key)).toEqual({ fileName: 'signal.rebroid.yaml', text: yaml })
+    expect(deviceImportDrafts.take(key)).toBeNull()
   })
 
   it('ignores unknown keys and malformed drafts', () => {
-    expect(takeImportDraft('missing')).toBeNull()
+    expect(deviceImportDrafts.take('missing')).toBeNull()
     sessionStorage.setItem('rebroid.device-import.broken', '{"fileName":1}')
-    expect(takeImportDraft('broken')).toBeNull()
+    expect(deviceImportDrafts.take('broken')).toBeNull()
     expect(sessionStorage.getItem('rebroid.device-import.broken')).toBeNull()
   })
 

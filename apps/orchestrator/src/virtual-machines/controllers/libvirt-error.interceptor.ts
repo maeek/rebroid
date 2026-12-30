@@ -42,6 +42,9 @@ const reasonCodes: ReadonlySet<string> = new Set([
   'host_busy',
   'agent_outdated',
   'disk_image_unsafe',
+  'import_unreadable',
+  'import_foreign',
+  'import_refused',
 ]);
 
 const responseCode = (error: LibvirtAdapterError) =>

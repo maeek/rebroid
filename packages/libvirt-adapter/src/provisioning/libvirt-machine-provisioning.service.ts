@@ -2,6 +2,7 @@ import {
   DomainDefineFlags,
   DomainUndefineFlagsValues,
   DomainXMLFlags,
+  LibvirtError,
   type LibvirtClient,
   type NonnullDomain,
   type NonnullStoragePool,
@@ -13,12 +14,23 @@ import { adapterLogger } from '../log';
 import type { HostCalls, SlowCall } from '../connection/host-call';
 import { editConsoleXml } from '../console/console-setup-xml';
 import {
+  isRejection,
   libvirtErrorKind,
   mapLibvirtError,
   rawErrorDetail,
 } from '../connection/error-mapping';
 import { LibvirtAdapterError } from '../contracts/libvirt-error';
-import type { HostId, HostState, MachineRef } from '../contracts/libvirt-host';
+import {
+  isMachineUuid,
+  type HostId,
+  type HostState,
+  type MachineRef,
+} from '../contracts/libvirt-host';
+import {
+  IMPORT_DEADLINE_MS,
+  type ImportPlan,
+  type ImportRequest,
+} from '../contracts/libvirt-machine-import';
 import {
   copiesDisk,
   createDeadlineMs,
@@ -38,6 +50,9 @@ import {
   isExistingObjectName,
   VOLUME_NAME_PATTERN,
 } from '../contracts/libvirt-storage-pool-lifecycle.port';
+import { assertQemuMachine, parseImport } from '../import/import-file';
+import { readImportHost } from '../import/import-host';
+import { planImport } from '../import/import-plan';
 import { domainHandle } from '../inventory/handles';
 import { readDomainXml } from '../inventory/domain-xml';
 import { READ_CONCURRENCY, findMachine } from '../inventory/read-calls';
@@ -192,6 +207,17 @@ const withIdentity = (xml: string, blueprint: MachineBlueprint): string => {
   return document.serialize();
 };
 
+/** The definition of a request that a host can be asked about. */
+const importable = ({ xml, name, uuid }: ImportRequest): XmlDocument => {
+  if (!MACHINE_NAME_PATTERN.test(name)) {
+    throw unsupported('The machine name is not valid.');
+  }
+  if (!isMachineUuid(uuid)) throw unsupported('The UUID is not valid.');
+  const document = parseImport(xml);
+  assertQemuMachine(document.root);
+  return document;
+};
+
 const removalDevice = (value: string | null): RemovalDisk['device'] =>
   value === 'cdrom' || value === 'floppy' || value === 'lun' ? value : 'disk';
 
@@ -293,6 +319,66 @@ export class LibvirtMachineProvisioningService implements LibvirtMachineProvisio
     );
   }
 
+  async planImport(
+    hostId: HostId,
+    request: ImportRequest,
+    signal?: AbortSignal,
+  ): Promise<ImportPlan> {
+    const document = importable(request);
+    return this.host.call(
+      { procedure: 'connectGetDomainCapabilities', lane: 'read', signal },
+      (client, callSignal, slow) =>
+        this.importPlan(client, document, request, slow, callSignal),
+    );
+  }
+
+  async importMachine(
+    hostId: HostId,
+    request: ImportRequest,
+    signal?: AbortSignal,
+  ): Promise<{ uuid: string }> {
+    const document = importable(request);
+    return this.host.call(
+      {
+        procedure: 'domainDefineXmlFlags',
+        lane: 'change',
+        subject: subjectOf(request.uuid),
+        signal,
+        deadlineMs: IMPORT_DEADLINE_MS,
+      },
+      async (client, callSignal) => {
+        const { xml } = await this.importPlan(
+          client,
+          document,
+          request,
+          (call) => call(client, callSignal),
+          callSignal,
+        );
+        // Last, because libvirt changes the machine that has the UUID instead of refusing.
+        await this.assertNameFree(client, request.name, callSignal);
+        await this.assertUuidFree(client, request.uuid, callSignal);
+        try {
+          const { dom } = await client.domainDefineXmlFlags(
+            { xml, flags: DomainDefineFlags.VALIDATE },
+            { signal: callSignal },
+          );
+          return { uuid: formatUuid(dom.uuid) };
+        } catch (error) {
+          if (!isRejection(error)) throw error;
+          // The message can quote the file, which may hold passwords.
+          logger.warn(
+            `Host ${hostId} refused an imported definition: ${error instanceof LibvirtError ? error.code : 'invalid'}`,
+          );
+          throw new LibvirtAdapterError(
+            'Unsupported',
+            undefined,
+            'import_refused',
+          );
+        }
+      },
+    );
+  }
+
   async removalDisks(
     ref: MachineRef,
     signal?: AbortSignal,
@@ -372,6 +458,24 @@ export class LibvirtMachineProvisioningService implements LibvirtMachineProvisio
       );
     }
     return this.deleteVolumes(ref.hostId, volumes, signal);
+  }
+
+  private async importPlan(
+    client: LibvirtClient,
+    document: XmlDocument,
+    request: ImportRequest,
+    slow: SlowCall,
+    signal: AbortSignal,
+  ): Promise<ImportPlan> {
+    const { info } = this.connectedState();
+    const host = await readImportHost(
+      client,
+      document,
+      { info, uuid: request.uuid },
+      slow,
+      signal,
+    );
+    return planImport(document, request, host);
   }
 
   private async readCapabilities(
@@ -538,6 +642,24 @@ export class LibvirtMachineProvisioningService implements LibvirtMachineProvisio
     throw new LibvirtAdapterError(
       'InvalidState',
       'The host already has a machine with this name.',
+      'machine_exists',
+    );
+  }
+
+  private async assertUuidFree(
+    client: LibvirtClient,
+    uuid: string,
+    signal: AbortSignal,
+  ) {
+    try {
+      await client.domainLookupByUuid({ uuid: uuidBytes(uuid) }, { signal });
+    } catch (error) {
+      if (libvirtErrorKind(error) === 'NotFound') return;
+      throw error;
+    }
+    throw new LibvirtAdapterError(
+      'InvalidState',
+      'The host already has a machine with this UUID.',
       'machine_exists',
     );
   }

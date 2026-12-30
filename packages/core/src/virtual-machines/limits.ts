@@ -5,6 +5,20 @@
 
 /** A machine, snapshot, checkpoint or storage pool made in Rebroid: letters, digits, dot, dash and underscore, starting with a letter or digit. */
 export const libvirtNamePattern = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/;
+
+/** Turns what a person calls a machine into a name the host accepts, such as `Web server` → `web-server`. */
+export const machineNameFrom = (displayName: string): string =>
+  displayName
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/ł/g, "l")
+    .replace(/Ł/g, "L")
+    .toLowerCase()
+    .replace(/[^a-z0-9._-]+/g, "-")
+    .replace(/^[^a-z0-9]+/, "")
+    .slice(0, 64)
+    .replace(/-+$/, "");
+
 export const snapshotNameMaxLength = 64;
 export const snapshotDescriptionMaxLength = 500;
 

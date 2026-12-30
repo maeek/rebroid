@@ -8,6 +8,7 @@ export const virtualMachinePagesArea = defineArea({
       access: user => Boolean(user.permittedKinds?.includes('virtual-machine'))
     },
     '/machines/new/vm/custom': { title: 'customMachine', access: forAdministrators },
+    '/machines/new/vm/import': { title: 'importMachine', access: forAdministrators },
     '/machines/vm/[hostId]/[uuid]': { title: 'virtualMachine' },
     '/machines/vm/[hostId]/[uuid]/files': { title: 'files' },
     '/machines/vm/[hostId]/[uuid]/hardware': { title: 'hardware' },

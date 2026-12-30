@@ -138,6 +138,8 @@
       "host.metrics",
       "libvirt.console.takeClipboard",
       "libvirt.inventory.getStoragePoolXml",
+      "libvirt.machineProvisioning.importMachine",
+      "libvirt.machineProvisioning.planImport",
       "libvirt.machineStorage.setMedia"
     ]
   }

@@ -12,6 +12,7 @@ import { RuntimeContainerDetailPageLoading } from '@/features/platform/component
 import { ImageBuilderLayout } from '@/features/platform/pages/runtime-image-builder/ui/image-builder-layout'
 import { SecurityAuditPageClient } from '@/features/platform/pages/security-audit/page-client'
 import { VolumesPageClient } from '@/features/virtual-machines/admin/volumes-page-client'
+import { ImportMachineLoading } from '@/features/virtual-machines/import/import-machine-page'
 import { NewMachineLoading } from '@/features/virtual-machines/provisioning/new-machine-page'
 import {
   NewTemplateLoading,
@@ -28,6 +29,7 @@ vi.mock('next/navigation', () => ({
 }))
 vi.mock('@/server/orchestrator/virtual-machines/actions/provisioning-actions', () => ({
   createVirtualMachineAction: vi.fn(),
+  importVirtualMachineAction: vi.fn(),
   saveVirtualMachineTemplateAction: vi.fn()
 }))
 
@@ -102,6 +104,11 @@ describe('page trails', () => {
     const { text, links } = trailOf(<NewMachineLoading />)
     expect(text).toEqual(['Machines', 'New machine', 'Virtual machine', 'Custom virtual machine'])
     expect(links).toMatchObject({ 'New machine': '/machines/new', 'Virtual machine': '/machines/new/vm' })
+  })
+
+  it('shows the whole trail while the import page loads', () => {
+    const { text } = trailOf(<ImportMachineLoading />)
+    expect(text).toEqual(['Machines', 'New machine', 'Virtual machine', 'Import virtual machine'])
   })
 
   it.each([

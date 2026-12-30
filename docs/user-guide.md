@@ -148,6 +148,7 @@ A running virtual machine counts toward the same open-machine limit as a running
 - Administrators can also choose **From scratch** and set the system, size, disk, installation image and network themselves.
   A disk image that may read other files of the host is refused, such as a VMDK or one whose backing file is outside the storage pools.
   **Save as template** keeps the choices for others; templates are managed under **Administration → Virtual machines → Templates**.
+- Administrators can also make a machine from a libvirt domain XML; see [Import and export](#import-and-export-a-virtual-machine).
 
 **Delete** in the machine's menu removes the machine with its snapshots, and the disks you select.
 This cannot be undone.
@@ -308,6 +309,29 @@ Add a backup point, so that the next backup copies only what changed since.
 These copies are not part of [Rebroid's own backups](operations.md#backups).
 For a copy you make with another tool, **Freeze** pauses disk writes in the guest and **Thaw** resumes them, through the guest agent.
 Owners can only export the machine's definition there.
+
+### Import and export a virtual machine
+
+**Export definition** in the machine's menu saves its libvirt domain XML.
+It needs **View virtual machine backend details**.
+The file holds no disk contents, no UEFI settings and nothing of a TPM.
+
+To make a machine from such a file, an administrator chooses **Import from file** on **Machines**, or **New machine → Virtual machine → Import a definition**.
+Files from Rebroid, virt-manager, Unraid and `virsh dumpxml` work.
+The page shows what the file becomes on the chosen agent, and **Create machine** makes it.
+
+- **Disks and networks** are used as the file names them; nothing is copied.
+  If one is missing, the machine is created anyway, but cannot start.
+  Add what is missing, or change the disk or network on the **Hardware** tab.
+- **UUID and MAC addresses** are kept unless another machine has them.
+  To move a machine to another host and keep both, delete the original first and keep its disks.
+- **What the host cannot run** is changed where libvirt would refuse the machine, and listed on the page.
+- **What reaches into the host** is kept: passed-through devices, shared folders, scripts and arguments for QEMU.
+  The page lists it, and asks once more before it creates the machine.
+  Check it in a file that you did not make: it can run programs and open files on the host.
+
+If libvirt refuses the file, **Edit XML** changes it before you try again.
+Windows with BitLocker asks for its recovery key after an import, because the contents of the TPM are not in the file.
 
 ### Networks
 

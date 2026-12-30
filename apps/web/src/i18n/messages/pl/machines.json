@@ -34,6 +34,14 @@
     "container-workspace": "Uruchom aplikację lub pulpit",
     "remote-desktop": "Dodaj pulpit zdalny"
   },
+  "importFile": {
+    "file": "Plik maszyny",
+    "importing": "Importowanie…",
+    "import": "Importuj z pliku",
+    "failed": "Nie udało się zaimportować pliku {file}",
+    "unreadable": "Nie udało się odczytać pliku.",
+    "notAllowed": "Twoje konto nie może dodawać maszyn tego rodzaju."
+  },
   "sections": {
     "managed": "Urządzenia wirtualne",
     "external": "Urządzenia zewnętrzne",

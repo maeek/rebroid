@@ -160,20 +160,22 @@ const machineDiskSchema = named("MachineDiskDto", {
 });
 export type MachineDisk = z.output<typeof machineDiskSchema>;
 
+/** What a network card connects to. Only the fields of its `kind` are set. */
+export const networkAttachmentSchema = named("NetworkAttachmentDto", {
+  kind: z.enum(["network", "bridge", "direct", "other"]),
+  network: z.string().optional(),
+  bridge: z.string().optional(),
+  device: z.string().optional(),
+  type: z
+    .string()
+    .optional()
+    .meta({ description: "libvirt's interface type for kind other." }),
+});
+
 const machineInterfaceSchema = named("MachineInterfaceDto", {
   mac: z.string(),
   model: z.string().nullable(),
-  /** What it connects to. Only the fields of its `kind` are set. */
-  attachment: named("NetworkAttachmentDto", {
-    kind: z.enum(["network", "bridge", "direct", "other"]),
-    network: z.string().optional(),
-    bridge: z.string().optional(),
-    device: z.string().optional(),
-    type: z
-      .string()
-      .optional()
-      .meta({ description: "libvirt's interface type for kind other." }),
-  }),
+  attachment: networkAttachmentSchema,
 });
 export type MachineInterface = z.output<typeof machineInterfaceSchema>;
 

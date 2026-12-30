@@ -13,7 +13,12 @@ import {
 import { getErrorMessage } from '../../common/error-message';
 import { KeyedSerialQueue } from '../../common/keyed-serial-queue';
 import { cutText } from '@rebroid/core/text/cut-text';
-import { machineMetadataLimits } from '@rebroid/core/virtual-machines/limits';
+import {
+  libvirtNamePattern,
+  machineMetadataLimits,
+  machineNameFrom,
+} from '@rebroid/core/virtual-machines/limits';
+import type { MachineImportPlan } from '@rebroid/core/virtual-machines/provisioning';
 import {
   LibvirtAdapterError,
   type HostId,
@@ -23,7 +28,11 @@ import {
   LIBVIRT_MACHINE_PROVISIONING,
   type BlueprintVolumeRef,
   type DiskSource,
+  IMPORT_DEADLINE_MS,
+  type ImportFile,
+  type ImportRequest,
   type LibvirtMachineProvisioningPort,
+  readImportFile,
   LIBVIRT_MACHINE_STORAGE,
   type LibvirtMachineStoragePort,
   type ProvisioningCapabilities,
@@ -101,6 +110,22 @@ export interface CreateFromRecipeInput {
   start: boolean;
 }
 
+/** What an import would do on a host, and which machines stand in its way. */
+export type ImportPreview = Omit<MachineImportPlan, 'host'> & {
+  host: HostReadStatus;
+};
+
+export interface ImportMachineInput {
+  hostId: string;
+  /** The domain XML as it was exported. */
+  xml: string;
+  name: unknown;
+  displayName: unknown;
+  color?: unknown;
+  ownerUserId: string | null;
+  start: boolean;
+}
+
 export interface CreateFromTemplateInput {
   templateId: string;
   displayName: unknown;
@@ -132,6 +157,21 @@ const withFixedMac = (recipe: MachineRecipe): MachineRecipe => {
   return { ...recipe, network: { ...network, mac: `52:54:00:${tail}` } };
 };
 
+/** What to call an imported machine. A name that Rebroid cannot give to libvirt stays as the display name. */
+const importName = (
+  name: string | null,
+): { name: string; displayName: string | null } => {
+  if (name && libvirtNamePattern.test(name)) return { name, displayName: null };
+  const displayName = cutText(
+    name ?? '',
+    machineMetadataLimits.maxDisplayNameLength,
+  ).trim();
+  return {
+    name: machineNameFrom(displayName) || 'imported-machine',
+    displayName: displayName || null,
+  };
+};
+
 /** Reads host-level objects for the service's own checks, whoever the request is for. */
 const systemCaller: Caller = { userId: 'rebroid', scope: 'all' };
 
@@ -147,14 +187,35 @@ interface UncertainCreate {
   giveBack: () => Promise<void>;
 }
 
-const sourceKey = (disk: RemovalDisk): string | null => {
-  if (disk.volume) return disk.volume.path;
-  return disk.source;
-};
+/** What a disk of a machine is, in every way that another machine could name it. */
+interface DiskIdentity {
+  /** The path or `pool/volume`. */
+  source: string | null;
+  volume: { poolName: string; name: string; path: string } | null;
+}
+
+/** A machine that is about to be defined, from a recipe or from a file. */
+interface NewMachine {
+  ref: MachineRef;
+  record: {
+    ownerUserId: string | null;
+    displayName: string | null;
+    color: string | null;
+    templateId: string | null;
+  };
+  /** How long `define` may take. */
+  deadlineMs: number;
+  define: (signal: AbortSignal | undefined) => Promise<unknown>;
+  /** Takes what the machine needs before it exists. Returns how to give that back. */
+  reserve?: () => Promise<(() => Promise<void>) | null>;
+  autostart: boolean;
+  start: boolean;
+}
 
 /**
  * Creates and deletes machines. Administrators create from a recipe (the
- * full form, or their own edit of the XML it makes); anyone else creates
+ * full form, or their own edit of the XML it makes) or from the domain XML of
+ * a machine from elsewhere; anyone else creates
  * only from an enabled template, as the machine's owner, within the
  * template's limit per person.
  *
@@ -338,6 +399,132 @@ export class MachineProvisioningService
     });
   }
 
+  /** What a domain XML from elsewhere becomes on a host. For administrators. */
+  async planImport(
+    caller: Caller,
+    hostId: HostId,
+    xml: string,
+    signal?: AbortSignal,
+  ): Promise<ImportPreview> {
+    this.model.assertAll(caller);
+    const file = readImportFile(xml);
+    const { name, displayName } = importName(file.name);
+    const { request, holders } = this.importRequest(file, { xml, name });
+    const { xml: _definition, ...plan } = await this.provisioning.planImport(
+      hostId,
+      request,
+      signal,
+    );
+    return {
+      ...plan,
+      host: this.model.hostStatus(hostId),
+      name,
+      displayName,
+      nameTaken: this.model
+        .snapshotAll()
+        .machines.some(
+          (machine) => machine.hostId === hostId && machine.name === name,
+        ),
+      disks: plan.disks.map(({ volume, ...disk }) => ({
+        ...disk,
+        usedBy: this.machinesOnDisk(hostId, {
+          source: disk.source,
+          volume: volume && {
+            poolName: volume.pool,
+            name: volume.name,
+            path: volume.path,
+          },
+        }).map((machine) => machine.name),
+      })),
+      changes: plan.changes.map((change) => ({
+        ...change,
+        holder: (change.from && holders.get(change.from)) ?? null,
+      })),
+    };
+  }
+
+  /**
+   * Defines the machine of a domain XML from elsewhere. The adapter plans it
+   * again from the file, so what a browser says about the plan never counts.
+   */
+  async importMachine(
+    context: MachineActionContext,
+    input: ImportMachineInput,
+  ): Promise<MachineCreateResult> {
+    this.model.assertAll(context.caller);
+    const name = parsed(() => parseMachineName(input.name));
+    const displayName = normalizeDisplayName(input.displayName ?? null);
+    const color = parseColor(input.color ?? null);
+    const { hostId, xml } = input;
+    const { request } = this.importRequest(readImportFile(xml), { xml, name });
+    return this.define(context, {
+      ref: { hostId, uuid: request.uuid },
+      record: {
+        ownerUserId: input.ownerUserId,
+        displayName,
+        color,
+        templateId: null,
+      },
+      deadlineMs: IMPORT_DEADLINE_MS,
+      define: (signal) =>
+        this.provisioning.importMachine(hostId, request, signal),
+      autostart: false,
+      start: input.start,
+    });
+  }
+
+  /**
+   * The machine keeps the UUID and the MAC addresses of its file, unless a
+   * machine on any host has them. `holders` names that machine for each.
+   */
+  private importRequest(
+    file: ImportFile,
+    { xml, name }: { xml: string; name: string },
+  ): { request: ImportRequest; holders: Map<string, string> } {
+    const { hosts, machines } = this.model.snapshotAll();
+    const holders = new Map<string, string>();
+    const uuidHolder = machines.find(({ uuid }) => uuid === file.uuid);
+    if (file.uuid && uuidHolder) holders.set(file.uuid, uuidHolder.name);
+    const wanted = new Set(file.macs);
+    for (const { hostId } of hosts) {
+      const hardware = this.model.listMachineHardware(systemCaller, hostId);
+      for (const machine of hardware.machines) {
+        for (const { mac } of machine.interfaces) {
+          const address = mac.toLowerCase();
+          if (wanted.has(address)) holders.set(address, machine.name);
+        }
+      }
+    }
+    return {
+      request: {
+        xml,
+        name,
+        uuid: file.uuid && !uuidHolder ? file.uuid : randomUUID(),
+        replaceMacs: file.macs.filter((mac) => holders.has(mac)),
+      },
+      holders,
+    };
+  }
+
+  /** The machines of the host that have this disk. */
+  private machinesOnDisk(hostId: HostId, { source, volume }: DiskIdentity) {
+    const path = volume?.path ?? source;
+    if (path === null) return [];
+    return this.model
+      .listMachineHardware(systemCaller, hostId)
+      .machines.filter((machine) =>
+        machine.disks.some(({ source: other }) => {
+          if (!other) return false;
+          if (other.kind === 'volume') {
+            return (
+              other.pool === volume?.poolName && other.volume === volume.name
+            );
+          }
+          return 'path' in other && other.path === path;
+        }),
+      );
+  }
+
   /** The machine's disks, with what the caller may delete along with it. */
   async removalPlan(
     caller: Caller,
@@ -346,27 +533,10 @@ export class MachineProvisioningService
   ): Promise<RemovalPlanDisk[]> {
     this.model.assertVisible(caller, ref);
     const disks = await this.provisioning.removalDisks(ref, signal);
-    const others = this.model
-      .listMachineHardware(systemCaller, ref.hostId)
-      .machines.filter((machine) => machine.uuid !== ref.uuid);
     return disks.map((disk) => {
-      const key = sourceKey(disk);
-      const users = key
-        ? others.filter((machine) =>
-            machine.disks.some((other) => {
-              const source = other.source;
-              if (!source) return false;
-              if (source.kind === 'volume') {
-                return (
-                  disk.volume !== null &&
-                  source.pool === disk.volume.poolName &&
-                  source.volume === disk.volume.name
-                );
-              }
-              return 'path' in source && source.path === key;
-            }),
-          )
-        : [];
+      const users = this.machinesOnDisk(ref.hostId, disk).filter(
+        ({ uuid }) => uuid !== ref.uuid,
+      );
       const unshared = disk.volume !== null && users.length === 0;
       // What a template is made of belongs to every machine made from it later.
       const ownDisk =
@@ -656,50 +826,60 @@ export class MachineProvisioningService
       name: string;
       recipe: MachineRecipe;
       xml: string | null;
-      record: {
-        ownerUserId: string | null;
-        displayName: string | null;
-        color: string | null;
-        templateId: string | null;
-      };
+      record: NewMachine['record'];
       start: boolean;
     },
   ): Promise<MachineCreateResult> {
     this.assertCloneSource(context.caller, plan.hostId, plan.recipe);
     await this.assertImageFormat(plan.hostId, plan.recipe, context.signal);
     const uuid = randomUUID();
-    const ref: MachineRef = { hostId: plan.hostId, uuid };
     const recipe = withFixedMac(plan.recipe);
     const blueprint = blueprintOf(recipe, plan.name, uuid);
+    return this.define(context, {
+      ref: { hostId: plan.hostId, uuid },
+      record: plan.record,
+      deadlineMs: createDeadlineMs(blueprint),
+      define: (signal) =>
+        this.provisioning.create(plan.hostId, blueprint, plan.xml, signal),
+      reserve: () => this.reserveAddress(context, plan.hostId, recipe),
+      autostart: recipe.autostart,
+      start: plan.start,
+    });
+  }
+
+  private async define(
+    context: MachineActionContext,
+    { ref, record, deadlineMs, define, reserve, autostart, start }: NewMachine,
+  ): Promise<MachineCreateResult> {
     const incomplete: MachineCreateResult['incomplete'] = [];
     await this.changes.run({ kind: 'machine', ...ref }, async () => {
       context.signal?.throwIfAborted();
-      const release = await this.reserveAddress(context, plan.hostId, recipe);
+      const release = await reserve?.();
       const handle = this.journal.begin({
         ref,
         actor: context.actor,
         action: 'create',
       });
+      // An imported machine can have a record from when it was here before.
+      const former = this.store.get(ref) ?? null;
       const giveBack = async () => {
-        await this.store.update([ref], () => null);
+        await this.store.update([ref], () => former);
         await release?.();
       };
-      const settleAt =
-        Date.now() + createDeadlineMs(blueprint) + settleMarginMs;
+      const settleAt = Date.now() + deadlineMs + settleMarginMs;
       let asked = false;
       try {
         const now = new Date();
         await this.store.update([ref], () => ({
-          ...newRecord(ref.hostId, ref.uuid, now),
-          ...plan.record,
+          ...(former ?? newRecord(ref.hostId, ref.uuid, now)),
+          ...record,
+          updatedAt: now,
+          lastSeenAt: now,
+          unseenMs: 0,
+          hostRemovedAt: null,
         }));
         asked = true;
-        await this.provisioning.create(
-          plan.hostId,
-          blueprint,
-          plan.xml,
-          context.signal,
-        );
+        await define(context.signal);
       } catch (error) {
         handle.finish({ ok: false, error });
         if (asked && mayHaveRun(error)) {
@@ -709,14 +889,14 @@ export class MachineProvisioningService
         }
         throw error;
       }
-      if (plan.recipe.autostart) {
+      if (autostart) {
         await this.power
           .setAutostart(ref, true, context.signal)
           .catch(() => incomplete.push('autostart'));
       }
       handle.finish({ ok: true });
     });
-    if (plan.start) {
+    if (start) {
       return {
         ...(await this.lifecycle.perform(context, ref, 'start')),
         incomplete,

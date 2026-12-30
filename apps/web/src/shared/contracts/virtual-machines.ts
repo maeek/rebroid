@@ -95,6 +95,9 @@ export type {
   CreationOptions as VirtualMachineCreationOptions,
   DeleteMachine as VirtualMachineDeleteInput,
   DeleteMachineResponse as VirtualMachineDeleteResult,
+  ImportMachine as VirtualMachineImportInput,
+  /** What a domain XML becomes on a host: its parts, what the host lacks and what the import changes. */
+  MachineImportPlan as VirtualMachineImportPlan,
   /** What a new machine is made of: its system preset, hardware, disk, installation image and network. */
   MachineRecipe as VirtualMachineRecipe,
   MachineTemplate as VirtualMachineTemplate,

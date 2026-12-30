@@ -2,12 +2,13 @@ import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { useEgressRouteApi } from '@/features/applications/components/egress-route/egress-route-api'
 import { findDefinitionApk } from '@/features/applications/definition/find-definition-apk'
 import {
+  deviceImportDrafts,
   readDeviceDefinitionFile,
-  takeImportDraft,
   type DeviceDefinitionFileResult
 } from '@/features/applications/definition/import-draft'
 import { useAction } from '@/hooks/use-action'
 import { useFeatureFlags } from '@/shared/model/features/feature-flags-context'
+import { removeImportKeyFromUrl } from '@/shared/model/machines/import-draft'
 import { runtimeKindForImageReference } from '@/shared/model/runtime-image/runtime-image-metadata'
 import { useOrchestratorUiSettings } from '@/shared/model/settings/use-orchestrator-ui-settings'
 import { resolveDeviceConfigAccess } from '@/shared/permissions/device-config'
@@ -27,13 +28,6 @@ type ReadDefinition = { fileName: string; definition: DeviceDefinition }
 const missingDraft: DeviceDefinitionFileResult = {
   ok: false,
   error: { key: 'draftMissing' }
-}
-
-const removeImportKeyFromUrl = () => {
-  const url = new URL(window.location.href)
-  if (!url.searchParams.has('import')) return
-  url.searchParams.delete('import')
-  window.history.replaceState(window.history.state, '', url)
 }
 
 /**
@@ -117,7 +111,7 @@ export const useDeviceDefinitionImport = ({
 
   const importDraft = useEffectEvent((key: string) =>
     importFrom(async () => {
-      const draft = takeImportDraft(key)
+      const draft = deviceImportDrafts.take(key)
       if (!draft) return missingDraft
       const { parseDeviceDefinition } = await import('@/features/applications/definition/device-definition')
       const parsed = parseDeviceDefinition(draft.text)

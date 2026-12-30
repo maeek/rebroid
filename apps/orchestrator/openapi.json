@@ -14428,6 +14428,142 @@
         ]
       }
     },
+    "/api/v1/virtual-machines/hosts/{hostId}/machines/import/plan": {
+      "post": {
+        "operationId": "MachineProvisioningController_planImport",
+        "parameters": [
+          {
+            "name": "x-rebroid-vm-user",
+            "in": "header",
+            "description": "The calling user, set by the trusted web service.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-rebroid-vm-scope",
+            "in": "header",
+            "description": "all (administrators) or owner. Without it the caller sees only machines it owns.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "all",
+                "owner"
+              ]
+            }
+          },
+          {
+            "name": "hostId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlanMachineImportDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MachineImportPlanDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "What a libvirt domain XML from elsewhere becomes on the host: which disks and networks it finds, what reaches out of the machine and what is changed. Changes nothing. Forbidden outside the `all` scope; 422 for a file that cannot be a machine here.",
+        "tags": [
+          "virtual-machines"
+        ]
+      }
+    },
+    "/api/v1/virtual-machines/hosts/{hostId}/machines/import": {
+      "post": {
+        "operationId": "MachineProvisioningController_importMachine",
+        "parameters": [
+          {
+            "name": "x-rebroid-vm-user",
+            "in": "header",
+            "description": "The calling user, set by the trusted web service.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-rebroid-vm-scope",
+            "in": "header",
+            "description": "all (administrators) or owner. Without it the caller sees only machines it owns.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "all",
+                "owner"
+              ]
+            }
+          },
+          {
+            "name": "hostId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-rebroid-max-open-apps",
+            "in": "header",
+            "description": "The owner’s open-machine limit, supplied by the trusted web service. Starts past it are refused.",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ImportMachineDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreateMachineResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Defines the machine of a libvirt domain XML, with the disks it names, and starts it when asked. The UUID and the MAC addresses are kept unless a machine has them. Forbidden outside the `all` scope; 409 when the name is taken or a start would pass the open-machine limit; 422 when the host cannot take the definition.",
+        "tags": [
+          "virtual-machines"
+        ]
+      }
+    },
     "/api/v1/virtual-machines/templates/{templateId}/machines": {
       "post": {
         "operationId": "MachineProvisioningController_createFromTemplate",
@@ -41277,6 +41413,405 @@
           "incomplete"
         ]
       },
+      "PlanMachineImportDto": {
+        "type": "object",
+        "properties": {
+          "xml": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1000000,
+            "description": "A libvirt domain XML, as it was exported."
+          }
+        },
+        "required": [
+          "xml"
+        ],
+        "additionalProperties": false
+      },
+      "MachineImportPlanDto": {
+        "type": "object",
+        "properties": {
+          "host": {
+            "$ref": "#/components/schemas/HostReadStatusDto"
+          },
+          "name": {
+            "type": "string",
+            "description": "The name in the file, made valid if it has to be."
+          },
+          "displayName": {
+            "nullable": true,
+            "description": "The name in the file, when libvirt cannot use it here.",
+            "type": "string"
+          },
+          "nameTaken": {
+            "type": "boolean"
+          },
+          "arch": {
+            "type": "string"
+          },
+          "machineType": {
+            "nullable": true,
+            "type": "string"
+          },
+          "osId": {
+            "nullable": true,
+            "type": "string"
+          },
+          "vcpus": {
+            "nullable": true,
+            "type": "number"
+          },
+          "memoryBytes": {
+            "nullable": true,
+            "type": "number"
+          },
+          "firmware": {
+            "$ref": "#/components/schemas/ImportFirmwareDto"
+          },
+          "tpm": {
+            "type": "boolean"
+          },
+          "disks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ImportDiskDto"
+            }
+          },
+          "interfaces": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ImportInterfaceDto"
+            }
+          },
+          "reach": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ImportReachDto"
+            },
+            "description": "Every part that reaches out of the machine. All are kept."
+          },
+          "changes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ImportChangeDto"
+            }
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ImportWarningDto"
+            },
+            "description": "What is kept but may not work on this host."
+          }
+        },
+        "required": [
+          "host",
+          "name",
+          "displayName",
+          "nameTaken",
+          "arch",
+          "machineType",
+          "osId",
+          "vcpus",
+          "memoryBytes",
+          "firmware",
+          "tpm",
+          "disks",
+          "interfaces",
+          "reach",
+          "changes",
+          "warnings"
+        ]
+      },
+      "ImportFirmwareDto": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "bios",
+              "uefi"
+            ]
+          },
+          "secureBoot": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "type",
+          "secureBoot"
+        ]
+      },
+      "ImportDiskDto": {
+        "type": "object",
+        "properties": {
+          "target": {
+            "type": "string"
+          },
+          "device": {
+            "type": "string",
+            "enum": [
+              "disk",
+              "cdrom",
+              "floppy",
+              "lun"
+            ]
+          },
+          "source": {
+            "nullable": true,
+            "description": "The path or `pool/volume`; null for an empty drive.",
+            "type": "string"
+          },
+          "presence": {
+            "type": "string",
+            "enum": [
+              "found",
+              "missing",
+              "unchecked"
+            ],
+            "description": "Whether the host has it. `unchecked`: libvirt cannot say, such as for a file outside its storage pools."
+          },
+          "usedBy": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The machines of the host that have the same disk."
+          }
+        },
+        "required": [
+          "target",
+          "device",
+          "source",
+          "presence",
+          "usedBy"
+        ]
+      },
+      "ImportInterfaceDto": {
+        "type": "object",
+        "properties": {
+          "mac": {
+            "nullable": true,
+            "type": "string"
+          },
+          "model": {
+            "nullable": true,
+            "type": "string"
+          },
+          "attachment": {
+            "$ref": "#/components/schemas/NetworkAttachmentDto"
+          },
+          "presence": {
+            "type": "string",
+            "enum": [
+              "found",
+              "missing",
+              "unchecked"
+            ],
+            "description": "Whether the host has it. `unchecked`: libvirt cannot say, such as for a file outside its storage pools."
+          }
+        },
+        "required": [
+          "mac",
+          "model",
+          "attachment",
+          "presence"
+        ]
+      },
+      "ImportReachDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "qemu_arguments",
+              "host_device",
+              "shared_folder",
+              "host_file",
+              "disk_chain",
+              "network_disk",
+              "script",
+              "host_channel",
+              "network_listen",
+              "unconfined",
+              "other"
+            ]
+          },
+          "part": {
+            "type": "string",
+            "description": "Where it is in the file, such as `devices/filesystem`."
+          },
+          "value": {
+            "nullable": true,
+            "type": "string"
+          },
+          "device": {
+            "nullable": true,
+            "description": "What this host has there.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ImportHostDeviceDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "kind",
+          "part",
+          "value",
+          "device"
+        ]
+      },
+      "ImportHostDeviceDto": {
+        "type": "object",
+        "properties": {
+          "presence": {
+            "type": "string",
+            "enum": [
+              "found",
+              "missing",
+              "unchecked"
+            ],
+            "description": "Whether the host has it. `unchecked`: libvirt cannot say, such as for a file outside its storage pools."
+          },
+          "name": {
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "presence",
+          "name"
+        ]
+      },
+      "ImportChangeDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": [
+              "uuid",
+              "mac",
+              "emulator",
+              "machine_type",
+              "loader",
+              "nvram",
+              "video",
+              "spice",
+              "accelerator",
+              "console"
+            ]
+          },
+          "from": {
+            "nullable": true,
+            "type": "string"
+          },
+          "to": {
+            "nullable": true,
+            "type": "string"
+          },
+          "holder": {
+            "nullable": true,
+            "description": "The machine that has the UUID or MAC address already.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "from",
+          "to",
+          "holder"
+        ]
+      },
+      "ImportWarningDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": [
+              "tpm_state",
+              "cpu_mode",
+              "cpu_model",
+              "vcpus",
+              "memory",
+              "machine_type",
+              "uefi",
+              "secure_boot",
+              "no_kvm"
+            ]
+          },
+          "value": {
+            "nullable": true,
+            "type": "string"
+          },
+          "limit": {
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "value",
+          "limit"
+        ]
+      },
+      "ImportMachineDto": {
+        "type": "object",
+        "properties": {
+          "xml": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1000000,
+            "description": "A libvirt domain XML, as it was exported."
+          },
+          "name": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$"
+          },
+          "displayName": {
+            "nullable": true,
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "color": {
+            "description": "The color chosen for the icon. Null or left out is automatic: the color of the first letter of the name.",
+            "nullable": true,
+            "type": "string",
+            "enum": [
+              "red",
+              "orange",
+              "amber",
+              "lime",
+              "green",
+              "teal",
+              "cyan",
+              "blue",
+              "indigo",
+              "violet",
+              "pink",
+              "slate"
+            ]
+          },
+          "ownerUserId": {
+            "nullable": true,
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "pattern": "^\\S(?:.*\\S)?$"
+          },
+          "start": {
+            "type": "boolean",
+            "description": "Whether to start the machine once it is created."
+          }
+        },
+        "required": [
+          "xml",
+          "name",
+          "start"
+        ],
+        "additionalProperties": false
+      },
       "CreateMachineFromTemplateDto": {
         "type": "object",
         "properties": {
@@ -48755,6 +49290,9 @@
               "snapshot_exists",
               "snapshot_reserved_hardware",
               "machine_exists",
+              "import_unreadable",
+              "import_foreign",
+              "import_refused",
               "volume_exists",
               "machine_running",
               "invalid_recipe",

@@ -1893,6 +1893,12 @@
         }
       }
     },
+    "exportFile": {
+      "action": "导出定义",
+      "exported": "已导出定义",
+      "exportedDescription": "你的浏览器会将其保存为 {file}。",
+      "failed": "无法导出 {name}"
+    },
     "noConsole": {
       "title": "无控制台访问权限",
       "description": "你的账户无法打开此机器的控制台。"
@@ -3097,6 +3103,208 @@
     "createFailed": "无法创建机器",
     "openAgents": "打开“代理”"
   },
+  "import": {
+    "description": "从 libvirt 域 XML 创建机器。它使用主机上已有的磁盘。",
+    "pick": {
+      "title": "选择域 XML",
+      "description": "来自 Rebroid、virt-manager、Unraid 或 virsh dumpxml 的文件。",
+      "file": "域 XML 文件",
+      "action": "选择文件",
+      "reading": "正在读取…",
+      "another": "选择其他文件",
+      "failed": "无法导入 {file}",
+      "tooLarge": "文件超过 {max, number} 个字符。域 XML 通常要短得多。",
+      "empty": "文件为空。",
+      "unreadable": "无法读取该文件。",
+      "gone": "该文件已不再可用。请重新选择。"
+    },
+    "planFailed": "无法对照主机检查该文件",
+    "checking": "正在检查文件…",
+    "nameTaken": "主机上已有同名机器。",
+    "editXml": "编辑 XML",
+    "startBlocked": "此主机上还缺少它需要的内容。",
+    "firmware": {
+      "label": "固件",
+      "bios": "BIOS",
+      "uefi": "UEFI",
+      "secureBoot": "带安全启动的 UEFI"
+    },
+    "machineType": "机器类型",
+    "parts": {
+      "title": "磁盘和网络",
+      "disk": "磁盘 {target}",
+      "cdrom": "CD/DVD 驱动器 {target}",
+      "floppy": "软盘驱动器 {target}",
+      "lun": "磁盘 {target}",
+      "emptyDrive": "空",
+      "card": "网卡",
+      "network": "网络 {name}",
+      "bridge": "网桥 {name}",
+      "direct": "主机网卡 {name}",
+      "other": "{type} 类型的连接",
+      "found": "已找到",
+      "missing": "此主机上没有",
+      "unchecked": "无法检查",
+      "inUse": "使用中",
+      "usedBy": "{names} 也在使用它。同时运行两台机器可能会损坏数据。",
+      "missingHint": "机器仍会创建。启动前，请添加缺少的内容，或在机器的「硬件」标签页中更改。"
+    },
+    "reach": {
+      "title": "可访问主机的部分",
+      "description": "这些部分会保留。如果文件不是你自己制作的，请检查它们。",
+      "onHost": "在此主机上：{name}。",
+      "notOnHost": "此主机没有这样的设备。",
+      "notChecked": "无法检查此主机是否有该设备。",
+      "kinds": {
+        "qemu_arguments": {
+          "title": "QEMU 自身的设置",
+          "description": "它们可以在主机上运行程序并打开文件。"
+        },
+        "host_device": {
+          "title": "主机的设备",
+          "description": "机器启动时会从主机接管它。"
+        },
+        "shared_folder": {
+          "title": "主机的文件夹",
+          "description": "机器可以打开其中的内容。"
+        },
+        "host_file": {
+          "title": "存储池之外的文件",
+          "description": "机器可以打开它。"
+        },
+        "disk_chain": {
+          "title": "需要其他文件的磁盘映像",
+          "description": "它指向存储池之外的文件，或无法检查是否如此。"
+        },
+        "network_disk": {
+          "title": "其他服务器上的磁盘",
+          "description": "主机会替机器连接到它。"
+        },
+        "script": {
+          "title": "主机上的程序",
+          "description": "主机会为机器运行它。"
+        },
+        "host_channel": {
+          "title": "通往主机的端口",
+          "description": "机器的一个端口通向套接字、文件或地址。"
+        },
+        "network_listen": {
+          "title": "向网络开放的屏幕",
+          "description": "其他计算机可以连接到它。"
+        },
+        "unconfined": {
+          "title": "不受主机保护运行",
+          "description": "主机不使用安全标签来限制该机器。"
+        },
+        "other": {
+          "title": "Rebroid 未知",
+          "description": "Rebroid 不清楚它的作用。"
+        }
+      }
+    },
+    "changes": {
+      "title": "为此主机所做的更改",
+      "anotherMachine": "另一台机器",
+      "hostDefault": "主机自带的",
+      "codes": {
+        "uuid": {
+          "title": "新的 UUID",
+          "description": "文件中的 UUID 属于 {holder}。"
+        },
+        "mac": {
+          "title": "新的 MAC 地址",
+          "description": "{from} 属于 {holder}。"
+        },
+        "emulator": {
+          "title": "其他 QEMU",
+          "description": "此主机上没有 {from}。机器使用 {to}。"
+        },
+        "machine_type": {
+          "title": "其他机器类型",
+          "description": "此主机没有 {from}。机器使用 {to}。"
+        },
+        "loader": {
+          "title": "此主机的固件",
+          "description": "此主机上没有 {from}，因此由 libvirt 选择 UEFI 固件。"
+        },
+        "nvram": {
+          "title": "新的 UEFI 设置",
+          "description": "不使用已保存的设置，因此其中的启动项会丢失。"
+        },
+        "video": {
+          "title": "其他显卡",
+          "description": "此主机没有 {from}。机器使用 {to}。"
+        },
+        "spice": {
+          "title": "已移除 SPICE",
+          "description": "此主机上的 QEMU 不支持它。屏幕通过 VNC 显示。"
+        },
+        "accelerator": {
+          "title": "处理器为模拟",
+          "description": "此主机没有 KVM。"
+        },
+        "console": {
+          "title": "Rebroid 中的屏幕",
+          "description": "它在 Rebroid 的控制台中打开，不再监听网络。"
+        }
+      },
+      "unknown": "已更改：{code}"
+    },
+    "warnings": {
+      "title": "在此主机上可能无法工作",
+      "codes": {
+        "tpm_state": {
+          "title": "TPM 初始为空",
+          "description": "文件中没有其内容。BitLocker 会要求输入恢复密钥。"
+        },
+        "cpu_mode": {
+          "title": "处理器模式 {value}",
+          "description": "此主机不提供该模式。"
+        },
+        "cpu_model": {
+          "title": "处理器型号 {value}",
+          "description": "此主机无法运行该型号。"
+        },
+        "vcpus": {
+          "title": "{value} 个 vCPU",
+          "description": "此主机最多允许 {limit} 个。"
+        },
+        "memory": {
+          "title": "{value} 内存",
+          "description": "此主机有 {limit}。"
+        },
+        "machine_type": {
+          "title": "机器类型 {value}",
+          "description": "此主机未列出该类型，也没有可替代的类型。"
+        },
+        "uefi": {
+          "title": "UEFI",
+          "description": "此主机没有 UEFI 固件。"
+        },
+        "secure_boot": {
+          "title": "安全启动",
+          "description": "此主机没有支持它的固件。"
+        },
+        "no_kvm": {
+          "title": "没有 KVM",
+          "description": "没有它，机器会非常慢。"
+        }
+      },
+      "unknown": "警告：{code}"
+    },
+    "xml": {
+      "title": "编辑 XML",
+      "description": "这是文件的文本。应用后，主机会重新检查。",
+      "label": "域 XML",
+      "apply": "应用"
+    },
+    "confirm": {
+      "title": "允许 {name} 访问主机？",
+      "description": "该文件包含可访问 {host} 的部分。",
+      "owner": "{owner} 将拥有该机器，并可使用这些部分向其开放的内容。",
+      "create": "创建机器"
+    }
+  },
   "templates": {
     "title": "模板",
     "description": "用户可以自行创建的预配置虚拟机。",
@@ -3168,6 +3376,8 @@
     "templatesDescription": "每个模板决定机器的系统和硬件。",
     "scratch": "从头创建",
     "scratchDescription": "自行选择系统、大小、磁盘和网络。",
+    "import": "导入定义",
+    "importDescription": "从 libvirt 域 XML 创建机器。",
     "manageTemplates": "管理模板",
     "empty": "没有可用的模板",
     "emptyDescription": "管理员负责提供用于创建机器的模板。",

@@ -1,0 +1,52 @@
+<domain type='kvm' xmlns:qemu='http://libvirt.org/schemas/domain/qemu/1.0'>
+  <name>odd</name>
+  <memory unit='MiB'>512</memory>
+  <vcpu>1</vcpu>
+  <os>
+    <type arch='x86_64' machine='pc-i440fx-2.11'>hvm</type>
+    <kernel>/etc/shadow</kernel>
+    <cmdline>console=ttyS0</cmdline>
+  </os>
+  <somethingnew mode='on'/>
+  <devices>
+    <disk type='block' device='disk'>
+      <source dev='/dev/sda'/>
+      <target dev='vda' bus='virtio'/>
+    </disk>
+    <disk type='network' device='disk'>
+      <source protocol='rbd' name='pool/image'>
+        <host name='mon1.example.org' port='6322'/>
+      </source>
+      <target dev='vdb' bus='virtio'/>
+    </disk>
+    <disk type='file' device='disk'>
+      <driver name='qemu' type='qcow2'/>
+      <source file='/images/guest.img'/>
+      <target dev='vdc' bus='virtio'/>
+    </disk>
+    <interface type='ethernet'>
+      <script path='/etc/qemu-ifup'/>
+      <model type='virtio'/>
+    </interface>
+    <serial type='tcp'>
+      <source mode='bind' host='0.0.0.0' service='4444'/>
+      <target port='0'/>
+    </serial>
+    <channel type='unix'>
+      <source mode='connect' path='/var/run/docker.sock'/>
+      <target type='virtio' name='docker'/>
+    </channel>
+    <input type='evdev'>
+      <source dev='/dev/input/event3'/>
+    </input>
+    <graphics type='spice' autoport='yes' listen='0.0.0.0'/>
+    <graphics type='vnc' port='-1' autoport='yes' listen='0.0.0.0' passwd='secret'/>
+    <video><model type='virtio'/></video>
+    <shmem name='looking-glass'><model type='ivshmem-plain'/></shmem>
+    <rng model='virtio'><backend model='random'>/dev/urandom</backend></rng>
+  </devices>
+  <seclabel type='none' model='apparmor'/>
+  <qemu:override>
+    <qemu:device alias='ua-x'/>
+  </qemu:override>
+</domain>

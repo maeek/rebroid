@@ -83,6 +83,7 @@ describe('the page registry', () => {
   it.each<[AppPath, AppPath[]]>([
     ['/machines', []],
     ['/machines/new/vm/custom', ['/machines', '/machines/new', '/machines/new/vm']],
+    ['/machines/new/vm/import', ['/machines', '/machines/new', '/machines/new/vm']],
     ['/machines/vm/[hostId]/[uuid]/xml', ['/machines', '/machines/vm/[hostId]/[uuid]']],
     ['/machines/new/container', ['/machines', '/machines/new']],
     ['/machines/containers/[id]', ['/machines']],

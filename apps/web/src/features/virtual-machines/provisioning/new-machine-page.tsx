@@ -1,7 +1,7 @@
 'use client'
 
-import { useMemo, useState, type ReactNode } from 'react'
-import { libvirtNamePattern, machineMetadataLimits } from '@rebroid/core/virtual-machines/limits'
+import { useMemo, useState } from 'react'
+import { libvirtNamePattern, machineNameFrom } from '@rebroid/core/virtual-machines/limits'
 import { IconCode, IconTemplate } from '@tabler/icons-react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useRouter } from 'next/navigation'
@@ -10,144 +10,27 @@ import { Button } from '@/components/ui/button'
 import { fieldValuesEqual } from '@/components/ui/field-changes'
 import { FormField } from '@/components/ui/form-field'
 import { FormLoadingBoundary } from '@/components/ui/form-loading-boundary'
-import { Input } from '@/components/ui/input'
 import { Notice } from '@/components/ui/notice'
-import { Section } from '@/components/ui/section'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Switch } from '@/components/ui/switch'
 import { useAction } from '@/hooks/use-action'
 import { createVirtualMachineAction } from '@/server/orchestrator/virtual-machines/actions/provisioning-actions'
 import { unwrapActionResult } from '@/shared/actions/action-result'
 import { virtualMachineViewHref } from '@/shared/model/machines/virtual-machine-links'
-import { machineNameFrom } from '@/shared/model/virtual-machines/new-machine'
 import { virtualMachineListQueryKey } from '@/shared/model/virtual-machines/query-keys'
 import { CreateSummary, createPageClassName, createPageGridClassName } from '@/shared/ui/create-summary'
-import { HostName } from '@/shared/ui/host-name'
-import { MachineColorField } from '@/shared/ui/machine-icon/machine-color-picker'
 import { PageHeader } from '@/shared/ui/page/page-header'
 import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
-import { formGridClassName } from './form-grid'
+import { HostSelect } from './host-select'
 import { MachineSummary, useMachineSummaryText } from './machine-summary'
 import { MachineXmlDialog } from './machine-xml-dialog'
+import { NameSection } from './name-section'
 import { draftProblems, initialDraft, recipeOf } from './recipe-draft'
 import { RecipeForm } from './recipe-form'
 import { SaveTemplateDialog } from './save-template-dialog'
 import { useMachineCreatedToast } from './use-machine-created-toast'
-import { useMachineHost, type NewMachineHost, type NewMachineHosts } from './use-machine-host'
+import { useMachineHost, type NewMachineHosts } from './use-machine-host'
 import { useRecipeDraft } from './use-recipe-draft'
 import type { MachineColorKey } from '@rebroid/core/machines/colors'
-
-const HostSelect = ({
-  hosts,
-  hostId,
-  onHostChange
-}: {
-  hosts: readonly NewMachineHost[]
-  hostId: string
-  onHostChange: (hostId: string) => void
-}) => {
-  const t = useTranslations('virtualMachines.provisioning')
-  return (
-    <FormField
-      layout='vertical'
-      label={t('host')}
-      description={t('hostDescription')}
-    >
-      <Select
-        value={hostId}
-        onValueChange={value => onHostChange(String(value))}
-      >
-        <SelectTrigger
-          aria-label={t('host')}
-          className='w-full'
-        >
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent>
-          {hosts.map(host => (
-            <SelectItem
-              key={host.id}
-              value={host.id}
-              disabled={!host.connected}
-            >
-              <HostName
-                hostId={host.id}
-                name={host.name}
-              />
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-    </FormField>
-  )
-}
-
-/**
- * The name people see, the name libvirt keeps (filled from the first until edited), the icon's color and, with several
- * hosts, where.
- */
-const NameSection = ({
-  displayName,
-  hostName,
-  color,
-  onColorChange,
-  onDisplayNameChange,
-  onHostNameChange,
-  hostNameInvalid,
-  hostSelect
-}: {
-  displayName: string
-  hostName: string
-  color: MachineColorKey | null
-  onColorChange: (color: MachineColorKey | null) => void
-  onDisplayNameChange: (value: string) => void
-  onHostNameChange: (value: string) => void
-  hostNameInvalid: boolean
-  hostSelect: ReactNode
-}) => {
-  const t = useTranslations('virtualMachines.provisioning.name')
-  return (
-    <Section
-      surface='panel'
-      title={t('title')}
-    >
-      <div className={formGridClassName}>
-        <FormField
-          layout='vertical'
-          label={t('label')}
-        >
-          <Input
-            value={displayName}
-            maxLength={machineMetadataLimits.maxDisplayNameLength}
-            placeholder={t('placeholder')}
-            onChange={event => onDisplayNameChange(event.target.value)}
-          />
-        </FormField>
-        <FormField
-          layout='vertical'
-          label={t('hostName')}
-          error={hostNameInvalid ? t('hostNameInvalid') : undefined}
-        >
-          <Input
-            value={hostName}
-            maxLength={64}
-            className='font-mono'
-            aria-invalid={hostNameInvalid || undefined}
-            onChange={event => onHostNameChange(event.target.value)}
-          />
-        </FormField>
-        {hostSelect}
-        <div className='col-span-full'>
-          <MachineColorField
-            name={displayName.trim() || hostName}
-            value={color}
-            onChange={onColorChange}
-          />
-        </div>
-      </div>
-    </Section>
-  )
-}
 
 /** The name can be typed at once. The hardware follows when the agent has said what it offers. */
 const CreateForm = ({ hosts: source }: { hosts?: NewMachineHosts }) => {
@@ -238,21 +121,20 @@ const CreateForm = ({ hosts: source }: { hosts?: NewMachineHosts }) => {
               <NameSection
                 displayName={displayName}
                 hostName={hostName}
-                hostNameInvalid={hostNameInvalid}
+                hostNameError={hostNameInvalid ? t('name.hostNameInvalid') : undefined}
                 color={color}
                 onColorChange={setColor}
                 onDisplayNameChange={setDisplayName}
                 onHostNameChange={setHostNameOverride}
-                hostSelect={
-                  hosts.length > 1 && hostId ? (
-                    <HostSelect
-                      hosts={hosts}
-                      hostId={hostId}
-                      onHostChange={setHostId}
-                    />
-                  ) : null
-                }
-              />
+              >
+                {hosts.length > 1 && hostId ? (
+                  <HostSelect
+                    hosts={hosts}
+                    hostId={hostId}
+                    onHostChange={setHostId}
+                  />
+                ) : null}
+              </NameSection>
             </>
           }
         />

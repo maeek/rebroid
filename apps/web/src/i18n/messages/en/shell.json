@@ -26,6 +26,7 @@
       "externalDevice": "External device",
       "virtualMachine": "Virtual machine",
       "customMachine": "Custom virtual machine",
+      "importMachine": "Import virtual machine",
       "console": "Console",
       "hardware": "Hardware",
       "xml": "XML",

@@ -6,9 +6,9 @@ import { useTranslations } from 'next-intl'
 import { DialogForm, FormDialog } from '@/components/ui/form-dialog'
 import { FormField } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { MachineColorField } from '@/shared/ui/machine-icon/machine-color-picker'
 import { MachineIconPicker } from '@/shared/ui/machine-icon/machine-icon-picker'
+import { OwnerSelect } from './owner-select'
 import type { AdoptDetails, MachineOwnership } from './use-machine-ownership'
 import type { VirtualMachineSummary } from '@/shared/contracts/virtual-machines'
 import type { VirtualMachineAccount } from '@/shared/contracts/virtual-machines-admin'
@@ -30,7 +30,6 @@ type AdoptMachineProps = {
 const AdoptMachineForm = ({ machine, mode, accounts, ownership, close }: AdoptMachineProps & { close: () => void }) => {
   const t = useTranslations('virtualMachines.admin')
   const iconLabelId = useId()
-  const candidates = accounts.filter(account => account.canOwn)
   const [ownerUserId, setOwnerUserId] = useState(machine.ownerUserId ?? '')
   const [displayName, setDisplayName] = useState(machine.displayName ?? machine.name)
   const [icon, setIcon] = useState(machine.icon)
@@ -69,32 +68,12 @@ const AdoptMachineForm = ({ machine, mode, accounts, ownership, close }: AdoptMa
       failure={failed ? { message: t(adopting ? 'failure.adopt' : 'failure.assign') } : null}
       onSubmit={() => void submit()}
     >
-      <FormField
-        layout='vertical'
-        label={t('adopt.owner')}
-        description={t('adopt.ownerDescription')}
-        required
-      >
-        <Select
-          value={ownerUserId}
-          disabled={pending || candidates.length === 0}
-          onValueChange={setOwnerUserId}
-        >
-          <SelectTrigger className='w-full'>
-            <SelectValue placeholder={candidates.length === 0 ? t('adopt.ownerEmpty') : t('adopt.ownerPlaceholder')} />
-          </SelectTrigger>
-          <SelectContent>
-            {candidates.map(account => (
-              <SelectItem
-                key={account.id}
-                value={account.id}
-              >
-                {account.name === account.username ? account.name : `${account.name} (${account.username})`}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </FormField>
+      <OwnerSelect
+        accounts={accounts}
+        value={ownerUserId}
+        disabled={pending}
+        onChange={setOwnerUserId}
+      />
       {adopting ? (
         <>
           <FormField

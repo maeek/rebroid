@@ -8,3 +8,7 @@ export const readFixture = (relativePath: string): string =>
 /** The text of a console XML fixture under `console/fixtures`, such as `vnc-socket-live.xml`. */
 export const readConsoleFixture = (name: string): string =>
   readFileSync(join(__dirname, '../console/fixtures', name), 'utf8');
+
+/** The text of a domain XML from elsewhere under `import/fixtures`, such as `unraid-gpu.xml`. */
+export const readImportFixture = (name: string): string =>
+  readFileSync(join(__dirname, '../import/fixtures', name), 'utf8');

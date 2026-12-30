@@ -1,4 +1,5 @@
 import type { HostId, MachineRef } from './libvirt-host';
+import type { ImportPlan, ImportRequest } from './libvirt-machine-import';
 
 /** Injection token for the provisioning port. */
 export const LIBVIRT_MACHINE_PROVISIONING = Symbol(
@@ -169,6 +170,27 @@ export interface LibvirtMachineProvisioningPort {
     hostId: HostId,
     blueprint: MachineBlueprint,
     xml: string | null,
+    signal?: AbortSignal,
+  ): Promise<{ uuid: string }>;
+  /**
+   * What a domain XML from elsewhere becomes on this host, and what of it is
+   * not there or reaches out of the machine. Fails with `import_unreadable`
+   * or `import_foreign` for a file that cannot be a machine here.
+   */
+  planImport(
+    hostId: HostId,
+    request: ImportRequest,
+    signal?: AbortSignal,
+  ): Promise<ImportPlan>;
+  /**
+   * Makes the plan again and defines its machine. No volume is made or copied,
+   * so a machine can be defined whose disks are missing. `machine_exists` when
+   * the name or the UUID is taken: libvirt would change the machine that has
+   * the UUID. `import_refused` when libvirt refuses the definition.
+   */
+  importMachine(
+    hostId: HostId,
+    request: ImportRequest,
     signal?: AbortSignal,
   ): Promise<{ uuid: string }>;
   /** The machine's disks and the volumes behind them, for choosing what to delete. */

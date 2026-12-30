@@ -10,6 +10,7 @@ import type {
   BlueprintVolumeRef,
   MachineBlueprint,
 } from '../contracts/libvirt-machine-provisioning';
+import type { ImportRequest } from '../contracts/libvirt-machine-import';
 import type { SnapshotRequest } from '../contracts/libvirt-machine-snapshots';
 import type {
   BackupRequest,
@@ -161,6 +162,10 @@ export const blueprint = schemaOf<MachineBlueprint>()(
     sound: z.boolean(),
     guestAgent: z.boolean(),
   }),
+);
+
+export const importRequest = schemaOf<ImportRequest>()(
+  z.strictObject({ xml, name: text, uuid: text, replaceMacs: list(text) }),
 );
 
 export const removal = schemaOf<{

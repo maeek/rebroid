@@ -8,7 +8,11 @@ import {
   machineTemplateLimits,
   machineXmlMaxLength,
 } from "./limits";
-import { diskDevices, machineActionResponseSchema } from "./machines";
+import {
+  diskDevices,
+  machineActionResponseSchema,
+  networkAttachmentSchema,
+} from "./machines";
 import { displayNameSchema } from "./metadata";
 import { networkSchema } from "./networks";
 import { storagePoolSchema, volumeSchema } from "./storage";
@@ -81,6 +85,25 @@ export const createMachineSchema = request("CreateMachineDto", {
 });
 export type CreateMachine = z.output<typeof createMachineSchema>;
 
+const importedXml = z.string().min(1).max(machineXmlMaxLength).meta({
+  description: "A libvirt domain XML, as it was exported.",
+});
+
+export const planMachineImportSchema = request("PlanMachineImportDto", {
+  xml: importedXml,
+});
+export type PlanMachineImport = z.output<typeof planMachineImportSchema>;
+
+export const importMachineSchema = request("ImportMachineDto", {
+  xml: importedXml,
+  name: z.string().regex(libvirtNamePattern),
+  displayName: displayNameSchema.nullish(),
+  color: machineColorField,
+  ownerUserId: accountIdSchema.nullish(),
+  start,
+});
+export type ImportMachine = z.output<typeof importMachineSchema>;
+
 export const createMachineFromTemplateSchema = request(
   "CreateMachineFromTemplateDto",
   {
@@ -142,6 +165,131 @@ export const createMachineResponseSchema = named("CreateMachineResponseDto", {
 export type CreateMachineResponse = z.output<
   typeof createMachineResponseSchema
 >;
+
+export const importPresences = ["found", "missing", "unchecked"] as const;
+export const importReachKinds = [
+  "qemu_arguments",
+  "host_device",
+  "shared_folder",
+  "host_file",
+  "disk_chain",
+  "network_disk",
+  "script",
+  "host_channel",
+  "network_listen",
+  "unconfined",
+  "other",
+] as const;
+export const importChangeCodes = [
+  "uuid",
+  "mac",
+  "emulator",
+  "machine_type",
+  "loader",
+  "nvram",
+  "video",
+  "spice",
+  "accelerator",
+  "console",
+] as const;
+export const importWarningCodes = [
+  "tpm_state",
+  "cpu_mode",
+  "cpu_model",
+  "vcpus",
+  "memory",
+  "machine_type",
+  "uefi",
+  "secure_boot",
+  "no_kvm",
+] as const;
+
+const presence = z.enum(importPresences).meta({
+  description:
+    "Whether the host has it. `unchecked`: libvirt cannot say, such as for a file outside its storage pools.",
+});
+
+/** What a file becomes on a host. Its findings are codes with values, which the console puts into words. */
+export const machineImportPlanSchema = named("MachineImportPlanDto", {
+  host: hostReadStatusSchema,
+  name: z.string().meta({
+    description: "The name in the file, made valid if it has to be.",
+  }),
+  displayName: z.string().nullable().meta({
+    description: "The name in the file, when libvirt cannot use it here.",
+  }),
+  nameTaken: z.boolean(),
+  arch: z.string(),
+  machineType: z.string().nullable(),
+  osId: z.string().nullable(),
+  vcpus: z.number().nullable(),
+  memoryBytes: z.number().nullable(),
+  firmware: named("ImportFirmwareDto", {
+    type: z.enum(["bios", "uefi"]),
+    secureBoot: z.boolean(),
+  }),
+  tpm: z.boolean(),
+  disks: z.array(
+    named("ImportDiskDto", {
+      target: z.string(),
+      device: z.enum(diskDevices),
+      source: z.string().nullable().meta({
+        description: "The path or `pool/volume`; null for an empty drive.",
+      }),
+      presence,
+      usedBy: z.array(z.string()).meta({
+        description: "The machines of the host that have the same disk.",
+      }),
+    }),
+  ),
+  interfaces: z.array(
+    named("ImportInterfaceDto", {
+      mac: z.string().nullable(),
+      model: z.string().nullable(),
+      attachment: networkAttachmentSchema,
+      presence,
+    }),
+  ),
+  reach: z
+    .array(
+      named("ImportReachDto", {
+        kind: openEnum(importReachKinds),
+        part: z.string().meta({
+          description: "Where it is in the file, such as `devices/filesystem`.",
+        }),
+        value: z.string().nullable(),
+        device: named("ImportHostDeviceDto", {
+          presence,
+          name: z.string().nullable(),
+        })
+          .nullable()
+          .meta({ description: "What this host has there." }),
+      }),
+    )
+    .meta({
+      description: "Every part that reaches out of the machine. All are kept.",
+    }),
+  changes: z.array(
+    named("ImportChangeDto", {
+      code: openEnum(importChangeCodes),
+      from: z.string().nullable(),
+      to: z.string().nullable(),
+      holder: z.string().nullable().meta({
+        description: "The machine that has the UUID or MAC address already.",
+      }),
+    }),
+  ),
+  warnings: z
+    .array(
+      named("ImportWarningDto", {
+        code: openEnum(importWarningCodes),
+        value: z.string().nullable(),
+        limit: z.string().nullable(),
+      }),
+    )
+    .meta({ description: "What is kept but may not work on this host." }),
+});
+export type MachineImportPlan = z.output<typeof machineImportPlanSchema>;
 
 const volumeRefSchema = named("VolumeRefDto", {
   poolUuid: z.string().meta({ format: "uuid" }),

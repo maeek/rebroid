@@ -4,6 +4,7 @@ import {
   IconAppWindow,
   IconArrowsMaximize,
   IconEdit,
+  IconFileExport,
   IconTrash,
   IconUserCheck,
   IconUserMinus,
@@ -39,6 +40,7 @@ import {
 } from '@/shared/ui/virtual-machine-actions/virtual-machine-actions'
 import { AdoptMachineDialog } from './adopt-machine-dialog'
 import { DeleteMachineDialog } from './delete-machine-dialog'
+import { useExportMachineDefinition } from './export-machine-definition'
 import { MachineDetailsDialog } from './machine-details-dialog'
 import { ReleaseMachineDialog } from './release-machine-dialog'
 import { useMachineOwnership } from './use-machine-ownership'
@@ -104,6 +106,7 @@ export const useVirtualMachineActions = ({
   const { data: read } = useQuery({ ...accountsQuery, enabled: false })
   const accounts = given ?? read ?? noAccounts
   const ownership = useMachineOwnership(accounts)
+  const exportDefinition = useExportMachineDefinition()
   // The page or the live stream fills it. A machine that turned off while its dialog is open needs no Force off.
   const { data: list } = useQuery({
     queryKey: virtualMachineListQueryKey,
@@ -215,7 +218,14 @@ export const useVirtualMachineActions = ({
               label: t('admin.menu.release'),
               icon: IconUserMinus,
               onSelect: () => void ask('release', machine)
-            }
+            },
+          abilities.viewBackendDetails && {
+            id: 'export',
+            label: t('machine.exportFile.action'),
+            icon: IconFileExport,
+            disabled: !current,
+            onSelect: () => void exportDefinition(machine)
+          }
         ],
         danger: [
           abilities.delete && {

@@ -47,6 +47,11 @@ import type {
   SupportStatus,
 } from '../contracts/libvirt-machine-insights';
 import type {
+  ImportPlan,
+  ImportPresence,
+  ImportReachKind,
+} from '../contracts/libvirt-machine-import';
+import type {
   BlueprintVolumeRef,
   ProvisioningCapabilities,
   RemovalDisk,
@@ -176,6 +181,11 @@ const diskSource = schemaOf<DiskSource>()(
   ]),
 );
 
+const machineFirmware = z.object({
+  type: z.enum(['bios', 'uefi']),
+  secureBoot: z.boolean(),
+});
+
 const attachment = schemaOf<NetworkAttachment>()(
   z.discriminatedUnion('kind', [
     z.object({ kind: z.literal('network'), network: text }),
@@ -203,9 +213,7 @@ export const machine = schemaOf<MachineDetail>()(
     stateReason: machineStateReason,
     vcpus: maybeNumber,
     memoryBytes: maybeNumber,
-    firmware: z
-      .object({ type: z.enum(['bios', 'uefi']), secureBoot: z.boolean() })
-      .nullable(),
+    firmware: machineFirmware.nullable(),
     osId: maybeText,
     autostart: z.boolean(),
     persistent: z.boolean(),
@@ -671,6 +679,97 @@ export const provisioningCapabilities = schemaOf<ProvisioningCapabilities>()(
 );
 
 export const createdObject = z.object({ uuid });
+
+const presence = schemaOf<ImportPresence>()(
+  z.enum(['found', 'missing', 'unchecked']),
+);
+
+const reachKinds: readonly ImportReachKind[] = [
+  'qemu_arguments',
+  'host_device',
+  'shared_folder',
+  'host_file',
+  'disk_chain',
+  'network_disk',
+  'script',
+  'host_channel',
+  'network_listen',
+  'unconfined',
+  'other',
+];
+
+/** A newer agent may know more kinds. */
+const reachKind = text.transform(
+  (value) => reachKinds.find((known) => known === value) ?? 'other',
+);
+
+export const importPlan = schemaOf<ImportPlan>()(
+  z.object({
+    xml,
+    arch: text,
+    machineType: maybeText,
+    osId: maybeText,
+    vcpus: maybeNumber,
+    memoryBytes: maybeNumber,
+    firmware: machineFirmware,
+    tpm: z.boolean(),
+    disks: listOf(
+      z.object({
+        target: text,
+        device: diskDevice,
+        source: maybeText,
+        presence,
+        volume: z.object({ pool: text, name: text, path: text }).nullable(),
+      }),
+    ),
+    interfaces: listOf(
+      z.object({ mac: maybeText, model: maybeText, attachment, presence }),
+    ),
+    reach: listOf(
+      z.object({
+        kind: reachKind,
+        part: text,
+        value: maybeText,
+        device: z.object({ presence, name: maybeText }).nullable(),
+      }),
+    ),
+    changes: listOf(
+      z.object({
+        code: z.enum([
+          'uuid',
+          'mac',
+          'emulator',
+          'machine_type',
+          'loader',
+          'nvram',
+          'video',
+          'spice',
+          'accelerator',
+          'console',
+        ]),
+        from: maybeText,
+        to: maybeText,
+      }),
+    ),
+    warnings: listOf(
+      z.object({
+        code: z.enum([
+          'tpm_state',
+          'cpu_mode',
+          'cpu_model',
+          'vcpus',
+          'memory',
+          'machine_type',
+          'uefi',
+          'secure_boot',
+          'no_kvm',
+        ]),
+        value: maybeText,
+        limit: maybeText,
+      }),
+    ),
+  }),
+);
 
 export const removalDisk = schemaOf<RemovalDisk>()(
   z.object({

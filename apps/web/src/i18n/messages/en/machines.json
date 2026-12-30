@@ -34,6 +34,14 @@
     "container-workspace": "Start an app or desktop",
     "remote-desktop": "Add remote desktop"
   },
+  "importFile": {
+    "file": "Machine file",
+    "importing": "Importing…",
+    "import": "Import from file",
+    "failed": "Could not import {file}",
+    "unreadable": "The file could not be read.",
+    "notAllowed": "This kind of machine cannot be added with your account."
+  },
   "sections": {
     "managed": "Virtual devices",
     "external": "External devices",
