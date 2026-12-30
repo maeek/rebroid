@@ -430,7 +430,7 @@ describe('a picture of the screen', () => {
       .png()
       .toBuffer();
 
-  it('is small, is taken once for all who ask, and is no viewer', async () => {
+  it('is small, is taken once for all who ask at once or soon after, and is no viewer', async () => {
     const id = await w.start();
     w.relay.screens.set(await addressOf(id), await screen(1920, 1080));
     const viewed = (await w.workspaces.rows.find(id))!.lastViewedAt;
@@ -446,8 +446,13 @@ describe('a picture of the screen', () => {
     expect(second.json()).toEqual(first.json());
     expect(w.relay.readWith).toHaveLength(1);
     expect((await w.workspaces.rows.find(id))!.lastViewedAt).toEqual(viewed);
-    await screenshots.take(alice, id);
-    expect(w.relay.readWith).toHaveLength(2);
+    expect(await screenshots.take(alice, id)).toEqual(first.json());
+    expect(w.relay.readWith).toHaveLength(1);
+    // A picture that is there already is no way around the check of who asks.
+    expect(await failure(screenshots.take(bob, id))).toEqual([
+      404,
+      'not_found',
+    ]);
   });
 
   it('is refused for another account, without a screen and for no picture', async () => {

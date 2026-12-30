@@ -95,6 +95,55 @@ describe('previewOf', () => {
     );
   });
 
+  it.each([1, 2, 3, 4])(
+    'takes the row above the first as zero with filter %i',
+    async (filter) => {
+      const first = [filter, 10, 20, 30, 40, 50, 60];
+      const left = [1, 4].includes(filter);
+      const half = filter === 3;
+      const next = (value: number, before: number) =>
+        value + (left ? before : 0) + (half ? before >> 1 : 0);
+      expect(pixelsOf(await previewOf(png(2, 1, Buffer.from(first))))).toEqual(
+        Buffer.from([10, 20, 30, next(40, 10), next(50, 20), next(60, 30)]),
+      );
+    },
+  );
+
+  it('lets other work run while it reads a large screen', async () => {
+    const [width, height] = [1920, 1080];
+    let turns = 0;
+    const count = setInterval(() => (turns += 1), 0);
+    try {
+      await previewOf(ppm(width, height, Buffer.alloc(width * height * 3)));
+    } finally {
+      clearInterval(count);
+    }
+    expect(turns).toBeGreaterThan(2);
+  });
+
+  it('leaves a PNG to what the process has for it, but not a PPM', async () => {
+    const small = { png: Buffer.from('small'), width: 4, height: 3 };
+    const shrinkPng = jest.fn().mockResolvedValue(small);
+    const picture = png(1, 1, Buffer.alloc(4));
+    expect(await previewOf(picture, shrinkPng)).toEqual({
+      pngBase64: small.png.toString('base64'),
+      width: 4,
+      height: 3,
+    });
+    expect(shrinkPng).toHaveBeenCalledWith(picture, {
+      side: PREVIEW_SIDE,
+      maxPixels: 8192 * 4096,
+    });
+
+    await previewOf(ppm(1, 1, Buffer.alloc(3)), shrinkPng);
+    expect(shrinkPng).toHaveBeenCalledTimes(1);
+
+    shrinkPng.mockRejectedValue(new Error('damaged'));
+    await expect(previewOf(picture, shrinkPng)).rejects.toMatchObject({
+      kind: 'Unsupported',
+    });
+  });
+
   it('averages a large screen down to a preview', async () => {
     const [width, height] = [1920, 1080];
     const rgb = Buffer.alloc(width * height * 3);

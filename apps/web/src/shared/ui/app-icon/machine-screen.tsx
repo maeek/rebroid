@@ -23,7 +23,8 @@ export const useMachineScreen = ({ path, queryKey }: Omit<MachineScreenSource, '
     queryKey,
     queryFn: ({ signal }) => getBff<ScreenPreview>(path, signal),
     enabled,
-    gcTime: 0,
+    // Kept while it is fresh, so a page that opens again shows it without a request.
+    gcTime: refreshIntervalMs,
     staleTime: refreshIntervalMs,
     refetchInterval: refreshIntervalMs,
     retry: false

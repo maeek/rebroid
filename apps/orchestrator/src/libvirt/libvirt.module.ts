@@ -51,6 +51,7 @@ import { LibvirtMetrics } from './metrics/libvirt-metrics';
 import { LibvirtHostsRepository } from './persistence/libvirt-hosts.repository';
 import { LibvirtPersistenceModule } from './persistence/libvirt-persistence.module';
 import { RelayGuestSockets } from './relay-guest-sockets';
+import { shrinkPng } from './shrink-png';
 
 const LIBVIRT_PORTS = Symbol('LIBVIRT_PORTS');
 
@@ -153,6 +154,7 @@ const adapterLog: AgentLog = {
                 guestSockets: relay.installed
                   ? new RelayGuestSockets(relay)
                   : undefined,
+                shrinkPng,
                 metrics,
               });
             case 'agent':
@@ -162,6 +164,7 @@ const adapterLog: AgentLog = {
                 hostId,
                 address: sshAddressOf(record),
                 keys: sshHostKeys(record, { repository, pins, privateKeys }),
+                shrinkPng,
                 metrics,
               });
           }

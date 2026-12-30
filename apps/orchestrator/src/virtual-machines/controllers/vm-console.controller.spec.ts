@@ -122,9 +122,29 @@ describe('virtual machine console routes', () => {
       });
     });
 
-    it('does not show the screen of a machine outside the scope', async () => {
+    it('takes one picture for all who ask soon after each other', async () => {
+      const [first, second] = await Promise.all([
+        screenshot(machines.web),
+        screenshot(machines.web, alice),
+      ]);
+      const third = await screenshot(machines.web);
+      expect(second.json()).toEqual(first.json());
+      expect(third.json()).toEqual(first.json());
+      expect(world.fake.callCount('screenshot')).toBe(1);
+    });
+
+    it('does not show the screen of a machine outside the scope, also when there is a picture of it', async () => {
       expect((await screenshot(machines.ci, alice)).statusCode).toBe(404);
       expect(world.fake.callCount('screenshot')).toBe(0);
+      expect((await screenshot(machines.web)).statusCode).toBe(200);
+      expect((await screenshot(machines.web, bob)).statusCode).toBe(404);
+    });
+
+    it('does not show the last picture of a machine that has stopped since', async () => {
+      expect((await screenshot(machines.web)).statusCode).toBe(200);
+      await world.fake.lifecyclePort.forceOff(machines.web);
+      await world.model.readFresh(machines.web);
+      expect((await screenshot(machines.web)).statusCode).toBe(409);
     });
 
     it('answers 409 for a machine that is shut off', async () => {

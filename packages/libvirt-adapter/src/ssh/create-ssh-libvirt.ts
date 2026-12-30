@@ -10,6 +10,7 @@ import {
   HostConnectError,
 } from '../connection/host-reasons';
 import { openWithin } from '../connection/host-transport';
+import type { ShrinkPng } from '../console/screen-picture';
 import type { HostConsoleStatus } from '../contracts/libvirt-console.port';
 import { LibvirtAdapterError } from '../contracts/libvirt-error';
 import type { HostId } from '../contracts/libvirt-host';
@@ -47,6 +48,8 @@ export interface SshLibvirtOptions {
   hostId: HostId;
   address: SshHostAddress;
   keys: SshHostKeys;
+  /** Without it, the pictures of screens are made small on this thread. */
+  shrinkPng?: ShrinkPng;
   metrics?: SshLibvirtMetrics;
   /** Tests only: replaces what opens the SSH connections. */
   openers?: SshOpeners;
@@ -99,6 +102,7 @@ export const createSshLibvirt = ({
   hostId,
   address,
   keys,
+  shrinkPng,
   metrics = noMetrics,
   openers,
 }: SshLibvirtOptions): SshLibvirtHost => {
@@ -116,6 +120,7 @@ export const createSshLibvirt = ({
       transport: consoles.transport,
       open: (guest, port, signal) => consoles.openGuest(guest, port, signal),
     },
+    shrinkPng,
     metrics,
   });
   return {

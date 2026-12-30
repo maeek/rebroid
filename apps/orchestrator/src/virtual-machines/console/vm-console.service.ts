@@ -10,6 +10,7 @@ import {
   type MachineRef,
 } from '@rebroid/libvirt-adapter/contracts';
 import { screenPreviewOf } from '../../common/screen-preview';
+import { ScreenPreviewCache } from '../../common/screen-preview-cache';
 import { InventoryReadModel } from '../inventory/inventory-read-model.service';
 import type { MachineActionContext } from '../lifecycle/machine-actions';
 import { VirtualMachineLifecycleService } from '../lifecycle/virtual-machine-lifecycle.service';
@@ -32,6 +33,8 @@ export type VmConsoleInfo = MachineConsoleInfo & {
  */
 @Injectable()
 export class VmConsoleService {
+  private readonly previews = new ScreenPreviewCache();
+
   constructor(
     @Inject(LIBVIRT_CONSOLE) private readonly console: LibvirtConsolePort,
     private readonly lifecycle: VirtualMachineLifecycleService,
@@ -56,13 +59,18 @@ export class VmConsoleService {
   }
 
   /** A small picture of the screen of a running machine. `NotFound` as for `info`. */
-  async screenshot(
-    caller: Caller,
-    ref: MachineRef,
-    signal?: AbortSignal,
-  ): Promise<ScreenPreview> {
+  async screenshot(caller: Caller, ref: MachineRef): Promise<ScreenPreview> {
     this.model.assertVisible(caller, ref);
-    const { pngBase64 } = await this.console.screenshot(ref, signal);
+    // The last picture of a machine that has stopped since is not of its screen.
+    if (!this.model.activeMachines(ref.hostId).includes(ref.uuid))
+      return this.takeScreenshot(ref);
+    return this.previews.read(`${ref.hostId}/${ref.uuid}`, () =>
+      this.takeScreenshot(ref),
+    );
+  }
+
+  private async takeScreenshot(ref: MachineRef): Promise<ScreenPreview> {
+    const { pngBase64 } = await this.console.screenshot(ref);
     return screenPreviewOf(Buffer.from(pngBase64, 'base64'), 'desktop').catch(
       () => {
         // What the host's agent sent is no picture.

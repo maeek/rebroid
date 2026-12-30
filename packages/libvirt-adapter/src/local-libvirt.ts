@@ -4,6 +4,7 @@ import {
   type HostTransport,
 } from './connection/host-transport';
 import { LocalConsoleSockets } from './console/console-sockets';
+import type { ShrinkPng } from './console/screen-picture';
 import type { HostId } from './contracts/libvirt-host';
 import { createDirectLibvirt } from './direct-libvirt';
 import type { GuestSockets } from './guest/guest-sockets';
@@ -18,6 +19,8 @@ export const createLocalLibvirt = (options: {
   consoleSocketDirs: readonly string[];
   /** How the daemon's guests are reached. Without it, `openRdp` and `openGuest` are unsupported. */
   guestSockets?: GuestSockets;
+  /** Without it, the pictures of screens are made small on this thread. */
+  shrinkPng?: ShrinkPng;
   metrics?: HostMetricsSink;
   /** Tests only: replaces the socket in `socketDir`. */
   transport?: HostTransport;
@@ -27,5 +30,6 @@ export const createLocalLibvirt = (options: {
     transport: options.transport ?? new LocalSocketTransport(options.socketDir),
     consoleSockets: new LocalConsoleSockets(options.consoleSocketDirs),
     guestSockets: options.guestSockets,
+    shrinkPng: options.shrinkPng,
     metrics: options.metrics ?? noHostMetrics,
   }).host;

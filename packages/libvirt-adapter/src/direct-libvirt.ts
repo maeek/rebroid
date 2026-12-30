@@ -4,6 +4,7 @@ import type { HostMetricsSink } from './connection/host-metrics';
 import type { HostTransport } from './connection/host-transport';
 import type { ConsoleSockets } from './console/console-sockets';
 import { LibvirtConsoleService } from './console/libvirt-console.service';
+import type { ShrinkPng } from './console/screen-picture';
 import type { HostId } from './contracts/libvirt-host';
 import { LibvirtMachineDefinitionService } from './definition/libvirt-machine-definition.service';
 import { LibvirtInventoryEvents } from './events/libvirt-inventory-events.service';
@@ -27,6 +28,8 @@ export interface DirectLibvirtOptions {
   consoleSockets: ConsoleSockets;
   /** Without it, RDP is unsupported. */
   guestSockets?: GuestSockets;
+  /** Without it, the pictures of screens are made small on this thread. */
+  shrinkPng?: ShrinkPng;
   metrics: HostMetricsSink;
 }
 
@@ -36,6 +39,7 @@ export const createDirectLibvirt = ({
   transport,
   consoleSockets,
   guestSockets,
+  shrinkPng,
   metrics,
 }: DirectLibvirtOptions): {
   host: LibvirtHost;
@@ -58,6 +62,7 @@ export const createDirectLibvirt = ({
         state,
         consoleSockets,
         guestSockets,
+        shrinkPng,
       ),
       machineLifecycle: new LibvirtMachineLifecycleService(connection),
       machineDefinition: new LibvirtMachineDefinitionService(connection),

@@ -4,6 +4,7 @@ import {
   type LibvirtClient,
   type NonnullDomain,
 } from '@rebroid/libvirt-rpc';
+import { withContinuousUpdates } from '@rebroid/rfb';
 import { withDeadline } from '../connection/abortable';
 import {
   findGuestAddresses,
@@ -44,7 +45,7 @@ import { deriveConsoleInfo } from './console-info';
 import { editConsoleXml, type ConsoleSetupHost } from './console-setup-xml';
 import type { ConsoleSockets } from './console-sockets';
 import { readConsoleXml, type ConsoleXmlFacts } from './console-xml';
-import { MAX_PICTURE_BYTES, previewOf } from './screen-picture';
+import { MAX_PICTURE_BYTES, previewOf, type ShrinkPng } from './screen-picture';
 
 const logger = adapterLogger('LibvirtConsole');
 
@@ -98,6 +99,7 @@ export class LibvirtConsoleService implements LibvirtConsolePort {
     private readonly hostState: () => HostState,
     private readonly sockets: ConsoleSockets,
     private readonly guestSockets?: GuestSockets,
+    private readonly shrinkPng?: ShrinkPng,
   ) {}
 
   async getConsoleInfo(
@@ -180,7 +182,7 @@ export class LibvirtConsoleService implements LibvirtConsolePort {
         return collect(addAbortSignal(callSignal, stream));
       },
     );
-    return previewOf(picture);
+    return previewOf(picture, this.shrinkPng);
   }
 
   async setUpConsole(
@@ -275,7 +277,11 @@ export class LibvirtConsoleService implements LibvirtConsolePort {
       throw error;
     }
     await authenticateVnc(stream, vnc.password, ref.hostId, signal);
-    return { stream, transport: this.sockets.transport };
+    return {
+      // Beside QEMU: on a host with an agent, the way from here to Rebroid counts too.
+      stream: withContinuousUpdates(stream, { serverLacksThem: true }),
+      transport: this.sockets.transport,
+    };
   }
 
   async openRdp(

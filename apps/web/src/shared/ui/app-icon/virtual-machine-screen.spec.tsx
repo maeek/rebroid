@@ -12,9 +12,9 @@ vi.mock('@/lib/http/bff', () => ({ getBff: vi.fn() }))
 
 const Intl = withIntl('en')
 const machine = { hostId: 'lab', uuid: 'u-1', name: 'Build server' }
-const show = (props: Partial<ComponentProps<typeof VirtualMachineMonitor>> = {}) =>
+const show = (props: Partial<ComponentProps<typeof VirtualMachineMonitor>> = {}, client = new QueryClient()) =>
   render(
-    <QueryClientProvider client={new QueryClient()}>
+    <QueryClientProvider client={client}>
       <Intl>
         <VirtualMachineMonitor
           state='running'
@@ -41,6 +41,17 @@ it("shows the running machine's screen", async () => {
     '/api/bff/virtual-machines/machines/lab/u-1/console/screenshot',
     expect.any(AbortSignal)
   )
+})
+
+it('shows a picture that is still fresh again without another request', async () => {
+  const client = new QueryClient()
+  const page = show({}, client)
+  await waitFor(() => expect(picture()).not.toBeNull())
+  page.unmount()
+  await new Promise(resolve => setTimeout(resolve))
+  show({}, client)
+  expect(picture()).not.toBeNull()
+  expect(getBff).toHaveBeenCalledTimes(1)
 })
 
 it('reads nothing for a machine that is off, out of view or not the viewer’s to see', () => {

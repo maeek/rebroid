@@ -1,6 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { ScreenPreview } from '@rebroid/core/contracts/shared-answers';
 import { screenPreviewOf } from '../../common/screen-preview';
+import { ScreenPreviewCache } from '../../common/screen-preview-cache';
 import {
   STREAM_RELAY,
   StreamRelayError,
@@ -14,8 +15,8 @@ import { WorkspaceStreamTargets } from '../streams/workspace-stream-targets';
 /** Small pictures of the screens of running workspaces, for lists. Taking one is not watching the workspace. */
 @Injectable()
 export class WorkspaceScreenshotsService {
-  /** Those on their way, by the container, which several viewers share. */
-  private readonly taking = new Map<string, Promise<ScreenPreview>>();
+  /** By the container, so a workspace that started again shows its new screen. */
+  private readonly previews = new ScreenPreviewCache();
 
   constructor(
     private readonly targets: WorkspaceStreamTargets,
@@ -24,13 +25,7 @@ export class WorkspaceScreenshotsService {
 
   async take(caller: Caller, id: string): Promise<ScreenPreview> {
     const { run, target } = await this.targets.reach(caller, id);
-    const known = this.taking.get(run.containerId);
-    if (known) return known;
-    const taken = this.shrunk(target).finally(() =>
-      this.taking.delete(run.containerId),
-    );
-    this.taking.set(run.containerId, taken);
-    return taken;
+    return this.previews.read(run.containerId, () => this.shrunk(target));
   }
 
   private async shrunk(target: WorkspaceStreamTarget) {
