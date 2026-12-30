@@ -38,6 +38,12 @@ it('has a value at once, and keeps it while the next read is on its way', async 
   expect(result.current).toEqual({ data: 'second', current: true, outdated: false })
 })
 
+it('takes a value of undefined for an answer', () => {
+  // React drops a key whose value is undefined on the way to the browser, so this is what `{ value: undefined }` becomes.
+  const { result } = renderHook(() => useStreamed({} as Streamed<string | undefined>))
+  expect(result.current).toEqual({ data: undefined, current: true, outdated: false })
+})
+
 it('ignores a read that another one replaced', async () => {
   const slow = deferred<string>()
   const { result, rerender } = renderHook((source: Streamed<string>) => useStreamed(source), {

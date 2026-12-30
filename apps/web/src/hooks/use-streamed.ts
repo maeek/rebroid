@@ -24,7 +24,7 @@ export const useStreamed = <T>(
   const [last, setLast] = useState<{ value: T }>()
 
   useEffect(() => {
-    if (!source || 'value' in source) return
+    if (!source || !('pending' in source)) return
     let wanted = true
     const settle = (answer: Answer<T>) => {
       if (wanted) setSettled({ source, answer })
@@ -39,7 +39,7 @@ export const useStreamed = <T>(
   }, [source])
 
   const late = source && settled?.source === source ? settled.answer : undefined
-  const answer = source && 'value' in source ? source : late
+  const answer = source && !('pending' in source) ? source : late
   if (!answer) return { data: known ?? last?.value, current: false, outdated: !last && known !== undefined }
   // For the error page of the route, like a read that failed before the page started.
   if ('error' in answer) throw answer.error
