@@ -238,6 +238,8 @@ export const AddHostDialog = ({
       const copied = enrolment ? await copyCommand(enrolment[format]) : false
       setCreated(added)
       await queryClient.invalidateQueries({ queryKey: virtualMachineHostsQueryKey })
+      // The shell knows the colour and the page of every agent.
+      router.refresh()
       toast({
         title: t('toastCreated', { name: host.name }),
         description: copied ? t('toastCopied') : undefined,

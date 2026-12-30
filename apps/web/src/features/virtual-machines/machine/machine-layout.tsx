@@ -131,6 +131,7 @@ export const MachineLayout = ({
             <HostName
               hostId={identity.hostId}
               name={identity.host}
+              linked
             />
           )
         }

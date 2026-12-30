@@ -14,7 +14,7 @@ import { toShellUser } from '@/server/auth/shell-user'
 import { usageSetupRedirectPath } from '@/server/auth/usage-setup-routing'
 import { findSetupAdministrator } from '@/server/backups/setup-administrator'
 import { loadFeatureFlags, loadUsageSetupPending } from '@/server/orchestrator/features'
-import { readHostColors } from '@/server/orchestrator/virtual-machines/host-colors'
+import { readShellHosts } from '@/server/orchestrator/virtual-machines/shell-hosts'
 import { mfaSetupPath, usageSetupPath } from '@/shared/model/auth-return-path'
 import { FeatureFlagsProvider } from '@/shared/model/features/feature-flags-context'
 import { HostColorsProvider } from '@/shared/model/hosts/host-colors-context'
@@ -56,9 +56,9 @@ export default async function ProtectedLayout({ children }: { children: ReactNod
   // Flag-gated navigation and controls belong in the first paint, or they push the layout around when the flags
   // arrive. A slow orchestrator must not hold the page, though: past the budget the manifest streams in instead.
   const pendingManifest = user.passwordChangeRequired ? undefined : loadFeatureFlags()
-  const [settled, hostColors] = await Promise.all([
+  const [settled, hosts] = await Promise.all([
     pendingManifest && settleWithin(pendingManifest, firstPaintBudgetMs),
-    user.passwordChangeRequired ? undefined : settleWithin(readHostColors(), firstPaintBudgetMs)
+    user.passwordChangeRequired ? undefined : settleWithin(readShellHosts(user), firstPaintBudgetMs)
   ])
 
   return (
@@ -78,7 +78,7 @@ export default async function ProtectedLayout({ children }: { children: ReactNod
               user={toShellUser(user)}
             >
               <ShellUserProvider user={toShellUser(user)}>
-                <HostColorsProvider colors={hostColors?.value ?? {}}>
+                <HostColorsProvider {...(hosts?.value ?? { colors: {} })}>
                   <ConnectDeviceProvider>{children}</ConnectDeviceProvider>
                 </HostColorsProvider>
               </ShellUserProvider>

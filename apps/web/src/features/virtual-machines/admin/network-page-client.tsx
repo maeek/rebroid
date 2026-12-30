@@ -128,6 +128,7 @@ const OverviewSection = ({
         <HostName
           hostId={network.hostId}
           name={hostName}
+          linked
         />
       )
     },
@@ -531,6 +532,7 @@ const Content = ({
             <HostName
               hostId={host.hostId}
               name={host.name}
+              linked
             />
             {network.bridge ? <span className='font-mono'>· {network.bridge}</span> : null}
             {firstRange ? <span className='font-mono'>· {networkRangeAddress(firstRange)}</span> : null}

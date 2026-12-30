@@ -2,6 +2,7 @@ import { render, screen, within } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { servicesPreviewHealth } from '@/features/platform/services/services-preview'
 import { FeatureFlagsProvider } from '@/shared/model/features/feature-flags-context'
+import { HostColorsProvider } from '@/shared/model/hosts/host-colors-context'
 import { previewFeature } from '@/shared/testing/preview-features'
 import { WithQueries } from '@/test/with-queries'
 import { DockerOverviewPageClient } from './page-client'
@@ -35,14 +36,19 @@ const local = host('local', 'This host')
 const atticId = '0b6f8a52-3c1e-4d7a-9f10-2e5b7c8d9a01'
 const attic = host(atticId, 'Attic', { state: 'unreachable', reason: 'The agent is not connected.', engine: null })
 
-const show = (hosts: DockerHost[], vmsOn = true) =>
+const show = (hosts: DockerHost[], vmsOn = true, openable = [atticId]) =>
   render(
     <FeatureFlagsProvider manifest={virtualMachines(vmsOn)}>
       <WithQueries>
-        <DockerOverviewPageClient
-          health={{ value: { ok: true, data: servicesPreviewHealth } }}
-          hosts={{ value: hosts }}
-        />
+        <HostColorsProvider
+          colors={{}}
+          openable={openable}
+        >
+          <DockerOverviewPageClient
+            health={{ value: { ok: true, data: servicesPreviewHealth } }}
+            hosts={{ value: hosts }}
+          />
+        </HostColorsProvider>
       </WithQueries>
     </FeatureFlagsProvider>
   )
@@ -75,6 +81,11 @@ describe('the hosts on the Docker overview', () => {
   ] as const)('names the state %s', (state, name) => {
     show([local, { ...attic, state }])
     expect(within(screen.getByRole('row', { name: /Attic/ })).getByText(name)).toBeVisible()
+  })
+
+  it('links this host too where it has a page', () => {
+    show([local, attic], true, ['local', atticId])
+    expect(screen.getByRole('link', { name: 'This host' })).toHaveAttribute('href', '/admin/hosts/local')
   })
 
   it('links the hosts while virtual machines are off too', () => {

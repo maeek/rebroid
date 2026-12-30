@@ -486,6 +486,7 @@ export const RuntimeVolumePageContent = ({
                 <HostName
                   hostId={hostId}
                   name={hostName}
+                  linked
                 />
               ) : null}
               <span>{t('volume.mountingCount', { count: volume.containers.length })}</span>

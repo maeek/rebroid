@@ -91,6 +91,7 @@ export const MachineOverviewSection = ({
         <HostName
           hostId={host.hostId}
           name={host.name}
+          linked
         />
       )
     },

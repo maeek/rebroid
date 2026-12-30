@@ -399,6 +399,7 @@ export const RuntimeImagePageContent = ({
               <HostName
                 hostId={hostId}
                 name={hostName}
+                linked
               />
             ) : null}
             <span className='font-mono'>{image?.shortId}</span>

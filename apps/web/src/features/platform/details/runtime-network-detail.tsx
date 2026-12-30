@@ -463,6 +463,7 @@ export const RuntimeNetworkPageContent = ({
               <HostName
                 hostId={hostId}
                 name={hostName}
+                linked
               />
             ) : null}
             <span className='font-mono'>{network?.shortId}</span>

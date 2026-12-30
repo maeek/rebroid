@@ -138,6 +138,8 @@ const JobDetailsView = ({ entry, onFollow }: { entry: CenterEntry & { type: 'job
             <HostName
               hostId={job.hostId}
               name={job.hostName}
+              linked
+              onFollow={onFollow}
             />
           </Fact>
         )}

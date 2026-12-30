@@ -28,7 +28,7 @@ const push = vi.fn()
 vi.mock('next/navigation', () => ({
   unstable_rethrow: vi.fn(),
   usePathname: () => '/',
-  useRouter: () => ({ push, replace: vi.fn() }),
+  useRouter: () => ({ push, replace: vi.fn(), refresh: vi.fn() }),
   useSearchParams: () => new URLSearchParams(window.location.search)
 }))
 vi.mock('@/lib/http/bff', () => ({ getBff: vi.fn() }))

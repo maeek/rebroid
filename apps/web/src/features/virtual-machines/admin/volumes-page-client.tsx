@@ -78,6 +78,7 @@ const PoolOverview = ({ pool, data, outdated }: { pool: Pool; data: VolumesPageD
         <HostName
           hostId={pool.hostId}
           name={hostName}
+          linked
         />
       )
     },
@@ -276,6 +277,7 @@ export const VolumesPageClient = ({
               <HostName
                 hostId={pool.hostId}
                 name={data.hostName}
+                linked
               />
               {pool.path ? <span className='font-mono'>· {pool.path}</span> : null}
             </span>

@@ -3,7 +3,7 @@
 import { useMemo } from 'react'
 import { useTranslations } from 'next-intl'
 import { Section } from '@/components/ui/section'
-import { pagePath } from '@/shared/navigation/path'
+import { useHostHref } from '@/shared/model/hosts/host-colors-context'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
 import { DataGridEmpty, DataGridStatus } from '@/shared/ui/data-grid/data-grid-cells'
 import { ResourceDetail, ResourceNameCell } from '@/shared/ui/resource-tile/resource-tile'
@@ -21,6 +21,7 @@ const stateTones: Record<DockerHost['state'], BadgeTone> = {
 /** The Docker hosts and their states, Rebroid's own first. */
 export const DockerHostsSection = ({ hosts }: { hosts: DockerHost[] }) => {
   const t = useTranslations('platform.hosts.list')
+  const hrefOf = useHostHref()
   const columns = useMemo<DataGridColumnDef<DockerHost>[]>(
     () => [
       {
@@ -34,7 +35,7 @@ export const DockerHostsSection = ({ hosts }: { hosts: DockerHost[] }) => {
           <ResourceNameCell
             type='host'
             name={host.name}
-            href={host.isLocal ? undefined : pagePath('/admin/hosts/[hostId]', { hostId: host.id })}
+            href={hrefOf(host.id) ?? undefined}
             detail={
               host.engine?.operatingSystem ? <ResourceDetail>{host.engine.operatingSystem}</ResourceDetail> : undefined
             }
@@ -73,7 +74,7 @@ export const DockerHostsSection = ({ hosts }: { hosts: DockerHost[] }) => {
           )
       }
     ],
-    [t]
+    [hrefOf, t]
   )
 
   return (

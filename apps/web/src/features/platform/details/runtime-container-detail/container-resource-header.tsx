@@ -227,6 +227,7 @@ export const ContainerResourceHeading = ({
             <HostName
               hostId={hostId}
               name={hostName}
+              linked
             />
           ) : null}
           <span className='font-mono'>{container?.shortId ?? <Skeleton className='h-4 w-24' />}</span>

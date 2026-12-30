@@ -15,6 +15,7 @@ import {
   updateVirtualMachineDetailsAction
 } from '@/server/orchestrator/virtual-machines/actions/machine-actions'
 import { actionOk } from '@/shared/actions/action-result'
+import { HostColorsProvider } from '@/shared/model/hosts/host-colors-context'
 import { virtualMachineAbilities } from '@/shared/permissions/virtual-machines'
 import { QueryClientWrapper } from '@/shared/testing/query-client-wrapper'
 import { stubViewport } from '@/shared/testing/viewport'
@@ -191,6 +192,32 @@ describe('machine page frame', () => {
     expect(workflowsOf('ada', true)).toBe(`/machines/vm/${hostId}/${uuid}/workflows`)
     expect(workflowsOf('ada', false)).toBeNull()
     expect(workflowsOf('grace', true)).toBeNull()
+  })
+
+  it('links the agent from the heading and the overview, for an account that may open it', () => {
+    const agentLinks = () =>
+      screen.queryAllByRole('link').filter(link => link.getAttribute('href') === `/admin/hosts/${hostId}`)
+    const { unmount } = renderPage()
+    expect(agentLinks()).toHaveLength(0)
+    unmount()
+    render(
+      <HostColorsProvider
+        colors={{}}
+        openable={[hostId]}
+      >
+        <MachinePageClient
+          detail={previewDetail}
+          abilities={admin}
+          views={machineViewsFor(admin, true, false)}
+          view='overview'
+          isAdmin
+          viewerUserId='ada'
+          accounts={previewAccounts}
+        />
+      </HostColorsProvider>,
+      { wrapper: QueryClientWrapper }
+    )
+    expect(agentLinks()).toHaveLength(2)
   })
 
   it('links each section from the tabs, in order', () => {

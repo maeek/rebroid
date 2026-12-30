@@ -71,7 +71,10 @@ afterEach(() => {
 
 const Bell = ({ withJobs = true }: { withJobs?: boolean }) => (
   <QueryClientProvider client={client}>
-    <HostColorsProvider colors={{ local: 'teal', nas: 'blue' }}>
+    <HostColorsProvider
+      colors={{ local: 'teal', nas: 'blue' }}
+      openable={['nas']}
+    >
       <NotificationBell
         withJobs={withJobs}
         popupPosition={navigationPopupPositions.beside}
@@ -122,6 +125,18 @@ it('opens a job with its output, and goes back to where the person was', async (
   fireEvent.click(back)
   const row = await entry(/Docker clean-up/)
   await waitFor(() => expect(row).toHaveFocus())
+})
+
+it('links the agent of a job in its details only, and closes when the link is followed', async () => {
+  render(<Bell />)
+  const popup = await openBell()
+  expect(within(popup).getByTitle('NAS')).toBeTruthy()
+  expect(within(popup).queryByRole('link', { name: 'NAS' })).toBeNull()
+  fireEvent.click(await entry(/Docker clean-up/))
+  const link = await screen.findByRole('link', { name: 'NAS' })
+  expect(link).toHaveAttribute('href', '/admin/hosts/nas')
+  fireEvent.click(link)
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
 })
 
 it('opens a notice with the reference of what failed', async () => {

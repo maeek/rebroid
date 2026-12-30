@@ -178,9 +178,11 @@ Never guess an icon from a name, and never tint the tile.
 The one exception is the tile of an agent itself, in its list and on its page, which has the agent's color.
 
 **The Agent Name Rule.** Wherever something says which agent it runs on, it is `HostName`: the agent icon and the name, in the color stored for that agent, dark in the light theme and light in the others, with at least 4.5:1.
-The layout reads the colors once (`HostColorsProvider`).
+The layout reads the colors, and which agents the account may open, once (`HostColorsProvider`).
 A list that covers more than one agent has it as its first column (`hostColumn`), which has room for about eight characters and stays that narrow on a wide screen, and a list of a single agent has no such column.
 Filters and pickers draw it the same way.
+On a page and in details it is `linked`: it opens the agent's page for an account that may open it, with an underline on hover and focus, and looks the same without a link for everyone else.
+In a list, its details panel, a filter or a picker it is never a link.
 
 **The Visible Control Rule.** A small mark's edge, and whether any control is on, must reach 3:1 against what is behind it.
 A field has its fill, text and label to identify it, so its edge stays quiet.
