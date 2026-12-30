@@ -1,5 +1,6 @@
 import {
   clientMessageType,
+  qemuAudioOperation,
   qemuSubmessageType,
   serverMessageType,
 } from "./constants";
@@ -223,6 +224,20 @@ export const encodeQemuAudio = (
 };
 
 /** A fence the viewer must answer (rfbproto, ServerFence), once it has handled every message before it. */
+/** QEMU's message about sound to a viewer. `data` belongs to the operation of that name. */
+export const encodeQemuAudioFromServer = (
+  operation: keyof typeof qemuAudioOperation,
+  data?: Uint8Array,
+): Buffer => {
+  const header = Buffer.alloc(data ? 8 : 4);
+  header.writeUInt8(serverMessageType.qemu, 0);
+  header.writeUInt8(qemuSubmessageType.audio, 1);
+  header.writeUInt16BE(qemuAudioOperation[operation], 2);
+  if (!data) return header;
+  header.writeUInt32BE(data.length, 4);
+  return Buffer.concat([header, data]);
+};
+
 export const encodeServerFence = (payload: Uint8Array): Buffer => {
   const request = 1 << 31;
   const blockBefore = 1;

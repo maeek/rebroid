@@ -27,12 +27,7 @@ import { TerminalToolbar } from '@/shared/ui/terminal/terminal-toolbar'
 import { ConsoleKeyBar } from './console-key-bar'
 import { characterCap, chordOf, type ChordModifier } from './console-keys'
 import { consoleMood } from './console-mood'
-import {
-  useConsoleClipboardSync,
-  useConsoleQuality,
-  useConsoleScaling,
-  useRemoteDesktopSound
-} from './console-preferences'
+import { useConsoleClipboardSync, useConsoleQuality, useConsoleScaling, useConsoleSound } from './console-preferences'
 import { consoleScreens } from './console-screens'
 import {
   closureOffersReconnect,
@@ -260,7 +255,7 @@ export const ConsolePlayer = ({
     onDisconnect?.()
   }
   const [scaling, setScaling] = useConsoleScaling(remoteDesktop ? 'rdp' : 'vnc')
-  const [sound, setSound] = useRemoteDesktopSound()
+  const [sound, setSound] = useConsoleSound()
   const [quality, setQuality] = useConsoleQuality()
   const [clipboardSync, setClipboardSync] = useConsoleClipboardSync(signIn !== undefined)
   const [fontSize, setFontSize] = useTerminalFontSize()
@@ -281,6 +276,8 @@ export const ConsolePlayer = ({
   const refocus = useRef(false)
   /** The last picture of a screen that went away, until the next one shows. */
   const [held, setHeld] = useState<HeldPicture | null>(null)
+  /** The session whose machine said that it has sound. */
+  const [soundSession, setSoundSession] = useState<ConsoleSession | null>(null)
   /** The session whose screen showed its first picture. */
   const [paintedSession, setPaintedSession] = useState<ConsoleSession | null>(null)
 
@@ -637,6 +634,8 @@ export const ConsolePlayer = ({
         onScaling={setScaling}
         onReading={readTraffic}
         onKeyboard={() => keyboard.current?.focus()}
+        sound={soundSession !== null && soundSession === session ? sound : null}
+        onSound={setSound}
         pictureNote={pictureNote}
         badge={badge}
       />
@@ -734,6 +733,7 @@ export const ConsolePlayer = ({
               }}
               onTaken={setHeld}
               onClipboard={setReceived}
+              onSoundAvailable={() => setSoundSession(session)}
               onCopiedFiles={files => setCopied({ files, session })}
               onLeave={focusToolbar}
             />

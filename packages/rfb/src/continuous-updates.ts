@@ -5,6 +5,7 @@ import {
   encodeEndOfContinuousUpdates,
   encodeFramebufferUpdateRequest,
   encodeKeyEvent,
+  encodeQemuAudioFromServer,
   encodeServerFence,
   type PixelFormat,
   type UpdateRequestArea,
@@ -35,6 +36,21 @@ export interface PictureSource {
 
 export type OpenPictures = (events: PictureEvents) => Promise<PictureSource>;
 
+/** What a source of sound tells. */
+export interface SoundEvents {
+  /** There will be sound, whenever the machine makes some. */
+  begin(): void;
+  packet(opus: Buffer): void;
+  /** There will be no more, and nobody stopped it. */
+  end(): void;
+}
+
+export interface SoundSource {
+  stop(): void;
+}
+
+export type OpenSound = (events: SoundEvents) => Promise<SoundSource>;
+
 export interface ContinuousUpdatesOptions {
   /**
    * The server is QEMU. It has no continuous updates, so they are offered at
@@ -47,6 +63,8 @@ export interface ContinuousUpdatesOptions {
    * H.264, and the server draws when it fails or ends.
    */
   openPictures?: OpenPictures;
+  /** Opens the sound of the machine, for a viewer that lists `opusAudio`. */
+  openSound?: OpenSound;
 }
 
 /**
@@ -59,6 +77,9 @@ export interface ContinuousUpdatesOptions {
 const wakeUp = encodeKeyEvent(false, 0);
 /** How often a picture that stands still is asked about, so a change shows soon. */
 const wakeUpEveryMs = 100;
+
+/** So much that the viewer has not taken yet makes new sound late, so it is left out. */
+const maxWaitingBytes = 256 * 1024;
 
 /** One read of a local socket. */
 const bufferBytes = 64 * 1024;
@@ -97,11 +118,13 @@ const isPointerImage = (start: Buffer) =>
  *
  * For a viewer that takes H.264, the pictures may come from a source of their
  * own. The server then keeps the rest: the pointer, the clipboard and the size.
+ * Sound comes from a source too, between the messages of the server.
  */
 class ContinuousUpdates extends Duplex {
   readonly #server: Duplex;
   readonly #isQemu: boolean;
   readonly #openPictures: OpenPictures | undefined;
+  readonly #openSound: OpenSound | undefined;
   /** Null once the server's messages are not followed any more. */
   #messages: ServerMessageParser | null = new ServerMessageParser();
   readonly #requests = new ClientMessageParser();
@@ -116,6 +139,9 @@ class ContinuousUpdates extends Duplex {
   #video: { isAsked: boolean } | null = null;
   #hasVideoFailed = false;
   #toldLimit = "";
+  /** The use of a source of sound, from opening it on, as `#video` is. */
+  #sound: { source?: SoundSource } | null = null;
+  #hasSoundFailed = false;
   #isInitialised = false;
   #isWanted = false;
   #isOffered = false;
@@ -141,6 +167,7 @@ class ContinuousUpdates extends Duplex {
     this.#server = server;
     this.#isQemu = options.isQemu ?? false;
     this.#openPictures = options.openPictures;
+    this.#openSound = options.openSound;
     server.on("data", (chunk: Buffer) => this.#receive(chunk));
     server.on("error", (error) => this.destroy(error));
     server.once("end", () => this.push(null));
@@ -190,6 +217,7 @@ class ContinuousUpdates extends Duplex {
     clearTimeout(this.#timer);
     this.#area = null;
     this.#stopVideo();
+    this.#stopSound();
     this.#server.destroy();
     done(error);
   }
@@ -225,6 +253,7 @@ class ContinuousUpdates extends Duplex {
         this.#videoQuality = videoQualityOf(encodings, this.#pixelFormat);
         if (this.#isQemu) this.#offer();
         this.#chooseVideo();
+        this.#chooseSound(encodings.includes(encoding.opusAudio));
         return true;
       }
       case "framebufferUpdateRequest":
@@ -340,6 +369,51 @@ class ContinuousUpdates extends Duplex {
     this.#pictures.limit(this.#rate.kbit, this.#videoQuality);
   }
 
+  // ---- the sound ----
+
+  #chooseSound(isWanted: boolean) {
+    if (!isWanted) this.#stopSound();
+    else if (!this.#sound && !this.#hasSoundFailed) this.#startSound();
+  }
+
+  #startSound() {
+    if (!this.#openSound || !this.#messages) return;
+    const sound: { source?: SoundSource } = {};
+    this.#sound = sound;
+    const isCurrent = () => this.#sound === sound;
+    let hasBegun = false;
+    const failed = () => {
+      if (!isCurrent()) return;
+      this.#hasSoundFailed = true;
+      this.#sound = null;
+      if (hasBegun) this.#add(encodeQemuAudioFromServer("end"));
+    };
+    this.#openSound({
+      begin: () => {
+        if (!isCurrent()) return;
+        hasBegun = true;
+        this.#add(encodeQemuAudioFromServer("begin"));
+      },
+      packet: (opus) => {
+        if (!isCurrent() || this.#isBehind()) return;
+        this.#add(encodeQemuAudioFromServer("data", opus));
+      },
+      end: failed,
+    }).then((source) => {
+      if (isCurrent()) sound.source = source;
+      else source.stop();
+    }, failed);
+  }
+
+  #stopSound() {
+    this.#sound?.source?.stop();
+    this.#sound = null;
+  }
+
+  #isBehind() {
+    return this.#isHeld || this.readableLength > maxWaitingBytes;
+  }
+
   // ---- from the server ----
 
   #receive(chunk: Buffer) {
@@ -400,6 +474,7 @@ class ContinuousUpdates extends Duplex {
   /** From here on, both directions pass as they are. */
   #giveUp(rest: Buffer) {
     this.#messages = null;
+    this.#stopSound();
     for (const part of this.#pointerParts ?? []) this.#pass(part);
     this.#pointerParts = null;
     this.#pass(rest);

@@ -8,6 +8,7 @@ import { RfbProtocolError } from "./errors";
 import {
   encodeEndOfContinuousUpdates,
   encodePixelFormat,
+  encodeQemuAudioFromServer,
   encodeServerFence,
 } from "./messages";
 import { ServerMessageParser } from "./server-parser";
@@ -248,6 +249,8 @@ describe("ServerMessageParser", () => {
       ["endOfContinuousUpdates", encodeEndOfContinuousUpdates()],
       ["serverFence", encodeServerFence(filled(8))],
       ["xvp", Buffer.from([250, 0, 1, 1])],
+      ["qemuAudio", encodeQemuAudioFromServer("begin")],
+      ["qemuAudio", encodeQemuAudioFromServer("data", filled(7))],
     ]);
   });
 

@@ -18,26 +18,19 @@
  * It ends with either end.
  */
 #define _GNU_SOURCE
-#include <errno.h>
+#include "common.h"
 #include <fcntl.h>
 #include <libavcodec/avcodec.h>
 #include <libavutil/hwcontext.h>
 #include <libavutil/opt.h>
 #include <libswscale/swscale.h>
-#include <poll.h>
 #include <signal.h>
-#include <stdarg.h>
 #include <stdbool.h>
-#include <stdint.h>
-#include <stdio.h>
-#include <stdlib.h>
 #include <string.h>
 #include <sys/prctl.h>
 #include <time.h>
-#include <unistd.h>
 #include <zlib.h>
 
-enum { VNC = 3 };
 enum { KIND_ENCODER = 0, KIND_UPDATE = 1 };
 enum { ENC_RAW = 0, ENC_TIGHT = 7, ENC_H264 = 50, ENC_DESKTOP_SIZE = -223 };
 /* noVNC: the rectangle starts a new stream, and the ones before it are over. */
@@ -73,54 +66,10 @@ enum { CHANGED = 1, LOSSY = 2 };
 
 /* ---- helpers ---- */
 
-static _Noreturn void fail(const char *format, ...) {
-  va_list arguments;
-  va_start(arguments, format);
-  vfprintf(stderr, format, arguments);
-  va_end(arguments);
-  fputc('\n', stderr);
-  exit(1);
-}
-
-static void *checked(void *memory) {
-  if (!memory) fail("out of memory");
-  return memory;
-}
-
 static int64_t now_ms(void) {
   struct timespec time;
   clock_gettime(CLOCK_MONOTONIC, &time);
   return time.tv_sec * 1000LL + time.tv_nsec / 1000000;
-}
-
-static uint8_t *put16(uint8_t *at, unsigned value) {
-  at[0] = value >> 8;
-  at[1] = value;
-  return at + 2;
-}
-static uint8_t *put32(uint8_t *at, uint32_t value) {
-  return put16(put16(at, value >> 16), value & 0xffff);
-}
-static unsigned get16(const uint8_t *at) { return at[0] << 8 | at[1]; }
-static uint32_t get32(const uint8_t *at) {
-  return (uint32_t)get16(at) << 16 | get16(at + 2);
-}
-
-/* Both ends may be non-blocking, as their owner set them. */
-static void write_all(int fd, const void *bytes, size_t length) {
-  const uint8_t *at = bytes;
-  while (length > 0) {
-    ssize_t written = write(fd, at, length);
-    if (written > 0) {
-      at += written;
-      length -= written;
-    } else if (errno == EAGAIN) {
-      struct pollfd ready = {.fd = fd, .events = POLLOUT};
-      poll(&ready, 1, -1);
-    } else if (errno != EINTR) {
-      exit(0);
-    }
-  }
 }
 
 struct buffer {

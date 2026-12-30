@@ -1424,7 +1424,7 @@
       "docker": "Docker",
       "dockerDescription": "Its containers, images, networks and volumes.",
       "dockerMissing": "This agent was set up without Docker. To add it, make a new enrolment command with Docker below.",
-      "sshDescription": "SSH reaches only the virtual machines of this host. Its consoles have no video and are slow over a distance. An agent adds the rest.",
+      "sshDescription": "SSH reaches only the virtual machines of this host. Its consoles have no video or sound and are slow over a distance. An agent adds the rest.",
       "virtualMachinesTurnOn": "Its machines, networks and storage pools. If you added this agent for Docker alone, save, then make a new enrolment command below.",
       "usage": "Usage over time",
       "usageDescription": "CPU, memory, disks, network and temperatures, kept as history.",
@@ -1505,6 +1505,7 @@
       "pin": "Show in mini-player",
       "disconnect": "Disconnect",
       "more": "More controls",
+      "sound": "Sound",
       "streaming": "Picture and connection",
       "floating": "Fullscreen console controls",
       "controls": "Controls",
@@ -1536,7 +1537,7 @@
       "receivedUnit": "Mbit/s",
       "delay": "Delay",
       "delayUnit": "ms",
-      "overSsh": "This host is connected over SSH, so its consoles have no video and get about one update for each round trip to the host. An agent on the host makes them smooth. <docs>About SSH hosts</docs>"
+      "overSsh": "This host is connected over SSH, so its consoles have no video or sound and get about one update for each round trip to the host. An agent on the host makes them smooth. <docs>About SSH hosts</docs>"
     },
     "scaling": {
       "label": "Size on screen",

@@ -9,7 +9,8 @@ export const consoleQualityKey = 'rebroid.console-player.quality'
 export const consoleClipboardSyncKey = 'rebroid.console-player.clipboard-sync'
 const remoteClipboardSyncKey = 'rebroid.console-player.remote-clipboard-sync'
 const remoteDesktopScalingKey = 'rebroid.console-player.rdp-scaling'
-const remoteDesktopSoundKey = 'rebroid.console-player.rdp-sound'
+/** Its name is from when only Remote Desktop had sound. */
+const soundKey = 'rebroid.console-player.rdp-sound'
 export const consoleProtocolKey = (hostId: string, uuid: string) => `rebroid.console-player.protocol.${hostId}/${uuid}`
 
 /** The player's stored scaling mode. Remote Desktop has its own, and its guests take the size of the screen. */
@@ -34,9 +35,9 @@ export const useConsoleChoice = (hostId: string, uuid: string, choices: readonly
 export const useRemembersConnection = (hostId: string, uuid: string) =>
   useStoredText(consoleProtocolKey(hostId, uuid))?.startsWith('link:') ?? false
 
-/** Whether Remote Desktop plays the guest's sound. */
-export const useRemoteDesktopSound = () => {
-  const [choice, choose] = useStoredChoice(remoteDesktopSoundKey, ['on', 'off'], 'on')
+/** Whether this browser plays the sound of machines. */
+export const useConsoleSound = () => {
+  const [choice, choose] = useStoredChoice(soundKey, ['on', 'off'], 'on')
   return [choice === 'on', (on: boolean) => choose(on ? 'on' : 'off')] as const
 }
 

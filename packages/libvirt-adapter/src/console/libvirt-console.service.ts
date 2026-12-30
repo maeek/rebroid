@@ -4,7 +4,11 @@ import {
   type LibvirtClient,
   type NonnullDomain,
 } from '@rebroid/libvirt-rpc';
-import { withContinuousUpdates, type OpenPictures } from '@rebroid/rfb';
+import {
+  withContinuousUpdates,
+  type OpenPictures,
+  type OpenSound,
+} from '@rebroid/rfb';
 import { withDeadline } from '../connection/abortable';
 import {
   findGuestAddresses,
@@ -46,6 +50,7 @@ import { editConsoleXml, type ConsoleSetupHost } from './console-setup-xml';
 import type { ConsoleSockets } from './console-sockets';
 import { readConsoleXml, type ConsoleXmlFacts } from './console-xml';
 import type { ScreenEncoder } from './screen-encoder';
+import type { SoundEncoder } from './sound-encoder';
 import { MAX_PICTURE_BYTES, previewOf, type ShrinkPng } from './screen-picture';
 
 const logger = adapterLogger('LibvirtConsole');
@@ -102,6 +107,7 @@ export class LibvirtConsoleService implements LibvirtConsolePort {
     private readonly guestSockets?: GuestSockets,
     private readonly shrinkPng?: ShrinkPng,
     private readonly screenEncoder?: ScreenEncoder,
+    private readonly soundEncoder?: SoundEncoder,
   ) {}
 
   async getConsoleInfo(
@@ -286,11 +292,15 @@ export class LibvirtConsoleService implements LibvirtConsolePort {
     const encoder = this.screenEncoder;
     const openPictures: OpenPictures | undefined =
       encoder && ((events) => encoder.open(() => connect(), events));
+    const sound = read.live.sound ? this.soundEncoder : undefined;
+    const openSound: OpenSound | undefined =
+      sound && ((events) => sound.open(() => connect(), events));
     return {
       // Beside QEMU: on a host with an agent, the way from here to Rebroid counts too.
       stream: withContinuousUpdates(await connect(signal), {
         isQemu: true,
         openPictures,
+        openSound,
       }),
       transport: this.sockets.transport,
     };

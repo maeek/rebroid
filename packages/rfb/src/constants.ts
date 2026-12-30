@@ -23,7 +23,11 @@ export const serverMessageType = {
   endOfContinuousUpdates: 150,
   serverFence: 248,
   xvp: 250,
+  qemu: 255,
 } as const;
+
+/** What QEMU's messages about sound say, in both directions of `qemuSubmessageType.audio`. */
+export const qemuAudioOperation = { end: 0, begin: 1, data: 2 } as const;
 
 /** Encoding numbers, as signed 32-bit values. */
 export const encoding = {
@@ -55,6 +59,12 @@ export const encoding = {
   continuousUpdates: -313,
   extendedMouseButtons: -316,
   vmwareCursor: 0x574d5664,
+  /**
+   * "OPUS", a number of this library's own. A viewer that lists it takes QEMU's
+   * messages about sound with an Opus packet, of 20 ms in stereo at 48 kHz,
+   * where QEMU puts samples.
+   */
+  opusAudio: 0x4f505553,
   /** 0xC0A1E5CE as a signed 32-bit value. */
   extendedClipboard: 0xc0a1e5ce | 0,
 } as const;

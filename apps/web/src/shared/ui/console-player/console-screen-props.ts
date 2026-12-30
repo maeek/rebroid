@@ -103,7 +103,7 @@ export type ConsoleScreenProps = {
     onKey: (key: ConsoleKey) => void
     onOpen: (open: boolean) => void
   }
-  /** Play the guest's sound. Only Remote Desktop has any. */
+  /** Play the guest's sound, where it has any. */
   sound: boolean
   /**
    * Remote Desktop says whether the guest checked the sign-in before it opened. The orchestrator signs in for the others,
@@ -117,6 +117,8 @@ export type ConsoleScreenProps = {
   /** The player takes the screen away while it still shows a picture. */
   onTaken: (picture: HeldPicture) => void
   onClipboard: (text: string) => void
+  /** The machine can send sound. A console does not know that before it opened, and Remote Desktop does not say it. */
+  onSoundAvailable: () => void
   /** Files were copied in the guest. Only Remote Desktop has any. */
   onCopiedFiles: (files: CopiedFile[]) => void
   /** The person asked for the keyboard back, from a screen that takes every key. */

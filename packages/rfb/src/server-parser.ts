@@ -1,4 +1,9 @@
-import { encoding, serverMessageType } from "./constants";
+import {
+  encoding,
+  qemuAudioOperation,
+  qemuSubmessageType,
+  serverMessageType,
+} from "./constants";
 import { RfbProtocolError } from "./errors";
 import {
   parsePixelFormat,
@@ -14,7 +19,8 @@ export type ServerMessageType =
   | "serverCutText"
   | "endOfContinuousUpdates"
   | "serverFence"
-  | "xvp";
+  | "xvp"
+  | "qemuAudio";
 
 export interface ServerMessageEnd {
   type: ServerMessageType;
@@ -196,6 +202,7 @@ const rectangles: ReadonlyMap<number, (rect: Rect) => Walk> = new Map<
   [encoding.qemuPointerTypeChange, nothing],
   [encoding.qemuExtendedKeyEvent, nothing],
   [encoding.qemuLedState, () => skip(1)],
+  [encoding.qemuAudio, nothing],
   [encoding.desktopName, sizedData],
   [encoding.extendedDesktopSize, extendedDesktopSize],
   [encoding.extendedMouseButtons, nothing],
@@ -329,6 +336,16 @@ export class ServerMessageParser {
       case serverMessageType.xvp:
         yield* skip(3);
         return "xvp";
+      case serverMessageType.qemu: {
+        const submessage = yield* u8();
+        if (submessage !== qemuSubmessageType.audio)
+          throw new RfbProtocolError(
+            "unknown_message_type",
+            `Unknown QEMU server message ${submessage}`,
+          );
+        if ((yield* u16()) === qemuAudioOperation.data) yield* sizedData();
+        return "qemuAudio";
+      }
       default:
         throw new RfbProtocolError(
           "unknown_message_type",

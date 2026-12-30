@@ -5,6 +5,7 @@ import {
 } from './connection/host-transport';
 import { LocalConsoleSockets } from './console/console-sockets';
 import { ScreenEncoder } from './console/screen-encoder';
+import { SoundEncoder } from './console/sound-encoder';
 import type { ShrinkPng } from './console/screen-picture';
 import type { ConsoleVideo } from './contracts/console-video';
 import type { HostId } from './contracts/libvirt-host';
@@ -40,6 +41,7 @@ export const createLocalLibvirt = (options: {
       consoleVideo === 'off'
         ? undefined
         : new ScreenEncoder({ video: consoleVideo }),
+    soundEncoder: new SoundEncoder(),
     metrics: options.metrics ?? noHostMetrics,
   }).host;
 };

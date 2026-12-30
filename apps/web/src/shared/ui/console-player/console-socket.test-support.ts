@@ -1,6 +1,8 @@
 import { createFakeRfbServer, type FakeRfbServer, type FakeRfbServerOptions } from '@rebroid/rfb/testing'
 import type { Duplex } from 'node:stream'
 
+export { encodeQemuAudioFromServer, encoding } from '@rebroid/rfb'
+
 type Listener = (event: Event) => void
 
 /**

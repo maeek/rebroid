@@ -46,8 +46,11 @@ export {
   withContinuousUpdates,
   type ContinuousUpdatesOptions,
   type OpenPictures,
+  type OpenSound,
   type PictureEvents,
   type PictureSource,
+  type SoundEvents,
+  type SoundSource,
 } from "./continuous-updates";
 export { encodePng } from "./png";
 export {
@@ -76,6 +79,7 @@ export {
   encodePixelFormat,
   encodePointerEvent,
   encodeQemuAudio,
+  encodeQemuAudioFromServer,
   encodeQemuExtendedKeyEvent,
   encodeScreen,
   encodeServerFence,

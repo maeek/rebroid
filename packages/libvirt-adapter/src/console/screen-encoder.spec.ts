@@ -151,7 +151,7 @@ describe('ScreenEncoder', () => {
       video: 'software',
       command: join(dir, 'missing'),
     });
-    await expect(open(missing)).rejects.toThrow('no screen encoder');
+    await expect(open(missing)).rejects.toThrow('no encoder');
     expect(received).toEqual([]);
     const stream = new PassThrough();
     const encoder = new ScreenEncoder({ video: 'software', command });

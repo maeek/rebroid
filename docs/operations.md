@@ -112,13 +112,19 @@ Its page shows the reason:
 
 Open **Picture and connection** in the toolbar. It shows how many pictures come each second and how late.
 
-- **The host is connected over SSH**: the panel says so. Its consoles have no video. [Switch it to an agent](deployment.md#add-a-host-over-ssh).
+- **The host is connected over SSH**: the panel says so. Its consoles have no video or sound. [Switch it to an agent](deployment.md#add-a-host-over-ssh).
 - **Rebroid is open over plain HTTP**: browsers decode video only over HTTPS. See [Smooth consoles](deployment.md#smooth-consoles).
 - **The quality is Exact**: choose another one.
 - **The agent is older than Rebroid**: [update it](#virtual-machine-hosts).
 - **The GPU does not work**: look for `The screen encoder` in the log of `rebroid` or of the agent. The CPU encodes meanwhile. `VM_CONSOLE_VIDEO=software` keeps it that way.
 
 If RDP is the slow one, see [RDP](deployment.md#rdp): it depends on the guest.
+
+### A console has no sound
+
+- **There is no Sound button.** The machine has no sound card, or got one while it was running: shut it down and start it again. See [Console sound](deployment.md#console-sound). The agent of its host may also be older than Rebroid: [update it](#update-an-agent). A host connected over SSH has no sound.
+- **Rebroid is open over plain HTTP**: browsers decode the sound only over HTTPS.
+- **There is a button but no sound**: check that sound is on in the toolbar and in the browser's tab, and that the guest plays through its sound card.
 
 ### RDP does not connect
 

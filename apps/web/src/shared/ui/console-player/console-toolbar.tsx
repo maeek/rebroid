@@ -1,7 +1,14 @@
 'use client'
 
 import type { ReactNode } from 'react'
-import { IconAdjustments, IconClipboard, IconCommand, IconKeyboard } from '@tabler/icons-react'
+import {
+  IconAdjustments,
+  IconClipboard,
+  IconCommand,
+  IconKeyboard,
+  IconVolume,
+  IconVolumeOff
+} from '@tabler/icons-react'
 import { useTranslations } from 'next-intl'
 import { Badge } from '@/components/ui/badge'
 import { useDesktopViewport } from '@/hooks/use-desktop-viewport'
@@ -35,13 +42,16 @@ type ConsoleToolbarProps = ConsoleToolbarFrameProps & {
   onScaling: (mode: ConsoleScalingMode) => void
   onReading: () => ConsoleReading | null
   onKeyboard: () => void
+  /** Whether the machine's sound plays, or null for one that sends none. */
+  sound: boolean | null
+  onSound: (on: boolean) => void
   /** What the way to this machine does to the picture, for the picture's panel. */
   pictureNote?: ReactNode
   /** What the caller says about this connection. */
   badge?: ReactNode
 }
 
-/** The controls of the VNC console: keys, clipboard and how the picture is sent. */
+/** The controls of the VNC console: keys, clipboard, sound and how the picture is sent. */
 export const ConsoleToolbar = ({
   viewOnly,
   control,
@@ -60,6 +70,8 @@ export const ConsoleToolbar = ({
   onScaling,
   onReading,
   onKeyboard,
+  sound,
+  onSound,
   pictureNote,
   badge,
   ...frame
@@ -109,6 +121,14 @@ export const ConsoleToolbar = ({
       />
     )
   }
+  const soundTool: ConsoleTool = {
+    id: 'sound',
+    label: t('sound'),
+    icon: sound ? <IconVolume /> : <IconVolumeOff />,
+    pressed: sound === true,
+    disabled: !connected,
+    onSelect: () => onSound(!sound)
+  }
   const picture: ConsoleTool = {
     id: 'picture',
     label: t('streaming'),
@@ -129,7 +149,13 @@ export const ConsoleToolbar = ({
   return (
     <ConsoleToolbarFrame
       {...frame}
-      tools={[...(control && !desktop ? [keyboard] : []), ...(control ? [keys] : []), clipboardTool, picture]}
+      tools={[
+        ...(control && !desktop ? [keyboard] : []),
+        ...(control ? [keys] : []),
+        clipboardTool,
+        ...(sound === null ? [] : [soundTool]),
+        picture
+      ]}
       badge={
         <>
           {viewOnly ? <Badge variant='neutral'>{t('viewOnly')}</Badge> : null}

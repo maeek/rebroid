@@ -87,6 +87,7 @@ const consoleDomainXml = (
     ${graphicsXml(spec)}
     ${spec.clipboard === 'spicevmc' ? "<graphics type='spice'><listen type='socket'/></graphics>" : ''}
     ${spec.tablet ? "<input type='tablet' bus='usb'/>" : ''}
+    ${spec.speaker ? "<sound model='pcspk'/>" : ''}
     ${channelXml(spec)}
   </devices>
 </domain>`;

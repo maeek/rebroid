@@ -372,7 +372,7 @@ The container is named `rebroid-host-agent`. It keeps its key in a volume, uses 
 
 SSH is for hosts where the agent cannot run. It reaches the virtual machines of the host only, with these limits:
 
-- **Consoles are slow.** They have no video. Rebroid gets about one picture for each round trip to the host, and every picture is sent without loss. Expect a few pictures a second when the host is far away or its upload is slow. That is enough to repair a machine, not to work in one.
+- **Consoles are slow.** They have no video and no sound. Rebroid gets about one picture for each round trip to the host, and every picture is sent without loss. Expect a few pictures a second when the host is far away or its upload is slow. That is enough to repair a machine, not to work in one.
 - **No RDP or connections without an address.** Rebroid cannot find the addresses of machines, so you enter them.
 - **No Docker, usage over time or temperatures.**
 
@@ -404,6 +404,15 @@ Everyone else sees the console without video, as on a [host over SSH](#add-a-hos
 ```
 
 An agent that you started with `docker run` takes `-v /dev/dri:/dev/dri --device-cgroup-rule 'c 226:* rw'`. A container with these lines also starts on a server without a GPU. To choose another GPU, to use only the CPU or to turn the video off, set [`VM_CONSOLE_VIDEO`](configuration.md#virtual-machines). When the GPU cannot encode H.264, the CPU does, and the log says why. Encoding on a GPU is new and has not been tried on a real one yet. NVIDIA cards are not supported.
+
+### Console sound
+
+The console plays what a machine plays, on this host and on hosts with an agent. You need:
+
+- A sound card in the machine. Turn on **Sound card** when you create it. An administrator can add one to an existing machine: on its **Hardware** tab, choose **Add device** and then **Sound card**. The change applies after a full shutdown and start.
+- HTTPS, or `localhost`, and a current version of Chrome, Edge, Firefox or Safari.
+
+Nothing is installed in the guest. The sound takes about 100 kbit/s for each viewer while the machine plays something, and nothing while it is silent. A host whose agent is older than Rebroid has no sound until you [update the agent](operations.md#update-an-agent).
 
 ### RDP
 

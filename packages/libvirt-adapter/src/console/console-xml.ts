@@ -24,6 +24,8 @@ export interface VncFacts {
 export interface ConsoleXmlFacts {
   vnc: VncFacts | null;
   tablet: boolean;
+  /** It has a sound card. */
+  sound: boolean;
   /**
    * The `qemu-vdagent` channel, whether a guest process has it open and
    * whether it shares the clipboard (`<clipboard copypaste='yes'/>`; libvirt
@@ -76,6 +78,7 @@ const readConsoleFacts = (root: Element): ConsoleXmlFacts => {
     return {
       vnc: null,
       tablet: false,
+      sound: false,
       vdagent: null,
       spiceAgentChannel: false,
     };
@@ -101,6 +104,7 @@ const readConsoleFacts = (root: Element): ConsoleXmlFacts => {
     tablet: childElements(devices, 'input').some(
       (input) => attribute(input, 'type') === 'tablet',
     ),
+    sound: firstChild(devices, 'sound') !== null,
     vdagent: vdagentChannel
       ? {
           connected:

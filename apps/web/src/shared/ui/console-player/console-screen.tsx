@@ -5,6 +5,7 @@ import RFB from '@novnc/novnc'
 import { holdPicture, type HeldPicture } from '@/shared/ui/screen-stage/held-picture'
 import { syncConsoleClipboard } from './console-clipboard-sync'
 import { consoleQualitySettings, type ConsoleQuality } from './console-quality'
+import { attachConsoleSound } from './console-sound'
 import { consoleTextChords } from './console-text'
 import { watchConsoleTraffic } from './console-traffic'
 import { watchFirstPicture } from './first-picture'
@@ -47,22 +48,25 @@ const ConsoleScreen = ({
   quality,
   syncClipboard,
   signIn,
+  sound,
   onConnected,
   onPainted,
   onClosed,
   onTaken,
-  onClipboard
+  onClipboard,
+  onSoundAvailable
 }: ConsoleScreenProps) => {
   const target = useRef<HTMLDivElement>(null)
   const client = useRef<RFB | null>(null)
   const traffic = useRef<ReturnType<typeof watchConsoleTraffic> | null>(null)
   const clipboards = useRef<ReturnType<typeof syncConsoleClipboard> | null>(null)
-  const callbacks = useRef({ signIn, onConnected, onPainted, onClosed, onTaken, onClipboard })
-  const options = useRef({ viewOnly, scaling, quality, syncClipboard })
+  const audio = useRef<ReturnType<typeof attachConsoleSound> | null>(null)
+  const callbacks = useRef({ signIn, onConnected, onPainted, onClosed, onTaken, onClipboard, onSoundAvailable })
+  const options = useRef({ viewOnly, scaling, quality, syncClipboard, sound })
 
   useEffect(() => {
-    callbacks.current = { signIn, onConnected, onPainted, onClosed, onTaken, onClipboard }
-    options.current = { viewOnly, scaling, quality, syncClipboard }
+    callbacks.current = { signIn, onConnected, onPainted, onClosed, onTaken, onClipboard, onSoundAvailable }
+    options.current = { viewOnly, scaling, quality, syncClipboard, sound }
   })
 
   // A layout effect's cleanup runs while the canvas is still in its place.
@@ -103,6 +107,11 @@ const ConsoleScreen = ({
         sendKey: ({ keysym, code }, down) => rfb.sendKey(keysym, code, down)
       })
       clipboards.current = synced
+      const played = attachConsoleSound(rfb, {
+        muted: !options.current.sound,
+        onAvailable: () => callbacks.current.onSoundAvailable()
+      })
+      audio.current = played
       setQuality(rfb, options.current.quality)
       rfb.background = 'rgb(0, 0, 0)'
       rfb.showDotCursor = true
@@ -142,6 +151,8 @@ const ConsoleScreen = ({
         client.current = null
         traffic.current = null
         clipboards.current = null
+        audio.current = null
+        played.stop()
         watched.stop()
         synced.stop()
         // noVNC logs an error when asked to disconnect a connection that already ended.
@@ -197,6 +208,8 @@ const ConsoleScreen = ({
   useEffect(() => {
     if (client.current) setQuality(client.current, quality)
   }, [quality])
+
+  useEffect(() => audio.current?.setMuted(!sound), [sound])
 
   useImperativeHandle(
     handle,

@@ -98,6 +98,10 @@ RFB cannot say how many updates a viewer wants, so the compression level that it
 
 With `openPictures`, a source of your own makes the updates of a viewer that lists the Open H.264 and Tight encodings, continuous updates and fences, and takes noVNC's 32-bit pixels. The server then only gets the viewer's input and says what is not a picture. `withContinuousUpdates` asks the source for one FramebufferUpdate at a time, tells it what the connection carries (`limit`, in kbit/s and x264's CRF, from the viewer's quality level), and goes back to the server when the source fails or ends. Quality level 9 means exact pixels, so no video. `@rebroid/libvirt-adapter` has the source for QEMU.
 
+### Sound
+
+With `openSound`, a source of your own gives the sound of the machine to a viewer that lists `opusAudio`. That is a private encoding number (`0x4f505553`), so only a viewer made for it gets sound. The source calls `begin`, then `packet` for each Opus packet of 20 ms, 48 kHz and stereo, and `end`. They go out as QEMU's audio messages (type 255, submessage 1), whose data is one packet, between the messages of the server. Packets are dropped while the viewer is behind. The source stops when the viewer no longer lists the encoding, and is opened again when it does.
+
 ## Keyboard layouts
 
 `@rebroid/rfb/keyboard` turns text into key strokes for a guest whose keyboard layout is known: `us`, `gb`, `de`, `fr`, `es`, `it`, `pl` (programmer), `se` and `ch-de`. It maps each character to a `KeyboardEvent.code` with Shift and AltGr, or to a dead key and the key it combines with (`ê` on `fr` is the circumflex key, then `e`).

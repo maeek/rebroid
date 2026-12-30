@@ -7,7 +7,7 @@ import { pagePath } from '@/shared/navigation/path'
 import { stubViewport } from '@/shared/testing/viewport'
 import { ConsolePlayer, type ConsolePlayerProps } from './console-player'
 import { consoleClipboardSyncKey, consoleQualityKey, consoleScalingKey } from './console-preferences'
-import { FakeConsoleSocket } from './console-socket.test-support'
+import { encodeQemuAudioFromServer, encoding, FakeConsoleSocket } from './console-socket.test-support'
 import type { ConsoleSession } from './console-session'
 
 vi.mock('@/hooks/use-toast', async importOriginal => ({
@@ -105,6 +105,31 @@ describe('ConsolePlayer connection', () => {
     expect(screen.queryByRole('button', { name: 'Send keys' })).not.toBeInTheDocument()
     const server = FakeConsoleSocket.server
     expect(server.messages.some(message => message.type === 'keyEvent')).toBe(false)
+  })
+
+  it('offers sound once the machine has some, and keeps the choice', async () => {
+    class Decoder {
+      static isConfigSupported = async () => ({ supported: true })
+    }
+    vi.stubGlobal('AudioDecoder', Decoder)
+    const { player } = renderPlayer()
+    await connected(player)
+    const { server } = FakeConsoleSocket
+    await waitFor(() =>
+      expect(
+        server.messages.some(
+          message => message.type === 'setEncodings' && message.encodings.includes(encoding.opusAudio)
+        )
+      ).toBe(true)
+    )
+    expect(screen.queryByRole('button', { name: 'Sound' })).not.toBeInTheDocument()
+    server.sendRaw(encodeQemuAudioFromServer('begin'))
+    fireEvent.click(await screen.findByRole('button', { name: 'Sound', pressed: true }))
+    expect(screen.getByRole('button', { name: 'Sound', pressed: false })).toBeInTheDocument()
+    await waitFor(() => {
+      const lists = server.messages.filter(message => message.type === 'setEncodings')
+      expect(lists.at(-1)?.encodings).not.toContain(encoding.opusAudio)
+    })
   })
 
   it('sends Ctrl+Alt+Del to the guest from the send-keys panel', async () => {
@@ -713,7 +738,7 @@ describe('ConsolePlayer streaming settings', () => {
     const levels = () =>
       FakeConsoleSocket.server.messages.flatMap(message =>
         message.type === 'setEncodings'
-          ? message.encodings.filter(encoding => encoding >= -256 && encoding <= -247).map(encoding => encoding + 256)
+          ? message.encodings.filter(id => id >= -256 && id <= -247).map(id => id + 256)
           : []
       )
     await waitFor(() => expect(levels().at(-1)).toBe(1))
@@ -729,7 +754,7 @@ describe('ConsolePlayer streaming settings', () => {
     const quality = () =>
       FakeConsoleSocket.server.messages
         .flatMap(message => (message.type === 'setEncodings' ? message.encodings : []))
-        .findLast(encoding => encoding >= -32 && encoding <= -23)
+        .findLast(id => id >= -32 && id <= -23)
     await waitFor(() => expect(quality()).toBe(-25))
     await choose('Bandwidth saver')
     await waitFor(() => expect(quality()).toBe(-29))

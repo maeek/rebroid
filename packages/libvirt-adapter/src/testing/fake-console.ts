@@ -54,6 +54,7 @@ export const factsOfFakeConsole = (
             password: config.password,
           },
     tablet: config.tablet,
+    sound: false,
     vdagent: config.clipboard.startsWith('agent-')
       ? { connected: config.clipboard === 'agent-connected', copypaste: true }
       : null,

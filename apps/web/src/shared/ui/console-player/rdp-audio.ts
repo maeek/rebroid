@@ -1,7 +1,5 @@
-/** What the player starts with, and returns to when it fell behind, in seconds. It evens out the network. */
-const leadSeconds = 0.1
-/** Sound that waits longer than this trails the picture, so what is queued goes. */
-const maxQueuedSeconds = 0.3
+import { createSoundPlayer } from './sound-player'
+
 const bytesPerSample = 2
 const fullScale = 0x8000
 
@@ -28,73 +26,30 @@ const gainOf = ({ left, right }: Volume) => {
   return level * level
 }
 
-/** Plays the guest's sound: 16-bit PCM in pieces, one after the other, dropping what comes too late. */
+/** Plays the guest's sound, which is 16-bit PCM. */
 export const createRdpAudio = (muted: boolean) => {
-  let context: AudioContext | undefined
-  let volume: GainNode | undefined
-  let level = 1
-  let playUntil = 0
-  const playing = new Set<AudioBufferSourceNode>()
-
-  const drop = () => {
-    for (const source of playing) source.stop()
-    playing.clear()
-    playUntil = 0
-  }
-
-  const output = () => {
-    if (!context || !volume) {
-      context = new AudioContext()
-      volume = context.createGain()
-      volume.gain.value = level
-      volume.connect(context.destination)
-    }
-    return { context, volume }
-  }
+  const player = createSoundPlayer(muted)
 
   const play = ({ sampleRate, channels, data }: Wave) => {
-    const frames = Math.floor(data.byteLength / bytesPerSample / channels)
-    if (frames === 0) return
-    const target = output()
-    // The browser holds sound back until the person used the page, and its clock stands still until then.
-    if (target.context.state === 'suspended') void target.context.resume().catch(() => undefined)
-    const buffer = target.context.createBuffer(channels, frames, sampleRate)
     const samples = new DataView(data.buffer, data.byteOffset, data.byteLength)
-    for (let channel = 0; channel < channels; channel += 1) {
-      const out = buffer.getChannelData(channel)
-      for (let frame = 0; frame < frames; frame += 1)
-        out[frame] = samples.getInt16((frame * channels + channel) * bytesPerSample, true) / fullScale
-    }
-    const now = target.context.currentTime
-    if (playUntil - now > maxQueuedSeconds) drop()
-    if (playUntil <= now) playUntil = now + leadSeconds
-    const source = target.context.createBufferSource()
-    source.buffer = buffer
-    source.connect(target.volume)
-    source.addEventListener('ended', () => playing.delete(source))
-    source.start(playUntil)
-    playing.add(source)
-    playUntil += buffer.duration
+    player.play({
+      sampleRate,
+      channels,
+      frames: Math.floor(data.byteLength / bytesPerSample / channels),
+      fill: (channel, out) => {
+        for (let frame = 0; frame < out.length; frame += 1)
+          out[frame] = samples.getInt16((frame * channels + channel) * bytesPerSample, true) / fullScale
+      }
+    })
   }
 
   return {
     message: (value: unknown) => {
       const message = audioMessage(value)
-      if (message?.type === 'volume') {
-        level = gainOf(message)
-        if (volume) volume.gain.value = level
-      }
-      if (message?.type === 'wave' && !muted) play(message)
+      if (message?.type === 'volume') player.setLevel(gainOf(message))
+      if (message?.type === 'wave') play(message)
     },
-    setMuted: (next: boolean) => {
-      muted = next
-      if (muted) drop()
-    },
-    close: () => {
-      drop()
-      void context?.close().catch(() => undefined)
-      context = undefined
-      volume = undefined
-    }
+    setMuted: player.setMuted,
+    close: player.close
   }
 }

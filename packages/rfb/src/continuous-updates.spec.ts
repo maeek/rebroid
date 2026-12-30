@@ -10,6 +10,7 @@ import {
   withContinuousUpdates,
   type ContinuousUpdatesOptions,
   type PictureEvents,
+  type SoundEvents,
 } from "./continuous-updates";
 import { upstreamSecurityHandshake } from "./handshake";
 import {
@@ -18,6 +19,7 @@ import {
   encodeEndOfContinuousUpdates,
   encodeFramebufferUpdateRequest,
   encodeKeyEvent,
+  encodeQemuAudioFromServer,
   encodeServerFence,
   encodeSetEncodings,
   encodeSetPixelFormat,
@@ -401,6 +403,105 @@ describe("withContinuousUpdates", () => {
     const stream = withContinuousUpdates(upstream);
     stream.destroy();
     await until(() => upstream.destroyed);
+  });
+
+  describe("with a source of sound", () => {
+    const withSound = [...listed, encoding.opusAudio];
+    const packet = Buffer.from([0xfc, 1, 2, 3]);
+
+    const openWithSound = async (encodings = withSound, fails = false) => {
+      const told: string[] = [];
+      let events: SoundEvents | undefined;
+      const viewer = await open({
+        isQemu: true,
+        openSound: async (given) => {
+          told.push("open");
+          events = given;
+          await delay(2);
+          if (fails) throw new Error("no encoder");
+          return { stop: () => told.push("stop") };
+        },
+      });
+      viewer.stream.write(encodeSetEncodings(encodings));
+      await settled();
+      return {
+        viewer,
+        told,
+        source: () => events as SoundEvents,
+        sounds: () =>
+          viewer.received
+            .filter(({ type }) => type === "qemuAudio")
+            .map(({ bytes }) => bytes),
+      };
+    };
+
+    it("passes it on between the messages of the server", async () => {
+      const { viewer, source, sounds } = await openWithSound();
+      source().begin();
+      // The first half of a text on the clipboard.
+      server.sendRaw(Buffer.from([3, 0, 0, 0, 0, 0, 0, 4, 65, 66]));
+      await settled();
+      source().packet(packet);
+      await settled();
+      assert.equal(sounds().length, 1);
+      server.sendRaw(Buffer.from([67, 68]));
+      await until(() => sounds().length === 2);
+      assert.deepEqual(sounds(), [
+        encodeQemuAudioFromServer("begin"),
+        encodeQemuAudioFromServer("data", packet),
+      ]);
+      const types = viewer.types();
+      assert.ok(
+        types.indexOf("serverCutText") < types.lastIndexOf("qemuAudio"),
+      );
+    });
+
+    it("opens it for a viewer that lists it only, and stops it when it does not any more", async () => {
+      const { viewer, told, source, sounds } = await openWithSound(listed);
+      assert.deepEqual(told, []);
+      viewer.stream.write(encodeSetEncodings(withSound));
+      viewer.stream.write(encodeSetEncodings(withSound));
+      await until(() => told.length === 1);
+      await settled();
+      const first = source();
+      viewer.stream.write(encodeSetEncodings(listed));
+      await until(() => told.length === 2);
+      first.packet(packet);
+      viewer.stream.write(encodeSetEncodings(withSound));
+      await until(() => told.length === 3);
+      await settled();
+      viewer.stream.destroy();
+      assert.deepEqual(told, ["open", "stop", "open", "stop"]);
+      assert.deepEqual(sounds(), []);
+    });
+
+    it("goes on without it when it fails, and tries it once", async () => {
+      const failing = await openWithSound(withSound, true);
+      failing.viewer.stream.write(encodeSetEncodings(withSound));
+      server.sendRaw(bell);
+      await until(() => failing.viewer.types().includes("bell"));
+      assert.deepEqual(failing.told, ["open"]);
+      assert.deepEqual(failing.sounds(), []);
+      server.close();
+
+      const ending = await openWithSound();
+      ending.source().begin();
+      ending.source().end();
+      ending.source().packet(packet);
+      await until(() => ending.sounds().length === 2);
+      assert.deepEqual(ending.sounds()[1], encodeQemuAudioFromServer("end"));
+    });
+
+    it("leaves out what a viewer that is behind would hear late", async () => {
+      const { viewer, source, sounds } = await openWithSound();
+      viewer.stream.pause();
+      for (let count = 0; count < 5; count++) source().packet(packet);
+      viewer.stream.resume();
+      source().packet(packet);
+      await until(() => sounds().length > 0);
+      await settled();
+      assert.equal(sounds().length, 1);
+    });
   });
 
   describe("with a source of video", () => {

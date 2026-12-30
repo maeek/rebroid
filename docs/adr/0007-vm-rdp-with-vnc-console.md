@@ -1,10 +1,10 @@
 # VMs are controlled over RDP, with QEMU's VNC as the console and recovery path
 
-Status: accepted. The VNC console and RDP are built. RDP has not been tried on a real guest yet. (Amended 2026-12-22: SPICE used to be a second everyday protocol. Amended 2026-12-24: RDP was built without the prototype that was planned first. Amended 2026-12-30: VNC no longer sends one frame for each round trip, and is encoded as H.264 beside QEMU.)
+Status: accepted. The VNC console and RDP are built. RDP has not been tried on a real guest yet. (Amended 2026-12-22: SPICE used to be a second everyday protocol. Amended 2026-12-24: RDP was built without the prototype that was planned first. Amended 2026-12-30: VNC no longer sends one frame for each round trip, and is encoded as H.264 beside QEMU. The console has sound.)
 
 People control a **Virtual machine** in the browser in two ways:
 
-- **VNC, the console.** QEMU's built-in VNC server shows the machine's own screen. It needs nothing in the guest, so it serves the operating system install, the firmware and boot screens, and repair when the guest has no network. Any QEMU machine can have it. It has no sound in the browser and shows one screen. QEMU sends it without loss, because libvirt's XML can't turn on its lossy mode. That is too slow for everyday work over the internet, so Rebroid encodes it as video where it can (see [Video](#video)). QEMU sends about 33 frames a second at most, and looks for changes less and less often while the picture stands still, down to once every 3 seconds. By itself it sends one frame for each round trip, so Rebroid asks for the next one beside QEMU (see [The route](#the-route)).
+- **VNC, the console.** QEMU's built-in VNC server shows the machine's own screen. It needs nothing in the guest, so it serves the operating system install, the firmware and boot screens, and repair when the guest has no network. Any QEMU machine can have it. It shows one screen. Its sound comes from the machine's sound card, if it has one (see [Sound](#sound)). QEMU sends it without loss, because libvirt's XML can't turn on its lossy mode. That is too slow for everyday work over the internet, so Rebroid encodes it as video where it can (see [Video](#video)). QEMU sends about 33 frames a second at most, and looks for changes less and less often while the picture stands still, down to once every 3 seconds. By itself it sends one frame for each round trip, so Rebroid asks for the next one beside QEMU (see [The route](#the-route)).
 - **RDP, the better path where the guest offers it.** The guest's own RDP server sends compressed video and sound, played by IronRDP's WebAssembly client. Windows Pro, Enterprise, Education and Server have one built in. A Linux guest needs GNOME Remote Desktop in its headless single-user mode, because IronRDP refuses the redirection of the multi-user mode, or xrdp 0.10.7 or newer, because older ones have known holes. The console stays one switch away on the same page.
 
 Rebroid installs and changes nothing in a guest: the user turns its RDP server on. Windows Home can't host RDP and keeps the console.
@@ -43,6 +43,17 @@ QEMU packs each picture without loss. For a desktop of 1520×1040 that is about 
 
 **Not over SSH.** The raw pixels would have to cross the network first, more than a gigabit a second of them. SSH stays a way to repair machines, and the console says so.
 
+## Sound
+
+libvirt connects the sound card of a machine to QEMU's VNC server by itself, and QEMU has a message for it. It sends plain samples, 1.5 Mbit/s in stereo, which is more than the video takes. So `rebroid-sound-encoder`, a second small program in C, makes Opus of them at 96 kbit/s:
+
+- Like the video's, it runs beside QEMU, once for each viewer, over a connection of its own. It leaves out silence, and it ends when the viewer turns the sound off.
+- The packets travel between the messages of the console's WebSocket, in QEMU's own message, under an encoding number that only Rebroid's browser code lists. So an older agent or browser gets no sound and no error.
+- Packets that a slow connection can't carry are dropped, because late sound is worse than a gap.
+- The browser decodes Opus itself (WebCodecs), with the player that RDP has.
+
+There is no sound over SSH, for the reason that there is no video.
+
 ## Guest credentials
 
 Rebroid never creates an account in a guest. People sign in with an account that already exists there. (Changed on 2026-12-23. Before, Rebroid was to create a separate guest account for RDP.)
@@ -63,7 +74,7 @@ An RDP sign-in on Windows client editions is expected to lock the console that V
 
 ## Considered Options
 
-- **VNC as the only path.** Works for every VM, but has no sound and one screen, and uses a lot of bandwidth over remote links.
+- **VNC as the only path.** Works for every VM, but has one screen, and no files or sign-in of the guest. Without Rebroid's encoders it also has no sound and uses a lot of bandwidth over remote links.
 - **SPICE.** Rejected. RHEL 9 and 10 build QEMU without it, QEMU lists it as orphaned, and its web client had its last release in 2020. Its clipboard and resize need an agent in the guest anyway. SPICE devices of imported machines are left alone. If such a machine's agent channel belongs to SPICE, the VNC console has no clipboard.
 - **A remote desktop gateway.** Another service, which decodes and encodes the screen again for each viewer. It is the last fallback if IronRDP falls short in Firefox.
 - **The display sidecar's WebRTC bridge.** It forwards H.264 that scrcpy has already encoded and speaks Android's control messages.
@@ -77,7 +88,7 @@ An RDP sign-in on Windows client editions is expected to lock the console that V
 - A VM needs VNC on a Unix socket, shared so that viewers and automations don't disconnect each other, and a tablet device for an absolute pointer. Rebroid gives both to the VMs it creates. For other VMs it offers them as an edit that applies at the next start.
 - RDP needs the guest's address and a network on which the host can reach the guest. A guest on a macvtap or isolated network may not be reachable from its own host. Rebroid changes no firewall for it.
 - **A known limit over SSH.** The stream relay and the agent refuse addresses of their own host. Over SSH Rebroid can't tell that an address belongs to the host itself, so a guest that claims one could lead a first connection to the host's own RDP server, if it has one. The remembered certificate has to catch this.
-- The images carry FFmpeg's encoder, x264 and the drivers of AMD and Intel GPUs, about 100 MB to download, most of it the drivers.
+- The images carry FFmpeg's encoder, x264, libopus and the drivers of AMD and Intel GPUs, about 100 MB to download, most of it the drivers.
 - The orchestrator carries the traffic, so its CPU and network use grows with the number of open consoles, and restarting it closes them.
 - An agent opens only sockets in the directories it was given, as the orchestrator does on the local host. On an SSH host the path in the machine's live XML is used as is: the SSH user's permissions are the boundary.
 - SSH hosts must allow forwarding for Rebroid's key. The suggested `authorized_keys` line keeps `restrict` and the forced `virt-ssh-helper` and adds `port-forwarding`. OpenSSH can't close TCP forwarding and keep Unix-socket channels:

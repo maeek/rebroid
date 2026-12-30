@@ -5,6 +5,13 @@ import { readConsoleXml } from './console-xml';
 const SOCKET = '/var/lib/libvirt/qemu/domain-3-console-test/vnc.sock';
 
 describe('readConsoleXml', () => {
+  it('reads whether there is a sound card', () => {
+    const withDevices = (devices: string) =>
+      readConsoleXml(`<domain><devices>${devices}</devices></domain>`).sound;
+    expect(withDevices("<sound model='ich9'/>")).toBe(true);
+    expect(withDevices("<audio id='1' type='none'/>")).toBe(false);
+  });
+
   it('reads a VNC socket listen, force-shared, a tablet and a connected vdagent', () => {
     expect(readConsoleXml(readConsoleFixture('vnc-socket-live.xml'))).toEqual({
       vnc: {
@@ -14,6 +21,7 @@ describe('readConsoleXml', () => {
         password: null,
       },
       tablet: true,
+      sound: false,
       vdagent: { connected: true, copypaste: true },
       spiceAgentChannel: false,
     });
@@ -84,6 +92,7 @@ describe('readConsoleXml', () => {
     expect(readConsoleXml(readConsoleFixture('no-vnc.xml'))).toEqual({
       vnc: null,
       tablet: false,
+      sound: false,
       vdagent: null,
       spiceAgentChannel: false,
     });
@@ -108,6 +117,7 @@ describe('readConsoleXml', () => {
     expect(readConsoleXml('<domain/>')).toEqual({
       vnc: null,
       tablet: false,
+      sound: false,
       vdagent: null,
       spiceAgentChannel: false,
     });

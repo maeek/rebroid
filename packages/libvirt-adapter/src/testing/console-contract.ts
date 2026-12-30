@@ -14,6 +14,8 @@ export interface ConsoleContractSpec {
   password?: string;
   /** A USB tablet input. */
   tablet?: boolean;
+  /** A PC speaker that sounds in QEMU, for the console harness. */
+  speaker?: boolean;
   /** `none`, a `qemu-vdagent` channel no guest has opened, or a `spicevmc` channel. */
   clipboard?: 'none' | 'agent-disconnected' | 'spicevmc';
 }

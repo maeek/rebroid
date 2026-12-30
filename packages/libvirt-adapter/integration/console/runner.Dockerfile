@@ -22,12 +22,12 @@ FROM node:26-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee8
 ADD --checksum=sha256:1a4d394ae63d190a526cd052eb4415c156b5c5e2df37efab41a7de0b8fde2433 https://ffmpeg.org/releases/ffmpeg-9.1.tar.xz /ffmpeg.tar.xz
 COPY packages/libvirt-adapter/screen-encoder/build-ffmpeg.sh /build/
 RUN sh /build/build-ffmpeg.sh /ffmpeg.tar.xz
-COPY packages/libvirt-adapter/screen-encoder/build.sh packages/libvirt-adapter/screen-encoder/screen-encoder.c /build/
-RUN sh /build/build.sh /rebroid-screen-encoder
+COPY packages/libvirt-adapter/screen-encoder /build
+RUN sh /build/build.sh /out
 
 FROM deps AS runner
-RUN apk add --no-cache libva x264-libs
-COPY --from=screen-encoder /rebroid-screen-encoder /usr/local/bin/rebroid-screen-encoder
+RUN apk add --no-cache libva opus x264-libs
+COPY --from=screen-encoder /out/ /usr/local/bin/
 COPY packages/agent-protocol /workspace/packages/agent-protocol
 COPY packages/libvirt-rpc /workspace/packages/libvirt-rpc
 COPY packages/rfb /workspace/packages/rfb
