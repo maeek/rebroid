@@ -40,7 +40,7 @@ type RdpScreenHandle = {
   openKeyboard: () => void
   sendCtrlAltDel: () => void
   sendWindowsKey: () => void
-  /** Sends what the browser's clipboard holds, where the browser does not let it follow by itself. */
+  /** Sends what the browser's clipboard holds. The browser may ask the person first. */
   sendClipboard: () => Promise<void>
   /** Puts files on the guest's clipboard. Settles once a paste there took them all, and fails when none did in time. */
   offerFiles: (files: File[]) => Promise<void>
@@ -121,6 +121,11 @@ export type ConsoleScreenProps = {
   onSoundAvailable: () => void
   /** Files were copied in the guest. Only Remote Desktop has any. */
   onCopiedFiles: (files: CopiedFile[]) => void
+  /**
+   * Files wait on the guest's clipboard, `pasted` when the person has pressed the keys for that already. `sent` settles
+   * as `offerFiles` does.
+   */
+  onSentFiles: (count: number, sent: Promise<void>, pasted: boolean) => void
   /** The person asked for the keyboard back, from a screen that takes every key. */
   onLeave: () => void
 }

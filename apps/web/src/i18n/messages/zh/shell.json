@@ -242,6 +242,7 @@
       "backup": "备份",
       "container_update": "容器更新",
       "docker_clean_up": "Docker 清理",
+      "guest_tools_download": "客户机工具下载",
       "image_build": "镜像构建",
       "image_pull": "镜像拉取"
     },

@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { defaultGuestToolsUrl } from '@rebroid/core/virtual-machines/limits'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { toast } from '@/hooks/use-toast'
@@ -34,6 +35,8 @@ const poolActions = vi.hoisted(() => {
     deactivateStoragePoolsAction: vi.fn(everyItem),
     setStoragePoolsAutostartAction: vi.fn(everyItem),
     removeStoragePoolAction: vi.fn(async () => ok),
+    approveGuestToolsAction: vi.fn(async () => ok),
+    downloadGuestToolsAction: vi.fn(async () => ({ ...ok, data: { volume: 'virtio-win.iso', sizeBytes: 1 } })),
     removeVolumesAction: vi.fn((_hostId: string, _poolUuid: string, names: string[]) => everyItem(names))
   }
 })
@@ -308,6 +311,73 @@ describe('VolumesPageClient', () => {
     fireEvent.click(confirm)
     await waitFor(() =>
       expect(poolActions.removeStoragePoolAction).toHaveBeenCalledWith(inactive?.hostId, inactive?.uuid)
+    )
+  })
+
+  it('approves a disc as guest tools from its menu, and no other volume', async () => {
+    const volumes = previewVolumes.volumes.volumes ?? []
+    const disc = volumes.find(({ name }) => name.endsWith('.iso'))
+    if (!disc) throw new Error('The preview has no disc.')
+    const page = (isGuestTools: boolean) => (
+      <VolumesPageClient
+        data={{
+          ...previewVolumes,
+          volumes: {
+            ...previewVolumes.volumes,
+            volumes: volumes.map(volume => (volume === disc ? { ...volume, isGuestTools } : volume))
+          }
+        }}
+        view='volumes'
+      />
+    )
+    const { rerender } = render(page(false), wrap)
+    fireEvent.contextMenu(row('win11-test.qcow2'))
+    await screen.findByRole('menu')
+    expect(screen.queryByRole('menuitem', { name: 'Approve as guest tools' })).toBeNull()
+    fireEvent.keyDown(screen.getByRole('menu'), { key: 'Escape' })
+    await waitFor(() => expect(screen.queryByRole('menu')).toBeNull())
+
+    fireEvent.contextMenu(row(disc.name))
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Approve as guest tools' }))
+    await waitFor(() =>
+      expect(poolActions.approveGuestToolsAction).toHaveBeenCalledWith(
+        previewVolumes.pool?.hostId,
+        previewVolumes.pool?.uuid,
+        disc.name,
+        true
+      )
+    )
+    await waitFor(() => expect(toast).toHaveBeenCalledWith(expect.objectContaining({ title: `${disc.name} approved` })))
+    rerender(page(true))
+    expect(within(row(disc.name)).getByText('Guest tools')).toBeVisible()
+  })
+
+  it('downloads guest tools from the official link, or from another one over HTTPS', async () => {
+    render(
+      <VolumesPageClient
+        data={previewVolumes}
+        view='volumes'
+      />,
+      wrap
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Download guest tools' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Download guest tools' })
+    const link = within(dialog).getByRole('textbox', { name: /Link/ })
+    expect(link).toHaveValue(defaultGuestToolsUrl)
+    const submit = within(dialog).getByRole('button', { name: 'Download' })
+    fireEvent.change(link, { target: { value: 'http://example.org/tools.iso' } })
+    expect(submit).toBeDisabled()
+    fireEvent.change(link, { target: { value: 'https://example.org/tools.iso' } })
+    fireEvent.click(submit)
+    await waitFor(() =>
+      expect(poolActions.downloadGuestToolsAction).toHaveBeenCalledWith(
+        previewVolumes.pool?.hostId,
+        previewVolumes.pool?.uuid,
+        { url: 'https://example.org/tools.iso', sha256: null }
+      )
+    )
+    await waitFor(() =>
+      expect(toast).toHaveBeenCalledWith(expect.objectContaining({ title: 'Downloading virtio-win.iso' }))
     )
   })
 

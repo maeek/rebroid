@@ -330,6 +330,8 @@
       "job_abort": "取消虚拟机作业",
       "fs_freeze": "冻结虚拟机文件系统",
       "fs_thaw": "解冻虚拟机文件系统",
+      "guest_tools_insert": "插入客户机工具",
+      "guest_tools_eject": "弹出客户机工具",
       "stop": "停止虚拟机",
       "define": "定义虚拟机",
       "undefine": "取消定义虚拟机",
@@ -366,7 +368,9 @@
       "volume": {
         "create": "创建存储卷",
         "uploaded": "上传存储卷",
-        "delete": "删除存储卷"
+        "delete": "删除存储卷",
+        "guest_tools": "更改客户机工具的批准状态",
+        "guest_tools_download": "下载客户机工具"
       }
     },
     "virtual_machine_host": {

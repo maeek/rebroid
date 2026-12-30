@@ -18,6 +18,7 @@ This version works with agents from v1.0.0. Until you [update them](docs/operati
 - restart, pause, kill, rename, edit, copy or update a container, connect one to a network, or show its processes
 - show what their host and its containers use, now and over time
 - send consoles as video, or their sound
+- move the clipboard of a virtual machine from SPICE to the console, or insert and eject guest tools
 
 ### Added
 
@@ -42,6 +43,9 @@ This version works with agents from v1.0.0. Until you [update them](docs/operati
 - Edit a container that you started yourself or with Compose: its environment variables, ports, volumes and mounts, limits and restart policy. Rebroid replaces it, and brings the old one back when the new one does not start.
 - Duplicate a container under another name, on other ports.
 - Choose what an agent is for when you add it: virtual machines, Docker or both. Its command gives it only that. The settings of a host over SSH show what an agent would add. See [Deployment](docs/deployment.md#add-a-host-with-an-agent).
+- **Guest tools** for virtual machines: administrators download the official virtio-win image, or another one, into a host's storage or approve an ISO image that is there. Everyone who can see a machine on that host can then insert and eject it on the machine's **Overview**, also while it runs. See the [user guide](docs/user-guide.md#guest-tools).
+- **Use clipboard in Rebroid** on the **Console** tab of a virtual machine whose clipboard belongs to SPICE, as in machines made in virt-manager. It applies after a shutdown and a start.
+- Files over RDP: paste them with **Ctrl+V** or drop them on the screen.
 
 ### Changed
 
@@ -60,6 +64,8 @@ This version works with agents from v1.0.0. Until you [update them](docs/operati
 - Every main list keeps its filters and search text in the address, as the Docker lists do, so they are still there after a reload or **Back**, and a link you share shows the same rows. The text also appears in the history of your browser. On the **Logs** page only the service and the level are kept.
 - What came of an action is now said in a notification, in place of a box on the page. The bell keeps those that failed. This concerns image pulls and builds, file uploads, failed saves, backups, workflow runs and changes to virtual machines. File uploads that are done leave the list, and only those that need you stay.
 - What concerns a whole page, such as an agent that is offline or a list that could not be read, is said at its top, mostly with **Try again**. Words about one field or row are plain text beside it, so far fewer boxes interrupt a page.
+- The clipboard over RDP works with the usual shortcuts in every browser, for text and pictures. In Firefox and Safari you had to choose **Send clipboard to the guest** first.
+- **Set up console** also adds a missing clipboard to a virtual machine, or turns it on. The console says in plain words why there is no clipboard and what to do.
 
 ### Fixed
 

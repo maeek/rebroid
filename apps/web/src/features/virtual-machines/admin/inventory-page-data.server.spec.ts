@@ -29,7 +29,11 @@ const refusal = (status: number, code: string) => new OrchestratorRequestError(c
 beforeEach(() => {
   vi.clearAllMocks()
   vi.mocked(readStoragePools).mockResolvedValue({ host, pools: [pool] } as never)
-  vi.mocked(readVolumes).mockResolvedValue({ host, volumes: [{ name: 'a.qcow2' }] } as never)
+  vi.mocked(readVolumes).mockResolvedValue({
+    host,
+    volumes: [{ name: 'a.qcow2' }, { name: 'tools.iso' }],
+    guestTools: ['tools.iso']
+  } as never)
   vi.mocked(readVolumeUsers).mockResolvedValue({ 'a.qcow2': ['web'] })
 })
 
@@ -47,7 +51,15 @@ describe('the storage pool page', () => {
   it('lists the volumes of a running pool with the machines that use them', async () => {
     expect(await loadVolumesPageData(hostId, uuid)).toMatchObject({
       parts: {
-        volumes: { value: { ok: true, data: [{ name: 'a.qcow2' }] } },
+        volumes: {
+          value: {
+            ok: true,
+            data: [
+              { name: 'a.qcow2', isGuestTools: false },
+              { name: 'tools.iso', isGuestTools: true }
+            ]
+          }
+        },
         users: { value: { 'a.qcow2': ['web'] } }
       }
     })

@@ -174,7 +174,10 @@ On a machine that is not yours, an administrator chooses **Open console** to con
   See [Console sound](deployment.md#console-sound).
 - **Clipboard.** **⌘V**/**Ctrl+V** pastes your text into the machine, and text copied in the machine goes to your browser.
   Chrome and Edge may ask for permission first.
-  The guest needs a clipboard agent.
+  The guest needs a clipboard agent, which [guest tools](#guest-tools) bring.
+  If the **Console** tab says that the clipboard is not set up or is switched off, choose **Set up console**.
+  If another remote viewer uses it, choose **Use clipboard in Rebroid**; viewers such as virt-manager then show the screen without the clipboard.
+  Both apply after the machine is shut down and started.
   Turn **Sync clipboards** off under **Clipboard** to move text only by hand.
 
 ### RDP
@@ -199,9 +202,12 @@ It needs nothing installed in the guest.
   If the guest shows another one later, it connects only after you compare the two and choose **Trust and connect**.
 - **Keys.** The toolbar sends Ctrl+Alt+Del and the Windows key.
   **Ctrl+Alt+Home** moves the keyboard from the guest to the toolbar.
-- **Clipboard.** Text is shared both ways.
-  In Firefox and Safari, choose **Send clipboard to the guest** after you copy something.
-- **Files.** See [Files of a machine](#files-of-a-machine).
+- **Clipboard.** Copy on one side and paste on the other with the usual shortcuts, for text and pictures.
+  In Firefox and Safari, what you copy in the guest reaches your clipboard at your next click or key press.
+  To paste there from a menu of the guest instead of with **Ctrl+V**, choose **Send clipboard to the guest** first.
+- **Files.** Copy files in your browser's system and press **Ctrl+V** in the guest, or drop them on the screen and then paste.
+  Files copied in the guest appear under **Files** in the toolbar, to download.
+  See also [Files of a machine](#files-of-a-machine).
 - **Workflows.** Workflows use the machine's own screen, and Windows is expected to lock that screen while somebody is signed in over RDP.
   Rebroid therefore asks before it connects while a workflow runs, and closes RDP when a workflow starts to use the screen.
 
@@ -237,6 +243,21 @@ It needs the permissions to control the console and to use its clipboard.
   Your browser holds the folder, up to 512 MB of what the guest writes, and empties it when you close or reload the page.
   Windows and xrdp accept such a drive.
   GNOME Remote Desktop, the remote desktop of Ubuntu, does not: use SSH there.
+
+### Guest tools
+
+Guest tools are the drivers and agents that a guest needs for a fast disk and network, the clipboard of the console, and **Ask the guest** under **Health**.
+
+- **Windows.** On the **Overview** tab, choose **Insert** under **Guest tools**.
+  Open the CD drive in Windows and run `virtio-win-guest-tools.exe`, then choose **Eject**.
+  Everyone who can see the machine can do this, with the discs that an administrator [approved](#storage).
+  If another disc is in the drive, Rebroid asks before it takes it out.
+  A running machine without a CD drive gets one when it is shut down and started.
+- **Linux.** Needs no disc.
+  Install the packages `spice-vdagent` and `qemu-guest-agent` in the guest.
+
+Rebroid only puts the disc in the drive.
+It installs nothing in the guest.
 
 ### Hardware
 
@@ -304,6 +325,18 @@ Other changes wait until you restart the network, which briefly disconnects its 
 Open a row to see its volumes, upload an image or delete a volume.
 While storage is stopped, its volumes are unavailable, and machines that use them may not start.
 Stop it before you remove it: **Remove storage** takes it out of libvirt and keeps its files on the host. libvirt cannot rename it.
+
+To offer [guest tools](#guest-tools) for the machines of a host, open one of its storages:
+
+- **Download guest tools** fetches an ISO image and approves it.
+  The link in the form leads to the latest stable [virtio-win](https://github.com/virtio-win/virtio-win-pkg-scripts) image, which Red Hat builds for Windows guests, about 850 MB.
+  You can enter another HTTPS link, and the SHA-256 that the image must have.
+  virtio-win publishes none; the background job shows the one of the download.
+- **Approve as guest tools**, in the menu of an ISO image that is already there, approves that one.
+  **Withdraw approval** takes it back; machines that have it in their drive keep it.
+
+Everyone who can see a machine on that host can insert an approved disc, so approve only what you trust.
+Rebroid does not update these images by itself.
 
 ## Containers
 

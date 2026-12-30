@@ -30,6 +30,8 @@ const activityActions = [
   'job-abort',
   'fs-freeze',
   'fs-thaw',
+  'guest-tools-insert',
+  'guest-tools-eject',
   'stop',
   'define',
   'undefine',

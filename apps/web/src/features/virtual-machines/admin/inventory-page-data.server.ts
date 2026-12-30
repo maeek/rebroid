@@ -51,7 +51,8 @@ const readKnownVolumes = (hostId: string, poolUuid: string) =>
   readOrchestratorPage(
     async () => {
       try {
-        return (await readVolumes(hostId, poolUuid)).volumes
+        const { volumes, guestTools } = await readVolumes(hostId, poolUuid)
+        return volumes.map(volume => ({ ...volume, isGuestTools: guestTools.includes(volume.name) }))
       } catch (error) {
         if (error instanceof OrchestratorRequestError && error.details?.code === 'invalid_state') return null
         throw error

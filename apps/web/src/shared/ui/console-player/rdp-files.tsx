@@ -26,14 +26,14 @@ export const useRdpFiles = ({ copied, onOffer }: RdpFiles) => {
   const [saving, setSaving] = useState<readonly CopiedFile[]>([])
   const offers = useRef(0)
 
-  const offer = async (files: File[]) => {
+  /** Follows files that are on the clipboard of the computer until a paste there took them, or none did. */
+  const follow = async (count: number, sent: Promise<void>, pasted: boolean) => {
     offers.current += 1
     const mine = offers.current
-    const count = files.length
     setOffered(count)
-    toast({ title: t('paste', { count }) })
+    if (!pasted) toast({ title: t('paste', { count }) })
     try {
-      await onOffer(files)
+      await sent
       // Files chosen after these took their place.
       if (offers.current === mine) toast({ title: t('pasted', { count }), variant: 'success' })
     } catch {
@@ -43,6 +43,7 @@ export const useRdpFiles = ({ copied, onOffer }: RdpFiles) => {
       if (offers.current === mine) setOffered(0)
     }
   }
+  const offer = (files: File[]) => follow(files.length, onOffer(files), false)
   const download = async (file: CopiedFile) => {
     setSaving(current => [...current, file])
     try {
@@ -57,7 +58,7 @@ export const useRdpFiles = ({ copied, onOffer }: RdpFiles) => {
       setSaving(current => current.filter(other => other !== file))
     }
   }
-  return { copied, offered, saving, busy: offered > 0 || saving.length > 0, offer, download }
+  return { copied, offered, saving, busy: offered > 0 || saving.length > 0, offer, follow, download }
 }
 
 /**

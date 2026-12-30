@@ -81,6 +81,7 @@ import {
   defaultFakeConsole,
   factsOfFakeConsole,
   setUpFakeConsole,
+  takeFakeClipboard,
   fakeRfbEndpoints,
   type FakeConsoleConfig,
   type FakeVncPeer,
@@ -107,6 +108,7 @@ export type InMemoryLibvirtCall =
   | 'getRun'
   | 'screenshot'
   | 'setUpConsole'
+  | 'takeClipboard'
   | 'getDefinition'
   | 'getInsights'
   | 'applyDefinition'
@@ -1202,6 +1204,7 @@ export class InMemoryLibvirt implements LibvirtInventoryPort {
       getRun: (ref, signal) => this.#getRun(ref, signal),
       screenshot: (ref, signal) => this.#screenshot(ref, signal),
       setUpConsole: (ref, signal) => this.#setUpConsole(ref, signal),
+      takeClipboard: (ref, signal) => this.#takeClipboard(ref, signal),
       openVnc: (ref, runId, signal) => this.#openVnc(ref, runId, signal),
       openRdp: (ref, runId, address, signal) =>
         this.#openRdp(ref, runId, address, signal),
@@ -1779,11 +1782,35 @@ export class InMemoryLibvirt implements LibvirtInventoryPort {
     return { pngBase64: png.toString('base64'), width, height };
   }
 
-  async #setUpConsole(
+  #setUpConsole(
     ref: MachineRef,
     signal: AbortSignal | undefined,
   ): Promise<ConsoleSetupResult> {
-    const host = await this.#read('setUpConsole', ref.hostId, ref.uuid, signal);
+    return this.#editConsole('setUpConsole', ref, setUpFakeConsole, signal);
+  }
+
+  #takeClipboard(
+    ref: MachineRef,
+    signal: AbortSignal | undefined,
+  ): Promise<ConsoleSetupResult> {
+    return this.#editConsole(
+      'takeClipboard',
+      ref,
+      (config, supported) => {
+        if (!supported) throw new LibvirtAdapterError('Unsupported');
+        return takeFakeClipboard(config);
+      },
+      signal,
+    );
+  }
+
+  async #editConsole(
+    procedure: 'setUpConsole' | 'takeClipboard',
+    ref: MachineRef,
+    edit: typeof setUpFakeConsole,
+    signal: AbortSignal | undefined,
+  ): Promise<ConsoleSetupResult> {
+    const host = await this.#read(procedure, ref.hostId, ref.uuid, signal);
     const machine = this.#storedMachine(host, ref.uuid);
     if (!machine.detail.persistent)
       throw new LibvirtAdapterError('Unsupported');
@@ -1795,7 +1822,7 @@ export class InMemoryLibvirt implements LibvirtInventoryPort {
       state.info.libvirtVersion,
       state.info.qemuVersion,
     );
-    const stored = setUpFakeConsole(machine.console.inactive, supported);
+    const stored = edit(machine.console.inactive, supported);
     if (stored.changed) {
       machine.console.inactive = stored.config;
       // A shut off machine's definition is what it has.
@@ -1804,8 +1831,7 @@ export class InMemoryLibvirt implements LibvirtInventoryPort {
       return { appliesAt: 'next-start' };
     }
     const live =
-      machine.runId !== null &&
-      setUpFakeConsole(machine.console.live, supported).changed;
+      machine.runId !== null && edit(machine.console.live, supported).changed;
     return { appliesAt: live ? 'next-start' : 'already' };
   }
 

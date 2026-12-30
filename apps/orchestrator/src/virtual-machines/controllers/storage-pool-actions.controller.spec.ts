@@ -2,6 +2,7 @@ import { Logger } from '@nestjs/common';
 import type { NestFastifyApplication } from '@nestjs/platform-fastify';
 import { InMemoryLibvirt, seedHosts } from '@rebroid/libvirt-adapter/testing';
 import { serveControllers } from '../../feature-flags/testing/serve-controllers';
+import { GuestToolsService } from '../guest-tools/guest-tools.service';
 import { StoragePoolLifecycleService } from '../lifecycle/storage-pool-lifecycle.service';
 import { openLifecycleWorld } from '../testing/lifecycle-world';
 import { StoragePoolActionsController } from './storage-pool-actions.controller';
@@ -38,7 +39,10 @@ describe('storage pool action routes', () => {
     );
     server = await serveControllers({
       controllers: [StoragePoolActionsController],
-      providers: [{ provide: StoragePoolLifecycleService, useValue: pools }],
+      providers: [
+        { provide: StoragePoolLifecycleService, useValue: pools },
+        { provide: GuestToolsService, useValue: { forget: () => undefined } },
+      ],
       features: { assertEnabled: () => undefined },
     });
   });

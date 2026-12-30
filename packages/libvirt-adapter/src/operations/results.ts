@@ -64,6 +64,7 @@ import type {
   MachineCheckpoint,
   MachineJobStats,
   MachineStorageDisk,
+  MediaOutcome,
 } from '../contracts/libvirt-machine-storage';
 import type {
   BandwidthLimits,
@@ -400,9 +401,14 @@ export const consoleInfo = schemaOf<MachineConsoleInfo>()(
           'host-too-old',
           'copypaste-off',
         ]),
+        afterRestart: z.boolean().optional(),
       }),
     ]),
   }),
+);
+
+export const mediaOutcome = schemaOf<MediaOutcome>()(
+  z.object({ appliesAt: z.enum(['now', 'next-start']) }),
 );
 
 export const machineRun = schemaOf<MachineRun>()(

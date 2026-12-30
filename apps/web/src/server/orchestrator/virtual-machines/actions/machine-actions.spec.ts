@@ -20,7 +20,8 @@ import {
   shutdownVirtualMachinesAction,
   startVirtualMachineAction,
   startVirtualMachinesAction,
-  updateVirtualMachineDetailsAction
+  updateVirtualMachineDetailsAction,
+  takeVirtualMachineClipboardAction
 } from './machine-actions'
 
 vi.mock('@/server/observability/request-id', () => ({ getRequestId: () => Promise.resolve('request-id') }))
@@ -376,6 +377,16 @@ describe('console actions', () => {
       data: { appliesAt: 'next-start' }
     })
     expect(lastCall().url.pathname).toBe(`/api/v1/virtual-machines/hosts/${hostId}/machines/${uuid}/console/setup`)
+    expect(lastCall().init.method).toBe('POST')
+  })
+
+  it('moves the clipboard to the console', async () => {
+    answer({ appliesAt: 'next-start' })
+    expect(await takeVirtualMachineClipboardAction(hostId, uuid)).toMatchObject({
+      ok: true,
+      data: { appliesAt: 'next-start' }
+    })
+    expect(lastCall().url.pathname).toBe(`/api/v1/virtual-machines/hosts/${hostId}/machines/${uuid}/console/clipboard`)
     expect(lastCall().init.method).toBe('POST')
   })
 

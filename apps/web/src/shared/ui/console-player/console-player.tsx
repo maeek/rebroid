@@ -40,6 +40,7 @@ import {
 } from './console-session'
 import { useConsoleTexts } from './console-texts'
 import { ConsoleToolbar } from './console-toolbar'
+import { useRdpFiles } from './rdp-files'
 import { RdpToolbar } from './rdp-toolbar'
 import { touchKeysyms } from './rdp-touch-keyboard'
 import { useConsoleConnection } from './use-console-connection'
@@ -561,6 +562,10 @@ export const ConsolePlayer = ({
     }
     screen.current?.focus()
   }
+  const rdpFiles = useRdpFiles({
+    copied: copied !== null && copied.session === session ? copied.files : [],
+    onOffer: async files => screen.current?.offerFiles?.(files)
+  })
   const inUse = phase.kind === 'connected' && !shownBlock && !shownPrompt
   const toolbarFrame: ConsoleToolbarFrameProps = {
     connected: inUse,
@@ -591,7 +596,6 @@ export const ConsolePlayer = ({
     if (remoteDesktop)
       return (
         <RdpToolbar
-          key={session?.url}
           {...toolbarFrame}
           onKeyboard={() => screen.current?.openKeyboard?.()}
           sound={sound}
@@ -608,10 +612,7 @@ export const ConsolePlayer = ({
             screen.current?.focus()
           }}
           onSendClipboard={() => void sendGuestClipboard()}
-          files={{
-            copied: copied?.session === session ? copied.files : [],
-            onOffer: async files => screen.current?.offerFiles?.(files)
-          }}
+          files={rdpFiles}
         />
       )
     return (
@@ -735,6 +736,7 @@ export const ConsolePlayer = ({
               onClipboard={setReceived}
               onSoundAvailable={() => setSoundSession(session)}
               onCopiedFiles={files => setCopied({ files, session })}
+              onSentFiles={(count, sent, pasted) => void rdpFiles.follow(count, sent, pasted)}
               onLeave={focusToolbar}
             />
           ) : null}

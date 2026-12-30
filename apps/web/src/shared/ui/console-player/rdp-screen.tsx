@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useImperativeHandle, useLayoutEffect, useRef } from 'react'
+import { useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from 'react'
 // Importing it defines the element that the screen creates.
 import '@devolutions/iron-remote-desktop'
 import {
@@ -18,11 +18,14 @@ import {
   performanceFlags,
   RdpFileTransferProvider
 } from '@devolutions/iron-remote-desktop-rdp'
+import { useTranslations } from 'next-intl'
 import { holdPicture, type HeldPicture } from '@/shared/ui/screen-stage/held-picture'
 import { sharedDriveName, sharedFolderOf } from '@/shared/ui/shared-folder/shared-folder'
+import { syncConsoleClipboard } from './console-clipboard-sync'
 import { watchFirstPicture } from './first-picture'
 import { createRdpAudio } from './rdp-audio'
-import { catchSessionSocket, clipboardFollows, holdClipboardReads } from './rdp-browser'
+import { catchSessionSocket, clipboardFollows, holdClipboardReads, watchClipboardReads } from './rdp-browser'
+import { createRdpClipboard, rdpOfferOf, readClipboard, writeClipboard } from './rdp-clipboard'
 import { rdpEndClosure, rdpFailureClosure, type RdpSocketEnd } from './rdp-closure'
 import { rdpDesktopSize } from './rdp-desktop-size'
 import { createFreezeGuard } from './rdp-freeze-guard'
@@ -38,6 +41,8 @@ import type { UserInteraction } from '@devolutions/iron-remote-desktop'
 const resizeAfterMs = 500
 /** How long the player may take to notice that its socket closed. */
 const closeNoticeMs = 1_000
+/** How long the computer may take to hear of a new clipboard. Its own program for that is slower than its keyboard. */
+const clipboardSettleMs = 150
 
 /** The component's names for the ways to show the desktop. `resize` fits it until the guest took the new size. */
 const componentScale: Record<ConsoleScalingMode, { name: string; value: 1 | 3 }> = {
@@ -96,13 +101,18 @@ const RdpScreen = ({
   onTaken,
   onLeave,
   onCopiedFiles,
+  onSentFiles,
   touchKeyboard
 }: ConsoleScreenProps) => {
+  const t = useTranslations('remoteScreen.files')
+  /** Files are held over the screen. */
+  const [dropping, setDropping] = useState(false)
   const target = useRef<HTMLDivElement>(null)
   const component = useRef<IronRemoteDesktop | null>(null)
   const client = useRef<UserInteraction | null>(null)
   const audio = useRef<ReturnType<typeof createRdpAudio> | null>(null)
   const transfer = useRef<RdpFileTransferProvider | null>(null)
+  const clipboards = useRef<ReturnType<typeof createRdpClipboard> | null>(null)
   const keyboard = useRef<ReturnType<typeof createRdpTouchKeyboard> | null>(null)
   const callbacks = useRef({
     onConnected,
@@ -111,6 +121,7 @@ const RdpScreen = ({
     onTaken,
     onLeave,
     onCopiedFiles,
+    onSentFiles,
     remoteDesktop,
     touchKeyboard
   })
@@ -124,6 +135,7 @@ const RdpScreen = ({
       onTaken,
       onLeave,
       onCopiedFiles,
+      onSentFiles,
       remoteDesktop,
       touchKeyboard
     }
@@ -185,17 +197,39 @@ const RdpScreen = ({
       const fail = (error: unknown) => endWith(closed => rdpFailureClosure(error, closed, connected))
 
       try {
-        const [, follows] = await Promise.all([load(), clipboardFollows()])
+        const [, canFollow] = await Promise.all([load(), clipboardFollows()])
         if (!live) return
 
         const desktop: IronRemoteDesktop = document.createElement('iron-remote-desktop')
         component.current = desktop
+        const follows = watchClipboardReads()
+        const clipboard = createRdpClipboard(Backend, {
+          follows,
+          onCopied: (content, written) => {
+            const text = content.get('text/plain')
+            synced.received(typeof text === 'string' ? text : null, written ? null : () => writeClipboard(content))
+          }
+        })
+        clipboards.current = clipboard
+        const synced = syncConsoleClipboard({
+          element,
+          enabled: () => client.current !== null && !options.current.viewOnly,
+          paste: text => (follows() ? undefined : clipboard.give(new Map([['text/plain', text]]))),
+          offerOf: data =>
+            rdpOfferOf(data, {
+              giveFiles: (pasted, id) => void giveFiles(pasted, id).catch(() => undefined),
+              give: follows() ? null : clipboard.give
+            }),
+          sendKey: ({ code }, down) => keyboard.current?.sendKey(code, down),
+          settleMs: clipboardSettleMs
+        })
+        cleanups.push(synced.stop)
         // The component reads it when it enters the document.
-        desktop.module = Backend
+        desktop.module = clipboard.module
         desktop.setAttribute('flexcenter', 'true')
         desktop.setAttribute('scale', componentScale[options.current.scaling].name)
         desktop.style.cssText = 'display:flex;width:100%;height:100%'
-        const allowClipboardReads = follows ? undefined : holdClipboardReads()
+        const allowClipboardReads = canFollow ? undefined : holdClipboardReads()
         if (allowClipboardReads) cleanups.push(allowClipboardReads)
         const ready = new Promise<UserInteraction | undefined>(resolve => {
           desktop.addEventListener('ready', event => resolve(interactionOf(event)), { once: true })
@@ -206,12 +240,9 @@ const RdpScreen = ({
         if (!live) return
         if (!interaction) throw new Error('The Remote Desktop component did not start.')
 
-        interaction.onClipboardRemoteUpdateCallback(() => {
-          // The browser may refuse it when the person did not just press a key.
-          interaction.saveRemoteClipboardData().catch(() => undefined)
-        })
         const files = new RdpFileTransferProvider()
-        files.on('files-available', available =>
+        files.on('files-available', available => {
+          synced.received(null, null)
           callbacks.current.onCopiedFiles(
             available.flatMap((file, index) =>
               file.isDirectory
@@ -224,11 +255,21 @@ const RdpScreen = ({
                   }
             )
           )
-        )
+        })
         // Its own types hide the two callbacks that the component replaces.
         interaction.enableFileTransfer(files as unknown as Parameters<typeof interaction.enableFileTransfer>[0])
         transfer.current = files
         cleanups.push(() => files.dispose())
+        /** What was given last, so that a second paste of it does not interrupt the first. */
+        let givenFiles: string | null = null
+        const giveFiles = async (data: DataTransfer, id: string | null) => {
+          if (id !== null && id === givenFiles && files.isUploadInProgress()) return
+          const given = await files.handleDrop({ dataTransfer: data, preventDefault: () => undefined } as DragEvent)
+          if (!live || !client.current || given.length === 0) return
+          givenFiles = id
+          const count = given.filter(({ isDirectory }) => !isDirectory).length
+          callbacks.current.onSentFiles(count, files.uploadFiles(given).completion, id !== null)
+        }
         const player = createRdpAudio(!options.current.sound)
         audio.current = player
         cleanups.push(player.close)
@@ -347,6 +388,26 @@ const RdpScreen = ({
         element.addEventListener('keyup', keyUp, listener)
         element.addEventListener('pointerdown', guard.used, listener)
         // The wheel turns in the guest, and the component lets the page scroll with it.
+        const carriesFiles = ({ dataTransfer }: DragEvent) => dataTransfer?.types.includes('Files') === true
+        const dragging = (event: DragEvent) => {
+          if (!event.dataTransfer || !carriesFiles(event)) return
+          event.preventDefault()
+          const takes = !options.current.viewOnly
+          event.dataTransfer.dropEffect = takes ? 'copy' : 'none'
+          setDropping(takes)
+        }
+        const drop = (event: DragEvent) => {
+          if (!event.dataTransfer || !carriesFiles(event)) return
+          event.preventDefault()
+          setDropping(false)
+          if (options.current.viewOnly) return
+          component.current?.focus()
+          // A drop that nothing can be read of says nothing, as in a file manager.
+          void giveFiles(event.dataTransfer, null).catch(() => undefined)
+        }
+        element.addEventListener('dragover', dragging, listener)
+        element.addEventListener('dragleave', () => setDropping(false), listener)
+        element.addEventListener('drop', drop, listener)
         element.addEventListener('wheel', event => event.preventDefault(), { passive: false, signal: listening.signal })
         cleanups.push(() => listening.abort())
 
@@ -394,6 +455,8 @@ const RdpScreen = ({
       for (const cleanup of cleanups.toReversed()) cleanup()
       audio.current = null
       transfer.current = null
+      clipboards.current = null
+      setDropping(false)
       keyboard.current = null
       component.current?.remove()
       component.current = null
@@ -424,7 +487,7 @@ const RdpScreen = ({
       tapKey: tapped => keyboard.current?.sendChord([tapped]),
       sendCtrlAltDel: () => client.current?.ctrlAltDel(),
       sendWindowsKey: () => client.current?.metaKey(),
-      sendClipboard: async () => client.current?.sendClipboardData(),
+      sendClipboard: async () => clipboards.current?.give(await readClipboard()),
       offerFiles: async files => {
         if (!client.current || !transfer.current) throw new Error('The session has ended.')
         await transfer.current.uploadFiles(files).completion
@@ -434,13 +497,23 @@ const RdpScreen = ({
   )
 
   return (
-    <div
-      ref={target}
-      data-slot='console-screen'
-      className='size-full'
-      onKeyDownCapture={() => onPainted(null)}
-      onPointerDownCapture={() => onPainted(null)}
-    />
+    <div className='relative size-full'>
+      <div
+        ref={target}
+        data-slot='console-screen'
+        className='size-full'
+        onKeyDownCapture={() => onPainted(null)}
+        onPointerDownCapture={() => onPainted(null)}
+      />
+      {dropping ? (
+        <div
+          role='status'
+          className='pointer-events-none absolute inset-0 grid place-items-center border-2 border-dashed border-primary/70 bg-background/70 p-6 text-center text-lg font-medium'
+        >
+          {t('drop')}
+        </div>
+      ) : null}
+    </div>
   )
 }
 

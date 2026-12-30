@@ -92,7 +92,16 @@ const statusClassName = {
  * The console's capabilities, one row each: what the capability does, and where it stands now in one coloured
  * status. A reason replaces the description when the capability is held back.
  */
-export const ConsoleCapabilities = ({ info, actions }: { info: VirtualMachineConsoleInfo; actions?: ReactNode }) => {
+export const ConsoleCapabilities = ({
+  info,
+  actions,
+  clipboardAction
+}: {
+  info: VirtualMachineConsoleInfo
+  actions?: ReactNode
+  /** What makes the clipboard work, in the row that says why it does not. */
+  clipboardAction?: ReactNode
+}) => {
   const t = useTranslations('virtualMachines.machine.capabilities')
   const tConsole = useTranslations('virtualMachines.admin.machine.console')
   const tLayouts = useTranslations('virtualMachines.machine.console.layouts')
@@ -146,6 +155,9 @@ export const ConsoleCapabilities = ({ info, actions }: { info: VirtualMachineCon
                 <p className='text-xs leading-5 text-foreground-muted touch:text-sm/5'>
                   {reason ?? t(`about.${capability.key}`)}
                 </p>
+                {capability.key === 'clipboard' && clipboardAction ? (
+                  <div className='mt-1.5 justify-self-start'>{clipboardAction}</div>
+                ) : null}
               </div>
             </li>
           )

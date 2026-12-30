@@ -7,7 +7,7 @@ import {
 } from '../xml/light-xml';
 
 /** The port name the SPICE and `qemu-vdagent` channels use unless the XML names another. */
-const AGENT_PORT_NAME = 'com.redhat.spice.0';
+export const AGENT_PORT_NAME = 'com.redhat.spice.0';
 
 export interface VncFacts {
   /** `socket` when VNC listens on a Unix socket, `other` for an address, a network or nothing. */
@@ -57,6 +57,10 @@ const readVnc = (graphics: Element): VncFacts => {
     password: attribute(graphics, 'passwd'),
   };
 };
+
+/** Whether a channel that is not `qemu-vdagent` has the guest agent. */
+export const ownsGuestAgent = (type: string | null, port: string | null) =>
+  type !== 'qemu-vdagent' && (type === 'spicevmc' || port === AGENT_PORT_NAME);
 
 const targetName = (channel: Element): string | null => {
   const target = firstChild(channel, 'target');
@@ -115,11 +119,8 @@ const readConsoleFacts = (root: Element): ConsoleXmlFacts => {
             attribute(vdagentClipboard, 'copypaste') === 'yes',
         }
       : null,
-    spiceAgentChannel: channels.some(
-      (channel) =>
-        attribute(channel, 'type') !== 'qemu-vdagent' &&
-        (attribute(channel, 'type') === 'spicevmc' ||
-          targetName(channel) === AGENT_PORT_NAME),
+    spiceAgentChannel: channels.some((channel) =>
+      ownsGuestAgent(attribute(channel, 'type'), targetName(channel)),
     ),
   };
 };

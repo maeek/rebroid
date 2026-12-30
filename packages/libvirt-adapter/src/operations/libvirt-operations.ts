@@ -92,6 +92,7 @@ export const libvirtOperations = {
     getRun: read([ref], results.machineRun.nullable()),
     screenshot: read([ref], results.machineScreenshot),
     setUpConsole: change([ref], results.consoleSetup), // S
+    takeClipboard: change([ref], results.consoleSetup), // S
     openVnc: { kind: 'duplex', args: [ref, args.number], deadlineMs: 15_000 },
     openRdp: {
       kind: 'duplex',
@@ -161,6 +162,8 @@ export const libvirtOperations = {
   machineStorage: {
     listDisks: read([ref], listOf(results.storageDisk)),
     resizeDisk: change([ref, args.text, args.number], nothing), // S
+    // S, but a repeat with no target adds a second drive to a machine that got one
+    setMedia: change([ref, args.mediaChange], results.mediaOutcome),
     // U
     startBlockJob: change(
       [ref, args.text, args.blockJobRequest],

@@ -30,6 +30,7 @@ const idle: MachineJobStats = {
 
 const world = () => {
   const port = {
+    setMedia: jest.fn(),
     listDisks: jest.fn(async (): Promise<MachineStorageDisk[]> => []),
     resizeDisk: jest.fn(async () => undefined),
     startBlockJob: jest.fn(async () => null),

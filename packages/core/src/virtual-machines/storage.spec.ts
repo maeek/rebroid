@@ -298,6 +298,7 @@ test("pools and volumes made elsewhere are read, without what is not known", () 
         allocationBytes: null,
       },
     ],
+    guestTools: [" a/b "],
     refreshedAt: null,
   };
   assert.deepEqual(

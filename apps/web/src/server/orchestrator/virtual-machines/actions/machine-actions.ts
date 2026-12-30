@@ -122,6 +122,17 @@ export const setUpVirtualMachineConsoleAction = async (hostId: string, uuid: str
     { fallbackMessage: 'Could not set up the console.' }
   )
 
+/** Moves the clipboard from SPICE to the console, in the stored definition as the console setup does. */
+export const takeVirtualMachineClipboardAction = async (hostId: string, uuid: string) =>
+  runSafeAction<VirtualMachineConsoleSetupResult>(
+    async () => {
+      const { caller } = await authorizeVirtualMachines('configureConsole')
+      const input = parseActionInput(target, { hostId, uuid })
+      return client.takeConsoleClipboard(caller, input.hostId, input.uuid)
+    },
+    { fallbackMessage: 'Could not set up the clipboard.' }
+  )
+
 export const setVirtualMachineKeyboardLayoutAction = async (
   hostId: string,
   uuid: string,

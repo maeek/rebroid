@@ -16,6 +16,7 @@ import type {
   BlockJobRequest,
   CheckpointDeleteScope,
   CheckpointRequest,
+  MediaChange,
 } from '../contracts/libvirt-machine-storage';
 import type {
   BandwidthLimits,
@@ -62,6 +63,13 @@ export const ref = schemaOf<MachineRef>()(
 );
 export const volumeRef = schemaOf<StorageVolumeRef>()(
   z.strictObject({ hostId, uuid: text, name: text }),
+);
+
+export const mediaChange = schemaOf<MediaChange>()(
+  z.strictObject({
+    target: text.nullable(),
+    volume: z.strictObject({ poolUuid: text, volume: text }).nullable(),
+  }),
 );
 
 const deviceKind = z.enum(definitionDeviceKinds);

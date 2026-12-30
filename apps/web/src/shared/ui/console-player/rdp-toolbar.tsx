@@ -21,31 +21,30 @@ import { ConsoleScalingField } from './console-scaling-field'
 import { useConsoleTexts } from './console-texts'
 import { ConsoleToolbarFrame, type ConsoleToolbarFrameProps } from './console-toolbar-frame'
 import { clipboardFollows } from './rdp-browser'
-import { RdpFilesPanel, useRdpFiles } from './rdp-files'
+import { RdpFilesPanel, type useRdpFiles } from './rdp-files'
 import type { ConsoleScalingMode } from './console-session'
 import type { ConsoleTool } from './console-tool'
 
 /** What gives the keyboard back from the guest, as in Microsoft's own client. `rdp-screen` listens for it. */
 const leaveKeys = ['Ctrl', 'Alt', 'Home'] as const
 
-/** Whether the browser needs a click to send its clipboard. Until it answers, it does not. */
-const useClipboardNeedsClick = () => {
-  const [needsClick, setNeedsClick] = useState(false)
+/** Whether the browser sends its clipboard only with a paste or a click. Until it answers, it does not. */
+const useClipboardNeedsPaste = () => {
+  const [needsPaste, setNeedsPaste] = useState(false)
   useEffect(() => {
     let live = true
     void clipboardFollows().then(follows => {
-      if (live) setNeedsClick(!follows)
+      if (live) setNeedsPaste(!follows)
     })
     return () => {
       live = false
     }
   }, [])
-  return needsClick
+  return needsPaste
 }
 
 /**
- * The controls of Remote Desktop. Its guest takes every key, so the bar also says how to get out of it. Give it a `key`
- * of the session, which the files on its clipboard belong to.
+ * The controls of Remote Desktop. Its guest takes every key, so the bar also says how to get out of it.
  */
 export const RdpToolbar = ({
   sound,
@@ -57,7 +56,7 @@ export const RdpToolbar = ({
   onWindowsKey,
   onSendClipboard,
   onKeyboard,
-  files,
+  files: rdpFiles,
   ...frame
 }: ConsoleToolbarFrameProps & {
   sound: boolean
@@ -71,14 +70,13 @@ export const RdpToolbar = ({
   onSendClipboard: () => void
   /** Brings up the keyboard of a phone. */
   onKeyboard: () => void
-  /** What was copied in the guest, and how files get there. */
-  files: Parameters<typeof useRdpFiles>[0]
+  /** What was copied in the guest, and what is on its way there. */
+  files: ReturnType<typeof useRdpFiles>
 }) => {
   const t = useTranslations('virtualMachines.console.remote.toolbar')
   const texts = useConsoleTexts()
-  const clipboardNeedsClick = useClipboardNeedsClick()
+  const clipboardNeedsPaste = useClipboardNeedsPaste()
   const { connected } = frame
-  const rdpFiles = useRdpFiles(files)
   const desktop = useDesktopViewport() === true
 
   const keyboard: ConsoleTool = {
@@ -119,9 +117,9 @@ export const RdpToolbar = ({
         <div className='grid gap-6'>
           <PanelSection
             title={t('text')}
-            description={t(clipboardNeedsClick ? 'textOnClick' : 'textFollows')}
+            description={t(clipboardNeedsPaste ? 'textOnPaste' : 'textFollows')}
           >
-            {clipboardNeedsClick ? (
+            {clipboardNeedsPaste && 'clipboard' in navigator ? (
               <Button
                 type='button'
                 variant='secondary'

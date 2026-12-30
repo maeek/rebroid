@@ -1,7 +1,7 @@
 import type { Element, Node } from '@xmldom/xmldom';
 import { readConsoleFixture, readFixture } from '../testing/read-fixture';
 import { childElements, parseXml } from '../xml/xml-document';
-import { editConsoleXml } from './console-setup-xml';
+import { editConsoleXml, takeClipboardXml } from './console-setup-xml';
 import { readConsoleXml } from './console-xml';
 
 const NEW_HOST = { libvirtVersion: '12.10.0', qemuVersion: '9.2.0' };
@@ -288,5 +288,45 @@ describe('editConsoleXml', () => {
 
   it('refuses text that is not a domain', () => {
     expect(() => editConsoleXml('<network/>', NEW_HOST)).toThrow();
+  });
+});
+
+describe('takeClipboardXml', () => {
+  const channels = (xml: string) =>
+    childElements(devicesOf(xml), 'channel').map((channel) =>
+      channel.toString().replace(/>\s+</g, '><'),
+    );
+
+  it('makes the channel of SPICE one of the console, at the same port and address', () => {
+    const before = readFixture('machines/virt-manager-linux-uefi.xml');
+    const { xml, changed } = takeClipboardXml(before);
+    expect(changed).toBe(true);
+    expect(readConsoleXml(xml)).toMatchObject({
+      spiceAgentChannel: false,
+      vdagent: { copypaste: true },
+    });
+    expect(channels(xml)).toContainEqual(
+      expect.stringMatching(
+        /^<channel type="qemu-vdagent"><target type="virtio" name="com.redhat.spice.0"\/>(<address [^>]*>)?<source><clipboard copypaste="yes"\/><mouse mode="client"\/><\/source><\/channel>$/,
+      ),
+    );
+    // The other channels and the SPICE screen stay.
+    expect(channels(xml)).toHaveLength(channels(before).length);
+    expect(xml).toContain('<graphics type="spice"');
+    expect(takeClipboardXml(xml)).toEqual({ xml, changed: false });
+  });
+
+  it('leaves one channel on the port when the machine has two', () => {
+    const { xml } = takeClipboardXml(
+      `<domain><devices><channel type='spicevmc'><target type='virtio' name='com.redhat.spice.0'/></channel><channel type='qemu-vdagent'><source><clipboard copypaste='yes'/></source><target type='virtio' name='com.redhat.spice.0'/></channel></devices></domain>`,
+    );
+    expect(channels(xml)).toEqual([
+      '<channel type="qemu-vdagent"><source><clipboard copypaste="yes"/></source><target type="virtio" name="com.redhat.spice.0"/></channel>',
+    ]);
+  });
+
+  it('changes nothing without such a channel', () => {
+    const xml = readFixture('machines/virsh-bios.xml');
+    expect(takeClipboardXml(xml)).toEqual({ xml, changed: false });
   });
 });

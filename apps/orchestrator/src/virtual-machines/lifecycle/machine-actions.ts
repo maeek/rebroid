@@ -44,7 +44,9 @@ export type MachineStorageAction =
   | 'backup'
   | 'job-abort'
   | 'fs-freeze'
-  | 'fs-thaw';
+  | 'fs-thaw'
+  | 'guest-tools-insert'
+  | 'guest-tools-eject';
 
 /** The snapshot changes of a machine, named as in the activity log. */
 type MachineSnapshotAction =
@@ -135,7 +137,7 @@ export interface MachineActionHandle {
     outcome:
       | {
           ok: true;
-          /** For `console-setup` and `edit-definition`: when the change takes effect. */
+          /** For `console-setup`, `edit-definition` and guest tools: when the change takes effect. */
           appliesAt?: ConsoleSetupAppliesAt;
         }
       | { ok: false; error: unknown },

@@ -10,6 +10,7 @@ import {
   setVirtualMachineAutostartAction,
   setVirtualMachineKeyboardLayoutAction,
   setUpVirtualMachineConsoleAction,
+  takeVirtualMachineClipboardAction,
   shutdownVirtualMachineAction,
   updateVirtualMachineDetailsAction
 } from '@/server/orchestrator/virtual-machines/actions/machine-actions'
@@ -62,6 +63,7 @@ vi.mock('@/server/orchestrator/virtual-machines/actions/machine-actions', () => 
   setVirtualMachineAutostartAction: vi.fn(),
   updateVirtualMachineDetailsAction: vi.fn(),
   setUpVirtualMachineConsoleAction: vi.fn(),
+  takeVirtualMachineClipboardAction: vi.fn(),
   setVirtualMachineKeyboardLayoutAction: vi.fn()
 }))
 // The player has its own specs; here it only has to be on the page.
@@ -590,6 +592,37 @@ describe('Console tab', () => {
     await waitFor(() =>
       expect(toast).toHaveBeenCalledWith(expect.objectContaining({ title: 'Console setup saved', variant: 'success' }))
     )
+  })
+
+  const withClipboard = (reason: 'no-channel' | 'copypaste-off' | 'spice-agent-channel' | 'restart-required') => ({
+    ...previewDetail,
+    console: { ...previewDetail.console, clipboard: { state: 'unavailable' as const, reason } }
+  })
+
+  it.each(['no-channel', 'copypaste-off'] as const)('offers the setup for the clipboard alone (%s)', reason => {
+    renderPage({ view: 'console', detail: withClipboard(reason) })
+    expect(screen.getByRole('button', { name: 'Set up console' })).toBeEnabled()
+    expect(screen.queryByRole('button', { name: 'Use clipboard in Rebroid' })).toBeNull()
+  })
+
+  it('takes the clipboard from SPICE after it says what changes', async () => {
+    vi.mocked(takeVirtualMachineClipboardAction).mockResolvedValue(actionOk({ appliesAt: 'next-start' }))
+    renderPage({ view: 'console', detail: withClipboard('spice-agent-channel') })
+    fireEvent.click(screen.getByRole('button', { name: 'Use clipboard in Rebroid' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Use the clipboard in Rebroid?' })
+    expect(takeVirtualMachineClipboardAction).not.toHaveBeenCalled()
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Use clipboard in Rebroid' }))
+    await waitFor(() => expect(takeVirtualMachineClipboardAction).toHaveBeenCalledWith(hostId, uuid))
+    await waitFor(() =>
+      expect(toast).toHaveBeenCalledWith(expect.objectContaining({ title: 'Console setup saved', variant: 'success' }))
+    )
+  })
+
+  it('offers the shutdown that brings a clipboard that is set up', () => {
+    renderPage({ view: 'console', detail: withClipboard('restart-required') })
+    const capabilities = screen.getByRole('region', { name: 'Capabilities' })
+    expect(within(capabilities).getByRole('button', { name: 'Shut down' })).toBeEnabled()
+    expect(within(capabilities).queryByRole('button', { name: 'Set up console' })).toBeNull()
   })
 
   it('does not speak of a next start for a machine that is off', async () => {

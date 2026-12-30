@@ -9,6 +9,7 @@ import {
   DomainGetJobStatsFlags,
   DomainJobOperation,
   DomainJobType,
+  DomainModificationImpact,
   ErrorNumber,
   type NonnullDomain,
 } from '@rebroid/libvirt-rpc';
@@ -85,6 +86,19 @@ describe('LibvirtMachineStorageService', () => {
       end: 20n,
     })),
     domainBlockResize: jest.fn(async () => undefined),
+    domainIsPersistent: jest.fn(async () => ({ persistent: 1 })),
+    domainUpdateDeviceFlags: jest.fn(
+      async (_request: { xml: string; flags: number }) => undefined,
+    ),
+    domainAttachDeviceFlags: jest.fn(
+      async (_request: { xml: string; flags: number }) => undefined,
+    ),
+    storagePoolLookupByUuid: jest.fn(async () => ({
+      pool: { name: 'iso', uuid: new Uint8Array(16) },
+    })),
+    storageVolLookupByName: jest.fn(async () => ({
+      vol: { pool: 'iso', name: 'virtio-win.iso', key: '/iso/virtio-win.iso' },
+    })),
     domainBlockPull: jest.fn(async () => undefined),
     domainBlockRebase: jest.fn(async () => undefined),
     domainBlockCommit: jest.fn(async () => undefined),
@@ -202,6 +216,90 @@ describe('LibvirtMachineStorageService', () => {
 
     expect(disks[0].job).toBeNull();
     expect(client.domainGetBlockJobInfo).not.toHaveBeenCalled();
+  });
+
+  describe('setMedia', () => {
+    const volume = { poolUuid: UUID, volume: 'virtio-win.iso' };
+    const { CONFIG, LIVE } = DomainModificationImpact;
+
+    it('changes the disc of a running machine now and for its next start', async () => {
+      expect(await service.setMedia(ref, { target: 'sda', volume })).toEqual({
+        appliesAt: 'now',
+      });
+
+      const updates = client.domainUpdateDeviceFlags.mock.calls.map(
+        ([request]) => request,
+      );
+      expect(updates.map(({ flags }) => flags)).toEqual([LIVE, CONFIG]);
+      for (const { xml } of updates) {
+        expect(xml).toContain('pool="iso" volume="virtio-win.iso"');
+        expect(xml).toContain('dev="sda"');
+      }
+    });
+
+    it('changes only the stored definition of a machine that is off', async () => {
+      dom = { ...dom, id: -1 };
+      await service.setMedia(ref, { target: 'sda', volume: null });
+
+      expect(client.domainUpdateDeviceFlags).toHaveBeenCalledTimes(1);
+      expect(client.domainUpdateDeviceFlags.mock.calls[0][0]).toMatchObject({
+        flags: CONFIG,
+        xml: expect.not.stringContaining('<source'),
+      });
+    });
+
+    it('adds a drive that a running machine gets at its next start', async () => {
+      const withoutDrive = domainXml.replace(
+        /<disk type='file' device='cdrom'>.*/,
+        '',
+      );
+      client.domainGetXmlDesc
+        .mockResolvedValueOnce({ xml: withoutDrive })
+        .mockResolvedValueOnce({ xml: withoutDrive });
+      expect(await service.setMedia(ref, { target: null, volume })).toEqual({
+        appliesAt: 'next-start',
+      });
+      expect(client.domainAttachDeviceFlags.mock.calls[0][0]).toMatchObject({
+        flags: CONFIG,
+        xml: expect.stringContaining('device="cdrom"'),
+      });
+    });
+
+    it('uses the drive that waits for the next start instead of adding another', async () => {
+      client.domainGetXmlDesc
+        .mockResolvedValueOnce({ xml: domainXml })
+        .mockResolvedValueOnce({
+          xml: domainXml.replace(/<disk type='file' device='cdrom'>.*/, ''),
+        });
+      expect(await service.setMedia(ref, { target: null, volume })).toEqual({
+        appliesAt: 'next-start',
+      });
+      expect(client.domainAttachDeviceFlags).not.toHaveBeenCalled();
+      expect(client.domainUpdateDeviceFlags.mock.calls).toEqual([
+        [expect.objectContaining({ flags: CONFIG }), expect.anything()],
+      ]);
+    });
+
+    it('says when the guest holds the disc, and leaves the stored definition', async () => {
+      client.domainUpdateDeviceFlags.mockRejectedValueOnce(
+        libvirtError(
+          ErrorNumber.ERR_OPERATION_FAILED,
+          'tray of device is locked',
+        ),
+      );
+      await expect(
+        service.setMedia(ref, { target: 'sda', volume: null }),
+      ).rejects.toMatchObject({ kind: 'InvalidState', reason: 'media_locked' });
+      expect(client.domainUpdateDeviceFlags).toHaveBeenCalledTimes(1);
+    });
+
+    it('touches no disk that is not a CD drive', async () => {
+      await rejects(
+        service.setMedia(ref, { target: 'vda', volume }),
+        'NotFound',
+      );
+      expect(client.domainUpdateDeviceFlags).not.toHaveBeenCalled();
+    });
   });
 
   it('grows a running disk by bytes', async () => {

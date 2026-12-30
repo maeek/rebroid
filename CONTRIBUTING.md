@@ -455,6 +455,10 @@ A machine's console is QEMU's VNC server on a Unix socket ([ADR-0007](docs/adr/0
   They have no video or sound.
 - **Setup** (`console/console-setup-xml.ts`) edits the inactive XML: VNC on a socket, a USB tablet and, from libvirt 8.4 and QEMU 6.1, a `qemu-vdagent` channel for the clipboard.
   It applies at the next start and never restarts a machine.
+  It leaves an agent channel that belongs to SPICE; `takeClipboard` moves that one, as a request of its own.
+- **Guest tools** (`guest-tools/`) are volumes of a pool that an administrator approved, stored by host, pool and name.
+  `setMedia` in the adapter changes only the disc of one CD drive, at once in a running machine, and adds a drive where there is none.
+  A download streams from the link into a new volume and is approved when it is complete and is an ISO image.
 
 **Sessions.** A browser opens a console in two steps.
 `POST …/console/sessions` checks the caller, the machine and the limits (`VM_CONSOLE_*`) and stores a single-use session in memory for 60 s, bound to the user, host, machine and run.

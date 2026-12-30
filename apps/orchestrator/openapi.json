@@ -10529,6 +10529,67 @@
         ]
       }
     },
+    "/api/v1/virtual-machines/hosts/{hostId}/machines/{uuid}/console/clipboard": {
+      "post": {
+        "operationId": "VmConsoleController_takeClipboard",
+        "parameters": [
+          {
+            "name": "x-rebroid-vm-user",
+            "in": "header",
+            "description": "The calling user, set by the trusted web service.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-rebroid-vm-scope",
+            "in": "header",
+            "description": "all (administrators) or owner. Without it the caller sees only machines it owns.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "all",
+                "owner"
+              ]
+            }
+          },
+          {
+            "name": "hostId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "uuid",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConsoleSetupResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Moves the clipboard of a machine whose guest agent channel belongs to SPICE to its console, by changing the kind of that channel in the stored definition. Viewers that use SPICE lose their clipboard with the machine. It never restarts a running machine, which gets the change at its next start. Not found outside the caller’s scope; 409 during a restore; 422 for a transient machine, or a host with libvirt older than 8.4 or QEMU older than 6.1.",
+        "tags": [
+          "virtual-machines"
+        ]
+      }
+    },
     "/api/v1/virtual-machines/hosts/{hostId}/machines/{uuid}/console/settings": {
       "put": {
         "operationId": "VmConsoleController_putSettings",
@@ -14330,6 +14391,338 @@
           }
         },
         "summary": "Deletes a template. Machines made from it stay. Forbidden outside the `all` scope.",
+        "tags": [
+          "virtual-machines"
+        ]
+      }
+    },
+    "/api/v1/virtual-machines/hosts/{hostId}/machines/{uuid}/guest-tools": {
+      "get": {
+        "operationId": "MachineGuestToolsController_read",
+        "parameters": [
+          {
+            "name": "x-rebroid-vm-user",
+            "in": "header",
+            "description": "The calling user, set by the trusted web service.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-rebroid-vm-scope",
+            "in": "header",
+            "description": "all (administrators) or owner. Without it the caller sees only machines it owns.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "all",
+                "owner"
+              ]
+            }
+          },
+          {
+            "name": "hostId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "uuid",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MachineGuestToolsDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "The discs that the caller may insert into the machine, and the one that is in. Not found outside the caller’s scope.",
+        "tags": [
+          "virtual-machines"
+        ]
+      },
+      "post": {
+        "operationId": "MachineGuestToolsController_insert",
+        "parameters": [
+          {
+            "name": "x-rebroid-vm-user",
+            "in": "header",
+            "description": "The calling user, set by the trusted web service.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-rebroid-vm-scope",
+            "in": "header",
+            "description": "all (administrators) or owner. Without it the caller sees only machines it owns.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "all",
+                "owner"
+              ]
+            }
+          },
+          {
+            "name": "hostId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "uuid",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InsertGuestToolsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GuestToolsChangeDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Inserts an approved disc into the machine’s CD drive, also while it runs. Without a drive the machine gets one, a running machine at its next start. Not found outside the caller’s scope or without the approval; 409 `guest_tools_replaces_disc` when another disc would come out and `replace` is false; 409 `media_locked` while the guest uses the disc in the drive.",
+        "tags": [
+          "virtual-machines"
+        ]
+      },
+      "delete": {
+        "operationId": "MachineGuestToolsController_eject",
+        "parameters": [
+          {
+            "name": "x-rebroid-vm-user",
+            "in": "header",
+            "description": "The calling user, set by the trusted web service.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-rebroid-vm-scope",
+            "in": "header",
+            "description": "all (administrators) or owner. Without it the caller sees only machines it owns.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "all",
+                "owner"
+              ]
+            }
+          },
+          {
+            "name": "hostId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "uuid",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GuestToolsChangeDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Takes the approved disc out of the machine. Any other disc stays. Not found outside the caller’s scope; 409 `media_locked` while the guest uses it.",
+        "tags": [
+          "virtual-machines"
+        ]
+      }
+    },
+    "/api/v1/virtual-machines/hosts/{hostId}/storage-pools/{poolUuid}/volumes/{volumeName}/guest-tools": {
+      "put": {
+        "operationId": "PoolGuestToolsController_approve",
+        "parameters": [
+          {
+            "name": "x-rebroid-vm-user",
+            "in": "header",
+            "description": "The calling user, set by the trusted web service.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-rebroid-vm-scope",
+            "in": "header",
+            "description": "all (administrators) or owner. Without it the caller sees only machines it owns.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "all",
+                "owner"
+              ]
+            }
+          },
+          {
+            "name": "volumeName",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "hostId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "poolUuid",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApproveGuestToolsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "summary": "Approves an ISO image as guest tools, or takes that back: everyone who can see a machine of the host may insert an approved disc into it. Forbidden outside the `all` scope; 404 when the volume does not exist; 400 `guest_tools_not_a_disc` for another file.",
+        "tags": [
+          "virtual-machines"
+        ]
+      }
+    },
+    "/api/v1/virtual-machines/hosts/{hostId}/storage-pools/{poolUuid}/guest-tools/download": {
+      "post": {
+        "operationId": "PoolGuestToolsController_download",
+        "parameters": [
+          {
+            "name": "x-rebroid-vm-user",
+            "in": "header",
+            "description": "The calling user, set by the trusted web service.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-rebroid-vm-scope",
+            "in": "header",
+            "description": "all (administrators) or owner. Without it the caller sees only machines it owns.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "all",
+                "owner"
+              ]
+            }
+          },
+          {
+            "name": "hostId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "poolUuid",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DownloadGuestToolsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GuestToolsDownloadDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Downloads an ISO image into the pool and approves it. It answers once the server behind the link has said what it sends; the download goes on as a job. Forbidden outside the `all` scope; 409 `volume_exists` when the pool has a volume of that name; 502 `guest_tools_link_unavailable` when the link does not answer.",
         "tags": [
           "virtual-machines"
         ]
@@ -22571,7 +22964,7 @@
           },
           "kind": {
             "type": "string",
-            "description": "The type of a maintenance task's action, or `docker_clean_up`, `image_pull`, `container_update`, `image_build` or `backup`.",
+            "description": "The type of a maintenance task's action, or `docker_clean_up`, `image_pull`, `container_update`, `image_build`, `guest_tools_download` or `backup`.",
             "example": "check_image_updates"
           },
           "state": {
@@ -22672,7 +23065,7 @@
           },
           "kind": {
             "type": "string",
-            "description": "The type of a maintenance task's action, or `docker_clean_up`, `image_pull`, `container_update`, `image_build` or `backup`.",
+            "description": "The type of a maintenance task's action, or `docker_clean_up`, `image_pull`, `container_update`, `image_build`, `guest_tools_download` or `backup`.",
             "example": "check_image_updates"
           },
           "state": {
@@ -35212,13 +35605,14 @@
           },
           "reason": {
             "nullable": true,
-            "description": "Why the clipboard is unavailable (`state` is `unavailable`): no agent channel, SPICE owns the agent channel, the host has libvirt older than 8.4 or QEMU older than 6.1, or the agent channel does not share the clipboard (console setup turns it on). Null otherwise.",
+            "description": "Why the clipboard is unavailable (`state` is `unavailable`): no agent channel, SPICE owns the agent channel, the host has libvirt older than 8.4 or QEMU older than 6.1, or the agent channel does not share the clipboard (console setup turns it on). `restart-required`: the machine’s definition has the clipboard, and the running machine gets it once it is shut down and started. Null otherwise.",
             "type": "string",
             "enum": [
               "no-channel",
               "spice-agent-channel",
               "host-too-old",
-              "copypaste-off"
+              "copypaste-off",
+              "restart-required"
             ]
           }
         },
@@ -36232,6 +36626,13 @@
               "$ref": "#/components/schemas/VolumeDto"
             }
           },
+          "guestTools": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The names of the volumes that are approved as guest tools for the machines of the host."
+          },
           "refreshedAt": {
             "nullable": true,
             "format": "date-time",
@@ -36243,6 +36644,7 @@
           "host",
           "poolUuid",
           "volumes",
+          "guestTools",
           "refreshedAt"
         ]
       },
@@ -40600,6 +41002,159 @@
           "enabled"
         ],
         "additionalProperties": false
+      },
+      "MachineGuestToolsDto": {
+        "type": "object",
+        "properties": {
+          "tools": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GuestToolsImageDto"
+            },
+            "description": "The discs that administrators approved on the machine’s host."
+          },
+          "inserted": {
+            "nullable": true,
+            "description": "The approved disc in the machine’s CD drive.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/InsertedGuestToolsDto"
+              }
+            ]
+          },
+          "replacesDisc": {
+            "type": "boolean",
+            "description": "Whether inserting takes another disc out of the drive, so that it needs `replace`."
+          }
+        },
+        "required": [
+          "tools",
+          "inserted",
+          "replacesDisc"
+        ]
+      },
+      "GuestToolsImageDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "description": "The name of its file."
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ]
+      },
+      "InsertedGuestToolsDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "appliesAt": {
+            "type": "string",
+            "enum": [
+              "now",
+              "next-start"
+            ],
+            "description": "`next-start`: a running machine without a CD drive gets one when it is shut down and started."
+          }
+        },
+        "required": [
+          "id",
+          "appliesAt"
+        ]
+      },
+      "InsertGuestToolsDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "replace": {
+            "default": false,
+            "description": "Also when another disc has to come out of the machine’s CD drive.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "additionalProperties": false
+      },
+      "GuestToolsChangeDto": {
+        "type": "object",
+        "properties": {
+          "appliesAt": {
+            "type": "string",
+            "enum": [
+              "now",
+              "next-start"
+            ],
+            "description": "`next-start`: a running machine without a CD drive gets one when it is shut down and started."
+          }
+        },
+        "required": [
+          "appliesAt"
+        ]
+      },
+      "ApproveGuestToolsDto": {
+        "type": "object",
+        "properties": {
+          "approved": {
+            "type": "boolean",
+            "description": "Whether everyone who can see a machine of the host may insert this disc into it."
+          }
+        },
+        "required": [
+          "approved"
+        ],
+        "additionalProperties": false
+      },
+      "DownloadGuestToolsDto": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string",
+            "description": "The HTTPS address of an ISO image.",
+            "example": "https://fedorapeople.org/groups/virt/virtio-win/direct-downloads/stable-virtio/virtio-win.iso"
+          },
+          "sha256": {
+            "default": null,
+            "description": "What the image must hash to. Null keeps the image whatever its hash is.",
+            "nullable": true,
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          }
+        },
+        "required": [
+          "url"
+        ],
+        "additionalProperties": false
+      },
+      "GuestToolsDownloadDto": {
+        "type": "object",
+        "properties": {
+          "volume": {
+            "type": "string",
+            "description": "The volume that the image becomes. It is approved once it is complete; the job `guest_tools_download` says how it goes."
+          },
+          "sizeBytes": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "volume",
+          "sizeBytes"
+        ]
       },
       "SavedSignInsDto": {
         "type": "object",
@@ -48060,6 +48615,10 @@
               "clone_source_in_use",
               "disk_image_unsafe",
               "volume_not_deletable",
+              "media_locked",
+              "guest_tools_replaces_disc",
+              "guest_tools_link_unavailable",
+              "guest_tools_not_a_disc",
               "rdp_needs_full_access",
               "rdp_blocked_by_workflow",
               "rdp_workflow_active",

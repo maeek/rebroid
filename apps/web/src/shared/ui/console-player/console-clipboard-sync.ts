@@ -1,19 +1,32 @@
 import { controlKey, shiftKey, type ConsoleKey } from './console-keys'
 
+/** The start of the `id` of an offer that is no text. */
+export const filesPrefix = 'files:'
+
+/** Something for the guest's clipboard. */
+export type ClipboardOffer = {
+  /** The same for the same content. Of a text it is the text itself, with plain line ends. */
+  id: string
+  /** The keys of the paste wait until a promise settles. */
+  give: () => void | Promise<unknown>
+}
+
 type SyncedConsole = {
   /** The element around the console's canvas. */
   element: HTMLElement
   /** Whether the clipboards are kept the same right now. */
   enabled: () => boolean
   /** Gives the guest a new clipboard text. */
-  paste: (text: string) => void
+  paste: (text: string) => void | Promise<unknown>
+  /** Picks what the guest gets of a paste, for a guest that takes more than text. Null gives it nothing. */
+  offerOf?: (data: DataTransfer) => ClipboardOffer | null
   sendKey: (key: ConsoleKey, down: boolean) => void
+  /** How long the keys wait after the guest was given something, because it hears of that on another way. */
+  settleMs?: number
 }
 
 /** How long the browser may take to hand over its clipboard after the keys for it. */
 const pasteEventMs = 150
-/** The guest hears of the new text on another way than the keys, so the keys wait a moment for it. */
-const settleMs = 50
 
 const isApple = () => /Mac|iPhone|iPad|iPod/.test(navigator.platform)
 
@@ -27,7 +40,12 @@ const commandKeys = [
 ] as const
 
 /** Windows ends lines its own way, which would make the same text look like another one. */
-const plainLines = (text: string) => text.replace(/\r\n/g, '\n')
+export const plainLines = (text: string) => text.replace(/\r\n/g, '\n')
+
+const writerOf = (text: string | null) => {
+  if (!text) return null
+  return async () => navigator.clipboard?.writeText(text)
+}
 
 const clipboardLetter = (event: KeyboardEvent) => {
   if (event.altKey || event.getModifierState('AltGraph')) return null
@@ -55,33 +73,47 @@ const readsFreely = async () => {
  * To the browser: text the guest copied is written at once, or, where the browser wants a click or key for that, with
  * the next one.
  */
-export const syncConsoleClipboard = ({ element, enabled, paste, sendKey }: SyncedConsole) => {
+export const syncConsoleClipboard = ({ element, enabled, paste, offerOf, sendKey, settleMs = 50 }: SyncedConsole) => {
   const listening = new AbortController()
   const { signal } = listening
-  /** The text both sides had last. The same text again would only replace something richer the guest copied since. */
+  /** What both sides had last. The same again would only replace something richer the guest copied since. */
   let shared: string | null = null
-  /** Text of the guest the browser did not take yet. */
-  let waiting: string | null = null
+  /** The guest copied something, and the person has not left it since. What the browser has is then older. */
+  let guestIsNewer = false
+  /** Writes what the browser did not take from the guest yet. */
+  let waiting: (() => Promise<void>) | null = null
   let timer: number | undefined
   let cancelPaste: (() => void) | undefined
   /** The codes of the modifiers the person holds, which noVNC has pressed in the guest. */
   const held = new Set<string>()
   const heldOf = (keys: readonly ConsoleKey[]) => keys.find(key => held.has(key.code))
 
-  const handOver = (text: string) => {
-    const given = plainLines(text)
-    if (!given || given === shared) return false
-    shared = given
-    waiting = null
-    paste(given)
-    return true
+  const textOffer = (text: string): ClipboardOffer | null => {
+    const id = plainLines(text)
+    return id ? { id, give: () => paste(id) } : null
   }
 
-  const takeOver = (text: string) => {
-    waiting = text
-    navigator.clipboard?.writeText(text).then(
+  /** Gives the guest something new. False when there was nothing new to give. */
+  const handOver = (offer: ClipboardOffer | null) => {
+    if (!offer || guestIsNewer || offer.id === shared) return false
+    shared = offer.id
+    waiting = null
+    const given = offer.give()
+    if (!given) return true
+    return given.then(
+      () => true,
       () => {
-        if (waiting === text) waiting = null
+        if (shared === offer.id) shared = null
+        return false
+      }
+    )
+  }
+
+  const takeOver = (write: () => Promise<void>) => {
+    waiting = write
+    write().then(
+      () => {
+        if (waiting === write) waiting = null
       },
       () => undefined
     )
@@ -105,10 +137,14 @@ export const syncConsoleClipboard = ({ element, enabled, paste, sendKey }: Synce
   const pasteShortcut = (press: () => void) => {
     cancelPaste?.()
     const waits = new AbortController()
+    let pressed = false
     const finish = (sent: boolean) => {
+      if (pressed) return
+      pressed = true
       waits.abort()
       window.clearTimeout(timer)
       cancelPaste = undefined
+      if (signal.aborted) return
       if (sent) timer = window.setTimeout(press, settleMs)
       else press()
     }
@@ -119,7 +155,12 @@ export const syncConsoleClipboard = ({ element, enabled, paste, sendKey }: Synce
       event => {
         event.preventDefault()
         event.stopPropagation()
-        finish(handOver(event.clipboardData?.getData('text/plain') ?? ''))
+        window.clearTimeout(timer)
+        const data = event.clipboardData
+        const offer = offerOf && data ? offerOf(data) : textOffer(data?.getData('text/plain') ?? '')
+        const sent = handOver(offer)
+        if (typeof sent === 'boolean') finish(sent)
+        else void sent.then(finish)
       },
       { capture: true, signal: waits.signal }
     )
@@ -159,7 +200,7 @@ export const syncConsoleClipboard = ({ element, enabled, paste, sendKey }: Synce
     if (!enabled() || !(await readsFreely())) return
     try {
       const text = await navigator.clipboard.readText()
-      if (!signal.aborted && enabled() && element.contains(document.activeElement)) handOver(text)
+      if (!signal.aborted && enabled() && element.contains(document.activeElement)) await handOver(textOffer(text))
     } catch {
       // The person said no, or left the page.
     }
@@ -175,25 +216,39 @@ export const syncConsoleClipboard = ({ element, enabled, paste, sendKey }: Synce
     },
     { capture: true, signal }
   )
+  /** Elsewhere a person can copy the same files after something else, and nothing here hears of that. */
+  const leave = () => {
+    guestIsNewer = false
+    if (shared?.startsWith(filesPrefix)) shared = null
+  }
+  element.addEventListener('focusout', leave, { signal })
   // What a person copies elsewhere is newer than what waits here.
   window.addEventListener(
     'blur',
     () => {
       waiting = null
+      leave()
       held.clear()
     },
     { signal }
   )
 
   return {
-    /** The guest copied text. */
-    received: (text: string) => {
-      shared = plainLines(text)
-      if (text && enabled() && document.hasFocus() && element.contains(document.activeElement)) takeOver(text)
+    /**
+     * The guest copied something: its text, or null where it has none. `write` puts it on the browser's clipboard, and
+     * runs again with the next click or key where the browser refuses.
+     */
+    received: (text: string | null, write: (() => Promise<void>) | null = writerOf(text)) => {
+      shared = text === null ? null : plainLines(text)
+      waiting = null
+      if (!enabled() || !document.hasFocus() || !element.contains(document.activeElement)) return
+      guestIsNewer = true
+      if (write) takeOver(write)
     },
     /** The person gave the guest this text by hand. */
     given: (text: string) => {
       shared = plainLines(text)
+      guestIsNewer = false
     },
     stop: () => {
       listening.abort()

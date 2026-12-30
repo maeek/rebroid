@@ -351,6 +351,23 @@ export const describeConsoleContract = (
         expect(await setUp(ref)).toEqual({ appliesAt: 'already' });
       });
 
+      it('gives the clipboard of a SPICE machine to the console when asked', async () => {
+        const ref = await stopped({
+          vnc: 'socket',
+          tablet: true,
+          clipboard: 'spicevmc',
+        });
+        const { clipboard } = await info(ref);
+        const take = () => world.console.takeClipboard(ref);
+        if (clipboard.state === 'unavailable')
+          expect(clipboard.reason).toBe('spice-agent-channel');
+        expect(await take()).toEqual({ appliesAt: 'next-start' });
+        expect((await info(ref)).clipboard).toEqual({
+          state: 'agent-disconnected',
+        });
+        expect(await take()).toEqual({ appliesAt: 'already' });
+      });
+
       it('keeps a password set outside Rebroid', async () => {
         const ref = await stopped({ vnc: 'tcp', password: 'hunter2' });
         await setUp(ref);

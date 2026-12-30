@@ -23,6 +23,33 @@ export const diskVolumeNamePattern =
 export const diskVolumeBaseNameMaxLength = 122;
 export const diskVolumeMaxGiB = 512;
 
+/**
+ * The virtio-win image that Red Hat and the Fedora project build: the drivers
+ * and the guest agents of Windows on QEMU. The project's own page names this
+ * address, which always leads to its latest stable version.
+ */
+export const defaultGuestToolsUrl =
+  "https://fedorapeople.org/groups/virt/virtio-win/direct-downloads/stable-virtio/virtio-win.iso";
+
+export const guestToolsLimits = {
+  url: 2_048,
+  /** The largest image that Rebroid downloads: 8 GiB. */
+  bytes: 8 * 1024 ** 3,
+} as const;
+
+/** Only a volume with this ending can be approved as guest tools. */
+export const isDiscImageName = (name: string): boolean => /\.iso$/i.test(name);
+
+/**
+ * Only HTTPS, because what is behind the link runs in guests. A user name or a
+ * password in it would be kept and shown to every administrator.
+ */
+export const isGuestToolsUrl = (value: string): boolean => {
+  if (value.length > guestToolsLimits.url || !URL.canParse(value)) return false;
+  const { protocol, username, password } = new URL(value);
+  return protocol === "https:" && username === "" && password === "";
+};
+
 /** The domain XML a machine may be created from. */
 export const machineXmlMaxLength = 1_000_000;
 

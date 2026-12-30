@@ -150,11 +150,12 @@ export const machineConsoleInfoSchema = named("MachineConsoleInfoDto", {
         "spice-agent-channel",
         "host-too-old",
         "copypaste-off",
+        "restart-required",
       ])
       .nullable()
       .meta({
         description:
-          "Why the clipboard is unavailable (`state` is `unavailable`): no agent channel, SPICE owns the agent channel, the host has libvirt older than 8.4 or QEMU older than 6.1, or the agent channel does not share the clipboard (console setup turns it on). Null otherwise.",
+          "Why the clipboard is unavailable (`state` is `unavailable`): no agent channel, SPICE owns the agent channel, the host has libvirt older than 8.4 or QEMU older than 6.1, or the agent channel does not share the clipboard (console setup turns it on). `restart-required`: the machine’s definition has the clipboard, and the running machine gets it once it is shut down and started. Null otherwise.",
       }),
   }),
   keyboardLayout: z.enum(keyboardLayouts).meta({

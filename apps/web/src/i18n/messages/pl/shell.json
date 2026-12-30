@@ -242,6 +242,7 @@
       "backup": "Kopia zapasowa",
       "container_update": "Aktualizacja kontenera",
       "docker_clean_up": "Czyszczenie Dockera",
+      "guest_tools_download": "Pobieranie narzędzi gościa",
       "image_build": "Budowanie obrazu",
       "image_pull": "Pobieranie obrazu"
     },

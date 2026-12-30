@@ -45,8 +45,12 @@ import { machineStateOf } from '../inventory/machine-state';
 import { parseUuid, subjectOf, uuidBytes } from '../inventory/uuid';
 import { authenticateVnc } from './vnc-security';
 import { XmlParseError } from '../xml/xml-document';
-import { deriveConsoleInfo } from './console-info';
-import { editConsoleXml, type ConsoleSetupHost } from './console-setup-xml';
+import { deriveConsoleInfo, vdagentSupported } from './console-info';
+import {
+  editConsoleXml,
+  takeClipboardXml,
+  type ConsoleSetupEdit,
+} from './console-setup-xml';
 import type { ConsoleSockets } from './console-sockets';
 import { readConsoleXml, type ConsoleXmlFacts } from './console-xml';
 import type { ScreenEncoder } from './screen-encoder';
@@ -193,8 +197,31 @@ export class LibvirtConsoleService implements LibvirtConsolePort {
     return previewOf(picture, this.shrinkPng);
   }
 
-  async setUpConsole(
+  setUpConsole(
     ref: MachineRef,
+    signal?: AbortSignal,
+  ): Promise<ConsoleSetupResult> {
+    return this.editDefinition(
+      ref,
+      (xml) => editConsoleXml(xml, this.hostInfo()),
+      signal,
+    );
+  }
+
+  async takeClipboard(
+    ref: MachineRef,
+    signal?: AbortSignal,
+  ): Promise<ConsoleSetupResult> {
+    const { libvirtVersion, qemuVersion } = this.hostInfo();
+    if (!vdagentSupported(libvirtVersion, qemuVersion))
+      throw new LibvirtAdapterError('Unsupported');
+    return this.editDefinition(ref, takeClipboardXml, signal);
+  }
+
+  /** Edits the stored definition, which a running machine gets at its next start. */
+  private async editDefinition(
+    ref: MachineRef,
+    change: (xml: string) => ConsoleSetupEdit,
     signal?: AbortSignal,
   ): Promise<ConsoleSetupResult> {
     const uuid = uuidBytes(ref.uuid);
@@ -219,8 +246,7 @@ export class LibvirtConsoleService implements LibvirtConsolePort {
           { dom, flags: DomainXMLFlags.INACTIVE | DomainXMLFlags.SECURE },
           callSignal,
         );
-        const info = this.hostInfo();
-        const edit = this.edit(xml, info);
+        const edit = this.edit(xml, change);
         if (edit.changed) {
           await client.domainDefineXmlFlags(
             { xml: edit.xml, flags: 0 },
@@ -236,15 +262,15 @@ export class LibvirtConsoleService implements LibvirtConsolePort {
           callSignal,
         );
         return {
-          appliesAt: this.edit(live, info).changed ? 'next-start' : 'already',
+          appliesAt: this.edit(live, change).changed ? 'next-start' : 'already',
         };
       },
     );
   }
 
-  private edit(xml: string, host: ConsoleSetupHost) {
+  private edit(xml: string, change: (xml: string) => ConsoleSetupEdit) {
     try {
-      return editConsoleXml(xml, host);
+      return change(xml);
     } catch (error) {
       if (!(error instanceof XmlParseError)) throw error;
       logger.warn("A machine's XML could not be edited.");

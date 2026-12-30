@@ -1,6 +1,12 @@
 'use server'
 
 import {
+  approveGuestToolsSchema,
+  type DownloadGuestTools,
+  downloadGuestToolsSchema,
+  type GuestToolsDownload
+} from '@rebroid/core/virtual-machines/guest-tools'
+import {
   createDiskVolumeSchema,
   createStoragePoolSchema,
   setStoragePoolAutostartSchema
@@ -21,6 +27,8 @@ import type {
 const target = z.strictObject({ hostId: routeResourceId, poolUuid: z.uuid() })
 const createInput = z.strictObject({ hostId: routeResourceId, pool: createStoragePoolSchema })
 const volumeInput = target.extend({ volumeName: z.string().min(1).max(255) })
+const approvalInput = volumeInput.extend(approveGuestToolsSchema.shape)
+const downloadInput = target.extend(downloadGuestToolsSchema.shape)
 const newVolumeInput = target.extend(createDiskVolumeSchema.shape)
 const autostartInput = target.extend(setStoragePoolAutostartSchema.shape)
 
@@ -144,4 +152,43 @@ export const createDiskVolumeAction = async (hostId: string, poolUuid: string, n
       })
     },
     { fallbackMessage: 'Could not create the disk.' }
+  )
+
+/** Approves an ISO image as guest tools for the machines of its host, or takes that back. */
+export const approveGuestToolsAction = async (
+  hostId: string,
+  poolUuid: string,
+  volumeName: string,
+  approved: boolean
+) =>
+  runSafeAction<void>(
+    async () => {
+      const account = await authorizeAdminChange()
+      const input = parseActionInput(approvalInput, { hostId, poolUuid, volumeName, approved })
+      await client.approveGuestTools(account.caller, input.hostId, input.poolUuid, input.volumeName, input.approved)
+      recordInventoryChange(account, 'volume.guest_tools', volumeRef(input, input.volumeName), {
+        poolUuid: input.poolUuid,
+        enabled: input.approved
+      })
+    },
+    { fallbackMessage: 'Could not change the guest tools.' }
+  )
+
+/** Starts the download of an ISO image that becomes guest tools once it is complete. */
+export const downloadGuestToolsAction = async (hostId: string, poolUuid: string, download: DownloadGuestTools) =>
+  runSafeAction<GuestToolsDownload>(
+    async () => {
+      const account = await authorizeAdminChange()
+      const input = parseActionInput(downloadInput, { hostId, poolUuid, ...download })
+      const started = await client.downloadGuestTools(account.caller, input.hostId, input.poolUuid, {
+        url: input.url,
+        sha256: input.sha256
+      })
+      recordInventoryChange(account, 'volume.guest_tools_download', volumeRef(input, started.volume), {
+        poolUuid: input.poolUuid,
+        url: input.url
+      })
+      return started
+    },
+    { fallbackMessage: 'Could not download the guest tools.' }
   )

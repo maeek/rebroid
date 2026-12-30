@@ -38,6 +38,7 @@ const reasonCodes: ReadonlySet<string> = new Set([
   'machine_exists',
   'volume_exists',
   'machine_running',
+  'media_locked',
   'host_busy',
   'agent_outdated',
   'disk_image_unsafe',

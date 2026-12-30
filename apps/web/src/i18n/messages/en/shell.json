@@ -242,6 +242,7 @@
       "backup": "Backup",
       "container_update": "Container update",
       "docker_clean_up": "Docker clean-up",
+      "guest_tools_download": "Guest tools download",
       "image_build": "Image build",
       "image_pull": "Image pull"
     },

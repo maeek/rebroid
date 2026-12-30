@@ -36,6 +36,7 @@
       "autostart": "Could not change autostart",
       "details": "Could not save the machine details",
       "consoleSetup": "Could not set up the console",
+      "consoleClipboard": "Could not set up the clipboard",
       "keyboardLayout": "Could not change the keyboard layout"
     },
     "bulkDone": {
@@ -280,10 +281,11 @@
           "unavailable": "Unavailable"
         },
         "clipboardReason": {
-          "no-channel": "The machine has no clipboard channel.",
-          "spice-agent-channel": "The channel belongs to a SPICE agent.",
-          "host-too-old": "The host is too old.",
-          "copypaste-off": "Clipboard is off in the channel."
+          "no-channel": "The clipboard is not set up for this machine yet. Set up console adds it.",
+          "spice-agent-channel": "Another remote viewer, SPICE, uses the clipboard of this machine. Only one of them can have it.",
+          "host-too-old": "The host's virtualization software is too old. It needs libvirt 8.4 and QEMU 6.1 or newer.",
+          "copypaste-off": "The clipboard is switched off for this machine. Set up console turns it on.",
+          "restart-required": "It is set up, and works after the machine is shut down and started. A restart is not enough."
         },
         "automationState": {
           "idle": "Does not use the console",
@@ -1004,6 +1006,32 @@
           "unavailable": "The host is not reachable. Try again when it is connected.",
           "failed": "Could not upload the image. The partial volume was removed."
         }
+      },
+      "guestTools": {
+        "badge": "Guest tools",
+        "approve": "Approve as guest tools",
+        "withdraw": "Withdraw approval",
+        "download": "Download guest tools",
+        "approved": "{name} approved",
+        "approvedDescription": "Everyone who can see a machine on this host can insert it there.",
+        "withdrawn": "{name} is no longer approved",
+        "withdrawnDescription": "Machines that have it in their drive keep it.",
+        "failed": "Could not change the approval",
+        "dialog": {
+          "title": "Download guest tools",
+          "description": "Adds an ISO image to {pool}. Everyone who can see a machine on this host can then insert it there.",
+          "url": "Link",
+          "urlDefault": "The official virtio-win image with drivers and agents for Windows, always its latest stable version. About 850 MB.",
+          "urlDescription": "An HTTPS link to an ISO image. Use only a source you trust: its programs run in the guests.",
+          "urlInvalid": "Enter an HTTPS link without a user name.",
+          "sha256": "SHA-256 (optional)",
+          "sha256Description": "With it, an image with another checksum is not kept. The checksum of the download is in its background job.",
+          "sha256Invalid": "A SHA-256 has 64 characters from 0 to 9 and a to f.",
+          "submit": "Download",
+          "pending": "Checking the link",
+          "started": "Downloading {name}",
+          "startedDescription": "The bell shows how it goes. It is approved once it is complete."
+        }
       }
     }
   },
@@ -1582,11 +1610,12 @@
       "receivedNone": "Nothing received yet.",
       "block": {
         "permission": "This account cannot use the clipboard of virtual machines.",
-        "agent-disconnected": "No clipboard agent is connected in the guest.",
-        "no-channel": "This virtual machine has no clipboard channel.",
-        "spice-agent-channel": "This virtual machine uses the SPICE agent for its clipboard.",
-        "host-too-old": "The host's libvirt is older than 8.4, so the clipboard is unavailable.",
-        "copypaste-off": "The clipboard is switched off in this machine's agent channel. Console setup turns it on.",
+        "agent-disconnected": "The guest does not answer. Install the guest tools on Windows, or the package spice-vdagent on Linux.",
+        "no-channel": "The clipboard is not set up for this machine. Set it up on the Console tab of the machine.",
+        "spice-agent-channel": "Another remote viewer, SPICE, uses the clipboard of this machine. Give it to Rebroid on the Console tab of the machine.",
+        "host-too-old": "The host's virtualization software is too old for the clipboard. It needs libvirt 8.4 and QEMU 6.1 or newer.",
+        "copypaste-off": "The clipboard is switched off for this machine. Turn it on on the Console tab of the machine.",
+        "restart-required": "The clipboard works after the machine is shut down and started.",
         "unavailable": "The clipboard is unavailable for this virtual machine."
       }
     },
@@ -1687,7 +1716,7 @@
         "keyboard": "Keyboard",
         "clipboard": "Clipboard",
         "text": "Text",
-        "textOnClick": "This browser sends its clipboard only when you ask it to.",
+        "textOnPaste": "Paste with Ctrl+V, or ⌘V on a Mac. To paste from a menu there, send the clipboard first.",
         "textFollows": "Text you copy here or on the computer is on both clipboards."
       },
       "signIn": {
@@ -1931,7 +1960,37 @@
         "pl": "Polish",
         "se": "Swedish",
         "ch-de": "Swiss German"
+      },
+      "takeClipboard": {
+        "action": "Use clipboard in Rebroid",
+        "title": "Use the clipboard in Rebroid?",
+        "description": "Copy and paste will work in Rebroid's console. Programs that show the machine over SPICE, such as virt-manager, keep the screen but lose the clipboard. It applies when the machine is shut down and started, and nothing changes inside the guest."
       }
+    },
+    "guestTools": {
+      "title": "Guest tools",
+      "description": "Drivers and agents that a guest needs for a fast disk and network, the clipboard, and a screen that fits the window.",
+      "disc": "Windows",
+      "hint": "Insert the disc, then run its installer from the CD drive of the guest.",
+      "none": "No disc is approved on this host. Open its storage, then download guest tools or approve an ISO image.",
+      "inserted": "{name} is in the CD drive. Run its installer in the guest, then eject it.",
+      "insertedLater": "{name} is in the CD drive after the machine is shut down and started.",
+      "choose": "Disc",
+      "insert": "Insert",
+      "inserting": "Inserting",
+      "eject": "Eject",
+      "insertDone": "{name} inserted",
+      "insertLater": "This machine had no CD drive. It gets one when it is shut down and started.",
+      "insertFailed": "Could not insert the disc",
+      "ejectDone": "Disc ejected",
+      "ejectLater": "It applies when the machine is shut down and started.",
+      "ejectFailed": "Could not eject the disc",
+      "replaceTitle": "Replace the disc in the drive?",
+      "replaceDescription": "Another disc is in the CD drive of this machine, such as an installation image. It comes out, and its file stays in the storage.",
+      "replace": "Replace disc",
+      "linux": "Linux",
+      "linuxDescription": "Needs no disc. Install these packages in the guest.",
+      "copyPackages": "Copy package names"
     },
     "devices": {
       "loadFailed": "Could not load the definition",

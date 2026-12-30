@@ -150,7 +150,8 @@
     "notPastedReason": "文件未在一分钟内粘贴到计算机上，或者粘贴被中断。",
     "notDownloaded": "无法下载 {name}",
     "notDownloadedReason": "计算机不再提供该文件，或者文件大于 2 GB。",
-    "description": "在计算机上复制文件，即可在此处下载。你发送的文件会留在计算机的剪贴板中，直到你粘贴它们。"
+    "description": "在那边复制文件即可在此下载。要发送文件，请用 Ctrl+V 粘贴、拖放到屏幕上，或在此选择。",
+    "drop": "松开即可发送到计算机"
   },
   "sessionFiles": {
     "start": "登录以查看文件",

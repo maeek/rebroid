@@ -60,6 +60,7 @@ vi.mock('@/server/orchestrator/virtual-machines/actions/machine-actions', () => 
   setVirtualMachineAutostartAction: vi.fn(),
   updateVirtualMachineDetailsAction: vi.fn(),
   setUpVirtualMachineConsoleAction: vi.fn(),
+  takeVirtualMachineClipboardAction: vi.fn(),
   setVirtualMachineKeyboardLayoutAction: vi.fn()
 }))
 

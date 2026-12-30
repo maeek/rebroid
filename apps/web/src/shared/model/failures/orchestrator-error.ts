@@ -35,6 +35,7 @@ const rules: Record<Exclude<OrchestratorErrorCode, WordedCode>, Rule> = {
   invalid_recipe: 'passthrough',
   invalid_template: 'passthrough',
   clone_source_in_use: 'passthrough',
+  guest_tools_link_unavailable: 'passthrough',
   validation: 'fallback',
   method_not_allowed: 'fallback',
   conflict: 'fallback',

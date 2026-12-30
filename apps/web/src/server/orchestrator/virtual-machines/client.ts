@@ -12,6 +12,7 @@ import {
   machineDefinitionUpdateResponseSchema,
   machineHostDeviceListSchema
 } from '@rebroid/core/virtual-machines/definition'
+import { type DownloadGuestTools, guestToolsDownloadSchema } from '@rebroid/core/virtual-machines/guest-tools'
 import {
   createdHostSchema,
   hostAgentCommandSchema,
@@ -83,6 +84,9 @@ const networkPath = (hostId: string, uuid: string) => `${hostPath(hostId)}/netwo
 
 /** A delete may take 30 s, wait as long for another one of the same pool, and then read the pool again. */
 const volumeDeleteTimeoutMs = 75_000
+
+/** The orchestrator waits 20 s for the server behind a link. */
+const downloadAnswerTimeoutMs = 30_000
 
 export const orchestratorVirtualMachinesClient = {
   listMachines(caller: VirtualMachineCaller, signal?: AbortSignal) {
@@ -426,6 +430,30 @@ export const orchestratorVirtualMachinesClient = {
     return jsonRequestVoid(`${poolPath(hostId, poolUuid)}/volumes`, 'POST', { name, sizeGiB }, scoped(caller))
   },
 
+  /** Lets whoever can see a machine of the host insert the disc, or takes that back. */
+  approveGuestTools(
+    caller: VirtualMachineCaller,
+    hostId: string,
+    poolUuid: string,
+    volumeName: string,
+    approved: boolean
+  ) {
+    return jsonRequestVoid(
+      `${poolPath(hostId, poolUuid)}/volumes/${encodePathSegment(volumeName)}/guest-tools`,
+      'PUT',
+      { approved },
+      scoped(caller)
+    )
+  },
+
+  /** Answers once the server behind the link has said what it sends; a job goes on with it. */
+  downloadGuestTools(caller: VirtualMachineCaller, hostId: string, poolUuid: string, input: DownloadGuestTools) {
+    return jsonRequest(`${poolPath(hostId, poolUuid)}/guest-tools/download`, 'POST', input, guestToolsDownloadSchema, {
+      timeoutMs: downloadAnswerTimeoutMs,
+      ...scoped(caller)
+    })
+  },
+
   listVolumes(caller: VirtualMachineCaller, hostId: string, poolUuid: string) {
     return emptyRequest(
       `${hostPath(hostId)}/storage-pools/${encodePathSegment(poolUuid)}/volumes`,
@@ -495,6 +523,13 @@ export const orchestratorVirtualMachinesClient = {
 
   setUpConsole(caller: VirtualMachineCaller, hostId: string, uuid: string) {
     return emptyRequest(`${machinePath(hostId, uuid)}/console/setup`, consoleSetupResponseSchema, {
+      method: 'POST',
+      ...scoped(caller)
+    })
+  },
+
+  takeConsoleClipboard(caller: VirtualMachineCaller, hostId: string, uuid: string) {
+    return emptyRequest(`${machinePath(hostId, uuid)}/console/clipboard`, consoleSetupResponseSchema, {
       method: 'POST',
       ...scoped(caller)
     })

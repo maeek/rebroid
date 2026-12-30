@@ -7,9 +7,11 @@ import { getCurrentUserContext } from '../../current-user'
 import { requireFeature } from '../../features'
 import {
   activateStoragePoolsAction,
+  approveGuestToolsAction,
   createDiskVolumeAction,
   createStoragePoolAction,
   deactivateStoragePoolsAction,
+  downloadGuestToolsAction,
   removeStoragePoolAction,
   removeVolumesAction,
   setStoragePoolsAutostartAction
@@ -106,6 +108,36 @@ describe('storage pool actions', () => {
     expect(audited().map(({ action, resourceId }) => [action, resourceId])).toEqual(
       [1, 2, 3].map(index => ['virtual_machine.pool.activate', `lab-1/a2000000-0000-4000-8000-00000000000${index}`])
     )
+  })
+
+  it('approves guest tools and starts their download', async () => {
+    answer(null, 204)
+    expect(await approveGuestToolsAction('lab-1', poolUuid, 'tools.iso', true)).toMatchObject({ ok: true })
+    expect(lastCall().url.pathname).toBe(
+      `/api/v1/virtual-machines/hosts/lab-1/storage-pools/${poolUuid}/volumes/tools.iso/guest-tools`
+    )
+    expect(JSON.parse(String(lastCall().init.body))).toEqual({ approved: true })
+
+    const url = 'https://example.org/tools.iso'
+    answer({ volume: 'tools.iso', sizeBytes: 40_000 }, 202)
+    expect(await downloadGuestToolsAction('lab-1', poolUuid, { url, sha256: null })).toMatchObject({
+      ok: true,
+      data: { volume: 'tools.iso' }
+    })
+    expect(JSON.parse(String(lastCall().init.body))).toEqual({ url, sha256: null })
+    expect(audited().map(({ action, resourceLabel }) => [action, resourceLabel])).toEqual([
+      ['virtual_machine.volume.guest_tools', 'tools.iso'],
+      ['virtual_machine.volume.guest_tools_download', 'tools.iso']
+    ])
+  })
+
+  it('leaves guest tools to administrators', async () => {
+    signIn(false)
+    expect(await approveGuestToolsAction('lab-1', poolUuid, 'tools.iso', true)).toMatchObject({ ok: false })
+    expect(
+      await downloadGuestToolsAction('lab-1', poolUuid, { url: 'https://example.org/tools.iso', sha256: null })
+    ).toMatchObject({ ok: false })
+    expect(fetchMock).not.toHaveBeenCalled()
   })
 
   it('sets autostart with the flag in the body', async () => {

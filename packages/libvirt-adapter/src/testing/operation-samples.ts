@@ -231,7 +231,11 @@ export const operationSamples: OperationSamples = {
           passwordSet: true,
         },
         pointer: 'tablet',
-        clipboard: { state: 'unavailable', reason: 'no-channel' },
+        clipboard: {
+          state: 'unavailable',
+          reason: 'no-channel',
+          afterRestart: true,
+        },
       },
     },
     getRun: { args: [ref], result: { runId: null, state: 'shutoff' } },
@@ -240,6 +244,7 @@ export const operationSamples: OperationSamples = {
       result: { pngBase64: 'iVBORw0KGgo=', width: 640, height: 400 },
     },
     setUpConsole: { args: [ref], result: { appliesAt: 'next-start' } },
+    takeClipboard: { args: [ref], result: { appliesAt: 'next-start' } },
     openVnc: { args: [ref, 7], result: null },
     openRdp: { args: [ref, 7, '192.0.2.10'], result: null },
     openGuest: { args: [ref, 7, 5900], result: null },
@@ -596,6 +601,16 @@ export const operationSamples: OperationSamples = {
       ],
     },
     resizeDisk: { args: [ref, 'vda', 2 ** 31], result: nothing },
+    setMedia: {
+      args: [
+        ref,
+        {
+          target: 'sda',
+          volume: { poolUuid: uuid, volume: 'virtio-win.iso' },
+        },
+      ],
+      result: { appliesAt: 'now' },
+    },
     startBlockJob: {
       args: [
         ref,

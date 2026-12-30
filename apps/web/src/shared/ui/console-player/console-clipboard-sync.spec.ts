@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { syncConsoleClipboard } from './console-clipboard-sync'
+import { syncConsoleClipboard, type ClipboardOffer } from './console-clipboard-sync'
 
 const writeText = vi.fn()
 const readText = vi.fn()
@@ -7,7 +7,11 @@ const permission = vi.fn()
 
 let stop: (() => void) | undefined
 
-const setUp = ({ platform = 'Linux x86_64', enabled = true } = {}) => {
+const setUp = ({
+  platform = 'Linux x86_64',
+  enabled = true,
+  offerOf
+}: { platform?: string; enabled?: boolean; offerOf?: () => ClipboardOffer | null } = {}) => {
   Object.defineProperty(navigator, 'platform', { configurable: true, value: platform })
   const element = document.createElement('div')
   const canvas = document.createElement('canvas')
@@ -22,7 +26,8 @@ const setUp = ({ platform = 'Linux x86_64', enabled = true } = {}) => {
   const sync = syncConsoleClipboard({
     element,
     enabled: () => state.enabled,
-    paste: text => guest.push(`text:${text}`),
+    paste: text => void guest.push(`text:${text}`),
+    offerOf,
     sendKey: ({ code }, down) => guest.push(`${down ? '+' : '-'}${code}`)
   })
   stop = () => {
@@ -108,6 +113,45 @@ describe('to the guest', () => {
     browserPastes('from the guest')
     vi.advanceTimersByTime(60)
     expect(guest).toEqual(['+ControlLeft', '+KeyV', '-KeyV'])
+  })
+
+  it('leaves what the guest copied last until the person was elsewhere', () => {
+    const { canvas, key, guest, sync, browserPastes } = setUp()
+    const paste = () => {
+      key('keydown', 'ControlLeft', { key: 'Control', ctrlKey: true })
+      key('keydown', 'KeyV', { key: 'v', ctrlKey: true })
+      browserPastes('older')
+      vi.advanceTimersByTime(60)
+    }
+    canvas.focus()
+    sync.received(null)
+    paste()
+    expect(guest).not.toContain('text:older')
+    window.dispatchEvent(new Event('blur'))
+    paste()
+    expect(guest).toContain('text:older')
+  })
+
+  it('waits with the keys until a slow guest has what it was given, and gives the same files again later', async () => {
+    let settle = () => {}
+    const give = vi.fn(() => new Promise<void>(resolve => (settle = resolve)))
+    const { key, guest, browserPastes } = setUp({ offerOf: () => ({ id: 'files:a', give }) })
+    const paste = () => {
+      key('keydown', 'ControlLeft', { key: 'Control', ctrlKey: true })
+      key('keydown', 'KeyV', { key: 'v', ctrlKey: true })
+      browserPastes('')
+    }
+    paste()
+    await vi.advanceTimersByTimeAsync(1_000)
+    expect(guest).toEqual([])
+    settle()
+    await vi.advanceTimersByTimeAsync(60)
+    expect(guest).toEqual(['+ControlLeft', '+KeyV', '-KeyV'])
+    paste()
+    expect(give).toHaveBeenCalledOnce()
+    window.dispatchEvent(new Event('blur'))
+    paste()
+    expect(give).toHaveBeenCalledTimes(2)
   })
 
   it('turns Command into Ctrl for copy and paste on an Apple keyboard', () => {

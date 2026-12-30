@@ -100,6 +100,11 @@ The console says storage and starts or stops it, like a network.
 Code, routes and the API keep libvirt's word, storage pool.
 _Avoid_: Pool (alone, in the console), activate, deactivate
 
+**Guest tools**:
+A disc image with drivers and agents for a guest, such as virtio-win, that an administrator approved in the **Storage** of a **Host**.
+Everyone who can see a **Virtual machine** there can insert it.
+_Avoid_: Drivers disc, additions
+
 **Agent**:
 The Rebroid program that runs on another **Host**, connects to Rebroid and drives that host's libvirt and, where its socket is mounted, that host's Docker engine.
 In code and docs that also mention AI, say host agent.

@@ -13,6 +13,7 @@ import {
 } from '@rebroid/libvirt-adapter/contracts';
 import { LIBVIRT_HOSTS } from '../../libvirt/contracts/libvirt-hosts.port';
 import { InMemoryLibvirt, seedHosts } from '@rebroid/libvirt-adapter/testing';
+import { GuestToolsService } from '../guest-tools/guest-tools.service';
 import { InventoryReadModel } from '../inventory/inventory-read-model.service';
 import { MACHINE_OWNERSHIP } from '../inventory/machine-ownership';
 import { newRecord } from '../metadata/machine-metadata.rules';
@@ -117,6 +118,10 @@ describe('virtual machines read API', () => {
         { provide: MACHINE_OWNERSHIP, useExisting: MachineMetadataStore },
         MachineMetadataService,
         PulseHistoryService,
+        {
+          provide: GuestToolsService,
+          useValue: { approvedIn: () => Promise.resolve(['tools.iso']) },
+        },
         {
           provide: ConsoleSessionService,
           useValue: { openMachines: () => [] },
@@ -425,6 +430,7 @@ describe('virtual machines read API', () => {
       expect(response.json()).toMatchObject({
         host: { hostId: 'a' },
         poolUuid: images.uuid,
+        guestTools: ['tools.iso'],
         volumes: expect.arrayContaining([
           expect.objectContaining({ name: 'blank.img', format: 'raw' }),
         ]),

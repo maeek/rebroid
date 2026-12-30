@@ -10,7 +10,12 @@ import {
   type XmlDocument,
 } from '../xml/xml-document';
 import { vdagentSupported } from './console-info';
-import { readConsoleXml, type ConsoleXmlFacts } from './console-xml';
+import {
+  AGENT_PORT_NAME,
+  ownsGuestAgent,
+  readConsoleXml,
+  type ConsoleXmlFacts,
+} from './console-xml';
 
 /** What the host contributes to whether the clipboard channel can be added. */
 export interface ConsoleSetupHost {
@@ -94,16 +99,20 @@ const setUpTablet = (document: XmlDocument, devices: Element): void => {
   insertElementAfter(devices, tablet, lastOf(childElements(devices, 'input')));
 };
 
-const setUpVdagent = (document: XmlDocument, devices: Element): void => {
-  const channel = document.createElement('channel', { type: 'qemu-vdagent' });
+const vdagentSource = (document: XmlDocument): Element => {
   const source = document.createElement('source');
   source.appendChild(document.createElement('clipboard', { copypaste: 'yes' }));
   source.appendChild(document.createElement('mouse', { mode: 'client' }));
-  channel.appendChild(source);
+  return source;
+};
+
+const setUpVdagent = (document: XmlDocument, devices: Element): void => {
+  const channel = document.createElement('channel', { type: 'qemu-vdagent' });
+  channel.appendChild(vdagentSource(document));
   channel.appendChild(
     document.createElement('target', {
       type: 'virtio',
-      name: 'com.redhat.spice.0',
+      name: AGENT_PORT_NAME,
     }),
   );
   insertElementAfter(
@@ -170,4 +179,46 @@ export const editConsoleXml = (
   if (enableClipboard) enableCopypaste(document, devices);
   const changed = vncChanged || addTablet || addVdagent || enableClipboard;
   return { xml: changed ? document.serialize() : xml, changed };
+};
+
+const channelPort = (channel: Element): string | null => {
+  const target = firstChild(channel, 'target');
+  if (!target || attribute(target, 'type') !== 'virtio') return null;
+  return attribute(target, 'name') ?? AGENT_PORT_NAME;
+};
+
+/**
+ * Makes the guest agent channel that SPICE owns a `qemu-vdagent` one, at the
+ * same port and address, so the guest finds its agent where it was. Its other
+ * children belong to the old kind and go. Nothing else changes; without such
+ * a channel the text stays as it is.
+ * Throws `XmlParseError` for text that is not a domain document.
+ */
+export const takeClipboardXml = (xml: string): ConsoleSetupEdit => {
+  if (!readConsoleXml(xml).spiceAgentChannel) return { xml, changed: false };
+  const document = parseXml(xml, 'domain');
+  const devices = firstChild(document.root, 'devices');
+  if (!devices) return { xml, changed: false };
+  const isVdagent = (channel: Element) =>
+    attribute(channel, 'type') === 'qemu-vdagent';
+  const channels = childElements(devices, 'channel');
+  const owners = channels.filter((channel) =>
+    ownsGuestAgent(attribute(channel, 'type'), channelPort(channel)),
+  );
+  // A port can have one channel only.
+  const kept = channels.some(isVdagent) ? undefined : owners[0];
+  for (const channel of owners) {
+    if (channel !== kept) {
+      removeElement(channel);
+      continue;
+    }
+    for (const child of childElements(channel)) {
+      if (!['target', 'address'].includes(child.nodeName)) removeElement(child);
+    }
+    channel.setAttribute('type', 'qemu-vdagent');
+    const target = firstChild(channel, 'target');
+    target?.removeAttribute('state');
+    insertElementAfter(channel, vdagentSource(document), null);
+  }
+  return { xml: document.serialize(), changed: true };
 };

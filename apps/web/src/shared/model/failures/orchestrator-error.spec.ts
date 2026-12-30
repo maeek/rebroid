@@ -25,6 +25,7 @@ describe('orchestrator error catalog', () => {
       'external_adb_already_registered',
       'external_adb_attempt_conflict',
       'external_adb_endpoint_forbidden',
+      'guest_tools_link_unavailable',
       'host_disk_low',
       'invalid_recipe',
       'invalid_template',

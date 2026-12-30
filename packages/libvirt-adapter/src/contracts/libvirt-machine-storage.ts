@@ -214,6 +214,22 @@ export interface MachineBackup {
   }[];
 }
 
+/**
+ * What a CD drive holds from now on. A null `volume` empties it. A null
+ * `target` is for a machine without a drive: it adds one, unless one that was
+ * added before waits for the next start, and needs a `volume`.
+ */
+export interface MediaChange {
+  /** The drive's name in the guest, such as `sda`. */
+  target: string | null;
+  volume: { poolUuid: string; volume: string } | null;
+}
+
+export interface MediaOutcome {
+  /** `next-start`: the running machine has no such drive yet. */
+  appliesAt: 'now' | 'next-start';
+}
+
 export const LIBVIRT_MACHINE_STORAGE = Symbol('LIBVIRT_MACHINE_STORAGE');
 
 /**
@@ -249,6 +265,18 @@ export interface LibvirtMachineStoragePort {
     bytes: number,
     signal?: AbortSignal,
   ): Promise<void>;
+  /**
+   * Changes the disc in a CD drive, in the running machine at once and in the
+   * stored definition. A missing pool or volume, and a drive that is no CD
+   * drive, are `NotFound`. `InvalidState` with `reason: 'media_locked'` when
+   * the guest does not let go of the disc in the drive; nothing changed then.
+   * The machine still starts after the volume is deleted.
+   */
+  setMedia(
+    ref: MachineRef,
+    change: MediaChange,
+    signal?: AbortSignal,
+  ): Promise<MediaOutcome>;
   /** Starts a block job and answers with its first progress; null when it already ended. */
   startBlockJob(
     ref: MachineRef,

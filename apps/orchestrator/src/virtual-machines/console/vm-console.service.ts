@@ -29,7 +29,7 @@ export type VmConsoleInfo = MachineConsoleInfo & {
 
 /**
  * The console of a machine as the domain sees it: what it can do, and the
- * one change Rebroid makes to a machine's definition for it.
+ * changes Rebroid makes to a machine's definition for it.
  */
 @Injectable()
 export class VmConsoleService {
@@ -103,11 +103,38 @@ export class VmConsoleService {
     context: MachineActionContext,
     ref: MachineRef,
   ): Promise<ConsoleSetupResult> {
+    return this.edit(context, ref, (machine, signal) =>
+      this.console.setUpConsole(machine, signal),
+    );
+  }
+
+  /**
+   * Gives the clipboard of a machine whose guest agent belongs to SPICE to
+   * this console. It is a setup of the console like `setUp`, and apart from it
+   * because SPICE viewers of the machine lose their clipboard.
+   */
+  takeClipboard(
+    context: MachineActionContext,
+    ref: MachineRef,
+  ): Promise<ConsoleSetupResult> {
+    return this.edit(context, ref, (machine, signal) =>
+      this.console.takeClipboard(machine, signal),
+    );
+  }
+
+  private edit(
+    context: MachineActionContext,
+    ref: MachineRef,
+    change: (
+      machine: MachineRef,
+      signal?: AbortSignal,
+    ) => Promise<ConsoleSetupResult>,
+  ): Promise<ConsoleSetupResult> {
     return this.lifecycle.runExclusive(
       context,
       ref,
       { action: 'console-setup' },
-      (machine, signal) => this.console.setUpConsole(machine, signal),
+      change,
       ({ appliesAt }) => ({ appliesAt }),
     );
   }

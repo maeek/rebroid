@@ -54,6 +54,8 @@ export interface MachineConsoleInfo {
           | 'spice-agent-channel'
           | 'host-too-old'
           | 'copypaste-off';
+        /** The machine's next start has a clipboard. Agents of v1.0.0 do not say it. */
+        afterRestart?: boolean;
       };
 }
 
@@ -160,6 +162,18 @@ export interface LibvirtConsolePort {
    * as the other methods.
    */
   setUpConsole(
+    ref: MachineRef,
+    signal?: AbortSignal,
+  ): Promise<ConsoleSetupResult>;
+  /**
+   * Gives the machine's guest agent channel to the console: a channel that
+   * belongs to SPICE becomes a `qemu-vdagent` one in the stored definition.
+   * The guest needs no change, because both speak to the same agent. SPICE
+   * viewers of the machine lose the clipboard. Nothing else changes. It
+   * applies as `setUpConsole` does, with the same failures, and
+   * `Unsupported` also on a host that is too old for the channel.
+   */
+  takeClipboard(
     ref: MachineRef,
     signal?: AbortSignal,
   ): Promise<ConsoleSetupResult>;

@@ -71,6 +71,24 @@ export class VmConsoleController {
     return { appliesAt };
   }
 
+  @Post('clipboard')
+  @HttpCode(200)
+  @ApiOperation({
+    summary:
+      'Moves the clipboard of a machine whose guest agent channel belongs to SPICE to its console, by changing the kind of that channel in the stored definition. Viewers that use SPICE lose their clipboard with the machine. It never restarts a running machine, which gets the change at its next start. Not found outside the caller’s scope; 409 during a restore; 422 for a transient machine, or a host with libvirt older than 8.4 or QEMU older than 6.1.',
+  })
+  @ApiOkResponse({ standardSchema: consoleSetupResponseSchema })
+  async takeClipboard(
+    @CallerParam() caller: Caller,
+    @MachineRefParam() ref: MachineRef,
+  ): Promise<ConsoleSetupResponse> {
+    const { appliesAt } = await this.console.takeClipboard(
+      userContext(caller),
+      ref,
+    );
+    return { appliesAt };
+  }
+
   @Put('settings')
   @ApiOperation({
     summary:

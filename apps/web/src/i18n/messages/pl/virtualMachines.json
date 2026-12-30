@@ -36,6 +36,7 @@
       "autostart": "Nie udało się zmienić autostartu",
       "details": "Nie udało się zapisać szczegółów maszyny",
       "consoleSetup": "Nie udało się skonfigurować konsoli",
+      "consoleClipboard": "Nie udało się skonfigurować schowka",
       "keyboardLayout": "Nie udało się zmienić układu klawiatury"
     },
     "bulkDone": {
@@ -280,10 +281,11 @@
           "unavailable": "Niedostępny"
         },
         "clipboardReason": {
-          "no-channel": "Maszyna nie ma kanału schowka.",
-          "spice-agent-channel": "Kanał należy do agenta SPICE.",
-          "host-too-old": "Host jest zbyt stary.",
-          "copypaste-off": "Schowek jest wyłączony w kanale."
+          "no-channel": "Schowek tej maszyny nie jest jeszcze skonfigurowany. Doda go przycisk Skonfiguruj konsolę.",
+          "spice-agent-channel": "Schowka tej maszyny używa inna przeglądarka zdalna, SPICE. Może go mieć tylko jedna z nich.",
+          "host-too-old": "Oprogramowanie do wirtualizacji na hoście jest za stare. Potrzebny jest libvirt 8.4 i QEMU 6.1 lub nowsze.",
+          "copypaste-off": "Schowek tej maszyny jest wyłączony. Włączy go przycisk Skonfiguruj konsolę.",
+          "restart-required": "Jest skonfigurowany i zadziała po wyłączeniu i uruchomieniu maszyny. Sam restart nie wystarczy."
         },
         "automationState": {
           "idle": "Nie używa konsoli",
@@ -1004,6 +1006,32 @@
           "unavailable": "Host jest nieosiągalny. Spróbuj ponownie, gdy będzie połączony.",
           "failed": "Nie udało się wysłać obrazu. Niepełny wolumin został usunięty."
         }
+      },
+      "guestTools": {
+        "badge": "Narzędzia gościa",
+        "approve": "Zatwierdź jako narzędzia gościa",
+        "withdraw": "Cofnij zatwierdzenie",
+        "download": "Pobierz narzędzia gościa",
+        "approved": "Zatwierdzono {name}",
+        "approvedDescription": "Każdy, kto widzi maszynę na tym hoście, może ją do niej włożyć.",
+        "withdrawn": "{name} nie jest już zatwierdzone",
+        "withdrawnDescription": "Maszyny, które mają tę płytę w napędzie, zachowają ją.",
+        "failed": "Nie udało się zmienić zatwierdzenia",
+        "dialog": {
+          "title": "Pobierz narzędzia gościa",
+          "description": "Dodaje obraz ISO do {pool}. Każdy, kto widzi maszynę na tym hoście, będzie mógł go do niej włożyć.",
+          "url": "Link",
+          "urlDefault": "Oficjalny obraz virtio-win ze sterownikami i agentami dla Windows, zawsze w najnowszej stabilnej wersji. Około 850 MB.",
+          "urlDescription": "Link HTTPS do obrazu ISO. Używaj tylko zaufanego źródła, bo jego programy działają w systemach gości.",
+          "urlInvalid": "Wpisz link HTTPS bez nazwy użytkownika.",
+          "sha256": "SHA-256 (opcjonalnie)",
+          "sha256Description": "Jeśli ją podasz, obraz z inną sumą kontrolną nie zostanie zachowany. Suma pobranego obrazu jest w jego zadaniu w tle.",
+          "sha256Invalid": "SHA-256 ma 64 znaki od 0 do 9 i od a do f.",
+          "submit": "Pobierz",
+          "pending": "Sprawdzanie linku",
+          "started": "Pobieranie {name}",
+          "startedDescription": "Postęp pokazuje dzwonek. Obraz zostanie zatwierdzony po pobraniu w całości."
+        }
       }
     }
   },
@@ -1582,11 +1610,12 @@
       "receivedNone": "Nic jeszcze nie otrzymano.",
       "block": {
         "permission": "To konto nie może używać schowka maszyn wirtualnych.",
-        "agent-disconnected": "W gościu nie jest połączony żaden agent schowka.",
-        "no-channel": "Ta maszyna wirtualna nie ma kanału schowka.",
-        "spice-agent-channel": "Ta maszyna wirtualna używa agenta SPICE do schowka.",
-        "host-too-old": "Libvirt hosta jest starszy niż 8.4, więc schowek jest niedostępny.",
-        "copypaste-off": "Schowek jest wyłączony w kanale agenta tej maszyny. Konfiguracja konsoli go włącza.",
+        "agent-disconnected": "System gościa nie odpowiada. Zainstaluj w Windows narzędzia gościa, a w systemie Linux pakiet spice-vdagent.",
+        "no-channel": "Schowek tej maszyny nie jest skonfigurowany. Skonfiguruj go na karcie Konsola tej maszyny.",
+        "spice-agent-channel": "Schowka tej maszyny używa inna przeglądarka zdalna, SPICE. Przekaż go Rebroid na karcie Konsola tej maszyny.",
+        "host-too-old": "Oprogramowanie do wirtualizacji na hoście jest za stare dla schowka. Potrzebny jest libvirt 8.4 i QEMU 6.1 lub nowsze.",
+        "copypaste-off": "Schowek tej maszyny jest wyłączony. Włącz go na karcie Konsola tej maszyny.",
+        "restart-required": "Schowek zadziała po wyłączeniu i uruchomieniu maszyny.",
         "unavailable": "Schowek jest niedostępny dla tej maszyny wirtualnej."
       }
     },
@@ -1687,7 +1716,7 @@
         "keyboard": "Klawiatura",
         "clipboard": "Schowek",
         "text": "Tekst",
-        "textOnClick": "Ta przeglądarka wysyła schowek tylko na żądanie.",
+        "textOnPaste": "Wklejaj przez Ctrl+V, a na Macu przez ⌘V. Aby wkleić tam z menu, najpierw wyślij schowek.",
         "textFollows": "Tekst skopiowany tutaj lub na komputerze trafia do obu schowków."
       },
       "signIn": {
@@ -1931,7 +1960,37 @@
         "pl": "polski",
         "se": "szwedzki",
         "ch-de": "szwajcarski niemiecki"
+      },
+      "takeClipboard": {
+        "action": "Używaj schowka w Rebroid",
+        "title": "Używać schowka w Rebroid?",
+        "description": "Kopiowanie i wklejanie będzie działać w konsoli Rebroid. Programy pokazujące maszynę przez SPICE, takie jak virt-manager, zachowają obraz, ale stracą schowek. Zmiana zadziała po wyłączeniu i uruchomieniu maszyny, a w systemie gościa nic się nie zmieni."
       }
+    },
+    "guestTools": {
+      "title": "Narzędzia gościa",
+      "description": "Sterowniki i agenty, których system gościa potrzebuje do szybkiego dysku i sieci, schowka oraz ekranu dopasowanego do okna.",
+      "disc": "Windows",
+      "hint": "Włóż płytę, a potem uruchom jej instalator z napędu CD w systemie gościa.",
+      "none": "Na tym hoście nie zatwierdzono żadnej płyty. Otwórz jego magazyn i pobierz narzędzia gościa albo zatwierdź obraz ISO.",
+      "inserted": "{name} jest w napędzie CD. Uruchom instalator w systemie gościa, a potem wysuń płytę.",
+      "insertedLater": "{name} będzie w napędzie CD po wyłączeniu i uruchomieniu maszyny.",
+      "choose": "Płyta",
+      "insert": "Włóż",
+      "inserting": "Wkładanie",
+      "eject": "Wysuń",
+      "insertDone": "Włożono {name}",
+      "insertLater": "Ta maszyna nie miała napędu CD. Dostanie go po wyłączeniu i uruchomieniu.",
+      "insertFailed": "Nie udało się włożyć płyty",
+      "ejectDone": "Wysunięto płytę",
+      "ejectLater": "Zadziała po wyłączeniu i uruchomieniu maszyny.",
+      "ejectFailed": "Nie udało się wysunąć płyty",
+      "replaceTitle": "Zastąpić płytę w napędzie?",
+      "replaceDescription": "W napędzie CD tej maszyny jest inna płyta, na przykład obraz instalacyjny. Zostanie wyjęta, a jej plik zostanie w magazynie.",
+      "replace": "Zastąp płytę",
+      "linux": "Linux",
+      "linuxDescription": "Nie potrzebuje płyty. Zainstaluj te pakiety w systemie gościa.",
+      "copyPackages": "Kopiuj nazwy pakietów"
     },
     "devices": {
       "loadFailed": "Nie udało się wczytać definicji",

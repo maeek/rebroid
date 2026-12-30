@@ -4,6 +4,8 @@ import {
   DomainCheckpointCreateFlags,
   DomainCheckpointXMLFlags,
   DomainGetJobStatsFlags,
+  DomainModificationImpact,
+  DomainXMLFlags,
   ErrorNumber,
   LibvirtError,
   type LibvirtClient,
@@ -32,6 +34,8 @@ import type {
   MachineCheckpoint,
   MachineJobStats,
   MachineStorageDisk,
+  MediaChange,
+  MediaOutcome,
 } from '../contracts/libvirt-machine-storage';
 import { domainXml, readDomainXml } from '../inventory/domain-xml';
 import { domainHandle } from '../inventory/handles';
@@ -54,6 +58,12 @@ import {
   checkpointDeleteFlags,
   jobStatsOf,
 } from './storage-params';
+import {
+  type DriveMedia,
+  newDriveXml,
+  waitingDriveOf,
+  withMedia,
+} from './media-xml';
 import {
   assertCheckpointReference,
   assertDiskTarget,
@@ -139,6 +149,25 @@ const refined = (
   if (!mapped) return error;
   logger.warn(`${procedure} failed (${mapped.kind}): ${rawErrorDetail(error)}`);
   return mapped;
+};
+
+/** How QEMU and libvirt say that the guest keeps the tray closed. */
+const lockedTrayCodes: ReadonlySet<number> = new Set([
+  ErrorNumber.ERR_INTERNAL_ERROR,
+  ErrorNumber.ERR_OPERATION_FAILED,
+  ErrorNumber.ERR_OPERATION_TIMEOUT,
+]);
+
+/** A drive's disc can fail to change for other reasons too, so only an error about the tray counts. */
+const mediaError = (error: unknown): unknown => {
+  if (
+    !(error instanceof LibvirtError) ||
+    !lockedTrayCodes.has(error.code) ||
+    !/tray/i.test(error.message)
+  )
+    return error;
+  logger.warn(`A disc could not be changed: ${rawErrorDetail(error)}`);
+  return new LibvirtAdapterError('InvalidState', undefined, 'media_locked');
 };
 
 /** Mountpoints in the guest: absolute paths without control characters. */
@@ -389,6 +418,99 @@ export class LibvirtMachineStorageService implements LibvirtMachineStoragePort {
         );
       },
     );
+  }
+
+  async setMedia(
+    ref: MachineRef,
+    { target, volume }: MediaChange,
+    signal?: AbortSignal,
+  ): Promise<MediaOutcome> {
+    if (target !== null) assertDiskTarget(target);
+    else if (!volume) throw new LibvirtAdapterError('Unsupported');
+    return this.run(
+      ref,
+      {
+        procedure: 'domainUpdateDeviceFlags',
+        lane: 'change',
+        deadlineMs: slowDeadlineMs,
+        signal,
+      },
+      async (client, callSignal) => {
+        const options = { signal: callSignal };
+        const media = volume && (await this.media(client, volume, callSignal));
+        const { dom } = await client.domainLookupByUuid(
+          { uuid: uuidBytes(ref.uuid) },
+          options,
+        );
+        const running = dom.id >= 0;
+        const { persistent } = await client.domainIsPersistent(
+          { dom },
+          options,
+        );
+        const stored =
+          persistent === 0
+            ? null
+            : await domainXml(
+                client,
+                { dom, flags: DomainXMLFlags.INACTIVE },
+                callSignal,
+              );
+        const live = running
+          ? await domainXml(client, { dom, flags: publicXml }, callSignal)
+          : null;
+        // A drive added before waits for the next start, so it takes the disc.
+        const drive =
+          target ??
+          (stored && live && parsed(() => waitingDriveOf(stored, live)));
+        if (drive === null) {
+          // Only a USB drive could be added to a running machine.
+          if (!stored || !media) throw new LibvirtAdapterError('Unsupported');
+          const xml = parsed(() => newDriveXml(stored, media));
+          await client.domainAttachDeviceFlags(
+            { dom, xml, flags: DomainModificationImpact.CONFIG },
+            options,
+          );
+          return { appliesAt: running ? 'next-start' : 'now' };
+        }
+        const drives = parsed(() => ({
+          live: live && withMedia(live, drive, media),
+          stored: stored && withMedia(stored, drive, media),
+        }));
+        if (!drives.live && !drives.stored)
+          throw new LibvirtAdapterError('NotFound');
+        if (drives.live) {
+          await client
+            .domainUpdateDeviceFlags(
+              { dom, xml: drives.live, flags: DomainModificationImpact.LIVE },
+              options,
+            )
+            .catch((error: unknown) => {
+              throw mediaError(error);
+            });
+        }
+        if (drives.stored) {
+          await client.domainUpdateDeviceFlags(
+            { dom, xml: drives.stored, flags: DomainModificationImpact.CONFIG },
+            options,
+          );
+        }
+        return { appliesAt: running && !drives.live ? 'next-start' : 'now' };
+      },
+    );
+  }
+
+  /** The name of the volume's pool, once both are known to exist. */
+  private async media(
+    client: LibvirtClient,
+    { poolUuid, volume }: NonNullable<MediaChange['volume']>,
+    signal: AbortSignal,
+  ): Promise<DriveMedia> {
+    const { pool } = await client.storagePoolLookupByUuid(
+      { uuid: uuidBytes(poolUuid) },
+      { signal },
+    );
+    await client.storageVolLookupByName({ pool, name: volume }, { signal });
+    return { pool: pool.name, volume };
   }
 
   async startBlockJob(

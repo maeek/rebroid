@@ -26,15 +26,29 @@ export const catchSessionSocket = (url: string, onSocket: (socket: WebSocket) =>
   return release
 }
 
-/** Whether the component can keep both clipboards the same by itself. Firefox and Safari ask the person for every read. */
-export const clipboardFollows = async () => {
-  if (!navigator.clipboard?.read) return false
+/**
+ * What the browser says about reading its clipboard without a paste: `granted`, `prompt` while it would ask once, else
+ * `denied`. Firefox and Safari ask the person for every read, and nobody can read it over plain HTTP.
+ */
+const clipboardPermission = async () => {
+  if (!navigator.clipboard?.read) return null
   try {
-    const { state } = await navigator.permissions.query({ name: 'clipboard-read' as PermissionName })
-    return state !== 'denied'
+    return await navigator.permissions.query({ name: 'clipboard-read' as PermissionName })
   } catch {
-    return false
+    return null
   }
+}
+
+/** Whether the component can keep both clipboards the same by itself, at least once the person allows it. */
+export const clipboardFollows = async () => ((await clipboardPermission())?.state ?? 'denied') !== 'denied'
+
+/** Follows whether the page may read the clipboard right now. */
+export const watchClipboardReads = () => {
+  let permission: PermissionStatus | null = null
+  void clipboardPermission().then(found => {
+    permission = found
+  })
+  return () => permission?.state === 'granted'
 }
 
 /**

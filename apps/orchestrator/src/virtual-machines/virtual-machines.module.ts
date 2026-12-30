@@ -10,6 +10,7 @@ import { registerSessionWebSocket } from '../console-sessions/session-websocket'
 import { FeatureFlagsModule } from '../feature-flags/feature-flags.module';
 import { FeatureFlagsService } from '../feature-flags/feature-flags.service';
 import { HealthContributionsModule } from '../health/health-contributions.module';
+import { JobLogModule } from '../job-log/job-log.module';
 import { LibvirtModule } from '../libvirt/libvirt.module';
 import { MetricsModule } from '../metrics/metrics.module';
 import { OpenMachineLedgerModule } from '../open-machine-ledger/open-machine-ledger.module';
@@ -93,6 +94,14 @@ import { registerVolumeUploadRoutes } from './transfer/volume-upload-routes';
 import { VirtualMachineWorkflowTargetProvider } from './workflows/virtual-machine-workflow-target.provider';
 import { VirtualMachineFeed } from './stream/virtual-machine-feed';
 
+import {
+  MachineGuestToolsController,
+  PoolGuestToolsController,
+} from './controllers/guest-tools.controller';
+import { GuestToolsDownloadService } from './guest-tools/guest-tools-download.service';
+import { GuestToolsService } from './guest-tools/guest-tools.service';
+import { GuestToolsImage } from './persistence/guest-tools-image.entity';
+import { GuestToolsImageRepository } from './persistence/guest-tools-image.repository';
 import { MachineTemplate } from './persistence/machine-template.entity';
 import { MachineTemplateRepository } from './persistence/machine-template.repository';
 import { MachineTemplatesService } from './provisioning/machine-templates.service';
@@ -104,6 +113,7 @@ import { VirtualMachinesFeatureSupportService } from './hosts/virtual-machines-f
 @Module({
   imports: [
     SetupStateModule,
+    JobLogModule,
     LibvirtModule,
     BrowserEventsModule,
     HealthContributionsModule,
@@ -119,6 +129,7 @@ import { VirtualMachinesFeatureSupportService } from './hosts/virtual-machines-f
     TypeOrmModule.forFeature([
       MachineMetadata,
       MachineTemplate,
+      GuestToolsImage,
       MachineClaim,
       ActivityOutboxRow,
     ]),
@@ -146,6 +157,8 @@ import { VirtualMachinesFeatureSupportService } from './hosts/virtual-machines-f
     StoragePoolCreateController,
     MachineProvisioningController,
     MachineTemplatesController,
+    MachineGuestToolsController,
+    PoolGuestToolsController,
   ],
   providers: [
     VirtualMachinesHealthContribution,
@@ -177,6 +190,9 @@ import { VirtualMachinesFeatureSupportService } from './hosts/virtual-machines-f
     PulseHistoryService,
     MachineSnapshotsService,
     MachineTemplateRepository,
+    GuestToolsImageRepository,
+    GuestToolsService,
+    GuestToolsDownloadService,
     MachineTemplatesService,
     MachineProvisioningService,
     VirtualMachinePowerScheduledTaskActions,

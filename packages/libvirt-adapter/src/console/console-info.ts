@@ -57,6 +57,11 @@ const setupReason = (vnc: VncFacts | null) => {
   return null;
 };
 
+type ClipboardReason = Extract<
+  MachineConsoleInfo['clipboard'],
+  { state: 'unavailable' }
+>['reason'];
+
 const vncOf = (input: ConsoleInfoInput): MachineConsoleInfo['vnc'] => {
   const { live, inactive, reaches } = input;
   const reason = setupReason(live.vnc);
@@ -78,25 +83,33 @@ const vncOf = (input: ConsoleInfoInput): MachineConsoleInfo['vnc'] => {
 };
 
 const clipboardOf = ({
+  domainId,
   live,
+  inactive,
   host,
 }: ConsoleInfoInput): MachineConsoleInfo['clipboard'] => {
+  const unavailable = (reason: ClipboardReason) => ({
+    state: 'unavailable' as const,
+    reason,
+    // A running machine keeps its old channel until it restarts.
+    ...(domainId !== null && inactive?.vdagent?.copypaste
+      ? { afterRestart: true }
+      : {}),
+  });
   if (live.vdagent && !live.vdagent.copypaste) {
-    return { state: 'unavailable', reason: 'copypaste-off' };
+    return unavailable('copypaste-off');
   }
   if (live.vdagent) {
     return {
       state: live.vdagent.connected ? 'agent-connected' : 'agent-disconnected',
     };
   }
-  if (live.spiceAgentChannel) {
-    return { state: 'unavailable', reason: 'spice-agent-channel' };
+  if (!vdagentSupported(host.libvirtVersion, host.qemuVersion)) {
+    return unavailable('host-too-old');
   }
-  const supported = vdagentSupported(host.libvirtVersion, host.qemuVersion);
-  return {
-    state: 'unavailable',
-    reason: supported ? 'no-channel' : 'host-too-old',
-  };
+  return unavailable(
+    live.spiceAgentChannel ? 'spice-agent-channel' : 'no-channel',
+  );
 };
 
 /** The console info policy: pure, so the in-memory fake answers with the same rules. */

@@ -44,6 +44,7 @@ The repository keeps no roadmap: ask the user what comes next, and treat somethi
 - QEMU's VNC is the console and recovery path of a virtual machine, and RDP is the better path where the guest offers it ([ADR-0007](docs/adr/0007-vm-rdp-with-vnc-console.md)).
   SPICE is not used.
   Install nothing in a virtual machine's guest or a container workspace.
+  Guest tools are a disc that an administrator approved and a person inserts and runs; Rebroid only puts it in the drive, and everyone who can see the machine may.
   Prefer maintained open source for streaming over writing our own.
 - Workflows run on Android devices, virtual machines, container workspaces and, for administrators, Docker containers.
   Webhooks never start one on a Docker container, and API tokens only while an administrator allows it on the **API access** page.

@@ -22,6 +22,7 @@ import {
   storagePoolActionResponseSchema,
 } from '@rebroid/core/virtual-machines/storage';
 import type { StoragePoolRef } from '@rebroid/libvirt-adapter/contracts';
+import { GuestToolsService } from '../guest-tools/guest-tools.service';
 import { hostReadStatusDto } from '../dto/host-read-status.dto';
 import {
   type StoragePoolAction,
@@ -42,7 +43,10 @@ const isPoolAction = (value: string): value is StoragePoolAction =>
   'virtual-machines/hosts/:hostId/storage-pools/:poolUuid',
 )
 export class StoragePoolActionsController {
-  constructor(private readonly pools: StoragePoolLifecycleService) {}
+  constructor(
+    private readonly pools: StoragePoolLifecycleService,
+    private readonly guestTools: GuestToolsService,
+  ) {}
 
   @Post('actions/:action')
   @HttpCode(200)
@@ -103,6 +107,7 @@ export class StoragePoolActionsController {
     @Param('volumeName') volumeName: string,
   ): Promise<void> {
     await this.pools.deleteVolume(caller, ref, volumeName);
+    await this.guestTools.forget(ref, volumeName);
   }
 
   @Delete()

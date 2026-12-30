@@ -12,7 +12,7 @@ export const jobSchema = named("JobDto", {
   id: z.string(),
   kind: z.string().meta({
     description:
-      "The type of a maintenance task's action, or `docker_clean_up`, `image_pull`, `container_update`, `image_build` or `backup`.",
+      "The type of a maintenance task's action, or `docker_clean_up`, `image_pull`, `container_update`, `image_build`, `guest_tools_download` or `backup`.",
     example: "check_image_updates",
   }),
   state: openEnum(jobStates).meta({

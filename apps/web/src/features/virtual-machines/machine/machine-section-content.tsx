@@ -1,6 +1,7 @@
 'use client'
 
 import { useContext, useMemo, type ComponentType } from 'react'
+import { isVirtualMachineHostCurrent } from '@/shared/model/machines/machine-list-item'
 import { ownerName } from '@/shared/model/machines/virtual-machine-owners'
 import { ShowMachineScreen } from '@/shared/ui/device-page/show-machine-screen'
 import { MachineDevicesSection } from './devices/machine-devices-section'
@@ -8,6 +9,7 @@ import { domainFacts } from './domain-facts'
 import { MachineFilesSection } from './files/machine-files-section'
 import { MachineHealthSection } from './health/machine-health-section'
 import { useMachineFrame } from './machine-frame-context'
+import { MachineGuestToolsSection } from './machine-guest-tools-section'
 import { MachinePerformanceSection } from './machine-performance-section'
 import { MachineConsoleSection, MachineOverviewSection, MachineXmlSection } from './machine-sections'
 import { MachineRecoverySection } from './recovery/machine-recovery-section'
@@ -46,6 +48,13 @@ const OverviewContent = () => {
         hostId={machine.hostId}
         uuid={machine.uuid}
         state={machine.state}
+      />
+      <MachineGuestToolsSection
+        hostId={machine.hostId}
+        uuid={machine.uuid}
+        state={machine.state}
+        current={isVirtualMachineHostCurrent(host)}
+        isAdmin={isAdmin}
       />
     </>
   )

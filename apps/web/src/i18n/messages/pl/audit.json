@@ -330,6 +330,8 @@
       "job_abort": "Anulowanie zadania maszyny wirtualnej",
       "fs_freeze": "Zamrożenie systemów plików maszyny wirtualnej",
       "fs_thaw": "Odmrożenie systemów plików maszyny wirtualnej",
+      "guest_tools_insert": "Włożenie narzędzi gościa",
+      "guest_tools_eject": "Wysunięcie narzędzi gościa",
       "stop": "Zatrzymanie maszyny wirtualnej",
       "define": "Zdefiniowanie maszyny wirtualnej",
       "undefine": "Usunięcie definicji maszyny wirtualnej",
@@ -366,7 +368,9 @@
       "volume": {
         "create": "Utworzenie woluminu pamięci",
         "uploaded": "Przesłanie woluminu pamięci",
-        "delete": "Usunięcie woluminu pamięci"
+        "delete": "Usunięcie woluminu pamięci",
+        "guest_tools": "Zmiana zatwierdzenia narzędzi gościa",
+        "guest_tools_download": "Pobranie narzędzi gościa"
       }
     },
     "virtual_machine_host": {

@@ -1,11 +1,13 @@
 'use client'
 
+import { useState } from 'react'
 import { keyboardLayouts } from '@rebroid/core/virtual-machines/limits'
 import { IconEdit, IconUserCheck, IconUserMinus } from '@tabler/icons-react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
 import { MutationButton } from '@/components/ui/mutation-button'
 import { MutationSwitch } from '@/components/ui/mutation-switch'
 import { Notice } from '@/components/ui/notice'
@@ -235,14 +237,22 @@ export const MachineConsoleSection = ({
   const { info, refetch } = useVirtualMachineConsoleInfo(machine.hostId, machine.uuid, initial, machine.state)
   const current = isVirtualMachineHostCurrent(host)
   const pending = runner.pending(machine)
-  const needsSetup = info.vnc.state === 'setup-required' && abilities.configureConsole
+  const { reason: clipboardReason } = info.clipboard
+  // The setup adds what the clipboard needs too, but leaves a channel that SPICE owns.
+  const needsSetup =
+    abilities.configureConsole &&
+    (info.vnc.state === 'setup-required' || clipboardReason === 'no-channel' || clipboardReason === 'copypaste-off')
+  const canTakeClipboard = abilities.configureConsole && clipboardReason === 'spice-agent-channel'
+  const [takingClipboard, setTakingClipboard] = useState(false)
   // A reboot keeps the same QEMU process, so only a shutdown and a start apply the setup.
   const needsShutdown =
-    info.vnc.state === 'restart-required' && virtualMachinePowerActions(machine.state, abilities).includes('shutdown')
+    (info.vnc.state === 'restart-required' || clipboardReason === 'restart-required') &&
+    virtualMachinePowerActions(machine.state, abilities).includes('shutdown')
   const shuttingDown = pending === 'shutdown' || runner.shutdownInFlight(machine)
 
-  const setUp = async () => {
-    const result = await runner.setUpConsole(machine)
+  const setUp = async (change: 'setUpConsole' | 'takeClipboard') => {
+    const result = await runner[change](machine)
+    setTakingClipboard(false)
     if (!result.ok) return
     // A machine that is off has nothing to shut down first.
     if (result.data.appliesAt === 'next-start' && !isVirtualMachineOff(machine.state))
@@ -262,6 +272,18 @@ export const MachineConsoleSection = ({
     <>
       <ConsoleCapabilities
         info={info}
+        clipboardAction={
+          canTakeClipboard ? (
+            <Button
+              size='sm'
+              variant='secondary'
+              disabled={!current || pending !== undefined}
+              onClick={() => setTakingClipboard(true)}
+            >
+              {t('takeClipboard.action')}
+            </Button>
+          ) : undefined
+        }
         actions={
           <>
             {needsSetup ? (
@@ -270,7 +292,7 @@ export const MachineConsoleSection = ({
                 pending={pending === 'consoleSetup'}
                 pendingLabel={t('settingUp')}
                 disabled={!current || pending !== undefined}
-                onClick={() => void setUp()}
+                onClick={() => void setUp('setUpConsole')}
               >
                 {tAction('setUp')}
               </MutationButton>
@@ -288,6 +310,16 @@ export const MachineConsoleSection = ({
             ) : null}
           </>
         }
+      />
+      <ConfirmMutationDialog
+        open={takingClipboard}
+        title={t('takeClipboard.title')}
+        description={t('takeClipboard.description')}
+        confirmLabel={t('takeClipboard.action')}
+        pendingLabel={t('settingUp')}
+        pending={pending === 'consoleClipboard'}
+        onConfirm={() => void setUp('takeClipboard')}
+        onOpenChange={setTakingClipboard}
       />
       {abilities.configureConsole ? (
         <SettingsSection

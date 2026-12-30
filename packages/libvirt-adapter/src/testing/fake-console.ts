@@ -87,6 +87,15 @@ export const setUpFakeConsole = (
   return { config: changed ? next : config, changed };
 };
 
+/** What `takeClipboard` makes of a configuration. */
+export const takeFakeClipboard = (config: FakeConsoleConfig) =>
+  config.clipboard === 'spicevmc'
+    ? {
+        config: { ...config, clipboard: 'agent-disconnected' as const },
+        changed: true,
+      }
+    : { config, changed: false };
+
 /** What a factory is asked for: the run a viewer asked to open. */
 interface VncEndpointRequest {
   ref: MachineRef;

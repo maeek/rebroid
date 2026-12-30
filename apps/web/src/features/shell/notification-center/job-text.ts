@@ -15,6 +15,7 @@ export const jobIcons: Partial<Record<string, NavigationIcon | Icon>> = {
   check_image_updates: resourceIcons.image,
   container_update: resourceIcons.container,
   docker_clean_up: IconEraser,
+  guest_tools_download: resourceIcons.volume,
   image_build: resourceIcons.image,
   image_pull: resourceIcons.image
 }
@@ -25,6 +26,7 @@ const pages: Record<string, Route> = {
   check_image_updates: pagePath('/admin/docker/images'),
   container_update: pagePath('/admin/docker/containers'),
   docker_clean_up: pagePath('/admin/docker/clean-up'),
+  guest_tools_download: pagePath('/admin/virtual-machines/storage-pools'),
   image_build: pagePath('/admin/docker/images/build'),
   image_pull: pagePath('/admin/docker/images')
 }
@@ -36,6 +38,7 @@ const auditActions: Record<string, string> = {
   backup: 'backup.created',
   container_update: 'docker.container.update',
   docker_clean_up: 'docker.clean_up',
+  guest_tools_download: 'virtual_machine.volume.guest_tools_download',
   image_build: 'docker.image_build.start',
   image_pull: 'docker.image.pull'
 }

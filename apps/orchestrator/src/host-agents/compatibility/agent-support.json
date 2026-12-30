@@ -135,7 +135,9 @@
       "host.configureMetrics",
       "host.containerMetrics",
       "host.containerUsage",
-      "host.metrics"
+      "host.metrics",
+      "libvirt.console.takeClipboard",
+      "libvirt.machineStorage.setMedia"
     ]
   }
 }

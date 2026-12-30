@@ -62,6 +62,8 @@ const producedBy: Readonly<
   'job-abort': [],
   'fs-freeze': [],
   'fs-thaw': [],
+  'guest-tools-insert': [],
+  'guest-tools-eject': [],
 };
 
 export const eventsProducedBy = (action: MachineAction) => producedBy[action];

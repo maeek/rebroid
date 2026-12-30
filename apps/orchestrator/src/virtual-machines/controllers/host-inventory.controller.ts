@@ -17,6 +17,7 @@ import {
 } from '@rebroid/core/virtual-machines/storage';
 import { hostReadStatusDto } from '../dto/host-read-status.dto';
 import { machineHardwareDto } from '../dto/machine.dto';
+import { GuestToolsService } from '../guest-tools/guest-tools.service';
 import { InventoryReadModel } from '../inventory/inventory-read-model.service';
 import type { Caller } from '../scope/caller';
 import { CallerParam } from '../scope/caller.decorator';
@@ -26,7 +27,10 @@ import { VirtualMachinesController } from './virtual-machines-controller.decorat
 /** Networks, storage pools and volumes of a host. Only for the `all` scope. */
 @VirtualMachinesController('virtual-machines/hosts/:hostId')
 export class HostInventoryController {
-  constructor(private readonly model: InventoryReadModel) {}
+  constructor(
+    private readonly model: InventoryReadModel,
+    private readonly guestTools: GuestToolsService,
+  ) {}
 
   @Get('networks')
   @ApiOperation({ summary: 'A host’s networks.' })
@@ -89,6 +93,7 @@ export class HostInventoryController {
       host: hostReadStatusDto(host),
       poolUuid: ref.uuid,
       volumes,
+      guestTools: await this.guestTools.approvedIn(ref),
       refreshedAt: refreshedAt?.toISOString() ?? null,
     };
   }

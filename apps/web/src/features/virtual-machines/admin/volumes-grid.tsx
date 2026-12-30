@@ -1,8 +1,10 @@
 'use client'
 
 import { useMemo, useState } from 'react'
-import { IconCopy, IconTrash, IconUpload } from '@tabler/icons-react'
+import { isDiscImageName } from '@rebroid/core/virtual-machines/limits'
+import { IconCopy, IconDisc, IconDiscOff, IconDownload, IconTrash, IconUpload } from '@tabler/icons-react'
 import { useLocale, useTranslations } from 'next-intl'
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { ContextMenuItem, ContextMenuSeparator } from '@/components/ui/context-menu'
 import { RowActionButton } from '@/components/ui/row-actions'
@@ -19,12 +21,16 @@ import { useAddressGridSearch } from '@/shared/ui/data-grid/use-local-grid-searc
 import { useRowSelection } from '@/shared/ui/data-grid/use-row-selection'
 import { ResourceDetail, ResourceNameCell } from '@/shared/ui/resource-tile/resource-tile'
 import { vmGridPrimaryCell } from '../grid/vm-grid-cells'
+import { DownloadGuestToolsDialog, useGuestToolsApproval } from './guest-tools-actions'
 import { UploadVolumeDialog } from './upload-volume-dialog'
 import { DeleteVolumesDialog, useCopyVolumePath, type VolumePool, type VolumeUsers } from './volume-actions'
 import type { VirtualMachineVolumeList } from '@/shared/contracts/virtual-machines'
 import type { DataGridColumnDef } from '@/shared/ui/data-grid/data-grid-features'
 
-export type VolumeRow = VirtualMachineVolumeList['volumes'][number]
+export type VolumeRow = VirtualMachineVolumeList['volumes'][number] & {
+  /** Everyone who can see a machine of the host may insert this disc. */
+  isGuestTools?: boolean
+}
 
 const filterChoices = { format: null }
 const noVolumes: readonly VolumeRow[] = []
@@ -71,6 +77,9 @@ export const VolumesGrid = ({
   const canCopy = pool?.path != null
   const manageable = pool != null
   const [uploading, setUploading] = useState(false)
+  const [downloading, setDownloading] = useState(false)
+  const tTools = useTranslations('virtualMachines.admin.volumes.guestTools')
+  const approval = useGuestToolsApproval(pool ?? null)
 
   const columns = useMemo<DataGridColumnDef<VolumeRow>[]>(() => {
     const size = (bytes: number | null) =>
@@ -92,7 +101,14 @@ export const VolumesGrid = ({
           <ResourceNameCell
             type='volume'
             name={row.original.name}
-            detail={row.original.format ? <ResourceDetail>{row.original.format}</ResourceDetail> : undefined}
+            detail={
+              row.original.format || row.original.isGuestTools ? (
+                <>
+                  {row.original.format ? <ResourceDetail>{row.original.format}</ResourceDetail> : null}
+                  {row.original.isGuestTools ? <Badge variant='neutral'>{tTools('badge')}</Badge> : null}
+                </>
+              ) : undefined
+            }
           />
         )
       },
@@ -113,7 +129,7 @@ export const VolumesGrid = ({
         cell: ({ row }) => size(row.original.allocationBytes)
       }
     ]
-  }, [t, locale])
+  }, [t, tTools, locale])
 
   return (
     <Section
@@ -128,15 +144,26 @@ export const VolumesGrid = ({
         }}
         actions={
           pool ? (
-            <Button
-              type='button'
-              variant='secondary'
-              disabled={loading || pool.state === 'inactive'}
-              onClick={() => setUploading(true)}
-            >
-              <IconUpload className='size-4' />
-              {tActions('upload')}
-            </Button>
+            <>
+              <Button
+                type='button'
+                variant='secondary'
+                disabled={loading || pool.state === 'inactive'}
+                onClick={() => setDownloading(true)}
+              >
+                <IconDownload className='size-4' />
+                {tTools('download')}
+              </Button>
+              <Button
+                type='button'
+                variant='secondary'
+                disabled={loading || pool.state === 'inactive'}
+                onClick={() => setUploading(true)}
+              >
+                <IconUpload className='size-4' />
+                {tActions('upload')}
+              </Button>
+            </>
           ) : undefined
         }
         filter={dataGridFilters(
@@ -220,6 +247,18 @@ export const VolumesGrid = ({
                           <ContextMenuSeparator />
                         </>
                       ) : null}
+                      {isDiscImageName(volume.name) ? (
+                        <>
+                          <ContextMenuItem
+                            disabled={approval.pending}
+                            onSelect={() => void approval.set(volume.name, !volume.isGuestTools)}
+                          >
+                            {volume.isGuestTools ? <IconDiscOff className='size-4' /> : <IconDisc className='size-4' />}
+                            {tTools(volume.isGuestTools ? 'withdraw' : 'approve')}
+                          </ContextMenuItem>
+                          <ContextMenuSeparator />
+                        </>
+                      ) : null}
                       <ContextMenuItem
                         variant='danger'
                         onSelect={() => setDeleting([volume.name])}
@@ -243,6 +282,13 @@ export const VolumesGrid = ({
           }
         />
       </DataGridWorkspace>
+      {pool ? (
+        <DownloadGuestToolsDialog
+          open={downloading}
+          pool={pool}
+          onOpenChange={setDownloading}
+        />
+      ) : null}
       {pool ? (
         <UploadVolumeDialog
           open={uploading}

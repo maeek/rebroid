@@ -150,7 +150,8 @@
     "notPastedReason": "The files were not pasted on the computer within a minute, or the paste was interrupted.",
     "notDownloaded": "{name} was not downloaded",
     "notDownloadedReason": "The computer no longer offers the file, or it is larger than 2 GB.",
-    "description": "Copy files there to download them here. Files you send wait on its clipboard until you paste them."
+    "description": "Copy files there to download them here. To send some, paste them with Ctrl+V, drop them on the screen or choose them here.",
+    "drop": "Drop to send to the computer"
   },
   "sessionFiles": {
     "start": "Sign in to see the files",

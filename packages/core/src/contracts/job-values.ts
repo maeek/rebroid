@@ -17,6 +17,7 @@ export const jobKinds = [
   "image_pull",
   "container_update",
   "image_build",
+  "guest_tools_download",
   "backup",
 ] as const;
 

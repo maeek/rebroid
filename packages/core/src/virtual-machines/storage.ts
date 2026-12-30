@@ -243,6 +243,10 @@ export const volumeListSchema = named("VolumeListDto", {
   host: hostReadStatusSchema,
   poolUuid: z.string(),
   volumes: z.array(volumeSchema),
+  guestTools: z.array(z.string()).meta({
+    description:
+      "The names of the volumes that are approved as guest tools for the machines of the host.",
+  }),
   refreshedAt: nullableString.meta({
     format: "date-time",
     description: "When these volumes were read from the host.",

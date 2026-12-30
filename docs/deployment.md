@@ -568,7 +568,7 @@ A host whose agent is older than Rebroid has no sound until you [update the agen
 ### RDP
 
 A Windows machine, or a Linux guest with a suitable RDP server, can be shown over RDP instead of through its own screen.
-Rebroid installs nothing in the guest.
+It needs nothing installed in the guest.
 
 1. In Windows, sign in through the console and turn on **Settings → System → Remote Desktop**.
    Windows Home does not accept Remote Desktop connections.

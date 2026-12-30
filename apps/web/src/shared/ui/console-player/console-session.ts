@@ -19,7 +19,8 @@ export type ConsoleSessionFactory = (signal: AbortSignal) => Promise<ConsoleSess
 export type ConsoleClipboardState = 'agent-connected' | 'agent-disconnected' | 'unavailable'
 
 /** Why the clipboard cannot work on this machine, as the console info reports it. */
-export type ConsoleClipboardReason = 'no-channel' | 'spice-agent-channel' | 'host-too-old' | 'copypaste-off'
+export type ConsoleClipboardReason =
+  'no-channel' | 'spice-agent-channel' | 'host-too-old' | 'copypaste-off' | 'restart-required'
 
 const consoleCloseReasons = [
   'machine_stopped',

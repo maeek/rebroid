@@ -183,10 +183,11 @@ describe('ConsolePlayer connection', () => {
   })
 
   it.each([
-    ['agent-disconnected', null, 'No clipboard agent is connected in the guest.'],
-    ['unavailable', 'no-channel', 'This virtual machine has no clipboard channel.'],
-    ['unavailable', 'spice-agent-channel', 'This virtual machine uses the SPICE agent for its clipboard.'],
-    ['unavailable', 'host-too-old', "The host's libvirt is older than 8.4, so the clipboard is unavailable."]
+    ['agent-disconnected', null, /^The guest does not answer/],
+    ['unavailable', 'no-channel', /^The clipboard is not set up for this machine/],
+    ['unavailable', 'spice-agent-channel', /^Another remote viewer, SPICE, uses the clipboard/],
+    ['unavailable', 'host-too-old', /^The host's virtualization software is too old/],
+    ['unavailable', 'restart-required', 'The clipboard works after the machine is shut down and started.']
   ] as const)('says why the clipboard is unavailable when it is %s (%s)', async (state, reason, text) => {
     const { player } = renderPlayer({
       clipboard: { state, reason }

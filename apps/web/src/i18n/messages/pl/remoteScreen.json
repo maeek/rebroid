@@ -150,7 +150,8 @@
     "notPastedReason": "Plików nie wklejono na komputerze w ciągu minuty lub wklejanie zostało przerwane.",
     "notDownloaded": "Nie pobrano {name}",
     "notDownloadedReason": "Komputer nie udostępnia już tego pliku lub plik jest większy niż 2 GB.",
-    "description": "Skopiuj tam pliki, aby pobrać je tutaj. Wysłane pliki czekają w schowku komputera, aż je wkleisz."
+    "description": "Skopiuj tam pliki, aby pobrać je tutaj. Aby wysłać swoje, wklej je przez Ctrl+V, upuść na ekran lub wybierz tutaj.",
+    "drop": "Upuść, aby wysłać do komputera"
   },
   "sessionFiles": {
     "start": "Zaloguj się, aby zobaczyć pliki",

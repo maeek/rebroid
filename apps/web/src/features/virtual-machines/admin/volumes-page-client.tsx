@@ -28,13 +28,9 @@ import { BadgesSkeleton, BreadcrumbSkeleton, FieldsPanelSkeleton } from '../load
 import { CapacityBreakdown } from './capacity-bar'
 import { poolStateTone, poolViewHref, poolViews, type PoolView, poolPage } from './inventory-model'
 import { DeactivatePoolsDialog, RemovePoolDialog, usePoolActions, type PoolTarget } from './pool-actions'
-import { VolumesGrid } from './volumes-grid'
+import { type VolumeRow, VolumesGrid } from './volumes-grid'
 import type { VolumeUsers } from './volume-actions'
-import type {
-  HostReadStatus,
-  VirtualMachineStoragePoolList,
-  VirtualMachineVolumeList
-} from '@/shared/contracts/virtual-machines'
+import type { HostReadStatus, VirtualMachineStoragePoolList } from '@/shared/contracts/virtual-machines'
 import type { PageReadFailure } from '@/shared/model/streamed'
 
 type Pool = VirtualMachineStoragePoolList['pools'][number]
@@ -43,7 +39,7 @@ type Pool = VirtualMachineStoragePoolList['pools'][number]
  * The volumes with their host. Undefined while they are read, and null while the pool is not running: libvirt lists
  * none then.
  */
-type PoolVolumes = { host: HostReadStatus; volumes?: VirtualMachineVolumeList['volumes'] | null }
+type PoolVolumes = { host: HostReadStatus; volumes?: VolumeRow[] | null }
 
 export type VolumesPageData = {
   hostName: string

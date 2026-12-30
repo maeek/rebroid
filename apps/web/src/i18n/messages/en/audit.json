@@ -330,6 +330,8 @@
       "job_abort": "Cancel virtual machine job",
       "fs_freeze": "Freeze virtual machine filesystems",
       "fs_thaw": "Thaw virtual machine filesystems",
+      "guest_tools_insert": "Insert guest tools",
+      "guest_tools_eject": "Eject guest tools",
       "stop": "Stop virtual machine",
       "define": "Define virtual machine",
       "undefine": "Undefine virtual machine",
@@ -366,7 +368,9 @@
       "volume": {
         "create": "Create storage volume",
         "uploaded": "Upload storage volume",
-        "delete": "Delete storage volume"
+        "delete": "Delete storage volume",
+        "guest_tools": "Change approval of guest tools",
+        "guest_tools_download": "Download guest tools"
       }
     },
     "virtual_machine_host": {

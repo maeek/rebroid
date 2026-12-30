@@ -18,6 +18,7 @@ import {
   shutdownVirtualMachinesAction,
   startVirtualMachineAction,
   startVirtualMachinesAction,
+  takeVirtualMachineClipboardAction,
   updateVirtualMachineDetailsAction
 } from '@/server/orchestrator/virtual-machines/actions/machine-actions'
 import { actionError, ActionResultError, type ActionResult } from '@/shared/actions/action-result'
@@ -52,7 +53,7 @@ type LifecycleResult = ActionResult<VirtualMachineActionResponse>
 
 /** What a machine is busy with: a lifecycle action or one of the other changes. */
 export type VirtualMachineRequest =
-  VirtualMachineLifecycleAction | 'autostart' | 'details' | 'consoleSetup' | 'keyboardLayout'
+  VirtualMachineLifecycleAction | 'autostart' | 'details' | 'consoleSetup' | 'consoleClipboard' | 'keyboardLayout'
 
 const lifecycleActions = {
   start: startVirtualMachineAction,
@@ -313,6 +314,13 @@ export const useVirtualMachineActionRunner = () => {
           target,
           'consoleSetup',
           () => setUpVirtualMachineConsoleAction(target.hostId, target.uuid),
+          () => undefined
+        ),
+      takeClipboard: (target: VirtualMachineTarget) =>
+        track(
+          target,
+          'consoleClipboard',
+          () => takeVirtualMachineClipboardAction(target.hostId, target.uuid),
           () => undefined
         ),
       setKeyboardLayout: (target: VirtualMachineTarget, keyboardLayout: VirtualMachineKeyboardLayout) =>

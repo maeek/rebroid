@@ -6,7 +6,7 @@ RDP has not been tried on a real guest yet.
 (Amended 2026-12-22: SPICE used to be a second everyday protocol.
 Amended 2026-12-24: RDP was built without the prototype that was planned first.
 Amended 2026-12-30: VNC no longer sends one frame for each round trip, and is encoded as H.264 beside QEMU.
-The console has sound.)
+The console has sound, can take the clipboard over from SPICE, and administrators can offer guest tools.)
 
 People control a **Virtual machine** in the browser in two ways:
 
@@ -24,7 +24,7 @@ People control a **Virtual machine** in the browser in two ways:
   A Linux guest needs GNOME Remote Desktop in its headless single-user mode, because IronRDP refuses the redirection of the multi-user mode, or xrdp 0.10.7 or newer, because older ones have known holes.
   The console stays one switch away on the same page.
 
-Rebroid installs and changes nothing in a guest: the user turns its RDP server on.
+Rebroid installs and changes nothing in a guest: the user turns its RDP server on, and runs the installer of the [guest tools](#guest-tools).
 Windows Home can't host RDP and keeps the console.
 
 ## The route
@@ -147,6 +147,32 @@ Before, such characters were pasted.)
 The clipboard needs libvirt 8.4 and QEMU 6.1 on the host, and a clipboard agent already running in the guest.
 It is offered only while that agent is connected.
 
+The agent of a guest talks to one channel, which belongs either to SPICE or to QEMU's own clipboard.
+Machines made in virt-manager give it to SPICE.
+A person who may set up the console can move it to QEMU (**Use clipboard in Rebroid**).
+It is a step of its own and not part of the setup, because SPICE viewers lose the clipboard with it.
+The rest of SPICE stays, and the change applies after a shutdown and a start.
+
+Over RDP, the browser decides when a page may read the clipboard.
+Chromium allows it at any time once a person agreed, so there IronRDP's component keeps both sides alike.
+Firefox and Safari allow it only during a paste.
+So Rebroid catches the paste shortcut, gives the guest what the browser hands over, and only then sends the keys.
+What the guest copied is written at the next click or key, when those browsers allow it.
+
+## Guest tools
+
+Windows has no drivers for virtio and no agents of its own, so without them it has no clipboard in the console and no fast disk or network.
+The official source is the virtio-win project on GitHub, which Red Hat builds.
+Its releases there hold no ISO image; its README leads to one on fedorapeople.org, for which it publishes no checksum.
+
+- **Nothing is bundled.** An administrator approves an ISO image in a storage of the host, or has Rebroid download one, by default from that link.
+  Rebroid shows the SHA-256 of what came, and refuses another one if the administrator entered it.
+  It never fetches a newer image by itself.
+- **Everyone who can see a machine may insert an approved disc.** The approval is the decision, so it needs no permission of its own.
+  They choose only among the approved discs of that host, by an id, and never a path.
+  Another disc in the drive comes out only after a confirmation.
+- **Rebroid only puts the disc in the drive.** What runs in the guest is the choice of the person who is signed in there.
+
 An RDP sign-in on Windows client editions is expected to lock the console that VNC shows.
 An automation would then see the lock screen.
 So the workflow goes first, which was the recommended answer.
@@ -162,8 +188,7 @@ Whether Windows locks the console this way still has to be tried.
 - **SPICE.** Rejected.
   RHEL 9 and 10 build QEMU without it, QEMU lists it as orphaned, and its web client had its last release in 2020.
   Its clipboard and resize need an agent in the guest anyway.
-  SPICE devices of imported machines are left alone.
-  If such a machine's agent channel belongs to SPICE, the VNC console has no clipboard.
+  SPICE devices of imported machines are left alone, except for the agent channel when a person moves it to the console.
 - **A remote desktop gateway.** Another service, which decodes and encodes the screen again for each viewer.
   It is the last fallback if IronRDP falls short in Firefox.
 - **The display sidecar's WebRTC bridge.** It forwards H.264 that scrcpy has already encoded and speaks Android's control messages.

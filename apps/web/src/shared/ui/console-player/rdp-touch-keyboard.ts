@@ -80,6 +80,7 @@ export const createRdpTouchKeyboard = ({
         for (const { code } of chord) press(true, { code, key: code })
         for (const { code } of chord.toReversed()) press(false, { code, key: code })
       }),
+    sendKey: (code: string, down: boolean) => withKeys(() => press(down, { code, key: code })),
     remove: () => input.remove()
   }
 }

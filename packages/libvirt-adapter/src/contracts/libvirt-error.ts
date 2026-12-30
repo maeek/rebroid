@@ -30,6 +30,8 @@ const reasonMessages: Partial<Record<LibvirtErrorReason, string>> = {
   guest_address_unknown: 'The address of the machine is not known.',
   guest_rdp_unreachable: 'The machine does not answer on the RDP port.',
   guest_unreachable: 'The machine does not answer on this port.',
+  media_locked:
+    'The guest still uses the disc. Eject it in the guest, then try again.',
   agent_outdated: 'The agent of the host has to be updated for this.',
   disk_image_unsafe:
     'The disk image refers to a file outside the storage pools of its host.',
@@ -64,6 +66,8 @@ export class LibvirtAdapterError extends Error {
  * (`InvalidState`): the pool already has a volume of that name.
  * `machine_exists` (`InvalidState`): the host already has a machine of that
  * name. `machine_running` (`InvalidState`): the machine must be shut off.
+ * `media_locked` (`InvalidState`): the guest holds the tray of its CD drive
+ * closed, because it uses the disc in it.
  * `disk_image_unsafe` (`Unsupported`): the image names a file outside the
  * host's storage pools, which a machine that uses it would read.
  */
@@ -79,6 +83,7 @@ export type LibvirtErrorReason =
   | 'volume_exists'
   | 'machine_exists'
   | 'machine_running'
+  | 'media_locked'
   | 'disk_image_unsafe';
 
 /**

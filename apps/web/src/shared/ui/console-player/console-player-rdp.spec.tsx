@@ -173,6 +173,14 @@ describe('ConsolePlayer with RDP', () => {
       await waitFor(() => expect(titles().at(-1)).toBe('1 file was not sent'))
     })
 
+    it('asks for no second paste of files that were pasted on the screen', async () => {
+      await connect()
+      await act(async () => shown().props.onSentFiles(2, Promise.resolve(), true))
+      expect(titles()).toEqual(['2 files were sent'])
+      act(() => shown().props.onSentFiles(1, new Promise(() => {}), false))
+      expect(titles().at(-1)).toBe('Paste on the computer to finish sending 1 file')
+    })
+
     it('says nothing about files whose place others took', async () => {
       await connect()
       let settle = () => {}

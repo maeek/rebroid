@@ -36,6 +36,7 @@
       "autostart": "无法更改自动启动",
       "details": "无法保存机器详情",
       "consoleSetup": "无法设置控制台",
+      "consoleClipboard": "无法设置剪贴板",
       "keyboardLayout": "无法更改键盘布局"
     },
     "bulkDone": {
@@ -280,10 +281,11 @@
           "unavailable": "不可用"
         },
         "clipboardReason": {
-          "no-channel": "该机器没有剪贴板通道。",
-          "spice-agent-channel": "该通道属于 SPICE 代理。",
-          "host-too-old": "主机版本过旧。",
-          "copypaste-off": "该通道中的剪贴板已关闭。"
+          "no-channel": "此机器尚未设置剪贴板。“设置控制台”会添加它。",
+          "spice-agent-channel": "另一种远程查看方式 SPICE 正在使用此机器的剪贴板。两者中只有一个可以使用它。",
+          "host-too-old": "主机的虚拟化软件版本过旧。需要 libvirt 8.4 和 QEMU 6.1 或更高版本。",
+          "copypaste-off": "此机器的剪贴板已关闭。“设置控制台”会将其开启。",
+          "restart-required": "已设置，机器关机并重新启动后生效。仅重启客户机不够。"
         },
         "automationState": {
           "idle": "未使用控制台",
@@ -1004,6 +1006,32 @@
           "unavailable": "主机无法访问。请在其连接后重试。",
           "failed": "无法上传镜像。不完整的卷已移除。"
         }
+      },
+      "guestTools": {
+        "badge": "客户机工具",
+        "approve": "批准为客户机工具",
+        "withdraw": "撤销批准",
+        "download": "下载客户机工具",
+        "approved": "已批准 {name}",
+        "approvedDescription": "能看到此主机上某台机器的任何人都可以将其插入该机器。",
+        "withdrawn": "{name} 不再获得批准",
+        "withdrawnDescription": "驱动器中已有该光盘的机器会保留它。",
+        "failed": "无法更改批准状态",
+        "dialog": {
+          "title": "下载客户机工具",
+          "description": "将 ISO 映像添加到 {pool}。之后，能看到此主机上某台机器的任何人都可以将其插入该机器。",
+          "url": "链接",
+          "urlDefault": "官方 virtio-win 映像，包含 Windows 的驱动程序和代理，始终为最新稳定版本。约 850 MB。",
+          "urlDescription": "指向 ISO 映像的 HTTPS 链接。请只使用您信任的来源：其中的程序会在客户机中运行。",
+          "urlInvalid": "请输入不含用户名的 HTTPS 链接。",
+          "sha256": "SHA-256（可选）",
+          "sha256Description": "填写后，校验和不同的映像不会被保留。下载内容的校验和显示在其后台任务中。",
+          "sha256Invalid": "SHA-256 由 64 个 0 到 9 和 a 到 f 的字符组成。",
+          "submit": "下载",
+          "pending": "正在检查链接",
+          "started": "正在下载 {name}",
+          "startedDescription": "铃铛会显示进度。下载完成后即获批准。"
+        }
       }
     }
   },
@@ -1582,11 +1610,12 @@
       "receivedNone": "尚未收到任何内容。",
       "block": {
         "permission": "此账户无法使用虚拟机的剪贴板。",
-        "agent-disconnected": "客户机中没有已连接的剪贴板代理。",
-        "no-channel": "此虚拟机没有剪贴板通道。",
-        "spice-agent-channel": "此虚拟机的剪贴板使用 SPICE 代理。",
-        "host-too-old": "主机的 libvirt 版本低于 8.4，因此剪贴板不可用。",
-        "copypaste-off": "此机器的代理通道中已关闭剪贴板。控制台设置会将其开启。",
+        "agent-disconnected": "客户机没有响应。请在 Windows 中安装客户机工具，或在 Linux 中安装 spice-vdagent 软件包。",
+        "no-channel": "此机器尚未设置剪贴板。请在机器的“控制台”标签页中设置。",
+        "spice-agent-channel": "另一种远程查看方式 SPICE 正在使用此机器的剪贴板。请在机器的“控制台”标签页中将其交给 Rebroid。",
+        "host-too-old": "主机的虚拟化软件版本过旧，无法使用剪贴板。需要 libvirt 8.4 和 QEMU 6.1 或更高版本。",
+        "copypaste-off": "此机器的剪贴板已关闭。请在机器的“控制台”标签页中开启。",
+        "restart-required": "机器关机并重新启动后，剪贴板即可使用。",
         "unavailable": "此虚拟机的剪贴板不可用。"
       }
     },
@@ -1687,7 +1716,7 @@
         "keyboard": "键盘",
         "clipboard": "剪贴板",
         "text": "文本",
-        "textOnClick": "此浏览器仅在你要求时才发送其剪贴板。",
+        "textOnPaste": "用 Ctrl+V 粘贴，在 Mac 上用 ⌘V。若要在那边通过菜单粘贴，请先发送剪贴板。",
         "textFollows": "在此处或该计算机上复制的文本会同时进入两边的剪贴板。"
       },
       "signIn": {
@@ -1931,7 +1960,37 @@
         "pl": "波兰语",
         "se": "瑞典语",
         "ch-de": "瑞士德语"
+      },
+      "takeClipboard": {
+        "action": "在 Rebroid 中使用剪贴板",
+        "title": "在 Rebroid 中使用剪贴板？",
+        "description": "复制和粘贴将在 Rebroid 的控制台中可用。通过 SPICE 显示机器的程序（例如 virt-manager）仍会显示画面，但会失去剪贴板。机器关机并重新启动后生效，客户机内部不会有任何更改。"
       }
+    },
+    "guestTools": {
+      "title": "客户机工具",
+      "description": "客户机所需的驱动程序和代理，用于更快的磁盘和网络、剪贴板以及适应窗口的屏幕。",
+      "disc": "Windows",
+      "hint": "插入光盘，然后在客户机的 CD 驱动器中运行其安装程序。",
+      "none": "此主机上没有已批准的光盘。请打开其存储，下载客户机工具或批准一个 ISO 映像。",
+      "inserted": "{name} 已在 CD 驱动器中。请在客户机中运行其安装程序，然后弹出。",
+      "insertedLater": "机器关机并重新启动后，{name} 将出现在 CD 驱动器中。",
+      "choose": "光盘",
+      "insert": "插入",
+      "inserting": "正在插入",
+      "eject": "弹出",
+      "insertDone": "已插入 {name}",
+      "insertLater": "此机器没有 CD 驱动器。关机并重新启动后会添加一个。",
+      "insertFailed": "无法插入光盘",
+      "ejectDone": "已弹出光盘",
+      "ejectLater": "机器关机并重新启动后生效。",
+      "ejectFailed": "无法弹出光盘",
+      "replaceTitle": "替换驱动器中的光盘？",
+      "replaceDescription": "此机器的 CD 驱动器中有另一张光盘，例如安装映像。它会被取出，其文件仍保留在存储中。",
+      "replace": "替换光盘",
+      "linux": "Linux",
+      "linuxDescription": "不需要光盘。请在客户机中安装这些软件包。",
+      "copyPackages": "复制软件包名称"
     },
     "devices": {
       "loadFailed": "无法加载定义",

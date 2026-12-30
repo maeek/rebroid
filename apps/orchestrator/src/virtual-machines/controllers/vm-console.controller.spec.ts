@@ -217,6 +217,49 @@ describe('virtual machine console routes', () => {
     });
   });
 
+  describe('POST console/clipboard', () => {
+    const take = (ref: Ref, headers: Record<string, string> = admin) =>
+      server.inject({
+        method: 'POST',
+        url: `${base(ref)}/clipboard`,
+        headers,
+      });
+
+    it('moves the clipboard from SPICE at the next start', async () => {
+      world.fake.configureConsole('a', machines.web.uuid, {
+        vnc: 'socket',
+        tablet: true,
+        clipboard: 'spicevmc',
+      });
+      await world.fake.lifecyclePort.forceOff(machines.web);
+      await world.fake.lifecyclePort.start(machines.web);
+      const clipboard = async () => (await get(machines.web)).json().clipboard;
+      expect(await clipboard()).toEqual({
+        state: 'unavailable',
+        reason: 'spice-agent-channel',
+      });
+
+      const response = await take(machines.web);
+      expect(response.statusCode).toBe(200);
+      expect(response.json()).toEqual({ appliesAt: 'next-start' });
+      expect(await clipboard()).toEqual({
+        state: 'unavailable',
+        reason: 'restart-required',
+      });
+
+      await world.fake.lifecyclePort.forceOff(machines.web);
+      await world.fake.lifecyclePort.start(machines.web);
+      expect(await clipboard()).toEqual({
+        state: 'agent-disconnected',
+        reason: null,
+      });
+    });
+
+    it('is not found for another owner', async () => {
+      expect((await take(machines.db, bob)).statusCode).toBe(404);
+    });
+  });
+
   describe('POST console/setup', () => {
     it('sets up a shut off machine for its next start, and says so only once', async () => {
       const first = await setUp(machines.db, alice);
@@ -504,7 +547,7 @@ describe('virtual machine console routes', () => {
         },
       );
 
-    it('covers the info, screenshot, setup and settings routes', () => {
+    it('covers the info, screenshot, setup, clipboard and settings routes', () => {
       expect(
         routes()
           .map(({ method, url }) => `${method} ${url}`)
@@ -512,6 +555,7 @@ describe('virtual machine console routes', () => {
       ).toEqual([
         `GET /virtual-machines/hosts/a/machines/${machines.db.uuid}/console`,
         `GET /virtual-machines/hosts/a/machines/${machines.db.uuid}/console/screenshot`,
+        `POST /virtual-machines/hosts/a/machines/${machines.db.uuid}/console/clipboard`,
         `POST /virtual-machines/hosts/a/machines/${machines.db.uuid}/console/setup`,
         `PUT /virtual-machines/hosts/a/machines/${machines.db.uuid}/console/settings`,
       ]);

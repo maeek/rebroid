@@ -69,6 +69,10 @@ const machineErrorCodes = [
   "clone_source_in_use",
   "disk_image_unsafe",
   "volume_not_deletable",
+  "media_locked",
+  "guest_tools_replaces_disc",
+  "guest_tools_link_unavailable",
+  "guest_tools_not_a_disc",
 ] as const;
 
 /** Remote Desktop sessions of virtual machines. */
