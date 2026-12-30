@@ -5,6 +5,7 @@ import { authenticateApiToken } from '@/server/auth/api-tokens'
 import { PublicActionError } from '@/server/errors/public-action-error'
 import { readOptionalRouteJson } from '@/server/http/route-input'
 import { getRequestId } from '@/server/observability/request-id'
+import { auditedTarget } from '@/server/orchestrator/automations/target-audit'
 import { tokenMayUseKind } from '@/server/orchestrator/automations/target-permissions'
 import { withOperationActor } from '@/server/orchestrator/current-user'
 import { consumeRateLimit } from '@/server/rate-limit/in-memory'
@@ -30,6 +31,7 @@ const auditRequest = (actor: Actor, op: Operation, details: Record<string, unkno
 export async function dispatchPublicRequest(request: Request, parts: string[]) {
   const requestId = await getRequestId(request.headers.get('x-request-id'))
   const headers = new Headers({ 'x-request-id': requestId, 'cache-control': 'no-store' })
+  let named: ReturnType<typeof auditedTarget> | undefined
   let auditRefusal: ((reason: string) => void) | undefined
   try {
     const matches = publicOperations.flatMap(op => {
@@ -52,15 +54,12 @@ export async function dispatchPublicRequest(request: Request, parts: string[]) {
     const machine = op.method === 'GET' ? undefined : requestedMachine(input)
     // A token without the scope is refused for every machine, which says nothing about the one it named.
     if (machine && tokenMayUseKind(actor, machine.kind)) {
-      const named =
-        machine.kind === 'virtual-machine'
-          ? { targetKind: machine.kind, targetHostId: machine.hostId, targetDeviceId: machine.uuid }
-          : { targetKind: machine.kind, targetDeviceId: machine.kind === 'container' ? machine.name : machine.id }
+      named = auditedTarget(machine)
       auditRefusal = reason => auditRequest(actor, op, { requestId, targetId: params.id, reason, ...named }, 'failure')
     }
     const ctx = { actor, params, request, requestId, url: new URL(request.url) }
     const result = await withOperationActor(actor, () => op.execute(ctx, input))
-    if (op.method !== 'GET') auditRequest(actor, op, { requestId, targetId: params.id })
+    if (op.method !== 'GET') auditRequest(actor, op, { requestId, targetId: params.id, ...named })
     if (
       op.path === '/workflows/{id}/runs' &&
       result &&

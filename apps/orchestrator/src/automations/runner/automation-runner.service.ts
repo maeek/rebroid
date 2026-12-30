@@ -1,3 +1,4 @@
+import { deviceHostId } from '@rebroid/core/automation/stored-target';
 import { workflowUsesAi } from './automation-runner-policy';
 import { FeatureFlagsService } from '../../feature-flags/feature-flags.service';
 import {
@@ -22,10 +23,7 @@ import {
   AutomationRunTargetConflictError,
   ShortcutInvocationConflictError,
 } from '../persistence/automation-run-events.repository';
-import {
-  AutomationRunsRepository,
-  deviceHostId,
-} from '../persistence/automation-runs.repository';
+import { AutomationRunsRepository } from '../persistence/automation-runs.repository';
 import { AutomationRunExecutionService } from './automation-run-execution.service';
 import type {
   AdmitAutomationTargetWork,

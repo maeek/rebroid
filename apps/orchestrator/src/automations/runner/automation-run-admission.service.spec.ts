@@ -49,7 +49,6 @@ const world = ({
   for (const kind of ['container-workspace', 'container'] as const)
     targets.register({
       kind,
-      noun: `a ${kind}`,
       feature: 'feature.docker',
       featureOffMessage: 'Off.',
       admit,

@@ -1,4 +1,9 @@
-import { machineTypeIssue, workflowMachineTypes } from "./machine-types";
+import {
+  machineTypeIssue,
+  machineTypePurpose,
+  workflowMachineTypes,
+} from "./machine-types";
+import { workflowTargetKinds } from "./target-capabilities";
 
 /**
  * What a run, a schedule or a webhook delivery says when Rebroid knows why it did not start or go on. They keep the
@@ -70,23 +75,21 @@ const featureOffPrefix = "Skipped (feature_disabled): ";
 export const featureOffSkip = (message: string) =>
   `${featureOffPrefix}${message}`;
 
-const targets = [
-  { kind: "device", noun: "a device" },
-  { kind: "virtual-machine", noun: "a virtual machine" },
-  { kind: "container-workspace", noun: "a container workspace" },
-  { kind: "container", noun: "a container" },
-] as const;
-
 type FixedReason = keyof typeof runFailures | "wrongType";
 
 const otherTexts: readonly (readonly [string, FixedReason])[] = [
   [virtualMachineNotFound, "virtualMachineLost"],
-  ...workflowMachineTypes.flatMap((type) =>
-    targets.flatMap((target) => {
-      const issue = machineTypeIssue(type, target);
+  ...workflowMachineTypes.flatMap((type) => [
+    ...workflowTargetKinds.flatMap((kind) => {
+      const issue = machineTypeIssue(type, kind);
       return issue ? [[issue, "wrongType"] as const] : [];
     }),
-  ),
+    // What the engine called a Docker container before.
+    [
+      `${machineTypePurpose(type)} and cannot run on a container.`,
+      "wrongType",
+    ] as const,
+  ]),
 ];
 
 const fixed = new Map<string, FixedReason>([

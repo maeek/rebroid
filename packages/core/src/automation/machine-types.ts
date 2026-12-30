@@ -54,11 +54,19 @@ export const machineTypeNouns: Readonly<Record<WorkflowMachineType, string>> = {
 export const machineTypePurpose = (type: WorkflowMachineType) =>
   `This workflow is for ${machineTypeNouns[type]}`;
 
+/** What one machine of a kind is called, in English messages. */
+export const targetNouns: Readonly<Record<WorkflowTargetKind, string>> = {
+  device: "a device",
+  "virtual-machine": "a virtual machine",
+  "container-workspace": "a container workspace",
+  container: "a Docker container",
+};
+
 /** Why a workflow of a type cannot run on a kind of target. Null when it can. */
 export const machineTypeIssue = (
   type: WorkflowMachineType,
-  target: { kind: WorkflowTargetKind; noun: string },
+  kind: WorkflowTargetKind,
 ): string | null =>
-  machineTypeTargets[type] === target.kind
+  machineTypeTargets[type] === kind
     ? null
-    : `${machineTypePurpose(type)} and cannot run on ${target.noun}.`;
+    : `${machineTypePurpose(type)} and cannot run on ${targetNouns[kind]}.`;

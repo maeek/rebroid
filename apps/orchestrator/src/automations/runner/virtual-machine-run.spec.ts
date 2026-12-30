@@ -487,7 +487,6 @@ describe('a workflow run on a virtual machine', () => {
     it('gets the first run on a container by its name', async () => {
       world.targets.register({
         kind: 'container',
-        noun: 'a container',
         feature: 'feature.docker',
         featureOffMessage: '',
         admit: async () => ({

@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from 'react'
 import { parseAutomationGridSort } from '@rebroid/core/automation/grid-sort'
+import { targetIdOf } from '@rebroid/core/automation/stored-target'
 import { IconCalendarPlus, IconHistory, IconPencil, IconPlayerPlay, IconTrash } from '@tabler/icons-react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
@@ -13,12 +14,7 @@ import { RowActionButton } from '@/components/ui/row-actions'
 import { useAction } from '@/hooks/use-action'
 import { useFailureText } from '@/hooks/use-failure-text'
 import { deleteAutomationsAction } from '@/server/orchestrator/automations/automation-management-actions'
-import {
-  machinesByTarget,
-  workflowMachineType,
-  workflowTargetId,
-  workflowTargetKey
-} from '@/shared/model/workflows/workflow-machine'
+import { machinesByTarget, workflowMachineType, workflowTargetKey } from '@/shared/model/workflows/workflow-machine'
 import { pagePath, withQuery } from '@/shared/navigation/path'
 import { TargetMachineLink } from '@/shared/ui/automation/workflow-machine'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
@@ -186,7 +182,7 @@ export function AutomationsTable({
               max={1}
               items={targets.map(target => ({
                 key: workflowTargetKey(target),
-                label: machineByTarget.get(workflowTargetKey(target))?.name ?? workflowTargetId(target),
+                label: machineByTarget.get(workflowTargetKey(target))?.name ?? targetIdOf(target),
                 node: (
                   <TargetMachineLink
                     target={target}

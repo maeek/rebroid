@@ -14,7 +14,7 @@ import { z } from 'zod';
 import { errorBody } from '../../common/errors/error-body';
 import { WorkflowInputsError } from '../definition/workflow-inputs';
 import { requestedTarget } from '../services/requested-target';
-import { storedTargetColumns } from '../services/stored-target';
+import { storedTargetColumns } from '@rebroid/core/automation/stored-target';
 
 const identifier = z.string().min(1).max(200);
 const pointer = z

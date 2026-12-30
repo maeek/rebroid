@@ -33,12 +33,12 @@ const refusal = (status: number, body: object) => Response.json(body, { status }
 describe('workflows on virtual machines through the public API', () => {
   const api = usePublicMachineApi()
   const { send, tokenFor } = api
-  const failures = () =>
+  const audited = (outcome: 'success' | 'failure') =>
     getDatabase()
-      .prepare<[], { details: string }>(
-        "SELECT details_json AS details FROM audit_events WHERE action = 'api.request' AND outcome = 'failure'"
+      .prepare<[string], { details: string }>(
+        "SELECT details_json AS details FROM audit_events WHERE action = 'api.request' AND outcome = ?"
       )
-      .all()
+      .all(outcome)
       .map(row => JSON.parse(row.details) as object)
 
   it('starts a run on the machine and answers with a run to poll', async () => {
@@ -53,7 +53,10 @@ describe('workflows on virtual machines through the public API', () => {
         body: { inputRevision: 7, target, ownerUserId: 'admin', apiTokenId: expect.any(String) }
       }
     ])
-    expect(failures()).toEqual([])
+    expect(audited('failure')).toEqual([])
+    expect(audited('success')).toMatchObject([
+      { targetKind: 'virtual-machine', targetHostId: target.hostId, targetDeviceId: target.uuid }
+    ])
   })
 
   it('takes a device named in target as one named by its id, and keeps the digest of such a request', async () => {
@@ -198,7 +201,7 @@ describe('workflows on virtual machines through the public API', () => {
     expect((await send(credential, 'POST', runs, { target })).status).toBe(403)
     expect((await send(credential, 'POST', '/schedules', { ...newSchedule, target })).status).toBe(403)
     expect(api.reads.filter(({ path }) => path.startsWith('GET /automations'))).toEqual([])
-    expect(failures()).toEqual([])
+    expect(audited('failure')).toEqual([])
   })
 
   it('refuses a workflow for another type of machine', async () => {
@@ -221,7 +224,7 @@ describe('workflows on virtual machines through the public API', () => {
       body: { error: { message: 'Another workflow run is using this machine.' } }
     })
     await vi.waitFor(() =>
-      expect(failures()).toEqual([
+      expect(audited('failure')).toEqual([
         expect.objectContaining({
           operation: 'POST /workflows/{id}/runs',
           reason: 'Another workflow run is using this machine.',

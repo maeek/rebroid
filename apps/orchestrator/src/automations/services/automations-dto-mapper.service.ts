@@ -25,7 +25,7 @@ import {
 import { AutomationTrigger } from '../entities/automation-trigger.entity';
 import { AutomationStepResult } from '../runner/automation-runner.types';
 import { parseAutomationTagsJson } from '../tags/automation-tags';
-import { storedTargetOf } from './stored-target';
+import { storedTargetOf } from '@rebroid/core/automation/stored-target';
 
 @Injectable()
 export class AutomationsDtoMapper {

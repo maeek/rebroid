@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { targetIdOf } from '@rebroid/core/automation/stored-target'
 import { useTranslations } from 'next-intl'
 import { FormField } from '@/components/ui/form-field'
 import { SingleSelectCombobox } from '@/components/ui/single-select-combobox'
@@ -7,7 +8,6 @@ import {
   machineFilter,
   machinesByTarget,
   machineTarget,
-  workflowTargetId,
   workflowTargetKey
 } from '@/shared/model/workflows/workflow-machine'
 import { DataGridFilterSelect, dataGridFilterValueOptions } from '@/shared/ui/data-grid/data-grid-filter-select'
@@ -49,7 +49,7 @@ export const automationGridFilterSummary = (
     entries.push({
       id: 'target',
       label: t('target'),
-      value: machine?.name ?? workflowTargetId(target),
+      value: machine?.name ?? targetIdOf(target),
       onRemove: () => onUpdateGrid({ ...machineFilter(undefined), page: 1 })
     })
   }
@@ -99,7 +99,7 @@ export const AutomationGridFilterControls = ({
           options={[
             { value: allFilterValue, label: t('allTargets') },
             ...(target && !byTarget.has(targetKey)
-              ? [{ value: targetKey, label: workflowTargetId(target), description: describe(target) }]
+              ? [{ value: targetKey, label: targetIdOf(target), description: describe(target) }]
               : []),
             ...Array.from(byTarget, ([value, machine]) => ({
               value,

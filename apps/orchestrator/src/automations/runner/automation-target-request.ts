@@ -4,7 +4,7 @@ import type {
   TargetAuthorization,
   WorkflowTarget,
 } from '../../workflow-targets/contracts/workflow-targets.port';
-import { storedTargetColumns } from '../services/stored-target';
+import { storedTargetColumns } from '@rebroid/core/automation/stored-target';
 import type { AutomationRunAuthorizationService } from './automation-run-authorization.service';
 import {
   AutomationRunStartPolicy,

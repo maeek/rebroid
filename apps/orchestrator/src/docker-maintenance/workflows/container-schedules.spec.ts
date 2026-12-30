@@ -95,7 +95,9 @@ describe('schedules on containers', () => {
   it('takes no options of a device', async () => {
     await expect(
       world.schedule({ target, profileName: 'work' }),
-    ).rejects.toThrow('A container takes no profile or startup options.');
+    ).rejects.toThrow(
+      'A Docker container takes no profile or startup options.',
+    );
   });
 
   it.each<[string, () => unknown]>([

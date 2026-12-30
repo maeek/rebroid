@@ -31,7 +31,7 @@ import {
   targetKindOf,
 } from './automations-dto-mapper.service';
 import { AutomationsQueryService } from './automations-query.service';
-import { storedTargetColumns } from './stored-target';
+import { storedTargetColumns } from '@rebroid/core/automation/stored-target';
 
 const historyTarget = (targetDeviceId: string, targetHostId?: string) => {
   if (targetHostId === undefined)

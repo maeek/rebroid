@@ -1,12 +1,15 @@
+import { machineTypeNouns, targetMachineTypes } from '@rebroid/core/automation/machine-types'
 import {
   containerTargetSchema,
   containerWorkspaceTargetSchema,
   virtualMachineTargetSchema,
   workflowTargetSchema
 } from '@rebroid/core/automation/targets'
+import { sentenceStart } from '@rebroid/core/text/sentence-start'
 import 'server-only'
 import { z } from 'zod'
 import { PublicActionError } from '@/server/errors/public-action-error'
+import { kindScopes } from '@/server/orchestrator/automations/target-permissions'
 import type { WorkflowTargetRef } from '@rebroid/core/automation/targets'
 
 /**
@@ -29,8 +32,7 @@ export const namesOneMachine = ({ target, targetDeviceId }: OneMachineInput) =>
 export const namesAtMostOneMachine = ({ target, targetDeviceId }: OneMachineInput) => !target || !targetDeviceId
 
 /** What the reference adds to the scope of an operation that can name a machine other than a device. */
-export const machineScopeNote =
-  'With a virtual machine also `virtual-machines:use`, with a container workspace `container-workspaces:use`, and with another Docker container `containers:use`.'
+export const machineScopeNote = `With a virtual machine also \`${kindScopes['virtual-machine']}\`, with a container workspace \`${kindScopes['container-workspace']}\`, and with another Docker container \`${kindScopes.container}\`.`
 
 type DeviceOptions = {
   attachmentId?: string
@@ -39,12 +41,6 @@ type DeviceOptions = {
   useCurrentProfile?: boolean
   startPolicy?: string
 }
-
-const machineNouns = {
-  'virtual-machine': 'Virtual machines',
-  'container-workspace': 'Container workspaces',
-  container: 'Docker containers'
-} as const
 
 /** Refuses what only a device has, when the request names another machine. */
 export const assertNoDeviceOptions = (target: WorkflowTargetRef | undefined, options: DeviceOptions) => {
@@ -56,10 +52,13 @@ export const assertNoDeviceOptions = (target: WorkflowTargetRef | undefined, opt
     options.useCurrentProfile ||
     options.startPolicy === 'start-if-needed'
   ) {
-    throw new PublicActionError(`${machineNouns[target.kind]} take no attachment, startup or profile options.`, {
-      code: 'validation',
-      status: 400
-    })
+    throw new PublicActionError(
+      `${sentenceStart(machineTypeNouns[targetMachineTypes[target.kind]])} take no attachment, startup or profile options.`,
+      {
+        code: 'validation',
+        status: 400
+      }
+    )
   }
 }
 

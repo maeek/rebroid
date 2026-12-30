@@ -54,12 +54,13 @@ import {
 import { AutomationsDtoMapper } from './automations-dto-mapper.service';
 import { AutomationsQueryService } from './automations-query.service';
 import { requestedTarget } from './requested-target';
+import { targetNouns } from '@rebroid/core/automation/machine-types';
+import { sentenceStart } from '@rebroid/core/text/sentence-start';
 import {
   isSameTarget,
   storedTargetColumns,
   storedTargetOf,
-  machineNouns,
-} from './stored-target';
+} from '@rebroid/core/automation/stored-target';
 
 const bindingFor = (
   trigger: Pick<
@@ -81,7 +82,7 @@ const assertNoDeviceOptions = (
 ) => {
   if (profileMode || profileName || triggerConfig?.startPolicy != null)
     throw new BadRequestException(
-      `${machineNouns[kind]} takes no profile or startup options.`,
+      `${sentenceStart(targetNouns[kind])} takes no profile or startup options.`,
     );
 };
 

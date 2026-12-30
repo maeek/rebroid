@@ -181,7 +181,6 @@ const untilDone = async (
 @Injectable()
 export class VirtualMachineWorkflowTargetProvider implements WorkflowTargetProvider<VirtualMachineTarget> {
   readonly kind = 'virtual-machine';
-  readonly noun = 'a virtual machine';
   readonly feature = VIRTUAL_MACHINES_FEATURE;
   readonly featureOffMessage = runFailures.virtualMachinesOff;
   readonly busyMessage = runFailures.virtualMachineBusy;

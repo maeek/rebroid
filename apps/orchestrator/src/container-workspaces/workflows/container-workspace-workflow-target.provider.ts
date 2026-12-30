@@ -81,7 +81,6 @@ const ownerOf = (userId: string): Caller => ({ userId, scope: 'owner' });
 @Injectable()
 export class ContainerWorkspaceWorkflowTargetProvider implements WorkflowTargetProvider<ContainerWorkspaceTarget> {
   readonly kind = 'container-workspace';
-  readonly noun = 'a container workspace';
   readonly feature = CONTAINER_WORKSPACES_FEATURE;
   readonly featureOffMessage = runFailures.containerWorkspacesOff;
   readonly busyMessage = runFailures.containerWorkspaceBusy;

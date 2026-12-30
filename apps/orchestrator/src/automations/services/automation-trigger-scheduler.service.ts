@@ -12,7 +12,7 @@ import {
   AutomationTrigger,
   AutomationTriggerType,
 } from '../entities/automation-trigger.entity';
-import { storedTargetOf } from './stored-target';
+import { storedTargetOf } from '@rebroid/core/automation/stored-target';
 import { AutomationCronRegistryService } from '../scheduler/automation-cron-registry.service';
 
 export interface ScheduleTriggerConfig {

@@ -13,7 +13,10 @@ import {
   listenerConfigSchema,
 } from '../webhooks/workflow-webhook';
 import { type WorkflowTargetRef } from '@rebroid/core/automation/targets';
-import { storedTargetOf, type StoredTarget } from '../services/stored-target';
+import {
+  storedTargetOf,
+  type StoredTarget,
+} from '@rebroid/core/automation/stored-target';
 
 /** Row shapes and stored-JSON readers for the workflow webhook tables. */
 

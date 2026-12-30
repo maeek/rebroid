@@ -558,7 +558,7 @@ describe('a workflow run on a container', () => {
       step('machine.reset'),
     ])
       await expect(start([refused])).rejects.toThrow(
-        'This workflow cannot run on a container because of its steps',
+        'This workflow cannot run on a Docker container because of its steps',
       );
   });
 

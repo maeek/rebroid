@@ -1,5 +1,6 @@
-import { containerWorkspaceHostId } from '@rebroid/core/automation/target-capabilities'
+import { storedTargetColumns } from '@rebroid/core/automation/stored-target'
 import 'server-only'
+import { machineTarget } from '@/shared/model/workflows/workflow-machine'
 import { orchestratorAutomationsClient } from './client'
 import { listWorkflowMachines } from './workflow-device-options'
 import type { WorkflowMachine, WorkflowRunHistoryQuery } from '@/shared/contracts/automation'
@@ -19,15 +20,15 @@ export const searchWorkflowRunHistory = async (
   const search = query.q?.toLowerCase()
   const candidates = search ? (machines ?? (await listWorkflowMachines(user))) : []
   const matchingTargetIds: string[] = []
+  // A container workspace is among them, because its runs keep a host too.
   const matchingVirtualMachines: { hostId: string; uuid: string }[] = []
   for (const machine of candidates) {
     if (search && !machine.name.toLowerCase().includes(search)) continue
-    if (machine.kind === 'virtual-machine') matchingVirtualMachines.push({ hostId: machine.hostId, uuid: machine.id })
-    // The search takes a machine on a host, as the runs keep a container workspace.
-    else if (machine.kind === 'container-workspace')
-      matchingVirtualMachines.push({ hostId: containerWorkspaceHostId, uuid: machine.id })
     // The name of a container is what its runs keep, so the search finds them by itself.
-    else if (machine.kind !== 'container') matchingTargetIds.push(machine.id)
+    if (machine.kind === 'container') continue
+    const { targetKind, targetHostId, targetDeviceId } = storedTargetColumns(machineTarget(machine))
+    if (targetKind) matchingVirtualMachines.push({ hostId: targetHostId, uuid: targetDeviceId })
+    else matchingTargetIds.push(targetDeviceId)
   }
   return orchestratorAutomationsClient.searchRunHistory(user.ownerUserId, workflowId, query, {
     matchingTargetIds,

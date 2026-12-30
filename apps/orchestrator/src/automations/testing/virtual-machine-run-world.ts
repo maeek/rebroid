@@ -128,7 +128,6 @@ export const openVirtualMachineRunWorld = async () => {
   const targets = androidWorkflowTargets({}, features);
   targets.register({
     kind: 'virtual-machine',
-    noun: 'a virtual machine',
     feature: 'feature.virtual-machines',
     featureOffMessage: 'Virtual machines are off.',
     busyMessage: runFailures.virtualMachineBusy,

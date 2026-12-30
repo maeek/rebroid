@@ -18,14 +18,13 @@ describe("workflow machine types", () => {
   });
 
   it("says why a type does not run on a kind of target", () => {
-    const device = { kind: "device", noun: "a device" } as const;
-    assert.equal(machineTypeIssue("android", device), null);
+    assert.equal(machineTypeIssue("android", "device"), null);
     assert.equal(
-      machineTypeIssue("virtual-machine", device),
+      machineTypeIssue("virtual-machine", "device"),
       "This workflow is for virtual machines and cannot run on a device.",
     );
     assert.equal(
-      machineTypeIssue("docker", device),
+      machineTypeIssue("docker", "device"),
       "This workflow is for Docker containers and cannot run on a device.",
     );
   });

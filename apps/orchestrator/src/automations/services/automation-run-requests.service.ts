@@ -23,7 +23,8 @@ import {
 import { AutomationsDtoMapper } from './automations-dto-mapper.service';
 import { AutomationsQueryService } from './automations-query.service';
 import { requestedTarget } from './requested-target';
-import { machineNouns } from './stored-target';
+import { targetNouns } from '@rebroid/core/automation/machine-types';
+import { sentenceStart } from '@rebroid/core/text/sentence-start';
 import { errorBody } from '../../common/errors/error-body';
 import { AutomationDefinitionService } from '../definition/automation-definition.service';
 import { readStoredAutomationDefinition } from '../definition/stored-automation-definition';
@@ -181,7 +182,7 @@ const machineOptions = (
     dto.startPolicy === AutomationStartPolicy.StartIfNeeded
   )
     throw new BadRequestException(
-      `${machineNouns[target.kind]} takes no attachment, profile or startup options.`,
+      `${sentenceStart(targetNouns[target.kind])} takes no attachment, profile or startup options.`,
     );
   return {
     ...machineRunOptions(target),

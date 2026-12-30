@@ -1,3 +1,4 @@
+import { deviceHostId } from '@rebroid/core/automation/stored-target';
 import type { WorkflowRunHistoryQuery } from '@rebroid/core/contracts/automation-runs';
 import { parseAutomationGridSort } from '@rebroid/core/automation/grid-sort';
 import { readApiRunReceipt, type ApiRunGrant } from './api-run-receipt';
@@ -35,9 +36,6 @@ const adHocRunKind = `(run.automationId LIKE '${adHocAutomationIdPrefix}%')`;
 // The run history's default order, and the last key of its index.
 const runStart = 'julianday(coalesce(run.startedAt, run.createdAt))';
 const historyBatchSize = 250;
-/** The host stored for a device. Every other kind has one. */
-export const deviceHostId = '';
-
 /** The same UUID on two hosts is two machines. */
 type MachineColumns = Pick<AutomationRun, 'targetHostId' | 'targetDeviceId'>;
 // This expression and predicate match the retention index in the initial schema.

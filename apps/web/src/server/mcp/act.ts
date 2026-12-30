@@ -4,7 +4,8 @@ import 'server-only'
 import { z } from 'zod'
 import { PublicActionError } from '@/server/errors/public-action-error'
 import { startSteps } from '@/server/orchestrator/automations/step-runs'
-import { connectedMachine, machineField, named } from './machines'
+import { auditedTarget } from '@/server/orchestrator/automations/target-audit'
+import { connectedMachine, machineField } from './machines'
 import { answerWhenEnded } from './runs'
 import { readSteps } from './steps'
 import { defineTool, type ToolCall } from './tool'
@@ -56,7 +57,7 @@ export const look = defineTool({
     'Takes a picture of the screen, and reads the text on it where text recognition is on. Positions go from 0 at the left and top to 1 at the right and bottom. A Docker container has no screen: it answers with its state and its newest log lines.',
   input: z.strictObject({ target: machineField }),
   hints: { readOnly: true },
-  audit: ({ target }) => named(target),
+  audit: ({ target }) => auditedTarget(target),
   run: async ({ target }, call) => {
     const { machine, type, offered } = await connect(call, target)
     // The picture comes first, so that it is there also when no text can be read.
@@ -83,7 +84,7 @@ export const act = defineTool({
     steps: z.array(stepField).min(1).max(adHocStepLimit)
   }),
   hints: { readOnly: false },
-  audit: ({ target, steps }) => ({ ...named(target), uses: steps.map(({ uses }) => uses) }),
+  audit: ({ target, steps }) => ({ ...auditedTarget(target), uses: steps.map(({ uses }) => uses) }),
   run: ({ target, steps }, call) => run(call, target, steps)
 })
 
@@ -94,6 +95,6 @@ export const actIrreversibly = defineTool({
     'Runs one step that can lose data for good, such as forcing a machine off, stopping a container, reverting a snapshot, uninstalling an app, deleting a file or running a shell command. Tell the person what will be lost first.',
   input: z.strictObject({ target: machineField, step: stepField }),
   hints: { readOnly: false, destructive: true },
-  audit: ({ target, step }) => ({ ...named(target), uses: [step.uses] }),
+  audit: ({ target, step }) => ({ ...auditedTarget(target), uses: [step.uses] }),
   run: ({ target, step }, call) => run(call, target, [step], { irreversibly: true })
 })

@@ -40,7 +40,10 @@ import {
   type ListenerWrite,
   type WebhookEndpointRow,
 } from './workflow-webhook-records';
-import { storedTargetColumns, storedTargetOf } from '../services/stored-target';
+import {
+  storedTargetColumns,
+  storedTargetOf,
+} from '@rebroid/core/automation/stored-target';
 import { issueCapability, openCapability } from './workflow-webhook-capability';
 
 function futureExpiry(value: string | null) {

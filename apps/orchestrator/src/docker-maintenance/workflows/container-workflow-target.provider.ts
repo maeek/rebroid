@@ -73,7 +73,6 @@ const outcomeOf = (error: unknown) =>
 @Injectable()
 export class ContainerWorkflowTargetProvider implements WorkflowTargetProvider<ContainerTarget> {
   readonly kind = 'container';
-  readonly noun = 'a container';
   readonly feature = DOCKER_FEATURE;
   readonly featureOffMessage = runFailures.dockerOff;
   readonly busyMessage = runFailures.containerBusy;

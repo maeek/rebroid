@@ -1,16 +1,12 @@
 import type { ReactNode } from 'react'
+import { targetIdOf } from '@rebroid/core/automation/stored-target'
 import { appResourceHref } from '@/shared/model/applications/app-resource-links'
 import { externalDeviceHref } from '@/shared/model/applications/external-device-links'
 import { containerResourceHref } from '@/shared/model/container-resource-href'
 import { containerWorkspaceHref } from '@/shared/model/machines/container-workspace'
 import { virtualMachineHref } from '@/shared/model/machines/virtual-machine-links'
 import { localDockerHostId } from '@/shared/model/platform/docker-host'
-import {
-  machineOfRun,
-  runMachine,
-  workflowTargetId,
-  workflowTargetKey
-} from '@/shared/model/workflows/workflow-machine'
+import { machineOfRun, runMachine, workflowTargetKey } from '@/shared/model/workflows/workflow-machine'
 import { ExternalDeviceArtwork } from '@/shared/ui/app-icon/external-device-artwork'
 import { MachineIconTile } from '@/shared/ui/machine-icon/machine-icon'
 import { ResourceLink } from '@/shared/ui/resource-link'
@@ -116,7 +112,7 @@ export function TargetMachineLink({
 }) {
   const machine = machines.get(workflowTargetKey(target))
   if (!machine) {
-    return <span className={className}>{workflowTargetId(target)}</span>
+    return <span className={className}>{targetIdOf(target)}</span>
   }
   return (
     <ResourceLink

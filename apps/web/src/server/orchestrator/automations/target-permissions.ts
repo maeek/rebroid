@@ -1,4 +1,4 @@
-import { machineTypeIssue, machineTypeTargets } from '@rebroid/core/automation/machine-types'
+import { machineTypeIssue, machineTypeTargets, targetNouns } from '@rebroid/core/automation/machine-types'
 import {
   administratorOnlyTargets,
   offersAll,
@@ -20,19 +20,12 @@ import type { AutomationDefinition } from '@rebroid/core/automation/definition'
 
 type CommandNeeds = Pick<AutomationCommand, 'uses' | 'needs'>
 
-const targetNouns: Record<WorkflowTargetKind, string> = {
-  device: 'a device',
-  'virtual-machine': 'a virtual machine',
-  'container-workspace': 'a container workspace',
-  container: 'a Docker container'
-}
-
 /** The kind of target a workflow runs on. */
 export const targetKindOf = (definition: AutomationDefinition) => machineTypeTargets[machineTypeOf(definition)]
 
 /** Refuses a workflow that is for another type of machine. */
 export const assertWorkflowType = (definition: AutomationDefinition, kind: WorkflowTargetKind) => {
-  const issue = machineTypeIssue(machineTypeOf(definition), { kind, noun: targetNouns[kind] })
+  const issue = machineTypeIssue(machineTypeOf(definition), kind)
   if (issue) throw new PublicActionError(issue, { code: 'validation' })
 }
 
@@ -40,7 +33,7 @@ export const assertWorkflowType = (definition: AutomationDefinition, kind: Workf
 type ActingAccount = WorkflowAccount & { tokenId?: string; scopes?: readonly ApiTokenScope[] }
 
 /** The scope that a token needs for workflows on a kind of machine. */
-const kindScopes = {
+export const kindScopes = {
   'virtual-machine': 'virtual-machines:use',
   'container-workspace': 'container-workspaces:use',
   container: 'containers:use'

@@ -1,0 +1,53 @@
+import { strict as assert } from "node:assert";
+import { describe, it } from "node:test";
+import {
+  isSameTarget,
+  storedTargetColumns,
+  storedTargetOf,
+  targetIdOf,
+  targetKindOnHost,
+} from "./stored-target";
+import {
+  workflowTargetKinds,
+  type WorkflowTargetKind,
+} from "./target-capabilities";
+import type { WorkflowTargetRef } from "./targets";
+
+const id = "977a921e-afc2-42d2-b616-bdd688739212";
+const targets: Record<WorkflowTargetKind, WorkflowTargetRef> = {
+  device: { kind: "device", id },
+  "virtual-machine": { kind: "virtual-machine", hostId: "lab", uuid: id },
+  "container-workspace": { kind: "container-workspace", id },
+  container: { kind: "container", name: "web" },
+};
+
+describe("the stored form of a machine", () => {
+  it("keeps every kind, and tells the kind from the host alone", () => {
+    for (const kind of workflowTargetKinds) {
+      const columns = storedTargetColumns(targets[kind]);
+      assert.deepEqual(storedTargetOf(columns), targets[kind]);
+      assert.equal(targetKindOnHost(columns.targetHostId), columns.targetKind);
+      assert.equal(columns.targetDeviceId, targetIdOf(targets[kind]));
+    }
+  });
+
+  it("keeps a container by its name, whichever container has it", () => {
+    const picked = { ...targets.container, id: "a".repeat(64) };
+    assert.deepEqual(
+      storedTargetOf(storedTargetColumns(picked as WorkflowTargetRef)),
+      targets.container,
+    );
+    assert.ok(isSameTarget(picked as WorkflowTargetRef, targets.container));
+  });
+
+  it("takes one id on two hosts or of two kinds for two machines", () => {
+    const machine = targets["virtual-machine"];
+    assert.ok(isSameTarget(machine, { ...machine }));
+    const other = { kind: "virtual-machine", hostId: "attic", uuid: id };
+    assert.equal(isSameTarget(machine, other as WorkflowTargetRef), false);
+    assert.equal(
+      isSameTarget(targets.device, targets["container-workspace"]),
+      false,
+    );
+  });
+});

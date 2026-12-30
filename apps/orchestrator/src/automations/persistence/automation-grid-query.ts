@@ -1,3 +1,4 @@
+import { deviceHostId } from '@rebroid/core/automation/stored-target';
 import type { AutomationsGridQuery } from '@rebroid/core/contracts/automations';
 import { parseAutomationGridSort } from '@rebroid/core/automation/grid-sort';
 import type { Repository } from 'typeorm';
@@ -10,10 +11,7 @@ import {
   AutomationRunStatus,
 } from '../entities/automation-run.entity';
 import type { AutomationTrigger } from '../entities/automation-trigger.entity';
-import {
-  deviceHostId,
-  latestAutomationRunId,
-} from './automation-runs.repository';
+import { latestAutomationRunId } from './automation-runs.repository';
 
 type GridResource = Automation | AutomationTrigger;
 type GridKind = 'workflows' | 'triggers';

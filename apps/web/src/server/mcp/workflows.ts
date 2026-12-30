@@ -9,10 +9,11 @@ import {
 } from '@/server/orchestrator/automations/action-helpers'
 import { saveAutomationAction } from '@/server/orchestrator/automations/automation-management-actions'
 import { orchestratorAutomationsClient as client } from '@/server/orchestrator/automations/client'
+import { auditedTarget } from '@/server/orchestrator/automations/target-audit'
 import { targetKindOf } from '@/server/orchestrator/automations/target-permissions'
 import { actionData } from '@/server/public-api/operation'
 import { startSavedWorkflow, workflowInputs } from '@/server/public-api/start-run'
-import { connectedMachine, machineField, named } from './machines'
+import { connectedMachine, machineField } from './machines'
 import { answerWhenEnded } from './runs'
 import { defineTool, failure, json } from './tool'
 
@@ -51,7 +52,7 @@ export const runWorkflow = defineTool({
       .describe('A new random text for each run you want.')
   }),
   hints: { readOnly: false, destructive: true, idempotent: true },
-  audit: ({ workflowId, target }) => ({ workflowId, ...named(target) }),
+  audit: ({ workflowId, target }) => ({ workflowId, ...auditedTarget(target) }),
   run: async ({ workflowId, target, inputs, inputRevision, key }, call) => {
     const { id } = await startSavedWorkflow(
       call.actor,

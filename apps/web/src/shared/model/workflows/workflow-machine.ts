@@ -1,5 +1,11 @@
 import { machineTypeTargets, type WorkflowMachineType } from '@rebroid/core/automation/machine-types'
-import { containerEngineHostId, containerWorkspaceHostId } from '@rebroid/core/automation/target-capabilities'
+import {
+  deviceHostId,
+  storedTargetColumns,
+  storedTargetOf,
+  targetIdOf,
+  targetKindOnHost
+} from '@rebroid/core/automation/stored-target'
 import { mayUseTargetKind, type WorkflowAccount } from '@/shared/permissions/workflows'
 import type { AutomationRun, WorkflowMachine, WorkflowMachineRef } from '@/shared/contracts/automation'
 import type { FeatureFlagKey } from '@/shared/contracts/feature-flags'
@@ -44,17 +50,11 @@ export function machineTarget(machine: WorkflowMachineRef): WorkflowTargetRef {
   return { kind: 'device', id }
 }
 
-/** What names a target that is not among the machines an account can see. */
-export const workflowTargetId = (target: WorkflowTargetRef) => {
-  if (target.kind === 'virtual-machine') return target.uuid
-  return target.kind === 'container' ? target.name : target.id
-}
-
 /** One text per target. A schedule does not say whether its device is managed or external. */
 export const workflowTargetKey = (target: WorkflowTargetRef) =>
   target.kind === 'virtual-machine'
     ? `${target.kind}:${target.hostId}:${target.uuid}`
-    : `${target.kind}:${workflowTargetId(target)}`
+    : `${target.kind}:${targetIdOf(target)}`
 
 /** The machines by the target that a schedule names them with. */
 export const machinesByTarget = <Machine extends WorkflowMachineRef>(machines: readonly Machine[]) =>
@@ -63,22 +63,14 @@ export const machinesByTarget = <Machine extends WorkflowMachineRef>(machines: r
 /** The machine a list is filtered by, as its address names it. An id without a host is a device's. */
 export const filteredTarget = ({ targetDeviceId, targetHostId }: MachineFilter): WorkflowTargetRef | null => {
   if (!targetDeviceId) return null
-  if (!targetHostId) return { kind: 'device', id: targetDeviceId }
-  if (targetHostId === containerEngineHostId) return { kind: 'container', name: targetDeviceId }
-  if (targetHostId === containerWorkspaceHostId) return { kind: 'container-workspace', id: targetDeviceId }
-  return { kind: 'virtual-machine', hostId: targetHostId, uuid: targetDeviceId }
-}
-
-const filterHostId = (machine: WorkflowMachineRef) => {
-  if (machine.kind === 'virtual-machine') return machine.hostId
-  if (machine.kind === 'container-workspace') return containerWorkspaceHostId
-  return machine.kind === 'container' ? containerEngineHostId : undefined
+  const hostId = targetHostId ?? deviceHostId
+  return storedTargetOf({ targetKind: targetKindOnHost(hostId), targetHostId: hostId, targetDeviceId })
 }
 
 /** What filters a list by a machine, or by none. */
 export const machineFilter = (machine?: WorkflowMachineRef): MachineFilter => ({
   targetDeviceId: machine?.id,
-  targetHostId: machine && filterHostId(machine)
+  targetHostId: machine && (storedTargetColumns(machineTarget(machine)).targetHostId || undefined)
 })
 
 /** The machine of a run. A container that another one replaced under its name is not it. */

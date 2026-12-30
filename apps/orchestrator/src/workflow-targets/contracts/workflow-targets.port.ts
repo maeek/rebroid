@@ -220,8 +220,6 @@ export interface WorkflowTargetProvider<
   Target extends WorkflowTarget = WorkflowTarget,
 > {
   readonly kind: Target['kind'];
-  /** What the kind is called in a message: "a device" or "a virtual machine". */
-  readonly noun: string;
   /** Checked before a run is queued, unless the kind authorizes first. The provider checks it again before it works on a target. */
   readonly feature: FeatureFlagKey;
   /** Why a schedule was skipped while the feature is off. */

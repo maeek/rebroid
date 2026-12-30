@@ -60,7 +60,6 @@ const externalRefusal = ({
 @Injectable()
 export class AndroidWorkflowTargetProvider implements WorkflowTargetProvider<DeviceTarget> {
   readonly kind = 'device';
-  readonly noun = 'a device';
   readonly feature = 'feature.android';
   readonly featureOffMessage = runFailures.androidOff;
 

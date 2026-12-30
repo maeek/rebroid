@@ -1,9 +1,10 @@
 'use client'
 
 import { createContext, use, type ReactNode } from 'react'
+import { targetIdOf } from '@rebroid/core/automation/stored-target'
 import { useTranslations } from 'next-intl'
 import { workflowTraceHref } from '@/shared/model/workflow-trace-href'
-import { workflowTargetId, workflowTargetKey } from '@/shared/model/workflows/workflow-machine'
+import { workflowTargetKey } from '@/shared/model/workflows/workflow-machine'
 import { pagePath } from '@/shared/navigation/path'
 import { TargetMachineLink } from '@/shared/ui/automation/workflow-machine'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
@@ -107,7 +108,7 @@ export function WebhookListenersGrid({
     },
     {
       id: 'target',
-      accessorFn: ({ target }) => machines.get(workflowTargetKey(target))?.name ?? workflowTargetId(target),
+      accessorFn: ({ target }) => machines.get(workflowTargetKey(target))?.name ?? targetIdOf(target),
       header: t('listeners.target'),
       size: 200,
       meta: {
@@ -224,7 +225,7 @@ export function WebhookDeliveriesGrid({
       id: 'target',
       accessorFn: ({ outcome }) => {
         const target = outcome && outcomeTarget(outcome)
-        return target ? (machines.get(workflowTargetKey(target))?.name ?? workflowTargetId(target)) : ''
+        return target ? (machines.get(workflowTargetKey(target))?.name ?? targetIdOf(target)) : ''
       },
       header: t('deliveries.target'),
       size: 180,
