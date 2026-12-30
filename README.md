@@ -84,9 +84,6 @@ services:
       STREAM_RELAY_SOCKET: /run/rebroid-stream/relay.sock
       # Virtual machines of this server: uncomment this and the two mounts below
       # LIBVIRT_LOCAL_HOST_ENABLED: "true"
-    # A GPU to encode the consoles of those machines (optional)
-    # devices:
-    #   - /dev/dri:/dev/dri
     ports:
       - "3443:3443"
     volumes:
@@ -95,6 +92,8 @@ services:
       # Local libvirt socket, and the consoles of its machines
       # - /var/run/libvirt:/var/run/libvirt
       # - /var/lib/libvirt/qemu:/var/lib/libvirt/qemu:ro
+      # GPUs, to encode the consoles of those machines (without one, the CPU does)
+      - /dev/dri:/dev/dri
       # Accounts, machines, workflows and settings
       - orchestrator-data:/app/data
       - orchestrator-keys:/app/workflow-secrets
@@ -107,6 +106,8 @@ services:
       - firewall-agent-run:/run/rebroid-firewall
       - stream-relay-secrets:/app/stream-relay-secrets
       - stream-relay-run:/run/rebroid-stream
+    # Access to the GPUs above
+    device_cgroup_rules: ["c 226:* rw"]
 
   # Limits what Android devices and containers can reach
   firewall-agent:
@@ -205,11 +206,12 @@ services:
       # Local libvirt socket, and the consoles of its machines
       - /var/run/libvirt:/var/run/libvirt
       - /var/lib/libvirt/qemu:/var/lib/libvirt/qemu:ro
+      # GPUs, to encode those consoles (without one, the CPU does)
+      - /dev/dri:/dev/dri
       # Docker of this server (optional)
       # - /var/run/docker.sock:/var/run/docker.sock
-    # A GPU to encode the consoles of its machines (optional)
-    # devices:
-    #   - /dev/dri:/dev/dri
+    # Access to the GPUs above
+    device_cgroup_rules: ["c 226:* rw"]
 
 volumes:
   rebroid-host-agent:

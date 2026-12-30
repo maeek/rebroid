@@ -6,6 +6,8 @@ type ComposePart = {
     networks?: readonly string[]
     environment?: Readonly<Record<string, string>>
     volumes?: readonly string[]
+    /** The devices it may open below its mounts, as cgroup rules. */
+    deviceRules?: readonly string[]
   }
   /** The settings of the service named like the part, as YAML. */
   service?: string
@@ -26,7 +28,13 @@ const composeParts = {
   'local-libvirt': {
     rebroid: {
       environment: { LIBVIRT_LOCAL_HOST_ENABLED: '"true"' },
-      volumes: ['/var/run/libvirt:/var/run/libvirt', '/var/lib/libvirt/qemu:/var/lib/libvirt/qemu:ro']
+      // The GPUs that encode consoles. A mount, because `devices` stops the start on a server without a GPU.
+      volumes: [
+        '/var/run/libvirt:/var/run/libvirt',
+        '/var/lib/libvirt/qemu:/var/lib/libvirt/qemu:ro',
+        '/dev/dri:/dev/dri'
+      ],
+      deviceRules: ['c 226:* rw']
     }
   },
   'display-sidecar': {
@@ -142,10 +150,12 @@ export const composeSnippet = (ids: readonly ComposePartId[]) => {
   const networks = collect(part => part.rebroid?.networks)
   const environment = chosen.flatMap(({ part }) => Object.entries(part.rebroid?.environment ?? {}))
   const mounts = collect(part => part.rebroid?.volumes)
+  const deviceRules = collect(part => part.rebroid?.deviceRules)
   const rebroid = [
     ...(networks.length ? [`networks: [${networks.join(', ')}]`] : []),
     ...(environment.length ? ['environment:', ...environment.map(([name, value]) => `  ${name}: ${value}`)] : []),
-    ...(mounts.length ? ['volumes:', ...list(mounts)] : [])
+    ...(mounts.length ? ['volumes:', ...list(mounts)] : []),
+    ...(deviceRules.length ? [`device_cgroup_rules: [${deviceRules.map(rule => `'${rule}'`).join(', ')}]`] : [])
   ].join('\n')
   const services = [
     ...(rebroid ? [['rebroid', rebroid]] : []),

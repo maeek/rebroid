@@ -82,6 +82,11 @@ services:
       # Shared with the stream relay. Unused without it.
       - stream-relay-secrets:/app/stream-relay-secrets
       - stream-relay-run:/run/rebroid-stream
+      # GPUs, to encode the consoles of this server's virtual machines. The CPU
+      # does it on a server without one. See docs/deployment.md#smooth-consoles.
+      - /dev/dri:/dev/dri
+    # Access to the GPUs mounted above.
+    device_cgroup_rules: ["c 226:* rw"]
     networks: [platform, external-adb]
 
   # OPTIONAL: per-device outbound firewall. Runs as root in the host network
@@ -267,6 +272,8 @@ services:
       - host-agent:/var/lib/rebroid-agent
       - /var/run/libvirt:/var/run/libvirt
       - /var/lib/libvirt/qemu:/var/lib/libvirt/qemu:ro
+      - /dev/dri:/dev/dri
+    device_cgroup_rules: ["c 226:* rw"]
 
 volumes:
   orchestrator-data:

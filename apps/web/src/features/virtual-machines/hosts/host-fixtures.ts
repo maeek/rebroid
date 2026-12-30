@@ -54,7 +54,7 @@ const agentCommandWith = (token: string, docker = false, libvirt = true): Virtua
   command: `docker run -d --name rebroid-host-agent --restart unless-stopped --stop-timeout 90 \\
   --network host \\
   -v rebroid-host-agent:/var/lib/rebroid-agent \\
-${libvirt ? '  -v /var/run/libvirt:/var/run/libvirt \\\n  -v /var/lib/libvirt/qemu:/var/lib/libvirt/qemu:ro \\\n' : ''}${docker ? '  -v /var/run/docker.sock:/var/run/docker.sock \\\n' : ''}  -e REBROID_AGENT_TOKEN=${token} \\
+${libvirt ? '  -v /var/run/libvirt:/var/run/libvirt \\\n  -v /var/lib/libvirt/qemu:/var/lib/libvirt/qemu:ro \\\n  -v /dev/dri:/dev/dri \\\n' : ''}${docker ? '  -v /var/run/docker.sock:/var/run/docker.sock \\\n' : ''}${libvirt ? "  --device-cgroup-rule 'c 226:* rw' \\\n" : ''}  -e REBROID_AGENT_TOKEN=${token} \\
   ghcr.io/maeek/rebroid/host-agent:latest`,
   compose: `services:
   rebroid-host-agent:
@@ -67,7 +67,7 @@ ${libvirt ? '  -v /var/run/libvirt:/var/run/libvirt \\\n  -v /var/lib/libvirt/qe
       REBROID_AGENT_TOKEN: ${token}
     volumes:
       - rebroid-host-agent:/var/lib/rebroid-agent
-${libvirt ? '      - /var/run/libvirt:/var/run/libvirt\n      - /var/lib/libvirt/qemu:/var/lib/libvirt/qemu:ro\n' : ''}${docker ? '      - /var/run/docker.sock:/var/run/docker.sock\n' : ''}volumes:
+${libvirt ? '      - /var/run/libvirt:/var/run/libvirt\n      - /var/lib/libvirt/qemu:/var/lib/libvirt/qemu:ro\n      - /dev/dri:/dev/dri\n' : ''}${docker ? '      - /var/run/docker.sock:/var/run/docker.sock\n' : ''}${libvirt ? "    device_cgroup_rules: ['c 226:* rw']\n" : ''}volumes:
   rebroid-host-agent:
 `
 })

@@ -15,6 +15,8 @@ describe('enrolmentCommand', () => {
   -v rebroid-host-agent:/var/lib/rebroid-agent \
   -v /var/run/libvirt:/var/run/libvirt \
   -v /var/lib/libvirt/qemu:/var/lib/libvirt/qemu:ro \
+  -v /dev/dri:/dev/dri \
+  --device-cgroup-rule 'c 226:* rw' \
   -e REBROID_AGENT_TOKEN=rbh1_x \
   registry.example/host-agent:v1.2.3`,
       compose: `services:
@@ -30,6 +32,8 @@ describe('enrolmentCommand', () => {
       - rebroid-host-agent:/var/lib/rebroid-agent
       - /var/run/libvirt:/var/run/libvirt
       - /var/lib/libvirt/qemu:/var/lib/libvirt/qemu:ro
+      - /dev/dri:/dev/dri
+    device_cgroup_rules: ['c 226:* rw']
 volumes:
   rebroid-host-agent:
 `,
@@ -48,7 +52,9 @@ volumes:
   -v rebroid-host-agent:/var/lib/rebroid-agent \
   -v /var/run/libvirt:/var/run/libvirt \
   -v /var/lib/libvirt/qemu:/var/lib/libvirt/qemu:ro \
+  -v /dev/dri:/dev/dri \
   -v /var/run/docker.sock:/var/run/docker.sock \
+  --device-cgroup-rule 'c 226:* rw' \
   -e REBROID_AGENT_TOKEN=rbh1_x \
   registry.example/host-agent:v1.2.3`,
       compose: `services:
@@ -64,7 +70,9 @@ volumes:
       - rebroid-host-agent:/var/lib/rebroid-agent
       - /var/run/libvirt:/var/run/libvirt
       - /var/lib/libvirt/qemu:/var/lib/libvirt/qemu:ro
+      - /dev/dri:/dev/dri
       - /var/run/docker.sock:/var/run/docker.sock
+    device_cgroup_rules: ['c 226:* rw']
 volumes:
   rebroid-host-agent:
 `,
@@ -78,6 +86,7 @@ volumes:
     });
     for (const text of [command, compose]) {
       expect(text).not.toContain('libvirt');
+      expect(text).not.toContain('/dev/dri');
       expect(text).toContain('/var/run/docker.sock:/var/run/docker.sock');
       expect(text).toContain('rebroid-host-agent:/var/lib/rebroid-agent');
     }

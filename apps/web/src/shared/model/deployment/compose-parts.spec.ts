@@ -12,6 +12,8 @@ it('writes only what Rebroid gets where the part is no service of its own', () =
     volumes:
       - /var/run/libvirt:/var/run/libvirt
       - /var/lib/libvirt/qemu:/var/lib/libvirt/qemu:ro
+      - /dev/dri:/dev/dri
+    device_cgroup_rules: ['c 226:* rw']
 `)
 })
 

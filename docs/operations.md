@@ -118,6 +118,8 @@ Open **Picture and connection** in the toolbar. It shows how many pictures come 
 - **The agent is older than Rebroid**: [update it](#virtual-machine-hosts).
 - **The GPU does not work**: look for `The screen encoder` in the log of `rebroid` or of the agent. The CPU encodes meanwhile. `VM_CONSOLE_VIDEO=software` keeps it that way.
 
+If RDP is the slow one, see [RDP](deployment.md#rdp): it depends on the guest.
+
 ### RDP does not connect
 
 - **There is no choice between Console and RDP.** It is there while the virtual machine runs, for accounts that may control its console and use its clipboard. On the host Rebroid runs on, it needs the `stream-relay` service.
@@ -370,6 +372,8 @@ docker run -d --name rebroid-host-agent --restart unless-stopped --stop-timeout 
   -v rebroid-host-agent:/var/lib/rebroid-agent \
   -v /var/run/libvirt:/var/run/libvirt \
   -v /var/lib/libvirt/qemu:/var/lib/libvirt/qemu:ro \
+  -v /dev/dri:/dev/dri \
+  --device-cgroup-rule 'c 226:* rw' \
   $IMAGE
 ```
 
@@ -387,7 +391,7 @@ The agent keeps its key and the history of the host's resources in the `rebroid-
 
 They depend on how the agent's container was started, so you have to recreate it:
 
-- **Virtual machines** need the libvirt directories, `-v /var/run/libvirt:/var/run/libvirt` and `-v /var/lib/libvirt/qemu:/var/lib/libvirt/qemu:ro`. For an agent added for Docker alone, also turn on **Virtual machines** under **Features** on its **Settings** page.
+- **Virtual machines** need the libvirt directories, `-v /var/run/libvirt:/var/run/libvirt` and `-v /var/lib/libvirt/qemu:/var/lib/libvirt/qemu:ro`. Add `-v /dev/dri:/dev/dri` and `--device-cgroup-rule 'c 226:* rw'` to encode their [consoles on a GPU](deployment.md#smooth-consoles). For an agent added for Docker alone, also turn on **Virtual machines** under **Features** on its **Settings** page.
 - **Docker** needs the host's Docker socket, `-v /var/run/docker.sock:/var/run/docker.sock`. Access to it is the same as root access to the host.
 - **RDP** and the other connections to machines need the host's network, `--network host`. Agents started by an earlier version do not have it.
 

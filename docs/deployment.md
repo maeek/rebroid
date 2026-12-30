@@ -363,7 +363,7 @@ The container is named `rebroid-host-agent`. It keeps its key in a volume, uses 
 
 - **SELinux.** If the agent's log says that the libvirt socket refused access, add `--security-opt label=disable` to the `docker run` command, or `security_opt: [label=disable]` to the service.
 - **Docker socket in another place.** If it is not `/var/run/docker.sock`, change the part before the colon in that mount.
-- **Podman.** Replace `docker` with `podman` in the command. This is not tested yet.
+- **Podman.** Replace `docker` with `podman` in the command. This is not tested yet. Remove the `/dev/dri` mount if the host has no GPU, because Podman does not start with a missing directory.
 - **No internet on the host.** Load the `host-agent` image from the [archives](#offline-hosts) first.
 
 [Operations](operations.md#virtual-machine-hosts) covers updating agents, moving Rebroid and hosts that stay unreachable.
@@ -395,14 +395,15 @@ Rebroid encodes the consoles of virtual machines as H.264 video, so that they st
 
 Everyone else sees the console without video, as on a [host over SSH](#add-a-host-over-ssh), but without its delay. The **Exact** quality also goes without video.
 
-**Use a GPU.** The CPU encodes by default. While a whole screen of 1520×1040 changes, a console takes about two thirds of a core, and nothing while it rests. An AMD or Intel GPU can do it instead. Pass it to the container and run `docker compose up -d`. For this host that is the `rebroid` service, and for another one the `rebroid-host-agent` service in the Compose file of the agent:
+**Use a GPU.** Rebroid uses the first AMD or Intel GPU it finds, and the CPU on a server without one. On the CPU, while a whole screen of 1520×1040 changes, a console takes about two thirds of a core, and nothing while it rests. The Compose files and commands of Rebroid pass the GPUs to the container. If yours is older, add these lines and run `docker compose up -d`. For this host they belong to the `rebroid` service, and for another one to the `rebroid-host-agent` service in the Compose file of the agent:
 
 ```yaml
-    devices:
+    volumes:
       - /dev/dri:/dev/dri
+    device_cgroup_rules: ["c 226:* rw"]
 ```
 
-An agent that you started with `docker run` takes `--device /dev/dri`. Rebroid uses the first GPU it finds. To choose another, or to turn the video off, set [`VM_CONSOLE_VIDEO`](configuration.md#virtual-machines). When the GPU cannot encode H.264, the CPU does, and the log says why. Encoding on a GPU is new and has not been tried on a real one yet. NVIDIA cards are not supported.
+An agent that you started with `docker run` takes `-v /dev/dri:/dev/dri --device-cgroup-rule 'c 226:* rw'`. A container with these lines also starts on a server without a GPU. To choose another GPU, to use only the CPU or to turn the video off, set [`VM_CONSOLE_VIDEO`](configuration.md#virtual-machines). When the GPU cannot encode H.264, the CPU does, and the log says why. Encoding on a GPU is new and has not been tried on a real one yet. NVIDIA cards are not supported.
 
 ### RDP
 
@@ -413,6 +414,12 @@ A Windows machine, or a Linux guest with a suitable RDP server, can be shown ove
 3. Open **Console** on the machine's page and choose **RDP**. See the [user guide](user-guide.md#rdp).
 
 A Linux guest needs GNOME Remote Desktop in headless single-user mode, because its multi-user mode does not work, or xrdp 0.10.7 or newer, because older versions have known security holes.
+
+**If RDP is slow.** The guest encodes the picture of RDP, not Rebroid, so use the [console](#smooth-consoles) when it is smoother. How smooth RDP is depends on whether the guest sends H.264:
+
+- **GNOME Remote Desktop** sends it only with a GPU in the guest: an NVIDIA one, or one with Vulkan and VAAPI. Most virtual machines have none, and then it uses a format that needs far more bandwidth.
+- **xrdp** can send it from the CPU, if its package was built with x264 or OpenH264. `xrdp --version` shows `--enable-x264` or `--enable-openh264` then.
+- **Your browser** must take it. Rebroid does not use H.264 for RDP in Firefox, so use Chrome or Edge.
 
 The connection starts on the host the machine runs on, so only that host must reach the guest. Machines on this host also need the [`stream-relay`](#components) service. An agent must run in the host's network, as the command from Rebroid starts it. If yours does not, [start it again](operations.md#add-virtual-machines-docker-or-rdp-to-a-host).
 
