@@ -190,7 +190,7 @@ const createBackupColumns = ({
     header: t('columns.backup'),
     size: 280,
     enableHiding: false,
-    meta: { label: t('columns.backup'), compactSlot: 'title', skeleton: { kind: 'stacked', tile: true } },
+    meta: { compactSlot: 'title', skeleton: { kind: 'stacked', tile: true } },
     cell: ({ row: { original: row } }) => (
       <ResourceNameCell type='backup'>
         {row.kind === 'file' ? (
@@ -212,7 +212,7 @@ const createBackupColumns = ({
     accessorFn: row => Date.parse(rowCreatedAt(row)),
     header: t('columns.created'),
     size: 112,
-    meta: { label: t('columns.created'), kind: 'time', compactSlot: 'details', skeleton: { kind: 'text' } },
+    meta: { kind: 'time', compactSlot: 'details', skeleton: { kind: 'text' } },
     cell: ({ row: { original: row } }) => <DataGridTime value={rowCreatedAt(row)} />
   },
   {
@@ -221,7 +221,6 @@ const createBackupColumns = ({
     header: t('columns.size'),
     size: 96,
     meta: {
-      label: t('columns.size'),
       kind: 'bytes',
       compactSlot: 'details',
       skeleton: { kind: 'text', width: 'w-16' }
@@ -235,7 +234,6 @@ const createBackupColumns = ({
     header: t('columns.version'),
     size: 104,
     meta: {
-      label: t('columns.version'),
       mobile: 'hidden',
       skeleton: { kind: 'text', width: 'w-16' }
     },

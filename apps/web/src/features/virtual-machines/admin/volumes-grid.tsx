@@ -11,11 +11,8 @@ import { formatBytes } from '@/lib/format-bytes'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
 import { DataGridEmpty } from '@/shared/ui/data-grid/data-grid-cells'
 import { DataGridEmptyState } from '@/shared/ui/data-grid/data-grid-empty-state'
-import {
-  dataGridAllFilterValue,
-  dataGridFilterChips,
-  DataGridFilterSelect
-} from '@/shared/ui/data-grid/data-grid-filter-select'
+import { dataGridAllFilterValue, dataGridFilterValueOptions } from '@/shared/ui/data-grid/data-grid-filter-select'
+import { dataGridFilters } from '@/shared/ui/data-grid/data-grid-filters'
 import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
 import { useAddressFilters } from '@/shared/ui/data-grid/use-address-filters'
 import { useAddressGridSearch } from '@/shared/ui/data-grid/use-local-grid-search'
@@ -88,7 +85,6 @@ export const VolumesGrid = ({
         meta: {
           compactSlot: 'title',
           mobile: 'title',
-          label: t('columns.name'),
           cellContentClassName: vmGridPrimaryCell,
           skeleton: { kind: 'stacked', tile: true }
         },
@@ -105,7 +101,7 @@ export const VolumesGrid = ({
         accessorFn: volume => volume.capacityBytes ?? -1,
         header: t('columns.capacity'),
         size: 130,
-        meta: { kind: 'number', label: t('columns.capacity'), skeleton: { kind: 'text', width: 'w-12' } },
+        meta: { kind: 'number', skeleton: { kind: 'text', width: 'w-12' } },
         cell: ({ row }) => size(row.original.capacityBytes)
       },
       {
@@ -113,7 +109,7 @@ export const VolumesGrid = ({
         accessorFn: volume => volume.allocationBytes ?? -1,
         header: t('columns.allocation'),
         size: 130,
-        meta: { kind: 'number', label: t('columns.allocation'), skeleton: { kind: 'text', width: 'w-12' } },
+        meta: { kind: 'number', skeleton: { kind: 'text', width: 'w-12' } },
         cell: ({ row }) => size(row.original.allocationBytes)
       }
     ]
@@ -143,28 +139,19 @@ export const VolumesGrid = ({
             </Button>
           ) : undefined
         }
-        filter={{
-          title: t('filterTitle'),
-          content: (
-            <DataGridFilterSelect
-              label={t('filters.format')}
-              value={format}
-              onChange={value => setFilters({ format: value })}
-              allLabel={t('filters.anyFormat')}
-              options={formats.map(value => ({ value, label: value }))}
-            />
-          ),
-          active: dataGridFilterChips([
+        filter={dataGridFilters(
+          [
             {
               id: 'format',
               label: t('filters.format'),
+              allLabel: t('filters.anyFormat'),
               value: format,
-              valueLabel: format,
-              onClear: resetFilters
+              onChange: value => setFilters({ format: value }),
+              options: dataGridFilterValueOptions(formats)
             }
-          ]),
-          onReset: resetFilters
-        }}
+          ],
+          { title: t('filterTitle'), onReset: resetFilters }
+        )}
         selection={
           manageable
             ? {

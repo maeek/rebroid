@@ -124,7 +124,6 @@ export const TemplatesGrid = ({
         meta: {
           compactSlot: 'title',
           mobile: 'title',
-          label: t('columns.name'),
           cellContentClassName: 'grid grid-cols-[minmax(0,1fr)]',
           skeleton: { kind: 'stacked', tile: true }
         },
@@ -161,7 +160,7 @@ export const TemplatesGrid = ({
         accessorFn: imageText,
         header: t('columns.image'),
         size: 200,
-        meta: { mobile: 'subtitle', label: t('columns.image'), skeleton: { kind: 'text', width: 'w-24' } },
+        meta: { mobile: 'subtitle', skeleton: { kind: 'text', width: 'w-24' } },
         cell: ({ row: { original } }) => (
           <span className='block truncate'>
             {original.management?.imageReference ? (
@@ -177,7 +176,7 @@ export const TemplatesGrid = ({
         accessorFn: template => t(`home.${homeOf(template)}`),
         header: t('columns.home'),
         size: 180,
-        meta: { mobile: 'hidden', label: t('columns.home'), skeleton: { kind: 'text', width: 'w-20' } },
+        meta: { mobile: 'hidden', skeleton: { kind: 'text', width: 'w-20' } },
         cell: ({ row }) => <span className='block truncate'>{t(`home.${homeOf(row.original)}`)}</span>
       },
       {
@@ -185,7 +184,7 @@ export const TemplatesGrid = ({
         accessorFn: accessText,
         header: t('columns.access'),
         size: 180,
-        meta: { mobile: 'subtitle', label: t('columns.access'), skeleton: { kind: 'text', width: 'w-20' } },
+        meta: { mobile: 'subtitle', skeleton: { kind: 'text', width: 'w-20' } },
         cell: ({ row: { original } }) => (
           <span className='block truncate'>{accessText(original) || <Skeleton className='h-3 w-20' />}</span>
         )
@@ -195,7 +194,7 @@ export const TemplatesGrid = ({
         accessorFn: containersOf,
         header: t('columns.containers'),
         size: 130,
-        meta: { mobile: 'hidden', label: t('columns.containers'), skeleton: { kind: 'text', width: 'w-8' } },
+        meta: { mobile: 'hidden', skeleton: { kind: 'text', width: 'w-8' } },
         cell: ({ row }) => <span className='tabular-nums'>{containersOf(row.original)}</span>
       },
       {
@@ -206,7 +205,6 @@ export const TemplatesGrid = ({
         meta: {
           compactSlot: 'control',
           mobile: 'trailing',
-          label: t('columns.enabled'),
           skeleton: { kind: 'text', width: 'w-9' }
         },
         cell: OfferCell

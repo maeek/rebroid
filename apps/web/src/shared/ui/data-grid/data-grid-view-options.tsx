@@ -13,6 +13,7 @@ import {
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu'
 import { DataGridVisibleColumns } from './data-grid-column-visibility'
+import { getColumnLabel } from './data-grid-slots'
 import { useSelectAll } from './use-select-all'
 import type { DataGridTable } from './data-grid-features'
 import type { RowData } from '@tanstack/react-table'
@@ -77,7 +78,7 @@ const ViewOptionItems = <TData extends RowData>({ table }: { table: DataGridTabl
             closeOnClick={false}
             className={itemClassName}
           >
-            {column.columnDef.meta?.label ?? column.id}
+            {getColumnLabel(column.columnDef) ?? column.id}
           </DropdownMenuRadioItem>
         ))}
       </DropdownMenuRadioGroup>

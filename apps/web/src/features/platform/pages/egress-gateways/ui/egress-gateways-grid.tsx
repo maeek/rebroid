@@ -142,7 +142,6 @@ export const EgressGatewaysGrid = ({
         meta: {
           compactSlot: 'title',
           mobile: 'title',
-          label: t('grid.columns.gateway'),
           skeleton: { kind: 'stacked', tile: true }
         },
         cell: ({ row }) => (
@@ -163,7 +162,6 @@ export const EgressGatewaysGrid = ({
           kind: 'status',
           compactSlot: 'status',
           mobile: 'trailing',
-          label: t('grid.columns.state'),
           skeleton: { kind: 'badge' }
         },
         cell: ({ row }) => (
@@ -179,7 +177,7 @@ export const EgressGatewaysGrid = ({
         header: t('grid.columns.details'),
         size: 280,
         enableSorting: false,
-        meta: { mobile: 'subtitle', label: t('grid.columns.details'), skeleton: { kind: 'text', width: 'w-48' } },
+        meta: { mobile: 'subtitle', skeleton: { kind: 'text', width: 'w-48' } },
         cell: ({ row }) => <StateReason gateway={row.original} />
       },
       {
@@ -188,7 +186,7 @@ export const EgressGatewaysGrid = ({
         header: t('grid.columns.lastExitIp'),
         size: 180,
         enableSorting: false,
-        meta: { mobile: 'subtitle', label: t('grid.columns.lastExitIp'), skeleton: { kind: 'stacked' } },
+        meta: { mobile: 'subtitle', skeleton: { kind: 'stacked' } },
         cell: ({ row }) => <ExitLocation gateway={row.original} />
       },
       {
@@ -196,7 +194,7 @@ export const EgressGatewaysGrid = ({
         accessorFn: gateway => gateway.deviceCount,
         header: t('grid.columns.devices'),
         size: 90,
-        meta: { kind: 'number', label: t('grid.columns.devices'), skeleton: { kind: 'text', width: 'w-6' } },
+        meta: { kind: 'number', skeleton: { kind: 'text', width: 'w-6' } },
         cell: ({ row }) => row.original.deviceCount
       }
     ],

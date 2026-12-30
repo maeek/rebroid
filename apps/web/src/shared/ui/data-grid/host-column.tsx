@@ -1,5 +1,6 @@
 import { HostName } from '@/shared/ui/host-name'
 import type { DataGridColumnDef } from './data-grid-features'
+import type { DataGridFilter } from './data-grid-filters'
 import type { RowData } from '@tanstack/react-table'
 
 /**
@@ -26,6 +27,40 @@ export const hostColumn = <Row extends RowData>({
   size: 120,
   maxSize: 240,
   enableSorting: sortable,
-  meta: { label, mobile, grow: false, skeleton: { kind: 'text', width: 'w-20' } },
+  meta: { mobile, grow: false, skeleton: { kind: 'text', width: 'w-20' } },
   cell: ({ row }) => <HostName {...hostOf(row.original)} />
+})
+
+type NamedHost = { hostId: string; name: string }
+
+/** The name of a host, or its id when it is gone. */
+export const hostNameOf = (hosts: readonly NamedHost[], hostId: string) =>
+  hosts.find(host => host.hostId === hostId)?.name ?? hostId
+
+/** The host column of a list of what these hosts have, or nothing while there is a single one. */
+export const hostColumns = <Row extends { hostId: string }>(
+  hosts: readonly NamedHost[],
+  label: string
+): DataGridColumnDef<Row>[] =>
+  hosts.length > 1
+    ? [hostColumn<Row>({ label, hostOf: ({ hostId }) => ({ hostId, name: hostNameOf(hosts, hostId) }) })]
+    : []
+
+/** The filter for one of these hosts. */
+export const hostFilterOf = (
+  hosts: readonly NamedHost[],
+  filter: Pick<DataGridFilter, 'label' | 'allLabel' | 'value' | 'onChange'>
+): DataGridFilter => ({
+  ...filter,
+  id: 'host',
+  options: hosts.map(({ hostId, name }) => ({
+    value: hostId,
+    text: name,
+    label: (
+      <HostName
+        hostId={hostId}
+        name={name}
+      />
+    )
+  }))
 })

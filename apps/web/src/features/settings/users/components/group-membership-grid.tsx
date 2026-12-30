@@ -87,14 +87,14 @@ const membershipColumns = (t: (key: 'group' | 'priority' | 'actions') => string)
     minSize: 240,
     enableSorting: false,
     enableHiding: false,
-    meta: { label: t('group'), compactSlot: 'title', skeleton: { kind: 'stacked' } },
+    meta: { compactSlot: 'title', skeleton: { kind: 'stacked' } },
     cell: MembershipIdentityCell
   },
   {
     id: 'priority',
     header: t('priority'),
     size: 96,
-    meta: { label: t('priority'), compactSlot: 'details', showCompactLabel: true },
+    meta: { compactSlot: 'details', showCompactLabel: true },
     enableSorting: false,
     enableHiding: false,
     cell: ({ row }) => <span className='tabular-nums text-foreground-muted'>{row.original.priority}</span>
@@ -107,7 +107,7 @@ const membershipColumns = (t: (key: 'group' | 'priority' | 'actions') => string)
     enableResizing: false,
     enableSorting: false,
     enableHiding: false,
-    meta: { label: t('actions'), compactSlot: 'details', skeleton: { kind: 'text' } },
+    meta: { compactSlot: 'details', skeleton: { kind: 'text' } },
     cell: MembershipActionsCell
   }
 ]

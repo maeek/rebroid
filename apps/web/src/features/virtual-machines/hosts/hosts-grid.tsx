@@ -19,11 +19,7 @@ import { pagePath } from '@/shared/navigation/path'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
 import { DataGridEmpty, DataGridTime } from '@/shared/ui/data-grid/data-grid-cells'
 import { DataGridEmptyState } from '@/shared/ui/data-grid/data-grid-empty-state'
-import {
-  dataGridAllFilterValue,
-  dataGridFilterChips,
-  DataGridFilterSelect
-} from '@/shared/ui/data-grid/data-grid-filter-select'
+import { dataGridFilters } from '@/shared/ui/data-grid/data-grid-filters'
 import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
 import { useAddressFilters } from '@/shared/ui/data-grid/use-address-filters'
 import { useGridDetails } from '@/shared/ui/data-grid/use-grid-details'
@@ -116,7 +112,7 @@ export const HostsGrid = ({
         accessorFn: host => host.state.info?.libvirtVersion ?? '',
         header: t('columns.libvirt'),
         size: 100,
-        meta: { mobile: 'hidden', label: t('columns.libvirt'), skeleton: { kind: 'text', width: 'w-14' } },
+        meta: { mobile: 'hidden', skeleton: { kind: 'text', width: 'w-14' } },
         cell: ({ row }) => row.original.state.info?.libvirtVersion ?? <DataGridEmpty />
       },
       {
@@ -124,7 +120,7 @@ export const HostsGrid = ({
         accessorFn: host => host.state.info?.qemuVersion ?? '',
         header: t('columns.qemu'),
         size: 100,
-        meta: { mobile: 'hidden', label: t('columns.qemu'), skeleton: { kind: 'text', width: 'w-14' } },
+        meta: { mobile: 'hidden', skeleton: { kind: 'text', width: 'w-14' } },
         cell: ({ row }) => row.original.state.info?.qemuVersion ?? <DataGridEmpty />
       },
       {
@@ -132,7 +128,7 @@ export const HostsGrid = ({
         accessorFn: host => host.state.info?.kvm,
         header: t('columns.kvm'),
         size: 90,
-        meta: { mobile: 'hidden', label: t('columns.kvm'), skeleton: { kind: 'text', width: 'w-8' } },
+        meta: { mobile: 'hidden', skeleton: { kind: 'text', width: 'w-8' } },
         cell: ({ row }) => {
           const { info } = row.original.state
           return info ? t(info.kvm ? 'kvm.yes' : 'kvm.no') : <DataGridEmpty />
@@ -143,7 +139,7 @@ export const HostsGrid = ({
         header: t('columns.cpuUse'),
         size: 150,
         enableSorting: false,
-        meta: { mobile: 'hidden', label: t('columns.cpuUse'), skeleton: { kind: 'text', width: 'w-20' } },
+        meta: { mobile: 'hidden', skeleton: { kind: 'text', width: 'w-20' } },
         cell: ({ row }) => (
           <HostPulse
             hostId={row.original.id}
@@ -157,7 +153,7 @@ export const HostsGrid = ({
         header: t('columns.memoryUse'),
         size: 170,
         enableSorting: false,
-        meta: { mobile: 'hidden', label: t('columns.memoryUse'), skeleton: { kind: 'text', width: 'w-20' } },
+        meta: { mobile: 'hidden', skeleton: { kind: 'text', width: 'w-20' } },
         cell: ({ row }) => (
           <HostPulse
             hostId={row.original.id}
@@ -175,7 +171,6 @@ export const HostsGrid = ({
           kind: 'number',
           mobile: 'subtitle',
           showCompactLabel: true,
-          label: t('columns.machines'),
           skeleton: { kind: 'text', width: 'w-8' }
         },
         cell: ({ row }) => {
@@ -198,7 +193,6 @@ export const HostsGrid = ({
         meta: {
           compactSlot: 'title',
           mobile: 'title',
-          label: t('columns.name'),
           cellContentClassName: vmGridPrimaryCell,
           skeleton: { kind: 'stacked', tile: true }
         },
@@ -226,7 +220,7 @@ export const HostsGrid = ({
         accessorFn: host => host.kind,
         header: t('columns.kind'),
         size: 90,
-        meta: { mobile: 'subtitle', label: t('columns.kind'), skeleton: { kind: 'text', width: 'w-12' } },
+        meta: { mobile: 'subtitle', skeleton: { kind: 'text', width: 'w-12' } },
         cell: ({ row }) => <span className='text-sm'>{t(`kind.${row.original.kind}`)}</span>
       },
       {
@@ -238,7 +232,6 @@ export const HostsGrid = ({
           kind: 'status',
           compactSlot: 'status',
           mobile: 'trailing',
-          label: t('columns.state'),
           skeleton: { kind: 'badge' }
         },
         cell: ({ row }) => (
@@ -268,7 +261,6 @@ export const HostsGrid = ({
         size: 200,
         meta: {
           mobile: 'subtitle',
-          label: t('columns.serves'),
           skeleton: { kind: 'text', width: 'w-28' }
         },
         cell: ({ getValue }) => <span className='truncate text-sm'>{getValue<string>() || <DataGridEmpty />}</span>
@@ -311,9 +303,6 @@ export const HostsGrid = ({
     selected.some(host => hostActions(host, virtualMachinesEnabled).includes(action))
   )
 
-  const kindOptions = hostKinds.map(kind => ({ value: kind, label: t(`kind.${kind}`) }))
-  const stateOptions = hostStates.map(state => ({ value: state, label: states(state) }))
-
   const menuItem = (host: VirtualMachineHost, action: HostAction) => {
     const Icon = actionIcons[action]
     return (
@@ -344,44 +333,27 @@ export const HostsGrid = ({
           scope: 'hosts',
           placeholder: t('search')
         }}
-        filter={{
-          title: t('filters.title'),
-          content: (
-            <>
-              <DataGridFilterSelect
-                label={t('filters.kind')}
-                value={filters.kind}
-                onChange={setFilter('kind')}
-                allLabel={t('filters.anyKind')}
-                options={kindOptions}
-              />
-              <DataGridFilterSelect
-                label={t('filters.state')}
-                value={filters.state}
-                onChange={setFilter('state')}
-                allLabel={t('filters.anyState')}
-                options={stateOptions}
-              />
-            </>
-          ),
-          active: dataGridFilterChips([
+        filter={dataGridFilters(
+          [
             {
               id: 'kind',
               label: t('filters.kind'),
+              allLabel: t('filters.anyKind'),
               value: filters.kind,
-              valueLabel: kindOptions.find(option => option.value === filters.kind)?.label,
-              onClear: () => setFilter('kind')(dataGridAllFilterValue)
+              onChange: setFilter('kind'),
+              options: hostKinds.map(kind => ({ value: kind, label: t(`kind.${kind}`) }))
             },
             {
               id: 'state',
               label: t('filters.state'),
+              allLabel: t('filters.anyState'),
               value: filters.state,
-              valueLabel: stateOptions.find(option => option.value === filters.state)?.label,
-              onClear: () => setFilter('state')(dataGridAllFilterValue)
+              onChange: setFilter('state'),
+              options: hostStates.map(state => ({ value: state, label: states(state) }))
             }
-          ]),
-          onReset: resetFilters
-        }}
+          ],
+          { title: t('filters.title'), onReset: resetFilters }
+        )}
         selection={{
           count: selected.length,
           bulkActions: selectedActions.map(action => {

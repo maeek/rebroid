@@ -46,7 +46,7 @@ export const ConnectionsSection = ({
         size: 256,
         enableSorting: false,
         enableHiding: false,
-        meta: { label: t('columns.name'), mobile: 'title', skeleton: { kind: 'text', width: 'w-32' } },
+        meta: { mobile: 'title', skeleton: { kind: 'text', width: 'w-32' } },
         cell: ({ row }) => <span className='truncate font-medium'>{row.original.name}</span>
       },
       {
@@ -55,7 +55,7 @@ export const ConnectionsSection = ({
         header: t('columns.protocol'),
         size: 112,
         enableSorting: false,
-        meta: { label: t('columns.protocol'), mobile: 'trailing', skeleton: { kind: 'text', width: 'w-10' } },
+        meta: { mobile: 'trailing', skeleton: { kind: 'text', width: 'w-10' } },
         cell: ({ row }) => protocolNames[row.original.protocol] ?? row.original.protocol
       },
       {
@@ -64,7 +64,7 @@ export const ConnectionsSection = ({
         header: t('columns.address'),
         size: 256,
         enableSorting: false,
-        meta: { label: t('columns.address'), mobile: 'subtitle', skeleton: { kind: 'text', width: 'w-28' } },
+        meta: { mobile: 'subtitle', skeleton: { kind: 'text', width: 'w-28' } },
         cell: ({ row }) =>
           row.original.host === null ? (
             <span className='text-foreground-muted'>{t('foundAddress')}</span>
@@ -79,7 +79,6 @@ export const ConnectionsSection = ({
         size: 96,
         enableSorting: false,
         meta: {
-          label: t('columns.port'),
           mobile: 'subtitle',
           showCompactLabel: true,
           skeleton: { kind: 'text', width: 'w-10' }

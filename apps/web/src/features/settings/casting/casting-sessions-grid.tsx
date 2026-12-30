@@ -28,7 +28,7 @@ export const createCastingSessionColumns = ({
     header: t('columns.deviceAndUser'),
     size: 352,
     enableHiding: false,
-    meta: { compactSlot: 'title', label: t('columns.deviceAndUser'), skeleton: { kind: 'stacked' } },
+    meta: { compactSlot: 'title', skeleton: { kind: 'stacked' } },
     cell: ({ row }) => (
       <CastingSessionIdentity
         session={row.original}
@@ -42,7 +42,6 @@ export const createCastingSessionColumns = ({
     accessorFn: session => session.id,
     header: t('columns.sessionId'),
     size: 224,
-    meta: { label: t('columns.sessionId') },
     cell: ({ row }) => <DataGridId value={row.original.id} />
   },
   {
@@ -50,7 +49,7 @@ export const createCastingSessionColumns = ({
     accessorFn: session => session.status,
     header: t('columns.status'),
     size: 112,
-    meta: { compactSlot: 'status', label: t('columns.status'), skeleton: { kind: 'badge' } },
+    meta: { compactSlot: 'status', skeleton: { kind: 'badge' } },
     cell: ({ row }) => <CastingSessionStatusBadge status={row.original.status} />
   },
   {
@@ -58,7 +57,7 @@ export const createCastingSessionColumns = ({
     accessorFn: session => session.lastActivityAt,
     header: t('columns.lastActivity'),
     size: 192,
-    meta: { compactSlot: 'details', label: t('columns.lastActivity'), showCompactLabel: true },
+    meta: { compactSlot: 'details', showCompactLabel: true },
     cell: ({ row }) => <DataGridTime value={row.original.lastActivityAt} />
   },
   {
@@ -66,7 +65,7 @@ export const createCastingSessionColumns = ({
     accessorFn: session => session.expiresAt,
     header: t('columns.expires'),
     size: 192,
-    meta: { compactSlot: 'details', label: t('columns.expires'), showCompactLabel: true },
+    meta: { compactSlot: 'details', showCompactLabel: true },
     cell: ({ row }) => <DataGridTime value={row.original.expiresAt} />
   }
 ]

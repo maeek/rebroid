@@ -48,7 +48,7 @@ export const ProvidersGrid = ({
         header: t('columns.provider'),
         size: 260,
         enableHiding: false,
-        meta: { compactSlot: 'title', label: t('columns.provider'), skeleton: { kind: 'stacked', tile: true } },
+        meta: { compactSlot: 'title', skeleton: { kind: 'stacked', tile: true } },
         cell: ({ row }) => (
           <ResourceNameCell type='aiProvider'>
             <div className={`grid min-h-10 min-w-0 content-center ${styles.settingsStack}`}>
@@ -67,7 +67,7 @@ export const ProvidersGrid = ({
         accessorKey: 'baseUrl',
         header: t('columns.connection'),
         size: 320,
-        meta: { label: t('columns.connection'), skeleton: { kind: 'stacked' } },
+        meta: { skeleton: { kind: 'stacked' } },
         cell: ({ row }) => {
           const { id, baseUrl, kind, billingIssue } = row.original
           const issue = billingIssues ? billingIssues.get(id) : billingIssue
@@ -86,7 +86,7 @@ export const ProvidersGrid = ({
         id: 'models',
         header: t('columns.models'),
         size: 220,
-        meta: { compactSlot: 'details', label: t('columns.models'), skeleton: { kind: 'stacked' } },
+        meta: { compactSlot: 'details', skeleton: { kind: 'stacked' } },
         cell: ({ row }) => (
           <div className='grid gap-1'>
             <span className='truncate text-sm'>{t('configured', { count: row.original.models.length })}</span>
@@ -100,14 +100,14 @@ export const ProvidersGrid = ({
         accessorKey: 'enabled',
         header: t('columns.status'),
         size: 140,
-        meta: { compactSlot: 'status', label: t('columns.status'), skeleton: { kind: 'badge' } },
+        meta: { compactSlot: 'status', skeleton: { kind: 'badge' } },
         cell: ({ row }) => <ProviderStatusBadge enabled={row.original.enabled} />
       },
       {
         id: 'health',
         header: t('columns.health'),
         size: 150,
-        meta: { compactSlot: 'details', label: t('columns.health'), skeleton: { kind: 'badge' } },
+        meta: { compactSlot: 'details', skeleton: { kind: 'badge' } },
         cell: ({ row }) => (
           <div className='flex min-h-10 items-center'>
             <ProviderHealthBadge provider={row.original} />

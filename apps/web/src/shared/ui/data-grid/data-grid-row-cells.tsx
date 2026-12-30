@@ -2,7 +2,7 @@ import { memo } from 'react'
 import { flexRender, type RowData } from '@tanstack/react-table'
 import { TableCell } from '@/components/ui/table'
 import { cn } from '@/lib/utils'
-import { getCompactSlot } from './data-grid-slots'
+import { getColumnLabel, getCompactSlot } from './data-grid-slots'
 import styles from './data-grid-table.module.css'
 import type { DataGridCell } from './data-grid-features'
 
@@ -42,7 +42,7 @@ const DataGridRowCellsBase = <TData extends RowData>({
           role={settingsLayout ? 'cell' : undefined}
           data-compact-slot={getCompactSlot(cell.column.columnDef.meta)}
           data-kind={cell.column.columnDef.meta?.kind}
-          data-label={cell.column.columnDef.meta?.label}
+          data-label={getColumnLabel(cell.column.columnDef)}
           data-mobile={cell.column.columnDef.meta?.mobile}
           data-column-id={settingsLayout ? cell.column.id : undefined}
           data-select-cell={cell.column.id === '__select' || undefined}
@@ -62,16 +62,16 @@ const DataGridRowCellsBase = <TData extends RowData>({
               cell.column.columnDef.meta?.cellContentClassName
             )}
           >
-            {cell.column.columnDef.meta?.label &&
+            {getColumnLabel(cell.column.columnDef) &&
             ['details', 'status'].includes(getCompactSlot(cell.column.columnDef.meta) ?? '') ? (
               <span
                 data-grid-label=''
                 className={cn(
-                  cell.column.columnDef.meta.showCompactLabel ? 'me-1 text-xs text-foreground-muted' : 'sr-only',
+                  cell.column.columnDef.meta?.showCompactLabel ? 'me-1 text-xs text-foreground-muted' : 'sr-only',
                   styles.settingsOnly
                 )}
               >
-                {cell.column.columnDef.meta.label}{' '}
+                {getColumnLabel(cell.column.columnDef)}{' '}
               </span>
             ) : null}
             {flexRender(cell.column.columnDef.cell, cell.getContext())}

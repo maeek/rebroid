@@ -24,7 +24,8 @@ declare module '@tanstack/react-table' {
     in out TData extends RowData,
     TValue extends CellData = CellData
   > {
-    label?: string
+    /** The name of the column in cards, row details and menus. A text `header` is the name already; null leaves it out. */
+    label?: string | null
     cellContentClassName?: string
     /** A title opts the grid into a settings layout at narrow content widths. */
     compactSlot?: 'title' | 'control' | 'details' | 'sort' | 'status'

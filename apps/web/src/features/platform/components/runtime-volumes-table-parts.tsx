@@ -162,7 +162,7 @@ export const createVolumeColumns = (
     accessorFn: volume => volume.name,
     header: t('volumes.columns.volume'),
     size: 320,
-    meta: { label: t('volumes.columns.volume'), mobile: 'title', skeleton: { kind: 'stacked', tile: true } },
+    meta: { mobile: 'title', skeleton: { kind: 'stacked', tile: true } },
     cell: ({ row }) => (
       <VolumeNameCell
         volume={row.original}
@@ -176,7 +176,6 @@ export const createVolumeColumns = (
     header: t('volumes.columns.device'),
     size: 224,
     meta: {
-      label: t('volumes.columns.device'),
       mobile: 'subtitle',
       skeleton: { kind: 'stacked', primaryWidth: 'w-[68%]' }
     },
@@ -187,7 +186,7 @@ export const createVolumeColumns = (
     accessorFn: volume => volume.size.bytes ?? -1,
     header: t('volumes.columns.size'),
     size: 160,
-    meta: { label: t('volumes.columns.size'), mobile: 'trailing', skeleton: { kind: 'stacked', primaryWidth: 'w-16' } },
+    meta: { mobile: 'trailing', skeleton: { kind: 'stacked', primaryWidth: 'w-16' } },
     // Sizes are measured only on Rebroid's own host.
     cell: ({ row }) =>
       isLocalDockerHost(row.original.hostId) ? <VolumeSizeCell volume={row.original} /> : <DataGridEmpty />
@@ -197,7 +196,7 @@ export const createVolumeColumns = (
     accessorFn: volume => volume.containers.length,
     header: t('volumes.columns.mountedBy'),
     size: 240,
-    meta: { label: t('volumes.columns.mountedBy'), mobile: 'hidden', skeleton: { kind: 'text', width: 'w-[70%]' } },
+    meta: { mobile: 'hidden', skeleton: { kind: 'text', width: 'w-[70%]' } },
     cell: ({ row }) => (
       <DataGridTags
         max={1}
@@ -221,7 +220,7 @@ export const createVolumeColumns = (
     accessorFn: volume => volume.createdAt ?? '',
     header: t('volumes.columns.created'),
     size: 144,
-    meta: { label: t('volumes.columns.created'), mobile: 'hidden', skeleton: { kind: 'text', width: 'w-24' } },
+    meta: { mobile: 'hidden', skeleton: { kind: 'text', width: 'w-24' } },
     cell: ({ row }) => <DataGridTime value={row.original.createdAt} />
   }
 ]

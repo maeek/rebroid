@@ -23,11 +23,8 @@ import {
 } from '@/shared/model/network/outbound-policy'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
 import { DataGridEmptyState } from '@/shared/ui/data-grid/data-grid-empty-state'
-import {
-  DataGridFilterSelect,
-  dataGridFilterChips,
-  dataGridFilterValueOptions
-} from '@/shared/ui/data-grid/data-grid-filter-select'
+import { dataGridFilterValueOptions } from '@/shared/ui/data-grid/data-grid-filter-select'
+import { dataGridFilters } from '@/shared/ui/data-grid/data-grid-filters'
 import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
 import { needsRefreshAfterBulk, reportBulkResults, runBulkItems } from '@/shared/ui/data-grid/run-bulk-action'
 import { useAddressFilters } from '@/shared/ui/data-grid/use-address-filters'
@@ -46,8 +43,6 @@ import type { FirewallPolicyApplication } from '@/shared/contracts/application'
 const firstOrder = [{ id: 'name', desc: false }]
 
 const accessModes = ['approved', 'internet', 'unrestricted'] as const satisfies readonly OutboundAccessMode[]
-
-const isAccessMode = (value: string): value is OutboundAccessMode => accessModes.some(mode => mode === value)
 
 const matchesAccess = (application: FirewallPolicyApplication, filter: string) =>
   filter === 'all' || outboundAccessMode(application.network.policy) === filter
@@ -181,58 +176,41 @@ export const FirewallSettings = ({
         scope: 'policies',
         placeholder: t('grid.search')
       }}
-      filter={{
-        content: (
-          <>
-            <DataGridFilterSelect
-              label={t('grid.accessFilter')}
-              value={accessFilter}
-              onChange={access => setFilters({ access })}
-              allLabel={t('grid.anyAccess')}
-              options={accessModes.map(value => ({ value, label: t(`access.${value}`) }))}
-            />
-            <DataGridFilterSelect
-              label={t('grid.runtimeFilter')}
-              value={runtimeFilter}
-              onChange={runtime => setFilters({ runtime })}
-              allLabel={t('grid.anyRuntime')}
-              options={dataGridFilterValueOptions(
-                new Set(applications.map(application => application.status.currentStatus))
-              )}
-            />
-            <DataGridFilterSelect
-              label={t('grid.enforcementFilter')}
-              value={enforcementFilter}
-              onChange={enforcement => setFilters({ enforcement })}
-              allLabel={t('grid.anyEnforcement')}
-              options={enforcementOptions}
-            />
-          </>
-        ),
-        active: dataGridFilterChips([
+      filter={dataGridFilters(
+        [
           {
             id: 'access',
-            label: t('grid.accessChip'),
+            label: t('grid.accessFilter'),
+            chipLabel: t('grid.accessChip'),
+            allLabel: t('grid.anyAccess'),
             value: accessFilter,
-            valueLabel: isAccessMode(accessFilter) ? t(`access.${accessFilter}`) : undefined,
-            onClear: () => setFilters({ access: 'all' })
+            onChange: access => setFilters({ access }),
+            options: accessModes.map(value => ({ value, label: t(`access.${value}`) }))
           },
           {
             id: 'runtime',
-            label: t('grid.runtimeChip'),
+            label: t('grid.runtimeFilter'),
+            chipLabel: t('grid.runtimeChip'),
+            allLabel: t('grid.anyRuntime'),
             value: runtimeFilter,
-            onClear: () => setFilters({ runtime: 'all' })
+            onChange: runtime => setFilters({ runtime }),
+            options: dataGridFilterValueOptions(
+              new Set(applications.map(application => application.status.currentStatus))
+            )
           },
           {
             id: 'enforcement',
-            label: t('grid.enforcementChip'),
+            label: t('grid.enforcementFilter'),
+            chipLabel: t('grid.enforcementChip'),
+            allLabel: t('grid.anyEnforcement'),
             value: enforcementFilter,
-            valueLabel: enforcementFilter === 'all' ? undefined : outboundEnforcementLabel(enforcementFilter),
-            onClear: () => setFilters({ enforcement: 'all' })
+            onChange: enforcement => setFilters({ enforcement }),
+            options: enforcementOptions,
+            missingLabel: enforcementFilter === 'all' ? undefined : outboundEnforcementLabel(enforcementFilter)
           }
-        ]),
-        onReset: resetFilters
-      }}
+        ],
+        { onReset: resetFilters }
+      )}
       selection={{
         count: selectedApplications.length,
         bulkActions: [

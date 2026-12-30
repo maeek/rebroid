@@ -56,7 +56,7 @@ export const GroupsSection = ({
       header: t('group'),
       size: 480,
       enableHiding: false,
-      meta: { compactSlot: 'title', label: t('group'), skeleton: { kind: 'stacked', tile: true } },
+      meta: { compactSlot: 'title', skeleton: { kind: 'stacked', tile: true } },
       cell: ({ row }) => (
         <ResourceNameCell type='group'>
           <div className='grid min-w-0 gap-0.5'>

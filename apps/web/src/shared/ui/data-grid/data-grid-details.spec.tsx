@@ -23,14 +23,13 @@ const columns: DataGridColumnDef<Thing>[] = [
     id: 'name',
     accessorFn: thing => thing.name,
     header: 'Name',
-    meta: { label: 'Name', mobile: 'title' },
+    meta: { mobile: 'title' },
     cell: ({ row }) => <a href={`/things/${row.original.id}`}>{row.original.name}</a>
   },
   {
     id: 'size',
     accessorFn: thing => thing.size,
     header: 'Size',
-    meta: { label: 'Size' },
     cell: ({ row }) => row.original.size
   }
 ]

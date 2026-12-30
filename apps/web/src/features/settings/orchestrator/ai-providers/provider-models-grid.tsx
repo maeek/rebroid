@@ -103,7 +103,6 @@ export const ProviderModelsGrid = ({
         enableHiding: false,
         meta: {
           compactSlot: 'title',
-          label: t('models.columns.model'),
           // Room for the mark of an unsaved change before the name.
           cellContentClassName: 'lg:ps-3',
           skeleton: { kind: 'stacked' }
@@ -138,7 +137,6 @@ export const ProviderModelsGrid = ({
         size: 260,
         meta: {
           compactSlot: 'details',
-          label: t('models.columns.purposes'),
           skeleton: { kind: 'text', width: 'w-44' }
         },
         cell: ({ row }) => (
@@ -149,7 +147,7 @@ export const ProviderModelsGrid = ({
         accessorKey: 'enabled',
         header: t('models.columns.enabled'),
         size: 88,
-        meta: { compactSlot: 'control', label: t('models.columns.enabled'), skeleton: { kind: 'text', width: 'w-10' } },
+        meta: { compactSlot: 'control', skeleton: { kind: 'text', width: 'w-10' } },
         cell: ({ row }) => (
           <Switch
             checked={row.original.enabled}
@@ -165,7 +163,7 @@ export const ProviderModelsGrid = ({
         id: 'health',
         header: t('models.columns.health'),
         size: 180,
-        meta: { compactSlot: 'details', label: t('models.columns.health'), skeleton: { kind: 'badge' } },
+        meta: { compactSlot: 'details', skeleton: { kind: 'badge' } },
         cell: ({ row }) =>
           modelDownloads[row.original.id] ? (
             <ProviderModelDownloadStatus download={modelDownloads[row.original.id]} />

@@ -43,7 +43,7 @@ export const useFirewallPolicyColumns = (): DataGridColumnDef<FirewallPolicyAppl
         header: t('columns.application'),
         enableHiding: false,
         size: 288,
-        meta: { label: t('columns.application'), compactSlot: 'title', skeleton: { kind: 'stacked' } },
+        meta: { compactSlot: 'title', skeleton: { kind: 'stacked' } },
         cell: ({ row }) => (
           <ApplicationReference
             id={row.original.id}
@@ -59,7 +59,7 @@ export const useFirewallPolicyColumns = (): DataGridColumnDef<FirewallPolicyAppl
         accessorFn: application => application.status.currentStatus,
         header: t('columns.runtime'),
         size: 128,
-        meta: { label: t('columns.runtime'), skeleton: { kind: 'text', width: 'w-20' } },
+        meta: { skeleton: { kind: 'text', width: 'w-20' } },
         cell: ({ row }) => (
           <span className='capitalize text-sm text-foreground-muted'>{row.original.status.currentStatus}</span>
         )
@@ -70,7 +70,7 @@ export const useFirewallPolicyColumns = (): DataGridColumnDef<FirewallPolicyAppl
         sortFn: (left, right) => accessRankOf(left.original) - accessRankOf(right.original),
         header: t('columns.access'),
         size: 228,
-        meta: { label: t('columns.access'), compactSlot: 'details', skeleton: { kind: 'text', width: 'w-32' } }
+        meta: { compactSlot: 'details', skeleton: { kind: 'text', width: 'w-32' } }
       },
       {
         id: 'destinations',
@@ -78,7 +78,6 @@ export const useFirewallPolicyColumns = (): DataGridColumnDef<FirewallPolicyAppl
         size: 340,
         enableSorting: false,
         meta: {
-          label: t('columns.destinations'),
           compactSlot: 'details',
           showCompactLabel: true,
           skeleton: { kind: 'badge' }
@@ -98,7 +97,7 @@ export const useFirewallPolicyColumns = (): DataGridColumnDef<FirewallPolicyAppl
         accessorFn: application => firewallPolicyEnforcement(application).label,
         header: t('columns.enforcement'),
         size: 190,
-        meta: { label: t('columns.enforcement'), compactSlot: 'status', skeleton: { kind: 'badge' } },
+        meta: { compactSlot: 'status', skeleton: { kind: 'badge' } },
         cell: ({ row }) => {
           const state = firewallPolicyEnforcement(row.original)
           return (

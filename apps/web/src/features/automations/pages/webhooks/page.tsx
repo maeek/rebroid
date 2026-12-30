@@ -36,7 +36,6 @@ const webhookColumns = (now: number, { t, stateLabel }: ColumnText): DataGridCol
     size: 280,
     enableHiding: false,
     meta: {
-      label: t('columns.webhook'),
       compactSlot: 'title',
       skeleton: { kind: 'text', width: 'w-3/4', tile: true }
     },
@@ -56,7 +55,7 @@ const webhookColumns = (now: number, { t, stateLabel }: ColumnText): DataGridCol
     accessorKey: 'enabled',
     header: t('columns.status'),
     size: 120,
-    meta: { label: t('columns.status'), compactSlot: 'status', skeleton: { kind: 'badge' } },
+    meta: { compactSlot: 'status', skeleton: { kind: 'badge' } },
     cell: ({ row: { original } }) => {
       const state = webhookState(original, now)
       return <DataGridStatus tone={state === 'enabled' ? 'success' : 'neutral'}>{stateLabel(state)}</DataGridStatus>
@@ -67,7 +66,6 @@ const webhookColumns = (now: number, { t, stateLabel }: ColumnText): DataGridCol
     header: t('columns.listeners'),
     size: 100,
     meta: {
-      label: t('columns.listeners'),
       compactSlot: 'details',
       showCompactLabel: true,
       skeleton: { kind: 'text', width: 'w-8' }
@@ -79,7 +77,6 @@ const webhookColumns = (now: number, { t, stateLabel }: ColumnText): DataGridCol
     header: t('columns.lastTriggered'),
     size: 180,
     meta: {
-      label: t('columns.lastTriggered'),
       compactSlot: 'details',
       showCompactLabel: true,
       skeleton: { kind: 'text' }

@@ -19,17 +19,16 @@ import { hostResourceKey } from '@/shared/model/virtual-machines/host-resource-k
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
 import { DataGridEmpty, DataGridTags } from '@/shared/ui/data-grid/data-grid-cells'
 import { DataGridEmptyState } from '@/shared/ui/data-grid/data-grid-empty-state'
-import { dataGridFilterChips, DataGridFilterSelect } from '@/shared/ui/data-grid/data-grid-filter-select'
+import { dataGridFilters } from '@/shared/ui/data-grid/data-grid-filters'
 import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
-import { hostColumn } from '@/shared/ui/data-grid/host-column'
+import { hostColumns, hostFilterOf, hostNameOf } from '@/shared/ui/data-grid/host-column'
 import { useGridDetails } from '@/shared/ui/data-grid/use-grid-details'
 import { useAddressGridSearch } from '@/shared/ui/data-grid/use-local-grid-search'
 import { useRowSelection } from '@/shared/ui/data-grid/use-row-selection'
-import { HostName } from '@/shared/ui/host-name'
 import { ResourceDetail, ResourceNameCell } from '@/shared/ui/resource-tile/resource-tile'
 import { vmGridPrimaryCell, VmOpenMenuItem, VmStateStatus } from '../grid/vm-grid-cells'
 import { AutostartContext, autostartColumn } from './autostart-cell'
-import { allHosts, hostIsAway, hostNameOf, type HostRead } from './inventory-model'
+import { allHosts, hostIsAway, type HostRead } from './inventory-model'
 import { DeleteNetworksDialog } from './network-delete-dialog'
 import {
   networkBulkTargets,
@@ -126,14 +125,7 @@ export const NetworksGrid = ({
 
   const columns = useMemo<DataGridColumnDef<NetworkRow>[]>(
     () => [
-      ...(reads.length > 1
-        ? [
-            hostColumn<NetworkRow>({
-              label: t('columns.host'),
-              hostOf: ({ hostId }) => ({ hostId, name: hostNameOf(reads, hostId) })
-            })
-          ]
-        : []),
+      ...hostColumns<NetworkRow>(reads, t('columns.host')),
       {
         id: 'name',
         accessorFn: network => network.name,
@@ -143,7 +135,6 @@ export const NetworksGrid = ({
         meta: {
           compactSlot: 'title',
           mobile: 'title',
-          label: t('columns.name'),
           cellContentClassName: vmGridPrimaryCell,
           skeleton: { kind: 'stacked', tile: true }
         },
@@ -161,7 +152,7 @@ export const NetworksGrid = ({
         accessorFn: network => network.forward ?? '',
         header: t('columns.forward'),
         size: 110,
-        meta: { mobile: 'subtitle', label: t('columns.forward'), skeleton: { kind: 'text', width: 'w-16' } },
+        meta: { mobile: 'subtitle', skeleton: { kind: 'text', width: 'w-16' } },
         cell: ({ row }) => (row.original.forward ? t(`forward.${row.original.forward}`) : <DataGridEmpty />)
       },
       {
@@ -170,7 +161,7 @@ export const NetworksGrid = ({
         header: t('columns.ranges'),
         size: 160,
         enableSorting: false,
-        meta: { mobile: 'hidden', label: t('columns.ranges'), skeleton: { kind: 'text', width: 'w-28' } },
+        meta: { mobile: 'hidden', skeleton: { kind: 'text', width: 'w-28' } },
         cell: ({ row }) => addresses(row.original.ipRanges.map(networkRangeAddress))
       },
       {
@@ -179,7 +170,7 @@ export const NetworksGrid = ({
         header: t('columns.dhcp'),
         size: 210,
         enableSorting: false,
-        meta: { mobile: 'hidden', label: t('columns.dhcp'), skeleton: { kind: 'text', width: 'w-32' } },
+        meta: { mobile: 'hidden', skeleton: { kind: 'text', width: 'w-32' } },
         cell: ({ row }) => addresses(networkDhcpRanges(row.original))
       },
       {
@@ -190,7 +181,6 @@ export const NetworksGrid = ({
         meta: {
           kind: 'status',
           mobile: 'subtitle',
-          label: t('columns.state'),
           skeleton: { kind: 'badge' }
         },
         cell: ({ row }) => (
@@ -249,36 +239,17 @@ export const NetworksGrid = ({
                 }
               ]
             }}
-            filter={{
-              title: t('filterTitle'),
-              content: (
-                <DataGridFilterSelect
-                  label={t('filters.host')}
-                  value={host}
-                  onChange={setHost}
-                  allLabel={t('filters.anyHost')}
-                  options={reads.map(read => ({
-                    value: read.hostId,
-                    label: (
-                      <HostName
-                        hostId={read.hostId}
-                        name={read.name}
-                      />
-                    )
-                  }))}
-                />
-              ),
-              active: dataGridFilterChips([
-                {
-                  id: 'host',
+            filter={dataGridFilters(
+              [
+                hostFilterOf(reads, {
                   label: t('filters.host'),
+                  allLabel: t('filters.anyHost'),
                   value: host,
-                  valueLabel: hostNameOf(reads, host),
-                  onClear: clearHost
-                }
-              ]),
-              onReset: clearHost
-            }}
+                  onChange: setHost
+                })
+              ],
+              { title: t('filterTitle'), onReset: clearHost }
+            )}
           >
             <DataGrid
               loading={loading}

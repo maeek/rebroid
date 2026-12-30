@@ -14,7 +14,7 @@ import { useSidePanel } from '@/shared/ui/side-panel'
 import { openContextMenuFromButton } from './data-grid-columns'
 import { DataGridDetailsResize } from './data-grid-details-resize'
 import styles from './data-grid-details.module.css'
-import { getCompactSlot } from './data-grid-slots'
+import { getColumnLabel, getCompactSlot } from './data-grid-slots'
 import type { DataGridRow } from './data-grid-features'
 import type { GridDetailsState } from './use-grid-details'
 import type { Route } from 'next'
@@ -98,7 +98,7 @@ export const DataGridDetails = <TData extends RowData>({
   const label = details.getLabel(item)
   const cells = row.getAllCells()
   const title = cells.find(cell => getCompactSlot(cell.column.columnDef.meta) === 'title')
-  const facts = cells.filter(cell => cell !== title && cell.column.columnDef.meta?.label)
+  const facts = cells.filter(cell => cell !== title && getColumnLabel(cell.column.columnDef))
 
   useSidePanel(onClose)
 
@@ -163,7 +163,7 @@ export const DataGridDetails = <TData extends RowData>({
           {facts.map(cell => (
             <DataGridDetailsFact
               key={cell.id}
-              label={cell.column.columnDef.meta?.label ?? ''}
+              label={getColumnLabel(cell.column.columnDef) ?? ''}
             >
               {flexRender(cell.column.columnDef.cell, cell.getContext())}
             </DataGridDetailsFact>

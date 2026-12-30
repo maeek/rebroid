@@ -3,7 +3,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { TableCell, TableRow } from '@/components/ui/table'
 import { cn } from '@/lib/utils'
 import { columnPaddingClass } from './data-grid-row-cells'
-import { getCompactSlot } from './data-grid-slots'
+import { getColumnLabel, getCompactSlot } from './data-grid-slots'
 import styles from './data-grid-table.module.css'
 import type { DataGridCellSkeleton } from './data-grid'
 import type { DataGridTable as ReactTable } from './data-grid-features'
@@ -83,7 +83,7 @@ export const DataGridSkeletonRow = <TData extends RowData>({
             role={settingsLayout ? 'cell' : undefined}
             data-compact-slot={getCompactSlot(column.columnDef.meta)}
             data-kind={column.columnDef.meta?.kind}
-            data-label={column.columnDef.meta?.label}
+            data-label={getColumnLabel(column.columnDef)}
             data-mobile={column.columnDef.meta?.mobile}
             data-column-id={settingsLayout ? column.id : undefined}
             data-select-cell={isSelectColumn || undefined}

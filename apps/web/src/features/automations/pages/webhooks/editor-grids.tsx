@@ -96,7 +96,7 @@ export function WebhookListenersGrid({
       header: t('listeners.workflow'),
       size: 225,
       enableHiding: false,
-      meta: { label: t('listeners.workflow'), compactSlot: 'title', skeleton: { kind: 'text' } },
+      meta: { compactSlot: 'title', skeleton: { kind: 'text' } },
       cell: ({ getValue, row }) => (
         <ResourceLink
           href={pagePath('/automations/workflows/[id]', { id: row.original.workflowId })}
@@ -112,7 +112,6 @@ export function WebhookListenersGrid({
       header: t('listeners.target'),
       size: 200,
       meta: {
-        label: t('listeners.target'),
         compactSlot: 'details',
         showCompactLabel: true,
         skeleton: { kind: 'text' }
@@ -130,7 +129,6 @@ export function WebhookListenersGrid({
       header: t('listeners.mappings'),
       size: 200,
       meta: {
-        label: t('listeners.mappings'),
         compactSlot: 'details',
         showCompactLabel: true,
         skeleton: { kind: 'text' }
@@ -155,7 +153,7 @@ export function WebhookListenersGrid({
       size: 232,
       enableHiding: false,
       enableResizing: false,
-      meta: { label: t('listeners.actions'), compactSlot: 'control', skeleton: { kind: 'text', width: 'w-12' } },
+      meta: { compactSlot: 'control', skeleton: { kind: 'text', width: 'w-12' } },
       cell: ListenerActionsCell
     }
   ]
@@ -205,7 +203,7 @@ export function WebhookDeliveriesGrid({
       header: t('deliveries.received'),
       size: 150,
       enableHiding: false,
-      meta: { label: t('deliveries.received'), compactSlot: 'title', skeleton: { kind: 'text' } },
+      meta: { compactSlot: 'title', skeleton: { kind: 'text' } },
       cell: ({ row: { original } }) => <DataGridTime value={original.delivery.createdAt} />
     },
     {
@@ -213,7 +211,7 @@ export function WebhookDeliveriesGrid({
       accessorFn: ({ outcome }) => (outcome ? (workflowNames.get(outcome.workflowId) ?? outcome.workflowId) : ''),
       header: t('deliveries.workflow'),
       size: 220,
-      meta: { label: t('deliveries.workflow'), mobile: 'subtitle', skeleton: { kind: 'text' } },
+      meta: { mobile: 'subtitle', skeleton: { kind: 'text' } },
       cell: ({ getValue, row: { original } }) =>
         original.outcome ? (
           <span className='truncate font-medium'>{getValue<string>()}</span>
@@ -229,7 +227,7 @@ export function WebhookDeliveriesGrid({
       },
       header: t('deliveries.target'),
       size: 180,
-      meta: { label: t('deliveries.target'), mobile: 'subtitle', skeleton: { kind: 'text' } },
+      meta: { mobile: 'subtitle', skeleton: { kind: 'text' } },
       cell: ({ row: { original } }) => {
         const target = original.outcome && outcomeTarget(original.outcome)
         return target ? (
@@ -247,7 +245,7 @@ export function WebhookDeliveriesGrid({
       id: 'outcomes',
       header: t('deliveries.outcomes'),
       size: 220,
-      meta: { label: t('deliveries.outcomes'), compactSlot: 'details', skeleton: { kind: 'text' } },
+      meta: { compactSlot: 'details', skeleton: { kind: 'text' } },
       cell: ({ row: { original } }) => {
         if (!original.outcome) return <DataGridEmpty />
         const reason = outcomeReason(original.outcome)
@@ -264,7 +262,7 @@ export function WebhookDeliveriesGrid({
       accessorFn: ({ delivery }) => delivery.id,
       header: t('deliveries.id'),
       size: 150,
-      meta: { label: t('deliveries.id'), skeleton: { kind: 'text' } },
+      meta: { skeleton: { kind: 'text' } },
       cell: ({ row: { original } }) => <DataGridId value={original.delivery.id} />
     },
     {
@@ -272,7 +270,7 @@ export function WebhookDeliveriesGrid({
       header: t('deliveries.actions'),
       size: 170,
       enableHiding: false,
-      meta: { label: t('deliveries.actions'), compactSlot: 'control', skeleton: { kind: 'text', width: 'w-12' } },
+      meta: { compactSlot: 'control', skeleton: { kind: 'text', width: 'w-12' } },
       cell: DeliveryActionsCell
     }
   ]

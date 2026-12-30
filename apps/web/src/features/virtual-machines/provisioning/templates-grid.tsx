@@ -86,7 +86,6 @@ export const TemplatesGrid = ({
         meta: {
           compactSlot: 'title',
           mobile: 'title',
-          label: t('columns.name'),
           cellContentClassName: vmGridPrimaryCell,
           skeleton: { kind: 'text', width: 'w-32', tile: true }
         },
@@ -120,7 +119,7 @@ export const TemplatesGrid = ({
         accessorFn: template => tPresets(template.summary.osPreset),
         header: t('columns.system'),
         size: 120,
-        meta: { mobile: 'subtitle', label: t('columns.system'), skeleton: { kind: 'text', width: 'w-16' } },
+        meta: { mobile: 'subtitle', skeleton: { kind: 'text', width: 'w-16' } },
         cell: ({ row }) => <span className='truncate'>{tPresets(row.original.summary.osPreset)}</span>
       },
       {
@@ -128,7 +127,7 @@ export const TemplatesGrid = ({
         accessorFn: template => template.summary.memoryMib,
         header: t('columns.hardware'),
         size: 240,
-        meta: { mobile: 'subtitle', label: t('columns.hardware'), skeleton: { kind: 'text', width: 'w-40' } },
+        meta: { mobile: 'subtitle', skeleton: { kind: 'text', width: 'w-40' } },
         cell: ({ row }) => <span className='truncate text-foreground-muted'>{spec(row.original)}</span>
       }
     ]
@@ -148,7 +147,6 @@ export const TemplatesGrid = ({
         size: 130,
         meta: {
           mobile: 'hidden',
-          label: t(manage ? 'columns.limit' : 'columns.yours'),
           skeleton: { kind: 'text', width: 'w-16' }
         },
         cell: ({ row }) => {
@@ -168,7 +166,6 @@ export const TemplatesGrid = ({
           kind: 'status',
           compactSlot: 'status',
           mobile: 'trailing',
-          label: t('columns.state'),
           skeleton: { kind: 'badge' }
         },
         cell: ({ row }) => {

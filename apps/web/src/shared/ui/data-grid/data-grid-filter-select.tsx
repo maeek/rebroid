@@ -1,12 +1,16 @@
 import type { ReactNode } from 'react'
 import { FormField } from '@/components/ui/form-field'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import type { DataGridFilterEntry } from './data-grid-workspace'
 
 /** What a filter says while it leaves nothing out. */
 export const dataGridAllFilterValue = 'all'
 
-export type DataGridFilterOption<Value extends string = string> = { value: Value; label: ReactNode }
+export type DataGridFilterOption<Value extends string = string> = {
+  value: Value
+  label: ReactNode
+  /** The label as text, where the label is more than that. */
+  text?: string
+}
 
 /** A labelled filter select whose first option clears the filter. */
 export const DataGridFilterSelect = <Value extends string>({
@@ -65,20 +69,3 @@ export const DataGridFilterSelect = <Value extends string>({
 /** Options whose label is the value itself. */
 export const dataGridFilterValueOptions = (values: Iterable<string>): DataGridFilterOption[] =>
   Array.from(values, value => ({ value, label: value }))
-
-export type DataGridFilterChip = {
-  id: string
-  label: string
-  /** The filter's current value; no chip is shown while it equals `allValue`. */
-  value: string
-  /** The chip's text, defaulting to `value`. */
-  valueLabel?: string
-  allValue?: string
-  onClear: () => void
-}
-
-/** The active filter chips for filters that are not set to their "all" value. */
-export const dataGridFilterChips = (chips: readonly DataGridFilterChip[]): DataGridFilterEntry[] =>
-  chips
-    .filter(chip => chip.value !== (chip.allValue ?? dataGridAllFilterValue))
-    .map(chip => ({ id: chip.id, label: chip.label, value: chip.valueLabel ?? chip.value, onRemove: chip.onClear }))

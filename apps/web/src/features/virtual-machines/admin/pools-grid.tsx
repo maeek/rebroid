@@ -17,26 +17,17 @@ import { hostResourceKey } from '@/shared/model/virtual-machines/host-resource-k
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
 import { DataGridEmpty } from '@/shared/ui/data-grid/data-grid-cells'
 import { DataGridEmptyState } from '@/shared/ui/data-grid/data-grid-empty-state'
-import { dataGridFilterChips, DataGridFilterSelect } from '@/shared/ui/data-grid/data-grid-filter-select'
+import { dataGridFilters } from '@/shared/ui/data-grid/data-grid-filters'
 import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
-import { hostColumn } from '@/shared/ui/data-grid/host-column'
+import { hostColumns, hostFilterOf, hostNameOf } from '@/shared/ui/data-grid/host-column'
 import { useGridDetails } from '@/shared/ui/data-grid/use-grid-details'
 import { useAddressGridSearch } from '@/shared/ui/data-grid/use-local-grid-search'
 import { useRowSelection } from '@/shared/ui/data-grid/use-row-selection'
-import { HostName } from '@/shared/ui/host-name'
 import { ResourceDetail, ResourceNameCell } from '@/shared/ui/resource-tile/resource-tile'
 import { vmGridPrimaryCell, VmOpenMenuItem, VmRowOpenAction, VmStateStatus } from '../grid/vm-grid-cells'
 import { AutostartContext, autostartColumn } from './autostart-cell'
 import { CapacityText } from './capacity-bar'
-import {
-  allHosts,
-  hostIsAway,
-  hostNameOf,
-  poolAllocationShare,
-  poolHref,
-  poolStateTone,
-  type HostRead
-} from './inventory-model'
+import { allHosts, hostIsAway, poolAllocationShare, poolHref, poolStateTone, type HostRead } from './inventory-model'
 import {
   DeactivatePoolsDialog,
   poolChangeApplies,
@@ -109,14 +100,7 @@ export const StoragePoolsGrid = ({
 
   const columns = useMemo<DataGridColumnDef<PoolRow>[]>(
     () => [
-      ...(reads.length > 1
-        ? [
-            hostColumn<PoolRow>({
-              label: t('columns.host'),
-              hostOf: ({ hostId }) => ({ hostId, name: hostNameOf(reads, hostId) })
-            })
-          ]
-        : []),
+      ...hostColumns<PoolRow>(reads, t('columns.host')),
       {
         id: 'name',
         accessorFn: pool => pool.name,
@@ -126,7 +110,6 @@ export const StoragePoolsGrid = ({
         meta: {
           compactSlot: 'title',
           mobile: 'title',
-          label: t('columns.name'),
           cellContentClassName: vmGridPrimaryCell,
           skeleton: { kind: 'stacked', tile: true }
         },
@@ -144,7 +127,7 @@ export const StoragePoolsGrid = ({
         accessorFn: pool => pool.type ?? '',
         header: t('columns.type'),
         size: 100,
-        meta: { mobile: 'hidden', label: t('columns.type'), skeleton: { kind: 'text', width: 'w-12' } },
+        meta: { mobile: 'hidden', skeleton: { kind: 'text', width: 'w-12' } },
         cell: ({ row }) => (row.original.type ? t(`type.${row.original.type}`) : <DataGridEmpty />)
       },
       {
@@ -155,7 +138,6 @@ export const StoragePoolsGrid = ({
         meta: {
           kind: 'status',
           mobile: 'subtitle',
-          label: t('columns.state'),
           skeleton: { kind: 'badge' }
         },
         cell: ({ row }) => (
@@ -171,7 +153,7 @@ export const StoragePoolsGrid = ({
         accessorFn: pool => poolAllocationShare(pool) ?? -1,
         header: t('columns.capacity'),
         size: 320,
-        meta: { mobile: 'subtitle', label: t('columns.capacity'), skeleton: { kind: 'text', width: 'w-48' } },
+        meta: { mobile: 'subtitle', skeleton: { kind: 'text', width: 'w-48' } },
         cell: ({ row }) => (
           <CapacityText
             capacityBytes={row.original.capacityBytes}
@@ -199,36 +181,17 @@ export const StoragePoolsGrid = ({
             scope: 'resources',
             placeholder: t('searchPlaceholder')
           }}
-          filter={{
-            title: t('filterTitle'),
-            content: (
-              <DataGridFilterSelect
-                label={t('filters.host')}
-                value={host}
-                onChange={setHost}
-                allLabel={t('filters.anyHost')}
-                options={reads.map(read => ({
-                  value: read.hostId,
-                  label: (
-                    <HostName
-                      hostId={read.hostId}
-                      name={read.name}
-                    />
-                  )
-                }))}
-              />
-            ),
-            active: dataGridFilterChips([
-              {
-                id: 'host',
+          filter={dataGridFilters(
+            [
+              hostFilterOf(reads, {
                 label: t('filters.host'),
+                allLabel: t('filters.anyHost'),
                 value: host,
-                valueLabel: hostNameOf(reads, host),
-                onClear: clearHost
-              }
-            ]),
-            onReset: clearHost
-          }}
+                onChange: setHost
+              })
+            ],
+            { title: t('filterTitle'), onReset: clearHost }
+          )}
           selection={{
             count: selected.length,
             bulkActions: changes.map(kind => {

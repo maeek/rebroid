@@ -10,6 +10,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu'
+import { getColumnLabel } from './data-grid-slots'
 import styles from './data-grid-table.module.css'
 import { setGridDensity, useGridDensity } from './use-grid-density'
 import type { DataGridTable } from './data-grid-features'
@@ -33,7 +34,7 @@ export const DataGridVisibleColumns = <TData extends RowData>({ table }: { table
             checked={column.getIsVisible()}
             onCheckedChange={visible => column.toggleVisibility(visible)}
           >
-            {column.columnDef.meta?.label ?? column.id}
+            {getColumnLabel(column.columnDef) ?? column.id}
           </DropdownMenuCheckboxItem>
         ))}
     </DropdownMenuGroup>

@@ -145,7 +145,7 @@ export const AutomationRunSteps = ({
         size: 136,
         enableHiding: false,
         enableResizing: false,
-        meta: { compactSlot: 'status' },
+        meta: { compactSlot: 'status', label: null },
         cell: ({ row }) => stepResultBadge(t, row.original.step)
       },
       {
@@ -154,7 +154,7 @@ export const AutomationRunSteps = ({
         size: 106,
         enableHiding: false,
         enableResizing: false,
-        meta: { compactSlot: 'details', label: t('columns.duration'), showCompactLabel: true },
+        meta: { compactSlot: 'details', showCompactLabel: true },
         cell: ({
           row: {
             original: { step }

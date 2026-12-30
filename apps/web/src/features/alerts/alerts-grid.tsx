@@ -90,7 +90,6 @@ export const AlertsGrid = ({ alerts, loading = false }: { alerts: Alerts; loadin
         meta: {
           compactSlot: 'title',
           mobile: 'title',
-          label: t('columns.alert'),
           skeleton: { kind: 'text', width: 'w-48' }
         },
         cell: ({
@@ -122,7 +121,7 @@ export const AlertsGrid = ({ alerts, loading = false }: { alerts: Alerts; loadin
         header: t('columns.state'),
         size: 110,
         enableSorting: false,
-        meta: { mobile: 'subtitle', label: t('columns.state'), skeleton: { kind: 'text', width: 'w-14' } },
+        meta: { mobile: 'subtitle', skeleton: { kind: 'text', width: 'w-14' } },
         cell: ({
           row: {
             original: { alert, text }
@@ -140,7 +139,7 @@ export const AlertsGrid = ({ alerts, loading = false }: { alerts: Alerts; loadin
         header: t('columns.started'),
         size: 150,
         enableSorting: false,
-        meta: { mobile: 'subtitle', label: t('columns.started'), skeleton: { kind: 'text', width: 'w-20' } },
+        meta: { mobile: 'subtitle', skeleton: { kind: 'text', width: 'w-20' } },
         cell: ({ row: { original } }) => <DataGridTime value={original.alert.startedAt} />
       },
       {
@@ -149,7 +148,7 @@ export const AlertsGrid = ({ alerts, loading = false }: { alerts: Alerts; loadin
         header: t('columns.lasted'),
         size: 110,
         enableSorting: false,
-        meta: { mobile: 'hidden', label: t('columns.lasted'), skeleton: { kind: 'text', width: 'w-12' } },
+        meta: { mobile: 'hidden', skeleton: { kind: 'text', width: 'w-12' } },
         cell: ({ row: { original } }) => <Lasted alert={original.alert} />
       }
     ],

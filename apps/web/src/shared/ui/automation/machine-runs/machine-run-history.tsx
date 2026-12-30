@@ -46,7 +46,7 @@ const runColumns = (
     header: t('history.columns.workflow'),
     size: 210,
     enableHiding: false,
-    meta: { compactSlot: 'title', label: t('history.columns.workflow'), skeleton: { kind: 'stacked' } },
+    meta: { compactSlot: 'title', skeleton: { kind: 'stacked' } },
     cell: ({ row: { original: run } }) => (
       <div className={`grid gap-1 ${styles.settingsStack}`}>
         <ResourceLink
@@ -71,7 +71,6 @@ const runColumns = (
     minSize: 136,
     meta: {
       compactSlot: 'status',
-      label: t('history.columns.status'),
       skeleton: { kind: 'badge' }
     },
     cell: ({ row }) => (
@@ -86,14 +85,14 @@ const runColumns = (
     id: 'time',
     header: t('history.columns.time'),
     size: 148,
-    meta: { compactSlot: 'details', label: t('history.columns.time'), skeleton: { kind: 'stacked' } },
+    meta: { compactSlot: 'details', skeleton: { kind: 'stacked' } },
     cell: ({ row: { original: run } }) => <DataGridTime value={run.startedAt ?? run.createdAt} />
   },
   {
     id: 'trigger',
     header: t('history.columns.trigger'),
     size: 94,
-    meta: { compactSlot: 'details', label: t('history.columns.trigger'), skeleton: { kind: 'text', width: 'w-16' } },
+    meta: { compactSlot: 'details', skeleton: { kind: 'text', width: 'w-16' } },
     cell: ({ row }) => runTriggerLabel(row.original, workflowRunTriggerLabels(t))
   },
   {
@@ -102,7 +101,6 @@ const runColumns = (
     size: 88,
     meta: {
       compactSlot: 'details',
-      label: t('history.columns.duration'),
       showCompactLabel: true,
       skeleton: { kind: 'text', width: 'w-12' }
     },

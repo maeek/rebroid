@@ -220,7 +220,7 @@ export const createContainerColumns = (
     accessorFn: container => containerName(container),
     header: t('containers.columns.container'),
     size: 280,
-    meta: { label: t('containers.columns.container'), mobile: 'title', skeleton: { kind: 'stacked', tile: true } },
+    meta: { mobile: 'title', skeleton: { kind: 'stacked', tile: true } },
     cell: ({ row }) => (
       <ContainerNameCell
         container={row.original}
@@ -233,7 +233,7 @@ export const createContainerColumns = (
     accessorFn: container => container.state,
     header: t('containers.columns.state'),
     size: 160,
-    meta: { label: t('containers.columns.state'), mobile: 'trailing', skeleton: { kind: 'stacked' } },
+    meta: { mobile: 'trailing', skeleton: { kind: 'stacked' } },
     cell: ({ row }) => <ContainerStatusCell container={row.original} />
   },
   {
@@ -242,7 +242,6 @@ export const createContainerColumns = (
     header: t('containers.columns.update'),
     size: 224,
     meta: {
-      label: t('containers.columns.update'),
       mobile: 'subtitle',
       skeleton: { kind: 'text', width: 'w-28' }
     },
@@ -253,7 +252,7 @@ export const createContainerColumns = (
     accessorFn: container => container.image,
     header: t('containers.columns.image'),
     size: 256,
-    meta: { label: t('containers.columns.image'), mobile: 'subtitle', skeleton: { kind: 'text', width: 'w-[84%]' } },
+    meta: { mobile: 'subtitle', skeleton: { kind: 'text', width: 'w-[84%]' } },
     cell: ({ row }) => (
       <ResourceLink
         href={imageHref({ hostId: row.original.hostId, id: row.original.imageId })}
@@ -268,7 +267,7 @@ export const createContainerColumns = (
     accessorFn: container => container.usage?.cpuPercent ?? -1,
     header: t('containers.columns.cpu'),
     size: 80,
-    meta: { label: t('containers.columns.cpu'), mobile: 'hidden', skeleton: { kind: 'text' } },
+    meta: { mobile: 'hidden', skeleton: { kind: 'text' } },
     cell: ({ row }) => <ContainerCpuCell usage={row.original.usage} />
   },
   {
@@ -276,7 +275,7 @@ export const createContainerColumns = (
     accessorFn: container => container.usage?.memoryBytes ?? -1,
     header: t('containers.columns.memory'),
     size: 104,
-    meta: { label: t('containers.columns.memory'), mobile: 'hidden', skeleton: { kind: 'text' } },
+    meta: { mobile: 'hidden', skeleton: { kind: 'text' } },
     cell: ({ row }) => <ContainerMemoryCell usage={row.original.usage} />
   },
   {
@@ -284,7 +283,7 @@ export const createContainerColumns = (
     accessorFn: container => containerProject(container) ?? '',
     header: t('containers.columns.project'),
     size: 176,
-    meta: { label: t('containers.columns.project'), mobile: 'hidden', skeleton: { kind: 'text' } },
+    meta: { mobile: 'hidden', skeleton: { kind: 'text' } },
     cell: ({ row }) => {
       const project = containerProject(row.original)
       if (!project) return <DataGridEmpty />
@@ -303,7 +302,7 @@ export const createContainerColumns = (
     header: t('containers.columns.ports'),
     size: 176,
     enableSorting: false,
-    meta: { label: t('containers.columns.ports'), mobile: 'hidden', skeleton: { kind: 'text' } },
+    meta: { mobile: 'hidden', skeleton: { kind: 'text' } },
     cell: ({ row }) => <ContainerPortsCell container={row.original} />
   },
   {
@@ -312,7 +311,6 @@ export const createContainerColumns = (
     header: t('containers.columns.application'),
     size: 208,
     meta: {
-      label: t('containers.columns.application'),
       mobile: 'hidden',
       skeleton: { kind: 'stacked', primaryWidth: 'w-[68%]' }
     },
@@ -332,7 +330,7 @@ export const createContainerColumns = (
     header: t('containers.columns.networks'),
     size: 208,
     enableSorting: false,
-    meta: { label: t('containers.columns.networks'), mobile: 'hidden', skeleton: { kind: 'text', width: 'w-[74%]' } },
+    meta: { mobile: 'hidden', skeleton: { kind: 'text', width: 'w-[74%]' } },
     cell: ({ row }) => (
       <DataGridTags
         max={1}

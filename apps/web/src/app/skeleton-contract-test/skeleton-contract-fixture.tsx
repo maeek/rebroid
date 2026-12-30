@@ -44,7 +44,7 @@ export const SkeletonContractFixture = ({ Charts }: { Charts: ComponentType<{ lo
         accessorKey: 'name',
         header: 'Resource',
         size: 384,
-        meta: { label: 'Resource', skeleton: { kind: 'stacked', gap: 'gap-2' } },
+        meta: { skeleton: { kind: 'stacked', gap: 'gap-2' } },
         cell: ({ row }) => (
           <div className='grid gap-2'>
             <span>{row.original.name}</span>
@@ -57,7 +57,7 @@ export const SkeletonContractFixture = ({ Charts }: { Charts: ComponentType<{ lo
         accessorKey: 'state',
         header: 'State',
         size: 144,
-        meta: { label: 'State', skeleton: { kind: 'badge' } },
+        meta: { skeleton: { kind: 'badge' } },
         cell: ({ row }) => <span className='inline-flex h-5 rounded-full px-2'>{row.original.state}</span>
       },
       {
@@ -65,7 +65,7 @@ export const SkeletonContractFixture = ({ Charts }: { Charts: ComponentType<{ lo
         accessorKey: 'value',
         header: 'Value',
         size: 224,
-        meta: { label: 'Value', skeleton: { kind: 'text', width: 'w-28' } }
+        meta: { skeleton: { kind: 'text', width: 'w-28' } }
       }
     ],
     []

@@ -83,7 +83,7 @@ describe('ResourceNameCell', () => {
           {
             id: 'name',
             header: 'Name',
-            meta: { mobile: 'title', label: 'Name', skeleton: { kind: 'text', tile: true } },
+            meta: { mobile: 'title', skeleton: { kind: 'text', tile: true } },
             cell: () => (
               <ResourceNameCell
                 type='network'

@@ -16,7 +16,7 @@ export const useCatalogColumns = (): DataGridColumnDef<ApkChoice>[] => {
         header: t('apk'),
         size: 280,
         enableHiding: false,
-        meta: { compactSlot: 'title', label: t('apk'), skeleton: { kind: 'stacked', tile: true } },
+        meta: { compactSlot: 'title', skeleton: { kind: 'stacked', tile: true } },
         cell: ({ row: { original: apk } }) => (
           <ResourceNameCell type='apk'>
             <div
@@ -33,7 +33,7 @@ export const useCatalogColumns = (): DataGridColumnDef<ApkChoice>[] => {
         id: 'file',
         header: t('file'),
         size: 250,
-        meta: { compactSlot: 'details', label: t('file') },
+        meta: { compactSlot: 'details' },
         cell: ({ row: { original: apk } }) => (
           <div
             className='grid min-w-0 gap-1'
@@ -48,14 +48,13 @@ export const useCatalogColumns = (): DataGridColumnDef<ApkChoice>[] => {
         id: 'scope',
         header: t('availability'),
         size: 144,
-        meta: { compactSlot: 'status', label: t('availability') },
+        meta: { compactSlot: 'status' },
         cell: ({ row }) => tAudience(row.original.isShared ? 'shared' : 'account')
       },
       {
         id: 'size',
         header: t('size'),
         size: 92,
-        meta: { label: t('size') },
         cell: ({ row }) => formatters.bytes(row.original.sizeBytes)
       }
     ],

@@ -72,7 +72,7 @@ export const createNetworkColumns = (
     accessorFn: network => network.name,
     header: t('networks.columns.network'),
     size: 352,
-    meta: { label: t('networks.columns.network'), mobile: 'title', skeleton: { kind: 'stacked', tile: true } },
+    meta: { mobile: 'title', skeleton: { kind: 'stacked', tile: true } },
     cell: ({ row }) => (
       <NetworkNameCell
         network={row.original}
@@ -85,7 +85,7 @@ export const createNetworkColumns = (
     accessorFn: network => network.driver,
     header: t('networks.columns.driver'),
     size: 128,
-    meta: { label: t('networks.columns.driver'), mobile: 'trailing', skeleton: { kind: 'text', width: 'w-20' } },
+    meta: { mobile: 'trailing', skeleton: { kind: 'text', width: 'w-20' } },
     cell: ({ row }) => <span className='text-sm text-foreground-muted'>{row.original.driver}</span>
   },
   {
@@ -93,7 +93,7 @@ export const createNetworkColumns = (
     accessorFn: network => network.scope,
     header: t('networks.columns.scope'),
     size: 112,
-    meta: { label: t('networks.columns.scope'), mobile: 'hidden', skeleton: { kind: 'text', width: 'w-14' } },
+    meta: { mobile: 'hidden', skeleton: { kind: 'text', width: 'w-14' } },
     cell: ({ row }) => <span className='text-sm text-foreground-muted'>{row.original.scope}</span>
   },
   {
@@ -101,7 +101,7 @@ export const createNetworkColumns = (
     header: t('networks.columns.subnet'),
     size: 320,
     enableSorting: false,
-    meta: { label: t('networks.columns.subnet'), mobile: 'subtitle', skeleton: { kind: 'text', width: 'w-[76%]' } },
+    meta: { mobile: 'subtitle', skeleton: { kind: 'text', width: 'w-[76%]' } },
     cell: ({ row }) => <AddressesCell addresses={row.original.subnets} />
   },
   {
@@ -109,7 +109,7 @@ export const createNetworkColumns = (
     header: t('networks.columns.gateway'),
     size: 192,
     enableSorting: false,
-    meta: { label: t('networks.columns.gateway'), mobile: 'hidden', skeleton: { kind: 'text', width: 'w-[72%]' } },
+    meta: { mobile: 'hidden', skeleton: { kind: 'text', width: 'w-[72%]' } },
     cell: ({ row }) => <AddressesCell addresses={row.original.gateways} />
   },
   {
@@ -118,7 +118,6 @@ export const createNetworkColumns = (
     header: t('networks.columns.containers'),
     size: 128,
     meta: {
-      label: t('networks.columns.containers'),
       mobile: 'subtitle',
       showCompactLabel: true,
       kind: 'number',

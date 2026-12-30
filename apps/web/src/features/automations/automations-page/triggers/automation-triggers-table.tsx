@@ -161,7 +161,7 @@ export function AutomationTriggersTable({
         header: t('columns.name'),
         size: 352,
         enableHiding: false,
-        meta: { compactSlot: 'title', label: t('columns.name'), skeleton: { kind: 'stacked', tile: true } },
+        meta: { compactSlot: 'title', skeleton: { kind: 'stacked', tile: true } },
         cell: ({ row }) => {
           const trigger = row.original
           const automation = automationById.get(trigger.automationId)
@@ -202,7 +202,6 @@ export function AutomationTriggersTable({
         enableSorting: false,
         meta: {
           compactSlot: 'details',
-          label: t('columns.target'),
           skeleton: { kind: 'stacked', secondaryHeight: 'h-5' }
         },
         cell: ({ row }) => {
@@ -224,7 +223,7 @@ export function AutomationTriggersTable({
         header: t('columns.schedule'),
         size: 176,
         enableSorting: false,
-        meta: { compactSlot: 'details', label: t('columns.schedule'), skeleton: { kind: 'text', width: 'w-32' } },
+        meta: { compactSlot: 'details', skeleton: { kind: 'text', width: 'w-32' } },
         cell: ({ row }) => <ScheduleValue expression={getScheduleCron(row.original)} />
       },
       {
@@ -232,7 +231,7 @@ export function AutomationTriggersTable({
         accessorFn: trigger => trigger.nextRunAt ?? '',
         header: t('columns.nextRun'),
         size: 176,
-        meta: { label: t('columns.nextRun'), skeleton: { kind: 'text', width: 'w-32' } },
+        meta: { skeleton: { kind: 'text', width: 'w-32' } },
         cell: ({ row }) => (
           <DataGridTime
             value={row.original.enabled ? row.original.nextRunAt : null}
@@ -245,7 +244,7 @@ export function AutomationTriggersTable({
         accessorFn: trigger => trigger.lastRunAt ?? '',
         header: t('columns.lastRun'),
         size: 176,
-        meta: { compactSlot: 'details', label: t('columns.lastRun'), skeleton: { kind: 'stacked' } },
+        meta: { compactSlot: 'details', skeleton: { kind: 'stacked' } },
         cell: ({ row }) => {
           const trigger = row.original
           const receipt = triggerRuns?.get(trigger.id)
@@ -306,7 +305,7 @@ export function AutomationTriggersTable({
         accessorFn: trigger => String(trigger.enabled),
         header: t('columns.enabled'),
         size: 128,
-        meta: { compactSlot: 'control', label: t('columns.enabled'), skeleton: { kind: 'text', width: 'w-12' } },
+        meta: { compactSlot: 'control', skeleton: { kind: 'text', width: 'w-12' } },
         cell: TriggerEnabledCell
       }
     ]

@@ -19,6 +19,7 @@ import { virtualMachineHref } from '@/shared/model/machines/virtual-machine-link
 import { virtualMachineState } from '@/shared/model/machines/virtual-machine-state'
 import { pagePath } from '@/shared/navigation/path'
 import { PlatformPageRefreshButton } from '@/shared/ui/actions/platform-page-refresh-button'
+import { hostNameOf } from '@/shared/ui/data-grid/host-column'
 import { DetailFields, type DetailField } from '@/shared/ui/detail-fields'
 import { HostName } from '@/shared/ui/host-name'
 import { HostReadStatusNotices } from '@/shared/ui/machine-state/host-read-status-notices'
@@ -42,7 +43,6 @@ import {
   TableSkeleton
 } from '../loading/vm-skeletons'
 import { DetailTableSection } from './detail-table-section'
-import { hostNameOf } from './inventory-model'
 import { useKnownInventoryItem } from './known-inventory'
 import { NetworkConfigEditor, NetworkConfigXmlOnly } from './network-config/network-config-editor'
 import { NetworkLeasesSection } from './network-config/network-leases-section'

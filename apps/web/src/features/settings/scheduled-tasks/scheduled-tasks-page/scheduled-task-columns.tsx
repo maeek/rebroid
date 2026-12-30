@@ -119,7 +119,7 @@ export const scheduledTaskColumns = ({
     header: t('task'),
     size: 288,
     enableHiding: false,
-    meta: { label: t('task'), compactSlot: 'title', skeleton: { kind: 'stacked', tile: true } },
+    meta: { compactSlot: 'title', skeleton: { kind: 'stacked', tile: true } },
     cell: ({ row: { original: task } }) => (
       <ResourceNameCell type='maintenanceTask'>
         <div className={cn('grid min-w-0 gap-1', styles.settingsStack)}>
@@ -146,7 +146,6 @@ export const scheduledTaskColumns = ({
     size: 112,
     enableHiding: false,
     meta: {
-      label: t('enabled'),
       compactSlot: 'control',
       skeleton: { kind: 'custom', render: () => <Skeleton className='h-6 w-10 rounded-full' /> }
     },
@@ -157,7 +156,7 @@ export const scheduledTaskColumns = ({
     accessorFn: task => task.cronExpression,
     header: t('schedule'),
     size: 192,
-    meta: { label: t('schedule'), compactSlot: 'details', skeleton: { kind: 'stacked' } },
+    meta: { compactSlot: 'details', skeleton: { kind: 'stacked' } },
     cell: ({ row }) => (
       <ScheduleValue
         expression={row.original.cronExpression}
@@ -170,7 +169,7 @@ export const scheduledTaskColumns = ({
     accessorFn: task => (task.enabled ? (task.nextRunAt ?? '') : ''),
     header: t('nextRun'),
     size: 192,
-    meta: { label: t('nextRun'), skeleton: { kind: 'stacked' } },
+    meta: { skeleton: { kind: 'stacked' } },
     cell: ({ row }) => <ScheduledTaskNextRun task={row.original} />
   },
   {
@@ -178,7 +177,7 @@ export const scheduledTaskColumns = ({
     accessorFn: task => task.lastRunAt ?? '',
     header: t('lastRun'),
     size: 208,
-    meta: { label: t('lastRun'), compactSlot: 'details', skeleton: { kind: 'stacked' } },
+    meta: { compactSlot: 'details', skeleton: { kind: 'stacked' } },
     cell: ({ row }) => <ScheduledTaskLastRun task={row.original} />
   },
   {

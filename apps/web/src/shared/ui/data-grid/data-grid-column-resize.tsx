@@ -1,6 +1,7 @@
 /* eslint-disable jsx-a11y/no-noninteractive-tabindex -- A focusable ARIA separator is a resize widget. */
 import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
+import { getColumnLabel } from './data-grid-slots'
 import type { DataGridHeader, DataGridTable } from './data-grid-features'
 import type { RowData } from '@tanstack/react-table'
 
@@ -24,7 +25,7 @@ export function DataGridColumnResize<TData extends RowData>({
     <div
       role='separator'
       tabIndex={0}
-      aria-label={t('resizeColumn', { column: column.columnDef.meta?.label ?? column.id })}
+      aria-label={t('resizeColumn', { column: getColumnLabel(column.columnDef) ?? column.id })}
       aria-orientation='vertical'
       aria-valuemin={min}
       aria-valuemax={max}

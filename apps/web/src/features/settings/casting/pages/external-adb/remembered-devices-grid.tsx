@@ -75,7 +75,6 @@ export const RememberedDevicesGrid = ({
         meta: {
           compactSlot: 'title',
           mobile: 'title',
-          label: t('columns.device'),
           skeleton: { kind: 'stacked', tile: true }
         },
         cell: ({ row }) => (
@@ -91,7 +90,7 @@ export const RememberedDevicesGrid = ({
         accessorFn: device => ownerName(ownerNames, device),
         header: t('columns.owner'),
         size: 180,
-        meta: { mobile: 'subtitle', label: t('columns.owner'), skeleton: { kind: 'text', width: 'w-24' } },
+        meta: { mobile: 'subtitle', skeleton: { kind: 'text', width: 'w-24' } },
         cell: ({ row }) => <span className='truncate'>{ownerName(ownerNames, row.original)}</span>
       },
       {
@@ -106,7 +105,6 @@ export const RememberedDevicesGrid = ({
           kind: 'time',
           compactSlot: 'details',
           showCompactLabel: true,
-          label: t('columns.rememberedUntil'),
           skeleton: { kind: 'text', width: 'w-20' }
         },
         cell: ({ row }) =>
@@ -122,7 +120,7 @@ export const RememberedDevicesGrid = ({
         header: t('columns.workflows'),
         size: 170,
         enableSorting: false,
-        meta: { compactSlot: 'details', showCompactLabel: true, label: t('columns.workflows') },
+        meta: { compactSlot: 'details', showCompactLabel: true },
         cell: ({ row }) =>
           row.original.unattendedConnect ? (
             t('allowed')

@@ -6,7 +6,7 @@ import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
 import { ContextMenuItem, ContextMenuSeparator } from '@/components/ui/context-menu'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
 import { DataGridEmptyState } from '@/shared/ui/data-grid/data-grid-empty-state'
-import { DataGridFilterSelect, dataGridFilterChips } from '@/shared/ui/data-grid/data-grid-filter-select'
+import { dataGridFilters } from '@/shared/ui/data-grid/data-grid-filters'
 import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
 import { castingDeviceHref, createCastingSessionColumns } from './casting-sessions-grid'
 import { activeStatuses } from './casting-sidecar-utils'
@@ -65,63 +65,41 @@ export const CastingSessionsSection = ({
           scope: 'sessions',
           placeholder: t('searchPlaceholder')
         }}
-        filter={{
-          content: (
-            <>
-              <DataGridFilterSelect
-                id='casting-session-status'
-                label={t('status')}
-                value={statusFilter}
-                onChange={status => setFilters({ status })}
-                allLabel={t('anyStatus')}
-                options={Array.from(new Set(sessions.map(session => session.status)), status => ({
-                  value: status,
-                  label: statusLabel(status)
-                }))}
-              />
-              <DataGridFilterSelect
-                id='casting-session-application'
-                label={t('device')}
-                value={applicationFilter}
-                onChange={device => setFilters({ device })}
-                allLabel={t('anyDevice')}
-                options={Array.from(deviceNames, ([id, name]) => ({ value: id, label: name }))}
-              />
-              <DataGridFilterSelect
-                id='casting-session-owner'
-                label={t('owner')}
-                value={ownerFilter}
-                onChange={owner => setFilters({ owner })}
-                allLabel={t('anyOwner')}
-                options={owners.map(owner => ({ value: owner.id, label: owner.name }))}
-              />
-            </>
-          ),
-          active: dataGridFilterChips([
+        filter={dataGridFilters(
+          [
             {
               id: 'status',
               label: t('status'),
+              allLabel: t('anyStatus'),
               value: statusFilter,
-              valueLabel: statusLabel(statusFilter),
-              onClear: () => setFilters({ status: 'all' })
+              onChange: status => setFilters({ status }),
+              options: Array.from(new Set(sessions.map(session => session.status)), status => ({
+                value: status,
+                label: statusLabel(status)
+              })),
+              missingLabel: statusLabel(statusFilter)
             },
             {
               id: 'application',
               label: t('device'),
+              allLabel: t('anyDevice'),
               value: applicationFilter,
-              valueLabel: deviceNames.get(applicationFilter) ?? (loading ? '…' : applicationFilter),
-              onClear: () => setFilters({ device: 'all' })
+              onChange: device => setFilters({ device }),
+              options: Array.from(deviceNames, ([id, name]) => ({ value: id, label: name })),
+              missingLabel: loading ? '…' : undefined
             },
             {
               id: 'owner',
               label: t('owner'),
+              allLabel: t('anyOwner'),
               value: ownerFilter,
-              valueLabel: ownerNames.get(ownerFilter) ?? (loading ? '…' : ownerFilter),
-              onClear: () => setFilters({ owner: 'all' })
+              onChange: owner => setFilters({ owner }),
+              options: owners.map(owner => ({ value: owner.id, label: owner.name })),
+              missingLabel: loading ? '…' : undefined
             }
-          ]),
-          onReset: resetFilters
-        }}
+          ],
+          { onReset: resetFilters }
+        )}
         selection={{
           count: selectedSessions.length,
           bulkActions: [

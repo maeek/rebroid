@@ -127,7 +127,6 @@ export const createImageColumns = (
     header: t('images.columns.image'),
     size: 384,
     meta: {
-      label: t('images.columns.image'),
       mobile: 'title',
       skeleton: { kind: 'stacked', tile: true }
     },
@@ -139,7 +138,6 @@ export const createImageColumns = (
     header: t('images.columns.status'),
     size: 224,
     meta: {
-      label: t('images.columns.status'),
       mobile: 'subtitle',
       skeleton: { kind: 'text', width: 'w-28' }
     },
@@ -151,7 +149,6 @@ export const createImageColumns = (
     header: t('images.columns.size'),
     size: 144,
     meta: {
-      label: t('images.columns.size'),
       mobile: 'trailing',
       kind: 'bytes',
       skeleton: { kind: 'text', width: 'w-20' }
@@ -164,7 +161,6 @@ export const createImageColumns = (
     header: t('images.columns.created'),
     size: 144,
     meta: {
-      label: t('images.columns.created'),
       mobile: 'hidden',
       skeleton: { kind: 'text', width: 'w-24' }
     },
@@ -181,7 +177,6 @@ export const createImageColumns = (
     header: t('images.columns.usedBy'),
     size: 208,
     meta: {
-      label: t('images.columns.usedBy'),
       mobile: 'subtitle',
       skeleton: { kind: 'stacked', primaryWidth: 'w-[60%]' }
     },

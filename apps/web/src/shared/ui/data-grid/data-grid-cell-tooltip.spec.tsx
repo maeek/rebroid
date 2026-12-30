@@ -25,7 +25,7 @@ const columns = (linked: boolean): DataGridColumnDef<Row>[] => [
   {
     accessorKey: 'note',
     header: 'Note',
-    meta: { label: 'Note', mobile: 'subtitle' },
+    meta: { mobile: 'subtitle' },
     cell: ({ row }) => row.original.note
   },
   { accessorKey: 'id', header: 'ID', cell: ({ row }) => <DataGridId value={row.original.id} /> },

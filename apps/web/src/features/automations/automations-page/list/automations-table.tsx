@@ -123,7 +123,7 @@ export function AutomationsTable({
       header: t('columns.type'),
       size: 152,
       enableSorting: false,
-      meta: { label: t('columns.type'), skeleton: { kind: 'text', width: 'w-20' } },
+      meta: { skeleton: { kind: 'text', width: 'w-20' } },
       cell: ({ row }) => <span className='text-sm text-foreground-muted'>{typeOf(row.original)}</span>
     }
     return [
@@ -134,7 +134,6 @@ export function AutomationsTable({
         size: showType ? 232 : 304,
         enableHiding: false,
         meta: {
-          label: t('columns.workflow'),
           compactSlot: 'title',
           skeleton: { kind: 'text', width: 'w-3/4', tile: true }
         },
@@ -168,7 +167,7 @@ export function AutomationsTable({
         header: t('columns.scheduledTargets'),
         size: 160,
         enableSorting: false,
-        meta: { label: t('columns.scheduledTargets'), skeleton: { kind: 'text', width: 'w-36' } },
+        meta: { skeleton: { kind: 'text', width: 'w-36' } },
         cell: ({ row }) => {
           const targets = scheduledTargets(row.original)
           if (targets.length === 0) return <span className='text-foreground-muted'>{t('noneScheduled')}</span>
@@ -195,7 +194,7 @@ export function AutomationsTable({
         header: t('columns.runStatus'),
         size: 128,
         enableSorting: false,
-        meta: { label: t('columns.runStatus'), compactSlot: 'status', skeleton: { kind: 'badge' } },
+        meta: { compactSlot: 'status', skeleton: { kind: 'badge' } },
         cell: ({ row }) => <WorkflowRunStatus status={row.original.lastStatus} />
       },
       {
@@ -203,7 +202,7 @@ export function AutomationsTable({
         accessorFn: automation => automation.lastRunAt ?? '',
         header: t('columns.lastRun'),
         size: 272,
-        meta: { label: t('columns.lastRun'), compactSlot: 'sort', skeleton: { kind: 'text', width: 'w-28' } },
+        meta: { compactSlot: 'sort', skeleton: { kind: 'text', width: 'w-28' } },
         cell: ({ row }) => (
           <div className='flex items-center gap-3'>
             <DataGridTime value={row.original.lastRunAt} />
@@ -221,7 +220,7 @@ export function AutomationsTable({
         header: t('columns.steps'),
         size: 96,
         enableSorting: false,
-        meta: { label: t('columns.steps'), compactSlot: 'details', skeleton: { kind: 'text', width: 'w-20' } },
+        meta: { compactSlot: 'details', skeleton: { kind: 'text', width: 'w-20' } },
         cell: ({ row }) => (
           <div className='flex items-center gap-3'>
             <span className='text-sm tabular-nums text-foreground-muted'>

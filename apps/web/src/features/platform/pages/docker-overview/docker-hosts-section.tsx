@@ -29,7 +29,7 @@ export const DockerHostsSection = ({ hosts }: { hosts: DockerHost[] }) => {
         header: t('columns.name'),
         size: 256,
         enableSorting: false,
-        meta: { label: t('columns.name'), mobile: 'title', skeleton: { kind: 'stacked', tile: true } },
+        meta: { mobile: 'title', skeleton: { kind: 'stacked', tile: true } },
         cell: ({ row: { original: host } }) => (
           <ResourceNameCell
             type='host'
@@ -47,7 +47,7 @@ export const DockerHostsSection = ({ hosts }: { hosts: DockerHost[] }) => {
         header: t('columns.state'),
         size: 160,
         enableSorting: false,
-        meta: { label: t('columns.state'), mobile: 'trailing', kind: 'status' },
+        meta: { mobile: 'trailing', kind: 'status' },
         cell: ({ row: { original: host } }) => (
           <DataGridStatus
             tone={stateTones[host.state]}
@@ -64,7 +64,7 @@ export const DockerHostsSection = ({ hosts }: { hosts: DockerHost[] }) => {
         header: t('columns.version'),
         size: 160,
         enableSorting: false,
-        meta: { label: t('columns.version'), mobile: 'subtitle', showCompactLabel: true },
+        meta: { mobile: 'subtitle', showCompactLabel: true },
         cell: ({ row: { original: host } }) =>
           host.engine?.serverVersion ? (
             <span className='truncate text-sm text-foreground-muted'>{host.engine.serverVersion}</span>

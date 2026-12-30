@@ -143,7 +143,6 @@ export const ContainerProcessesContent = ({
           size: field ? columnSizes[field] : 128,
           enableHiding: field !== 'command',
           meta: {
-            label,
             ...(numeric && { kind: 'number' as const }),
             ...(field === 'command' && { mobile: 'title' as const }),
             ...(field === 'user' && { mobile: 'subtitle' as const }),

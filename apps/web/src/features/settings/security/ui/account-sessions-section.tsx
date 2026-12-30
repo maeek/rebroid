@@ -67,7 +67,7 @@ const sessionColumns = (t: SessionsTranslator): DataGridColumnDef<AccountSession
     header: t('columns.browser'),
     size: 280,
     enableHiding: false,
-    meta: { compactSlot: 'title', label: t('columns.browser') },
+    meta: { compactSlot: 'title' },
     cell: ({ row }) => (
       <div className='flex min-w-0 items-center gap-2'>
         <span className='truncate font-medium'>{sessionLabel(t, row.original)}</span>
@@ -79,14 +79,14 @@ const sessionColumns = (t: SessionsTranslator): DataGridColumnDef<AccountSession
     accessorKey: 'signedInAt',
     header: t('columns.signedIn'),
     size: 176,
-    meta: { compactSlot: 'details', label: t('columns.signedIn'), showCompactLabel: true },
+    meta: { compactSlot: 'details', showCompactLabel: true },
     cell: ({ row }) => <DataGridTime value={row.original.signedInAt} />
   },
   {
     accessorKey: 'lastActiveAt',
     header: t('columns.lastActive'),
     size: 176,
-    meta: { compactSlot: 'details', label: t('columns.lastActive'), showCompactLabel: true },
+    meta: { compactSlot: 'details', showCompactLabel: true },
     cell: ({ row }) => <DataGridTime value={row.original.lastActiveAt} />
   }
 ]

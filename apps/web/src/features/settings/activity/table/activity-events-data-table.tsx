@@ -33,7 +33,7 @@ const targetColumn = (label: string, audit: AuditMessages): DataGridColumnDef<Au
   accessorFn: event => event.resourceLabel ?? event.resourceId ?? event.resourceType ?? '',
   header: label,
   size: 264,
-  meta: { label, compactSlot: 'details', skeleton: { kind: 'stacked' } },
+  meta: { compactSlot: 'details', skeleton: { kind: 'stacked' } },
   cell: ({ row }) => {
     const event = row.original
     const target = auditTargetLabel(event, audit)
@@ -65,7 +65,7 @@ export const ActivityEventsDataTable = () => {
         header: t('time'),
         size: 176,
         enableHiding: false,
-        meta: { label: t('time'), compactSlot: 'sort', skeleton: { kind: 'stacked' } },
+        meta: { compactSlot: 'sort', skeleton: { kind: 'stacked' } },
         cell: ({ row }) => (
           <DateTimeValue
             value={row.original.createdAt}
@@ -80,7 +80,6 @@ export const ActivityEventsDataTable = () => {
         size: 264,
         enableHiding: false,
         meta: {
-          label: t('event'),
           compactSlot: 'title',
           skeleton: {
             kind: 'custom',
@@ -141,7 +140,7 @@ export const ActivityEventsDataTable = () => {
         accessorFn: event => event.actorLabel,
         header: t('actor'),
         size: 168,
-        meta: { label: t('actor'), skeleton: { kind: 'text' } },
+        meta: { skeleton: { kind: 'text' } },
         cell: ({ row }) => <span className='truncate'>{auditActorLabel(row.original, audit)}</span>
       },
       ...(scopedToApp ? [] : [targetColumn(t('target'), audit)]),
@@ -150,7 +149,7 @@ export const ActivityEventsDataTable = () => {
         accessorFn: event => event.outcome,
         header: t('outcome'),
         size: 128,
-        meta: { label: t('outcome'), skeleton: { kind: 'badge' } },
+        meta: { skeleton: { kind: 'badge' } },
         cell: ({ row }) => (
           <EventOutcome
             outcome={row.original.outcome}

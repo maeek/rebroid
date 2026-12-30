@@ -21,7 +21,7 @@ export const useApkLibraryColumns = (): DataGridColumnDef<ApkLibraryEntry>[] => 
         header: t('apk'),
         size: 360,
         enableHiding: false,
-        meta: { compactSlot: 'title', label: t('apk'), skeleton: { kind: 'stacked', tile: true } },
+        meta: { compactSlot: 'title', skeleton: { kind: 'stacked', tile: true } },
         cell: ({ row: { original: entry } }) => (
           <ResourceNameCell type='apk'>
             <div className={`grid min-w-0 gap-1 ${styles.settingsStack}`}>
@@ -57,7 +57,7 @@ export const useApkLibraryColumns = (): DataGridColumnDef<ApkLibraryEntry>[] => 
         id: 'status',
         header: t('status'),
         size: 112,
-        meta: { compactSlot: 'status', label: t('status'), skeleton: { kind: 'badge' } },
+        meta: { compactSlot: 'status', skeleton: { kind: 'badge' } },
         cell: ({ row }) =>
           row.original.rules.length ? (
             <DataGridStatus tone='danger'>{tStatus('blocked')}</DataGridStatus>
@@ -69,14 +69,13 @@ export const useApkLibraryColumns = (): DataGridColumnDef<ApkLibraryEntry>[] => 
         id: 'uploads',
         header: t('uploads'),
         size: 96,
-        meta: { label: t('uploads') },
         cell: ({ row }) => <span className='tabular-nums'>{formatters.number(row.original.uploads)}</span>
       },
       {
         id: 'usage',
         header: t('usedBy'),
         size: 120,
-        meta: { compactSlot: 'details', label: t('usedBy') },
+        meta: { compactSlot: 'details' },
         cell: ({ row: { original: entry } }) => {
           const count = entry.apps.length
           return (
@@ -97,7 +96,6 @@ export const useApkLibraryColumns = (): DataGridColumnDef<ApkLibraryEntry>[] => 
         id: 'size',
         header: t('onDisk'),
         size: 144,
-        meta: { label: t('onDisk') },
         cell: ({ row: { original: entry } }) => (
           <span className='tabular-nums'>
             {entry.sizeBytes === null ? t('fileRemoved') : formatters.bytes(entry.sizeBytes)}

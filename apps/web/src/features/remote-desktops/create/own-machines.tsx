@@ -35,7 +35,7 @@ export const OwnMachines = ({ machines }: { machines: ConnectableMachine[] }) =>
         size: 320,
         enableSorting: false,
         enableHiding: false,
-        meta: { label: t('name'), mobile: 'title' },
+        meta: { mobile: 'title' },
         cell: ({ row: { original } }) => <span className='truncate font-medium'>{original.name}</span>
       },
       {
@@ -44,7 +44,7 @@ export const OwnMachines = ({ machines }: { machines: ConnectableMachine[] }) =>
         size: 208,
         enableSorting: false,
         enableHiding: false,
-        meta: { label: t('connections'), compactSlot: 'control' },
+        meta: { compactSlot: 'control' },
         cell: ({ row: { original } }) => (
           <Button
             asChild

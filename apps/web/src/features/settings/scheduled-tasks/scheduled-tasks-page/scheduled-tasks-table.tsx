@@ -11,7 +11,7 @@ import { useFailureText } from '@/hooks/use-failure-text'
 import { featurePresentations } from '@/shared/capabilities'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
 import { DataGridEmptyState } from '@/shared/ui/data-grid/data-grid-empty-state'
-import { DataGridFilterSelect, dataGridFilterChips } from '@/shared/ui/data-grid/data-grid-filter-select'
+import { dataGridFilters } from '@/shared/ui/data-grid/data-grid-filters'
 import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
 import { reportBulkResults } from '@/shared/ui/data-grid/run-bulk-action'
 import { useAddressFilters } from '@/shared/ui/data-grid/use-address-filters'
@@ -93,11 +93,6 @@ export const ScheduledTasksTable = ({ loading = false }: { loading?: boolean }) 
   const selectedTasksAreCustom = selectedTasks.every(task => task.kind === 'custom')
   const busy = bulkPending || busyTaskId !== null
   const pendingRunAction = pendingRun ? destructiveRunActionFor(pendingRun) : undefined
-  const statusOptions = [
-    { value: 'never_run', label: tLastRun('neverRun') },
-    { value: 'success', label: tLastRun('success') },
-    { value: 'failed', label: tLastRun('failed') }
-  ]
 
   const runBatch = async (
     targets: ScheduledTask[],
@@ -187,80 +182,55 @@ export const ScheduledTasksTable = ({ loading = false }: { loading?: boolean }) 
             scope: 'scheduledTasks',
             placeholder: t('searchPlaceholder')
           }}
-          filter={{
-            title: t('filterTitle'),
-            content: (
-              <>
-                <DataGridFilterSelect
-                  label={t('feature')}
-                  value={featureFilter}
-                  onChange={feature => setFilters({ feature })}
-                  allLabel={t('anyFeature')}
-                  options={featureOptions}
-                />
-                <DataGridFilterSelect
-                  label={t('kind')}
-                  value={kindFilter}
-                  onChange={kind => setFilters({ kind })}
-                  allLabel={t('anyKind')}
-                  options={[
-                    { value: 'predefined', label: tRow('builtIn') },
-                    { value: 'custom', label: tRow('custom') }
-                  ]}
-                />
-                <DataGridFilterSelect
-                  label={t('state')}
-                  value={enabledFilter}
-                  onChange={state => setFilters({ state })}
-                  allLabel={t('anyState')}
-                  options={[
-                    { value: 'enabled', label: t('enabled') },
-                    { value: 'paused', label: t('paused') }
-                  ]}
-                />
-                <DataGridFilterSelect
-                  label={t('lastResult')}
-                  value={statusFilter}
-                  onChange={result => setFilters({ result })}
-                  allLabel={t('anyResult')}
-                  options={statusOptions}
-                />
-              </>
-            ),
-            active: dataGridFilterChips([
+          filter={dataGridFilters(
+            [
               {
                 id: 'feature',
                 label: t('feature'),
+                allLabel: t('anyFeature'),
                 value: featureFilter,
-                valueLabel:
-                  featureOptions.find(option => option.value === featureFilter)?.label ??
-                  (loading ? '…' : featureFilter),
-                onClear: () => setFilters({ feature: 'all' })
+                onChange: feature => setFilters({ feature }),
+                options: featureOptions,
+                missingLabel: loading ? '…' : undefined
               },
               {
                 id: 'kind',
                 label: t('kind'),
+                allLabel: t('anyKind'),
                 value: kindFilter,
-                valueLabel: kindFilter === 'predefined' ? tRow('builtIn') : tRow('custom'),
-                onClear: () => setFilters({ kind: 'all' })
+                onChange: kind => setFilters({ kind }),
+                options: [
+                  { value: 'predefined', label: tRow('builtIn') },
+                  { value: 'custom', label: tRow('custom') }
+                ]
               },
               {
                 id: 'enabled',
                 label: t('state'),
+                allLabel: t('anyState'),
                 value: enabledFilter,
-                valueLabel: enabledFilter === 'enabled' ? t('enabled') : t('paused'),
-                onClear: () => setFilters({ state: 'all' })
+                onChange: state => setFilters({ state }),
+                options: [
+                  { value: 'enabled', label: t('enabled') },
+                  { value: 'paused', label: t('paused') }
+                ]
               },
               {
                 id: 'status',
-                label: t('result'),
+                label: t('lastResult'),
+                chipLabel: t('result'),
+                allLabel: t('anyResult'),
                 value: statusFilter,
-                valueLabel: statusOptions.find(option => option.value === statusFilter)?.label ?? statusFilter,
-                onClear: () => setFilters({ result: 'all' })
+                onChange: result => setFilters({ result }),
+                options: [
+                  { value: 'never_run', label: tLastRun('neverRun') },
+                  { value: 'success', label: tLastRun('success') },
+                  { value: 'failed', label: tLastRun('failed') }
+                ]
               }
-            ]),
-            onReset: resetFilters
-          }}
+            ],
+            { title: t('filterTitle'), onReset: resetFilters }
+          )}
           selection={{
             count: selectedTasks.length,
             mode: bulkRunProgress !== null,

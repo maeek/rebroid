@@ -81,7 +81,6 @@ export const DestinationsGrid = ({
         meta: {
           compactSlot: 'title',
           mobile: 'title',
-          label: t('columns.name'),
           skeleton: { kind: 'stacked', tile: true }
         },
         cell: ({ row: { original } }) => (
@@ -98,7 +97,7 @@ export const DestinationsGrid = ({
         header: t('columns.type'),
         size: 120,
         enableSorting: false,
-        meta: { mobile: 'subtitle', label: t('columns.type'), skeleton: { kind: 'text', width: 'w-14' } },
+        meta: { mobile: 'subtitle', skeleton: { kind: 'text', width: 'w-14' } },
         cell: ({ row: { original } }) => <span className='block truncate'>{typeName(original.type)}</span>
       },
       {
@@ -107,7 +106,7 @@ export const DestinationsGrid = ({
         header: t('columns.state'),
         size: 130,
         enableSorting: false,
-        meta: { mobile: 'subtitle', label: t('columns.state'), skeleton: { kind: 'text', width: 'w-16' } },
+        meta: { mobile: 'subtitle', skeleton: { kind: 'text', width: 'w-16' } },
         cell: ({ row: { original } }) => <DestinationState destination={original} />
       },
       {
@@ -116,7 +115,7 @@ export const DestinationsGrid = ({
         header: t('columns.lastSent'),
         size: 150,
         enableSorting: false,
-        meta: { mobile: 'subtitle', label: t('columns.lastSent'), skeleton: { kind: 'text', width: 'w-20' } },
+        meta: { mobile: 'subtitle', skeleton: { kind: 'text', width: 'w-20' } },
         cell: ({ row: { original } }) => (
           <DataGridTime
             value={original.lastSentAt}

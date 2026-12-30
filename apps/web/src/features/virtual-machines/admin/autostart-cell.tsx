@@ -50,7 +50,6 @@ export const autostartColumn = <Row extends AutostartResource>(label: string): D
   size: 120,
   meta: {
     compactSlot: 'control',
-    label,
     skeleton: { kind: 'custom', render: () => <Skeleton className='h-6 w-10 rounded-full' /> }
   },
   cell: AutostartCell

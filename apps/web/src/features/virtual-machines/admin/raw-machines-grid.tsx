@@ -24,14 +24,14 @@ import { virtualMachineAbilities } from '@/shared/permissions/virtual-machines'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
 import { DataGridEmpty } from '@/shared/ui/data-grid/data-grid-cells'
 import { DataGridEmptyState } from '@/shared/ui/data-grid/data-grid-empty-state'
-import { dataGridFilterChips, DataGridFilterSelect } from '@/shared/ui/data-grid/data-grid-filter-select'
+import { dataGridFilterValueOptions } from '@/shared/ui/data-grid/data-grid-filter-select'
+import { dataGridFilters } from '@/shared/ui/data-grid/data-grid-filters'
 import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
-import { hostColumn } from '@/shared/ui/data-grid/host-column'
+import { hostColumns, hostFilterOf, hostNameOf } from '@/shared/ui/data-grid/host-column'
 import { useAddressFilters } from '@/shared/ui/data-grid/use-address-filters'
 import { useGridDetails } from '@/shared/ui/data-grid/use-grid-details'
 import { useAddressGridSearch } from '@/shared/ui/data-grid/use-local-grid-search'
 import { useRowSelection } from '@/shared/ui/data-grid/use-row-selection'
-import { HostName } from '@/shared/ui/host-name'
 import { MachineIconTile } from '@/shared/ui/machine-icon/machine-icon'
 import { MachinePulse } from '@/shared/ui/machine-pulse/machine-pulse'
 import { MachineRunMark } from '@/shared/ui/machine-state/machine-run-mark'
@@ -42,10 +42,8 @@ import { ConfirmVirtualMachineActionDialog } from '@/shared/ui/virtual-machine-a
 import { virtualMachineActionIcons } from '@/shared/ui/virtual-machine-actions/virtual-machine-actions'
 import { vmGridPrimaryCell, VmOpenMenuItem, VmStateStatus } from '../grid/vm-grid-cells'
 import {
-  allFilter,
   filterRawMachines,
   hostIsStale,
-  hostName,
   machineTitle,
   noRawMachineFilters,
   rawMachineStateId,
@@ -148,7 +146,7 @@ export const RawMachinesGrid = ({
       machine.name,
       machine.displayName,
       ownerName(accounts, machine.ownerUserId),
-      hostName(hosts, machine.hostId),
+      hostNameOf(hosts, machine.hostId),
       ...machine.tags,
       machine.note
     ]
@@ -186,14 +184,7 @@ export const RawMachinesGrid = ({
 
   const columns = useMemo<DataGridColumnDef<VirtualMachineSummary>[]>(
     () => [
-      ...(hosts.length > 1
-        ? [
-            hostColumn<VirtualMachineSummary>({
-              label: tGrid('columns.host'),
-              hostOf: ({ hostId }) => ({ hostId, name: hostName(hosts, hostId) })
-            })
-          ]
-        : []),
+      ...hostColumns<VirtualMachineSummary>(hosts, tGrid('columns.host')),
       {
         id: 'name',
         accessorFn: machine => machine.name,
@@ -203,7 +194,6 @@ export const RawMachinesGrid = ({
         meta: {
           compactSlot: 'title',
           mobile: 'title',
-          label: tGrid('columns.name'),
           cellContentClassName: vmGridPrimaryCell,
           skeleton: { kind: 'text', width: 'w-32', tile: true }
         },
@@ -242,7 +232,7 @@ export const RawMachinesGrid = ({
         accessorFn: machine => machine.displayName ?? '',
         header: tGrid('columns.displayName'),
         size: 180,
-        meta: { mobile: 'subtitle', label: tGrid('columns.displayName'), skeleton: { kind: 'text', width: 'w-28' } },
+        meta: { mobile: 'subtitle', skeleton: { kind: 'text', width: 'w-28' } },
         cell: ({ row }) =>
           row.original.displayName ? <span className='truncate'>{row.original.displayName}</span> : <DataGridEmpty />
       },
@@ -255,7 +245,6 @@ export const RawMachinesGrid = ({
           kind: 'status',
           compactSlot: 'status',
           mobile: 'trailing',
-          label: tGrid('columns.state'),
           skeleton: { kind: 'badge' }
         },
         cell: ({ row }) => (
@@ -273,7 +262,7 @@ export const RawMachinesGrid = ({
         header: tGrid('columns.cpuUse'),
         size: 150,
         enableSorting: false,
-        meta: { mobile: 'hidden', label: tGrid('columns.cpuUse'), skeleton: { kind: 'text', width: 'w-20' } },
+        meta: { mobile: 'hidden', skeleton: { kind: 'text', width: 'w-20' } },
         cell: ({ row }) => (
           <MachinePulse
             hostId={row.original.hostId}
@@ -288,7 +277,7 @@ export const RawMachinesGrid = ({
         header: tGrid('columns.memoryUse'),
         size: 170,
         enableSorting: false,
-        meta: { mobile: 'hidden', label: tGrid('columns.memoryUse'), skeleton: { kind: 'text', width: 'w-20' } },
+        meta: { mobile: 'hidden', skeleton: { kind: 'text', width: 'w-20' } },
         cell: ({ row }) => (
           <MachinePulse
             hostId={row.original.hostId}
@@ -303,7 +292,7 @@ export const RawMachinesGrid = ({
         accessorFn: machine => ownerName(accounts, machine.ownerUserId) ?? machine.ownerUserId ?? '',
         header: tGrid('columns.owner'),
         size: 160,
-        meta: { mobile: 'subtitle', label: tGrid('columns.owner'), skeleton: { kind: 'text', width: 'w-24' } },
+        meta: { mobile: 'subtitle', skeleton: { kind: 'text', width: 'w-24' } },
         cell: ({ row }) => {
           if (row.original.ownerUserId === null) return <DataGridEmpty />
           if (!accountsRead) return <Skeleton className='h-4 w-24' />
@@ -319,7 +308,7 @@ export const RawMachinesGrid = ({
         accessorFn: machine => machine.vcpus ?? -1,
         header: tGrid('columns.vcpus'),
         size: 90,
-        meta: { kind: 'number', label: tGrid('columns.vcpus'), skeleton: { kind: 'text', width: 'w-6' } },
+        meta: { kind: 'number', skeleton: { kind: 'text', width: 'w-6' } },
         cell: ({ row }) => row.original.vcpus ?? <DataGridEmpty />
       },
       {
@@ -327,7 +316,7 @@ export const RawMachinesGrid = ({
         accessorFn: machine => machine.memoryBytes ?? -1,
         header: tGrid('columns.memory'),
         size: 110,
-        meta: { kind: 'number', label: tGrid('columns.memory'), skeleton: { kind: 'text', width: 'w-12' } },
+        meta: { kind: 'number', skeleton: { kind: 'text', width: 'w-12' } },
         cell: ({ row }) =>
           row.original.memoryBytes === null ? <DataGridEmpty /> : formatMemorySize(row.original.memoryBytes, locale)
       },
@@ -336,7 +325,7 @@ export const RawMachinesGrid = ({
         accessorFn: machine => machine.autostart,
         header: tGrid('columns.autostart'),
         size: 110,
-        meta: { mobile: 'hidden', label: tGrid('columns.autostart'), skeleton: { kind: 'text', width: 'w-8' } },
+        meta: { mobile: 'hidden', skeleton: { kind: 'text', width: 'w-8' } },
         cell: ({ row }) => <YesNo value={row.original.autostart} />
       },
       {
@@ -344,7 +333,7 @@ export const RawMachinesGrid = ({
         accessorFn: machine => machine.persistent,
         header: tGrid('columns.persistent'),
         size: 110,
-        meta: { mobile: 'hidden', label: tGrid('columns.persistent'), skeleton: { kind: 'text', width: 'w-8' } },
+        meta: { mobile: 'hidden', skeleton: { kind: 'text', width: 'w-8' } },
         cell: ({ row }) => <YesNo value={row.original.persistent} />
       }
     ],
@@ -392,81 +381,42 @@ export const RawMachinesGrid = ({
             }
           ]
         }}
-        filter={{
-          title: tGrid('filterTitle'),
-          content: (
-            <>
-              <DataGridFilterSelect
-                label={tGrid('filters.host')}
-                value={filters.host}
-                onChange={setFilter('host')}
-                allLabel={tGrid('filters.anyHost')}
-                options={hosts.map(host => ({
-                  value: host.hostId,
-                  label: (
-                    <HostName
-                      hostId={host.hostId}
-                      name={host.name}
-                    />
-                  )
-                }))}
-              />
-              <DataGridFilterSelect
-                label={tGrid('filters.state')}
-                value={filters.state}
-                onChange={setFilter('state')}
-                allLabel={tGrid('filters.anyState')}
-                options={stateOptions}
-              />
-              <DataGridFilterSelect
-                label={tGrid('filters.owner')}
-                value={filters.owner}
-                onChange={setFilter('owner')}
-                allLabel={tGrid('filters.anyOwner')}
-                options={ownerOptions}
-              />
-              <DataGridFilterSelect
-                label={tGrid('filters.tag')}
-                value={filters.tag}
-                onChange={setFilter('tag')}
-                allLabel={tGrid('filters.anyTag')}
-                options={tags.map(tag => ({ value: tag, label: tag }))}
-              />
-            </>
-          ),
-          active: dataGridFilterChips([
-            {
-              id: 'host',
+        filter={dataGridFilters(
+          [
+            hostFilterOf(hosts, {
               label: tGrid('filters.host'),
+              allLabel: tGrid('filters.anyHost'),
               value: filters.host,
-              valueLabel: hostName(hosts, filters.host),
-              onClear: () => setFilter('host')(allFilter)
-            },
+              onChange: setFilter('host')
+            }),
             {
               id: 'state',
               label: tGrid('filters.state'),
+              allLabel: tGrid('filters.anyState'),
               value: filters.state,
-              valueLabel: stateOptions.find(option => option.value === filters.state)?.label,
-              onClear: () => setFilter('state')(allFilter)
+              onChange: setFilter('state'),
+              options: stateOptions
             },
             {
               id: 'owner',
               label: tGrid('filters.owner'),
+              allLabel: tGrid('filters.anyOwner'),
               value: filters.owner,
-              valueLabel:
-                ownerOptions.find(option => option.value === filters.owner)?.label ??
-                (accountsRead ? t('owner.unknownAccount') : '…'),
-              onClear: () => setFilter('owner')(allFilter)
+              onChange: setFilter('owner'),
+              options: ownerOptions,
+              missingLabel: accountsRead ? t('owner.unknownAccount') : '…'
             },
             {
               id: 'tag',
               label: tGrid('filters.tag'),
+              allLabel: tGrid('filters.anyTag'),
               value: filters.tag,
-              onClear: () => setFilter('tag')(allFilter)
+              onChange: setFilter('tag'),
+              options: dataGridFilterValueOptions(tags)
             }
-          ]),
-          onReset: resetFilters
-        }}
+          ],
+          { title: tGrid('filterTitle'), onReset: resetFilters }
+        )}
       >
         <DataGrid
           loading={loading}

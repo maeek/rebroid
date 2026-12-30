@@ -120,7 +120,7 @@ const triedStepColumns = (t: StepTrialText, formatters: Formatters): DataGridCol
     header: t('columns.step'),
     size: 260,
     enableHiding: false,
-    meta: { label: t('columns.step'), compactSlot: 'title' },
+    meta: { compactSlot: 'title' },
     cell: ({ row }) => (
       <div className='grid min-w-0 gap-0.5'>
         <span className='truncate font-medium'>{row.original.label}</span>
@@ -132,7 +132,7 @@ const triedStepColumns = (t: StepTrialText, formatters: Formatters): DataGridCol
     id: 'status',
     header: t('columns.status'),
     size: 112,
-    meta: { label: t('columns.status'), compactSlot: 'status' },
+    meta: { compactSlot: 'status' },
     cell: ({ row }) => {
       const outcome = triedStepOutcome(row.original)
       return (
@@ -149,14 +149,13 @@ const triedStepColumns = (t: StepTrialText, formatters: Formatters): DataGridCol
     id: 'result',
     header: t('columns.result'),
     size: 220,
-    meta: { label: t('columns.result'), compactSlot: 'details' },
+    meta: { compactSlot: 'details' },
     cell: ({ row }) => triedStepDetail(row.original) || <DataGridEmpty />
   },
   {
     id: 'duration',
     header: t('columns.time'),
     size: 88,
-    meta: { label: t('columns.time') },
     cell: ({ row }) => {
       const ms = stepRunDurationMs(row.original.run)
       return ms === null ? (

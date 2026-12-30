@@ -96,7 +96,7 @@ type DataGridWorkspaceSearch = {
 }
 
 /** The filter sheet and the summary of applied filters. */
-type DataGridWorkspaceFilter = {
+export type DataGridWorkspaceFilter = {
   content?: ReactNode
   button?: { label: string; showLabelOnMobile?: boolean }
   title?: string

@@ -82,7 +82,6 @@ export const RegistriesGrid = ({
         meta: {
           compactSlot: 'title',
           mobile: 'title',
-          label: t('columns.name'),
           skeleton: { kind: 'stacked', tile: true }
         },
         cell: ({ row: { original } }) => (
@@ -99,7 +98,7 @@ export const RegistriesGrid = ({
         header: t('columns.images'),
         size: 100,
         enableSorting: false,
-        meta: { mobile: 'hidden', label: t('columns.images'), skeleton: { kind: 'text', width: 'w-8' } },
+        meta: { mobile: 'hidden', skeleton: { kind: 'text', width: 'w-8' } },
         cell: ({ row: { original } }) => <span className='tabular-nums'>{original.images}</span>
       },
       {
@@ -108,7 +107,7 @@ export const RegistriesGrid = ({
         header: t('columns.updated'),
         size: 200,
         enableSorting: false,
-        meta: { mobile: 'hidden', label: t('columns.updated'), skeleton: { kind: 'text', width: 'w-24' } },
+        meta: { mobile: 'hidden', skeleton: { kind: 'text', width: 'w-24' } },
         cell: ({ row: { original } }) =>
           original.registry ? (
             <span className='block truncate'>{formatters.dateTime(original.registry.refreshedAt)}</span>

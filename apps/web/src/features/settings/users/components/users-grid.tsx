@@ -13,7 +13,7 @@ import { pagePath } from '@/shared/navigation/path'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
 import { DataGridStatus, DataGridTags } from '@/shared/ui/data-grid/data-grid-cells'
 import { DataGridEmptyState } from '@/shared/ui/data-grid/data-grid-empty-state'
-import { DataGridFilterSelect, dataGridFilterChips } from '@/shared/ui/data-grid/data-grid-filter-select'
+import { dataGridFilters } from '@/shared/ui/data-grid/data-grid-filters'
 import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
 import { useAddressFilters } from '@/shared/ui/data-grid/use-address-filters'
 import { useGridDetails } from '@/shared/ui/data-grid/use-grid-details'
@@ -170,7 +170,7 @@ export const UsersGrid = ({
         header: t('columns.user'),
         size: 320,
         enableHiding: false,
-        meta: { compactSlot: 'title', label: t('columns.user'), skeleton: { kind: 'stacked' } },
+        meta: { compactSlot: 'title', skeleton: { kind: 'stacked' } },
         cell: ({ row }) => <UserIdentity user={row.original} />
       },
       {
@@ -178,7 +178,7 @@ export const UsersGrid = ({
         accessorFn: user => user.membership,
         header: t('columns.groups'),
         size: 288,
-        meta: { compactSlot: 'details', label: t('columns.groups'), skeleton: { kind: 'text', width: 'w-36' } },
+        meta: { compactSlot: 'details', skeleton: { kind: 'text', width: 'w-36' } },
         cell: ({ row }) => (
           <GroupBadges
             user={row.original}
@@ -191,7 +191,7 @@ export const UsersGrid = ({
         accessorFn: user => user.disabled,
         header: t('columns.status'),
         size: 220,
-        meta: { compactSlot: 'status', label: t('columns.status'), skeleton: { kind: 'badge' } },
+        meta: { compactSlot: 'status', skeleton: { kind: 'badge' } },
         cell: ({ row }) => (
           <UserStatus
             user={row.original}
@@ -203,15 +203,6 @@ export const UsersGrid = ({
     [busyUserId, names, t]
   )
 
-  const statusOptions = [
-    { value: 'active', label: t('status.active') },
-    { value: 'disabled', label: t('status.disabled') }
-  ]
-  const mfaOptions = [
-    { value: 'enabled', label: t('filters.mfaEnabled') },
-    { value: 'disabled', label: t('filters.mfaDisabled') }
-  ]
-
   return (
     <div className='grid gap-3'>
       <DataGridWorkspace
@@ -220,43 +211,33 @@ export const UsersGrid = ({
           scope: 'users',
           placeholder: t('search')
         }}
-        filter={{
-          content: (
-            <>
-              <DataGridFilterSelect
-                label={t('columns.status')}
-                value={statusFilter}
-                onChange={status => setFilters({ status })}
-                allLabel={t('filters.anyStatus')}
-                options={statusOptions}
-              />
-              <DataGridFilterSelect
-                label={t('filters.mfa')}
-                value={mfaFilter}
-                onChange={mfa => setFilters({ mfa })}
-                allLabel={t('filters.anyMfa')}
-                options={mfaOptions}
-              />
-            </>
-          ),
-          active: dataGridFilterChips([
+        filter={dataGridFilters(
+          [
             {
               id: 'status',
               label: t('columns.status'),
+              allLabel: t('filters.anyStatus'),
               value: statusFilter,
-              valueLabel: statusOptions.find(({ value }) => value === statusFilter)?.label,
-              onClear: () => setFilters({ status: 'all' })
+              onChange: status => setFilters({ status }),
+              options: [
+                { value: 'active', label: t('status.active') },
+                { value: 'disabled', label: t('status.disabled') }
+              ]
             },
             {
               id: 'mfa',
               label: t('filters.mfa'),
+              allLabel: t('filters.anyMfa'),
               value: mfaFilter,
-              valueLabel: mfaOptions.find(({ value }) => value === mfaFilter)?.label,
-              onClear: () => setFilters({ mfa: 'all' })
+              onChange: mfa => setFilters({ mfa }),
+              options: [
+                { value: 'enabled', label: t('filters.mfaEnabled') },
+                { value: 'disabled', label: t('filters.mfaDisabled') }
+              ]
             }
-          ]),
-          onReset: resetFilters
-        }}
+          ],
+          { onReset: resetFilters }
+        )}
         selection={{
           count: selectedUsers.length,
           bulkActions: [

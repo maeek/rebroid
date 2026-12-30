@@ -75,7 +75,7 @@ export const RelatedContainersGrid = ({
         header: t('columns.container'),
         size: 320,
         enableHiding: false,
-        meta: { compactSlot: 'title', label: t('columns.container'), skeleton: { kind: 'stacked', tile: true } },
+        meta: { compactSlot: 'title', skeleton: { kind: 'stacked', tile: true } },
         cell: ({ row }) => (
           <ResourceNameCell type='container'>
             <div className={`grid gap-1 ${styles.settingsStack}`}>
@@ -95,7 +95,7 @@ export const RelatedContainersGrid = ({
         accessorFn: container => container.state,
         header: t('columns.state'),
         size: 128,
-        meta: { compactSlot: 'status', label: t('columns.state'), skeleton: { kind: 'badge' } },
+        meta: { compactSlot: 'status', skeleton: { kind: 'badge' } },
         cell: ({ row }) => {
           const phase = phases.get(dockerRowId({ hostId, id: row.original.id }))
           return phase ? (
@@ -120,7 +120,6 @@ export const RelatedContainersGrid = ({
               size: 320,
               meta: {
                 compactSlot: 'details',
-                label: relation === 'application' ? t('columns.application') : t('columns.image'),
                 skeleton: { kind: relation === 'application' ? 'stacked' : 'text' }
               },
               cell: ({ row }) => {
@@ -157,7 +156,7 @@ export const RelatedContainersGrid = ({
               accessorFn: (container: PlatformContainer) => addresses[container.id]?.ipv4Address ?? '',
               header: t('columns.address'),
               size: 224,
-              meta: { compactSlot: 'details', label: t('columns.address'), skeleton: { kind: 'stacked' } },
+              meta: { compactSlot: 'details', skeleton: { kind: 'stacked' } },
               cell: ({ row }) => {
                 const address = addresses[row.original.id]
                 if (!address?.ipv4Address && !address?.macAddress) return <DataGridEmpty />

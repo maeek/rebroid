@@ -35,7 +35,7 @@ export const ActiveWorkflowRunsGrid = ({
         header: t('columns.workflow'),
         size: 260,
         enableHiding: false,
-        meta: { label: t('columns.workflow'), compactSlot: 'title', skeleton: { kind: 'stacked' } },
+        meta: { compactSlot: 'title', skeleton: { kind: 'stacked' } },
         cell: ({ row: { original: run } }) => (
           <div className={`grid justify-items-start gap-1 ${styles.settingsStack}`}>
             <ResourceLink
@@ -52,7 +52,7 @@ export const ActiveWorkflowRunsGrid = ({
         id: 'target',
         header: t('columns.target'),
         size: 200,
-        meta: { label: t('columns.target'), compactSlot: 'details', skeleton: { kind: 'text' } },
+        meta: { compactSlot: 'details', skeleton: { kind: 'text' } },
         cell: ({ row: { original: run } }) => (
           <RunMachineLink
             run={run}
@@ -65,7 +65,7 @@ export const ActiveWorkflowRunsGrid = ({
         id: 'status',
         header: t('columns.status'),
         size: 136,
-        meta: { label: t('columns.status'), compactSlot: 'status', skeleton: { kind: 'badge' } },
+        meta: { compactSlot: 'status', skeleton: { kind: 'badge' } },
         cell: ({ row }) => (
           <AutomationRunStatusBadge
             appearance='dot'
@@ -78,7 +78,7 @@ export const ActiveWorkflowRunsGrid = ({
         id: 'createdAt',
         header: t('columns.queuedAt'),
         size: 176,
-        meta: { label: t('columns.queuedAt'), compactSlot: 'details', skeleton: { kind: 'text' } },
+        meta: { compactSlot: 'details', skeleton: { kind: 'text' } },
         cell: ({ row }) => <DataGridTime value={row.original.createdAt} />
       }
     ],

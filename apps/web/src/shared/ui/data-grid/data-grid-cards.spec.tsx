@@ -18,8 +18,8 @@ const IntlProvider = withIntl('en')
 type Item = { id: string; name: string }
 
 const columns: DataGridColumnDef<Item>[] = [
-  { id: 'name', accessorKey: 'name', header: 'Name', meta: { label: 'Name', compactSlot: 'title' } },
-  { id: 'id', accessorKey: 'id', header: 'ID', meta: { label: 'ID' } }
+  { id: 'name', accessorKey: 'name', header: 'Name', meta: { compactSlot: 'title' } },
+  { id: 'id', accessorKey: 'id', header: 'ID' }
 ]
 
 const Grid = ({

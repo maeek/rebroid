@@ -82,7 +82,6 @@ export const PermissionEditor = ({
               enableSorting: false,
               enableHiding: false,
               meta: {
-                label: t('permissionEditor.effective'),
                 compactSlot: 'details' as const,
                 skeleton: { kind: 'stacked' as const }
               },
@@ -101,7 +100,6 @@ export const PermissionEditor = ({
               enableSorting: false,
               enableHiding: false,
               meta: {
-                label: t('permissionEditor.setting'),
                 compactSlot: 'details' as const,
                 skeleton: { kind: 'text' as const }
               },

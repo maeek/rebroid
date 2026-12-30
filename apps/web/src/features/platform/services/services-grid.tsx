@@ -46,7 +46,6 @@ export const ServicesGrid = ({
         size: 320,
         enableHiding: false,
         meta: {
-          label: t('columns.service'),
           compactSlot: 'title',
           skeleton: {
             kind: 'custom',
@@ -91,7 +90,7 @@ export const ServicesGrid = ({
         header: t('columns.status'),
         size: 240,
         enableHiding: false,
-        meta: { label: t('columns.status'), compactSlot: 'status', skeleton: { kind: 'badge' } },
+        meta: { compactSlot: 'status', skeleton: { kind: 'badge' } },
         cell: ({ row: { original: service } }) => {
           if (!service.state) return <Skeleton className='h-5.5 w-20 rounded-full' />
           const note = serviceHealthNote(service)
@@ -115,7 +114,6 @@ export const ServicesGrid = ({
         header: t('columns.connection'),
         size: 320,
         meta: {
-          label: t('columns.connection'),
           compactSlot: 'details',
           skeleton: {
             kind: 'custom',
@@ -168,7 +166,7 @@ export const ServicesGrid = ({
         enableHiding: false,
         enableSorting: false,
         enableResizing: false,
-        meta: { label: t('columns.actions'), skeleton: { kind: 'text', width: 'w-28' } },
+        meta: { skeleton: { kind: 'text', width: 'w-28' } },
         cell: ({ row: { original: service } }) => (
           <ResourceLink
             href={service.href}

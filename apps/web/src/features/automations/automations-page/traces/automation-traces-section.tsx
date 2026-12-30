@@ -22,7 +22,7 @@ import { RunMachineLink } from '@/shared/ui/automation/workflow-machine'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
 import { DataGridEmpty, DataGridTime } from '@/shared/ui/data-grid/data-grid-cells'
 import { DataGridEmptyState } from '@/shared/ui/data-grid/data-grid-empty-state'
-import { DataGridFilterSelect, dataGridFilterChips } from '@/shared/ui/data-grid/data-grid-filter-select'
+import { dataGridFilters } from '@/shared/ui/data-grid/data-grid-filters'
 import { DataGridWorkspace, type DataGridPageLayout } from '@/shared/ui/data-grid/data-grid-workspace'
 import { useResourceGridController } from '@/shared/ui/data-grid/use-resource-grid-controller'
 import { ResourceLink } from '@/shared/ui/resource-link'
@@ -140,7 +140,7 @@ export function AutomationTracesSection({
         header: t('columns.run'),
         size: 220,
         enableHiding: false,
-        meta: { compactSlot: 'title', label: t('columns.run'), skeleton: { kind: 'stacked' } },
+        meta: { compactSlot: 'title', skeleton: { kind: 'stacked' } },
         cell: ({ row: { original: run } }) => {
           const runLink = (
             <ResourceLink
@@ -175,7 +175,7 @@ export function AutomationTracesSection({
         accessorFn: run => triggerLabel(t, run),
         header: t('columns.source'),
         size: 144,
-        meta: { compactSlot: 'details', label: t('columns.source'), skeleton: { kind: 'text', width: 'w-24' } },
+        meta: { compactSlot: 'details', skeleton: { kind: 'text', width: 'w-24' } },
         cell: ({ row }) => <span className='text-sm text-foreground-muted'>{triggerLabel(t, row.original)}</span>
       },
       {
@@ -185,7 +185,6 @@ export function AutomationTracesSection({
         size: 320,
         meta: {
           compactSlot: 'details',
-          label: t('columns.target'),
           skeleton: { kind: 'stacked', secondaryHeight: 'h-5' }
         },
         cell: ({ row: { original: run } }) => (
@@ -203,7 +202,7 @@ export function AutomationTracesSection({
         accessorFn: run => run.stepCount,
         header: t('columns.steps'),
         size: 160,
-        meta: { label: t('columns.steps'), skeleton: { kind: 'text', width: 'w-24' } },
+        meta: { skeleton: { kind: 'text', width: 'w-24' } },
         cell: ({ row }) => <span className='text-sm text-foreground-muted'>{stepProgressLabel(t, row.original)}</span>
       },
       {
@@ -213,7 +212,6 @@ export function AutomationTracesSection({
         size: 112,
         meta: {
           compactSlot: 'details',
-          label: t('columns.duration'),
           showCompactLabel: true,
           skeleton: { kind: 'text', width: 'w-20' }
         },
@@ -231,7 +229,7 @@ export function AutomationTracesSection({
         accessorFn: run => run.status,
         header: t('columns.status'),
         size: 144,
-        meta: { compactSlot: 'status', label: t('columns.status'), skeleton: { kind: 'badge' } },
+        meta: { compactSlot: 'status', skeleton: { kind: 'badge' } },
         cell: ({ row }) => (
           <div className='grid gap-1'>
             <AutomationRunStatusBadge
@@ -266,58 +264,38 @@ export function AutomationTracesSection({
         onChange: grid.setSearch,
         onSubmit: grid.onSearch
       }}
-      filter={{
-        content: (
-          <>
-            <DataGridFilterSelect
-              label={t('filters.status')}
-              value={statusFilter}
-              onChange={setStatusFilter}
-              allLabel={t('filters.anyStatus')}
-              options={runStatuses.map(status => ({ value: status, label: t('status', { status }) }))}
-            />
-            <DataGridFilterSelect
-              label={t('filters.source')}
-              value={sourceFilter}
-              onChange={setSourceFilter}
-              allLabel={t('filters.anySource')}
-              options={runTriggers.map(trigger => ({ value: trigger, label: t('trigger', { trigger }) }))}
-            />
-            <DataGridFilterSelect
-              label={t('filters.target')}
-              value={targetFilter}
-              onChange={setTargetFilter}
-              allLabel={t('filters.anyTarget')}
-              options={applications.map(machine => ({ value: workflowMachineKey(machine), label: machine.name }))}
-            />
-          </>
-        ),
-        active: dataGridFilterChips([
+      filter={dataGridFilters(
+        [
           {
             id: 'status',
             label: t('filters.status'),
+            allLabel: t('filters.anyStatus'),
             value: statusFilter,
-            valueLabel: t('status', { status: statusFilter }),
-            onClear: () => setStatusFilter('all')
+            onChange: setStatusFilter,
+            options: runStatuses.map(status => ({ value: status, label: t('status', { status }) }))
           },
           {
             id: 'source',
             label: t('filters.source'),
+            allLabel: t('filters.anySource'),
             value: sourceFilter,
-            valueLabel: t('trigger', { trigger: sourceFilter }),
-            onClear: () => setSourceFilter('all')
+            onChange: setSourceFilter,
+            options: runTriggers.map(trigger => ({ value: trigger, label: t('trigger', { trigger }) }))
           },
           {
             id: 'target',
             label: t('filters.target'),
+            allLabel: t('filters.anyTarget'),
             value: targetFilter,
-            valueLabel: filteredMachine?.name ?? targetFilter,
-            onClear: () => setTargetFilter('all')
+            onChange: setTargetFilter,
+            options: applications.map(machine => ({ value: workflowMachineKey(machine), label: machine.name }))
           }
-        ]),
-        onReset: () =>
-          applyFilters({ status: undefined, trigger: undefined, targetDeviceId: undefined, targetHostId: undefined })
-      }}
+        ],
+        {
+          onReset: () =>
+            applyFilters({ status: undefined, trigger: undefined, targetDeviceId: undefined, targetHostId: undefined })
+        }
+      )}
       refresh={
         renderPage && (
           <WorkflowListRefresh
