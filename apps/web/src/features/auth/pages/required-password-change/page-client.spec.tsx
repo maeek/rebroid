@@ -1,15 +1,18 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { expect, it, vi } from 'vitest'
-import { skipRequiredPasswordChangeAction } from '@/server/users/actions/complete-required-password-change-action'
+import {
+  completeRequiredPasswordChangeAction,
+  skipRequiredPasswordChangeAction
+} from '@/server/users/actions/complete-required-password-change-action'
 import { actionOk } from '@/shared/actions/action-result'
 import { pagePath, withQuery } from '@/shared/navigation/path'
 import { renderWithLocale } from '@/test/i18n'
 import { RequiredPasswordChangePageClient } from './page-client'
 
-const router = vi.hoisted(() => ({ replace: vi.fn(), refresh: vi.fn() }))
-vi.mock('next/navigation', () => ({ useRouter: () => router }))
+vi.mock('next-auth/react', () => ({ signIn: vi.fn(async () => ({ ok: true })), signOut: vi.fn() }))
 vi.mock('@/server/users/actions/complete-required-password-change-action', () => ({
-  skipRequiredPasswordChangeAction: vi.fn()
+  skipRequiredPasswordChangeAction: vi.fn(),
+  completeRequiredPasswordChangeAction: vi.fn()
 }))
 
 const props = {
@@ -20,18 +23,44 @@ const props = {
 }
 
 it('skips with empty password fields and returns to the requested console page', async () => {
+  const navigate = vi.fn()
   vi.mocked(skipRequiredPasswordChangeAction).mockResolvedValue(actionOk(undefined))
   render(
     <RequiredPasswordChangePageClient
       {...props}
       canSkip
+      navigate={navigate}
     />
   )
 
   fireEvent.click(screen.getByRole('button', { name: 'Skip password change' }))
 
-  await waitFor(() => expect(router.replace).toHaveBeenCalledWith(props.returnTo))
+  await waitFor(() => expect(navigate).toHaveBeenCalledExactlyOnceWith(props.returnTo))
   expect(skipRequiredPasswordChangeAction).toHaveBeenCalledOnce()
+})
+
+it('signs in with the new password and loads the console anew', async () => {
+  const navigate = vi.fn()
+  vi.mocked(completeRequiredPasswordChangeAction).mockResolvedValue(
+    actionOk({}) as Awaited<ReturnType<typeof completeRequiredPasswordChangeAction>>
+  )
+  render(
+    <RequiredPasswordChangePageClient
+      {...props}
+      returnTo={undefined}
+      canSkip={false}
+      navigate={navigate}
+    />
+  )
+  fireEvent.change(screen.getByLabelText('Current password'), { target: { value: 'old-password' } })
+  fireEvent.change(screen.getByLabelText('New password'), { target: { value: 'new-password' } })
+  fireEvent.change(screen.getByLabelText('Confirm password'), { target: { value: 'new-password' } })
+  const submit = screen.getByRole('button', { name: 'Update password' })
+  fireEvent.click(submit)
+
+  await waitFor(() => expect(navigate).toHaveBeenCalledExactlyOnceWith('/machines'))
+  // The page is on its way out, so nothing may be sent again.
+  expect(submit).toBeDisabled()
 })
 
 it('keeps passwords out of the URL if the form is submitted before hydration', () => {

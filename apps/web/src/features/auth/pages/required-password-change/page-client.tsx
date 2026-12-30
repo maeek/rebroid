@@ -2,7 +2,6 @@
 
 import { FormEvent, useState, type ReactNode } from 'react'
 import { IconLogout } from '@tabler/icons-react'
-import { useRouter } from 'next/navigation'
 import { signIn, signOut } from 'next-auth/react'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
@@ -14,7 +13,6 @@ import { Notice } from '@/components/ui/notice'
 import { Skeleton } from '@/components/ui/skeleton'
 import { AuthPanel } from '@/features/auth/components/auth-panel'
 import { useFailureText } from '@/hooks/use-failure-text'
-import { toast } from '@/hooks/use-toast'
 import {
   completeRequiredPasswordChangeAction,
   skipRequiredPasswordChangeAction
@@ -35,12 +33,12 @@ type RequiredPasswordChangeProps =
       canSkip: boolean
       /** Restore from backup, offered to the initial administrator of an empty instance. */
       restore?: ReactNode
+      navigate?: (path: Route) => void
     }
 
 export const RequiredPasswordChangePageClient = (props: RequiredPasswordChangeProps) => {
   const t = useTranslations('auth.passwordChange')
   const failureText = useFailureText()
-  const router = useRouter()
   const passwordMinimumLength =
     props.loading || props.passwordMinimumLength <= 1 ? undefined : props.passwordMinimumLength
   const [currentPassword, setCurrentPassword] = useState('')
@@ -49,10 +47,14 @@ export const RequiredPasswordChangePageClient = (props: RequiredPasswordChangePr
   const [error, setError] = useState<string | null>(null)
   const [pendingAction, setPendingAction] = useState<'update' | 'skip' | null>(null)
 
+  /**
+   * Loads the page anew. The router would keep the layout that this page shares with the console, and when that layout
+   * sends the first administrator on to the usage setup, it does so again on every arrival there, without end.
+   */
   const continueToConsole = () => {
     if (props.loading) return
-    router.replace(props.returnTo ?? pagePath('/machines'))
-    router.refresh()
+    const { navigate = path => window.location.replace(path) } = props
+    navigate(props.returnTo ?? pagePath('/machines'))
   }
 
   const skip = async () => {
@@ -64,7 +66,6 @@ export const RequiredPasswordChangePageClient = (props: RequiredPasswordChangePr
       continueToConsole()
     } catch (skipError) {
       setError(failureText.message(skipError))
-    } finally {
       setPendingAction(null)
     }
   }
@@ -94,11 +95,9 @@ export const RequiredPasswordChangePageClient = (props: RequiredPasswordChangePr
         await signOut({ callbackUrl: authPageHref(loginPath, props.returnTo), redirect: true })
         return
       }
-      toast({ title: t('updated'), variant: 'success' })
       continueToConsole()
     } catch (submitError) {
       setError(failureText.message(submitError))
-    } finally {
       setPendingAction(null)
     }
   }
