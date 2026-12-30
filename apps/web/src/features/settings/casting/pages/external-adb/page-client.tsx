@@ -85,6 +85,16 @@ export const ExternalAdbPageClient = ({
     onRefreshComplete
   })
   const { usb, statusLabel } = controller.health.details ?? {}
+  const refreshing = refreshingPage || controller.busy === 'refresh'
+  const refresh = () => {
+    setRefreshKey(current => current + 1)
+    refreshPage()
+  }
+  const sessionsUnread = !loading && sessions === null && !controller.sessions.length
+  const devicesUnread = !loading && rememberedDevices === null
+  let unread: 'both' | 'sessions' | 'devices' | null = null
+  if (sessionsUnread) unread = 'sessions'
+  if (devicesUnread) unread = sessionsUnread ? 'both' : 'devices'
   const brokerLabel = typeof statusLabel === 'string' ? statusLabel : undefined
 
   return (
@@ -101,14 +111,18 @@ export const ExternalAdbPageClient = ({
         <PlatformPageRefreshButton
           refreshResult={refreshResult}
           disabled={loading}
-          isRefreshing={refreshingPage || controller.busy === 'refresh'}
-          onRefresh={() => {
-            setRefreshKey(current => current + 1)
-            refreshPage()
-          }}
+          isRefreshing={refreshing}
+          onRefresh={refresh}
         />
       }
     >
+      {unread ? (
+        <Notice
+          tone='warning'
+          title={t(`unread.${unread}`)}
+          retry={{ onRetry: refresh, pending: refreshing }}
+        />
+      ) : null}
       <SettingsSections>
         <ServiceSummarySection
           title={t('broker.sectionTitle')}
@@ -154,13 +168,6 @@ export const ExternalAdbPageClient = ({
           loading={loading}
         />
       </SettingsSections>
-      {!loading && sessions === null && !controller.sessions.length ? (
-        <Notice
-          tone='warning'
-          title={t('sessionsUnavailableTitle')}
-          description={t('sessionsUnavailableDescription')}
-        />
-      ) : null}
       {loading || controller.sessionsLoading || controller.health.ok || controller.sessions.length ? (
         <CastingSessionsSection
           loading={loading || controller.sessionsLoading}

@@ -9,7 +9,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { MutationButton } from '@/components/ui/mutation-button'
 import { MutationSwitch } from '@/components/ui/mutation-switch'
-import { Notice } from '@/components/ui/notice'
+import { Notice, type NoticeRetry } from '@/components/ui/notice'
 import { Section } from '@/components/ui/section'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
@@ -234,24 +234,23 @@ const AddressingSection = ({
 
 const AttachedMachinesSection = ({
   machines,
-  leases
+  leases,
+  retry
 }: {
   machines: NetworkPageData['machines']
   /** Undefined while they are read, null when they could not be. */
   leases: VirtualMachineNetworkDhcpLease[] | null | undefined
+  retry: NoticeRetry
 }) => {
   const t = useTranslations('virtualMachines.admin.networks.detail')
   const tGrid = useTranslations('virtualMachines.admin.networks.grid')
   if (machines === null) {
     return (
-      <DetailTableSection title={t('attached')}>
-        <div className='p-4'>
-          <Notice
-            tone='info'
-            title={t('attachedUnavailable')}
-          />
-        </div>
-      </DetailTableSection>
+      <Notice
+        tone='warning'
+        title={t('attachedUnavailable')}
+        retry={retry}
+      />
     )
   }
   return (
@@ -378,7 +377,7 @@ const DangerSection = ({
   )
 }
 
-const NetworkXmlView = ({ xml }: { xml: NetworkXml }) => {
+const NetworkXmlView = ({ xml, retry }: { xml: NetworkXml; retry: NoticeRetry }) => {
   const tXml = useTranslations('virtualMachines.admin.networks.detail.xml')
   if ('xml' in xml) {
     return (
@@ -390,16 +389,11 @@ const NetworkXmlView = ({ xml }: { xml: NetworkXml }) => {
     )
   }
   return (
-    <Section
-      surface='panel'
-      title={tXml('title')}
-    >
-      <Notice
-        tone='warning'
-        title={tXml('unavailableTitle')}
-        description={tXml('unavailableDescription')}
-      />
-    </Section>
+    <Notice
+      tone='warning'
+      title={tXml('unavailableTitle')}
+      retry={retry}
+    />
   )
 }
 
@@ -410,9 +404,23 @@ const readValue = <T,>(read: NetworkRead<T> | undefined): T | null | undefined =
 }
 
 /** The stored XML to edit; the running XML, read-only, when the stored definition could not be read. */
-const XmlTab = ({ network, data }: { network: VirtualMachineNetwork; data: NetworkPageData }) => {
+const XmlTab = ({
+  network,
+  data,
+  retry
+}: {
+  network: VirtualMachineNetwork
+  data: NetworkPageData
+  retry: NoticeRetry
+}) => {
   const config = readValue(data.config)
-  if (config === null && data.xml) return <NetworkXmlView xml={data.xml} />
+  if (config === null && data.xml)
+    return (
+      <NetworkXmlView
+        xml={data.xml}
+        retry={retry}
+      />
+    )
   if (!config) return <CodePanelSkeleton />
   return (
     <NetworkXmlEditor
@@ -475,6 +483,7 @@ const Content = ({
   const t = useTranslations('virtualMachines.admin.networks')
   const tGrid = useTranslations('virtualMachines.admin.networks.grid')
   const refresh = useInventoryRefresh(data)
+  const retry: NoticeRetry = { onRetry: refresh.onRefresh, pending: refresh.isRefreshing }
   const actions = useNetworkActions()
   const [confirmingStop, setConfirmingStop] = useState(false)
   const { host, network, xml, machines } = data
@@ -606,12 +615,14 @@ const Content = ({
           <AttachedMachinesSection
             machines={machines}
             leases={readValue(data.leases)}
+            retry={retry}
           />
         ) : null}
         {network && view === 'xml' ? (
           <XmlTab
             network={network}
             data={data}
+            retry={retry}
           />
         ) : null}
         {network ? (

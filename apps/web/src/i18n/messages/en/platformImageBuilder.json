@@ -37,7 +37,6 @@
     "includedComponents": "Included components",
     "componentsNote": "Your host downloads and verifies these files during the build. Google sign-in and device certification are not guaranteed.",
     "buildSteps": "Build steps ({count, number})",
-    "hostReady": "Host ready to build",
     "requirementsNotMet": "Build requirements not met",
     "availableDisk": "Available disk",
     "availableMemory": "Available memory",

@@ -12,6 +12,7 @@ import { Notice } from '@/components/ui/notice'
 import { Section } from '@/components/ui/section'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
+import { useRouterRefresh } from '@/hooks/use-router-refresh'
 import { toast } from '@/hooks/use-toast'
 import { isVirtualMachineHostCurrent } from '@/shared/model/machines/machine-list-item'
 import { isVirtualMachineOff, virtualMachinePowerActions } from '@/shared/model/machines/virtual-machine-power-actions'
@@ -342,7 +343,7 @@ export const MachineConsoleSection = ({
 
 /** The domain XML in the read-only viewer, undefined until it is read. */
 export const MachineXmlSection = ({ xml }: { xml?: RawMachineXml }) => {
-  const tMachine = useTranslations('virtualMachines.admin.machine')
+  const { isRefreshing, refresh } = useRouterRefresh()
   const tXml = useTranslations('virtualMachines.admin.machine.xml')
   const workspaceRef = useMachineWorkspaceHeight(xml !== undefined && 'xml' in xml)
   if (!xml) return <CodePanelSkeleton />
@@ -361,15 +362,10 @@ export const MachineXmlSection = ({ xml }: { xml?: RawMachineXml }) => {
       />
     </div>
   ) : (
-    <Section
-      surface='panel'
-      title={tMachine('sections.xml')}
-    >
-      <Notice
-        tone={'failed' in xml ? 'warning' : 'info'}
-        title={'failed' in xml ? tXml('unavailableTitle') : tXml('needsPermission')}
-        description={'failed' in xml ? tXml('unavailableDescription') : undefined}
-      />
-    </Section>
+    <Notice
+      tone={'failed' in xml ? 'warning' : 'info'}
+      title={'failed' in xml ? tXml('unavailableTitle') : tXml('needsPermission')}
+      retry={'failed' in xml ? { onRetry: refresh, pending: isRefreshing } : undefined}
+    />
   )
 }

@@ -41,6 +41,7 @@ export const ServiceSettingsPage = <Id extends ServiceId>({
   container: containerSource,
   requestId,
   loading = false,
+  notice,
   children
 }: {
   serviceId: Id
@@ -50,6 +51,8 @@ export const ServiceSettingsPage = <Id extends ServiceId>({
   container?: Streamed<ServiceContainer | undefined>
   requestId?: string
   loading?: boolean
+  /** What else is wrong for the whole page, above its sections. */
+  notice?: ReactNode
   children?: ReactNode
 }) => {
   const t = useTranslations('platformServices')
@@ -117,6 +120,7 @@ export const ServiceSettingsPage = <Id extends ServiceId>({
           />
         }
       >
+        {notice}
         {loading || known ? (
           <SettingsSections>
             <ServiceConnectionSection

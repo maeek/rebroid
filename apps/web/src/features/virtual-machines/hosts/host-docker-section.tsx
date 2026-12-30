@@ -155,6 +155,13 @@ export const HostDockerSection = ({ host }: { host: VirtualMachineHost }) => {
           }
         />
       ) : null}
+      {engine && !details ? (
+        <Notice
+          tone='info'
+          title={t('oldAgent')}
+          description={t('oldAgentDescription')}
+        />
+      ) : null}
       <SettingsSection title={t('title')}>
         <SettingsBlock>
           {engine ? (
@@ -168,13 +175,7 @@ export const HostDockerSection = ({ host }: { host: VirtualMachineHost }) => {
           )}
         </SettingsBlock>
       </SettingsSection>
-      {engine && !details ? (
-        <Notice
-          tone='info'
-          title={t('oldAgent')}
-          description={t('oldAgentDescription')}
-        />
-      ) : (
+      {engine && !details ? null : (
         <>
           <FieldsSection
             title={t('containers')}

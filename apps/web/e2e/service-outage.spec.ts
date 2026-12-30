@@ -142,7 +142,7 @@ test('overview hides unavailable cards, recovers, and retains data on subsequent
   await page.getByRole('button', { name: 'Refresh', exact: true }).click()
   // Queries retry twice before reporting the failure.
   await expect(page.getByText('Couldn’t refresh', { exact: true })).toBeVisible({ timeout: 15000 })
-  await expect(page.getByText('Capacity could not be refreshed')).toBeVisible({ timeout: 15000 })
+  await expect(page.getByText('Some of this page could not be refreshed')).toBeVisible({ timeout: 15000 })
   await expect(page.getByText('12.0%')).toBeVisible()
   await expect(page.getByText('All clear', { exact: true })).toBeVisible()
 })

@@ -63,6 +63,40 @@ export const AgentConnectionProblem = ({ host }: { host: VirtualMachineHost }) =
   )
 }
 
+/** Says that a second agent used the identity of this host. The overview leads to where a new command is made. */
+export const AgentDuplicateNotice = ({
+  host,
+  linksToConnection = false
+}: {
+  host: VirtualMachineHost
+  linksToConnection?: boolean
+}) => {
+  const t = useTranslations('virtualMachines.hosts')
+  const duplicate = host.agent?.duplicate
+  if (!duplicate) return null
+  return (
+    <Notice
+      tone='warning'
+      title={t.rich('agent.duplicate', {
+        address: duplicate.address,
+        time: () => (
+          <DateTimeValue
+            compact
+            value={duplicate.at}
+          />
+        )
+      })}
+      actions={
+        linksToConnection ? (
+          <ResourceLink href={pagePath('/admin/hosts/[hostId]/settings', { hostId: host.id })}>
+            {t('views.settings')}
+          </ResourceLink>
+        ) : undefined
+      }
+    />
+  )
+}
+
 /** Leads to what Rebroid shows of the host, or names it only while that feature is off. */
 const ServiceLink = ({ href, children }: { href: Route | false; children: ReactNode }) =>
   href ? <ResourceLink href={href}>{children}</ResourceLink> : <span>{children}</span>
@@ -481,7 +515,7 @@ export const HostConnectionSection = ({
   )
 }
 
-/** The host's agent: a refused second one, and a new command. A host that has an agent asks before making one. */
+/** The host's agent: a new command. A host that has an agent asks before making one. */
 export const HostAgentSection = ({
   host,
   virtualMachinesEnabled,
@@ -501,7 +535,6 @@ export const HostAgentSection = ({
   // Docker is all there is to an agent while virtual machines are off.
   const docker = dockerEnabled && (!virtualMachinesEnabled || (chosenDocker ?? agentServesDocker(host)))
   const [confirming, setConfirming] = useState(false)
-  const duplicate = host.agent?.duplicate
   const connected = enrol.enrolment !== null && enrolledAgentConnected(host)
   // The command has done its work, so it leaves the panel.
   const announceConnected = useEffectEvent(() => {
@@ -535,22 +568,6 @@ export const HostAgentSection = ({
         >
           {t('renew')}
         </MutationButton>
-      }
-      notice={
-        duplicate ? (
-          <Notice
-            tone='warning'
-            title={t.rich('duplicate', {
-              address: duplicate.address,
-              time: () => (
-                <DateTimeValue
-                  compact
-                  value={duplicate.at}
-                />
-              )
-            })}
-          />
-        ) : undefined
       }
     >
       <SettingsField

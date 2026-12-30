@@ -46,6 +46,13 @@ export const CastingSettingsPageClient = ({
   })
   const waiting = loading || controller.sessionsLoading
 
+  // While the service restarts or a session is stopped, that is what the page is about.
+  const sessionsUnknown =
+    !waiting &&
+    !controller.busy &&
+    !controller.sessionsKnown &&
+    (controller.health.ok || controller.sessions.length > 0)
+
   const refresh = () => {
     startRefresh()
     setRefreshKey(current => current + 1)
@@ -67,6 +74,14 @@ export const CastingSettingsPageClient = ({
         />
       }
     >
+      {sessionsUnknown ? (
+        <Notice
+          tone='warning'
+          title={controller.sessions.length ? t('previousSessionsTitle') : t('sessionsUnavailableTitle')}
+          description={t('sessionsUnknownDescription')}
+          retry={{ onRetry: refresh, pending: isRefreshing || isRefreshingPage }}
+        />
+      ) : null}
       <CastingSidecarServiceSection
         loading={loading}
         health={controller.health}
@@ -75,13 +90,6 @@ export const CastingSettingsPageClient = ({
         activeSessionCount={controller.activeManagedSessions}
         onRestart={() => controller.restartSidecar().then(refreshPage)}
       />
-      {!waiting && !controller.sessionsKnown && (controller.health.ok || controller.sessions.length > 0) && (
-        <Notice
-          tone='warning'
-          title={controller.sessions.length ? t('previousSessionsTitle') : t('sessionsUnavailableTitle')}
-          description={t('sessionsUnknownDescription')}
-        />
-      )}
       {waiting || (controller.health.ok && controller.sessionsKnown) || controller.sessions.length > 0 ? (
         <CastingSessionsSection
           loading={waiting}

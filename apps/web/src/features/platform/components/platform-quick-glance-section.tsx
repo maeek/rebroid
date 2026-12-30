@@ -73,14 +73,6 @@ export const PlatformCapacityContent = ({
   if (stats.coverage) samplingNote = `${stats.coverage}.`
   return (
     <>
-      {error ? (
-        <Notice
-          tone='warning'
-          title={t('refreshFailed')}
-          details={error}
-          description={t('showingLast')}
-        />
-      ) : null}
       <dl className='grid gap-4'>
         <CapacityMeter
           label={t('cpu')}

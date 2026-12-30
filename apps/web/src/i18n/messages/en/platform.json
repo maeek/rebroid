@@ -507,8 +507,6 @@
       "diagnostics": "Diagnostics",
       "unavailable": "Capacity unavailable",
       "loadHint": "Refresh Overview to load capacity.",
-      "refreshFailed": "Capacity could not be refreshed",
-      "showingLast": "Showing the last collected values. Refresh Overview to try again.",
       "loadError": "Could not load orchestrator resources.",
       "samplingNote": "Container stats refresh on demand and may reuse a recent sample.",
       "noneRunning": "No managed containers are running.",
@@ -533,9 +531,7 @@
       "galleryLabel": "Recently opened devices",
       "loading": "Loading recently opened devices",
       "loadFailed": "Recently opened devices could not be loaded. Refresh Overview to try again.",
-      "empty": "Your recently opened devices will appear here.",
-      "refreshFailedTitle": "Recently opened devices could not be refreshed",
-      "refreshFailedDescription": "Showing the last loaded devices. Refresh Overview to try again."
+      "empty": "Your recently opened devices will appear here."
     },
     "activity": {
       "title": "Recent activity",
@@ -543,11 +539,13 @@
       "loading": "Loading recent activity",
       "unavailable": "Recent activity unavailable",
       "empty": "No recent device, workflow or settings changes.",
-      "refreshFailedTitle": "Recent activity could not be refreshed",
-      "refreshFailedDescription": "Showing the last loaded events.",
       "today": "Today",
       "yesterday": "Yesterday",
       "actor": "{failed, select, true {Failed · by {actor}} other {by {actor}}}"
+    },
+    "stale": {
+      "title": "Some of this page could not be refreshed",
+      "description": "Showing the last known values of: {parts}."
     }
   }
 }

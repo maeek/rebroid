@@ -101,7 +101,6 @@
     "consoleRefused": "控制台：上一个通道被拒绝"
   },
   "containerLinks": {
-    "loading": "正在查找 Docker 日志链接…",
     "failedTitle": "无法加载 Docker 日志链接",
     "previousShown": "仍显示之前匹配到的容器。"
   },

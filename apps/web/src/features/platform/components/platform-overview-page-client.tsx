@@ -3,15 +3,18 @@
 import { useCallback, useRef, useState, type ReactNode } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useRouter } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import {
   OverviewAlertSummaryProvider,
   overviewAlertsQueryKey,
   type OverviewAlertSummary
 } from '@/features/platform/pages/platform-overview/ui/overview-alerts'
 import { useSystemResources } from '@/features/platform/system/use-system-resources'
+import { useFailureText } from '@/hooks/use-failure-text'
 import { useRefreshResult } from '@/hooks/use-refresh-action'
 import { useFeatureFlags } from '@/shared/model/features/feature-flags-context'
 import { PlatformPageRefreshButton } from '@/shared/ui/actions/platform-page-refresh-button'
+import { OverviewStaleNotice, type OverviewPart } from './overview-stale-notice'
 import { OverviewStatus } from './overview-status'
 import { PlatformActivityContent, platformActivityQueryKey, usePlatformActivity } from './platform-activity'
 import { PlatformOverviewLayout } from './platform-overview-layout'
@@ -37,6 +40,8 @@ export const PlatformOverviewPageClient = ({
   /** Streamed in by the server for administrators. */
   alerts?: ReactNode
 }) => {
+  const t = useTranslations('platform.overview.capacity')
+  const failureText = useFailureText()
   const [alertSummary, setAlertSummary] = useState<OverviewAlertSummary | null>(null)
   const router = useRouter()
   const queryClient = useQueryClient()
@@ -85,6 +90,14 @@ export const PlatformOverviewPageClient = ({
       )
   }
 
+  const capacityStale = Boolean(
+    capacity.error && capacity.data && !capacity.data.unavailable && !capacity.engineLeftOut
+  )
+  const staleParts: OverviewPart[] = []
+  if (recent.isError && recent.data?.length) staleParts.push('recent')
+  if (activity.isError && activity.data?.length) staleParts.push('activity')
+  if (capacityStale) staleParts.push('capacity')
+
   const updatedAt = administrator
     ? operations.snapshot && Date.parse(operations.snapshot.collectedAt)
     : recent.dataUpdatedAt
@@ -108,6 +121,16 @@ export const PlatformOverviewPageClient = ({
             isRefreshing={pendingRefreshes > 0}
             onRefresh={refresh}
           />
+        }
+        notice={
+          // Everyone else reads it in the status line, which stands for the machines alone there.
+          administrator && (
+            <OverviewStaleNotice
+              parts={staleParts}
+              details={capacityStale ? failureText.message(capacity.error, t('loadError')) : null}
+              retry={{ onRetry: refresh, pending: pendingRefreshes > 0 }}
+            />
+          )
         }
         alerts={alerts}
         devices={

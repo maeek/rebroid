@@ -1,5 +1,6 @@
 import type { ComponentProps, ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
+import { Skeleton } from '@/components/ui/skeleton'
 import { pagePath } from '@/shared/navigation/path'
 import { RelatedSettingsSection } from '@/shared/ui/platform/related-settings-section'
 import { ServiceConnectionLinks } from '@/shared/ui/platform/service-connection-links'
@@ -17,7 +18,8 @@ export const InfrastructureServiceLayout = ({
   diagnostics,
   apiUrl,
   container,
-  connectionStatus,
+  containerLoading = false,
+  notice,
   loading = false
 }: {
   serviceId: 'orchestrator' | 'docker'
@@ -27,7 +29,10 @@ export const InfrastructureServiceLayout = ({
   diagnostics?: ReactNode
   apiUrl?: string
   container?: ServiceContainer
-  connectionStatus?: ReactNode
+  /** The container is looked up after the rest of the page. */
+  containerLoading?: boolean
+  /** What else is wrong for the whole page, above its sections. */
+  notice?: ReactNode
   loading?: boolean
 }) => {
   const t = useTranslations('platformServices')
@@ -55,14 +60,18 @@ export const InfrastructureServiceLayout = ({
         diagnostics
       ) : (
         <SettingsSections>
+          {notice}
           <ServiceSummarySection
             title={t('service.title')}
             description={t('service.description')}
             // Only the state of the service waits. Its address is known on the server at once.
             loading={!apiUrl && loading}
             facts={[
+              { label: t('orchestrator.apiUrl'), value: apiUrl, code: true, copyValue: apiUrl },
               ...(container ? [serviceContainerField(container, t('service.container'))] : []),
-              { label: t('orchestrator.apiUrl'), value: apiUrl, code: true, copyValue: apiUrl }
+              ...(!container && containerLoading
+                ? [{ label: t('service.container'), value: <Skeleton className='h-4 w-40' /> }]
+                : [])
             ]}
             headerActions={
               loading || !container ? undefined : (
@@ -72,7 +81,6 @@ export const InfrastructureServiceLayout = ({
                 />
               )
             }
-            notice={connectionStatus}
           />
           <RelatedSettingsSection
             title={t('orchestrator.relatedTitle')}

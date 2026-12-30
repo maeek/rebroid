@@ -5,7 +5,6 @@ import { IconShieldOff } from '@tabler/icons-react'
 import { useTranslations } from 'next-intl'
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
 import { ContextMenuItem } from '@/components/ui/context-menu'
-import { Notice } from '@/components/ui/notice'
 import { RowActionButton } from '@/components/ui/row-actions'
 import { useFailureText } from '@/hooks/use-failure-text'
 import { toast } from '@/hooks/use-toast'
@@ -203,15 +202,6 @@ export const RememberedDevicesGrid = ({
           placeholder: t('searchPlaceholder')
         }}
         disabled={loading || unavailable}
-        notice={
-          unavailable ? (
-            <Notice
-              tone='warning'
-              title={t('unavailableTitle')}
-              description={t('unavailableDescription')}
-            />
-          ) : null
-        }
         selection={{
           count: selected.length,
           bulkActions: [
@@ -245,8 +235,8 @@ export const RememberedDevicesGrid = ({
           emptyState={
             <DataGridEmptyState
               artwork='external-devices'
-              title={t('emptyTitle')}
-              description={t('emptyDescription')}
+              title={t(unavailable ? 'unavailableTitle' : 'emptyTitle')}
+              description={t(unavailable ? 'unavailableDescription' : 'emptyDescription')}
             />
           }
           rowQuickAction={({ original: device }) => (

@@ -160,13 +160,6 @@ export const PlatformActivityContent = ({
   } else {
     body = (
       <div className='grid gap-3'>
-        {error ? (
-          <Notice
-            tone='warning'
-            title={t('refreshFailedTitle')}
-            description={t('refreshFailedDescription')}
-          />
-        ) : null}
         {groupActivityByDay(items).map(group => (
           <section
             key={group.key}

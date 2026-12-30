@@ -15,6 +15,7 @@ import { ResourceLink } from '@/shared/ui/resource-link'
 export const PlatformOverviewLayout = ({
   status,
   refresh,
+  notice,
   alerts,
   devices,
   activity,
@@ -25,6 +26,8 @@ export const PlatformOverviewLayout = ({
   status?: ReactNode
   /** Sits at the top right, beside the title, like every other page's refresh. */
   refresh?: ReactNode
+  /** Says which parts could not be refreshed. */
+  notice?: ReactNode
   /** What an administrator should know right away; renders nothing while all is well. */
   alerts?: ReactNode
   devices?: ReactNode
@@ -46,6 +49,7 @@ export const PlatformOverviewLayout = ({
         actions={refresh}
       />
       <PageContent className='gap-8'>
+        {notice}
         {alerts}
         {devices}
         {activity || side ? (

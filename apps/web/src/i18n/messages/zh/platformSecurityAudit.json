@@ -2,10 +2,6 @@
   "page": {
     "description": "Android 容器、容器引擎和主机的设置情况，以及可以更改的内容。"
   },
-  "scope": {
-    "title": "这些检查仅涵盖已知弱点",
-    "description": "Android 容器共享主机内核。检测到某项保护并不能保证部署是安全的。有些风险无法在此检查，包括未修补的内核或驱动程序漏洞。"
-  },
   "unavailable": {
     "title": "无法运行审计",
     "description": "编排器没有响应。请刷新后重试。"
@@ -178,5 +174,6 @@
   "settingsLink": {
     "android": "打开 Android 默认值",
     "hosts": "打开主机"
-  }
+  },
+  "scope": "这些检查仅涵盖已知弱点。Android 容器共享主机内核，有些风险（例如未修补的内核或驱动程序漏洞）无法在此检查。"
 }

@@ -46,15 +46,52 @@ const Amount = ({ children }: { children: ReactNode }) => (
   <span className='text-sm tabular-nums touch:text-base'>{children}</span>
 )
 
+const isShort = (disk: StorageDisk) => disk.freeBytes < disk.minimumBytes
+
+/** What of Rebroid lies on a disk, by name. */
+const usePlacesOn = (state: StorageState | null) => {
+  const t = useTranslations('platformStorage.places')
+  return (disk: StorageDisk) =>
+    (state?.places ?? [])
+      .filter(({ diskId }) => diskId === disk.id)
+      .map(({ id }) => t(`${id}.title`))
+      .join(', ')
+}
+
+/** Says that new work is refused because a disk is nearly full. It concerns all of Rebroid, so it leads the page. */
+export const ShortDisksNotice = ({ state }: { state: StorageState | null }) => {
+  const t = useTranslations('platformStorage.disks')
+  const bytes = useBytes()
+  const placesOn = usePlacesOn(state)
+  const disks = state?.disks ?? []
+  const short = disks.filter(isShort)
+  if (!short.length) return null
+  return (
+    <Notice
+      tone='danger'
+      title={t('shortTitle')}
+      description={t('short')}
+    >
+      <ul className='text-foreground-muted'>
+        {short.map(disk => (
+          <li key={disk.id}>
+            {t(disks.length > 1 ? 'shortNamedDisk' : 'shortDisk', {
+              names: placesOn(disk),
+              free: bytes(disk.freeBytes),
+              minimum: bytes(disk.minimumBytes)
+            })}
+          </li>
+        ))}
+      </ul>
+    </Notice>
+  )
+}
+
 /** How full each disk is, and what of Rebroid lies on it when there are several. */
 export const DisksSection = ({ state }: { state: StorageState | null }) => {
   const t = useTranslations('platformStorage')
   const bytes = useBytes()
-  const placesOn = (disk: StorageDisk) =>
-    (state?.places ?? [])
-      .filter(({ diskId }) => diskId === disk.id)
-      .map(({ id }) => t(`places.${id}.title`))
-      .join(', ')
+  const placesOn = usePlacesOn(state)
   if (state && state.disks.length === 0) return null
   return (
     <SettingsSection
@@ -66,7 +103,6 @@ export const DisksSection = ({ state }: { state: StorageState | null }) => {
           const usedBytes = disk.totalBytes - disk.freeBytes
           const share = disk.totalBytes ? usedBytes / disk.totalBytes : 0
           const names = placesOn(disk)
-          const short = disk.freeBytes < disk.minimumBytes
           return (
             <SettingsBlock
               key={disk.id}
@@ -82,17 +118,10 @@ export const DisksSection = ({ state }: { state: StorageState | null }) => {
                 value={share}
                 label={names}
                 valueText={t('disks.used', { used: bytes(usedBytes), total: bytes(disk.totalBytes) })}
-                tone={short ? 'danger' : usageTone(share)}
+                tone={isShort(disk) ? 'danger' : usageTone(share)}
               />
               {state.disks.length > 1 ? (
                 <p className='text-xs text-foreground-muted touch:text-sm'>{t('disks.holds', { names })}</p>
-              ) : null}
-              {short ? (
-                <Notice
-                  tone='danger'
-                  title={t('disks.shortTitle')}
-                  description={t('disks.short', { minimum: bytes(disk.minimumBytes) })}
-                />
               ) : null}
             </SettingsBlock>
           )

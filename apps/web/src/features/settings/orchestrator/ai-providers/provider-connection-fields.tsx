@@ -94,8 +94,8 @@ export const ProviderConnectionFields = ({
   onKindChange?: (kind: ProviderFormState['kind']) => void
   /** `settings` shows one Connection section whose field groups expand from summary rows. */
   layout?: FieldLayout
-  /** For the settings layout: the Connection section's description, header actions, notice and leading rows. */
-  settingsSection?: { description?: ReactNode; actions?: ReactNode; notice?: ReactNode; leadingRows?: ReactNode }
+  /** For the settings layout: the Connection section's description, header actions and leading rows. */
+  settingsSection?: { description?: ReactNode; actions?: ReactNode; leadingRows?: ReactNode }
 }) => {
   const t = useTranslations('settingsOrchestrator.ai.connection')
   const idPrefix = `provider-${mode}`
@@ -271,7 +271,6 @@ export const ProviderConnectionFields = ({
         title={t('title')}
         description={settingsSection?.description}
         actions={settingsSection?.actions}
-        notice={settingsSection?.notice}
       >
         {settingsSection?.leadingRows}
         <ExpandableRows

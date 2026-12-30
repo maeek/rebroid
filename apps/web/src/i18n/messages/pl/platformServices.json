@@ -101,7 +101,6 @@
     "consoleRefused": "Konsola: ostatni kanał został odrzucony"
   },
   "containerLinks": {
-    "loading": "Wyszukiwanie linków do logów Dockera…",
     "failedTitle": "Nie udało się wczytać linków do logów Dockera",
     "previousShown": "Nadal wyświetlane są wcześniej dopasowane kontenery."
   },

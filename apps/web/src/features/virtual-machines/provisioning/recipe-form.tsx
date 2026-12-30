@@ -4,6 +4,7 @@ import { useState, type ReactNode } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import { Badge } from '@/components/ui/badge'
 import { ChoiceTiles } from '@/components/ui/choice-tiles'
+import { DiffuseTransition } from '@/components/ui/diffuse-transition'
 import { FormField } from '@/components/ui/form-field'
 import { NumberSliderField } from '@/components/ui/number-slider-field'
 import { Section } from '@/components/ui/section'
@@ -883,14 +884,19 @@ export const RecipeForm = ({
 }: Omit<RecipeSectionsProps, 'draft' | 'options'> & {
   /** Sections that come before the system, such as the name. */
   leading?: ReactNode
-  /** Why there is nothing to choose from. */
+  /** Why there is nothing to choose from. It leads the form. */
   trouble?: ReactNode
   draft: RecipeDraft | null
   options: VirtualMachineCreationOptions | undefined
 }) => (
   <div className='grid min-w-0 gap-5'>
+    <DiffuseTransition
+      state={trouble ? 'trouble' : null}
+      gap='1.25rem'
+    >
+      {trouble}
+    </DiffuseTransition>
     {leading}
-    {trouble}
     {draft && options ? (
       <RecipeSections
         {...sections}

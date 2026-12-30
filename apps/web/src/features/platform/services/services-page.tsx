@@ -224,15 +224,15 @@ export const PlatformServicesPage = ({
         />
       ) : null}
       <HostDiskNotice services={initialHealth?.services} />
+      {!unavailable && (
+        <ServiceContainerLinksStatus
+          {...containerLinks}
+          refreshing={refreshing}
+          onRetry={refresh}
+        />
+      )}
       <SystemResources>
         <ServicesSection checkedAt={checkedAt}>
-          {!unavailable && (
-            <ServiceContainerLinksStatus
-              {...containerLinks}
-              refreshing={refreshing}
-              onRetry={refresh}
-            />
-          )}
           <ServicesGrid
             disabled={unavailable}
             rows={serviceRows}

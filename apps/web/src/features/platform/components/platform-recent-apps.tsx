@@ -4,7 +4,6 @@ import { useEffect, type ReactNode } from 'react'
 import { IconArrowRight } from '@tabler/icons-react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { Notice } from '@/components/ui/notice'
 import { Section } from '@/components/ui/section'
 import { panelSurfaceClassName } from '@/components/ui/surface'
 import { getBff } from '@/lib/http/bff'
@@ -167,13 +166,6 @@ export const PlatformRecentAppsContent = ({
         </ResourceLink>
       }
     >
-      {error && apps?.length ? (
-        <Notice
-          tone='warning'
-          title={t('refreshFailedTitle')}
-          description={t('refreshFailedDescription')}
-        />
-      ) : null}
       {content}
     </Section>
   )

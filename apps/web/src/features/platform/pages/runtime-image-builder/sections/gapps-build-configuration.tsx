@@ -1,9 +1,9 @@
 import { IconExternalLink, IconTrash } from '@tabler/icons-react'
 import { useTranslations } from 'next-intl'
 import { FormField } from '@/components/ui/form-field'
+import { Hint } from '@/components/ui/hint'
 import { Input } from '@/components/ui/input'
 import { MutationButton } from '@/components/ui/mutation-button'
-import { Notice } from '@/components/ui/notice'
 import { Section } from '@/components/ui/section'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -128,15 +128,22 @@ export const GappsBuildConfiguration = ({
             ) : (
               t('noPreset')
             )
-          }
+          },
+          ...(workflow?.components
+            ? [
+                {
+                  label: t('includedComponents'),
+                  value: (
+                    <>
+                      <span className='block'>{workflow.components}</span>
+                      <Hint className='mt-1'>{t('componentsNote')}</Hint>
+                    </>
+                  )
+                }
+              ]
+            : [])
         ]}
       />
-      {workflow?.components && (
-        <Notice title={t('includedComponents')}>
-          <p>{workflow.components}</p>
-          <p>{t('componentsNote')}</p>
-        </Notice>
-      )}
       {workflow && (
         <details className='text-sm'>
           <summary className='cursor-pointer font-medium'>{t('buildSteps', { count: workflow.steps.length })}</summary>
@@ -147,20 +154,6 @@ export const GappsBuildConfiguration = ({
           </ol>
         </details>
       )}
-      {loading ? (
-        <Skeleton className='h-[4.5rem] w-full' />
-      ) : (
-        <Notice
-          tone={resources.canBuild ? 'success' : 'warning'}
-          title={resources.canBuild ? t('hostReady') : t('requirementsNotMet')}
-        >
-          <ul className='grid gap-1 text-sm text-foreground-muted'>
-            {resources.messages.map(message => (
-              <li key={message}>{message}</li>
-            ))}
-          </ul>
-        </Notice>
-      )}
       <DetailFields
         loading={loading}
         fields={[
@@ -169,6 +162,8 @@ export const GappsBuildConfiguration = ({
           { label: t('cpus'), value: formatters.number(resources.cpuCount) }
         ]}
       />
+      {loading ? <Skeleton className='-mt-3 h-4 w-3/5' /> : null}
+      {!loading && resources.canBuild ? <Hint className='-mt-3'>{resources.messages.join(' ')}</Hint> : null}
       <Section
         surface='plain'
         title={t('cacheTitle')}

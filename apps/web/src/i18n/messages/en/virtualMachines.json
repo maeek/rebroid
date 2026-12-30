@@ -299,7 +299,6 @@
         "title": "Domain XML",
         "format": "XML",
         "unavailableTitle": "The XML could not be loaded",
-        "unavailableDescription": "Reload the page to read it again.",
         "needsPermission": "The XML needs the permission to view backend details."
       },
       "platform": {
@@ -472,8 +471,7 @@
         "xml": {
           "title": "Network XML",
           "format": "XML",
-          "unavailableTitle": "The XML could not be loaded",
-          "unavailableDescription": "Reload the page to read it again."
+          "unavailableTitle": "The XML could not be loaded"
         },
         "loadFailureTitle": "Could not load the network",
         "mac": "Bridge MAC",
@@ -2460,7 +2458,6 @@
     "tuning": {
       "unavailable": "Tuning could not be read.",
       "failed": "The tuning was not applied",
-      "refused": "Part of the change was refused",
       "outOfRange": "Enter a whole number from {min, number} to {max, number}.",
       "noNodes": "Choose at least one node.",
       "refusals": {
@@ -3021,7 +3018,8 @@
       "newPool": "New storage",
       "upload": "Upload to {pool}"
     },
-    "createFailed": "Could not create the machine"
+    "createFailed": "Could not create the machine",
+    "openAgents": "Open Agents"
   },
   "templates": {
     "title": "Templates",

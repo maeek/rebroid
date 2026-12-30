@@ -16,6 +16,16 @@ import { SecurityAuditSummary } from './ui/security-audit-summary'
 import type { SecurityAudit } from '@/shared/contracts/security-audit'
 import type { PageRead, Streamed } from '@/shared/model/streamed'
 
+/** How the result is made, and what it leaves out. */
+const SummaryDescription = () => {
+  const t = useTranslations('platformSecurityAudit')
+  return (
+    <>
+      {t('summary.description')} {t('scope')}
+    </>
+  )
+}
+
 /** Every check by its name, so only the results are still to come. */
 const WaitingSections = () => {
   const t = useTranslations('platformSecurityAudit')
@@ -23,7 +33,7 @@ const WaitingSections = () => {
     <SettingsSections>
       <SettingsSection
         title={t('summary.title')}
-        description={t('summary.description')}
+        description={<SummaryDescription />}
       >
         <SettingsBlock className='grid grid-cols-1 gap-3'>
           <Skeleton className='h-8 w-40' />
@@ -82,16 +92,20 @@ export const SecurityAuditPageClient = ({
         }
       />
       <PageContent>
-        <Notice
-          tone='info'
-          title={t('scope.title')}
-          description={t('scope.description')}
-        />
+        {failure ? (
+          <Notice
+            tone='warning'
+            title={t('unavailable.title')}
+            description={t('unavailable.description')}
+            requestId={failure.requestId}
+            retry={{ onRetry: refresh, pending: isRefreshing }}
+          />
+        ) : null}
         {audit ? (
           <SettingsSections>
             <SettingsSection
               title={t('summary.title')}
-              description={t('summary.description')}
+              description={<SummaryDescription />}
             >
               <SecurityAuditSummary
                 checks={audit.checks}
@@ -117,14 +131,6 @@ export const SecurityAuditPageClient = ({
           </SettingsSections>
         ) : null}
         {audit || failure ? null : <WaitingSections />}
-        {failure ? (
-          <Notice
-            tone='warning'
-            title={t('unavailable.title')}
-            description={t('unavailable.description')}
-            requestId={failure.requestId}
-          />
-        ) : null}
       </PageContent>
     </StandardPage>
   )

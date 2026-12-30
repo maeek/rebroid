@@ -3,6 +3,7 @@
 import type { ComponentProps } from 'react'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
+import { DiffuseTransition } from '@/components/ui/diffuse-transition'
 import { FormLoadingBoundary } from '@/components/ui/form-loading-boundary'
 import { MutationButton } from '@/components/ui/mutation-button'
 import { Section } from '@/components/ui/section'
@@ -82,6 +83,12 @@ export const NewRemoteDesktopPage = ({
     <StandardPage>
       <Header />
       <PageContent>
+        <DiffuseTransition
+          state={available === false ? 'missing' : null}
+          gap='1.5rem'
+        >
+          {available === false ? <RelayMissingNotice /> : null}
+        </DiffuseTransition>
         <form
           noValidate
           onSubmit={event => void form.submit(event)}
@@ -96,7 +103,6 @@ export const NewRemoteDesktopPage = ({
           />
         </form>
         {/* Under the form, so that nothing in it moves when they come. */}
-        {available === false ? <RelayMissingNotice /> : null}
         {ownMachines?.length ? <OwnMachines machines={ownMachines} /> : null}
       </PageContent>
     </StandardPage>

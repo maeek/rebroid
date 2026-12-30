@@ -6,6 +6,9 @@ import { useTranslations } from 'next-intl'
 import { Notice } from '@/components/ui/notice'
 import { useFailureText } from '@/hooks/use-failure-text'
 import { useStreamed } from '@/hooks/use-streamed'
+import { useShellUser } from '@/shared/model/shell-user-context'
+import { pagePath } from '@/shared/navigation/path'
+import { ResourceLink } from '@/shared/ui/resource-link'
 import { useCreationOptions } from './use-creation-options'
 import type { PageRead, Streamed } from '@/shared/model/streamed'
 
@@ -23,6 +26,7 @@ export const useMachineHost = (source: NewMachineHosts | undefined, stored: stri
   const t = useTranslations('virtualMachines.provisioning')
   const router = useRouter()
   const failureText = useFailureText()
+  const administrator = useShellUser()?.isPlatformAdmin ?? false
   const { data: read } = useStreamed(source)
   const [hostId, setHostId] = useState(stored)
   const hosts = read?.ok ? read.data : none
@@ -47,6 +51,9 @@ export const useMachineHost = (source: NewMachineHosts | undefined, stored: stri
         <Notice
           tone='warning'
           title={t('noHosts')}
+          actions={
+            administrator ? <ResourceLink href={pagePath('/admin/hosts')}>{t('openAgents')}</ResourceLink> : undefined
+          }
         />
       )
     return (

@@ -2,10 +2,6 @@
   "page": {
     "description": "Jak skonfigurowano kontenery Androida, silnik kontenerów i hosta oraz co można zmienić."
   },
-  "scope": {
-    "title": "Te testy obejmują tylko znane słabości",
-    "description": "Kontenery Androida współdzielą jądro hosta. Wykryte zabezpieczenie nie gwarantuje bezpieczeństwa wdrożenia. Niektórych zagrożeń, w tym nienaprawionych błędów jądra lub sterowników, nie można tu sprawdzić."
-  },
   "unavailable": {
     "title": "Nie udało się przeprowadzić audytu",
     "description": "Orkiestrator nie odpowiedział. Odśwież, aby spróbować ponownie."
@@ -178,5 +174,6 @@
   "settingsLink": {
     "android": "Otwórz ustawienia domyślne Androida",
     "hosts": "Otwórz hosty"
-  }
+  },
+  "scope": "Te testy obejmują tylko znane słabości. Kontenery Androida współdzielą jądro hosta, a niektórych zagrożeń, takich jak nienaprawione błędy jądra lub sterowników, nie można tu sprawdzić."
 }

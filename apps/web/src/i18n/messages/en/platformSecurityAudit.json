@@ -2,10 +2,6 @@
   "page": {
     "description": "How Android containers, the container engine and the host are set up, and what can be changed."
   },
-  "scope": {
-    "title": "These checks cover known weaknesses only",
-    "description": "Android containers share the host kernel. A detected protection does not guarantee a secure deployment. Some risks, including unpatched kernel or driver bugs, cannot be checked here."
-  },
   "unavailable": {
     "title": "Could not run the audit",
     "description": "The orchestrator did not answer. Refresh to try again."
@@ -178,5 +174,6 @@
   "settingsLink": {
     "android": "Open Android defaults",
     "hosts": "Open hosts"
-  }
+  },
+  "scope": "These checks cover known weaknesses only. Android containers share the host kernel, and some risks, such as unpatched kernel or driver bugs, cannot be checked here."
 }

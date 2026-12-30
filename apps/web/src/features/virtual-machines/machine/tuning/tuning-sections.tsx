@@ -6,7 +6,7 @@ import { useTranslations } from 'next-intl'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { FieldValidation } from '@/components/ui/field-validation'
-import { Notice } from '@/components/ui/notice'
+import { Hint } from '@/components/ui/hint'
 import { NumberInput } from '@/components/ui/number-input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -17,7 +17,6 @@ import {
   controlSurfaceClassName,
   focusRingClassName
 } from '@/components/ui/surface'
-import { useFailureText } from '@/hooks/use-failure-text'
 import { formatBytes } from '@/lib/format-bytes'
 import { cn } from '@/lib/utils'
 import { SettingsBlock, SettingsField, SettingsSection } from '@/shared/ui/settings/settings-layout'
@@ -81,18 +80,14 @@ const Refused = ({ codes }: { codes: string[] }) => {
     code === 'cpus_out_of_range' || code === 'unknown_device' ? t(`refusals.${code}`) : t('refusals.value_out_of_range')
   return (
     <SettingsBlock>
-      <Notice
-        tone='danger'
-        title={t('refused')}
-        description={[...new Set(codes.map(text))].join(' ')}
-      />
+      <Hint tone='danger'>{[...new Set(codes.map(text))].join(' ')}</Hint>
     </SettingsBlock>
   )
 }
 
 /**
- * Renders a section's fields once the tuning is read, a placeholder before, and why it could not be read with a
- * retry. A failed read leaves the rest of the hardware editor usable.
+ * Renders a section's fields once the tuning is read, and a placeholder before. After a failed read it is left out:
+ * the hardware editor says why above its panes, with a retry, and the rest of it stays usable.
  */
 const TuningSection = ({
   editor,
@@ -107,29 +102,8 @@ const TuningSection = ({
   errors: string[]
   children: (draft: TuningDraft, tuning: NonNullable<TuningEditor['tuning']>) => ReactNode
 }) => {
-  const t = useTranslations('virtualMachines.machine.tuning')
-  const failureText = useFailureText()
   const { query, draft, tuning } = editor
-  let body: ReactNode
-  if (draft && tuning) body = children(draft, tuning)
-  else if (query.isError) {
-    body = (
-      <SettingsBlock>
-        <Notice
-          tone='warning'
-          title={t('unavailable')}
-          description={failureText.message(query.error)}
-          retry={{ onRetry: () => void query.refetch(), pending: query.isFetching }}
-        />
-      </SettingsBlock>
-    )
-  } else {
-    body = (
-      <SettingsBlock>
-        <Skeleton className='h-24' />
-      </SettingsBlock>
-    )
-  }
+  if (query.isError && !(draft && tuning)) return null
   return (
     <SettingsSection
       title={title}
@@ -137,7 +111,13 @@ const TuningSection = ({
       actions={<LiveBadge live={editor.live} />}
     >
       <Refused codes={errors} />
-      {body}
+      {draft && tuning ? (
+        children(draft, tuning)
+      ) : (
+        <SettingsBlock>
+          <Skeleton className='h-24' />
+        </SettingsBlock>
+      )}
     </SettingsSection>
   )
 }

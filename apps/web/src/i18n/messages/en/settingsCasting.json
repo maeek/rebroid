@@ -118,8 +118,6 @@
       "serviceName": "external device broker",
       "container": "Container"
     },
-    "sessionsUnavailableTitle": "Viewer sessions unavailable",
-    "sessionsUnavailableDescription": "Refresh to retry reading sessions from the broker.",
     "sessionsEmptyDescription": "Open a verified external device in the viewer to start a session.",
     "related": {
       "title": "Related settings",
@@ -127,6 +125,11 @@
       "devices": "Devices",
       "devicesDescription": "Phones and Android VMs, including those connected through the broker.",
       "viewerDefaultsDescription": "Stream quality and controls for new viewer sessions."
+    },
+    "unread": {
+      "sessions": "Viewer sessions could not be read",
+      "devices": "Remembered devices could not be read",
+      "both": "Viewer sessions and remembered devices could not be read"
     }
   },
   "allowlist": {

@@ -507,8 +507,6 @@
       "diagnostics": "Diagnostyka",
       "unavailable": "Zasoby niedostępne",
       "loadHint": "Odśwież Przegląd, aby wczytać zasoby.",
-      "refreshFailed": "Nie udało się odświeżyć zasobów",
-      "showingLast": "Wyświetlane są ostatnio zebrane wartości. Odśwież Przegląd, aby spróbować ponownie.",
       "loadError": "Nie udało się wczytać zasobów orkiestratora.",
       "samplingNote": "Statystyki kontenerów odświeżają się na żądanie i mogą korzystać z niedawnej próbki.",
       "noneRunning": "Nie działa żaden zarządzany kontener.",
@@ -533,9 +531,7 @@
       "galleryLabel": "Ostatnio otwierane urządzenia",
       "loading": "Wczytywanie ostatnio otwieranych urządzeń",
       "loadFailed": "Nie udało się wczytać ostatnio otwieranych urządzeń. Odśwież Przegląd, aby spróbować ponownie.",
-      "empty": "Tutaj pojawią się ostatnio otwarte urządzenia.",
-      "refreshFailedTitle": "Nie udało się odświeżyć ostatnio otwieranych urządzeń",
-      "refreshFailedDescription": "Wyświetlane są ostatnio wczytane urządzenia. Odśwież Przegląd, aby spróbować ponownie."
+      "empty": "Tutaj pojawią się ostatnio otwarte urządzenia."
     },
     "activity": {
       "title": "Ostatnia aktywność",
@@ -543,11 +539,13 @@
       "loading": "Wczytywanie ostatniej aktywności",
       "unavailable": "Ostatnia aktywność jest niedostępna",
       "empty": "Brak ostatnich zmian urządzeń, przepływów pracy lub ustawień.",
-      "refreshFailedTitle": "Nie udało się odświeżyć ostatniej aktywności",
-      "refreshFailedDescription": "Wyświetlane są ostatnio wczytane zdarzenia.",
       "today": "Dzisiaj",
       "yesterday": "Wczoraj",
       "actor": "{failed, select, true {Niepowodzenie · {actor}} other {{actor}}}"
+    },
+    "stale": {
+      "title": "Nie udało się odświeżyć części tej strony",
+      "description": "Wyświetlane są ostatnio znane dane: {parts}."
     }
   }
 }

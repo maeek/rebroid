@@ -299,7 +299,6 @@
         "title": "域 XML",
         "format": "XML",
         "unavailableTitle": "无法加载 XML",
-        "unavailableDescription": "重新加载页面以再次读取。",
         "needsPermission": "查看 XML 需要具有查看后端详情的权限。"
       },
       "platform": {
@@ -472,8 +471,7 @@
         "xml": {
           "title": "网络 XML",
           "format": "XML",
-          "unavailableTitle": "无法加载 XML",
-          "unavailableDescription": "重新加载页面以再次读取。"
+          "unavailableTitle": "无法加载 XML"
         },
         "loadFailureTitle": "无法加载网络",
         "mac": "网桥 MAC",
@@ -2460,7 +2458,6 @@
     "tuning": {
       "unavailable": "无法读取调优设置。",
       "failed": "调优未应用",
-      "refused": "部分更改被拒绝",
       "outOfRange": "请输入 {min, number} 到 {max, number} 之间的整数。",
       "noNodes": "请至少选择一个节点。",
       "refusals": {
@@ -3021,7 +3018,8 @@
       "newPool": "新建存储",
       "upload": "上传到 {pool}"
     },
-    "createFailed": "无法创建机器"
+    "createFailed": "无法创建机器",
+    "openAgents": "打开“代理”"
   },
   "templates": {
     "title": "模板",

@@ -5,6 +5,7 @@ import { IconCode, IconClockHour4, IconPlus, IconSearch, IconSettings } from '@t
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
+import { Hint } from '@/components/ui/hint'
 import { Notice } from '@/components/ui/notice'
 import { ResponsiveDialog, ResponsiveDialogContent, ResponsiveDialogTitle } from '@/components/ui/responsive-dialog'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -234,6 +235,8 @@ const DefinitionEditor = ({
   const definitionChanges = domainEdited ? 1 : countChanges(draft) + (domainBase ? 1 : 0)
   const changeCount = definitionChanges + (tuning?.count ?? 0)
   const tuningInvalid = tuning?.invalid ?? false
+  /** The sections of the tuning are left out while it could not be read. The rest of the editor works. */
+  const tuningUnread = tuning?.query.isError && !tuning.draft ? tuning.query : null
   const invalidTuning = problemPlaces(tuning?.problems ?? {})
   const disabled = saving || previewing || !hostCurrent
   const tTuning = useTranslations('virtualMachines.machine.tuning')
@@ -458,11 +461,8 @@ const DefinitionEditor = ({
     ...(['cpu', 'ram'] as const).filter(section => invalidTuning[section] && !isPanelOpen(section)).map(key => e(key)),
     ...[...invalidTuning.macs].filter(mac => mac !== openMac)
   ]
-  const invalidElsewhereNotice = invalidElsewhere.length ? (
-    <Notice
-      tone='danger'
-      title={e('invalidElsewhere', { places: invalidElsewhere.join(', ') })}
-    />
+  const invalidElsewhereHint = invalidElsewhere.length ? (
+    <Hint tone='danger'>{e('invalidElsewhere', { places: invalidElsewhere.join(', ') })}</Hint>
   ) : null
 
   const needle = filter.trim().toLowerCase()
@@ -682,6 +682,22 @@ const DefinitionEditor = ({
           retry={{ onRetry: () => void reload(), pending: reloading, label: t('conflict.reload') }}
         />
       ) : null}
+      {tuningUnread ? (
+        <Notice
+          tone='warning'
+          title={tTuning('unavailable')}
+          description={failureText.message(tuningUnread.error)}
+          retry={{ onRetry: () => void tuningUnread.refetch(), pending: tuningUnread.isFetching }}
+        />
+      ) : null}
+      <PendingChangesNotice
+        pending={pending.data}
+        nameOf={pendingName}
+        onSelect={domainView ? undefined : pendingTarget}
+        onDiscard={hostCurrent ? discardPending : undefined}
+        discarding={discarding}
+        unsavedEdits={changeCount > 0}
+      />
       <div
         ref={workspaceRef}
         data-machine-device-workspace
@@ -735,7 +751,7 @@ const DefinitionEditor = ({
                     {t(`errors.${domainProblem}`)}
                   </p>
                 ) : null}
-                {invalidElsewhereNotice}
+                {invalidElsewhereHint}
               </div>
             ) : (
               <div
@@ -753,15 +769,7 @@ const DefinitionEditor = ({
                     </Button>
                     {add}
                   </div>
-                  {invalidElsewhereNotice}
-                  <PendingChangesNotice
-                    pending={pending.data}
-                    nameOf={pendingName}
-                    onSelect={pendingTarget}
-                    onDiscard={hostCurrent ? discardPending : undefined}
-                    discarding={discarding}
-                    unsavedEdits={changeCount > 0}
-                  />
+                  {invalidElsewhereHint}
                   {savedDefinition.running && pendingCount(pending.data) === 0 ? (
                     <div className='flex items-center gap-2 text-xs text-foreground-muted'>
                       <IconClockHour4 className='size-4 shrink-0' />

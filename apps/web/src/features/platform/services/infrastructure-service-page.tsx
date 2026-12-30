@@ -34,7 +34,8 @@ export const OrchestratorServicePage = ({
       loading={loading}
       apiUrl={apiUrl}
       container={containerLinks.containers?.orchestrator}
-      connectionStatus={
+      containerLoading={loading || containerLinks.loading}
+      notice={
         <ServiceContainerLinksStatus
           {...containerLinks}
           refreshing={refreshing}

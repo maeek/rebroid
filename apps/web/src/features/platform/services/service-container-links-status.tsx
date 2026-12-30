@@ -33,6 +33,7 @@ export const useServiceContainerLinks = (pending?: Promise<ServiceContainers | n
   }
 }
 
+/** Says at the top of the page that the containers could not be read. Their own places show that they load. */
 export const ServiceContainerLinksStatus = ({
   containers,
   loading,
@@ -41,16 +42,7 @@ export const ServiceContainerLinksStatus = ({
   onRetry
 }: ReturnType<typeof useServiceContainerLinks> & { refreshing: boolean; onRetry: () => void }) => {
   const t = useTranslations('platformServices.containerLinks')
-  if (loading)
-    return (
-      <p
-        role='status'
-        className='text-sm text-foreground-muted'
-      >
-        {t('loading')}
-      </p>
-    )
-  if (!failed) return null
+  if (loading || !failed) return null
 
   return (
     <Notice

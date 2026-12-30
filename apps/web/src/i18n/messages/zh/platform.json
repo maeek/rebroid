@@ -507,8 +507,6 @@
       "diagnostics": "诊断",
       "unavailable": "容量不可用",
       "loadHint": "刷新概览以加载容量。",
-      "refreshFailed": "无法刷新容量",
-      "showingLast": "显示的是最近一次采集的数值。刷新概览以重试。",
       "loadError": "无法加载编排器资源。",
       "samplingNote": "容器统计信息按需刷新，可能会复用最近的采样。",
       "noneRunning": "没有运行中的受管理容器。",
@@ -533,9 +531,7 @@
       "galleryLabel": "最近打开的设备",
       "loading": "正在加载最近打开的设备",
       "loadFailed": "无法加载最近打开的设备。刷新概览以重试。",
-      "empty": "你最近打开的设备会显示在这里。",
-      "refreshFailedTitle": "无法刷新最近打开的设备",
-      "refreshFailedDescription": "显示的是上次加载的设备。刷新概览以重试。"
+      "empty": "你最近打开的设备会显示在这里。"
     },
     "activity": {
       "title": "最近活动",
@@ -543,11 +539,13 @@
       "loading": "正在加载最近活动",
       "unavailable": "最近活动不可用",
       "empty": "最近没有设备、工作流或设置的更改。",
-      "refreshFailedTitle": "无法刷新最近活动",
-      "refreshFailedDescription": "显示的是上次加载的事件。",
       "today": "今天",
       "yesterday": "昨天",
       "actor": "{failed, select, true {失败 · 由 {actor}} other {由 {actor}}}"
+    },
+    "stale": {
+      "title": "此页面的部分内容无法刷新",
+      "description": "以下内容显示的是最近一次的数据：{parts}。"
     }
   }
 }

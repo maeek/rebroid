@@ -299,7 +299,6 @@
         "title": "XML domeny",
         "format": "XML",
         "unavailableTitle": "Nie udało się wczytać XML",
-        "unavailableDescription": "Odśwież stronę, aby wczytać go ponownie.",
         "needsPermission": "XML wymaga uprawnienia do podglądu szczegółów backendu."
       },
       "platform": {
@@ -472,8 +471,7 @@
         "xml": {
           "title": "XML sieci",
           "format": "XML",
-          "unavailableTitle": "Nie udało się wczytać XML",
-          "unavailableDescription": "Odśwież stronę, aby wczytać go ponownie."
+          "unavailableTitle": "Nie udało się wczytać XML"
         },
         "loadFailureTitle": "Nie udało się wczytać sieci",
         "mac": "MAC mostka",
@@ -2460,7 +2458,6 @@
     "tuning": {
       "unavailable": "Nie udało się odczytać dostrojenia.",
       "failed": "Zmiany nie zostały zastosowane",
-      "refused": "Część zmiany została odrzucona",
       "outOfRange": "Podaj liczbę całkowitą od {min, number} do {max, number}.",
       "noNodes": "Wybierz co najmniej jeden węzeł.",
       "refusals": {
@@ -3021,7 +3018,8 @@
       "newPool": "Nowy magazyn",
       "upload": "Prześlij do {pool}"
     },
-    "createFailed": "Nie udało się utworzyć maszyny"
+    "createFailed": "Nie udało się utworzyć maszyny",
+    "openAgents": "Otwórz stronę Agenci"
   },
   "templates": {
     "title": "Szablony",

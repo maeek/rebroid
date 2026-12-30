@@ -1,6 +1,7 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
+import { Hint } from '@/components/ui/hint'
 import { Notice } from '@/components/ui/notice'
 import { egressRouteDown } from '@/shared/model/network/egress-route'
 import { EgressRouteFields, type EgressRouteFieldsProps } from '@/shared/ui/network/egress-route-editor'
@@ -64,18 +65,22 @@ export const AppEgressRouteFields = ({ onlyLocalDestinations = false, ...props }
     <EgressRouteFields {...props}>
       {props.value !== null && onlyLocalDestinations ? (
         <SettingsBlock>
-          <Notice
+          <Hint
+            live
             title={t('noTraffic.title')}
-            description={t('noTraffic.description')}
-          />
+          >
+            {t('noTraffic.description')}
+          </Hint>
         </SettingsBlock>
       ) : null}
       {props.changed ? (
         <SettingsBlock>
-          <Notice
+          <Hint
+            live
             title={t('switching.title')}
-            description={t('switching.description')}
-          />
+          >
+            {t('switching.description')}
+          </Hint>
         </SettingsBlock>
       ) : null}
     </EgressRouteFields>

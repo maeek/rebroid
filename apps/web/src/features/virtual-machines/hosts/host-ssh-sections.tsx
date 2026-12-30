@@ -168,24 +168,23 @@ export const SshStateNotice = ({
   return null
 }
 
-/** Says that SSH is the second choice, and leads to the command that moves the host to an agent. */
-export const SshNotRecommendedNotice = ({ onSwitch }: { onSwitch: () => void }) => {
+/** The row of Connection that says SSH is the second choice, with the command that moves the host to an agent. */
+export const SshSwitchRow = ({ onSwitch }: { onSwitch: () => void }) => {
   const t = useTranslations('virtualMachines.hosts.ssh')
   return (
-    <Notice
+    <SettingsItem
       title={t('title')}
       description={t('description')}
-      actions={
-        <Button
-          type='button'
-          size='sm'
-          variant='secondary'
-          onClick={onSwitch}
-        >
-          {t('switch')}
-        </Button>
-      }
-    />
+    >
+      <Button
+        type='button'
+        size='sm'
+        variant='secondary'
+        onClick={onSwitch}
+      >
+        {t('switch')}
+      </Button>
+    </SettingsItem>
   )
 }
 

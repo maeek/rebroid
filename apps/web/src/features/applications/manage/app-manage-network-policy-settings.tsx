@@ -267,7 +267,7 @@ export const AppManageNetworkPolicySettings = ({
             </MutationButton>
           ) : undefined
         }
-        feedback={
+        notice={
           egressRoute ? (
             <EgressRouteDownNotice
               route={app.egressRoute}
@@ -387,20 +387,21 @@ const FirewallEnforcementSection = ({
 const NetworkPolicyLayout = ({
   enforcement,
   actions,
-  feedback,
+  notice,
   children
 }: {
   enforcement?: ReturnType<typeof enforcementForApp>
   actions?: ReactNode
-  feedback?: ReactNode
+  /** What is wrong for the whole page, above its sections. */
+  notice?: ReactNode
   children: ReactNode
 }) => (
   <SettingsSections>
+    {notice}
     <FirewallEnforcementSection
       state={enforcement}
       actions={actions}
     />
-    {feedback}
     {children}
   </SettingsSections>
 )

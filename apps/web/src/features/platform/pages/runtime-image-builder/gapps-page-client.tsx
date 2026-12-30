@@ -3,6 +3,7 @@
 import { IconChevronDown, IconHammer } from '@tabler/icons-react'
 import { useTranslations } from 'next-intl'
 import { MutationButton } from '@/components/ui/mutation-button'
+import { Notice } from '@/components/ui/notice'
 import { pagePath } from '@/shared/navigation/path'
 import { useGappsBuildController } from './hooks/use-gapps-build-controller'
 import { GappsBuildConfiguration } from './sections/gapps-build-configuration'
@@ -61,6 +62,18 @@ export const GappsBuilderContent = ({
         )
       }
     >
+      {!loading && !controller.isRunning && !resources.canBuild ? (
+        <Notice
+          tone='warning'
+          title={t('gappsConfiguration.requirementsNotMet')}
+        >
+          <ul className='grid gap-1 text-foreground-muted'>
+            {resources.messages.map(message => (
+              <li key={message}>{message}</li>
+            ))}
+          </ul>
+        </Notice>
+      ) : null}
       {controller.activeJob && !controller.isStarting ? (
         <>
           {controller.isRunning ? (

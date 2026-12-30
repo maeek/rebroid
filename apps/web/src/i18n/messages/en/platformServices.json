@@ -101,7 +101,6 @@
     "consoleRefused": "Console: last channel was refused"
   },
   "containerLinks": {
-    "loading": "Looking up Docker log links…",
     "failedTitle": "Docker log links could not be loaded",
     "previousShown": "Previously matched containers are still shown."
   },

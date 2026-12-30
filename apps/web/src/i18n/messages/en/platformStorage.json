@@ -13,7 +13,9 @@
     "used": "{used} of {total} used",
     "holds": "Holds: {names}",
     "shortTitle": "New work is refused",
-    "short": "Less than {minimum} is free. Rebroid starts, pulls and uploads nothing until there is more. Running machines go on, and virtual machines still start."
+    "short": "Rebroid starts, pulls and uploads nothing until there is more space. Running machines go on, and virtual machines still start.",
+    "shortDisk": "{free} is free, and at least {minimum} is needed.",
+    "shortNamedDisk": "The disk that holds {names}: {free} is free, and at least {minimum} is needed."
   },
   "places": {
     "title": "Rebroid's own files",

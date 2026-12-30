@@ -118,8 +118,6 @@
       "serviceName": "broker urządzeń zewnętrznych",
       "container": "Kontener"
     },
-    "sessionsUnavailableTitle": "Sesje podglądu są niedostępne",
-    "sessionsUnavailableDescription": "Odśwież, aby ponownie odczytać sesje z brokera.",
     "sessionsEmptyDescription": "Otwórz zweryfikowane urządzenie zewnętrzne w podglądzie, aby rozpocząć sesję.",
     "related": {
       "title": "Powiązane ustawienia",
@@ -127,6 +125,11 @@
       "devices": "Urządzenia",
       "devicesDescription": "Telefony i maszyny wirtualne Androida, w tym połączone przez brokera.",
       "viewerDefaultsDescription": "Jakość strumienia i sterowanie dla nowych sesji podglądu."
+    },
+    "unread": {
+      "sessions": "Nie udało się odczytać sesji podglądu",
+      "devices": "Nie udało się odczytać zapamiętanych urządzeń",
+      "both": "Nie udało się odczytać sesji podglądu ani zapamiętanych urządzeń"
     }
   },
   "allowlist": {

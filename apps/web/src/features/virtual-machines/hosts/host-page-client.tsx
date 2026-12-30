@@ -23,18 +23,13 @@ import { hostServes, isLocalHost } from './host-model'
 import { HostOffState } from './host-off-state'
 import {
   AgentConnectionProblem,
+  AgentDuplicateNotice,
   HostAgentSection,
   HostConnectionSection,
   HostOverviewSection,
   HostRemoveSection
 } from './host-sections'
-import {
-  SshAccessKey,
-  SshConnectionProblem,
-  SshNotRecommendedNotice,
-  SshStateNotice,
-  type RekeyedKey
-} from './host-ssh-sections'
+import { SshAccessKey, SshConnectionProblem, SshStateNotice, SshSwitchRow, type RekeyedKey } from './host-ssh-sections'
 import { HostStateBadge } from './host-state-badge'
 import { HostUsageSection } from './host-usage-section'
 import { SwitchToAgentDialog } from './switch-to-agent-dialog'
@@ -147,7 +142,6 @@ export const HostPageClient = ({
         onRekeyed={setRekeyed}
       />
     ) : null
-  const switchNotice = ssh && featureEnabled ? <SshNotRecommendedNotice onSwitch={() => setSwitching(true)} /> : null
   // The buttons of what an earlier visit left wait for the server. Links work.
   const whenAnswered = (content: ReactNode) => (
     <fieldset
@@ -166,7 +160,10 @@ export const HostPageClient = ({
           {stateNotice}
           {ssh && featureEnabled && host.state.state !== 'connected' ? <SshConnectionProblem host={host} /> : null}
           {host.kind === 'agent' ? <AgentConnectionProblem host={host} /> : null}
-          {switchNotice}
+          <AgentDuplicateNotice
+            linksToConnection
+            host={host}
+          />
         </>
       )}
       <HostUsageSection
@@ -210,21 +207,17 @@ export const HostPageClient = ({
       host={host}
       virtualMachinesEnabled={featureEnabled}
       dockerEnabled={dockerEnabled}
-      lead={
-        ssh ? (
-          <>
-            {stateNotice}
-            {switchNotice}
-          </>
-        ) : undefined
-      }
+      lead={ssh ? stateNotice : <AgentDuplicateNotice host={host} />}
       access={
         ssh && featureEnabled ? (
-          <SshAccessKey
-            host={host}
-            rekeyed={rekeyed}
-            onRekeyed={setRekeyed}
-          />
+          <>
+            <SshAccessKey
+              host={host}
+              rekeyed={rekeyed}
+              onRekeyed={setRekeyed}
+            />
+            <SshSwitchRow onSwitch={() => setSwitching(true)} />
+          </>
         ) : undefined
       }
     >

@@ -37,7 +37,6 @@
     "includedComponents": "Dołączone komponenty",
     "componentsNote": "Host pobiera i weryfikuje te pliki podczas budowania. Logowanie do Google i certyfikacja urządzenia nie są gwarantowane.",
     "buildSteps": "Kroki budowania ({count, number})",
-    "hostReady": "Host gotowy do budowania",
     "requirementsNotMet": "Niespełnione wymagania budowania",
     "availableDisk": "Dostępne miejsce na dysku",
     "availableMemory": "Dostępna pamięć",

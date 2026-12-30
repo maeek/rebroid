@@ -13,7 +13,9 @@
     "used": "Zajęte {used} z {total}",
     "holds": "Zawiera: {names}",
     "shortTitle": "Nowe zadania są odrzucane",
-    "short": "Wolne jest mniej niż {minimum}. Dopóki nie przybędzie miejsca, Rebroid niczego nie uruchomi, nie pobierze ani nie przyjmie. Działające maszyny działają dalej, a maszyny wirtualne nadal można uruchamiać."
+    "short": "Dopóki nie przybędzie miejsca, Rebroid niczego nie uruchomi, nie pobierze ani nie przyjmie. Działające maszyny działają dalej, a maszyny wirtualne nadal można uruchamiać.",
+    "shortDisk": "Wolne jest {free}, a potrzeba co najmniej {minimum}.",
+    "shortNamedDisk": "Dysk, na którym są: {names}. Wolne jest {free}, a potrzeba co najmniej {minimum}."
   },
   "places": {
     "title": "Własne pliki Rebroid",

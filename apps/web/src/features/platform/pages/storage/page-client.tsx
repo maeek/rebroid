@@ -11,7 +11,7 @@ import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
 import { RelatedSettingsSection } from '@/shared/ui/platform/related-settings-section'
 import { UnsavedChanges } from '@/shared/ui/settings/unsaved-changes'
 import { useSavedDraft } from '@/shared/ui/settings/use-saved-draft'
-import { DisksSection, PlacesSection, VolumesSection } from './storage-sections'
+import { DisksSection, PlacesSection, ShortDisksNotice, VolumesSection } from './storage-sections'
 import { draftOf, settingsOf, StorageSettingsForm } from './storage-settings-form'
 import type { StorageSettings, StorageState } from '@rebroid/core/contracts/storage'
 
@@ -59,6 +59,7 @@ export const StoragePageClient = ({ initialState }: { initialState: StorageState
           description={t('page.description')}
         />
         <PageContent>
+          <ShortDisksNotice state={state} />
           <DisksSection state={state} />
           <PlacesSection state={state} />
           <VolumesSection state={state} />

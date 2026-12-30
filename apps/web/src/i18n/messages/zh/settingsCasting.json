@@ -118,8 +118,6 @@
       "serviceName": "外部设备代理",
       "container": "容器"
     },
-    "sessionsUnavailableTitle": "观看者会话不可用",
-    "sessionsUnavailableDescription": "刷新以重试从代理读取会话。",
     "sessionsEmptyDescription": "在观看端中打开已验证的外部设备以开始会话。",
     "related": {
       "title": "相关设置",
@@ -127,6 +125,11 @@
       "devices": "设备",
       "devicesDescription": "手机和 Android 虚拟机，包括通过代理连接的设备。",
       "viewerDefaultsDescription": "新观看者会话的串流质量和控制。"
+    },
+    "unread": {
+      "sessions": "无法读取观看者会话",
+      "devices": "无法读取已记住的设备",
+      "both": "无法读取观看者会话和已记住的设备"
     }
   },
   "allowlist": {

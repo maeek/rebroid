@@ -13,7 +13,9 @@
     "used": "已用 {used}，共 {total}",
     "holds": "包含：{names}",
     "shortTitle": "正在拒绝新任务",
-    "short": "可用空间不足 {minimum}。在空间增加之前，Rebroid 不会启动、拉取或接收上传。正在运行的机器不受影响，虚拟机仍可启动。"
+    "short": "在空间增加之前，Rebroid 不会启动、拉取或接收上传。正在运行的机器不受影响，虚拟机仍可启动。",
+    "shortDisk": "可用空间为 {free}，至少需要 {minimum}。",
+    "shortNamedDisk": "存放以下内容的磁盘：{names}。可用空间为 {free}，至少需要 {minimum}。"
   },
   "places": {
     "title": "Rebroid 自身的文件",

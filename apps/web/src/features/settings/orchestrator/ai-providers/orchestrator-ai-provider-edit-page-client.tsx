@@ -3,6 +3,7 @@
 import { FieldChangesProvider } from '@/components/ui/field-changes'
 import { useStreamed } from '@/hooks/use-streamed'
 import { UnsavedChanges } from '@/shared/ui/settings/unsaved-changes'
+import { ProviderBillingIssueNotice } from './provider-billing-issue'
 import { ProviderConnectionSection } from './provider-edit-form-sections'
 import { ProviderEditorLayout } from './provider-editor-layout'
 import { countProviderChanges, normalizeProviderForm } from './provider-form-model'
@@ -38,15 +39,17 @@ export const OrchestratorAiProviderEditPageClient = ({
       <ProviderEditorLayout
         provider={savedProvider}
         health={
-          <ProviderHealthBanner
-            provider={savedProvider}
-            disabled={isDirty || busy}
-          />
+          <>
+            {billingIssue ? <ProviderBillingIssueNotice issue={billingIssue} /> : null}
+            <ProviderHealthBanner
+              provider={savedProvider}
+              disabled={isDirty || busy}
+            />
+          </>
         }
       >
         <ProviderConnectionSection
           provider={provider}
-          billingIssue={billingIssue}
           containerId={provider.baseUrl === initialProvider.baseUrl ? containerId : undefined}
           disabled={busy}
           onChange={controller.updateProvider}

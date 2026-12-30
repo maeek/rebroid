@@ -37,7 +37,6 @@
     "includedComponents": "包含的组件",
     "componentsNote": "你的主机会在构建期间下载并验证这些文件。不保证 Google 登录和设备认证。",
     "buildSteps": "构建步骤（{count, number}）",
-    "hostReady": "主机已准备好构建",
     "requirementsNotMet": "未满足构建要求",
     "availableDisk": "可用磁盘",
     "availableMemory": "可用内存",
