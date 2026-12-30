@@ -26,7 +26,7 @@ import {
 import { newStreamSecret } from './workspace-stream-ticket';
 import { WorkspaceStreamTokens } from './workspace-stream-tokens';
 
-/** How often a held screen says that somebody uses its workspace. */
+/** How often a run says that it uses its workspace. */
 const viewedEveryMs = 30_000;
 
 interface Hold {
@@ -109,26 +109,41 @@ export class WorkspaceScreenHolds implements OnModuleInit, OnModuleDestroy {
     const end = async (gone: boolean) => {
       if (isOver) return;
       isOver = true;
-      clearInterval(viewing);
       held.delete(hold);
       if (!held.size) {
         this.holds.delete(workspaceId);
         this.show(workspaceId, false);
         for (const tell of this.listeners.get(workspaceId) ?? []) tell();
       }
-      if (!gone) void this.markViewed(workspaceId);
+      stopUsing();
       await giveBack(gone);
     };
     const hold = { size, end };
     this.holds.set(workspaceId, held.add(hold));
     this.show(workspaceId, true);
+    const stopUsing = this.keepInUse(workspaceId);
+    return { isOver: () => isOver, release: () => end(false) };
+  }
+
+  /**
+   * Counts the workspace as watched, so that it is not stopped as unused, until
+   * the returned function is called. Its idle time starts again then. Calling
+   * it again does nothing.
+   */
+  keepInUse(workspaceId: string): () => void {
     void this.markViewed(workspaceId);
-    const viewing = setInterval(
+    const using = setInterval(
       () => void this.markViewed(workspaceId),
       viewedEveryMs,
     );
-    viewing.unref();
-    return { isOver: () => isOver, release: () => end(false) };
+    using.unref();
+    let isInUse = true;
+    return () => {
+      if (!isInUse) return;
+      isInUse = false;
+      clearInterval(using);
+      void this.markViewed(workspaceId);
+    };
   }
 
   /** The gate of one stream. */

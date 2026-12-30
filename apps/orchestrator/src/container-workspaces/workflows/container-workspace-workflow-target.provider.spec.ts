@@ -113,6 +113,46 @@ describe('whose workspace', () => {
   });
 });
 
+describe('the idle time', () => {
+  const minute = 60_000;
+  const viewedAt = async (id: string) =>
+    (await w.workspaces.rows.find(id))!.lastViewedAt!.getTime();
+
+  beforeEach(() =>
+    jest.useFakeTimers({
+      doNotFake: ['nextTick', 'queueMicrotask', 'setImmediate'],
+    }),
+  );
+  afterEach(() => jest.useRealTimers());
+
+  it('does not run out during a run that never uses the screen, and starts again after it', async () => {
+    const id = await w.start();
+    const target = await prepare(id);
+    jest.advanceTimersByTime(90 * minute);
+    await w.flush();
+    expect(Date.now() - (await viewedAt(id))).toBeLessThan(minute);
+    await w.workspaces.watch.check();
+    expect(await stateOf(id)).toBe('running');
+
+    await target.release?.();
+    await w.flush();
+    const released = await viewedAt(id);
+    jest.advanceTimersByTime(90 * minute);
+    await w.flush();
+    expect(await viewedAt(id)).toBe(released);
+  });
+
+  it('is left alone by a run that is refused', async () => {
+    const id = await w.start();
+    const before = await viewedAt(id);
+    authorize.mockRejectedValue(new Error('refused'));
+    await expect(prepare(id)).rejects.toThrow('refused');
+    jest.advanceTimersByTime(5 * minute);
+    await w.flush();
+    expect(await viewedAt(id)).toBe(before);
+  });
+});
+
 describe('switching it', () => {
   it('starts it with the limit and the groups of its owner, and once', async () => {
     const id = await w.workspaces.addStopped();

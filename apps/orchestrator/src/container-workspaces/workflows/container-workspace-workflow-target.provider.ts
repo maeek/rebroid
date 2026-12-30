@@ -119,7 +119,7 @@ export class ContainerWorkspaceWorkflowTargetProvider implements WorkflowTargetP
     return { targetKind: this.kind, targetHostId: containerWorkspaceHostId };
   }
 
-  prepare(
+  async prepare(
     request: PrepareTarget<ContainerWorkspaceTarget>,
   ): Promise<PreparedTarget> {
     const { ownerUserId, authorization } = request;
@@ -139,7 +139,7 @@ export class ContainerWorkspaceWorkflowTargetProvider implements WorkflowTargetP
         hold: ({ target }, during) => this.holds.hold(id, target, during),
       }),
     };
-    return holdHostedTarget(request, {
+    const prepared = await holdHostedTarget(request, {
       phase: {
         phase: 'checking-container-workspace',
         message: 'Checking the container.',
@@ -153,8 +153,19 @@ export class ContainerWorkspaceWorkflowTargetProvider implements WorkflowTargetP
           target: { id, name: held.name, kind: this.kind },
         };
       },
-      release: () => held.screen.release(),
     });
+    // The whole run counts as use, also before it needs the screen or when it never does.
+    const stopUsing = this.holds.keepInUse(id);
+    return {
+      ...prepared,
+      release: async () => {
+        try {
+          await held.screen.release();
+        } finally {
+          stopUsing();
+        }
+      },
+    };
   }
 
   private adaptersFor(held: HeldWorkspace): TargetAdapters {
