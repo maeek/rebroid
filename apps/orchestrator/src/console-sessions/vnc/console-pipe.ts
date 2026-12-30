@@ -5,6 +5,7 @@ import {
   filterClientMessage,
   RfbProtocolError,
   upstreamInitHandshake,
+  withContinuousUpdates,
   type FilterPolicy,
 } from '@rebroid/rfb';
 import type { Duplex } from 'node:stream';
@@ -75,7 +76,8 @@ const userInputTypes: ReadonlySet<string> = new Set([
  * ServerInit; the caller did the security phase), the handshake with the
  * browser (RFB 3.8, no security), the machine's `ServerInit` to the browser,
  * then a splice. The browser's messages go through the parser and the filter;
- * the machine's bytes pass untouched.
+ * the machine's bytes pass untouched, with continuous updates between them for a
+ * machine that has none.
  *
  * Resolves with why the pipe ended; it never rejects and never writes a close
  * frame (the caller owns the socket). It destroys the machine's stream.
@@ -84,7 +86,8 @@ export const runConsolePipe = (
   options: ConsolePipeOptions,
 ): Promise<ConsoleCloseReason> =>
   new Promise((resolve) => {
-    const { socket, upstream, signal, onBytes } = options;
+    const { socket, signal, onBytes } = options;
+    const upstream = withContinuousUpdates(options.upstream);
     const downstream = new WebSocketDuplex(socket);
     let finished = false;
     let paused = false;

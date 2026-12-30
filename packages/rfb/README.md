@@ -78,6 +78,22 @@ await client.close();
 
 It connects shared, requests a 32-bit little-endian true-colour format and decodes Raw, CopyRect, Zlib and ZRLE (one zlib stream per encoding and connection, output bounded by the rectangle) plus DesktopSize, ExtendedDesktopSize, QEMU Extended Key Event and extended clipboard. Failures are typed: `RfbTimeoutError`, `RfbUnsupportedError`, `RfbUnknownKeyError`, `RfbProtocolError` and `RfbStreamClosedError`; `client.closed` resolves with the reason when the connection ends. The key tables (`xtScancode`, `qemuKeycode`, `keysymForCode`) are exported for other keyboard code.
 
+## Continuous updates
+
+A VNC server sends one update for each request, so a viewer gets one for each round trip unless both have RFB's continuous updates. noVNC has them and QEMU does not. `withContinuousUpdates` adds them to the stream of a server that is past the security handshake:
+
+```ts
+import { withContinuousUpdates } from "@rebroid/rfb";
+
+const viewerSide = withContinuousUpdates(serverStream, {
+  serverLacksThem: true, // known, as with QEMU; otherwise it finds out
+});
+```
+
+Put it as near to the server as possible, because every request it makes crosses the way between them. It asks for the next update when the viewer's connection has almost carried the last one, which it learns from the viewer's answers to a fence after each. A viewer that does not list the extension, and a server that has it, see no difference, so wrapping a stream twice is harmless.
+
+RFB cannot say how many updates a viewer wants, so the compression level that it asks for sets a limit as well (`@rebroid/rfb/update-rate`): 20 a second from level 4, 8 from level 6, none below.
+
 ## Keyboard layouts
 
 `@rebroid/rfb/keyboard` turns text into key strokes for a guest whose keyboard layout is known: `us`, `gb`, `de`, `fr`, `es`, `it`, `pl` (programmer), `se` and `ch-de`. It maps each character to a `KeyboardEvent.code` with Shift and AltGr, or to a dead key and the key it combines with (`ê` on `fr` is the circumflex key, then `e`).

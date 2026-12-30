@@ -193,14 +193,14 @@ Every host measures itself and keeps its own history. The code for it is in `@re
 
 Virtual machines run on libvirt hosts, beside devices and not behind a shared backend interface. A host is `local` (the socket of the machine Rebroid runs on), `agent` (recommended) or `ssh` (not recommended).
 
-| Part                       | Owns                                                                                                                                                                                        |
-| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `packages/libvirt-adapter` | Everything that touches `@rebroid/libvirt-rpc`, libvirt XML and error numbers. Its `/contracts` speak of hosts, machines, networks and storage, never of domains, and load no adapter code. |
-| `libvirt`                  | The host records and one adapter host per record. It routes every call to the host it names.                                                                                                |
-| `host-agents`              | The agents' certificate authority, identities, WebSocket and connections. `libvirt`, `docker` and `host-metrics` follow the agents through `HOST_AGENTS.consumer(name)`.                    |
-| `virtual-machines`         | The domain. It depends only on contracts.                                                                                                                                                   |
-| `apps/host-agent`          | The process on another host: configuration, its identity file, and the adapters behind `@rebroid/agent-protocol`.                                                                           |
-| `packages/rfb`             | The RFB (VNC) protocol. The console's own security handshake is in the adapter, the pipe to the browser in `console-sessions/vnc`.                                                          |
+| Part                       | Owns                                                                                                                                                                                                                  |
+| -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `packages/libvirt-adapter` | Everything that touches `@rebroid/libvirt-rpc`, libvirt XML and error numbers. Its `/contracts` speak of hosts, machines, networks and storage, never of domains, and load no adapter code.                           |
+| `libvirt`                  | The host records and one adapter host per record. It routes every call to the host it names.                                                                                                                          |
+| `host-agents`              | The agents' certificate authority, identities, WebSocket and connections. `libvirt`, `docker` and `host-metrics` follow the agents through `HOST_AGENTS.consumer(name)`.                                              |
+| `virtual-machines`         | The domain. It depends only on contracts.                                                                                                                                                                             |
+| `apps/host-agent`          | The process on another host: configuration, its identity file, and the adapters behind `@rebroid/agent-protocol`.                                                                                                     |
+| `packages/rfb`             | The RFB (VNC) protocol. The console's own security handshake is in the adapter, the pipe to the browser in `console-sessions/vnc`. [Continuous updates](packages/rfb/README.md#continuous-updates) for QEMU are here. |
 
 `libvirt`, `host-agents` and `virtual-machines` are modules of the orchestrator. Below, paths such as `console/` and `inventory/` are in `packages/libvirt-adapter/src`; those that start with `libvirt/` or `virtual-machines/` are in the orchestrator.
 

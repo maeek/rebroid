@@ -65,6 +65,14 @@ describe('watchConsoleTraffic', () => {
     expect(sent).toHaveBeenCalledTimes(2)
   })
 
+  it('counts an update by its fence and answers that at once', () => {
+    const { socket, sent, traffic } = open(1)
+    const fence = new Uint8Array([248, 0, 0, 0, 0, 0, 0, 1, 1, 7])
+    for (let index = 0; index < 3; index++) socket.send(fence)
+    expect(sent).toHaveBeenCalledTimes(3)
+    expect(traffic.read().updates).toBe(3)
+  })
+
   it('counts what came until it is stopped', () => {
     const { socket, traffic } = open(null)
     const receive = (size: number) => socket.dispatchEvent(new MessageEvent('message', { data: new ArrayBuffer(size) }))

@@ -1,4 +1,8 @@
-import { clientMessageType, qemuSubmessageType } from "./constants";
+import {
+  clientMessageType,
+  qemuSubmessageType,
+  serverMessageType,
+} from "./constants";
 
 export interface PixelFormat {
   bitsPerPixel: number;
@@ -217,3 +221,18 @@ export const encodeQemuAudio = (
   }
   return bytes;
 };
+
+/** A fence the viewer must answer (rfbproto, ServerFence), once it has handled every message before it. */
+export const encodeServerFence = (payload: Uint8Array): Buffer => {
+  const request = 1 << 31;
+  const blockBefore = 1;
+  const header = Buffer.alloc(9);
+  header.writeUInt8(serverMessageType.serverFence, 0);
+  header.writeInt32BE(request | blockBefore, 4);
+  header.writeUInt8(payload.length, 8);
+  return Buffer.concat([header, payload]);
+};
+
+/** Offers continuous updates the first time, and says that they have ended after that. */
+export const encodeEndOfContinuousUpdates = (): Buffer =>
+  Buffer.from([serverMessageType.endOfContinuousUpdates]);

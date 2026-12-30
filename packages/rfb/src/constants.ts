@@ -20,23 +20,39 @@ export const serverMessageType = {
   setColourMapEntries: 1,
   bell: 2,
   serverCutText: 3,
+  endOfContinuousUpdates: 150,
+  serverFence: 248,
+  xvp: 250,
 } as const;
 
 /** Encoding numbers, as signed 32-bit values. */
 export const encoding = {
   raw: 0,
   copyRect: 1,
+  rre: 2,
+  hextile: 5,
   zlib: 6,
+  tight: 7,
   zrle: 16,
+  jpeg: 21,
+  h264: 50,
   desktopSize: -223,
+  lastRect: -224,
+  /** The first of ten. */
+  compressionLevel0: -256,
+  cursor: -239,
   qemuPointerTypeChange: -257,
   qemuExtendedKeyEvent: -258,
   qemuAudio: -259,
+  tightPng: -260,
+  qemuLedState: -261,
+  desktopName: -307,
   extendedDesktopSize: -308,
   xvp: -309,
   fence: -312,
   continuousUpdates: -313,
   extendedMouseButtons: -316,
+  vmwareCursor: 0x574d5664,
   /** 0xC0A1E5CE as a signed 32-bit value. */
   extendedClipboard: 0xc0a1e5ce | 0,
 } as const;

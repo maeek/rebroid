@@ -2,7 +2,7 @@
   "name": "@rebroid/rfb",
   "license": "AGPL-3.0-or-later",
   "version": "0.1.0",
-  "description": "RFB (VNC) protocol library: handshakes, a streaming client-message parser and filter, and an in-memory fake server. Contains no Rebroid concepts.",
+  "description": "RFB (VNC) protocol library: handshakes, a streaming client-message parser and filter, continuous updates for servers without them, and an in-memory fake server. Contains no Rebroid concepts.",
   "private": true,
   "sideEffects": false,
   "exports": {
@@ -20,6 +20,11 @@
       "@rebroid/source": "./src/testing/index.ts",
       "types": "./dist/testing/index.d.ts",
       "default": "./dist/testing/index.js"
+    },
+    "./update-rate": {
+      "@rebroid/source": "./src/update-rate.ts",
+      "types": "./dist/update-rate.d.ts",
+      "default": "./dist/update-rate.js"
     }
   },
   "scripts": {

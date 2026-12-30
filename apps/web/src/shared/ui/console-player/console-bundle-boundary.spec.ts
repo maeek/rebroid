@@ -28,7 +28,7 @@ describe('player libraries and the server bundle', () => {
   })
 
   it('keeps the keyboard layout tables behind the same import', () => {
-    expect(importersOf(/from '@rebroid\/rfb/).toSorted()).toEqual([
+    expect(importersOf(/from '@rebroid\/rfb(?!\/update-rate)/).toSorted()).toEqual([
       'shared/ui/console-player/console-socket.test-support.ts',
       'shared/ui/console-player/console-text.ts'
     ])

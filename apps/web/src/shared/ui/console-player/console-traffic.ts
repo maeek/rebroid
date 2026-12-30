@@ -3,16 +3,20 @@ export type ConsoleTraffic = { bytes: number; updates: number }
 
 const updateRequestType = 3
 const updateRequestBytes = 10
+const fenceType = 248
 const socketOpen = 1
 
 /** Whether this is a client's request for the next change of the picture. The first, whole picture is not one. */
 const asksForNextUpdate = (data: unknown): data is Uint8Array<ArrayBuffer> =>
   data instanceof Uint8Array && data.length === updateRequestBytes && data[0] === updateRequestType && data[1] === 1
 
+/** Rebroid sends the updates of most machines without being asked. Then a fence follows each, which noVNC answers. */
+const answersFence = (data: unknown) => data instanceof Uint8Array && data[0] === fenceType
+
 /**
- * Counts what a console's socket brings and holds the picture to a rate. A VNC server sends the next change only when
- * it is asked, and noVNC asks as soon as it has the last one, so asking later is all it takes. Everything else, such
- * as keys and the pointer, goes out at once.
+ * Counts what a console's socket brings and holds the picture to a rate where noVNC has to ask for each. Such a server
+ * sends the next change only when it is asked, and noVNC asks as soon as it has the last one, so asking later is all it
+ * takes. Everything else, such as keys and the pointer, goes out at once.
  */
 export const watchConsoleTraffic = (socket: WebSocket, updatesPerSecond: () => number | null) => {
   const traffic: ConsoleTraffic = { bytes: 0, updates: 0 }
@@ -26,6 +30,7 @@ export const watchConsoleTraffic = (socket: WebSocket, updatesPerSecond: () => n
   }
   socket.send = data => {
     if (!asksForNextUpdate(data)) {
+      if (answersFence(data)) traffic.updates += 1
       send(data)
       return
     }

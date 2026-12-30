@@ -42,6 +42,10 @@ export {
   xtScancode,
   xtScancodes,
 } from "./key-codes";
+export {
+  withContinuousUpdates,
+  type ContinuousUpdatesOptions,
+} from "./continuous-updates";
 export { encodePng } from "./png";
 export {
   downstreamHandshake,
@@ -63,6 +67,7 @@ export {
   encodeClientCutText,
   encodeClientFence,
   encodeEnableContinuousUpdates,
+  encodeEndOfContinuousUpdates,
   encodeFramebufferUpdateRequest,
   encodeKeyEvent,
   encodePixelFormat,
@@ -70,6 +75,7 @@ export {
   encodeQemuAudio,
   encodeQemuExtendedKeyEvent,
   encodeScreen,
+  encodeServerFence,
   encodeSetDesktopSize,
   encodeSetEncodings,
   encodeSetPixelFormat,
@@ -80,3 +86,8 @@ export {
   type UpdateRequestArea,
 } from "./messages";
 export { readExact } from "./reader";
+export {
+  ServerMessageParser,
+  type ServerMessageEnd,
+  type ServerMessageType,
+} from "./server-parser";
