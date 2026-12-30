@@ -148,7 +148,10 @@ describe('DockerTerminalAuthorizationService', () => {
   it('asks the web app to authorize only the filtered session for the public host', async () => {
     respond = json(200, identity);
 
-    await expect(service.authorize(credentials)).resolves.toEqual(identity);
+    await expect(service.authorize(credentials)).resolves.toEqual({
+      state: 'granted',
+      identity,
+    });
     expect(requests).toEqual([
       {
         url: '/api/internal/docker-terminal/authorize',
@@ -176,7 +179,6 @@ describe('DockerTerminalAuthorizationService', () => {
 
   it.each([
     ['a refusal', json(401, identity)],
-    ['a server failure', json(500, identity)],
     [
       'a redirect',
       (response: ServerResponse) =>
@@ -191,21 +193,25 @@ describe('DockerTerminalAuthorizationService', () => {
       'a non-JSON body',
       (response: ServerResponse) => response.writeHead(200).end('ok'),
     ],
-  ])('denies %s', async (_label, handler) => {
+  ])('refuses on %s', async (_label, handler) => {
     respond = handler;
-    await expect(service.authorize(credentials)).resolves.toBeNull();
+    await expect(service.authorize(credentials)).resolves.toEqual({
+      state: 'refused',
+    });
     expect(requests).toHaveLength(1);
   });
 
-  it('denies when the caller aborts', async () => {
+  it('tells no answer from a refusal', async () => {
+    const unreachable = { state: 'unreachable' };
     respond = json(200, identity);
     await expect(
       service.authorize(credentials, AbortSignal.abort()),
-    ).resolves.toBeNull();
-  });
+    ).resolves.toEqual(unreachable);
 
-  it('denies when the web app is unreachable', async () => {
+    respond = json(500, identity);
+    await expect(service.authorize(credentials)).resolves.toEqual(unreachable);
+
     await new Promise<void>((resolve) => server.close(() => resolve()));
-    await expect(service.authorize(credentials)).resolves.toBeNull();
+    await expect(service.authorize(credentials)).resolves.toEqual(unreachable);
   });
 });

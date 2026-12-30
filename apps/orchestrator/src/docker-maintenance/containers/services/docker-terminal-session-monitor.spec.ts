@@ -1,8 +1,12 @@
 import type { WebSocket } from '@fastify/websocket';
 import { EventEmitter } from 'node:events';
-import { monitorDockerTerminalSession } from './docker-terminal-session-monitor';
+import {
+  monitorDockerTerminalSession,
+  terminalAbortReason,
+} from './docker-terminal-session-monitor';
 
 const identity = { userId: 'user-1', accountSessionId: 'session-1' };
+const granted = { state: 'granted', identity };
 
 function setup() {
   const socket = Object.assign(new EventEmitter(), {
@@ -20,7 +24,7 @@ function setup() {
     ),
   });
   const controller = new AbortController();
-  const reauthorize = jest.fn().mockResolvedValue(identity);
+  const reauthorize = jest.fn().mockResolvedValue(granted);
   const monitor = monitorDockerTerminalSession(
     socket as unknown as WebSocket,
     controller,
@@ -40,7 +44,7 @@ describe(monitorDockerTerminalSession.name, () => {
     const { socket, controller, monitor } = setup();
     await jest.advanceTimersByTimeAsync(8_000);
 
-    expect(controller.signal.reason).toBe('setup_timeout');
+    expect(terminalAbortReason(controller.signal)).toBe('setup_timeout');
     expect(socket.close).toHaveBeenCalledWith(
       1011,
       'Terminal setup timed out.',
@@ -52,7 +56,7 @@ describe(monitorDockerTerminalSession.name, () => {
     const { socket, controller, monitor } = setup();
     socket.emit('message', Buffer.from('early'));
 
-    expect(controller.signal.reason).toBe('protocol_error');
+    expect(terminalAbortReason(controller.signal)).toBe('protocol_error');
     expect(socket.close).toHaveBeenCalledWith(1000, 'Terminal session closed.');
     monitor.dispose();
   });
@@ -66,13 +70,13 @@ describe(monitorDockerTerminalSession.name, () => {
     expect(controller.signal.aborted).toBe(false);
 
     reauthorize.mockResolvedValueOnce({
-      ...identity,
-      accountSessionId: 'session-2',
+      state: 'granted',
+      identity: { ...identity, accountSessionId: 'session-2' },
     });
     await jest.advanceTimersByTimeAsync(5_000);
 
     expect(reauthorize).toHaveBeenCalledTimes(2);
-    expect(controller.signal.reason).toBe('revoked');
+    expect(terminalAbortReason(controller.signal)).toBe('revoked');
     expect(socket.close).toHaveBeenCalledWith(
       1008,
       'Terminal access was revoked.',
@@ -80,26 +84,40 @@ describe(monitorDockerTerminalSession.name, () => {
     monitor.dispose();
   });
 
-  it('revokes when re-authorization fails or finds no identity', async () => {
-    const failed = setup();
-    failed.monitor.startStreaming();
-    failed.reauthorize.mockRejectedValueOnce(new Error('web unavailable'));
+  it('revokes when the web app refuses', async () => {
+    const { controller, reauthorize, monitor } = setup();
+    monitor.startStreaming();
+    reauthorize.mockResolvedValueOnce({ state: 'refused' });
     await jest.advanceTimersByTimeAsync(5_000);
-    expect(failed.controller.signal.reason).toBe('revoked');
-    failed.monitor.dispose();
+    expect(terminalAbortReason(controller.signal)).toBe('revoked');
+    monitor.dispose();
+  });
 
-    const missing = setup();
-    missing.monitor.startStreaming();
-    missing.reauthorize.mockResolvedValueOnce(null);
-    await jest.advanceTimersByTimeAsync(5_000);
-    expect(missing.controller.signal.reason).toBe('revoked');
-    missing.monitor.dispose();
+  it('stays open while the web app restarts, and closes after a minute without an answer', async () => {
+    const { socket, controller, reauthorize, monitor } = setup();
+    monitor.startStreaming();
+    reauthorize.mockResolvedValue({ state: 'unreachable' });
+    await jest.advanceTimersByTimeAsync(50_000);
+    expect(controller.signal.aborted).toBe(false);
+
+    // An answer starts the minute anew.
+    reauthorize.mockResolvedValueOnce(granted);
+    await jest.advanceTimersByTimeAsync(55_000);
+    expect(controller.signal.aborted).toBe(false);
+
+    await jest.advanceTimersByTimeAsync(10_000);
+    expect(terminalAbortReason(controller.signal)).toBe('unverified');
+    expect(socket.close).toHaveBeenCalledWith(
+      1013,
+      'Terminal access could not be checked.',
+    );
+    monitor.dispose();
   });
 
   it('does not overlap re-authorization checks', async () => {
     const { reauthorize, controller, monitor } = setup();
     monitor.startStreaming();
-    let release!: (value: typeof identity) => void;
+    let release!: (value: typeof granted) => void;
     reauthorize.mockImplementationOnce(
       () =>
         new Promise((resolve) => {
@@ -109,22 +127,22 @@ describe(monitorDockerTerminalSession.name, () => {
     await jest.advanceTimersByTimeAsync(15_000);
     expect(reauthorize).toHaveBeenCalledTimes(1);
 
-    release(identity);
+    release(granted);
     await jest.advanceTimersByTimeAsync(5_000);
     expect(reauthorize).toHaveBeenCalledTimes(2);
     expect(controller.signal.aborted).toBe(false);
     monitor.dispose();
   });
 
-  it('disconnects when a ping goes unanswered until the next check', async () => {
+  it('disconnects when two pings in a row go unanswered', async () => {
     const { socket, controller, monitor } = setup();
     monitor.startStreaming();
     socket.answerPings = false;
-    await jest.advanceTimersByTimeAsync(5_000);
+    await jest.advanceTimersByTimeAsync(10_000);
     expect(controller.signal.aborted).toBe(false);
 
     await jest.advanceTimersByTimeAsync(5_000);
-    expect(controller.signal.reason).toBe('disconnected');
+    expect(terminalAbortReason(controller.signal)).toBe('disconnected');
     monitor.dispose();
   });
 
@@ -138,7 +156,7 @@ describe(monitorDockerTerminalSession.name, () => {
     expect(controller.signal.aborted).toBe(false);
 
     await jest.advanceTimersByTimeAsync(60_000);
-    expect(controller.signal.reason).toBe('session_timeout');
+    expect(terminalAbortReason(controller.signal)).toBe('session_timeout');
     expect(socket.close).toHaveBeenCalledWith(
       1000,
       'Terminal session timed out.',
@@ -151,7 +169,7 @@ describe(monitorDockerTerminalSession.name, () => {
     monitor.startStreaming();
     await jest.advanceTimersByTimeAsync(5 * 60_000);
 
-    expect(controller.signal.reason).toBe('idle_timeout');
+    expect(terminalAbortReason(controller.signal)).toBe('idle_timeout');
     monitor.dispose();
   });
 

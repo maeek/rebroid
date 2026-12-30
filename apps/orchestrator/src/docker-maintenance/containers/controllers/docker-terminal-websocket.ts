@@ -41,16 +41,17 @@ export const registerDockerTerminalWebSocket = (
         const credentials = terminalBrowserCredentials(request.headers);
         if (!id.success || !query.success) return reply.code(400).send();
         if (!credentials) return reply.code(403).send();
-        const identity = await authorization.authorize(
+        const access = await authorization.authorize(
           credentials,
           undefined,
           id.data,
         );
-        if (!identity) return reply.code(403).send();
+        // Opening needs an answer. Only an open terminal waits for one.
+        if (access.state !== 'granted') return reply.code(403).send();
         admitted.set(request, {
           target: { ...query.data, containerId: id.data },
           credentials,
-          identity,
+          identity: access.identity,
         });
       },
     },

@@ -1,12 +1,11 @@
 import { viewerAuthorizationHeaders } from '@rebroid/core/access/headers'
 import { z } from 'zod'
-import { isCurrentAccountSession } from '@/server/auth/account-sessions'
-import { getCurrentSessionIdentity, getCurrentUser } from '@/server/auth/authorization'
 import { hasExternalViewerSecret, hasInternalSecret } from '@/server/auth/internal-secret'
+import { checkOpenSession, signedInBrowser } from '@/server/auth/open-session'
 import { internalOwnerUserId, internalRouteHeaders, internalStatus } from '@/server/http/internal-route'
 import { orchestratorAppCatalogClient } from '@/server/orchestrator/applications/catalog-client'
 import { externalDeviceClient } from '@/server/orchestrator/external-devices/client'
-import { hasPendingViewerRevocation } from '@/server/persistence/web-maintenance-repository'
+import { OrchestratorRequestError } from '@/server/orchestrator/request'
 import { runtimeIdPattern } from '@/shared/model/input-limits'
 import { canUseExternalDevice } from '@/shared/permissions/external-devices'
 import { viewerCapabilitiesFor } from '@/shared/permissions/viewer-capabilities'
@@ -17,10 +16,17 @@ const targetSchema = z.object({
   ownerUserId: internalOwnerUserId
 })
 
+/** Whether the orchestrator said that the device is gone or not the account's, and not that it is busy or away. */
+const refusesDevice = (error: unknown) =>
+  error instanceof OrchestratorRequestError && error.status < 500 && error.status !== 429
+
+/**
+ * The display service asks, for a browser opening a device's screen and again while it is open, whether the browser's
+ * account may see that device.
+ */
 export const GET = async (request: Request) => {
   const kind = request.headers.get(viewerAuthorizationHeaders.kind)
   const external = kind === 'external'
-  const viewerKind = external ? 'external' : 'managed'
   if (!(external ? hasExternalViewerSecret : hasInternalSecret)(request.headers) || (kind !== null && !external)) {
     return internalStatus(401)
   }
@@ -33,45 +39,38 @@ export const GET = async (request: Request) => {
   if (!target.success || z.uuid().safeParse(target.data.runtimeId).success !== external) {
     return internalStatus(403)
   }
-  const authorized = await Promise.all([getCurrentUser(), getCurrentSessionIdentity()]).catch(() => null)
-  if (!authorized) return internalStatus(403)
-  const [account, identity] = authorized
-  if (account.id !== target.data.ownerUserId || hasPendingViewerRevocation(account.id, viewerKind)) {
-    return internalStatus(403)
-  }
-
-  if (external && !canUseExternalDevice(account)) {
-    return internalStatus(403)
-  }
-  const device = await (
-    external
-      ? externalDeviceClient
-          .attachment(
-            target.data.appId,
-            target.data.runtimeId,
-            {
-              userId: account.id,
-              administrator: account.isPlatformAdmin
-            },
-            request.signal
-          )
+  const { appId, runtimeId, ownerUserId } = target.data
+  const session = await checkOpenSession(await signedInBrowser(), {
+    userId: ownerUserId,
+    revocation: external ? 'external' : 'managed',
+    allows: account => !external || canUseExternalDevice(account)
+  })
+  if (session.refusal) return session.refusal
+  const { account, accountSessionId } = session
+  const owner = { userId: account.id, administrator: account.isPlatformAdmin }
+  let device: { deviceId: string; ownerUserId: string | null; runtimeId: string | null }
+  try {
+    device = external
+      ? await externalDeviceClient
+          .attachment(appId, runtimeId, owner, request.signal)
           .then(value => ({ ...value, runtimeId: value.attachmentId }))
-      : orchestratorAppCatalogClient.getViewerRuntime(target.data.appId, request.signal)
-  ).catch(() => null)
+      : await orchestratorAppCatalogClient.getViewerRuntime(appId, request.signal)
+  } catch (error) {
+    // Without an answer about the device, the viewer must not take this for a refusal.
+    return internalStatus(refusesDevice(error) ? 403 : 503)
+  }
   if (
-    !device ||
-    device.deviceId !== target.data.appId ||
+    device.deviceId !== appId ||
     device.ownerUserId !== account.id ||
-    device.runtimeId !== target.data.runtimeId ||
-    hasPendingViewerRevocation(account.id, viewerKind) ||
-    !isCurrentAccountSession(account, identity)
+    device.runtimeId !== runtimeId ||
+    !session.isStillOpen()
   ) {
     return internalStatus(403)
   }
   return Response.json(
     {
       ownerUserId: account.id,
-      accountSessionId: identity.sessionId,
+      accountSessionId,
       capabilities: viewerCapabilitiesFor(account.effectivePermissions)
     },
     { headers: internalRouteHeaders }

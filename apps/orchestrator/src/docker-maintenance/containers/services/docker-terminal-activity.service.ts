@@ -35,6 +35,7 @@ export type TerminalEndReason =
   | 'shell_exited'
   | 'shutdown'
   | 'unavailable'
+  | 'unverified'
   | 'user';
 
 type TerminalActivity =

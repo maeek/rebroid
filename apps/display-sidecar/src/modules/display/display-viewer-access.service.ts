@@ -33,6 +33,11 @@ const missingTarget = {
 };
 const recheckIntervalMs = 10_000;
 const authorizationTimeoutMs = 2_000;
+/** How long an open viewer lives without an answer: long enough for the web app to restart. */
+const unverifiedMs = 60_000;
+
+/** The web app did not answer, which says nothing about the account. */
+class AccountUnreachableError extends Error {}
 
 type AccessWatch = {
   listeners: Set<() => void>;
@@ -97,7 +102,14 @@ export class DisplayViewerAccessService {
       return { session, accountSessionId: account.accountSessionId };
     };
 
-    const { session, accountSessionId } = await authorize(signal);
+    const { session, accountSessionId } = await authorize(signal).catch(
+      (error: unknown) => {
+        // Nothing opens without an answer.
+        throw error instanceof AccountUnreachableError
+          ? sessionUnavailable()
+          : error;
+      },
+    );
     signal?.throwIfAborted();
     this.sessions.activate(session);
     const watchKey = createHash("sha256")
@@ -142,11 +154,14 @@ export class DisplayViewerAccessService {
     target: typeof missingTarget,
     signal?: AbortSignal,
   ) {
+    const secret = this.config.sharedSecret;
+    if (!secret) throw sessionUnavailable();
+    const timeout = AbortSignal.timeout(authorizationTimeoutMs);
+    let response: Response;
+    let body: unknown;
+    // Never include the request or its credentials in public errors or logs.
     try {
-      const secret = this.config.sharedSecret;
-      if (!secret) throw sessionUnavailable();
-      const timeout = AbortSignal.timeout(authorizationTimeoutMs);
-      const response = await fetch(
+      response = await fetch(
         new URL("/api/internal/viewer/authorize", this.config.webInternalUrl),
         {
           headers: {
@@ -161,17 +176,22 @@ export class DisplayViewerAccessService {
               [viewerAuthorizationHeaders.kind]: "external",
             }),
           },
-          redirect: "error",
+          // A signed-out browser is sent to the sign-in page, which is a refusal.
+          redirect: "manual",
           signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
         },
       );
-      if (response.ok) return authorizationSchema.parse(await response.json());
-      await response.body?.cancel();
+      if (response.ok) body = await response.json();
+      else await response.body?.cancel();
     } catch {
-      // Never include the request or its credentials in public errors or logs.
+      signal?.throwIfAborted();
+      throw new AccountUnreachableError();
     }
     signal?.throwIfAborted();
-    throw sessionUnavailable();
+    if (response.status >= 500) throw new AccountUnreachableError();
+    const account = authorizationSchema.safeParse(body);
+    if (!account.success) throw sessionUnavailable();
+    return account.data;
   }
 
   private watch(
@@ -198,8 +218,10 @@ export class DisplayViewerAccessService {
   ): AccessWatch {
     const controller = new AbortController();
     let timer: NodeJS.Timeout | undefined;
+    let unverified: NodeJS.Timeout | undefined;
     const stop = () => {
       clearTimeout(timer);
+      clearTimeout(unverified);
       unsubscribe();
       controller.abort();
       if (this.watches.get(key) === watch) this.watches.delete(key);
@@ -221,14 +243,30 @@ export class DisplayViewerAccessService {
     const unsubscribe = this.sessions.onClosed((id) => {
       if (id === session.id) revoke();
     });
+    const confirmed = () => {
+      if (controller.signal.aborted) return;
+      clearTimeout(unverified);
+      unverified = setTimeout(revoke, unverifiedMs);
+      unverified.unref();
+    };
+    const recheck = async () => {
+      try {
+        await authorize(controller.signal);
+        confirmed();
+      } catch (error) {
+        if (!(error instanceof AccountUnreachableError)) return revoke();
+      }
+      schedule();
+    };
     const schedule = () => {
       if (controller.signal.aborted) return;
       timer = setTimeout(() => {
-        void authorize(controller.signal).then(schedule, revoke);
+        recheck().catch(revoke);
       }, recheckIntervalMs);
       timer.unref();
     };
     this.watches.set(key, watch);
+    confirmed();
     schedule();
     return watch;
   }

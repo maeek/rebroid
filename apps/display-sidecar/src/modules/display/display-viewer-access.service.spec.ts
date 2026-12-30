@@ -330,3 +330,72 @@ test("a configured lifetime ends a session in use", async (t) => {
   await streamFor(t, viewer, 10);
   assert.equal(closed.mock.callCount(), 1);
 });
+
+const granted = () =>
+  Response.json({
+    ownerUserId: "alice",
+    capabilities: { control: false, clipboard: true, screenshot: false },
+  });
+
+for (const [name, fail] of [
+  [
+    "does not answer",
+    async () => {
+      throw new TypeError("fetch failed");
+    },
+  ],
+  ["answers with an error", async () => new Response(null, { status: 503 })],
+] as [string, () => Promise<Response>][]) {
+  test(`a viewer stays open while the web app ${name}, for a minute`, async (t) => {
+    t.mock.timers.enable({ apis: ["setTimeout", "Date"], now: 0 });
+    const viewer = setup();
+    let away = false;
+    t.mock.method(globalThis, "fetch", async () => (away ? fail() : granted()));
+    const admission = await viewer.access.admit(
+      viewer.grant.id,
+      headersFor("alice"),
+    );
+    const closed = t.mock.fn();
+    t.after(admission.watch(closed));
+
+    away = true;
+    await streamFor(t, viewer, 40);
+    away = false;
+    await streamFor(t, viewer, 10);
+    away = true;
+    await streamFor(t, viewer, 50);
+    assert.equal(closed.mock.callCount(), 0);
+    await streamFor(t, viewer, 10);
+    assert.equal(closed.mock.callCount(), 1);
+  });
+
+  test(`no viewer opens while the web app ${name}`, async (t) => {
+    const { access, grant, sessions } = setup();
+    t.mock.method(globalThis, "fetch", fail);
+    await assert.rejects(
+      access.admit(grant.id, headersFor("alice")),
+      /Display session not found/,
+    );
+    assert.equal(sessions.get(grant.id).status, "created");
+  });
+}
+
+test("a browser that signed out loses its viewer at the next check", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout", "Date"], now: 0 });
+  const viewer = setup();
+  let signedOut = false;
+  t.mock.method(globalThis, "fetch", async () =>
+    signedOut
+      ? new Response(null, { status: 307, headers: { location: "/login" } })
+      : granted(),
+  );
+  const admission = await viewer.access.admit(
+    viewer.grant.id,
+    headersFor("alice"),
+  );
+  const closed = t.mock.fn();
+  t.after(admission.watch(closed));
+  signedOut = true;
+  await streamFor(t, viewer, 10);
+  assert.equal(closed.mock.callCount(), 1);
+});

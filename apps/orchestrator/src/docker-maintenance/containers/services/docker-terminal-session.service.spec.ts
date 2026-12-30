@@ -69,7 +69,9 @@ function setup() {
     activity as unknown as DockerTerminalActivityService,
     { read: readAccess, markOwnServices: jest.fn() },
   );
-  const reauthorize = jest.fn().mockResolvedValue(identity);
+  const reauthorize = jest
+    .fn()
+    .mockResolvedValue({ state: 'granted', identity });
   return {
     socket,
     stream,
@@ -182,8 +184,8 @@ describe('DockerTerminalSessionService', () => {
     const connected = session.connect();
     await session.ready;
     session.reauthorize.mockResolvedValue({
-      ...identity,
-      accountSessionId: 'session-2',
+      state: 'granted',
+      identity: { ...identity, accountSessionId: 'session-2' },
     });
     await jest.advanceTimersByTimeAsync(5_000);
     await connected;
@@ -194,6 +196,21 @@ describe('DockerTerminalSessionService', () => {
     expect(session.close).toHaveBeenCalledTimes(1);
     expect(session.socket.eventNames()).toEqual([]);
     expect(jest.getTimerCount()).toBe(0);
+  });
+
+  it('opens no shell when nobody can say whether the account still may', async () => {
+    const session = setup();
+    session.reauthorize.mockResolvedValue({ state: 'unreachable' });
+    await session.connect();
+    expect(session.open).not.toHaveBeenCalled();
+    expect(session.socket.close).toHaveBeenCalledWith(
+      1013,
+      'Terminal access could not be checked.',
+    );
+    expect(session.activity.refused).toHaveBeenCalledWith(
+      expect.anything(),
+      'unverified',
+    );
   });
 
   it('opens nothing while the Docker feature is off', async () => {

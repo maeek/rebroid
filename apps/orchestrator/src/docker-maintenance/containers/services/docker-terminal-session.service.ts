@@ -38,8 +38,8 @@ import type { DockerTerminalIdentity } from './docker-terminal-authorization.ser
 import {
   monitorDockerTerminalSession,
   terminalAbortReason,
-  type ReauthorizeDockerTerminal,
 } from './docker-terminal-session-monitor';
+import type { ReauthorizeConsole } from '../../../console-sessions/console-session-monitor';
 import { streamTerminal } from '../../../common/terminal/terminal-stream';
 
 type DockerTerminalTarget = {
@@ -118,7 +118,7 @@ export class DockerTerminalSessionService implements BeforeApplicationShutdown {
     socket: WebSocket,
     target: DockerTerminalTarget,
     identity: DockerTerminalIdentity,
-    reauthorize: ReauthorizeDockerTerminal,
+    reauthorize: ReauthorizeConsole,
   ) {
     const { containerId, startedAt, user } = target;
     const terminal: RecordedTerminal = {
@@ -155,7 +155,9 @@ export class DockerTerminalSessionService implements BeforeApplicationShutdown {
       controller,
       identity,
       async (recheck) =>
-        this.features.isEnabled(DOCKER_FEATURE) ? reauthorize(recheck) : null,
+        this.features.isEnabled(DOCKER_FEATURE)
+          ? reauthorize(recheck)
+          : { state: 'refused' },
     );
 
     let recordedAt: number | undefined;
@@ -178,7 +180,7 @@ export class DockerTerminalSessionService implements BeforeApplicationShutdown {
         return;
       }
       await this.inRuntime(applicationId, target, controller, async () => {
-        await monitor.verifyIdentity();
+        await monitor.assertStillAllowed();
         signal.throwIfAborted();
         try {
           await this.activity.opened(terminal);

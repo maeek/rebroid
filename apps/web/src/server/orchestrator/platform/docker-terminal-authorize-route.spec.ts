@@ -2,9 +2,11 @@ import { dockerTerminalAuthorizationHeaders } from '@rebroid/core/access/headers
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { GET } from '@/app/api/internal/docker-terminal/authorize/route'
 import { recordAuditEvent } from '@/server/audit/events'
+import { isCurrentAccountSession } from '@/server/auth/account-sessions'
 import { getCurrentSessionIdentity, getCurrentUser } from '@/server/auth/authorization'
 import { hasInternalSecret } from '@/server/auth/internal-secret'
 
+vi.mock('@/server/auth/account-sessions', () => ({ isCurrentAccountSession: vi.fn() }))
 vi.mock('@/server/auth/authorization', () => ({ getCurrentUser: vi.fn(), getCurrentSessionIdentity: vi.fn() }))
 vi.mock('@/server/audit/events', () => ({ recordAuditEvent: vi.fn(), recordAuditEventNow: vi.fn() }))
 vi.mock('@/server/auth/internal-secret', () => ({ hasInternalSecret: vi.fn() }))
@@ -17,6 +19,7 @@ describe('container terminal authorization', () => {
     vi.resetAllMocks()
     vi.mocked(hasInternalSecret).mockReturnValue(true)
     vi.mocked(getCurrentSessionIdentity).mockResolvedValue(identity)
+    vi.mocked(isCurrentAccountSession).mockReturnValue(true)
   })
 
   it('requires the private service credential', async () => {
@@ -40,6 +43,15 @@ describe('container terminal authorization', () => {
       isPlatformAdmin: false,
       effectivePermissions: { 'docker:open-terminal': true }
     } as unknown as Awaited<ReturnType<typeof getCurrentUser>>)
+    expect((await GET(request)).status).toBe(403)
+  })
+
+  it('refuses a sign-in that ended', async () => {
+    vi.mocked(getCurrentUser).mockResolvedValue({
+      id: identity.userId,
+      isPlatformAdmin: true
+    } as Awaited<ReturnType<typeof getCurrentUser>>)
+    vi.mocked(isCurrentAccountSession).mockReturnValue(false)
     expect((await GET(request)).status).toBe(403)
   })
 
@@ -68,8 +80,8 @@ describe('container terminal authorization', () => {
     })
   })
 
-  it('rejects a revoked account session', async () => {
-    vi.mocked(getCurrentSessionIdentity).mockRejectedValue(new Error('Revoked'))
-    expect((await GET(request)).status).toBe(403)
+  it('does not answer a failed read with a refusal, which would end an open terminal', async () => {
+    vi.mocked(getCurrentSessionIdentity).mockRejectedValue(new Error('The database is locked'))
+    await expect(GET(request)).rejects.toThrow('The database is locked')
   })
 })

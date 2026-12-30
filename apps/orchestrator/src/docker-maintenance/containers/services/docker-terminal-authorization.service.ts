@@ -2,8 +2,9 @@ import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { dockerTerminalAuthorizationHeaders } from '@rebroid/core/access/headers';
 import { z } from 'zod';
-import { askWebInternal } from '../../../browser-access/ask-web-internal';
+import { requestWebInternal } from '../../../browser-access/ask-web-internal';
 import { browserCredentials } from '../../../browser-access/browser-credentials';
+import type { ConsoleAccessCheck } from '../../../console-sessions/console-session-monitor';
 
 const identitySchema = z.object({
   userId: z.string().min(1).max(200),
@@ -23,8 +24,8 @@ export class DockerTerminalAuthorizationService {
     credentials: NonNullable<ReturnType<typeof terminalBrowserCredentials>>,
     signal?: AbortSignal,
     openingContainerId?: string,
-  ): Promise<DockerTerminalIdentity | null> {
-    const body = await askWebInternal(
+  ): Promise<ConsoleAccessCheck> {
+    const answer = await requestWebInternal(
       this.config,
       '/api/internal/docker-terminal/authorize',
       credentials,
@@ -38,8 +39,10 @@ export class DockerTerminalAuthorizationService {
           : undefined,
       },
     );
-    const identity = identitySchema.safeParse(body);
-    if (identity.success) return identity.data;
-    return null;
+    if (answer.state !== 'answered') return answer;
+    const identity = identitySchema.safeParse(answer.body);
+    return identity.success
+      ? { state: 'granted', identity: identity.data }
+      : { state: 'refused' };
   }
 }

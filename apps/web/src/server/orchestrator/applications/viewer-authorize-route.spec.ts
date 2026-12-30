@@ -4,6 +4,7 @@ import { isCurrentAccountSession } from '@/server/auth/account-sessions'
 import { getCurrentSessionIdentity, getCurrentUser } from '@/server/auth/authorization'
 import { orchestratorAppCatalogClient } from '@/server/orchestrator/applications/catalog-client'
 import { externalDeviceClient } from '@/server/orchestrator/external-devices/client'
+import { OrchestratorRequestError } from '@/server/orchestrator/request'
 import { hasPendingViewerRevocation } from '@/server/persistence/web-maintenance-repository'
 import { defaultUserPermissions } from '@/shared/permissions/permissions'
 
@@ -17,6 +18,8 @@ vi.mock('@/server/orchestrator/external-devices/client', () => ({ externalDevice
 
 const appId = 'ea66b0de-1278-4cf4-8e04-f25a56181ac3'
 const containerId = 'a'.repeat(64)
+
+const identity = { userId: 'alice', sessionId: 'browser', sessionVersion: 1, authEpoch: 'epoch' }
 
 const requestFor = (secret = 'internal-fixture') =>
   new Request('http://web/api/internal/viewer/authorize', {
@@ -55,9 +58,8 @@ describe('internal viewer authorization', () => {
     vi.stubEnv('ORCHESTRATOR_SHARED_SECRET', 'internal-fixture')
     expect((await GET(requestFor('wrong'))).status).toBe(401)
     expect(getCurrentUser).not.toHaveBeenCalled()
-    vi.mocked(getCurrentUser).mockRejectedValueOnce(new Error('login required'))
-    expect((await GET(requestFor())).status).toBe(403)
     vi.mocked(getCurrentUser).mockResolvedValue(account('bob'))
+    vi.mocked(getCurrentSessionIdentity).mockResolvedValue(identity)
     expect((await GET(requestFor())).status).toBe(403)
     expect(orchestratorAppCatalogClient.getViewerRuntime).not.toHaveBeenCalled()
   })
@@ -65,12 +67,7 @@ describe('internal viewer authorization', () => {
   it('requires a matching device and runtime and denies pending revocations', async () => {
     vi.stubEnv('ORCHESTRATOR_SHARED_SECRET', 'internal-fixture')
     vi.mocked(getCurrentUser).mockResolvedValue(account('alice'))
-    vi.mocked(getCurrentSessionIdentity).mockResolvedValue({
-      userId: 'alice',
-      sessionId: 'browser',
-      sessionVersion: 1,
-      authEpoch: 'epoch'
-    })
+    vi.mocked(getCurrentSessionIdentity).mockResolvedValue(identity)
     vi.mocked(isCurrentAccountSession).mockReturnValue(true)
     vi.mocked(orchestratorAppCatalogClient.getViewerRuntime)
       .mockResolvedValueOnce(app('bob', containerId))
@@ -95,6 +92,24 @@ describe('internal viewer authorization', () => {
     expect((await GET(requestFor())).status).toBe(403)
   })
 
+  it('answers a failed read as no answer, which would otherwise close an open screen', async () => {
+    vi.stubEnv('ORCHESTRATOR_SHARED_SECRET', 'internal-fixture')
+    vi.mocked(getCurrentUser).mockRejectedValueOnce(new Error('The database is locked'))
+    await expect(GET(requestFor())).rejects.toThrow('The database is locked')
+
+    vi.mocked(getCurrentUser).mockResolvedValue(account('alice'))
+    vi.mocked(getCurrentSessionIdentity).mockResolvedValue(identity)
+    vi.mocked(isCurrentAccountSession).mockReturnValue(true)
+    const statusOf = async (status: number) => {
+      vi.mocked(orchestratorAppCatalogClient.getViewerRuntime).mockRejectedValueOnce(
+        new OrchestratorRequestError('Failed', status)
+      )
+      return (await GET(requestFor())).status
+    }
+    expect([await statusOf(502), await statusOf(504), await statusOf(429)]).toEqual([503, 503, 503])
+    expect([await statusOf(404), await statusOf(403)]).toEqual([403, 403])
+  })
+
   it('requires the broker credential, owner, and the exact external attachment', async () => {
     vi.stubEnv('ORCHESTRATOR_SHARED_SECRET', 'internal-fixture')
     vi.stubEnv('EXTERNAL_ADB_BROKER_SECRET', 'external-fixture')
@@ -107,17 +122,13 @@ describe('internal viewer authorization', () => {
     }
     expect((await GET(externalRequest('internal-fixture'))).status).toBe(401)
     vi.mocked(getCurrentUser).mockResolvedValue(account('alice'))
+    vi.mocked(getCurrentSessionIdentity).mockResolvedValue(identity)
     expect((await GET(externalRequest('external-fixture'))).status).toBe(403)
     expect(externalDeviceClient.attachment).not.toHaveBeenCalled()
     const allowed = account('alice')
     allowed.effectivePermissions['devices:use-external'] = true
     vi.mocked(getCurrentUser).mockResolvedValue(allowed)
-    vi.mocked(getCurrentSessionIdentity).mockResolvedValue({
-      userId: 'alice',
-      sessionId: 'browser',
-      sessionVersion: 1,
-      authEpoch: 'epoch'
-    })
+    vi.mocked(getCurrentSessionIdentity).mockResolvedValue(identity)
     vi.mocked(isCurrentAccountSession).mockReturnValue(true)
     vi.mocked(externalDeviceClient.attachment)
       .mockResolvedValueOnce({ deviceId: appId, ownerUserId: 'alice', attachmentId: 'replacement' })

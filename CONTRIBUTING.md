@@ -56,7 +56,7 @@ The three processes of `rebroid` talk over loopback. Other containers reach web 
 
 **Ports.** nginx listens on 3443 for the console, for the screens of container workspaces, below `/w/`, and for host agents, at `/host-agents/connect`. Everything below `/w/` is sent sandboxed (`stream-headers.conf`), so the browser gives it an origin apart from the console's.
 
-**Requests.** Browsers talk only to the edge. Ordinary requests go through `web`. These go straight to the owning service after `web` authorized them: viewer media, the live event stream, terminals, virtual machine consoles (`/console/vm/sessions/`), remote desktops (`/console/remote/sessions/`), container screens (`/w/`), backup transfers (`/backups/transfer/`) and volume uploads (`/virtual-machines/transfer/`). Services authenticate to each other with shared secrets that the orchestrator generates.
+**Requests.** Browsers talk only to the edge. Ordinary requests go through `web`. These go straight to the owning service after `web` authorized them: viewer media, the live event stream, terminals, virtual machine consoles (`/console/vm/sessions/`), remote desktops (`/console/remote/sessions/`), container screens (`/w/`), backup transfers (`/backups/transfer/`) and volume uploads (`/virtual-machines/transfer/`). For the sessions that stay open, `checkOpenSession` in `apps/web/src/server/auth/open-session.ts` decides whether an account may go on. Web answers 403 only when it may not; anything that could not be read is another status, and the owning service then keeps an open session for up to a minute and opens no new one. Services authenticate to each other with shared secrets that the orchestrator generates.
 
 **When to add a service.** Keep one separate only when it needs other privileges or networks: the firewall agent and the stream relay need the host network (the relay none of the agent's privileges), devices can reach `display-sidecar`, and `external-adb` reaches the LAN and USB.
 
@@ -258,7 +258,7 @@ A machine's console is QEMU's VNC server on a Unix socket ([ADR-0007](docs/adr/0
 
 - A refused socket is upgraded and then closed with a reason, because a browser can read a close reason but not an HTTP status. Malformed, unknown, expired and used ids all get the same `denied`.
 - `consolePolicyOf` is the one place that says what input passes, from the capabilities `control` and `clipboard` the session holds.
-- Web is asked again every 10 s. A lost capability, session or account closes the console; a web app that does not answer closes it 60 s after its last good answer.
+- Web is asked again every 10 s. A lost capability, session or account closes the console; a web app that does not answer closes it 60 s after its last good answer. Docker terminals follow the same rule through `monitorConsoleSession`, asking every 5 s.
 - A console also closes when its machine stops, starts a new run or changes owner, and when the feature is turned off. The account revocation job of web closes the consoles of an account as its `vm-console` step.
 - The orchestrator stops reading from the machine while the browser is behind, and closes the console only when the browser takes nothing for 30 s.
 

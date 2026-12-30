@@ -27,6 +27,7 @@ const endReason = z.enum([
   'shell_exited',
   'shutdown',
   'unavailable',
+  'unverified',
   'user'
 ])
 
