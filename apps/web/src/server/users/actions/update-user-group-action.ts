@@ -3,6 +3,7 @@
 import { runSafeAction } from '@/server/actions/safe-action'
 import { auditActorLabel } from '@/server/audit/actor-label'
 import { recordAuditEvent } from '@/server/audit/events'
+import { permissionChanges } from '@/server/audit/permission-changes'
 import { userService } from '@/server/auth/user'
 import { accountIdSchema, parseActionInput, updateGroupInputSchema } from '@/server/auth/user-action-inputs'
 import { requireAdminUser, revalidateUsersPage } from '../shared'
@@ -20,10 +21,11 @@ export const updateUserGroupAction = async (
       const admin = await requireAdminUser()
       const groupId = parseActionInput(accountIdSchema, id)
       const changes = parseActionInput(updateGroupInputSchema, input)
-      const { value: group, viewerRevocation } = await userService.updateGroup(groupId, changes, {
-        identity: admin.identity,
-        requestId
-      })
+      const {
+        value: group,
+        previousPermissions,
+        viewerRevocation
+      } = await userService.updateGroup(groupId, changes, { identity: admin.identity, requestId })
       recordAuditEvent({
         actorUserId: admin.id,
         actorLabel: auditActorLabel(admin),
@@ -32,7 +34,11 @@ export const updateUserGroupAction = async (
         resourceType: 'group',
         resourceId: group.id,
         resourceLabel: group.name,
-        details: { name: group.name, viewerRevocation }
+        details: {
+          name: group.name,
+          permissions: permissionChanges(previousPermissions, group.permissions),
+          viewerRevocation
+        }
       })
       revalidateUsersPage()
       return group

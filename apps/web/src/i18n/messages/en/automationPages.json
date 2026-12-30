@@ -154,7 +154,7 @@
     "review": {
       "listenerRemoved": "Listener removed",
       "workflowsDisabled": "Workflows are disabled",
-      "runPermission": "Run workflows permission required to review",
+      "runPermission": "Needs the permission Workflows and AI: Run",
       "unavailable": "Workflow unavailable",
       "devicePermission": "Device permissions required to review"
     },

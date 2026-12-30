@@ -34,9 +34,9 @@ await withDeviceBenchmark({}, async ({ browser, origin, signedIn, databasePath }
           await page.goto('/admin/security/groups/' + target, { waitUntil: 'commit' })
           await page.getByRole('heading', { name: 'Team 00007', exact: true }).waitFor()
           await page.getByRole('tab', { name: 'Permissions' }).click()
-          const setting = page.getByRole('combobox', { name: 'Set Start applications' })
-          await setting.waitFor()
-          assert.equal((await setting.innerText()).trim(), 'Deny')
+          const setting = page.getByRole('region', { name: 'Android devices' })
+          await setting.getByText('1 denied').waitFor()
+          assert.equal(await setting.getByRole('radio', { checked: true }).count(), 0)
           const elapsed = await setting.evaluate(
             () =>
               new Promise(resolve =>

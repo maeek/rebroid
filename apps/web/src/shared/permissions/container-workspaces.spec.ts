@@ -1,12 +1,7 @@
 import { describe, expect, it } from 'vitest'
+import { areaOf } from './access-areas'
 import { containerWorkspaceAbilities } from './container-workspaces'
-import {
-  allPermissionIds,
-  defaultUserPermissions,
-  fullPermissions,
-  permissionDefinitions,
-  type PermissionMap
-} from './permissions'
+import { allPermissionIds, defaultUserPermissions, fullPermissions, type PermissionMap } from './permissions'
 
 const view: PermissionMap = { 'container-workspaces:view': true }
 const nothing = { view: false, create: false, operate: false, open: false, control: false, changeIdleLimit: false }
@@ -15,19 +10,12 @@ const everything = { view: true, create: true, operate: true, open: true, contro
 describe('container workspace permission ids', () => {
   const ids = allPermissionIds.filter(id => id.startsWith('container-workspaces:'))
 
-  it('are in their own category, granted by full permissions and never by default', () => {
+  it('are in their own area, granted by full permissions and never by default', () => {
     expect(ids).toHaveLength(6)
     for (const id of ids) {
-      expect(permissionDefinitions.find(definition => definition.id === id)?.category).toBe('container-workspaces')
+      expect(areaOf(id)).toBe('containers')
       expect(fullPermissions[id]).toBe(true)
       expect(defaultUserPermissions[id]).toBeUndefined()
-    }
-  })
-
-  it('state a prerequisite in every other description', () => {
-    for (const id of ids.filter(candidate => candidate !== 'container-workspaces:view')) {
-      const definition = permissionDefinitions.find(candidate => candidate.id === id)
-      expect(definition?.description).toMatch(/Requires (View containers|Open container screens)\.$/)
     }
   })
 })

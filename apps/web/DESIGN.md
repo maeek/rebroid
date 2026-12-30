@@ -374,6 +374,20 @@ Soft pills that only shout when they are the primary action.
 - **No boxes in boxes:** a section never puts a frame, a second panel or an icon tile around its heading or rows.
 - **Danger:** only the heading takes the danger tone.
 
+### Permissions
+
+- **Style:** `PermissionAreas`: one panel with a row for each area, divided by hairlines.
+  A row has the icon and name of the area, one sentence about what it allows, and its level as a `SegmentedControl`: None, View, Standard, Full.
+  A level that the area does not have is left out.
+- **Custom is not a level.** Permissions that match none leave every segment unchosen, and the sentence says "Custom" and names them.
+- **Open,** an area lists its permissions with a `Switch` each.
+  Deny is rare, so it is in the "…" menu, and the row then says so in words.
+- **Never "granted" without effect.** A permission that lacks another one, or whose feature is off, says what is missing.
+- **Names:** short inside an area ("Start"), with the area in front everywhere else ("Virtual machines: Start").
+- **Caution:** "Can lose data" and "Reaches further" are neutral badges, because they say what a permission is and not that something is wrong.
+- **The strip,** one mark for each permission, is for comparing groups.
+  Screen readers skip it, and the words beside it say the same.
+
 ### Panels / Sections
 
 - **Corner style:** `rounded-panel`.

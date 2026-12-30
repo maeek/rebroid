@@ -49,7 +49,7 @@ describe('connectionCopy', () => {
     const verifying = device({ state: 'awaiting_verification', attemptId: 'attempt' })
     expect(connectionCopy(t, { ...access, device: verifying, canEnroll: false })).toMatchObject({
       title: 'Verify your phone',
-      help: 'Ask an administrator with Enroll external devices permission to verify this connection.'
+      help: 'Someone with the permission Android devices: Add external devices has to verify this connection.'
     })
   })
 

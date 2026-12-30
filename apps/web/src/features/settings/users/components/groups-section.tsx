@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { IconPencil, IconTrash } from '@tabler/icons-react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { useTranslations } from 'next-intl'
+import { useFormatter, useTranslations } from 'next-intl'
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
 import { ContextMenuItem, ContextMenuSeparator } from '@/components/ui/context-menu'
 import { Section } from '@/components/ui/section'
@@ -22,19 +22,23 @@ import { useAddressGridSearch } from '@/shared/ui/data-grid/use-local-grid-searc
 import { useRowSelection } from '@/shared/ui/data-grid/use-row-selection'
 import { ResourceLink } from '@/shared/ui/resource-link'
 import { ResourceNameCell } from '@/shared/ui/resource-tile/resource-tile'
+import { GroupAccessCell } from './group-access-cell'
 import type { UserGroup } from '@/shared/contracts/auth-user'
 import type { DataGridColumnDef } from '@/shared/ui/data-grid/data-grid-features'
 
 export const GroupsSection = ({
   groups,
+  memberCounts,
   loading = false,
   onGroupsDeleted
 }: {
   loading?: boolean
   groups: UserGroup[]
+  memberCounts: Readonly<Record<string, number>>
   onGroupsDeleted: (groupIds: ReadonlySet<string>) => void
 }) => {
   const t = useTranslations('settingsUsers.groupList')
+  const format = useFormatter()
   const details = useGridDetails()
   const router = useRouter()
   const failureText = useFailureText()
@@ -72,6 +76,22 @@ export const GroupsSection = ({
           </div>
         </ResourceNameCell>
       )
+    },
+    {
+      id: 'access',
+      header: t('access'),
+      size: 380,
+      enableSorting: false,
+      meta: { grow: false, compactSlot: 'details', skeleton: { kind: 'text' } },
+      cell: ({ row }) => <GroupAccessCell group={row.original} />
+    },
+    {
+      id: 'members',
+      accessorFn: group => memberCounts[group.id] ?? 0,
+      header: t('members'),
+      size: 110,
+      meta: { grow: false, compactSlot: 'details', skeleton: { kind: 'text' } },
+      cell: ({ row }) => <span className='tabular-nums'>{format.number(memberCounts[row.original.id] ?? 0)}</span>
     }
   ]
 

@@ -1,5 +1,7 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import type { ReactElement } from 'react'
+import { fireEvent, render as renderBare, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { FeatureFlagsProvider } from '@/shared/model/features/feature-flags-context'
 import { defaultUserQuota } from '@/shared/permissions/permissions'
 import { GroupEditPage } from './group-edit-page'
 import { UserEditPage } from './user-edit-page'
@@ -47,6 +49,10 @@ const user = {
   ...previewUsers[0],
   groupIds: ['operators', 'auditors']
 }
+const render = (page: ReactElement) => renderBare(page, { wrapper: FeatureFlagsProvider })
+const openAndroid = () => fireEvent.click(screen.getByRole('button', { name: /^Android devices/ }))
+const permission = (name: string) =>
+  within(screen.getAllByRole('listitem').find(item => within(item).queryByText(name, { exact: true }))!)
 const selectOption = async (name: RegExp, option: string) => {
   const trigger = screen.getByRole('combobox', { name })
   fireEvent.click(trigger)
@@ -150,8 +156,8 @@ describe('access editors', () => {
     fireEvent.keyDown(dialog.getByRole('combobox'), { key: 'Escape' })
     fireEvent.click(dialog.getByRole('button', { name: 'Apply membership' }))
     await waitFor(() => expect(edit).toHaveFocus())
-    const permission = screen.getByRole('row', { name: /Create applications/ })
-    expect(within(permission).getByText('From Operators')).toBeVisible()
+    openAndroid()
+    expect(permission('Create').getByText('From Operators')).toBeVisible()
     expect(mocks.updateUser).not.toHaveBeenCalled()
   })
 
@@ -164,15 +170,12 @@ describe('access editors', () => {
       />
     )
     fireEvent.click(screen.getByRole('tab', { name: 'Permissions' }))
-    const permission = screen
-      .getAllByRole('row')
-      .find(item => within(item).queryByText('Create applications', { exact: true }))!
-    expect(within(permission).getByText('Not granted', { exact: true })).toBeVisible()
+    openAndroid()
+    expect(permission('Create').getByText('Auditors denies it, Operators granted it.')).toBeVisible()
     fireEvent.click(screen.getByRole('tab', { name: 'Groups' }))
     fireEvent.click(screen.getByRole('button', { name: 'Move Auditors earlier' }))
     fireEvent.click(screen.getByRole('tab', { name: 'Permissions' }))
-    expect(within(permission).getByText('Granted', { exact: true })).toBeVisible()
-    expect(within(permission).getByText('From Operators')).toBeVisible()
+    expect(permission('Create').getByText('Operators grants it, Auditors denied it.')).toBeVisible()
     fireEvent.click(screen.getByRole('button', { name: 'Save changes' }))
     await waitFor(() => expect(mocks.refresh).toHaveBeenCalled())
     expect(mocks.updateUser).toHaveBeenCalledWith(
@@ -193,12 +196,8 @@ describe('access editors', () => {
       />
     )
     fireEvent.click(screen.getByRole('tab', { name: 'Permissions' }))
-    const permission = screen
-      .getAllByRole('row')
-      .find(item => within(item).queryByText('Create applications', { exact: true }))!
-    expect(within(permission).getByText('Granted', { exact: true })).toBeVisible()
-    expect(within(permission).getByText('From Administrators')).toBeVisible()
-    expect(screen.queryByRole('combobox', { name: 'Override Delete applications' })).toBeNull()
+    expect(screen.getByText('Full access')).toBeVisible()
+    expect(screen.queryByRole('region', { name: 'Android devices' })).toBeNull()
     fireEvent.click(screen.getByRole('tab', { name: 'Quotas' }))
     expect(screen.getAllByText('Unlimited')).toHaveLength(4)
     expect(screen.queryByRole('spinbutton')).toBeNull()
@@ -208,7 +207,12 @@ describe('access editors', () => {
     const group = groups[0]
     const quotas = { ...group.quotas, maxOpenApps: null }
     mocks.updateGroup.mockResolvedValue({ ok: true, data: { ...group, quotas }, requestId: 'saved' })
-    render(<GroupEditPage group={group} />)
+    render(
+      <GroupEditPage
+        group={group}
+        memberCount={3}
+      />
+    )
     fireEvent.click(screen.getByRole('tab', { name: 'Quotas' }))
 
     const limit = screen.getByRole('spinbutton', { name: 'Max Open Apps' })
@@ -231,10 +235,25 @@ describe('access editors', () => {
           resolve = done
         })
     )
-    render(<GroupEditPage group={groups[0]} />)
+    render(
+      <GroupEditPage
+        group={groups[0]}
+        memberCount={3}
+      />
+    )
     fireEvent.click(screen.getByRole('tab', { name: 'Permissions' }))
     expect(screen.queryByRole('spinbutton', { name: 'Max Open Apps' })).toBeNull()
-    await selectOption(/^Set Start applications$/, 'Grant')
+    openAndroid()
+    fireEvent.click(screen.getByRole('switch', { name: 'Start' }))
+    fireEvent.click(screen.getByRole('switch', { name: 'Stop' }))
+    const bar = within(screen.getByRole('region', { name: 'Unsaved changes' }))
+    expect(bar.getByText('2 unsaved changes')).toBeVisible()
+    expect(bar.getByText('· affects 3 members')).toBeInTheDocument()
+    fireEvent.click(bar.getByRole('button', { name: 'Review' }))
+    const review = within(screen.getByRole('dialog', { name: 'Review permissions' }))
+    expect(review.getByText('2 permissions change. 3 members are affected as soon as you save.')).toBeVisible()
+    fireEvent.click(review.getByRole('button', { name: 'Keep editing' }))
+    fireEvent.click(screen.getByRole('switch', { name: /^Stop/ }))
     fireEvent.click(screen.getByRole('tab', { name: 'Quotas' }))
     fireEvent.change(screen.getByRole('spinbutton', { name: 'Max Open Apps' }), { target: { value: '7' } })
     expect(screen.queryByRole('table')).toBeNull()
@@ -244,7 +263,7 @@ describe('access editors', () => {
       'Saving changes…'
     )
     expect(screen.getByRole('button', { name: 'Save changes' })).toBeDisabled()
-    expect(screen.getByRole('combobox', { name: 'Set Start applications' })).toBeDisabled()
+    expect(screen.getByRole('switch', { name: /^Start/ })).toHaveAttribute('aria-disabled', 'true')
     expect(mocks.updateGroup).toHaveBeenCalledTimes(1)
     expect(mocks.updateGroup).toHaveBeenCalledWith(
       groups[0].id,
@@ -259,7 +278,7 @@ describe('access editors', () => {
       error: { code: 'conflict', message: 'Could not save', requestId: 'failed' }
     })
     await waitFor(() => expect(screen.getByRole('button', { name: 'Save changes' })).toBeEnabled())
-    expect(screen.getByRole('combobox', { name: 'Set Start applications' })).toHaveTextContent('Grant')
+    expect(screen.getByRole('switch', { name: /^Start/ })).toBeChecked()
     fireEvent.click(screen.getByRole('tab', { name: 'Quotas' }))
     expect(screen.getByRole('spinbutton', { name: 'Max Open Apps' })).toHaveValue(7)
     expect(mocks.refresh).not.toHaveBeenCalled()

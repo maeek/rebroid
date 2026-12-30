@@ -126,8 +126,8 @@
       "description": "权限或配额冲突时，靠后的组优先。Administrators 组始终授予完全访问权限。"
     },
     "permissions": {
-      "userDescription": "组成员关系决定此用户的权限。更改成员关系会影响此账户。编辑组的权限会影响其所有成员。",
-      "groupDescription": "为成员授予或拒绝权限。不设置则将该权限留给其他组；靠后的组优先。"
+      "userDescription": "此用户可以执行的操作取决于其所属的组。组之间不一致时，以靠后的组为准。",
+      "groupDescription": "成员可以对自己的机器执行的操作。已关闭的权限仍可能来自其他组。"
     },
     "quotas": {
       "description": "设置机器资源和会话的上限。更改在保存后生效。"
@@ -220,7 +220,9 @@
       "description": "成员会失去从被删除的组继承的权限和配额。",
       "action": "{count, plural, other {删除组}}",
       "pending": "正在删除…"
-    }
+    },
+    "access": "访问权限",
+    "members": "成员"
   },
   "quotas": {
     "unlimited": "无限制",
@@ -254,268 +256,384 @@
       "value": "{value, plural, other {# 核}}"
     }
   },
-  "permissionCategory": {
-    "integrations": "集成",
-    "application-lifecycle": "应用生命周期",
-    "external-devices": "外部设备",
-    "apk-management": "APK 管理",
-    "runtime-configuration": "运行时配置",
-    "network-access": "网络访问",
-    "profiles-diagnostics": "配置与诊断",
-    "viewer-files": "观看端与文件",
-    "automations": "自动化",
-    "virtual-machines": "虚拟机",
-    "container-workspaces": "容器",
-    "remote-desktops": "远程桌面"
+  "permissionArea": {
+    "android": {
+      "name": "Android 设备",
+      "summary": {
+        "none": "不能创建、启动或更改设备",
+        "view": "截取屏幕截图和读取日志，不能控制",
+        "standard": "创建、使用和删除自己的设备",
+        "full": "还可以更改资源、网络、容器设置和外部设备"
+      }
+    },
+    "apks": {
+      "name": "APK 库",
+      "summary": {
+        "none": "不能访问 APK 库",
+        "standard": "将应用上传到自己的库",
+        "full": "还可以查看、删除和屏蔽所有人的 APK"
+      }
+    },
+    "workflows": {
+      "name": "工作流与 AI",
+      "summary": {
+        "none": "没有工作流",
+        "standard": "编写和运行工作流，包括使用 AI",
+        "full": "还可以使用 shell 和网络步骤"
+      }
+    },
+    "virtual-machines": {
+      "name": "虚拟机",
+      "summary": {
+        "none": "看不到虚拟机",
+        "view": "查看自己的虚拟机并观看控制台，不能控制",
+        "standard": "启动、停止和使用自己的虚拟机",
+        "full": "还可以创建、更改、恢复和删除"
+      }
+    },
+    "containers": {
+      "name": "容器",
+      "summary": {
+        "none": "看不到容器",
+        "view": "查看自己的容器并观看屏幕，不能控制",
+        "standard": "创建、使用和删除自己的容器",
+        "full": "还可以设置未使用容器的停止时间"
+      }
+    },
+    "remote-desktops": {
+      "name": "远程桌面",
+      "summary": {
+        "none": "看不到远程桌面",
+        "view": "查看自己保存的远程桌面，不能连接",
+        "full": "添加任意地址的远程桌面并连接"
+      }
+    },
+    "api-tokens": {
+      "name": "API 令牌",
+      "summary": {
+        "none": "没有 API 令牌",
+        "full": "让程序以该账户的权限执行操作"
+      }
+    }
+  },
+  "permissionSection": {
+    "devices": "设备",
+    "screen": "屏幕和文件",
+    "settings": "设备设置",
+    "network": "网络",
+    "diagnostics": "诊断",
+    "external": "外部设备",
+    "console": "控制台",
+    "changes": "更改"
   },
   "permission": {
     "api-tokens:manage": {
-      "name": "使用个人 API 令牌",
-      "description": "以账户当前权限签发个人令牌并访问公共 API。"
+      "name": "创建 API 令牌",
+      "description": "创建个人令牌，让程序和 AI 助手以该账户的权限执行操作。"
     },
     "devices:enroll-external": {
-      "name": "登记外部设备",
-      "description": "发现已批准的 USB 设备，并为该账户注册和验证外部 Android 设备。"
+      "name": "添加外部设备",
+      "description": "通过 Wi-Fi 或网络登记手机。只有管理员可以登记 USB 设备。"
     },
     "devices:use-external": {
-      "name": "使用外部设备",
-      "description": "连接你拥有的外部设备，并在具备所需权限时使用其观看端和自动化工具。"
+      "name": "连接外部设备",
+      "description": "打开自己的外部设备并在其上运行工作流。"
     },
     "applications:create": {
-      "name": "创建应用",
-      "description": "创建托管的应用容器。"
+      "name": "创建",
+      "description": "创建属于自己的设备。"
     },
     "applications:start": {
-      "name": "启动应用",
-      "description": "启动应用容器并打开运行时会话。"
+      "name": "启动",
+      "description": "启动自己的设备。打开自己设备的屏幕不需要权限。"
     },
     "applications:stop": {
-      "name": "停止应用",
-      "description": "停止你拥有的应用容器。"
+      "name": "停止",
+      "description": "停止自己的设备。"
     },
     "applications:delete": {
-      "name": "删除应用",
-      "description": "删除你拥有的应用及其托管运行时资源。"
+      "name": "删除",
+      "description": "删除自己的设备和配置，包括其中的所有内容。"
     },
     "applications:update-apk": {
-      "name": "更新 APK",
-      "description": "更改你拥有的托管设备上的 APK。"
+      "name": "更换 APK",
+      "description": "更换自己设备上的 APK。"
     },
     "applications:upload-apk": {
-      "name": "上传 APK",
-      "description": "将 Android 应用包上传到你的账户。"
+      "name": "上传",
+      "description": "将 Android 应用上传到自己的账户。"
     },
     "apks:review": {
-      "name": "审核跨账户 APK",
-      "description": "审核所有账户上传的 APK 及其检查结果。"
+      "name": "查看所有人的 APK",
+      "description": "查看所有账户的 APK 及其检查结果。"
     },
     "apks:delete": {
-      "name": "删除 APK 文件",
-      "description": "删除未使用的 APK 文件及其上传记录。需要「审核跨账户 APK」权限。"
+      "name": "删除未使用的 APK",
+      "description": "删除任何账户中没有设备使用的 APK。"
     },
     "apks:block": {
-      "name": "管理 APK 屏蔽",
-      "description": "在整个平台屏蔽或解除屏蔽 APK 上传和安装。需要「审核跨账户 APK」权限。"
+      "name": "屏蔽 APK",
+      "description": "为所有人屏蔽某个 APK，或重新允许它。"
     },
     "applications:change-base-image": {
-      "name": "更改基础镜像",
-      "description": "在创建应用时选择不同的基础容器镜像。"
+      "name": "选择镜像",
+      "description": "为新设备选择默认镜像以外的镜像。"
     },
     "applications:use-redroid-images": {
       "name": "使用 Redroid 镜像",
-      "description": "运行名称以 redroid 开头的镜像。"
+      "description": "运行官方的 redroid/redroid 镜像。"
     },
     "applications:use-custom-images": {
-      "name": "使用自定义镜像",
-      "description": "运行非 Redroid 镜像，例如自定义 Android 或工具镜像。"
+      "name": "使用其他镜像",
+      "description": "运行 redroid/redroid 以外的镜像。设备可以访问主机时，只有管理员可以这样做。"
     },
     "applications:change-resources": {
-      "name": "更改资源",
-      "description": "设置 CPU 和内存限制。"
+      "name": "设置 CPU 和内存",
+      "description": "设置设备的 CPU 和内存限制。"
     },
     "applications:change-session-limit": {
-      "name": "更改会话限制",
-      "description": "更改空闲超时和会话时长相关设置。"
+      "name": "设置空闲时间",
+      "description": "设置未使用的设备继续运行多久。"
     },
     "applications:change-container-args": {
-      "name": "更改容器参数",
-      "description": "覆盖容器命令参数。设备可以访问主机时，只有管理员可以更改显示设置以外的参数。"
+      "name": "设置容器参数",
+      "description": "更改设备容器的启动方式。设备可以访问主机时，只有管理员可以更改显示设置以外的参数。"
     },
     "applications:configure-egress": {
-      "name": "配置出口",
-      "description": "编辑每个应用的网络允许列表。"
+      "name": "更改网络访问",
+      "description": "选择设备可以访问的地址。"
     },
     "applications:use-internet": {
-      "name": "使用互联网出口",
-      "description": "允许广泛的出站互联网地址范围，例如 0.0.0.0/0。"
+      "name": "允许整个互联网",
+      "description": "允许设备访问任何地址，包括本地网络中的地址。未启用防火墙时，创建设备需要此权限。"
     },
     "applications:use-egress-gateways": {
       "name": "使用出口网关",
-      "description": "通过出口网关路由你可配置的设备。"
+      "description": "通过 VPN 或代理发送设备的流量。"
     },
     "applications:switch-profile": {
       "name": "切换配置",
-      "description": "使用另一个持久或临时配置运行应用。"
+      "description": "使用另一个已保存或临时的配置启动设备。"
     },
     "applications:view-logs": {
       "name": "查看日志",
-      "description": "查看你拥有的应用的容器日志和 ADB 日志。"
+      "description": "读取自己设备的 Android 日志和容器日志。"
     },
     "applications:transfer-files": {
       "name": "传输文件",
-      "description": "通过实时观看端工作区上传和下载文件。设备可以访问主机时，只有管理员可以更改共享存储之外的文件。"
+      "description": "浏览、上传和下载文件。设备可以访问主机时，只有管理员可以更改共享存储之外的文件。"
     },
     "applications:manage-files": {
-      "name": "管理文件",
-      "description": "在实时应用存储中创建文件夹、重命名条目并永久删除文件。需要「传输文件」权限。"
+      "name": "更改和删除文件",
+      "description": "创建文件夹，重命名并永久删除文件。"
     },
     "applications:sync-clipboard": {
-      "name": "同步剪贴板",
-      "description": "从浏览器读写应用的剪贴板。"
+      "name": "使用剪贴板",
+      "description": "在浏览器与设备之间复制文本。"
     },
     "applications:control-viewer": {
-      "name": "控制观看端",
-      "description": "向你拥有的观看端会话发送导航、旋转、电源和音量命令。"
+      "name": "控制屏幕",
+      "description": "在屏幕上点按和输入，并使用导航、旋转、电源和音量按钮。"
     },
     "applications:capture-screenshot": {
       "name": "截取屏幕截图",
-      "description": "从实时观看端工作区保存屏幕截图。"
+      "description": "保存屏幕图像。"
     },
     "applications:view-backend-details": {
-      "name": "查看后端详情",
-      "description": "查看容器 ID、名称、网络名称、卷名称和 ADB 端点。"
+      "name": "查看技术详情",
+      "description": "查看设备的容器、网络和卷名称以及 ADB 地址。"
     },
     "automations:manage": {
-      "name": "管理自动化",
-      "description": "创建、编辑、导入、导出和删除你拥有的自动化。"
+      "name": "编写",
+      "description": "创建、更改、导入、导出和删除自己的工作流。"
     },
     "automations:run": {
-      "name": "运行工作流",
-      "description": "对你拥有的应用容器运行你拥有的工作流。"
+      "name": "运行",
+      "description": "在自己的机器上运行自己的工作流。Android 设备上的步骤无需相应权限即可使用屏幕和文件。"
     },
     "automations:run-adb-shell": {
-      "name": "运行 ADB shell 步骤",
-      "description": "允许运行 Android shell 命令的自动化步骤。设备可以访问主机时，只有管理员可以使用它们，因为 Android 中的 root shell 也可以访问主机。"
+      "name": "运行 shell 步骤",
+      "description": "在设备的 root shell 中运行命令。设备可以访问主机时，只有管理员可以这样做，因为该 shell 也可以访问主机。"
     },
     "automations:manage-network": {
-      "name": "管理自动化网络策略",
-      "description": "允许更改应用容器网络限制和允许列表的自动化步骤。"
+      "name": "在步骤中更改网络访问",
+      "description": "允许工作流步骤更改设备可以访问的地址。"
     },
     "automations:run-ai": {
-      "name": "运行 AI 自动化",
-      "description": "允许使用已配置的 AI 提供商和工具调用的自动化步骤。"
+      "name": "使用 AI",
+      "description": "运行 AI 步骤和 AI 智能体，并让 AI 起草工作流。"
     },
     "virtual-machines:view": {
-      "name": "查看虚拟机",
-      "description": "在「机器」中查看你拥有的虚拟机，并打开其页面。所有其他虚拟机权限都需要此权限。"
+      "name": "查看",
+      "description": "查看自己的虚拟机并打开其页面。"
     },
     "virtual-machines:start": {
-      "name": "启动虚拟机",
-      "description": "启动和恢复你拥有的虚拟机。需要「查看虚拟机」权限。"
+      "name": "启动",
+      "description": "启动和恢复虚拟机。"
     },
     "virtual-machines:stop": {
-      "name": "停止虚拟机",
-      "description": "关机、强制关机和暂停你拥有的虚拟机。需要「查看虚拟机」权限。"
+      "name": "停止",
+      "description": "关机、强制关机和暂停虚拟机。"
     },
     "virtual-machines:restart": {
-      "name": "重启虚拟机",
-      "description": "重启和重置你拥有的虚拟机。需要「查看虚拟机」权限。"
+      "name": "重启",
+      "description": "重启和重置虚拟机。"
     },
     "virtual-machines:change-autostart": {
-      "name": "更改虚拟机自动启动",
-      "description": "为你拥有的虚拟机开启或关闭自动启动。需要「查看虚拟机」权限。"
+      "name": "设置自动启动",
+      "description": "选择虚拟机是否随主机一起启动。"
     },
     "virtual-machines:edit-details": {
-      "name": "编辑虚拟机详情",
-      "description": "更改你拥有的虚拟机的显示名称、图标、颜色、标签、备注、处理器、内存和部分设备设置，并移除其磁盘、网络接口和显示器。需要「查看虚拟机」权限。"
+      "name": "更改硬件和详情",
+      "description": "更改名称、外观、处理器、内存和部分设备，并移除磁盘、网络接口和显示器。"
     },
     "virtual-machines:configure-console": {
-      "name": "配置虚拟机控制台",
-      "description": "为你拥有的虚拟机设置控制台并选择键盘布局。需要「查看虚拟机」权限。"
+      "name": "设置控制台",
+      "description": "设置控制台并选择键盘布局。"
     },
     "virtual-machines:view-backend-details": {
-      "name": "查看虚拟机后端详情",
-      "description": "查看你拥有的虚拟机的磁盘、网络接口、图形设备和 XML。需要「查看虚拟机」权限。"
-    },
-    "virtual-machines:open-console": {
-      "name": "打开虚拟机控制台",
-      "description": "打开你可以查看的虚拟机的图形控制台。需要「查看虚拟机」权限。"
-    },
-    "virtual-machines:control-console": {
-      "name": "控制虚拟机控制台",
-      "description": "从已打开的虚拟机控制台发送键盘和指针输入。需要「打开虚拟机控制台」权限。"
-    },
-    "virtual-machines:sync-console-clipboard": {
-      "name": "同步虚拟机控制台剪贴板",
-      "description": "在浏览器与已打开的虚拟机控制台之间复制文本。需要「打开虚拟机控制台」权限。"
+      "name": "查看技术详情",
+      "description": "查看磁盘、网络接口、图形设备和 XML。"
     },
     "virtual-machines:manage-snapshots": {
-      "name": "管理虚拟机快照",
-      "description": "查看、创建和删除你拥有的虚拟机的快照，以及恢复到快照。恢复到快照会丢弃该快照之后发生的所有更改。需要「查看虚拟机」权限。"
+      "name": "使用快照",
+      "description": "查看、创建、恢复和删除快照。恢复会丢弃该快照之后发生的所有更改。"
     },
     "virtual-machines:create": {
-      "name": "从模板创建虚拟机",
-      "description": "使用管理员提供的模板创建虚拟机，创建者即为所有者。每个模板都可以限制单个用户拥有的数量。需要「查看虚拟机」权限。"
+      "name": "从模板创建",
+      "description": "使用管理员提供的模板创建虚拟机。模板可以限制单个用户拥有的数量。"
     },
     "virtual-machines:delete": {
-      "name": "删除虚拟机",
-      "description": "删除你拥有的虚拟机，以及仅由它们使用的磁盘。已删除的虚拟机和磁盘无法找回。需要「查看虚拟机」权限。"
+      "name": "删除",
+      "description": "删除虚拟机及仅由它们使用的磁盘。删除后无法找回。"
+    },
+    "virtual-machines:open-console": {
+      "name": "打开控制台",
+      "description": "观看屏幕。"
+    },
+    "virtual-machines:control-console": {
+      "name": "控制控制台",
+      "description": "在控制台中使用键盘和鼠标。"
+    },
+    "virtual-machines:sync-console-clipboard": {
+      "name": "使用剪贴板",
+      "description": "在浏览器与控制台之间复制文本。"
     },
     "container-workspaces:view": {
-      "name": "查看容器",
-      "description": "在「机器」中查看你拥有的容器，并打开其页面。所有其他容器权限都需要此权限。"
+      "name": "查看",
+      "description": "查看自己的容器并打开其页面。"
     },
     "container-workspaces:create": {
-      "name": "创建容器",
-      "description": "使用管理员向你提供的工作区启动容器，并成为其所有者。需要「查看容器」权限。"
+      "name": "创建",
+      "description": "使用管理员向其提供的工作区创建容器。"
     },
     "container-workspaces:operate": {
-      "name": "启动、停止和删除容器",
-      "description": "启动、停止和删除你拥有的容器及其配置。已删除的配置无法找回。需要「查看容器」权限。"
+      "name": "启动、停止和删除",
+      "description": "启动、停止和删除容器及其保存的文件。已删除的文件无法找回。"
     },
     "container-workspaces:open": {
-      "name": "打开容器屏幕",
-      "description": "打开你可以查看的容器的屏幕。需要「查看容器」权限。"
+      "name": "打开屏幕",
+      "description": "观看屏幕。"
     },
     "container-workspaces:control": {
-      "name": "控制容器屏幕",
-      "description": "向已打开的容器屏幕发送键盘和指针输入以及文件，并使用其剪贴板。需要「打开容器屏幕」权限。"
+      "name": "控制屏幕",
+      "description": "使用键盘和鼠标、发送文件并使用剪贴板。"
     },
     "container-workspaces:change-idle-limit": {
-      "name": "更改未使用容器的停止时间",
-      "description": "设置你拥有的容器在屏幕关闭时运行多久，或让它不限时运行。需要「查看容器」权限。"
+      "name": "设置未使用时的停止时间",
+      "description": "设置容器在屏幕关闭时运行多久，或让它一直运行。"
     },
     "remote-desktops:view": {
-      "name": "查看远程桌面",
-      "description": "在「机器」中查看你保存的远程桌面，并打开其页面。所有其他远程桌面权限都需要此权限。"
+      "name": "查看",
+      "description": "查看自己保存的远程桌面并打开其页面。"
     },
     "remote-desktops:create": {
-      "name": "添加远程桌面",
-      "description": "保存、更改和删除你自己的远程桌面，地址可以是服务器能够访问的任何地址，包括其本地网络中的地址。为关联到虚拟机的远程桌面输入地址时也需要此权限。需要「查看远程桌面」权限。"
+      "name": "添加和更改",
+      "description": "保存、更改和删除远程桌面，地址可以是服务器能够访问的任何地址，包括其本地网络中的地址。为虚拟机输入地址时也需要此权限。"
     },
     "remote-desktops:open": {
-      "name": "打开远程桌面",
-      "description": "通过 RDP、VNC 或 SSH 连接到你可以查看的远程桌面，并使用其剪贴板。需要「查看远程桌面」权限。"
+      "name": "打开",
+      "description": "通过 RDP、VNC 或 SSH 连接，控制桌面并使用其剪贴板。"
     }
   },
   "permissionEditor": {
-    "set": "设置 {name}",
-    "unset": "未设置",
-    "allow": "授予",
-    "deny": "拒绝",
-    "granted": "已授予",
-    "notGranted": "未授予",
-    "fromGroup": "来自 {group}",
-    "noGroup": "无组授予",
-    "permission": "权限",
-    "effective": "有效访问权限",
-    "setting": "组设置",
-    "grantedCount": "已授予 {granted, number} / {count, number} 项权限",
+    "fullName": "{area}：{name}",
+    "list": "按领域列出的权限",
+    "level": {
+      "label": "{area}的访问权限",
+      "none": "无",
+      "view": "查看",
+      "standard": "标准",
+      "full": "完全",
+      "custom": "自定义"
+    },
+    "custom": "自定义，{granted, number} / {count, number}：{names}",
+    "more": "{count, plural, other {另外 # 项}}",
+    "customNone": "未授予任何权限",
+    "denied": "{count, plural, other {已拒绝 # 项}}",
+    "granted": "已授予 {granted, number} / {count, number}",
     "search": "搜索权限",
-    "category": "权限类别",
-    "allCategories": "所有类别",
-    "empty": "没有匹配的权限",
-    "applyOnSave": "保存后更改生效。"
+    "filter": {
+      "label": "显示",
+      "all": "所有权限",
+      "granted": "已授予",
+      "denied": "已拒绝",
+      "ineffective": "无效果",
+      "data": "可能丢失数据",
+      "reach": "影响范围更大"
+    },
+    "caution": {
+      "data": "可能丢失数据",
+      "reach": "影响范围更大"
+    },
+    "featureOff": "功能已关闭",
+    "featureOffHint": "开启{features}后生效。",
+    "openFeatures": "打开功能",
+    "state": {
+      "allowed": "允许",
+      "denied": "已拒绝",
+      "notAllowed": "不允许",
+      "ineffective": "无效果"
+    },
+    "deniedHere": "已拒绝。成员也不会从其顺序中靠前的组获得此权限。",
+    "missing": "缺少{names}，因此无效果。",
+    "missingInGroup": "缺少{names}，因此无效果，除非其他组授予该权限。",
+    "turnOn": "开启",
+    "options": "{name}的更多选项",
+    "deny": "拒绝",
+    "stopDenying": "取消拒绝",
+    "alsoOn": "同时开启：{names}",
+    "from": "来自 {group}",
+    "fromMany": "来自 {groups}",
+    "overruledGrant": "{group} 拒绝了此权限，而 {overruled} 曾授予。",
+    "overruledDeny": "{group} 授予了此权限，而 {overruled} 曾拒绝。",
+    "noGroupGrants": "没有组授予此权限。",
+    "administrator": {
+      "title": "完全访问权限",
+      "description": "Administrators 组的成员拥有所有权限，且没有限制。但他们仍不能控制属于他人的设备的屏幕。"
+    },
+    "noGroup": {
+      "title": "无访问权限",
+      "description": "此用户不属于任何组，因此不允许任何操作。",
+      "action": "添加到组"
+    },
+    "members": "{count, plural, =0 {尚无成员} other {影响 # 名成员}}",
+    "review": {
+      "open": "查看更改",
+      "title": "查看权限更改",
+      "description": "{count, plural, other {# 项权限将更改}}。{members, plural, =0 {该组尚无成员。} other {保存后将立即影响 # 名成员。}}",
+      "screens": "成员已打开的屏幕会关闭，需要重新打开。",
+      "close": "继续编辑",
+      "granted": "已授予",
+      "denied": "已拒绝",
+      "unset": "未授予"
+    },
+    "copy": {
+      "trigger": "从组复制",
+      "failed": "无法读取组",
+      "done": "已复制 {name} 的权限"
+    },
+    "overview": "{area}：{level}"
   },
   "userList": {
     "updating": "正在更新…",

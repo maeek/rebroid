@@ -126,8 +126,8 @@
       "description": "Gdy uprawnienia lub limity są sprzeczne, pierwszeństwo mają grupy położone niżej na liście. Grupa „Administrators” zawsze daje pełny dostęp."
     },
     "permissions": {
-      "userDescription": "Uprawnienia tego użytkownika wynikają z członkostwa w grupach. Zmiana członkostwa dotyczy tylko tego konta. Zmiana uprawnień grupy dotyczy wszystkich jej członków.",
-      "groupDescription": "Przyznaj lub odbierz uprawnienia członkom. „Nie ustawiono” pozostawia decyzję innym grupom; pierwszeństwo mają grupy położone niżej na liście."
+      "userDescription": "To, co wolno temu użytkownikowi, wynika z jego grup. Gdy grupy się różnią, decyduje późniejsza.",
+      "groupDescription": "Co członkom wolno robić z własnymi maszynami. Wyłączone uprawnienie może nadal pochodzić z innej grupy."
     },
     "quotas": {
       "description": "Ustaw limity zasobów maszyn i sesji. Zmiany zaczną obowiązywać po zapisaniu."
@@ -220,7 +220,9 @@
       "description": "Członkowie stracą uprawnienia i limity odziedziczone z usuniętych grup.",
       "action": "{count, plural, one {Usuń grupę} other {Usuń grupy}}",
       "pending": "Usuwanie…"
-    }
+    },
+    "access": "Dostęp",
+    "members": "Członkowie"
   },
   "quotas": {
     "unlimited": "Bez limitu",
@@ -254,268 +256,384 @@
       "value": "{value, plural, one {# rdzeń} few {# rdzenie} many {# rdzeni} other {# rdzenia}}"
     }
   },
-  "permissionCategory": {
-    "integrations": "Integracje",
-    "application-lifecycle": "Cykl życia aplikacji",
-    "external-devices": "Urządzenia zewnętrzne",
-    "apk-management": "Zarządzanie plikami APK",
-    "runtime-configuration": "Konfiguracja środowiska",
-    "network-access": "Dostęp do sieci",
-    "profiles-diagnostics": "Profile i diagnostyka",
-    "viewer-files": "Podgląd i pliki",
-    "automations": "Automatyzacje",
-    "virtual-machines": "Maszyny wirtualne",
-    "container-workspaces": "Kontenery",
-    "remote-desktops": "Pulpity zdalne"
+  "permissionArea": {
+    "android": {
+      "name": "Urządzenia z Androidem",
+      "summary": {
+        "none": "Bez tworzenia, uruchamiania i zmieniania urządzeń",
+        "view": "Zrzuty ekranu i logi, bez sterowania",
+        "standard": "Tworzenie, używanie i usuwanie własnych urządzeń",
+        "full": "Także zasoby, sieć, ustawienia kontenera i urządzenia zewnętrzne"
+      }
+    },
+    "apks": {
+      "name": "Biblioteka APK",
+      "summary": {
+        "none": "Brak dostępu do biblioteki",
+        "standard": "Przesyłanie aplikacji do własnej biblioteki",
+        "full": "Także podgląd, usuwanie i blokowanie plików APK wszystkich"
+      }
+    },
+    "workflows": {
+      "name": "Przepływy pracy i AI",
+      "summary": {
+        "none": "Bez przepływów pracy",
+        "standard": "Pisanie i uruchamianie przepływów pracy, także z AI",
+        "full": "Także kroki powłoki i sieci"
+      }
+    },
+    "virtual-machines": {
+      "name": "Maszyny wirtualne",
+      "summary": {
+        "none": "Nie widzi maszyn wirtualnych",
+        "view": "Podgląd własnych maszyn i ich konsoli, bez sterowania",
+        "standard": "Uruchamianie, zatrzymywanie i używanie własnych maszyn",
+        "full": "Także tworzenie, zmienianie, przywracanie i usuwanie"
+      }
+    },
+    "containers": {
+      "name": "Kontenery",
+      "summary": {
+        "none": "Nie widzi kontenerów",
+        "view": "Podgląd własnych kontenerów i ich ekranu, bez sterowania",
+        "standard": "Tworzenie, używanie i usuwanie własnych kontenerów",
+        "full": "Także ustawianie, kiedy nieużywane kontenery się zatrzymują"
+      }
+    },
+    "remote-desktops": {
+      "name": "Pulpity zdalne",
+      "summary": {
+        "none": "Nie widzi pulpitów zdalnych",
+        "view": "Podgląd zapisanych pulpitów, bez łączenia",
+        "full": "Dodawanie pulpitów pod dowolnym adresem i łączenie się z nimi"
+      }
+    },
+    "api-tokens": {
+      "name": "Tokeny API",
+      "summary": {
+        "none": "Bez tokenów API",
+        "full": "Programy mogą działać z uprawnieniami konta"
+      }
+    }
+  },
+  "permissionSection": {
+    "devices": "Urządzenia",
+    "screen": "Ekran i pliki",
+    "settings": "Ustawienia urządzenia",
+    "network": "Sieć",
+    "diagnostics": "Diagnostyka",
+    "external": "Urządzenia zewnętrzne",
+    "console": "Konsola",
+    "changes": "Zmiany"
   },
   "permission": {
     "api-tokens:manage": {
-      "name": "Używanie osobistych tokenów API",
-      "description": "Wydawanie osobistych tokenów i korzystanie z publicznego API z bieżącymi uprawnieniami konta."
+      "name": "Tworzenie tokenów API",
+      "description": "Tworzenie osobistych tokenów, dzięki którym programy i asystenci AI działają z uprawnieniami konta."
     },
     "devices:enroll-external": {
-      "name": "Rejestrowanie urządzeń zewnętrznych",
-      "description": "Wykrywanie zatwierdzonych urządzeń USB oraz rejestrowanie i weryfikowanie zewnętrznych urządzeń z Androidem dla tego konta."
+      "name": "Dodawanie urządzeń zewnętrznych",
+      "description": "Rejestrowanie telefonów przez Wi-Fi lub sieć. Urządzenia USB mogą rejestrować tylko administratorzy."
     },
     "devices:use-external": {
-      "name": "Używanie urządzeń zewnętrznych",
-      "description": "Łączenie z własnymi urządzeniami zewnętrznymi oraz korzystanie z ich podglądu i narzędzi automatyzacji przy wymaganych uprawnieniach."
+      "name": "Łączenie z urządzeniami zewnętrznymi",
+      "description": "Otwieranie własnych urządzeń zewnętrznych i uruchamianie na nich przepływów pracy."
     },
     "applications:create": {
-      "name": "Tworzenie aplikacji",
-      "description": "Tworzenie zarządzanych kontenerów aplikacji."
+      "name": "Tworzenie",
+      "description": "Tworzenie własnych urządzeń."
     },
     "applications:start": {
-      "name": "Uruchamianie aplikacji",
-      "description": "Uruchamianie kontenerów aplikacji i otwieranie sesji."
+      "name": "Uruchamianie",
+      "description": "Uruchamianie własnych urządzeń. Otwarcie ekranu własnego urządzenia nie wymaga uprawnienia."
     },
     "applications:stop": {
-      "name": "Zatrzymywanie aplikacji",
-      "description": "Zatrzymywanie własnych kontenerów aplikacji."
+      "name": "Zatrzymywanie",
+      "description": "Zatrzymywanie własnych urządzeń."
     },
     "applications:delete": {
-      "name": "Usuwanie aplikacji",
-      "description": "Usuwanie własnych aplikacji i zarządzanych przez nie zasobów."
+      "name": "Usuwanie",
+      "description": "Usuwanie własnych urządzeń i profili wraz z całą zawartością."
     },
     "applications:update-apk": {
-      "name": "Aktualizowanie APK",
-      "description": "Zmiana pliku APK na własnym zarządzanym urządzeniu."
+      "name": "Zmiana pliku APK",
+      "description": "Zmiana pliku APK na własnym urządzeniu."
     },
     "applications:upload-apk": {
-      "name": "Przesyłanie APK",
-      "description": "Przesyłanie pakietów aplikacji na Androida na swoje konto."
+      "name": "Przesyłanie",
+      "description": "Przesyłanie aplikacji na Androida na swoje konto."
     },
     "apks:review": {
-      "name": "Przeglądanie plików APK wszystkich kont",
-      "description": "Przeglądanie przesłanych plików APK i wyników ich inspekcji na wszystkich kontach."
+      "name": "Podgląd plików APK wszystkich",
+      "description": "Wyświetlanie plików APK wszystkich kont i wyników ich inspekcji."
     },
     "apks:delete": {
-      "name": "Usuwanie plików APK",
-      "description": "Usuwanie nieużywanych plików APK i ich rekordów przesłania. Wymaga uprawnienia „Przeglądanie plików APK wszystkich kont”."
+      "name": "Usuwanie nieużywanych plików APK",
+      "description": "Usuwanie plików APK dowolnego konta, których nie używa żadne urządzenie."
     },
     "apks:block": {
-      "name": "Zarządzanie blokadami APK",
-      "description": "Blokowanie i odblokowywanie przesyłania oraz instalacji plików APK na całej platformie. Wymaga uprawnienia „Przeglądanie plików APK wszystkich kont”."
+      "name": "Blokowanie plików APK",
+      "description": "Blokowanie pliku APK dla wszystkich lub ponowne zezwalanie na niego."
     },
     "applications:change-base-image": {
-      "name": "Zmiana obrazu bazowego",
-      "description": "Wybór innego bazowego obrazu kontenera podczas tworzenia aplikacji."
+      "name": "Wybór obrazu",
+      "description": "Wybór innego obrazu niż domyślny dla nowego urządzenia."
     },
     "applications:use-redroid-images": {
       "name": "Używanie obrazów Redroid",
-      "description": "Uruchamianie obrazów, których nazwa zaczyna się od redroid."
+      "description": "Uruchamianie oficjalnych obrazów redroid/redroid."
     },
     "applications:use-custom-images": {
-      "name": "Używanie obrazów niestandardowych",
-      "description": "Uruchamianie obrazów innych niż Redroid, np. niestandardowych obrazów Androida lub obrazów narzędziowych."
+      "name": "Używanie innych obrazów",
+      "description": "Uruchamianie obrazów innych niż redroid/redroid. Gdy urządzenia mają dostęp do hosta, mogą to robić tylko administratorzy."
     },
     "applications:change-resources": {
-      "name": "Zmiana zasobów",
-      "description": "Ustawianie limitów CPU i pamięci."
+      "name": "Ustawianie CPU i pamięci",
+      "description": "Ustawianie limitów CPU i pamięci urządzenia."
     },
     "applications:change-session-limit": {
-      "name": "Zmiana limitu sesji",
-      "description": "Zmiana limitu czasu bezczynności i ustawień długości sesji."
+      "name": "Ustawianie czasu bezczynności",
+      "description": "Ustawianie, jak długo działa nieużywane urządzenie."
     },
     "applications:change-container-args": {
-      "name": "Zmiana argumentów kontenera",
-      "description": "Nadpisywanie argumentów polecenia kontenera. Gdy urządzenia mają dostęp do hosta, tylko administratorzy mogą zmieniać argumenty inne niż ustawienia ekranu."
+      "name": "Ustawianie argumentów kontenera",
+      "description": "Zmiana sposobu uruchamiania kontenera urządzenia. Gdy urządzenia mają dostęp do hosta, tylko administratorzy mogą zmieniać więcej niż ustawienia ekranu."
     },
     "applications:configure-egress": {
-      "name": "Konfigurowanie ruchu wychodzącego",
-      "description": "Edytowanie list dozwolonych adresów sieciowych dla poszczególnych aplikacji."
+      "name": "Zmiana dostępu do sieci",
+      "description": "Wybór adresów, z którymi urządzenie może się łączyć."
     },
     "applications:use-internet": {
-      "name": "Dostęp do internetu",
-      "description": "Zezwalanie na szerokie zakresy ruchu wychodzącego do internetu, np. 0.0.0.0/0."
+      "name": "Zezwalanie na cały internet",
+      "description": "Zezwalanie urządzeniu na połączenia z dowolnym adresem, także w sieci lokalnej. Bez zapory jest potrzebne do utworzenia urządzenia."
     },
     "applications:use-egress-gateways": {
       "name": "Używanie bram wyjściowych",
-      "description": "Kierowanie ruchu urządzeń, które możesz konfigurować, przez bramę wyjściową."
+      "description": "Kierowanie ruchu urządzenia przez VPN lub serwer proxy."
     },
     "applications:switch-profile": {
       "name": "Przełączanie profili",
-      "description": "Uruchamianie aplikacji z innym trwałym lub tymczasowym profilem."
+      "description": "Uruchamianie urządzenia z innym zapisanym lub tymczasowym profilem."
     },
     "applications:view-logs": {
       "name": "Przeglądanie logów",
-      "description": "Odczytywanie logów kontenera i ADB własnych aplikacji."
+      "description": "Odczytywanie logów Androida i kontenera własnych urządzeń."
     },
     "applications:transfer-files": {
       "name": "Przesyłanie plików",
-      "description": "Wysyłanie i pobieranie plików w obszarze roboczym podglądu na żywo. Gdy urządzenia mają dostęp do hosta, tylko administratorzy mogą zmieniać pliki poza pamięcią współdzieloną."
+      "description": "Przeglądanie, wysyłanie i pobieranie plików. Gdy urządzenia mają dostęp do hosta, tylko administratorzy mogą zmieniać pliki poza pamięcią współdzieloną."
     },
     "applications:manage-files": {
-      "name": "Zarządzanie plikami",
-      "description": "Tworzenie folderów, zmiana nazw i trwałe usuwanie plików w pamięci działającej aplikacji. Wymaga uprawnienia „Przesyłanie plików”."
+      "name": "Zmienianie i usuwanie plików",
+      "description": "Tworzenie folderów oraz zmiana nazw i trwałe usuwanie plików."
     },
     "applications:sync-clipboard": {
-      "name": "Synchronizacja schowka",
-      "description": "Odczyt i zapis schowka aplikacji z poziomu przeglądarki."
+      "name": "Korzystanie ze schowka",
+      "description": "Kopiowanie tekstu między przeglądarką a urządzeniem."
     },
     "applications:control-viewer": {
-      "name": "Sterowanie podglądem",
-      "description": "Wysyłanie poleceń nawigacji, obrotu, zasilania i głośności do własnych sesji podglądu."
+      "name": "Sterowanie ekranem",
+      "description": "Dotykanie ekranu i pisanie oraz korzystanie z przycisków nawigacji, obrotu, zasilania i głośności."
     },
     "applications:capture-screenshot": {
       "name": "Zrzuty ekranu",
-      "description": "Zapisywanie zrzutów ekranu z obszaru roboczego podglądu na żywo."
+      "description": "Zapisywanie obrazów ekranu."
     },
     "applications:view-backend-details": {
-      "name": "Podgląd szczegółów zaplecza",
-      "description": "Wyświetlanie identyfikatorów i nazw kontenerów, nazw sieci, nazw woluminów oraz punktów końcowych ADB."
+      "name": "Podgląd szczegółów technicznych",
+      "description": "Wyświetlanie nazw kontenera, sieci i woluminów oraz adresu ADB urządzenia."
     },
     "automations:manage": {
-      "name": "Zarządzanie automatyzacjami",
-      "description": "Tworzenie, edytowanie, importowanie, eksportowanie i usuwanie własnych automatyzacji."
+      "name": "Pisanie",
+      "description": "Tworzenie, zmienianie, importowanie, eksportowanie i usuwanie własnych przepływów pracy."
     },
     "automations:run": {
-      "name": "Uruchamianie przepływów pracy",
-      "description": "Uruchamianie własnych przepływów pracy na własnych kontenerach aplikacji."
+      "name": "Uruchamianie",
+      "description": "Uruchamianie własnych przepływów pracy na własnych maszynach. Kroki na urządzeniach z Androidem mogą używać ekranu i plików bez uprawnień do nich."
     },
     "automations:run-adb-shell": {
-      "name": "Kroki powłoki ADB",
-      "description": "Zezwalanie na kroki automatyzacji uruchamiające polecenia powłoki Androida. Gdy urządzenia mają dostęp do hosta, mogą z nich korzystać tylko administratorzy, ponieważ powłoka roota w Androidzie również ma do niego dostęp."
+      "name": "Uruchamianie kroków powłoki",
+      "description": "Uruchamianie poleceń w powłoce roota urządzenia. Gdy urządzenia mają dostęp do hosta, mogą to robić tylko administratorzy, ponieważ ta powłoka też ma do niego dostęp."
     },
     "automations:manage-network": {
-      "name": "Zarządzanie zasadami sieci w automatyzacjach",
-      "description": "Zezwalanie na kroki automatyzacji, które zmieniają ograniczenia sieciowe i listy dozwolonych adresów kontenerów aplikacji."
+      "name": "Zmiana dostępu do sieci w krokach",
+      "description": "Zezwalanie krokom przepływu pracy na zmianę adresów, z którymi urządzenie może się łączyć."
     },
     "automations:run-ai": {
-      "name": "Automatyzacje AI",
-      "description": "Zezwalanie na kroki automatyzacji korzystające ze skonfigurowanych dostawców AI i wywołań narzędzi."
+      "name": "Korzystanie z AI",
+      "description": "Uruchamianie kroków AI i agenta AI oraz tworzenie szkiców przepływów pracy z pomocą AI."
     },
     "virtual-machines:view": {
-      "name": "Podgląd maszyn wirtualnych",
-      "description": "Wyświetlanie własnych maszyn wirtualnych w Maszynach i otwieranie ich stron. Każde inne uprawnienie do maszyn wirtualnych wymaga tego uprawnienia."
+      "name": "Podgląd",
+      "description": "Wyświetlanie własnych maszyn wirtualnych i otwieranie ich stron."
     },
     "virtual-machines:start": {
-      "name": "Uruchamianie maszyn wirtualnych",
-      "description": "Uruchamianie i wznawianie własnych maszyn wirtualnych. Wymaga uprawnienia Podgląd maszyn wirtualnych."
+      "name": "Uruchamianie",
+      "description": "Uruchamianie i wznawianie ich."
     },
     "virtual-machines:stop": {
-      "name": "Zatrzymywanie maszyn wirtualnych",
-      "description": "Wyłączanie, wymuszone wyłączanie i wstrzymywanie własnych maszyn wirtualnych. Wymaga uprawnienia Podgląd maszyn wirtualnych."
+      "name": "Zatrzymywanie",
+      "description": "Wyłączanie, wymuszone wyłączanie i wstrzymywanie ich."
     },
     "virtual-machines:restart": {
-      "name": "Restartowanie maszyn wirtualnych",
-      "description": "Restartowanie i resetowanie własnych maszyn wirtualnych. Wymaga uprawnienia Podgląd maszyn wirtualnych."
+      "name": "Restartowanie",
+      "description": "Restartowanie i resetowanie ich."
     },
     "virtual-machines:change-autostart": {
-      "name": "Zmiana autostartu maszyn wirtualnych",
-      "description": "Włączanie i wyłączanie autostartu własnych maszyn wirtualnych. Wymaga uprawnienia Podgląd maszyn wirtualnych."
+      "name": "Ustawianie autostartu",
+      "description": "Wybór, czy maszyna uruchamia się razem z hostem."
     },
     "virtual-machines:edit-details": {
-      "name": "Edycja szczegółów maszyn wirtualnych",
-      "description": "Zmiana wyświetlanej nazwy, ikony, koloru, tagów, notatki, procesorów, pamięci i niektórych ustawień urządzeń własnych maszyn wirtualnych oraz usuwanie ich dysków, interfejsów sieciowych i ekranów. Wymaga uprawnienia Podgląd maszyn wirtualnych."
+      "name": "Zmiana sprzętu i szczegółów",
+      "description": "Zmiana nazwy, wyglądu, procesorów, pamięci i niektórych urządzeń oraz usuwanie dysków, interfejsów sieciowych i ekranów."
     },
     "virtual-machines:configure-console": {
-      "name": "Konfiguracja konsol maszyn wirtualnych",
-      "description": "Konfigurowanie konsoli i wybór układu klawiatury własnych maszyn wirtualnych. Wymaga uprawnienia Podgląd maszyn wirtualnych."
+      "name": "Konfigurowanie konsoli",
+      "description": "Konfigurowanie konsoli i wybór układu klawiatury."
     },
     "virtual-machines:view-backend-details": {
-      "name": "Podgląd szczegółów zaplecza maszyn wirtualnych",
-      "description": "Wyświetlanie dysków, interfejsów sieciowych, urządzeń graficznych i XML własnych maszyn wirtualnych. Wymaga uprawnienia Podgląd maszyn wirtualnych."
-    },
-    "virtual-machines:open-console": {
-      "name": "Otwieranie konsol maszyn wirtualnych",
-      "description": "Otwieranie graficznej konsoli maszyny wirtualnej, którą widzisz. Wymaga uprawnienia Podgląd maszyn wirtualnych."
-    },
-    "virtual-machines:control-console": {
-      "name": "Sterowanie konsolami maszyn wirtualnych",
-      "description": "Wysyłanie wejścia z klawiatury i wskaźnika z otwartej konsoli maszyny wirtualnej. Wymaga uprawnienia Otwieranie konsol maszyn wirtualnych."
-    },
-    "virtual-machines:sync-console-clipboard": {
-      "name": "Synchronizacja schowka konsoli maszyny wirtualnej",
-      "description": "Kopiowanie tekstu między przeglądarką a otwartą konsolą maszyny wirtualnej. Wymaga uprawnienia Otwieranie konsol maszyn wirtualnych."
+      "name": "Podgląd szczegółów technicznych",
+      "description": "Wyświetlanie dysków, interfejsów sieciowych, urządzeń graficznych i XML."
     },
     "virtual-machines:manage-snapshots": {
-      "name": "Zarządzanie migawkami maszyn wirtualnych",
-      "description": "Przeglądanie, tworzenie, przywracanie i usuwanie migawek posiadanych maszyn wirtualnych. Przywrócenie odrzuca wszystko, co stało się od migawki. Wymaga uprawnienia Podgląd maszyn wirtualnych."
+      "name": "Korzystanie z migawek",
+      "description": "Przeglądanie, tworzenie, przywracanie i usuwanie migawek. Przywrócenie odrzuca wszystko, co stało się od migawki."
     },
     "virtual-machines:create": {
-      "name": "Tworzenie maszyn wirtualnych z szablonów",
-      "description": "Tworzenie maszyn wirtualnych z szablonów udostępnionych przez administratorów; twórca zostaje ich właścicielem. Szablon może ograniczać liczbę maszyn jednego użytkownika. Wymaga uprawnienia Podgląd maszyn wirtualnych."
+      "name": "Tworzenie z szablonów",
+      "description": "Tworzenie maszyn z szablonów udostępnionych przez administratorów. Szablon może ograniczać liczbę maszyn jednego użytkownika."
     },
     "virtual-machines:delete": {
-      "name": "Usuwanie maszyn wirtualnych",
-      "description": "Usuwanie posiadanych maszyn wirtualnych oraz dysków, których używają tylko one. Usuniętych maszyn i dysków nie da się przywrócić. Wymaga uprawnienia Podgląd maszyn wirtualnych."
+      "name": "Usuwanie",
+      "description": "Usuwanie maszyn i dysków, których używają tylko one. Nie da się ich przywrócić."
+    },
+    "virtual-machines:open-console": {
+      "name": "Otwieranie konsoli",
+      "description": "Oglądanie ekranu."
+    },
+    "virtual-machines:control-console": {
+      "name": "Sterowanie konsolą",
+      "description": "Używanie klawiatury i myszy w konsoli."
+    },
+    "virtual-machines:sync-console-clipboard": {
+      "name": "Korzystanie ze schowka",
+      "description": "Kopiowanie tekstu między przeglądarką a konsolą."
     },
     "container-workspaces:view": {
-      "name": "Podgląd kontenerów",
-      "description": "Wyświetlanie własnych kontenerów w Maszynach i otwieranie ich stron. Każde inne uprawnienie do kontenerów wymaga tego uprawnienia."
+      "name": "Podgląd",
+      "description": "Wyświetlanie własnych kontenerów i otwieranie ich stron."
     },
     "container-workspaces:create": {
-      "name": "Tworzenie kontenerów",
-      "description": "Uruchamianie kontenerów ze środowisk oferowanych przez administratora; twórca zostaje ich właścicielem. Wymaga uprawnienia Podgląd kontenerów."
+      "name": "Tworzenie",
+      "description": "Tworzenie kontenerów ze środowisk oferowanych im przez administratorów."
     },
     "container-workspaces:operate": {
-      "name": "Uruchamianie, zatrzymywanie i usuwanie kontenerów",
-      "description": "Uruchamianie, zatrzymywanie i usuwanie własnych kontenerów oraz ich profili. Usuniętych profili nie da się przywrócić. Wymaga uprawnienia Podgląd kontenerów."
+      "name": "Uruchamianie, zatrzymywanie i usuwanie",
+      "description": "Uruchamianie, zatrzymywanie i usuwanie kontenerów oraz ich zapisanych plików. Usuniętych plików nie da się przywrócić."
     },
     "container-workspaces:open": {
-      "name": "Otwieranie ekranów kontenerów",
-      "description": "Otwieranie ekranu kontenera, który widzisz. Wymaga uprawnienia Podgląd kontenerów."
+      "name": "Otwieranie ekranu",
+      "description": "Oglądanie ekranu."
     },
     "container-workspaces:control": {
-      "name": "Sterowanie ekranami kontenerów",
-      "description": "Wysyłanie plików oraz wejścia z klawiatury i wskaźnika do otwartego ekranu kontenera i korzystanie z jego schowka. Wymaga uprawnienia Otwieranie ekranów kontenerów."
+      "name": "Sterowanie ekranem",
+      "description": "Używanie klawiatury i myszy, wysyłanie plików i korzystanie ze schowka."
     },
     "container-workspaces:change-idle-limit": {
-      "name": "Zmiana zatrzymywania nieużywanych kontenerów",
-      "description": "Ustawianie, jak długo własny kontener działa z zamkniętym ekranem, albo wyłączanie tego limitu. Wymaga uprawnienia Podgląd kontenerów."
+      "name": "Ustawianie zatrzymywania nieużywanych",
+      "description": "Ustawianie, jak długo kontener działa z zamkniętym ekranem, albo pozostawianie go włączonego."
     },
     "remote-desktops:view": {
-      "name": "Podgląd pulpitów zdalnych",
-      "description": "Wyświetlanie zapisanych przez siebie pulpitów zdalnych w Maszynach i otwieranie ich stron. Każde inne uprawnienie do pulpitów zdalnych wymaga tego uprawnienia."
+      "name": "Podgląd",
+      "description": "Wyświetlanie zapisanych przez siebie pulpitów zdalnych i otwieranie ich stron."
     },
     "remote-desktops:create": {
-      "name": "Dodawanie pulpitów zdalnych",
-      "description": "Zapisywanie, zmienianie i usuwanie własnych pulpitów zdalnych pod dowolnym adresem, do którego serwer ma dostęp, także w jego sieci lokalnej. Potrzebne też do podania adresu pulpitu powiązanego z maszyną wirtualną. Wymaga uprawnienia Podgląd pulpitów zdalnych."
+      "name": "Dodawanie i zmienianie",
+      "description": "Zapisywanie, zmienianie i usuwanie pulpitów zdalnych pod dowolnym adresem, do którego serwer ma dostęp, także w jego sieci lokalnej. Potrzebne też do podania adresu maszyny wirtualnej."
     },
     "remote-desktops:open": {
-      "name": "Otwieranie pulpitów zdalnych",
-      "description": "Łączenie się z pulpitem zdalnym, który widzisz, przez RDP, VNC lub SSH i korzystanie z jego schowka. Wymaga uprawnienia Podgląd pulpitów zdalnych."
+      "name": "Otwieranie",
+      "description": "Łączenie się przez RDP, VNC lub SSH, sterowanie pulpitem i korzystanie z jego schowka."
     }
   },
   "permissionEditor": {
-    "set": "Ustaw: {name}",
-    "unset": "Nie ustawiono",
-    "allow": "Przyznaj",
-    "deny": "Odmów",
-    "granted": "Przyznane",
-    "notGranted": "Nieprzyznane",
-    "fromGroup": "Z grupy {group}",
-    "noGroup": "Nie przyznaje go żadna grupa",
-    "permission": "Uprawnienie",
-    "effective": "Dostęp efektywny",
-    "setting": "Ustawienie grupy",
-    "grantedCount": "Przyznano {granted, number} z {count, number} uprawnień",
+    "fullName": "{area}: {name}",
+    "list": "Uprawnienia według obszaru",
+    "level": {
+      "label": "Dostęp: {area}",
+      "none": "Brak",
+      "view": "Podgląd",
+      "standard": "Standardowy",
+      "full": "Pełny",
+      "custom": "Własny"
+    },
+    "custom": "Własny, {granted, number} z {count, number}: {names}",
+    "more": "{count, plural, other {jeszcze #}}",
+    "customNone": "Niczego nie przyznano",
+    "denied": "{count, plural, one {# odmowa} few {# odmowy} many {# odmów} other {# odmowy}}",
+    "granted": "Przyznano {granted, number} z {count, number}",
     "search": "Szukaj uprawnień",
-    "category": "Kategoria uprawnień",
-    "allCategories": "Wszystkie kategorie",
-    "empty": "Brak pasujących uprawnień",
-    "applyOnSave": "Zmiany zostaną zastosowane po zapisaniu."
+    "filter": {
+      "label": "Pokaż",
+      "all": "Wszystkie uprawnienia",
+      "granted": "Przyznane",
+      "denied": "Odmówione",
+      "ineffective": "Bez skutku",
+      "data": "Mogą spowodować utratę danych",
+      "reach": "Sięgają dalej"
+    },
+    "caution": {
+      "data": "Możliwa utrata danych",
+      "reach": "Sięga dalej"
+    },
+    "featureOff": "Funkcja wyłączona",
+    "featureOffHint": "Zacznie działać po włączeniu funkcji {features}.",
+    "openFeatures": "Otwórz funkcje",
+    "state": {
+      "allowed": "Dozwolone",
+      "denied": "Odmówione",
+      "notAllowed": "Niedozwolone",
+      "ineffective": "Bez skutku"
+    },
+    "deniedHere": "Odmowa. Członkowie nie dostaną go z grupy, która jest wcześniej w ich kolejności.",
+    "missing": "Bez skutku, gdy brakuje: {names}.",
+    "missingInGroup": "Bez skutku, gdy brakuje: {names}, chyba że przyzna je inna grupa.",
+    "turnOn": "Włącz",
+    "options": "Więcej: {name}",
+    "deny": "Odmów",
+    "stopDenying": "Cofnij odmowę",
+    "alsoOn": "Włączono też: {names}",
+    "from": "Z grupy {group}",
+    "fromMany": "Z grup: {groups}",
+    "overruledGrant": "Grupa {group} odmawia, choć grupa {overruled} je przyznała.",
+    "overruledDeny": "Grupa {group} przyznaje, choć grupa {overruled} odmówiła.",
+    "noGroupGrants": "Nie przyznaje go żadna grupa.",
+    "administrator": {
+      "title": "Pełny dostęp",
+      "description": "Członkowie grupy Administrators mają wszystkie uprawnienia i żadnych limitów. Nie mogą jednak sterować ekranem urządzenia, które należy do kogoś innego."
+    },
+    "noGroup": {
+      "title": "Brak dostępu",
+      "description": "Ten użytkownik nie należy do żadnej grupy, więc nic nie jest dozwolone.",
+      "action": "Dodaj do grupy"
+    },
+    "members": "{count, plural, =0 {nie ma jeszcze członków} one {dotyczy # członka} few {dotyczy # członków} many {dotyczy # członków} other {dotyczy # członka}}",
+    "review": {
+      "open": "Przejrzyj",
+      "title": "Przejrzyj uprawnienia",
+      "description": "{count, plural, one {Zmienia się # uprawnienie} few {Zmieniają się # uprawnienia} many {Zmienia się # uprawnień} other {Zmienia się # uprawnienia}}. {members, plural, =0 {Grupa nie ma jeszcze członków.} one {Po zapisaniu obejmie to od razu # członka.} other {Po zapisaniu obejmie to od razu # członków.}}",
+      "screens": "Otwarte ekrany członków zamkną się i trzeba będzie otworzyć je ponownie.",
+      "close": "Wróć do edycji",
+      "granted": "Przyznane",
+      "denied": "Odmówione",
+      "unset": "Nieprzyznane"
+    },
+    "copy": {
+      "trigger": "Kopiuj z grupy",
+      "failed": "Nie udało się wczytać grup",
+      "done": "Skopiowano uprawnienia grupy {name}"
+    },
+    "overview": "{area}: {level}"
   },
   "userList": {
     "updating": "Aktualizowanie…",

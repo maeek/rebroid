@@ -390,7 +390,7 @@
   "connectDevice": {
     "unavailableTitle": "连接设备不可用",
     "unavailableOff": "外部设备已关闭，或其中转服务未就绪。",
-    "unavailableNoPrivilege": "请向管理员申请「注册外部设备」权限。",
+    "unavailableNoPrivilege": "请向管理员申请「Android 设备：添加外部设备」权限。",
     "openFailed": "无法打开设备连接"
   },
   "create": {
@@ -933,8 +933,8 @@
         "remembered": "{verified} 已记住：在停止记住之前，连接时会跳过验证。",
         "rememberedUntil": "{verified} 已记住：在 {until, date, medium} 之前，连接时会跳过验证。"
       },
-      "needsEnroll": "请拥有「登记外部设备」权限的管理员验证此连接。",
-      "needsUse": "需要「使用外部设备」权限才能连接并打开观看端。",
+      "needsEnroll": "需要由拥有「Android 设备：添加外部设备」权限的人验证此连接。",
+      "needsUse": "需要「Android 设备：连接外部设备」权限才能连接并打开屏幕。",
       "ownerOnly": "设备所有者可以连接并打开观看端。"
     },
     "connection": {
@@ -1373,7 +1373,7 @@
       "title": "连接现有设备",
       "pairedDescription": "给已配对的设备起个名字并注册它。接下来连接并验证它，以打开观看端。",
       "connectDescription": "通过 Wi-Fi 配对 Android 手机，或注册现有的 ADB 连接。",
-      "registerOnlyDescription": "你现在可以注册此设备。要连接它，请向管理员申请「使用外部设备」权限。",
+      "registerOnlyDescription": "你现在可以注册此设备。要连接它，请向管理员申请「Android 设备：连接外部设备」权限。",
       "editAddress": "编辑地址",
       "nameLabel": "名称",
       "phonePlaceholder": "实验室手机…",

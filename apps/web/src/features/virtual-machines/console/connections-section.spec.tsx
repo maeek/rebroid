@@ -197,7 +197,7 @@ describe('adding a connection', () => {
   it('says why no address can be entered', async () => {
     const view = renderSection({ abilities: { ...everything, typeAddress: false } })
     let dialog = await openAdd()
-    expect(within(dialog).getByText(/needs the Add remote desktops permission/)).toBeInTheDocument()
+    expect(within(dialog).getByText(/needs the permission Remote desktops: Add and change/)).toBeInTheDocument()
     expect(within(dialog).getByLabelText('Address (optional)')).toBeDisabled()
     expect(within(dialog).getByRole('button', { name: 'Add' })).toBeEnabled()
     view.unmount()

@@ -83,7 +83,7 @@
       },
       "noAccess": {
         "title": "Nie możesz otworzyć tego pulpitu zdalnego",
-        "description": "Twoje konto nie ma uprawnienia Otwieranie pulpitów zdalnych."
+        "description": "Twoje konto nie ma uprawnienia „Pulpity zdalne: Otwieranie”."
       },
       "unknownProtocol": {
         "title": "Nie można otworzyć tego pulpitu zdalnego",

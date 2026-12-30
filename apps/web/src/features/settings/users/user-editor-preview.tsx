@@ -1,3 +1,4 @@
+import { FeatureFlagsProvider } from '@/shared/model/features/feature-flags-context'
 import { defaultUserQuota } from '@/shared/permissions/permissions'
 import { GroupEditPage } from './group-edit-page'
 import { UserEditPage } from './user-edit-page'
@@ -52,13 +53,18 @@ const user: PublicUser = {
 
 export const UserEditorPreview = ({ kind }: { kind: 'user' | 'group' }) => (
   <main className='min-h-screen bg-background pt-(--console-top-inset)'>
-    {kind === 'user' ? (
-      <UserEditPage
-        user={user}
-        groups={previewGroups}
-      />
-    ) : (
-      <GroupEditPage group={group} />
-    )}
+    <FeatureFlagsProvider>
+      {kind === 'user' ? (
+        <UserEditPage
+          user={user}
+          groups={previewGroups}
+        />
+      ) : (
+        <GroupEditPage
+          group={group}
+          memberCount={3}
+        />
+      )}
+    </FeatureFlagsProvider>
   </main>
 )

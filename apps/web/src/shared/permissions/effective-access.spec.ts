@@ -65,11 +65,28 @@ describe('effective access', () => {
     const conflicting = [groups[0], { ...groups[1], permissions: { 'applications:start': false } }]
     expect(resolveEffectiveAccess(conflicting, ['operators', 'auditors']).decisions['applications:start']).toEqual({
       allowed: false,
-      groupName: 'Auditors'
+      groupName: 'Auditors',
+      overruled: 'Operators'
     })
     expect(resolveEffectiveAccess(conflicting, ['auditors', 'operators']).decisions['applications:start']).toEqual({
       allowed: true,
-      groupName: 'Operators'
+      groupName: 'Operators',
+      overruled: 'Auditors'
+    })
+  })
+
+  it('names the group that decided otherwise, also when later groups agree with each other', () => {
+    const decide = (id: string, allowed: boolean): UserGroup => ({
+      ...groups[0],
+      id,
+      name: id,
+      permissions: { 'applications:start': allowed }
+    })
+    const all = [decide('first', true), decide('second', false), decide('third', false)]
+    expect(resolveEffectiveAccess(all, ['first', 'second', 'third']).decisions['applications:start']).toEqual({
+      allowed: false,
+      groupName: 'third',
+      overruled: 'first'
     })
   })
 

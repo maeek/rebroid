@@ -11,9 +11,12 @@ import type { UserGroup } from '@/shared/contracts/auth-user'
 
 export const GroupsSettings = ({
   initialGroups,
+  memberCounts,
   loading = false
 }: {
   initialGroups: UserGroup[]
+  /** By group id. A group without members is left out. */
+  memberCounts: Readonly<Record<string, number>>
   loading?: boolean
 }) => {
   const t = useTranslations('settingsUsers.page')
@@ -45,6 +48,7 @@ export const GroupsSettings = ({
         <GroupsSection
           loading={loading}
           groups={groups}
+          memberCounts={memberCounts}
           onGroupsDeleted={groupIds => setGroups(current => current.filter(group => !groupIds.has(group.id)))}
         />
       </PageContent>

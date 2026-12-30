@@ -1,5 +1,5 @@
 import { expect } from '@playwright/test'
-import { permissionDefinitions } from '../src/shared/permissions/permissions'
+import { allAreas } from '../src/shared/permissions/access-areas'
 import { test } from './test'
 
 for (const editor of ['user', 'group']) {
@@ -31,30 +31,22 @@ for (const editor of ['user', 'group']) {
         await expect(page.getByRole('button', { name: 'Edit membership', exact: true })).toBeFocused()
       }
       await page.getByRole('tab', { name: 'Permissions', exact: true }).click()
-      const permissions = page.getByRole('table')
-      await expect(permissions.getByRole('row').filter({ has: page.getByRole('cell') })).toHaveCount(
-        permissionDefinitions.length
-      )
+      const areas = page.getByRole('group', { name: 'Permissions by area' }).getByRole('region')
+      await expect(areas).toHaveCount(allAreas.length)
       await expect(page.getByRole('spinbutton', { name: 'Max Open Apps', exact: true })).toHaveCount(0)
       await expect(page.getByRole('button', { name: 'Quotas', exact: true })).toHaveCount(0)
-      if (width >= 1440) {
-        const filters = await page
-          .locator('[data-permission-editor]')
-          .getByRole('button', { name: 'Filters' })
-          .boundingBox()
-        const category = await page.getByRole('combobox', { name: 'Permission category', exact: true }).boundingBox()
-        expect(Math.abs(filters!.y + filters!.height - category!.y - category!.height)).toBeLessThan(1)
-      }
-      const createPermission = permissions.getByRole('row', { name: /^Create applications/ })
-      const choice = createPermission.getByRole('combobox', { name: 'Set Create applications', exact: true })
+      const android = page.getByRole('region', { name: 'Android devices' })
+      await android.getByRole('button', { name: /^Android devices/ }).click()
+      const create = android.getByRole('listitem').filter({ hasText: 'Create devices of their own.' })
       if (editor === 'user') {
-        await expect(createPermission).toContainText('From Operations team 10')
-        await expect(createPermission.getByRole('combobox')).toHaveCount(0)
+        await expect(create).toContainText('Operations team 10 grants it, Auditors denied it.')
+        await expect(android.getByRole('switch')).toHaveCount(0)
       } else {
-        await choice.click()
-        await page.getByRole('option', { name: 'Deny', exact: true }).click()
-        await expect(choice).toHaveText('Deny')
-        await expect(choice).toBeFocused()
+        const options = create.getByRole('button', { name: 'More for Create', exact: true })
+        await options.click()
+        await page.getByRole('menuitem', { name: 'Deny', exact: true }).click()
+        await expect(create).toContainText('Denied.')
+        await expect(options).toBeFocused()
       }
       await page.getByRole('tab', { name: 'Quotas', exact: true }).click()
       await expect(page.getByRole('table')).toHaveCount(0)
@@ -75,9 +67,9 @@ for (const editor of ['user', 'group']) {
       await expect(page.getByRole('textbox', { name: identity, exact: false }).first()).toHaveValue('Draft name')
       await page.getByRole('tab', { name: 'Permissions', exact: true }).click()
       if (editor === 'user') {
-        await expect(createPermission).toContainText('From Operations team 10')
+        await expect(create).toContainText('Operations team 10 grants it, Auditors denied it.')
       } else {
-        await expect(choice).toHaveText('Deny')
+        await expect(create).toContainText('Denied.')
       }
       await page.getByRole('tab', { name: 'Quotas', exact: true }).click()
       if (editor === 'group') await expect(quota).toHaveValue('7')

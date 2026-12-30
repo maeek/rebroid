@@ -357,7 +357,7 @@ Without it, Docker, Android and containers are unavailable, and Rebroid manages 
 Without `firewall-agent`:
 
 - Devices can reach the internet and your LAN freely.
-  Creating one needs the **Use internet egress** permission, and devices cannot be cloned.
+  Creating one needs the permission **Android devices: Allow the whole internet**, and devices cannot be cloned.
 - Devices already set to **Approved destinations only** or **Internet only** do not start until the service is back.
 - [Containers](#containers) do not start, unless you let them reach your LAN.
 - [Egress gateways](egress-gateways.md) are not available.
@@ -605,7 +605,7 @@ Users can open computers that Rebroid does not manage, over RDP, VNC or SSH.
 3. Under **Administration → Security → Groups**, give the permissions to the people who need them.
    No group has them at first.
 
-Whoever has **Add remote desktops** can reach every computer that this host can reach, on any port, and learn whether it answers.
+Whoever has the permission **Remote desktops: Add and change** can reach every computer that this host can reach, on any port, and learn whether it answers.
 Rebroid always refuses this host itself, its containers, cloud metadata addresses and special ranges.
 Containers on a network whose bridge you named yourself (`com.docker.network.bridge.name`) are not recognised.
 

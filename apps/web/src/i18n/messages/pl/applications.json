@@ -390,7 +390,7 @@
   "connectDevice": {
     "unavailableTitle": "Łączenie urządzeń jest niedostępne",
     "unavailableOff": "Urządzenia zewnętrzne są wyłączone albo ich broker nie jest gotowy.",
-    "unavailableNoPrivilege": "Poproś administratora o uprawnienie do rejestrowania urządzeń zewnętrznych.",
+    "unavailableNoPrivilege": "Poproś administratora o uprawnienie „Urządzenia z Androidem: Dodawanie urządzeń zewnętrznych”.",
     "openFailed": "Nie udało się otworzyć łączenia z urządzeniem"
   },
   "create": {
@@ -933,8 +933,8 @@
         "remembered": "{verified} Zapamiętane: połączenie pomija weryfikację, dopóki nie przestaniesz go zapamiętywać.",
         "rememberedUntil": "{verified} Zapamiętane: połączenie pomija weryfikację do {until, date, medium}."
       },
-      "needsEnroll": "Poproś administratora z uprawnieniem Rejestrowanie urządzeń zewnętrznych o zweryfikowanie tego połączenia.",
-      "needsUse": "Do połączenia i otwarcia podglądu wymagane jest uprawnienie Używanie urządzeń zewnętrznych.",
+      "needsEnroll": "To połączenie musi zweryfikować osoba z uprawnieniem „Urządzenia z Androidem: Dodawanie urządzeń zewnętrznych”.",
+      "needsUse": "Połączenie i otwarcie ekranu wymagają uprawnienia „Urządzenia z Androidem: Łączenie z urządzeniami zewnętrznymi”.",
       "ownerOnly": "Połączyć się i otworzyć podgląd może właściciel urządzenia."
     },
     "connection": {
@@ -1373,7 +1373,7 @@
       "title": "Połącz istniejące urządzenie",
       "pairedDescription": "Nadaj sparowanemu urządzeniu nazwę i zarejestruj je. Następnie połącz je i zweryfikuj, aby otworzyć podgląd.",
       "connectDescription": "Sparuj telefon z Androidem przez Wi-Fi lub zarejestruj istniejące połączenie ADB.",
-      "registerOnlyDescription": "Możesz teraz zarejestrować to urządzenie. Aby je połączyć, poproś administratora o uprawnienie Używanie urządzeń zewnętrznych.",
+      "registerOnlyDescription": "Możesz teraz zarejestrować to urządzenie. Aby je połączyć, poproś administratora o uprawnienie „Urządzenia z Androidem: Łączenie z urządzeniami zewnętrznymi”.",
       "editAddress": "Edytuj adres",
       "nameLabel": "Nazwa",
       "phonePlaceholder": "Telefon testowy…",

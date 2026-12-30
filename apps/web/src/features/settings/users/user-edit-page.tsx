@@ -17,9 +17,9 @@ import { PageContent } from '@/shared/ui/page/page-layout'
 import { UnsavedChanges } from '@/shared/ui/settings/unsaved-changes'
 import { useSavedDraft } from '@/shared/ui/settings/use-saved-draft'
 import { AccessEditorLayout } from './components/access-editor-layout'
+import { EffectivePermissions } from './components/effective-permissions'
 import { GroupMembershipDialog, GroupMembershipEditor } from './components/group-membership-editor'
 import { UserAccountSections } from './components/identity-fields'
-import { PermissionEditor } from './components/permission-editor'
 import { EffectiveQuotaFields } from './components/quota-fields'
 import { buildUserUpdateInput, toUserDraft } from './user-edit-page-model'
 import type { PublicUser, UserGroup } from '@/shared/contracts/auth-user'
@@ -116,12 +116,16 @@ export const UserEditPage = ({
               permissionsAction={
                 <GroupMembershipDialog
                   {...membership}
-                  label={t('membership.dialogTitle')}
+                  label={
+                    effectiveAccess.groups.length > 0
+                      ? t('membership.dialogTitle')
+                      : t('permissionEditor.noGroup.action')
+                  }
                 />
               }
               permissions={
-                <PermissionEditor
-                  decisions={effectiveAccess.decisions}
+                <EffectivePermissions
+                  access={effectiveAccess}
                   disabled={busy}
                 />
               }

@@ -13,7 +13,7 @@ type GroupDetailPageEntryProps = {
 export default async function GroupDetailPageEntry({ params }: GroupDetailPageEntryProps) {
   const { id } = await params
   const t = await getTranslations('settingsUsers')
-  const { group } = await getGroupDetailPageData(id)
+  const { group, memberCount } = await getGroupDetailPageData(id)
 
   if (!group) {
     return (
@@ -37,5 +37,10 @@ export default async function GroupDetailPageEntry({ params }: GroupDetailPageEn
     )
   }
 
-  return <GroupEditPage group={group} />
+  return (
+    <GroupEditPage
+      group={group}
+      memberCount={memberCount}
+    />
+  )
 }

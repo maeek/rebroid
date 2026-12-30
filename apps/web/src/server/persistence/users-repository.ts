@@ -61,6 +61,16 @@ export const readGroupById = (id: string) => {
   return row && decodeGroup(row)
 }
 
+/** How many accounts are in each group, or in one. A group without members is left out. */
+export const countGroupMembers = (groupId?: string): Record<string, number> => {
+  const counts = getDatabase()
+    .prepare<[string | null, string | null], { group_id: string; members: number }>(
+      'SELECT group_id, COUNT(*) AS members FROM group_memberships WHERE ? IS NULL OR group_id = ? GROUP BY group_id'
+    )
+    .all(groupId ?? null, groupId ?? null)
+  return Object.fromEntries(counts.map(({ group_id, members }) => [group_id, members]))
+}
+
 const stringList = z.array(z.string())
 const usersWithMemberships = `
   SELECT users.*, (

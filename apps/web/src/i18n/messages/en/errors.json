@@ -203,7 +203,7 @@
     "requestInFlight": "A request for this machine is still running.",
     "hostNotFound": "Agent not found.",
     "connectionNotFound": "The connection does not exist anymore.",
-    "connectionAddressForbidden": "Entering an address needs the Add remote desktops permission."
+    "connectionAddressForbidden": "Entering an address needs the permission Remote desktops: Add and change."
   },
   "remoteDesktops": {
     "accessUpdating": "Access to remote desktops is being updated. Try again shortly.",

@@ -51,6 +51,7 @@ describe('GroupsSettings', () => {
     render(
       <GroupsSettings
         initialGroups={groups}
+        memberCounts={{ users: 4 }}
         loading={loading}
       />
     )
@@ -64,6 +65,9 @@ describe('GroupsSettings', () => {
     if (!loading) {
       expect(screen.getByText('Administrators')).toBeInTheDocument()
       expect(screen.getByText('Users')).toBeInTheDocument()
+      const row = within(screen.getByRole('row', { name: /Standard app owners/ }))
+      expect(row.getByText('4')).toBeVisible()
+      expect(row.getByText('Nothing granted')).toBeInTheDocument()
     }
   })
 
@@ -72,7 +76,12 @@ describe('GroupsSettings', () => {
     vi.mocked(deleteUserGroupsAction).mockResolvedValue(
       actionOk([actionOk(custom('ops', 'Operators')), actionError({ message: 'Group not found.', code: 'not_found' })])
     )
-    render(<GroupsSettings initialGroups={[...groups, custom('ops', 'Operators'), custom('qa', 'Testers')]} />)
+    render(
+      <GroupsSettings
+        initialGroups={[...groups, custom('ops', 'Operators'), custom('qa', 'Testers')]}
+        memberCounts={{}}
+      />
+    )
     fireEvent.click(screen.getByRole('checkbox', { name: 'Select all matching rows' }))
     fireEvent.click(screen.getByRole('button', { name: 'Delete selected' }))
     const dialog = await screen.findByRole('dialog', { name: 'Delete 2 selected groups?' })

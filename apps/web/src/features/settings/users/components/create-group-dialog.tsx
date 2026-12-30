@@ -22,8 +22,10 @@ import { toast } from '@/hooks/use-toast'
 import { createUserGroupAction } from '@/server/users/actions/create-user-group-action'
 import { unwrapActionResult } from '@/shared/actions/action-result'
 import { useResourceLimitBounds } from '@/shared/model/settings/use-resource-limit-bounds'
-import { defaultUserPermissions, defaultUserQuota } from '@/shared/permissions/permissions'
-import { PermissionEditor } from './permission-editor'
+import { newGroupPermissions } from '@/shared/permissions/access-levels'
+import { defaultUserQuota } from '@/shared/permissions/permissions'
+import { CopyPermissionsButton } from './copy-permissions-button'
+import { PermissionAreas } from './permission-areas'
 import { QuotaFields } from './quota-fields'
 import { useCreateDialog } from './use-create-dialog'
 import type { CreateUserGroupInput, UserGroup } from '@/shared/contracts/auth-user'
@@ -47,7 +49,7 @@ const getStepIndicatorClassName = (currentStep: number, itemStep: number) => {
 const createInitialGroupDraft = (): CreateGroupDraft => ({
   name: '',
   description: '',
-  permissions: { ...defaultUserPermissions },
+  permissions: { ...newGroupPermissions },
   quotas: { ...defaultUserQuota }
 })
 
@@ -187,10 +189,16 @@ export const CreateGroupDialog = ({
 
           {step === 2 ? (
             <div className='grid gap-5'>
-              <PermissionEditor
+              <PermissionAreas
                 disabled={isSaving}
                 permissions={draft.permissions}
                 onChange={permissions => updateDraft({ permissions })}
+                actions={
+                  <CopyPermissionsButton
+                    disabled={isSaving}
+                    onCopy={permissions => updateDraft({ permissions })}
+                  />
+                }
               />
             </div>
           ) : null}

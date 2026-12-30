@@ -83,7 +83,7 @@
       },
       "noAccess": {
         "title": "You cannot open this remote desktop",
-        "description": "Your account does not have the Open remote desktops permission."
+        "description": "Your account does not have the permission Remote desktops: Open."
       },
       "unknownProtocol": {
         "title": "This remote desktop cannot be opened",

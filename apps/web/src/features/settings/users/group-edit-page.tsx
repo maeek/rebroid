@@ -1,12 +1,14 @@
 'use client'
 
+import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { FieldChangesProvider } from '@/components/ui/field-changes'
 import { updateUserGroupAction } from '@/server/users/actions/update-user-group-action'
 import { unwrapActionResult } from '@/shared/actions/action-result'
 import { useResourceLimitBounds } from '@/shared/model/settings/use-resource-limit-bounds'
-import { administratorsGroupId, resolveEffectiveAccess } from '@/shared/permissions/effective-access'
+import { countPermissionChanges } from '@/shared/permissions/access-levels'
+import { administratorsGroupId } from '@/shared/permissions/effective-access'
 import { EditorPage } from '@/shared/ui/page/editor-page'
 import { CompactPageHeader } from '@/shared/ui/page/page-header'
 import { PageContent } from '@/shared/ui/page/page-layout'
@@ -14,18 +16,22 @@ import { UnsavedChanges } from '@/shared/ui/settings/unsaved-changes'
 import { useSavedDraft } from '@/shared/ui/settings/use-saved-draft'
 import { StateView } from '@/shared/ui/state-view'
 import { AccessEditorLayout } from './components/access-editor-layout'
+import { CopyPermissionsButton } from './components/copy-permissions-button'
+import { AdministratorPermissions } from './components/effective-permissions'
 import { GroupDetailsSections } from './components/identity-fields'
-import { PermissionEditor } from './components/permission-editor'
+import { PermissionAreas } from './components/permission-areas'
+import { PermissionReviewDialog } from './components/permission-review-dialog'
 import { QuotaFields } from './components/quota-fields'
-import { buildGroupUpdateInput, toGroupDraft } from './group-edit-page-model'
+import { buildGroupUpdateInput, countGroupChanges, toGroupDraft } from './group-edit-page-model'
 import type { UserGroup } from '@/shared/contracts/auth-user'
 
-export const GroupEditPage = ({ group }: { group: UserGroup }) => {
+export const GroupEditPage = ({ group, memberCount }: { group: UserGroup; memberCount: number }) => {
   const t = useTranslations('settingsUsers')
   const router = useRouter()
   const form = useSavedDraft({
     saved: group,
     toDraft: toGroupDraft,
+    countChanges: countGroupChanges,
     save: async draft => {
       const saved = unwrapActionResult(await updateUserGroupAction(group.id, buildGroupUpdateInput(draft)))
       router.refresh()
@@ -33,7 +39,10 @@ export const GroupEditPage = ({ group }: { group: UserGroup }) => {
     },
     failed: t('groupEditor.saveFailed')
   })
-  const { draft, change, disabled } = form
+  const { draft, saved, change, disabled } = form
+  const isAdministrators = group.id === administratorsGroupId
+  const [reviewing, setReviewing] = useState(false)
+  const permissionsChange = countPermissionChanges(saved.permissions, draft.permissions) > 0
   const resourceLimits = useResourceLimitBounds(true)
 
   return (
@@ -61,22 +70,27 @@ export const GroupEditPage = ({ group }: { group: UserGroup }) => {
                 />
               }
               permissions={
-                <PermissionEditor
-                  permissions={draft.permissions}
-                  disabled={disabled}
-                  onChange={group.id === administratorsGroupId ? undefined : permissions => change({ permissions })}
-                  decisions={
-                    group.id === administratorsGroupId
-                      ? resolveEffectiveAccess([group], [group.id]).decisions
-                      : undefined
-                  }
-                />
+                isAdministrators ? (
+                  <AdministratorPermissions />
+                ) : (
+                  <PermissionAreas
+                    permissions={draft.permissions}
+                    saved={saved.permissions}
+                    disabled={disabled}
+                    onChange={permissions => change({ permissions })}
+                    actions={
+                      <CopyPermissionsButton
+                        currentGroupId={group.id}
+                        disabled={disabled}
+                        onCopy={permissions => change({ permissions })}
+                      />
+                    }
+                  />
+                )
               }
-              quotasDescription={
-                group.id === administratorsGroupId ? t('groupEditor.adminQuotasDescription') : undefined
-              }
+              quotasDescription={isAdministrators ? t('groupEditor.adminQuotasDescription') : undefined}
               quotas={
-                group.id === administratorsGroupId ? (
+                isAdministrators ? (
                   <StateView
                     kind='not-applicable'
                     title={t('groupEditor.adminQuotasTitle')}
@@ -92,7 +106,18 @@ export const GroupEditPage = ({ group }: { group: UserGroup }) => {
               }
             />
           </fieldset>
-          <UnsavedChanges {...form.bar} />
+          <UnsavedChanges
+            {...form.bar}
+            note={t('permissionEditor.members', { count: memberCount })}
+            onReview={permissionsChange ? () => setReviewing(true) : undefined}
+          />
+          <PermissionReviewDialog
+            open={reviewing}
+            onOpenChange={setReviewing}
+            saved={saved.permissions}
+            permissions={draft.permissions}
+            memberCount={memberCount}
+          />
         </PageContent>
       </EditorPage>
     </FieldChangesProvider>

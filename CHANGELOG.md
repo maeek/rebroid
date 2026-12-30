@@ -50,6 +50,9 @@ This version works with agents from v1.0.0. Until you [update them](docs/operati
 
 ### Changed
 
+- The permissions of a group are in seven areas, such as **Virtual machines** or **Workflows and AI**, and each has a level: **None**, **View**, **Standard** or **Full**. Open an area to turn single permissions on or off, or to deny one. Turning one on also turns on what it needs, and one without effect says what is missing. **Review** lists the changes and how many members they affect before you save. The page of a user shows what the groups come to and which group decides each permission. What your groups grant stays the same.
+- A new group starts with permissions to look only: its members see their machines and watch the screens. You can also copy the permissions of another group. A group created through the public API without `permissions` still gets the earlier defaults.
+- Permissions have shorter and clearer names, and Android devices are no longer called applications in them. **Groups** also shows what each group grants and how many members it has, and the activity log records which permissions a change granted, denied or unset.
 - The name of a group under **Administration**, such as **System** or **Security**, opens a page that lists what is in it. Each entry shows the most important thing about it at a glance: how full the disk is, how many alerts are open, when the next maintenance task runs, the risk score of the security audit and so on.
 - The form for an API token starts with a preset and asks for each area what the token may do, in place of a list of scopes. Tokens you have keep their scopes.
 - The clean-up tasks for Docker follow the **Clean-up** page. **Full Docker cleanup** no longer removes volumes unless you turn them on there, networks of stopped containers stay, and so do images from the last hour. The option **Dangling images only** of a task is gone: it never had an effect when it was off.

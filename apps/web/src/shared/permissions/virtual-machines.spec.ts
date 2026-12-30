@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
+import { areaOf } from './access-areas'
 import {
   allPermissionIds,
   defaultUserPermissions,
   fullPermissions,
-  permissionDefinitions,
   type PermissionId,
   type PermissionMap
 } from './permissions'
@@ -25,7 +25,7 @@ const view: PermissionMap = { 'virtual-machines:view': true }
 describe('virtual machine permission ids', () => {
   const vmIds = allPermissionIds.filter(id => id.startsWith('virtual-machines:'))
 
-  it('lists every id in the virtual-machines category', () => {
+  it('lists every id in the virtual-machines area', () => {
     expect(vmIds).toEqual(
       expect.arrayContaining([
         'virtual-machines:view',
@@ -35,7 +35,7 @@ describe('virtual machine permission ids', () => {
       ])
     )
     for (const id of vmIds) {
-      expect(permissionDefinitions.find(definition => definition.id === id)?.category).toBe('virtual-machines')
+      expect(areaOf(id)).toBe('virtual-machines')
     }
   })
 
@@ -43,13 +43,6 @@ describe('virtual machine permission ids', () => {
     for (const id of vmIds) {
       expect(fullPermissions[id]).toBe(true)
       expect(defaultUserPermissions[id]).toBeUndefined()
-    }
-  })
-
-  it('states a prerequisite in every other description', () => {
-    for (const id of vmIds.filter(candidate => candidate !== 'virtual-machines:view')) {
-      const definition = permissionDefinitions.find(candidate => candidate.id === id)
-      expect(definition?.description).toMatch(/Requires (View|Open) virtual machine/)
     }
   })
 })

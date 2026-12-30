@@ -1,11 +1,15 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import type { ReactElement } from 'react'
+import { fireEvent, render as renderBare, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { defaultUserPermissions, defaultUserQuota } from '@/shared/permissions/permissions'
+import { FeatureFlagsProvider } from '@/shared/model/features/feature-flags-context'
+import { newGroupPermissions } from '@/shared/permissions/access-levels'
+import { defaultUserQuota } from '@/shared/permissions/permissions'
 import { CreateGroupDialog } from './create-group-dialog'
 import type { UserGroup } from '@/shared/contracts/auth-user'
 
 const mocks = vi.hoisted(() => ({
   createUserGroupAction: vi.fn(),
+  readUserGroupsAction: vi.fn(),
   toast: vi.fn()
 }))
 
@@ -13,6 +17,9 @@ vi.mock('@/server/users/actions/create-user-group-action', () => ({
   createUserGroupAction: mocks.createUserGroupAction
 }))
 
+vi.mock('@/server/users/actions/read-user-groups-action', () => ({
+  readUserGroupsAction: mocks.readUserGroupsAction
+}))
 vi.mock('@/hooks/use-toast', () => ({ toast: mocks.toast }))
 vi.mock('@/shared/model/settings/use-resource-limit-bounds', () => ({
   useResourceLimitBounds: () => ({
@@ -27,11 +34,13 @@ const createdGroup: UserGroup = {
   id: 'group-1',
   name: 'Support',
   description: 'Support operators',
-  permissions: defaultUserPermissions,
+  permissions: newGroupPermissions,
   quotas: defaultUserQuota,
   createdAt: '2026-07-29T00:00:00.000Z',
   updatedAt: '2026-07-29T00:00:00.000Z'
 }
+
+const render = (dialog: ReactElement) => renderBare(dialog, { wrapper: FeatureFlagsProvider })
 
 const openAndCompleteDetails = () => {
   fireEvent.click(screen.getByRole('button', { name: 'New group' }))
@@ -75,7 +84,7 @@ describe('CreateGroupDialog', () => {
       name: 'Support',
       description: 'Support operators',
       quotas: defaultUserQuota,
-      permissions: defaultUserPermissions
+      permissions: newGroupPermissions
     })
 
     resolveCreate?.({ ok: true, data: createdGroup, requestId: 'request-1' })
@@ -85,6 +94,34 @@ describe('CreateGroupDialog', () => {
     fireEvent.click(screen.getByRole('button', { name: 'New group' }))
     expect(screen.getByLabelText(/Name/)).toHaveValue('')
     expect(screen.getByTestId('group-step-1')).toHaveAttribute('aria-current', 'step')
+  })
+
+  it('takes over the permissions of another group', async () => {
+    const operators = {
+      ...createdGroup,
+      id: 'operators',
+      name: 'Operators',
+      permissions: { 'api-tokens:manage': true }
+    }
+    mocks.readUserGroupsAction.mockResolvedValue({
+      ok: true,
+      data: [operators, { ...createdGroup, id: 'admins', name: 'Administrators' }],
+      requestId: 'request-3'
+    })
+    mocks.createUserGroupAction.mockResolvedValue({ ok: true, data: createdGroup, requestId: 'request-4' })
+    render(<CreateGroupDialog onCreated={vi.fn()} />)
+    openAndCompleteDetails()
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Copy from a group' }))
+    const source = await screen.findByRole('option', { name: /Operators/ })
+    expect(screen.queryByRole('option', { name: /Administrators/ })).toBeNull()
+    fireEvent.click(source)
+    fireEvent.click(screen.getByRole('button', { name: 'Create group' }))
+    await waitFor(() =>
+      expect(mocks.createUserGroupAction).toHaveBeenCalledWith(
+        expect.objectContaining({ permissions: { 'api-tokens:manage': true } })
+      )
+    )
   })
 
   it('keeps the draft and final step visible after an error', async () => {

@@ -53,7 +53,7 @@ const authorizeConnectionChange = async () => {
 const assertMayTypeAddress = (typeAddress: boolean) => {
   if (!typeAddress) {
     throw forbiddenError(
-      'Entering an address needs the Add remote desktops permission.',
+      'Entering an address needs the permission Remote desktops: Add and change.',
       'errors.virtualMachines.connectionAddressForbidden'
     )
   }

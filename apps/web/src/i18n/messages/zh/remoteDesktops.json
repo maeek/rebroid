@@ -83,7 +83,7 @@
       },
       "noAccess": {
         "title": "你无法打开此远程桌面",
-        "description": "你的账户没有「打开远程桌面」权限。"
+        "description": "你的账户没有「远程桌面：打开」权限。"
       },
       "unknownProtocol": {
         "title": "无法打开此远程桌面",

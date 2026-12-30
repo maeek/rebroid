@@ -390,7 +390,7 @@
   "connectDevice": {
     "unavailableTitle": "Connecting devices is unavailable",
     "unavailableOff": "External devices are turned off or their broker is not ready.",
-    "unavailableNoPrivilege": "Ask an administrator for the Enroll external devices privilege.",
+    "unavailableNoPrivilege": "Ask an administrator for the permission Android devices: Add external devices.",
     "openFailed": "Could not open device connection"
   },
   "create": {
@@ -933,8 +933,8 @@
         "remembered": "{verified} Remembered: connecting skips verification until you stop remembering it.",
         "rememberedUntil": "{verified} Remembered: connecting skips verification until {until, date, medium}."
       },
-      "needsEnroll": "Ask an administrator with Enroll external devices permission to verify this connection.",
-      "needsUse": "Use external devices permission is required to connect and open the viewer.",
+      "needsEnroll": "Someone with the permission Android devices: Add external devices has to verify this connection.",
+      "needsUse": "Connecting and opening the screen need the permission Android devices: Connect external devices.",
       "ownerOnly": "The device owner can connect and open the viewer."
     },
     "connection": {
@@ -1373,7 +1373,7 @@
       "title": "Connect existing device",
       "pairedDescription": "Give your paired device a name and register it. Next, connect and verify it to open the viewer.",
       "connectDescription": "Pair an Android phone over Wi-Fi or register an existing ADB connection.",
-      "registerOnlyDescription": "You can register this device now. Ask an administrator for Use external devices permission to connect it.",
+      "registerOnlyDescription": "You can register this device now. To connect it, ask an administrator for the permission Android devices: Connect external devices.",
       "editAddress": "Edit address",
       "nameLabel": "Name",
       "phonePlaceholder": "Lab phone…",

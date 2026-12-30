@@ -231,7 +231,7 @@
         "unknown": "Not set"
       },
       "hardware": {
-        "hidden": "Hardware details need the permission to view backend details.",
+        "hidden": "Hardware details need the permission Virtual machines: View technical details.",
         "device": {
           "disk": "Disk",
           "cdrom": "CD-ROM",
@@ -301,7 +301,7 @@
         "title": "Domain XML",
         "format": "XML",
         "unavailableTitle": "The XML could not be loaded",
-        "needsPermission": "The XML needs the permission to view backend details."
+        "needsPermission": "The XML needs the permission Virtual machines: View technical details."
       },
       "platform": {
         "hypervisor": "Hypervisor",
@@ -1784,7 +1784,7 @@
         "addressSshHost": "On a host over SSH an address is always needed.",
         "addressNotFound": "Rebroid cannot connect to an address that this host finds.",
         "addressNoRelay": "None can be entered, because the stream-relay service is not available.",
-        "addressNoPermission": "Entering one needs the Add remote desktops permission.",
+        "addressNoPermission": "Entering one needs the permission Remote desktops: Add and change.",
         "name": "Name",
         "nameTooShort": "Enter at least {min} characters.",
         "ownRdp": "A tab above the screen already offers RDP on port 3389 at the address the host finds.",

@@ -1,11 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import {
-  allPermissionIds,
-  defaultUserPermissions,
-  fullPermissions,
-  permissionDefinitions,
-  type PermissionMap
-} from './permissions'
+import { areaOf } from './access-areas'
+import { allPermissionIds, defaultUserPermissions, fullPermissions, type PermissionMap } from './permissions'
 import { remoteDesktopAbilities } from './remote-desktops'
 
 const view: PermissionMap = { 'remote-desktops:view': true }
@@ -13,11 +8,11 @@ const nothing = { view: false, create: false, open: false }
 const everything = { view: true, create: true, open: true }
 
 describe('remote desktop permission ids', () => {
-  it('are in their own category, granted by full permissions and never by default', () => {
+  it('are in their own area, granted by full permissions and never by default', () => {
     const ids = allPermissionIds.filter(id => id.startsWith('remote-desktops:'))
     expect(ids).toHaveLength(3)
     for (const id of ids) {
-      expect(permissionDefinitions.find(definition => definition.id === id)?.category).toBe('remote-desktops')
+      expect(areaOf(id)).toBe('remote-desktops')
       expect(fullPermissions[id]).toBe(true)
       expect(defaultUserPermissions[id]).toBeUndefined()
     }

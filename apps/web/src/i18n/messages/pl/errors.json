@@ -203,7 +203,7 @@
     "requestInFlight": "Żądanie dla tej maszyny jest nadal w toku.",
     "hostNotFound": "Nie znaleziono agenta.",
     "connectionNotFound": "To połączenie już nie istnieje.",
-    "connectionAddressForbidden": "Wpisanie adresu wymaga uprawnienia Dodawanie pulpitów zdalnych."
+    "connectionAddressForbidden": "Wpisanie adresu wymaga uprawnienia „Pulpity zdalne: Dodawanie i zmienianie”."
   },
   "remoteDesktops": {
     "accessUpdating": "Dostęp do pulpitów zdalnych jest aktualizowany. Spróbuj ponownie za chwilę.",

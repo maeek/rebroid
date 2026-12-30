@@ -805,7 +805,8 @@ The rest registers with the platform.
    Add the module to the rules in `.dependency-cruiser.cjs`.
 3. **Web, shared.** Describe the feature and its setup choice in `shared/capabilities/<name>.ts` and `index.ts`: icon, group, order, message keys, its guide (`docs`), what it needs from the Compose file (`deployment`, by the names in `shared/model/deployment/compose-parts.ts`), and what a backup holds and leaves out of it (`backup`).
    The compiler refuses a feature without a presentation.
-   Then add the groups to `features/platform/features/feature-presentation.spec.ts` and the permissions to `shared/permissions`.
+   Then add the groups to `features/platform/features/feature-presentation.spec.ts` and each permission to an area in `shared/permissions/access-areas.ts`, with the levels that grant it, what it needs and what to think about before granting it.
+   Tests compare what it needs with the checks beside it, and find a permission without an area or without its texts in `settingsUsers.json`.
 4. **Web, pages.** Add an area in `shared/navigation/areas` and its pages, a search source in `server/search/sources`, and a new search area to `shared/contracts/workspace-search.ts` with its name and icon in `shared/ui/workspace-search`.
 5. **A new kind of machine** also needs a line in `shared/model/machines/machine-kinds.ts`, an inventory in `app/(protected)/(standard)/machines/(inventory)`, its actions in `shared/ui/machine-actions` with a case in `useRecentMachineActions`, and its reads in `server/shortcuts/machines.ts`, so that a shortcut can open it.
    A new kind of shortcut target also needs a web migration, because `workflow_shortcuts` lists the kinds it accepts.

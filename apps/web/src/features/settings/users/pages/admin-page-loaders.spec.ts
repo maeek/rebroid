@@ -20,7 +20,10 @@ vi.mock('@/server/auth/user', () => ({
   userService: { getUserById: vi.fn(), listGroups: vi.fn() }
 }))
 vi.mock('@/server/auth/user-store', () => ({ readUsersFile: vi.fn() }))
-vi.mock('@/server/persistence/users-repository', () => ({ readGroupById: vi.fn() }))
+vi.mock('@/server/persistence/users-repository', () => ({
+  countGroupMembers: () => ({ 'group-1': 2 }),
+  readGroupById: vi.fn()
+}))
 vi.mock('@/server/web-settings/store', () => ({ getWebSettings: vi.fn() }))
 vi.mock('@/server/persistence/account-policy-repository', async () => {
   const { normalizeStoredAccountPolicy } = await import('@/shared/model/settings/account-policy')
@@ -91,8 +94,8 @@ const loaders = [
       }
     }
   ],
-  ['groups list', getGroupsListPageData, { groups: [group] }],
-  ['group detail', () => getGroupDetailPageData(group.id), { group }]
+  ['groups list', getGroupsListPageData, { groups: [group], memberCounts: { 'group-1': 2 } }],
+  ['group detail', () => getGroupDetailPageData(group.id), { group, memberCount: 2 }]
 ] as const
 
 describe.each(loaders)('administrative %s loader', (_name, load, expected) => {

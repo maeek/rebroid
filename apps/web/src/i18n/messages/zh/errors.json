@@ -203,7 +203,7 @@
     "requestInFlight": "此机器的一个请求仍在执行。",
     "hostNotFound": "未找到代理。",
     "connectionNotFound": "该连接已不存在。",
-    "connectionAddressForbidden": "输入地址需要「添加远程桌面」权限。"
+    "connectionAddressForbidden": "输入地址需要「远程桌面：添加和更改」权限。"
   },
   "remoteDesktops": {
     "accessUpdating": "正在更新远程桌面的访问权限。请稍后重试。",

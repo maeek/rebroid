@@ -126,8 +126,8 @@
       "description": "Later groups take precedence when permissions or quotas conflict. The Administrators group always grants full access."
     },
     "permissions": {
-      "userDescription": "Group membership determines this user’s permissions. Changing membership affects this account. Editing a group’s permissions affects all its members.",
-      "groupDescription": "Grant or deny permissions for members. Not set leaves a permission to other groups; later groups take precedence."
+      "userDescription": "What this user may do follows from their groups. Where groups disagree, the later one decides.",
+      "groupDescription": "What members may do with the machines they own. A permission that is off can still come from another group."
     },
     "quotas": {
       "description": "Set limits for machine resources and sessions. Changes apply when saved."
@@ -220,7 +220,9 @@
       "description": "Members lose the permissions and quotas they inherit from the deleted groups.",
       "action": "{count, plural, one {Delete group} other {Delete groups}}",
       "pending": "Deleting…"
-    }
+    },
+    "access": "Access",
+    "members": "Members"
   },
   "quotas": {
     "unlimited": "Unlimited",
@@ -254,268 +256,384 @@
       "value": "{value, plural, one {# core} other {# cores}}"
     }
   },
-  "permissionCategory": {
-    "integrations": "Integrations",
-    "application-lifecycle": "Application lifecycle",
-    "external-devices": "External devices",
-    "apk-management": "APK management",
-    "runtime-configuration": "Runtime configuration",
-    "network-access": "Network access",
-    "profiles-diagnostics": "Profiles and diagnostics",
-    "viewer-files": "Viewer and files",
-    "automations": "Automations",
-    "virtual-machines": "Virtual machines",
-    "container-workspaces": "Containers",
-    "remote-desktops": "Remote desktops"
+  "permissionArea": {
+    "android": {
+      "name": "Android devices",
+      "summary": {
+        "none": "No devices of their own to create, start or change",
+        "view": "Take screenshots and read logs, without control",
+        "standard": "Create, use and delete their own devices",
+        "full": "Also change resources, network, container settings and external devices"
+      }
+    },
+    "apks": {
+      "name": "APK library",
+      "summary": {
+        "none": "No access to the library",
+        "standard": "Upload apps to their own library",
+        "full": "Also see, delete and block the APKs of everyone"
+      }
+    },
+    "workflows": {
+      "name": "Workflows and AI",
+      "summary": {
+        "none": "No workflows",
+        "standard": "Write and run workflows, also with AI",
+        "full": "Also shell and network steps"
+      }
+    },
+    "virtual-machines": {
+      "name": "Virtual machines",
+      "summary": {
+        "none": "Does not see virtual machines",
+        "view": "See their machines and watch the console, without control",
+        "standard": "Start, stop and use the ones they own",
+        "full": "Also create, change, restore and delete them"
+      }
+    },
+    "containers": {
+      "name": "Containers",
+      "summary": {
+        "none": "Does not see containers",
+        "view": "See their containers and watch the screen, without control",
+        "standard": "Create, use and delete their own containers",
+        "full": "Also set when unused containers stop"
+      }
+    },
+    "remote-desktops": {
+      "name": "Remote desktops",
+      "summary": {
+        "none": "Does not see remote desktops",
+        "view": "See the ones they saved, without connecting",
+        "full": "Add remote desktops at any address and connect"
+      }
+    },
+    "api-tokens": {
+      "name": "API tokens",
+      "summary": {
+        "none": "No API tokens",
+        "full": "Let programs act with the permissions of the account"
+      }
+    }
+  },
+  "permissionSection": {
+    "devices": "Devices",
+    "screen": "Screen and files",
+    "settings": "Settings of a device",
+    "network": "Network",
+    "diagnostics": "Diagnostics",
+    "external": "External devices",
+    "console": "Console",
+    "changes": "Changes"
   },
   "permission": {
     "api-tokens:manage": {
-      "name": "Use personal API tokens",
-      "description": "Issue personal tokens and access the public API with the account’s current permissions."
+      "name": "Create API tokens",
+      "description": "Create personal tokens that let programs and AI assistants act with the permissions of the account."
     },
     "devices:enroll-external": {
-      "name": "Enroll external devices",
-      "description": "Discover approved USB devices and register and verify external Android devices for this account."
+      "name": "Add external devices",
+      "description": "Register phones over Wi-Fi or the network. Only administrators can register USB devices."
     },
     "devices:use-external": {
-      "name": "Use external devices",
-      "description": "Connect to external devices you own and use their viewer and automation tools with the required permissions."
+      "name": "Connect external devices",
+      "description": "Open the external devices they own and run workflows on them."
     },
     "applications:create": {
-      "name": "Create applications",
-      "description": "Create managed application containers."
+      "name": "Create",
+      "description": "Create devices of their own."
     },
     "applications:start": {
-      "name": "Start applications",
-      "description": "Start application containers and open runtime sessions."
+      "name": "Start",
+      "description": "Start their devices. Opening the screen of an own device needs no permission."
     },
     "applications:stop": {
-      "name": "Stop applications",
-      "description": "Stop owned application containers."
+      "name": "Stop",
+      "description": "Stop their devices."
     },
     "applications:delete": {
-      "name": "Delete applications",
-      "description": "Delete owned applications and their managed runtime resources."
+      "name": "Delete",
+      "description": "Delete their devices and profiles, with everything in them."
     },
     "applications:update-apk": {
-      "name": "Update APK",
-      "description": "Change the APK on a managed device you own."
+      "name": "Replace the APK",
+      "description": "Change the APK on a device they own."
     },
     "applications:upload-apk": {
-      "name": "Upload APK",
-      "description": "Upload Android app packages to your account."
+      "name": "Upload",
+      "description": "Upload Android apps to their account."
     },
     "apks:review": {
-      "name": "Review APKs across accounts",
-      "description": "Review uploaded APKs and their inspection results across all accounts."
+      "name": "See the APKs of everyone",
+      "description": "See the APKs of all accounts and what the inspection found."
     },
     "apks:delete": {
-      "name": "Delete APK files",
-      "description": "Delete unused APK files and their upload records. Requires Review APKs across accounts."
+      "name": "Delete unused APKs",
+      "description": "Delete APKs of any account that no device uses."
     },
     "apks:block": {
-      "name": "Manage APK blocks",
-      "description": "Block or unblock APK uploads and installs across the platform. Requires Review APKs across accounts."
+      "name": "Block APKs",
+      "description": "Block an APK for everyone, or allow it again."
     },
     "applications:change-base-image": {
-      "name": "Change base image",
-      "description": "Choose a different base container image while creating apps."
+      "name": "Choose the image",
+      "description": "Choose another image than the default one for a new device."
     },
     "applications:use-redroid-images": {
       "name": "Use Redroid images",
-      "description": "Run images whose name starts with redroid."
+      "description": "Run the official redroid/redroid images."
     },
     "applications:use-custom-images": {
-      "name": "Use custom images",
-      "description": "Run non-Redroid images such as custom Android or utility images."
+      "name": "Use other images",
+      "description": "Run images other than redroid/redroid. While devices can reach the host, only administrators can."
     },
     "applications:change-resources": {
-      "name": "Change resources",
-      "description": "Set CPU and memory limits."
+      "name": "Set CPU and memory",
+      "description": "Set the CPU and memory limits of a device."
     },
     "applications:change-session-limit": {
-      "name": "Change session limit",
-      "description": "Change inactivity timeout and session length related settings."
+      "name": "Set the idle time",
+      "description": "Set how long an unused device keeps running."
     },
     "applications:change-container-args": {
-      "name": "Change container arguments",
-      "description": "Override container command arguments. While devices can reach the host, only administrators can change arguments other than display settings."
+      "name": "Set container arguments",
+      "description": "Change how the container of a device starts. While devices can reach the host, only administrators can change more than the display settings."
     },
     "applications:configure-egress": {
-      "name": "Configure egress",
-      "description": "Edit per-application network allowlists."
+      "name": "Change network access",
+      "description": "Choose which addresses a device can reach."
     },
     "applications:use-internet": {
-      "name": "Use internet egress",
-      "description": "Allow broad outbound internet ranges such as 0.0.0.0/0."
+      "name": "Allow the whole internet",
+      "description": "Let a device reach any address, also on the local network. Without the firewall, creating a device needs this."
     },
     "applications:use-egress-gateways": {
       "name": "Use egress gateways",
-      "description": "Route devices you can configure through an egress gateway."
+      "description": "Send the traffic of a device through a VPN or proxy."
     },
     "applications:switch-profile": {
       "name": "Switch profiles",
-      "description": "Run an app with another persistent or temporary profile."
+      "description": "Start a device with another saved or temporary profile."
     },
     "applications:view-logs": {
       "name": "View logs",
-      "description": "Read container and ADB logs for owned applications."
+      "description": "Read the Android and container logs of their devices."
     },
     "applications:transfer-files": {
       "name": "Transfer files",
-      "description": "Upload and download files through the live viewer workspace. While devices can reach the host, only administrators can change files outside shared storage."
+      "description": "Browse, upload and download files. While devices can reach the host, only administrators can change files outside shared storage."
     },
     "applications:manage-files": {
-      "name": "Manage files",
-      "description": "Create folders, rename entries, and permanently delete files in live application storage. Requires Transfer files."
+      "name": "Change and delete files",
+      "description": "Create folders, and rename and permanently delete files."
     },
     "applications:sync-clipboard": {
-      "name": "Sync clipboard",
-      "description": "Read and write the application clipboard from the browser."
+      "name": "Use the clipboard",
+      "description": "Copy text between the browser and a device."
     },
     "applications:control-viewer": {
-      "name": "Control viewer",
-      "description": "Send navigation, rotation, power, and volume commands to owned viewer sessions."
+      "name": "Control the screen",
+      "description": "Tap and type on the screen, and use the navigation, rotation, power and volume buttons."
     },
     "applications:capture-screenshot": {
-      "name": "Capture screenshots",
-      "description": "Save screenshots from the live viewer workspace."
+      "name": "Take screenshots",
+      "description": "Save pictures of the screen."
     },
     "applications:view-backend-details": {
-      "name": "View backend details",
-      "description": "See container IDs, names, network names, volume names, and ADB endpoints."
+      "name": "View technical details",
+      "description": "See the container, network and volume names and the ADB address of a device."
     },
     "automations:manage": {
-      "name": "Manage automations",
-      "description": "Create, edit, import, export, and delete owned automations."
+      "name": "Write",
+      "description": "Create, change, import, export and delete their workflows."
     },
     "automations:run": {
-      "name": "Run workflows",
-      "description": "Run owned workflows against owned application containers."
+      "name": "Run",
+      "description": "Run their workflows on their machines. Steps on Android devices can use the screen and files without the permissions for these."
     },
     "automations:run-adb-shell": {
-      "name": "Run ADB shell steps",
-      "description": "Allow automation steps that run Android shell commands. Only administrators can use them while devices can reach the host, because the root shell in Android can reach it too."
+      "name": "Run shell steps",
+      "description": "Run commands in the root shell of a device. While devices can reach the host, only administrators can, because this shell can reach it too."
     },
     "automations:manage-network": {
-      "name": "Manage automation network policy",
-      "description": "Allow automation steps that change app container network restrictions and allowlists."
+      "name": "Change network access in steps",
+      "description": "Let the steps of a workflow change which addresses a device can reach."
     },
     "automations:run-ai": {
-      "name": "Run AI automations",
-      "description": "Allow automation steps that use configured AI providers and tool calls."
+      "name": "Use AI",
+      "description": "Run AI steps and the AI agent, and let AI draft workflows."
     },
     "virtual-machines:view": {
-      "name": "View virtual machines",
-      "description": "See the virtual machines you own in Machines and open their pages. Every other virtual machine permission requires it."
+      "name": "View",
+      "description": "See the virtual machines they own and open their pages."
     },
     "virtual-machines:start": {
-      "name": "Start virtual machines",
-      "description": "Start and resume owned virtual machines. Requires View virtual machines."
+      "name": "Start",
+      "description": "Start and resume them."
     },
     "virtual-machines:stop": {
-      "name": "Stop virtual machines",
-      "description": "Shut down, force off and pause owned virtual machines. Requires View virtual machines."
+      "name": "Stop",
+      "description": "Shut down, force off and pause them."
     },
     "virtual-machines:restart": {
-      "name": "Restart virtual machines",
-      "description": "Reboot and reset owned virtual machines. Requires View virtual machines."
+      "name": "Restart",
+      "description": "Reboot and reset them."
     },
     "virtual-machines:change-autostart": {
-      "name": "Change virtual machine autostart",
-      "description": "Turn autostart on or off for owned virtual machines. Requires View virtual machines."
+      "name": "Set autostart",
+      "description": "Choose whether a machine starts together with its host."
     },
     "virtual-machines:edit-details": {
-      "name": "Edit virtual machine details",
-      "description": "Change the display name, icon, color, tags, note, processors, memory and some device settings of owned virtual machines, and remove their disks, network interfaces and displays. Requires View virtual machines."
+      "name": "Change hardware and details",
+      "description": "Change the name, look, processors, memory and some devices, and remove disks, network interfaces and displays."
     },
     "virtual-machines:configure-console": {
-      "name": "Configure virtual machine consoles",
-      "description": "Set up the console and choose the keyboard layout of owned virtual machines. Requires View virtual machines."
+      "name": "Set up the console",
+      "description": "Set up the console and choose the keyboard layout."
     },
     "virtual-machines:view-backend-details": {
-      "name": "View virtual machine backend details",
-      "description": "See the disks, network interfaces, graphics devices and XML of owned virtual machines. Requires View virtual machines."
-    },
-    "virtual-machines:open-console": {
-      "name": "Open virtual machine consoles",
-      "description": "Open the graphical console of a virtual machine you can see. Requires View virtual machines."
-    },
-    "virtual-machines:control-console": {
-      "name": "Control virtual machine consoles",
-      "description": "Send keyboard and pointer input from an open virtual machine console. Requires Open virtual machine consoles."
-    },
-    "virtual-machines:sync-console-clipboard": {
-      "name": "Sync virtual machine console clipboard",
-      "description": "Copy text between the browser and an open virtual machine console. Requires Open virtual machine consoles."
+      "name": "View technical details",
+      "description": "See the disks, network interfaces, graphics devices and XML."
     },
     "virtual-machines:manage-snapshots": {
-      "name": "Manage virtual machine snapshots",
-      "description": "See, take, revert and delete snapshots of owned virtual machines. Reverting discards what happened since the snapshot. Requires View virtual machines."
+      "name": "Use snapshots",
+      "description": "See, take, revert and delete snapshots. Reverting discards what happened since the snapshot."
     },
     "virtual-machines:create": {
-      "name": "Create virtual machines from templates",
-      "description": "Create virtual machines from the templates administrators make available, owned by the creator. Each template can limit how many one user has. Requires View virtual machines."
+      "name": "Create from templates",
+      "description": "Create machines from the templates that administrators offer. A template can limit how many one user has."
     },
     "virtual-machines:delete": {
-      "name": "Delete virtual machines",
-      "description": "Delete owned virtual machines, and the disks only they use. Deleted machines and disks cannot be brought back. Requires View virtual machines."
+      "name": "Delete",
+      "description": "Delete machines and the disks only they use. They cannot be brought back."
+    },
+    "virtual-machines:open-console": {
+      "name": "Open the console",
+      "description": "Watch the screen."
+    },
+    "virtual-machines:control-console": {
+      "name": "Control the console",
+      "description": "Type and use the mouse in the console."
+    },
+    "virtual-machines:sync-console-clipboard": {
+      "name": "Use the clipboard",
+      "description": "Copy text between the browser and the console."
     },
     "container-workspaces:view": {
-      "name": "View containers",
-      "description": "See the containers you own in Machines and open their pages. Every other container permission requires it."
+      "name": "View",
+      "description": "See the containers they own and open their pages."
     },
     "container-workspaces:create": {
-      "name": "Create containers",
-      "description": "Start containers from the workspaces an administrator offers to you, and own them. Requires View containers."
+      "name": "Create",
+      "description": "Create containers from the workspaces that administrators offer to them."
     },
     "container-workspaces:operate": {
-      "name": "Start, stop and delete containers",
-      "description": "Start, stop and delete owned containers, and their profiles. Deleted profiles cannot be brought back. Requires View containers."
+      "name": "Start, stop and delete",
+      "description": "Start, stop and delete containers and their saved files. Deleted files cannot be brought back."
     },
     "container-workspaces:open": {
-      "name": "Open container screens",
-      "description": "Open the screen of a container you can see. Requires View containers."
+      "name": "Open the screen",
+      "description": "Watch the screen."
     },
     "container-workspaces:control": {
-      "name": "Control container screens",
-      "description": "Send keyboard and pointer input and files to an open container screen, and use its clipboard. Requires Open container screens."
+      "name": "Control the screen",
+      "description": "Type, use the mouse, send files and use the clipboard."
     },
     "container-workspaces:change-idle-limit": {
-      "name": "Change when unused containers stop",
-      "description": "Set how long an owned container runs while its screen is closed, or keep it running without a limit. Requires View containers."
+      "name": "Set when unused ones stop",
+      "description": "Set how long a container runs while its screen is closed, or keep it running."
     },
     "remote-desktops:view": {
-      "name": "View remote desktops",
-      "description": "See the remote desktops you saved in Machines and open their pages. Every other remote desktop permission requires it."
+      "name": "View",
+      "description": "See the remote desktops they saved and open their pages."
     },
     "remote-desktops:create": {
-      "name": "Add remote desktops",
-      "description": "Save, change and delete remote desktops of your own, at any address that the server can reach, also on its local network. Also needed to enter an address for one that is linked to a virtual machine. Requires View remote desktops."
+      "name": "Add and change",
+      "description": "Save, change and delete remote desktops at any address that the server can reach, also on its local network. Also needed to enter an address for a virtual machine."
     },
     "remote-desktops:open": {
-      "name": "Open remote desktops",
-      "description": "Connect to a remote desktop you can see over RDP, VNC or SSH, and use its clipboard. Requires View remote desktops."
+      "name": "Open",
+      "description": "Connect over RDP, VNC or SSH, control the desktop and use its clipboard."
     }
   },
   "permissionEditor": {
-    "set": "Set {name}",
-    "unset": "Not set",
-    "allow": "Grant",
-    "deny": "Deny",
-    "granted": "Granted",
-    "notGranted": "Not granted",
-    "fromGroup": "From {group}",
-    "noGroup": "Not granted by a group",
-    "permission": "Permission",
-    "effective": "Effective access",
-    "setting": "Group setting",
-    "grantedCount": "{granted, number} of {count, number} permissions granted",
+    "fullName": "{area}: {name}",
+    "list": "Permissions by area",
+    "level": {
+      "label": "Access to {area}",
+      "none": "None",
+      "view": "View",
+      "standard": "Standard",
+      "full": "Full",
+      "custom": "Custom"
+    },
+    "custom": "Custom, {granted, number} of {count, number}: {names}",
+    "more": "{count, plural, other {# more}}",
+    "customNone": "Nothing granted",
+    "denied": "{count, plural, one {# denied} other {# denied}}",
+    "granted": "{granted, number} of {count, number} granted",
     "search": "Search permissions",
-    "category": "Permission category",
-    "allCategories": "All categories",
-    "empty": "No matching permissions",
-    "applyOnSave": "Changes apply when you save."
+    "filter": {
+      "label": "Show",
+      "all": "All permissions",
+      "granted": "Granted",
+      "denied": "Denied",
+      "ineffective": "Without effect",
+      "data": "Can lose data",
+      "reach": "Reaches further"
+    },
+    "caution": {
+      "data": "Can lose data",
+      "reach": "Reaches further"
+    },
+    "featureOff": "Feature is off",
+    "featureOffHint": "This counts once {features} is on.",
+    "openFeatures": "Open Features",
+    "state": {
+      "allowed": "Allowed",
+      "denied": "Denied",
+      "notAllowed": "Not allowed",
+      "ineffective": "No effect"
+    },
+    "deniedHere": "Denied. Members do not get it from a group earlier in their order.",
+    "missing": "No effect without {names}.",
+    "missingInGroup": "No effect without {names}, unless another group grants it.",
+    "turnOn": "Turn it on",
+    "options": "More for {name}",
+    "deny": "Deny",
+    "stopDenying": "Stop denying",
+    "alsoOn": "Also turned on: {names}",
+    "from": "From {group}",
+    "fromMany": "From {groups}",
+    "overruledGrant": "{group} denies it, {overruled} granted it.",
+    "overruledDeny": "{group} grants it, {overruled} denied it.",
+    "noGroupGrants": "No group grants it.",
+    "administrator": {
+      "title": "Full access",
+      "description": "Members of Administrators have every permission and no limits. They still cannot control the screen of a device that belongs to someone else."
+    },
+    "noGroup": {
+      "title": "No access",
+      "description": "This user is in no group, so nothing is allowed.",
+      "action": "Add to a group"
+    },
+    "members": "{count, plural, =0 {no members yet} one {affects # member} other {affects # members}}",
+    "review": {
+      "open": "Review",
+      "title": "Review permissions",
+      "description": "{count, plural, one {# permission changes} other {# permissions change}}. {members, plural, =0 {The group has no members yet.} one {# member is affected as soon as you save.} other {# members are affected as soon as you save.}}",
+      "screens": "Open screens of the members close and have to be opened again.",
+      "close": "Keep editing",
+      "granted": "Granted",
+      "denied": "Denied",
+      "unset": "Not granted"
+    },
+    "copy": {
+      "trigger": "Copy from a group",
+      "failed": "Could not read the groups",
+      "done": "Copied the permissions of {name}"
+    },
+    "overview": "{area}: {level}"
   },
   "userList": {
     "updating": "Updating…",

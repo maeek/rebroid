@@ -154,7 +154,7 @@
     "review": {
       "listenerRemoved": "监听器已移除",
       "workflowsDisabled": "工作流已禁用",
-      "runPermission": "需要运行工作流权限才能查看",
+      "runPermission": "需要「工作流与 AI：运行」权限",
       "unavailable": "工作流不可用",
       "devicePermission": "需要设备权限才能查看"
     },

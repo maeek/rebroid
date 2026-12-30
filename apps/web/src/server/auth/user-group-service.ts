@@ -10,14 +10,15 @@ import type { UsersFile } from './user-model'
 import type { UserGroup } from '@/shared/contracts/auth-user'
 import type { PermissionMap, ResourceQuota } from '@/shared/permissions/permissions'
 
-const updateGroup = (
+/** Answers with the permissions before the change too, for the audit log. */
+const updateGroup = async (
   id: string,
   input: Partial<Omit<UserGroup, 'id' | 'createdAt' | 'updatedAt' | 'quotas'>> & {
     quotas?: Partial<ResourceQuota>
   },
   administrator: DirectoryMutation
-) =>
-  mutateAdministratorUsersFile(administrator, file => {
+) => {
+  const { value, viewerRevocation } = await mutateAdministratorUsersFile(administrator, file => {
     const group = file.groups.find(item => item.id === id)
     if (!group)
       throw new PublicActionError('Group not found.', {
@@ -36,8 +37,10 @@ const updateGroup = (
     const affectedOwners = isDeepStrictEqual(previousPermissions, group.permissions)
       ? []
       : file.users.filter(user => user.groupIds.includes(id)).map(user => user.id)
-    return { value: group, affectedOwners }
+    return { value: { group, previousPermissions }, affectedOwners }
   })
+  return { value: value.group, previousPermissions: value.previousPermissions, viewerRevocation }
+}
 
 /** Removes one group from `file`. Every refusal is thrown before the group is removed. */
 const deleteGroupIn = (file: UsersFile, id: string) => {

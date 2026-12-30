@@ -8,9 +8,10 @@ import { CompactPageHeader } from '@/shared/ui/page/page-header'
 import { PageContent } from '@/shared/ui/page/page-layout'
 import { AccountSessionsSection } from '../security/ui/account-sessions-section'
 import { AccessEditorLayout } from './components/access-editor-layout'
+import { EffectivePermissions } from './components/effective-permissions'
 import { GroupMembershipDialog, GroupMembershipEditor } from './components/group-membership-editor'
 import { GroupDetailsSections, UserAccountSections } from './components/identity-fields'
-import { PermissionEditor } from './components/permission-editor'
+import { PermissionAreas } from './components/permission-areas'
 import { EffectiveQuotaFields, QuotaFields } from './components/quota-fields'
 import { GroupsSettings } from './groups-settings'
 import { UsersSettings } from './users-settings'
@@ -51,6 +52,7 @@ export const UsersPageSkeleton = () => (
 export const GroupsPageSkeleton = () => (
   <GroupsSettings
     initialGroups={[]}
+    memberCounts={{}}
     loading
   />
 )
@@ -115,11 +117,15 @@ const EditBodySkeleton = ({ variant }: { variant: 'user' | 'group' }) => {
           ) : undefined
         }
         permissions={
-          <PermissionEditor
-            permissions={{}}
-            loading
-            onChange={variant === 'group' ? () => undefined : undefined}
-          />
+          variant === 'user' ? (
+            <EffectivePermissions loading />
+          ) : (
+            <PermissionAreas
+              permissions={{}}
+              onChange={() => undefined}
+              loading
+            />
+          )
         }
         quotasDescription={variant === 'user' ? t('userEditor.quotasDescription') : undefined}
         quotas={

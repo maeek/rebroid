@@ -154,7 +154,7 @@
     "review": {
       "listenerRemoved": "Odbiornik usunięty",
       "workflowsDisabled": "Przepływy pracy są wyłączone",
-      "runPermission": "Przegląd wymaga uprawnienia do uruchamiania przepływów pracy",
+      "runPermission": "Wymaga uprawnienia „Przepływy pracy i AI: Uruchamianie”",
       "unavailable": "Przepływ pracy jest niedostępny",
       "devicePermission": "Przegląd wymaga uprawnień do urządzenia"
     },

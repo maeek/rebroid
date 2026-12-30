@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState, type ReactNode } from 'react'
-import { IconArrowBackUp, IconCheck, IconChevronDown } from '@tabler/icons-react'
+import { IconArrowBackUp, IconCheck, IconChevronDown, IconListDetails } from '@tabler/icons-react'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
@@ -28,6 +28,7 @@ export const UnsavedChangesBar = ({
   form,
   note,
   onSave,
+  onReview,
   onDiscard
 }: {
   saveLabel?: string
@@ -43,6 +44,8 @@ export const UnsavedChangesBar = ({
   /** When the changes take effect, such as "Applies on next start". Hidden on narrow screens. */
   note?: string
   onSave?: () => void
+  /** Shows what the changes are, for a form where they are easy to lose sight of. */
+  onReview?: () => void
   onDiscard: () => void
 }) => {
   const t = useTranslations('sharedUi.unsavedChangesBar')
@@ -93,11 +96,20 @@ export const UnsavedChangesBar = ({
   let action: ReactNode = null
   if (state === 'dirty') {
     action = (
-      <SideAction
-        icon={IconArrowBackUp}
-        label={t('discard')}
-        onClick={onDiscard}
-      />
+      <>
+        {onReview ? (
+          <SideAction
+            icon={IconListDetails}
+            label={t('review')}
+            onClick={onReview}
+          />
+        ) : null}
+        <SideAction
+          icon={IconArrowBackUp}
+          label={t('discard')}
+          onClick={onDiscard}
+        />
+      </>
     )
   } else if (state === 'saving' && slowSave) {
     action = (

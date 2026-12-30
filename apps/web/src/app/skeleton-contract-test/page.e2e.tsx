@@ -731,8 +731,18 @@ export default async function SkeletonContractPage({
     )
   if (editor === 'users-list-loading') return <UsersPageSkeleton />
   if (editor === 'groups-list-loading') return <GroupsPageSkeleton />
-  if (editor === 'user-loading') return <UserEditPageSkeleton />
-  if (editor === 'group-loading') return <GroupEditPageSkeleton />
+  if (editor === 'user-loading')
+    return (
+      <FeatureFlagsProvider manifest={servicesPreviewManifest(true)}>
+        <UserEditPageSkeleton />
+      </FeatureFlagsProvider>
+    )
+  if (editor === 'group-loading')
+    return (
+      <FeatureFlagsProvider manifest={servicesPreviewManifest(true)}>
+        <GroupEditPageSkeleton />
+      </FeatureFlagsProvider>
+    )
   if (editor === 'ai-connection-loading') return <AiProviderEditPageSkeleton />
 
   if (editor === 'console-shell') {
@@ -862,7 +872,13 @@ export default async function SkeletonContractPage({
   if (editor === 'ai-list-loading') return <AiProvidersPageSkeleton />
   if (editor === 'ai-models-loading') return <AiProviderEditPageSkeleton />
   if (editor === 'users-list') return <UsersListPreview />
-  if (editor === 'groups-list') return <GroupsSettings initialGroups={[]} />
+  if (editor === 'groups-list')
+    return (
+      <GroupsSettings
+        initialGroups={[]}
+        memberCounts={{}}
+      />
+    )
   if (editor === 'general' || editor === 'general-loading' || editor === 'general-member')
     return <GeneralSettingsPreview loading={editor === 'general-loading'} />
   if (editor === 'security' || editor === 'security-loading')

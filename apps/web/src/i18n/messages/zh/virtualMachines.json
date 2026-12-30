@@ -231,7 +231,7 @@
         "unknown": "未设置"
       },
       "hardware": {
-        "hidden": "查看硬件详情需要具有查看后端详情的权限。",
+        "hidden": "查看硬件详情需要「虚拟机：查看技术详情」权限。",
         "device": {
           "disk": "磁盘",
           "cdrom": "CD-ROM",
@@ -301,7 +301,7 @@
         "title": "域 XML",
         "format": "XML",
         "unavailableTitle": "无法加载 XML",
-        "needsPermission": "查看 XML 需要具有查看后端详情的权限。"
+        "needsPermission": "查看 XML 需要「虚拟机：查看技术详情」权限。"
       },
       "platform": {
         "hypervisor": "虚拟机监控程序",
@@ -1784,7 +1784,7 @@
         "addressSshHost": "对于通过 SSH 连接的主机，始终需要填写地址。",
         "addressNotFound": "Rebroid 无法连接到此主机找到的地址。",
         "addressNoRelay": "无法填写地址，因为 stream-relay 服务不可用。",
-        "addressNoPermission": "填写地址需要「添加远程桌面」权限。",
+        "addressNoPermission": "填写地址需要「远程桌面：添加和更改」权限。",
         "name": "名称",
         "nameTooShort": "请至少输入 {min} 个字符。",
         "ownRdp": "屏幕上方已有一个标签页，可通过主机找到的地址和端口 3389 使用 RDP。",

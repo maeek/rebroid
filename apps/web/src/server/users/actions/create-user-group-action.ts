@@ -3,6 +3,7 @@
 import { runSafeAction } from '@/server/actions/safe-action'
 import { auditActorLabel } from '@/server/audit/actor-label'
 import { recordAuditEvent } from '@/server/audit/events'
+import { permissionChanges } from '@/server/audit/permission-changes'
 import { userService } from '@/server/auth/user'
 import { createGroupInputSchema, parseActionInput } from '@/server/auth/user-action-inputs'
 import { requireAdminUser, revalidateUsersPage } from '../shared'
@@ -24,7 +25,7 @@ export const createUserGroupAction = async (input: CreateUserGroupInput) =>
         resourceType: 'group',
         resourceId: group.id,
         resourceLabel: group.name,
-        details: { name: group.name }
+        details: { name: group.name, permissions: permissionChanges({}, group.permissions) }
       })
       revalidateUsersPage()
       return group

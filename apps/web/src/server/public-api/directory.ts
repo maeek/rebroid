@@ -1,6 +1,7 @@
 import 'server-only'
 import { z } from 'zod'
 import { recordAuditEvent } from '@/server/audit/events'
+import { permissionChanges } from '@/server/audit/permission-changes'
 import { auditFiltersFromSearchParams, auditSortFromSearchParams } from '@/server/audit/query'
 import { assertPlatformAdmin } from '@/server/auth/permission-errors'
 import { userService } from '@/server/auth/user'
@@ -92,7 +93,8 @@ const auditChange = (
   category: 'user' | 'group',
   action: 'create' | 'update' | 'delete',
   resourceId: string,
-  viewerRevocation?: 'complete' | 'pending'
+  viewerRevocation?: 'complete' | 'pending',
+  permissions?: ReturnType<typeof permissionChanges>
 ) => {
   recordAuditEvent({
     actorUserId: ctx.actor.ownerUserId,
@@ -100,7 +102,7 @@ const auditChange = (
     action: `${category}.${action}`,
     resourceType: category,
     resourceId,
-    details: { apiAccessId: ctx.actor.tokenId, requestId: ctx.requestId, viewerRevocation }
+    details: { apiAccessId: ctx.actor.tokenId, requestId: ctx.requestId, permissions, viewerRevocation }
   })
 }
 
@@ -170,7 +172,7 @@ export const directoryOperations = [
     { body: groupFields, response: groupView, status: 201 },
     async (ctx, input) => {
       const group = await userService.createGroup(input, mutationActor(ctx, 'groups:write'))
-      auditChange(ctx, 'group', 'create', group.id)
+      auditChange(ctx, 'group', 'create', group.id, undefined, permissionChanges({}, group.permissions))
       return group
     }
   ),
@@ -179,12 +181,19 @@ export const directoryOperations = [
     'Update a group',
     { body: groupFields.partial(), response: groupChange },
     async (ctx, input) => {
-      const { value, viewerRevocation } = await userService.updateGroup(
+      const { value, previousPermissions, viewerRevocation } = await userService.updateGroup(
         ctx.params.id,
         input,
         mutationActor(ctx, 'groups:write')
       )
-      auditChange(ctx, 'group', 'update', value.id, viewerRevocation)
+      auditChange(
+        ctx,
+        'group',
+        'update',
+        value.id,
+        viewerRevocation,
+        permissionChanges(previousPermissions, value.permissions)
+      )
       return { group: value, viewerRevocation }
     }
   ),

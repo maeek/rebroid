@@ -139,7 +139,7 @@ The new route applies at once, without a restart, and open connections drop.
 You can also choose it when you create a device; the default is **Direct**.
 A device that uses a gateway shows a key icon on **Machines**.
 
-Changing the route needs the **Configure egress** and **Use egress gateways** permissions.
+Changing the route needs the permissions **Android devices: Change network access** and **Android devices: Use egress gateways**.
 The route stays when you recreate the runtime or change the profile.
 A clone starts with **Direct**.
 
@@ -148,7 +148,7 @@ With **Approved destinations only** and only local addresses allowed, nothing go
 
 Workflows can switch a device's gateway with the **Set egress gateway** step.
 Rebroid puts the previous route back when the run ends, also after a cancel or a restart.
-The step needs the **Manage automation network policy** and **Use egress gateways** permissions.
+The step needs the permissions **Workflows and AI: Change network access in steps** and **Android devices: Use egress gateways**.
 
 ## Gateway states
 

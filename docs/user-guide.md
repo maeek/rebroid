@@ -116,7 +116,7 @@ If neither is offered, open **Diagnostics → Check displays** on the device: it
 A remembered device verifies by itself on later connections.
 Choose **Remember device** after the first code, or later **Device actions (…) → Remember device**.
 
-- Connecting without a code still needs the **Enroll external devices** permission.
+- Connecting without a code still needs the permission **Android devices: Add external devices**.
 - Rebroid keeps a secret on the device, in `/data/local/tmp`.
   Anyone with shell access to the device can read it, so only remember devices you control.
 - Verification is asked again when the secret is gone, for example after a factory reset, when the remembered period ends, or after **Device actions (…) → Stop remembering**.
@@ -126,7 +126,7 @@ Choose **Remember device** after the first code, or later **Device actions (…)
 **Workflows on an offline device.** Turn on **Let workflows connect it** when you remember the device, or later on its **Connection** tab.
 Schedules, webhooks, shortcuts and API runs then connect the device and disconnect it when the run ends, unless someone has its live screen open.
 The run fails instead of waiting when the device asks for a code or for approval on Android.
-Only the owner can turn this on, with the **Enroll external devices** and **Use external devices** permissions.
+Only the owner can turn this on, with the permissions **Android devices: Add external devices** and **Android devices: Connect external devices**.
 It ends when you stop remembering the device.
 
 ## Virtual machines
@@ -136,22 +136,22 @@ If the key of a host over SSH changes, Rebroid stops connecting until an adminis
 
 **Who sees what.** You see the virtual machines you own; administrators see all of them.
 A machine that was made outside Rebroid has no owner until an administrator chooses **Adopt** in its menu under **Administration → Virtual machines → Machines**.
-Starting, stopping, restarting and the console each need their own permission, and the **Hardware**, **Health**, **Recovery** and **XML** tabs need **View virtual machine backend details**.
+Starting, stopping, restarting and the console each need their own permission, and the **Hardware**, **Health**, **Recovery** and **XML** tabs need **Virtual machines: View technical details**.
 A running virtual machine counts toward the same open-machine limit as a running device.
 
 **Create one.** Choose **New machine → Virtual machine**.
 
-- With the **Create virtual machines from templates** permission, pick a template and give the machine a name.
+- With the permission **Virtual machines: Create from templates**, pick a template and give the machine a name.
   **Registry → Machine templates** lists the same templates.
   Each one can limit how many machines you have from it.
-  Starting the machine right away also needs the **Start virtual machines** permission.
+  Starting the machine right away also needs the permission **Virtual machines: Start**.
 - Administrators can also choose **From scratch** and set the system, size, disk, installation image and network themselves.
   A disk image that may read other files of the host is refused, such as a VMDK or one whose backing file is outside the storage pools.
   **Save as template** keeps the choices for others; templates are managed under **Administration → Virtual machines → Templates**.
 
 **Delete** in the machine's menu removes the machine with its snapshots, and the disks you select.
 This cannot be undone.
-Owners need the **Delete virtual machines** permission.
+Owners need the permission **Virtual machines: Delete**.
 
 With the console permission, **Machines** and **Overview** show a small picture of the screen of your running machines, refreshed about once a minute.
 
@@ -221,7 +221,7 @@ An administrator first turns on [remote desktops](#remote-desktops).
 
 Choose **Add** under **Connections** on the **Console** tab, and pick a protocol and a port.
 Leave the address empty to use the one the machine's host finds, or enter one.
-Typing an address also needs the **Add remote desktops** permission.
+Typing an address also needs the permission **Remote desktops: Add and change**.
 On a host over SSH an address is always needed.
 
 A connection belongs to the machine.
@@ -271,7 +271,7 @@ For a disk, choose a volume of the host's storage or enter a file path on the ho
   Until then the machines list says **Restart needed**, and you can filter by it.
   **Discard changes** drops what waits.
   Tuning applies at once and is kept.
-- **Owners** with the **Edit virtual machine details** permission can change processors, memory, a disk's bus, a network interface's model and a display's type, and remove those devices.
+- **Owners** with the permission **Virtual machines: Change hardware and details** can change processors, memory, a disk's bus, a network interface's model and a display's type, and remove those devices.
   Everything else is for administrators, and so is discarding changes that only they can make or that would bring back a removed device.
 - **Tuning**, for administrators, is next to the setting it belongs to.
   **Processor** pins virtual CPUs and sets CPU weight and cap, **Memory** sets current memory, limits and NUMA placement, and **Startup** sets what happens when the guest powers off, reboots or crashes.
@@ -290,7 +290,7 @@ An image can take more space on the host than the size of the disk when it holds
 
 ### Snapshots
 
-Administrators, and owners with the **Manage virtual machine snapshots** permission, take, revert and delete snapshots on the **Snapshots** tab.
+Administrators, and owners with the permission **Virtual machines: Use snapshots**, take, revert and delete snapshots on the **Snapshots** tab.
 
 - A snapshot of a running machine saves its memory too.
   The guest pauses while it is written.
@@ -364,7 +364,7 @@ When you delete a container, a persistent profile stays on the server unless you
 **Stopping by itself.** A container that nobody watches and no workflow uses stops after an hour, unless your administrator chose another time.
 Its page says so up to five minutes before.
 Opening the screen keeps it running.
-With the permission **Change when unused containers stop** you can set another time for a container under **Details**, or let it run without a limit.
+With the permission **Containers: Set when unused ones stop** you can set another time for a container under **Details**, or let it run without a limit.
 
 **Limits.** An account has limits for its containers, for how many run at once and for the CPUs and memory they share.
 A running container also counts toward the limit of open machines.
@@ -388,8 +388,8 @@ On desktop, pin the screen to the mini-player to keep it in view.
   Save files in your browser, or upload up to 64 MiB each to the open folder.
   A name that is taken gets a number.
   In your own containers you can also go up to the home folder, unless the desktop is locked down.
-- With **Open container screens** you can watch.
-  Typing, clicking, files and the clipboard also need **Control container screens**.
+- With the permission **Containers: Open the screen** you can watch.
+  Typing, clicking, files and the clipboard also need **Containers: Control the screen**.
   A workspace can turn off the clipboard, uploads and downloads for everyone.
   With only uploads on, files go to Downloads and replace files with the same name.
   A changed setting, and the home folder in a container from before an update of Rebroid, need its next start.
@@ -587,7 +587,7 @@ Files exported by v0.7.0 or later still import and are converted to the current 
 **Reset machine** and **Force off machine** do not ask the guest, so data it has not saved is lost.
 **Read machine state** gives a condition the state to decide by.
 
-**Snapshots** steps need the **Manage virtual machine snapshots** permission:
+**Snapshots** steps need the permission **Virtual machines: Use snapshots**:
 
 - **Take snapshot** fails when the name is taken, so a schedule with a fixed name succeeds only once.
   The name can come from a workflow input.
@@ -709,7 +709,7 @@ Administrators can change this with **Workflow options (…) → Run history ret
 
 ## API tokens
 
-Accounts with the **Use personal API tokens** permission create tokens with **Generate token** under **Account → Security**.
+Accounts with the permission **API tokens: Create API tokens** create tokens with **Generate token** under **Account → Security**.
 Start with a preset, such as **AI assistant** or **CI pipeline**, and choose for each area what the token may do.
 It never may do more than you.
 A token is shown once and expires after the time you choose.
@@ -780,7 +780,7 @@ If enforcement cannot be confirmed, use **Retry enforcement**.
 Administrators see every device's policy under **Administration → Networking → Firewall**, where **Sync all rules** reapplies them.
 
 **Internet route** sends the device's internet traffic directly or through an [egress gateway](egress-gateways.md), a VPN container your administrator registered.
-Changing it needs the **Configure egress** and **Use egress gateways** permissions.
+Changing it needs the permissions **Android devices: Change network access** and **Android devices: Use egress gateways**.
 
 ## Docker hosts
 
@@ -929,7 +929,8 @@ A shell in an Android container, or in one that is privileged or has the Docker 
 
 - **Account → Security** changes your password, sets up MFA and recovery codes, and signs out other sessions.
 - **Administration → Security → Users** and **Groups** manage accounts.
-  Permissions are granted through groups; a user's **Permissions** tab shows which group grants each one.
+  Permissions are granted through groups; a user's **Permissions** tab shows what they come to and which group decides each one.
+  A new group starts with permissions to look only, or with a copy of another group's.
 - **Administration → Security → Audit log** records sign-ins and administrative actions.
 - **Administration → Security → Security audit** checks how Android containers, containers with a screen, virtual machine hosts, the container engine and the host are set up, and shows what to change for each finding.
   It lists only the parts this deployment uses.

@@ -12,7 +12,12 @@ export const defaultUserGroupId = 'users'
 
 export const isBuiltInGroup = (id: string) => id === administratorsGroupId || id === defaultUserGroupId
 
-export type EffectivePermissionDecision = { allowed: boolean; groupName: string }
+export type EffectivePermissionDecision = {
+  allowed: boolean
+  groupName: string
+  /** The last earlier group that decided the opposite. */
+  overruled?: string
+}
 
 export type EffectiveAccess = {
   groups: UserGroup[]
@@ -36,7 +41,10 @@ export const resolveEffectiveAccess = (groups: readonly UserGroup[], groupIds: r
     }
     for (const group of selected) {
       const allowed = group.permissions[id]
-      if (allowed !== undefined) decisions[id] = { allowed, groupName: group.name }
+      if (allowed === undefined) continue
+      const earlier = decisions[id]
+      const overruled = earlier && earlier.allowed !== allowed ? earlier.groupName : earlier?.overruled
+      decisions[id] = { allowed, groupName: group.name, ...(overruled !== undefined && { overruled }) }
     }
   }
   return {

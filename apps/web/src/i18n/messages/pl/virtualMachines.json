@@ -231,7 +231,7 @@
         "unknown": "Nie ustawiono"
       },
       "hardware": {
-        "hidden": "Szczegóły sprzętu wymagają uprawnienia do podglądu szczegółów backendu.",
+        "hidden": "Szczegóły sprzętu wymagają uprawnienia „Maszyny wirtualne: Podgląd szczegółów technicznych”.",
         "device": {
           "disk": "Dysk",
           "cdrom": "CD-ROM",
@@ -301,7 +301,7 @@
         "title": "XML domeny",
         "format": "XML",
         "unavailableTitle": "Nie udało się wczytać XML",
-        "needsPermission": "XML wymaga uprawnienia do podglądu szczegółów backendu."
+        "needsPermission": "XML wymaga uprawnienia „Maszyny wirtualne: Podgląd szczegółów technicznych”."
       },
       "platform": {
         "hypervisor": "Hiperwizor",
@@ -1784,7 +1784,7 @@
         "addressSshHost": "Na hoście przez SSH adres jest zawsze wymagany.",
         "addressNotFound": "Rebroid nie może połączyć się z adresem, który znajduje ten host.",
         "addressNoRelay": "Nie można go wpisać, bo usługa stream-relay jest niedostępna.",
-        "addressNoPermission": "Wpisanie adresu wymaga uprawnienia Dodawanie pulpitów zdalnych.",
+        "addressNoPermission": "Wpisanie adresu wymaga uprawnienia „Pulpity zdalne: Dodawanie i zmienianie”.",
         "name": "Nazwa",
         "nameTooShort": "Wpisz co najmniej {min} znaki.",
         "ownRdp": "Karta nad ekranem oferuje już RDP na porcie 3389 pod adresem znalezionym przez host.",
