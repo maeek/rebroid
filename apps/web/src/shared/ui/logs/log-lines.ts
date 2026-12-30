@@ -113,6 +113,18 @@ export const toConsoleLines = (log?: { output?: string; entries?: LogsConsoleLin
 
 const pad = (value: number, length = 2) => String(value).padStart(length, '0')
 
+const dayFormats = new Map<string | undefined, Intl.DateTimeFormat>()
+
+/** Kept for each language: making one takes far longer than using it, and a log asks for every line. */
+const dayFormat = (locale: string | undefined) => {
+  let format = dayFormats.get(locale)
+  if (!format) {
+    format = new Intl.DateTimeFormat(locale, { month: 'short', day: 'numeric' })
+    dayFormats.set(locale, format)
+  }
+  return format
+}
+
 /** Local time with milliseconds, and the date only when it is not the reference day, written in `locale`. */
 export const formatLogTime = (timestamp: string, reference: Date, locale?: string) => {
   const date = new Date(timestamp)
@@ -120,7 +132,7 @@ export const formatLogTime = (timestamp: string, reference: Date, locale?: strin
   const clock = `${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`
   const time = `${clock}.${pad(date.getMilliseconds(), 3)}`
   if (date.toDateString() === reference.toDateString()) return time
-  return `${date.toLocaleDateString(locale, { month: 'short', day: 'numeric' })} ${time}`
+  return `${dayFormat(locale).format(date)} ${time}`
 }
 
 export const lineToText = (line: ConsoleLine, timestamps: boolean) =>

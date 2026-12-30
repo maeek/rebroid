@@ -29,12 +29,14 @@ type FromRows<Result extends DockerHostsRead> = Omit<Result, keyof DockerHostsRe
  * Puts the rows without a value for the first requested field after all the others, whichever way the rest is sorted.
  * `isUnknown` is asked about that field.
  */
-const unknownLast =
-  <T>(resource: PlatformInventoryResource, sort: string | undefined, isUnknown: (field: string, item: T) => boolean) =>
-  (left: T, right: T) => {
-    const field = parsePlatformInventorySort(resource, sort)[0]?.id ?? ''
-    return Number(isUnknown(field, left)) - Number(isUnknown(field, right))
-  }
+const unknownLast = <T>(
+  resource: PlatformInventoryResource,
+  sort: string | undefined,
+  isUnknown: (field: string, item: T) => boolean
+) => {
+  const field = parsePlatformInventorySort(resource, sort)[0]?.id ?? ''
+  return (left: T, right: T) => Number(isUnknown(field, left)) - Number(isUnknown(field, right))
+}
 
 /** Sorts by the requested fields, then by `identity` so equal rows keep a stable order. */
 const sortInventory = <T>(
