@@ -85,6 +85,23 @@ const createService = ({
 };
 
 describe('ScheduledTasksService', () => {
+  it('lists the coming run of a task that missed the stored one', async () => {
+    const later = new Date(Date.now() + 60 * 60_000);
+    const { service } = createService({
+      repository: {
+        listForDisplay: jest.fn(async () => [
+          task({ nextRunAt: new Date('2026-01-01T03:00:00.000Z') }),
+          task({ nextRunAt: later }),
+        ]),
+      },
+      actions: { isListed: jest.fn(() => true) },
+    });
+
+    const [missed, planned] = await service.list();
+    expect(Date.parse(missed.nextRunAt ?? '')).toBeGreaterThan(Date.now());
+    expect(planned.nextRunAt).toBe(later.toISOString());
+  });
+
   it('creates an enabled cron task and registers it', async () => {
     const { service, tasks, cronRegistry, taskActions } = createService();
 

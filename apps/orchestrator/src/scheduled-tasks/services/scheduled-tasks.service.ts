@@ -36,6 +36,19 @@ import { getErrorMessage } from '../../common/error-message';
 const toIso = (value: Date | string | null | undefined) =>
   value ? new Date(value).toISOString() : null;
 
+/**
+ * The stored date changes only when a task runs. It stays in the past when the
+ * orchestrator was off at that time, or the feature of the task was.
+ */
+const upcomingRun = ({
+  enabled,
+  nextRunAt,
+  cronExpression,
+}: Pick<ScheduledTask, 'enabled' | 'nextRunAt' | 'cronExpression'>) =>
+  enabled && nextRunAt && new Date(nextRunAt).getTime() < Date.now()
+    ? nextCronRun(cronExpression)
+    : nextRunAt;
+
 /** By then the hosts with an agent have connected. */
 const afterStartMs = 60_000;
 
@@ -246,7 +259,7 @@ export class ScheduledTasksService
       actionType: task.actionType,
       payload: readScheduledTaskPayload(task.payloadJson) ?? null,
       lastRunAt: toIso(task.lastRunAt),
-      nextRunAt: toIso(task.nextRunAt),
+      nextRunAt: toIso(upcomingRun(task)),
       lastStatus: task.lastStatus,
       lastError: task.lastError,
       createdAt: toIso(task.createdAt) ?? new Date().toISOString(),

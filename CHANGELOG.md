@@ -62,6 +62,7 @@ Changes that matter to people running Rebroid. Each release starts with its upgr
 - The clipboard steps of workflows work on Android devices without an open live screen. Before, they could report success and do nothing.
 - A step whose answer was lost says that the action may have run, instead of only that it failed.
 - **Shut down machine**, **Force off machine** and **Restart machine** say what happened to a container: that it was already off, or that it is off or restarted, instead of only that it was asked.
+- The next run of a maintenance task is never in the past. A date that Rebroid missed while it was off stayed until the task ran again.
 - A step that failed for another reason no longer takes the timeout path because its message mentions a timeout.
 
 ## v1.0.0 - 2026-12-28
