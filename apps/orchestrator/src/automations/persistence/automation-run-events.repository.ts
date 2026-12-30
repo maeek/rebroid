@@ -87,7 +87,7 @@ type RunTransition =
       error: string | null;
     };
 
-type QueuedRun = Pick<
+export type QueuedRun = Pick<
   AutomationRun,
   | 'automationId'
   | 'shortcutId'

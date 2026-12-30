@@ -1,9 +1,4 @@
-import { readStoredAutomationDefinition } from '../definition/stored-automation-definition';
-import {
-  assertUnattendedWorkflow,
-  workflowUsesAi,
-} from './automation-runner-policy';
-import { resolveWorkflowInputs } from '../definition/workflow-inputs';
+import { workflowUsesAi } from './automation-runner-policy';
 import { FeatureFlagsService } from '../../feature-flags/feature-flags.service';
 import {
   BadRequestException,
@@ -39,30 +34,20 @@ import type {
 import { EphemeralAutomationRegistryService } from './ephemeral-automation-registry.service';
 import { adHocStepAutomationIdPrefix } from '@rebroid/core/contracts/automation-runs';
 import { RunnableAutomation } from './automation-runnable';
-import {
-  AutomationDefinition,
-  visitAutomationSteps,
-} from '@rebroid/core/automation/definition';
-import { hasActionInputBinding } from '@rebroid/core/automation/command-registry';
+import type { AutomationDefinition } from '@rebroid/core/automation/definition';
 import { deviceBusy } from '@rebroid/core/automation/schedule-skips';
-import { valueInputs } from '@rebroid/core/automation/workflow-inputs';
-import { workflowInputReference } from '../definition/workflow-inputs';
-import { AutomationCommandRegistryService } from '../commands/automation-command-registry.service';
-import { AutomationsRepository } from '../persistence/automations.repository';
 import { MetricsService } from '../../metrics/metrics.service';
 import { AutomationEgressRoutesService } from '../egress/automation-egress-routes.service';
 import { getErrorMessage } from '../../common/error-message';
 import { errorBody } from '../../common/errors/error-body';
 import {
   WORKFLOW_TARGETS,
-  type AdmitTarget,
-  type FoundTarget,
-  type WorkflowTarget,
   type WorkflowTargetsPort,
 } from '../../workflow-targets/contracts/workflow-targets.port';
-import { admitWorkflowTarget } from './admit-workflow-target';
-import { assertTargetRuns } from './assert-target-runs';
-import { AutomationRunAuthorizationService } from './automation-run-authorization.service';
+import {
+  AutomationRunAdmissionService,
+  type AdmittedRun,
+} from './automation-run-admission.service';
 import { workflowTargetOf } from './automation-target-request';
 import {
   INSTANCE_ADMISSION,
@@ -83,8 +68,6 @@ type ActiveRun = {
   pendingTargetWork: Set<Promise<unknown>>;
 };
 
-type TargetRequest = Pick<AdmitTarget, 'target' | 'ownerUserId' | 'definition'>;
-
 @Injectable()
 export class AutomationRunnerService
   implements OnApplicationBootstrap, OnModuleDestroy
@@ -104,14 +87,12 @@ export class AutomationRunnerService
     private readonly execution: AutomationRunExecutionService,
     private readonly metrics: MetricsService,
     private readonly features: FeatureFlagsService,
-    private readonly commands: AutomationCommandRegistryService,
-    private readonly workflows: AutomationsRepository,
+    private readonly starts: AutomationRunAdmissionService,
     @Inject(INSTANCE_ADMISSION)
     private readonly admission: InstanceAdmissionPort,
     private readonly egressRoutes: AutomationEgressRoutesService,
     @Inject(WORKFLOW_TARGETS)
     private readonly targets: WorkflowTargetsPort,
-    private readonly authorization: AutomationRunAuthorizationService,
   ) {}
 
   async onApplicationBootstrap() {
@@ -137,125 +118,13 @@ export class AutomationRunnerService
     this.shutdown.abort();
   }
 
-  /** Refuses a workflow that a kind of target cannot run. */
-  assertRunsOn(kind: WorkflowTarget['kind'], definition: AutomationDefinition) {
-    assertTargetRuns(this.targets.providerOf(kind), definition, this.commands);
-  }
-
-  /** Has the target checked as for a run by hand, without queueing one. */
-  async assertHasTarget(request: TargetRequest) {
-    await this.assertTarget(request);
-  }
-
-  /** Also refuses a target that cannot be reached now, and says why, as for a schedule. */
-  async assertReachableTarget(request: TargetRequest) {
-    await this.assertTarget({ ...request, unattended: true });
-  }
-
-  /** Why this device cannot take such a run, although others can. */
-  refusalOf(
-    device: FoundTarget,
-    request: Pick<AdmitTarget, 'target' | 'definition'>,
-  ) {
-    return device.refusalOf?.({ ...request, needsOf: this.commands.needsOf });
-  }
-
-  private async assertTarget(
-    request: TargetRequest & Pick<AdmitTarget, 'unattended'>,
-  ) {
-    const provider = this.targets.providerOf(request.target.kind);
-    if (!provider.authorizeBeforeAdmission)
-      this.features.assertEnabled(provider.feature);
-    await admitWorkflowTarget(
-      provider,
-      this.authorization,
-      { ...request, needsOf: this.commands.needsOf },
-      {},
-    );
-  }
-
-  validateBoundFields(
-    definition: AutomationDefinition,
-    inputs: Record<string, string>,
-  ) {
-    visitAutomationSteps(definition.spec.steps, (step) => {
-      if (!('uses' in step)) return;
-      const fields = Object.entries(step.with);
-      if (!fields.some(([, value]) => workflowInputReference(value))) return;
-      const resolved: Record<string, unknown> = {};
-      const deferred: string[] = [];
-      for (const [field, value] of fields) {
-        const input = workflowInputReference(value);
-        if (hasActionInputBinding(value)) deferred.push(field);
-        else if (!input) resolved[field] = value;
-        else if (Object.hasOwn(inputs, input)) resolved[field] = inputs[input];
-      }
-      try {
-        this.commands.normalizeInput(step.uses, resolved, deferred);
-      } catch {
-        throw new BadRequestException(
-          `The inputs for workflow step "${step.id}" are invalid.`,
-        );
-      }
-    });
-  }
-
   enqueue(
     automation: Automation,
     trigger: AutomationRunTrigger,
-    options: AutomationRunTargetOptions = {},
+    options?: AutomationRunTargetOptions,
   ) {
-    this.features.assertEnabled('feature.workflows');
-    const definition =
-      options.draftDefinition ??
-      readStoredAutomationDefinition(automation.definitionJson);
-    // Gate the run before it reserves or starts a device, not when it reaches the AI step.
-    if (workflowUsesAi(definition)) this.features.assertEnabled('feature.ai');
-    if (trigger !== AutomationRunTrigger.Manual)
-      assertUnattendedWorkflow(definition);
-    const declared = valueInputs(definition.spec.inputs);
-    if (declared.length || options.inputs !== undefined) {
-      const inputs = resolveWorkflowInputs(
-        automation,
-        definition,
-        options.inputs,
-      );
-      this.validateBoundFields(definition, inputs);
-      const usesSavedSecret = declared.some(
-        (i) =>
-          i.type === 'secret' &&
-          !Object.hasOwn(options.inputs ?? {}, i.key) &&
-          Object.hasOwn(inputs, i.key),
-      );
-      const assertTriggerBindings = options.assertInputBindings;
-      options = {
-        ...options,
-        inputs,
-        ...(usesSavedSecret && {
-          assertInputBindings: async () => {
-            await assertTriggerBindings?.();
-            const current = await this.workflows.findByOwnerAndId(
-              automation.ownerUserId,
-              automation.id,
-            );
-            if (!current || current.inputRevision !== automation.inputRevision)
-              throw new ConflictException(
-                'Saved workflow inputs have changed. Start a new run.',
-              );
-          },
-        }),
-      };
-    }
-    return this.admission.admit('workflow_run', () =>
-      this.enqueueRunnable(
-        {
-          definition,
-          entity: automation,
-          ephemeral: false,
-        },
-        trigger,
-        options,
-      ),
+    return this.admission.admit('workflow_run', async () =>
+      this.store(await this.starts.admit(automation, trigger, options)),
     );
   }
 
@@ -267,13 +136,11 @@ export class AutomationRunnerService
     userMessage?: { prompt: string; clientMessageId?: string },
   ) {
     this.features.assertEnabled('feature.ai');
-    return this.admission.admit('workflow_run', () =>
-      this.enqueueRunnable(
-        this.ephemeralAutomations.create(ownerUserId, definition),
-        trigger,
-        options,
-        userMessage,
-      ),
+    return this.enqueueUnsaved(
+      () => this.ephemeralAutomations.create(ownerUserId, definition),
+      trigger,
+      options,
+      userMessage,
     );
   }
 
@@ -288,127 +155,107 @@ export class AutomationRunnerService
       throw new BadRequestException(
         'Try AI steps from the device agent instead.',
       );
-    return this.admission.admit('workflow_run', () =>
-      this.enqueueRunnable(
+    return this.enqueueUnsaved(
+      () =>
         this.ephemeralAutomations.create(
           ownerUserId,
           definition,
           adHocStepAutomationIdPrefix,
         ),
-        options.apiGrant
-          ? AutomationRunTrigger.Api
-          : AutomationRunTrigger.Manual,
-        options,
-      ),
+      options.apiGrant ? AutomationRunTrigger.Api : AutomationRunTrigger.Manual,
+      options,
     );
   }
 
-  private async enqueueRunnable(
-    runnable: RunnableAutomation,
+  private enqueueUnsaved(
+    create: () => RunnableAutomation,
     trigger: AutomationRunTrigger,
     options: AutomationRunTargetOptions,
     userMessage?: { prompt: string; clientMessageId?: string },
   ) {
-    const targetDeviceId = options.targetDeviceId;
-    if (!targetDeviceId) {
-      if (runnable.ephemeral)
+    return this.admission.admit('workflow_run', async () => {
+      const runnable = create();
+      try {
+        return await this.store(
+          await this.starts.admitRunnable(runnable, trigger, options),
+          userMessage,
+        );
+      } catch (error) {
         this.ephemeralAutomations.delete(runnable.entity.id);
-      throw new ConflictException(
-        'A target device is required to run an automation.',
-      );
-    }
+        throw error;
+      }
+    });
+  }
 
+  /** Stores an admitted run, which reserves its machine, and starts it. */
+  private async store(
+    admitted: AdmittedRun,
+    userMessage?: { prompt: string; clientMessageId?: string },
+  ) {
+    const { options, record } = admitted;
     let run;
     try {
-      const target = workflowTargetOf(targetDeviceId, options);
-      const provider = this.targets.providerOf(target.kind);
-      if (!provider.authorizeBeforeAdmission)
-        this.features.assertEnabled(provider.feature);
-      const admitted = await admitWorkflowTarget(
-        provider,
-        this.authorization,
-        {
-          target,
-          ownerUserId: runnable.entity.ownerUserId,
-          definition: runnable.definition,
-          needsOf: this.commands.needsOf,
-          ...(trigger === AutomationRunTrigger.Schedule && {
-            unattended: true,
-          }),
-        },
-        options,
-      );
-      assertTargetRuns(provider, runnable.definition, this.commands);
       run = await this.events.enqueueRun(
-        {
-          automationId: runnable.entity.id,
-          ...options.shortcutInvocation,
-          automationTriggerId: options.automationTriggerId ?? null,
-          ownerUserId: runnable.entity.ownerUserId,
-          targetDeviceId,
-          ...admitted,
-          targetProfileMode: options.targetProfileMode ?? null,
-          targetProfileName: options.targetProfileName ?? null,
-          trigger,
-          ...(options.draftDefinition && { draft: true }),
-        },
+        record,
         userMessage,
         ...(options.apiGrant ? ([options.apiGrant] as const) : []),
       );
     } catch (error) {
       // The invocation and target reservation commit together. Only the writer dispatches.
       if (
-        options.shortcutInvocation &&
-        (error instanceof ShortcutInvocationConflictError ||
-          error instanceof AutomationRunTargetConflictError)
+        error instanceof ShortcutInvocationConflictError ||
+        error instanceof AutomationRunTargetConflictError
       ) {
-        const prior = await this.runs.findShortcutInvocation(
-          runnable.entity.ownerUserId,
-          options.shortcutInvocation.invocationKey,
-        );
-        if (prior) {
-          // A run on a container stores the id that its name had, which the shortcut does not know.
-          const isOnDevice =
-            workflowTargetOf(targetDeviceId, options).kind === 'device';
-          if (
-            prior.shortcutId !== options.shortcutInvocation.shortcutId ||
-            prior.shortcutRevision !==
-              options.shortcutInvocation.shortcutRevision ||
-            prior.automationId !== runnable.entity.id ||
-            prior.targetDeviceId !== targetDeviceId ||
-            (prior.targetHostId ?? deviceHostId) !==
-              (options.targetHostId ?? deviceHostId) ||
-            (isOnDevice &&
-              (prior.targetAttachmentId ?? null) !==
-                (options.targetAttachmentId ?? null))
-          ) {
-            throw new ConflictException(
-              'This invocation belongs to a different shortcut, revision, machine or attachment.',
-            );
-          }
-          return prior;
-        }
+        const prior = await this.priorInvocation(admitted);
+        if (prior) return prior;
       }
-      if (runnable.ephemeral) {
-        this.ephemeralAutomations.delete(runnable.entity.id);
-      }
-      if (error instanceof AutomationRunTargetConflictError) {
-        const { busyMessage } = this.targets.providerOf(
-          workflowTargetOf(targetDeviceId, options).kind,
-        );
-        throw new ConflictException(
-          busyMessage
-            ? errorBody('workflow_machine_busy', busyMessage, {
-                statusCode: 409,
-              })
-            : deviceBusy(targetDeviceId),
-        );
-      }
+      if (error instanceof AutomationRunTargetConflictError)
+        throw this.busyError(admitted);
       throw error;
     }
-
-    this.dispatchCommittedRun(run.id, runnable, options);
+    this.dispatch(run.id, admitted);
     return run;
+  }
+
+  /** The run that the same invocation of a shortcut started before. */
+  private async priorInvocation({ options, record }: AdmittedRun) {
+    const { shortcutInvocation } = options;
+    if (!shortcutInvocation) return null;
+    const prior = await this.runs.findShortcutInvocation(
+      record.ownerUserId,
+      shortcutInvocation.invocationKey,
+    );
+    if (!prior) return null;
+    // A run on a container stores the id that its name had, which the shortcut does not know.
+    const isOnDevice =
+      workflowTargetOf(record.targetDeviceId, options).kind === 'device';
+    if (
+      prior.shortcutId !== shortcutInvocation.shortcutId ||
+      prior.shortcutRevision !== shortcutInvocation.shortcutRevision ||
+      prior.automationId !== record.automationId ||
+      prior.targetDeviceId !== record.targetDeviceId ||
+      (prior.targetHostId ?? deviceHostId) !==
+        (options.targetHostId ?? deviceHostId) ||
+      (isOnDevice &&
+        (prior.targetAttachmentId ?? null) !==
+          (options.targetAttachmentId ?? null))
+    ) {
+      throw new ConflictException(
+        'This invocation belongs to a different shortcut, revision, machine or attachment.',
+      );
+    }
+    return prior;
+  }
+
+  private busyError({ options, record: { targetDeviceId } }: AdmittedRun) {
+    const { busyMessage } = this.targets.providerOf(
+      workflowTargetOf(targetDeviceId, options).kind,
+    );
+    return new ConflictException(
+      busyMessage
+        ? errorBody('workflow_machine_busy', busyMessage, { statusCode: 409 })
+        : deviceBusy(targetDeviceId),
+    );
   }
 
   async cancel(ownerUserId: string, runId: string) {
@@ -514,10 +361,13 @@ export class AutomationRunnerService
     return canceled;
   }
 
-  dispatchCommittedRun(
+  /** Starts a run that is stored. Whoever stored it in a transaction of its own calls this after the commit. */
+  dispatch(
     runId: string,
-    runnable: RunnableAutomation,
-    targetOptions: AutomationRunTargetOptions,
+    {
+      runnable,
+      options: targetOptions,
+    }: Pick<AdmittedRun, 'runnable' | 'options'>,
   ) {
     const active = this.getOrCreateActiveRun(runId);
     const abortSignal = active.abortController.signal;

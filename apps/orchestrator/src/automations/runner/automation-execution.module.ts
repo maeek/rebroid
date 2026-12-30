@@ -9,6 +9,7 @@ import { AutomationEventsModule } from '../events/automation-events.module';
 import { AutomationEgressModule } from '../egress/automation-egress.module';
 import { WorkflowTargetsModule } from '../../workflow-targets/workflow-targets.module';
 import { AutomationsPersistenceModule } from '../persistence/automations-persistence.module';
+import { AutomationRunAdmissionService } from './automation-run-admission.service';
 import { AutomationRunExecutionService } from './automation-run-execution.service';
 import { AutomationRunnableResolverService } from './automation-runnable-resolver.service';
 import { AutomationRunnerRecorderService } from './automation-runner-recorder.service';
@@ -29,6 +30,7 @@ import { EphemeralAutomationRegistryService } from './ephemeral-automation-regis
     WorkflowTargetsModule,
   ],
   providers: [
+    AutomationRunAdmissionService,
     AutomationRunAuthorizationService,
     AutomationRunExecutionService,
     AutomationRunnableResolverService,
@@ -37,6 +39,6 @@ import { EphemeralAutomationRegistryService } from './ephemeral-automation-regis
     AutomationStepExecutorService,
     EphemeralAutomationRegistryService,
   ],
-  exports: [AutomationRunnerService, AutomationRunAuthorizationService],
+  exports: [AutomationRunAdmissionService, AutomationRunnerService],
 })
 export class AutomationExecutionModule {}

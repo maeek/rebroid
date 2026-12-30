@@ -8,6 +8,7 @@ import {
 import { AutomationRunEventBus } from '../events/automation-run-event-bus.service';
 import { AutomationRunTargetConflictError } from '../persistence/automation-run-events.repository';
 import { AutomationRunsRepository } from '../persistence/automation-runs.repository';
+import { AutomationRunAdmissionService } from './automation-run-admission.service';
 import { AutomationRunExecutionService } from './automation-run-execution.service';
 import { AutomationRunnerService } from './automation-runner.service';
 import { EphemeralAutomationRegistryService } from './ephemeral-automation-registry.service';
@@ -75,6 +76,13 @@ const createService = (
     execute: jest.fn().mockResolvedValue(undefined),
     ...overrides.execution,
   } as unknown as AutomationRunExecutionService;
+  const features = (overrides.features ?? {
+    assertEnabled: jest.fn(),
+  }) as never;
+  const targets = androidWorkflowTargets(
+    overrides.devices,
+    overrides.features as never,
+  );
   return {
     runs,
     events,
@@ -87,13 +95,17 @@ const createService = (
       ephemeral,
       execution,
       new MetricsService(),
-      (overrides.features ?? { assertEnabled: jest.fn() }) as never,
-      { needsOf, ...overrides.commands } as never,
-      (overrides.workflows ?? {}) as never,
+      features,
+      new AutomationRunAdmissionService(
+        features,
+        { needsOf, ...overrides.commands } as never,
+        (overrides.workflows ?? {}) as never,
+        targets,
+        {} as never,
+      ),
       overrides.admission ?? new InstanceAdmissionService(),
       egressRoutes as never,
-      androidWorkflowTargets(overrides.devices, overrides.features as never),
-      {} as never,
+      targets,
     ),
   };
 };
@@ -168,9 +180,9 @@ describe('AutomationRunnerService', () => {
       commands: { normalizeInput },
     });
     const runOptions = { targetDeviceId: 'target', inputs: { marker: value } };
-    expect(() =>
+    await expect(
       service.enqueue(automation, AutomationRunTrigger.Manual, runOptions),
-    ).toThrow('The inputs for workflow step "presence" are invalid.');
+    ).rejects.toThrow('The inputs for workflow step "presence" are invalid.');
     expect(events.enqueueRun).not.toHaveBeenCalled();
     await service.enqueue(automation, AutomationRunTrigger.Manual, runOptions);
     expect(normalizeInput).toHaveBeenLastCalledWith(
@@ -199,7 +211,7 @@ describe('AutomationRunnerService', () => {
     ],
   ])(
     'refuses a workflow with %s while AI is off, before reserving a device',
-    (_kind, step) => {
+    async (_kind, step) => {
       const assertEnabled = jest.fn((feature: string) => {
         if (feature === 'feature.ai') throw new Error('AI is turned off.');
       });
@@ -223,11 +235,11 @@ describe('AutomationRunnerService', () => {
           },
         }),
       } as never;
-      expect(() =>
+      await expect(
         service.enqueue(automation, AutomationRunTrigger.Schedule, {
           targetDeviceId: 'target',
         }),
-      ).toThrow('AI is turned off.');
+      ).rejects.toThrow('AI is turned off.');
       expect(events.enqueueRun).not.toHaveBeenCalled();
     },
   );
@@ -562,7 +574,7 @@ describe('AutomationRunnerService', () => {
 
   it.each([AutomationRunTrigger.Api, AutomationRunTrigger.Schedule])(
     'requires interactive approval for AI shell before admitting a %s run',
-    (trigger) => {
+    async (trigger) => {
       const { service, events } = createService();
       const automation = {
         ...run,
@@ -578,7 +590,7 @@ describe('AutomationRunnerService', () => {
           },
         }),
       } as never;
-      expect(() => service.enqueue(automation, trigger)).toThrow(
+      await expect(service.enqueue(automation, trigger)).rejects.toThrow(
         'Raw AI shell access requires an interactive run.',
       );
       expect(events.enqueueRun).not.toHaveBeenCalled();

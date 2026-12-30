@@ -10,6 +10,7 @@ import {
 } from '../entities/automation-run.entity';
 import { Automation } from '../entities/automation.entity';
 import { AutomationAuthorizationError } from './automation-run-authorization.service';
+import { AutomationRunAdmissionService } from './automation-run-admission.service';
 import { AutomationRunExecutionService } from './automation-run-execution.service';
 import { AutomationRunnerService } from './automation-runner.service';
 import { InstanceAdmissionService } from '../../instance-admission/instance-admission.service';
@@ -596,12 +597,16 @@ describe('AutomationRunExecutionService', () => {
       service,
       metrics,
       { assertEnabled: jest.fn() } as never,
-      { needsOf } as never,
-      {} as never,
+      new AutomationRunAdmissionService(
+        { assertEnabled: jest.fn() } as never,
+        { needsOf } as never,
+        {} as never,
+        androidWorkflowTargets(),
+        {} as never,
+      ),
       new InstanceAdmissionService(),
       egressRoutesFake() as never,
       androidWorkflowTargets(),
-      {} as never,
     );
     const executionFinished = deferred<void>();
     ephemeral.delete.mockImplementation(() => executionFinished.resolve());

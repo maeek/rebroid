@@ -1,8 +1,10 @@
 import { updateWebhookSettingsSchema } from '@rebroid/core/contracts/workflow-webhooks';
 import { storedDefinitionJson } from '../testing/stored-definition-json';
-import type { AutomationDefinition } from '@rebroid/core/automation/definition';
-import { assertTargetRuns } from '../runner/assert-target-runs';
-import { needsOf } from '../testing/command-registry';
+import {
+  AutomationRunAdmissionService,
+  type AdmittedRun,
+} from '../runner/automation-run-admission.service';
+import { commandRegistry } from '../testing/command-registry';
 import { androidWorkflowTargets } from '../../android-apps/testing/android-workflow-targets';
 import { InstanceAdmissionService } from '../../instance-admission/instance-admission.service';
 import {
@@ -63,33 +65,35 @@ const fixture = async ({
       definitionJson,
     }),
   );
+  const targets = androidWorkflowTargets({
+    get: async (id: string) => ({ id, ownerUserId: 'owner', kind: 'managed' }),
+  });
   const writer = new AutomationRunEventsRepository(
     db.getRepository(AutomationRunEvent),
     db,
     {} as never,
-    androidWorkflowTargets(),
+    targets,
     new SerialQueue(),
   );
-  const runner = {
-    dispatchCommittedRun: jest.fn(),
-    validateBoundFields: jest.fn(),
-    refusalOf: () => undefined,
-    assertRunsOn: (kind: 'device', definition: AutomationDefinition) =>
-      assertTargetRuns({ kind, noun: 'a device' }, definition, { needsOf }),
-  };
+  const runner = { dispatch: jest.fn<void, [string, AdmittedRun]>() };
   const auth = { assertAllowed: jest.fn(async () => ({})) };
   const service = new WorkflowWebhooksService(
     repo,
     workflows,
-    { assertOwnerAccess: async () => ({ offer: 'device' }) } as never,
-    auth as never,
     features as never,
     writer,
     new AutomationRunEventBus(writer, { publish: jest.fn() }),
+    new AutomationRunAdmissionService(
+      features as never,
+      commandRegistry(),
+      workflows,
+      targets,
+      auth as never,
+    ),
     runner as never,
     new ConfigService({ app: { sharedSecret: 'test-key' } }),
     admission,
-    androidWorkflowTargets(),
+    targets,
   );
   const { endpoint, capability } = await repo.create('owner', 'Release');
   const listen = (target: string) =>
@@ -133,7 +137,7 @@ it('records each listener outcome, reserves each free target once and replays th
     ).toEqual([
       { webhookEndpointId: endpoint.id, webhookDeliveryId: a.deliveryId },
     ]);
-    expect(runner.dispatchCommittedRun).toHaveBeenCalledTimes(2);
+    expect(runner.dispatch).toHaveBeenCalledTimes(2);
     const history = await repo.deliveries('owner', endpoint.id);
     expect(history[0].outcomes.map((item) => item.status)).toEqual([
       'queued',
@@ -153,15 +157,13 @@ it('records each listener outcome, reserves each free target once and replays th
     await expect(service.deliver(capability, '{}', 'one')).rejects.toThrow(
       'different payload',
     );
-    expect(runner.dispatchCommittedRun).toHaveBeenCalledTimes(2);
+    expect(runner.dispatch).toHaveBeenCalledTimes(2);
     const rotated = await repo.rotate('owner', endpoint.id);
     await expect(service.deliver(capability, body, 'one')).rejects.toThrow(
       'unavailable',
     );
-    const options = runner.dispatchCommittedRun.mock.calls[0][2] as {
-      assertWebhookGrant: () => Promise<void>;
-    };
-    await expect(options.assertWebhookGrant()).rejects.toThrow('changed');
+    const options = runner.dispatch.mock.calls[0][1].options;
+    await expect(options.assertWebhookGrant!()).rejects.toThrow('changed');
     await expect(
       service.deliver(rotated.capability, body, 'one'),
     ).resolves.toEqual(a);
@@ -221,7 +223,7 @@ it('accepts empty deliveries, isolates missing inputs, and rolls back admissions
     await expect(
       service.deliver(capability, '{"release":{"tag":"v1"}}'),
     ).rejects.toThrow('write failed');
-    expect(runner.dispatchCommittedRun).not.toHaveBeenCalled();
+    expect(runner.dispatch).not.toHaveBeenCalled();
     expect(await db.query('SELECT * FROM automation_runs')).toEqual([]);
     expect(await db.query('SELECT * FROM automation_run_events')).toEqual([]);
     await repo.setEnabled('owner', endpoint.id, false);
@@ -504,9 +506,8 @@ it('expires deliveries and queued grants at the deadline, and allows explicit ex
       mappings: { tag: '/tag' },
     });
     await service.deliver(capability, '{"tag":"ready"}', 'one');
-    const { assertWebhookGrant } = runner.dispatchCommittedRun.mock
-      .calls[0][2] as { assertWebhookGrant: () => Promise<void> };
-    await assertWebhookGrant();
+    const { assertWebhookGrant } = runner.dispatch.mock.calls[0][1].options;
+    await assertWebhookGrant!();
     clock.mockReturnValue(start + 60_000);
     await expect(
       service.deliver(capability, '{"tag":"ready"}', 'one'),
@@ -514,7 +515,9 @@ it('expires deliveries and queued grants at the deadline, and allows explicit ex
     await expect(
       service.deliver(capability, '', undefined, undefined, 'OPTIONS'),
     ).rejects.toMatchObject({ status: 404 });
-    await expect(assertWebhookGrant()).rejects.toThrow('authorization changed');
+    await expect(assertWebhookGrant!()).rejects.toThrow(
+      'authorization changed',
+    );
     expect(
       (
         await repo.updateSettings('owner', endpoint.id, {
@@ -544,7 +547,9 @@ it('expires deliveries and queued grants at the deadline, and allows explicit ex
     await expect(
       service.deliver(rotated.capability, '', undefined, undefined, 'GET'),
     ).resolves.toHaveProperty('deliveryId');
-    await expect(assertWebhookGrant()).rejects.toThrow('authorization changed');
+    await expect(assertWebhookGrant!()).rejects.toThrow(
+      'authorization changed',
+    );
   } finally {
     clock.mockRestore();
     await db.destroy();
@@ -575,7 +580,7 @@ it('rejects a delivery that expires while listeners are being authorized', async
       service.deliver(capability, '{"tag":"ready"}'),
     ).rejects.toMatchObject({ status: 404 });
     expect(await repo.deliveries('owner', endpoint.id)).toEqual([]);
-    expect(runner.dispatchCommittedRun).not.toHaveBeenCalled();
+    expect(runner.dispatch).not.toHaveBeenCalled();
   } finally {
     clock.mockRestore();
     await db.destroy();
@@ -605,7 +610,7 @@ it('checks the workflow and listener revisions in the admission transaction', as
     await service.deliver(capability, '{"release":{"tag":"v1"}}');
     const [delivery] = await repo.deliveries('owner', endpoint.id);
     expect(delivery.outcomes).toMatchObject([{ status: 'workflow_changed' }]);
-    expect(runner.dispatchCommittedRun).not.toHaveBeenCalled();
+    expect(runner.dispatch).not.toHaveBeenCalled();
   } finally {
     await db.destroy();
   }
@@ -643,7 +648,7 @@ it('logs unexpected authorization failures and still reports the listener unavai
     await service.deliver(capability, '{"release":{"tag":"v2"}}', 'b');
     expect(logged).toHaveBeenCalledTimes(1);
     expect(logged.mock.calls[0][0]).toMatch(
-      /Could not authorize webhook listener .+: Cannot read properties/,
+      /Could not admit webhook listener .+: Cannot read properties/,
     );
 
     const deliveries = await repo.deliveries('owner', endpoint.id);
@@ -691,13 +696,12 @@ it('rechecks the actor, isolates denied listeners, and fences a changed workflow
         [delivery.id],
       ),
     ).toEqual([{ requestId: 'request-a' }]);
-    expect(runner.dispatchCommittedRun).toHaveBeenCalledTimes(1);
-    const { assertWebhookGrant } = runner.dispatchCommittedRun.mock
-      .calls[0][2] as { assertWebhookGrant: () => Promise<void> };
+    expect(runner.dispatch).toHaveBeenCalledTimes(1);
+    const { assertWebhookGrant } = runner.dispatch.mock.calls[0][1].options;
     await db.getRepository(Automation).update(workflow.id, {
       inputRevision: (workflow.inputRevision ?? 0) + 1,
     });
-    await expect(assertWebhookGrant()).rejects.toThrow(
+    await expect(assertWebhookGrant!()).rejects.toThrow(
       'workflow binding changed',
     );
   } finally {
@@ -756,17 +760,14 @@ it('preserves untouched saved secrets, checks edit revisions, and keeps plaintex
       }),
     ).rejects.toThrow('changed');
     await service.deliver(capability, '');
-    const options = runner.dispatchCommittedRun.mock.calls[0][2] as {
-      inputs: Record<string, string>;
-      assertWebhookGrant: () => Promise<void>;
-    };
+    const options = runner.dispatch.mock.calls[0][1].options;
     expect(options.inputs).toEqual({ pin: 'sensitive-marker', tag: 'changed' });
     await service.updateListener('owner', endpoint.id, listener.id, {
       workflowRevision: workflow.inputRevision!,
       revision: 2,
       secretChanges: { pin: 'replacement' },
     });
-    await expect(options.assertWebhookGrant()).rejects.toThrow('changed');
+    await expect(options.assertWebhookGrant!()).rejects.toThrow('changed');
     await service.updateListener('owner', endpoint.id, listener.id, {
       workflowRevision: workflow.inputRevision!,
       revision: 3,
@@ -872,7 +873,7 @@ it('does not start a webhook run of an AI workflow while AI is off', async () =>
     expect(delivery.outcomes.map((item) => item.status)).toEqual([
       'unavailable',
     ]);
-    expect(runner.dispatchCommittedRun).not.toHaveBeenCalled();
+    expect(runner.dispatch).not.toHaveBeenCalled();
     await expect(listen('second')).rejects.toThrow('AI is turned off.');
   } finally {
     await db.destroy();
@@ -887,7 +888,7 @@ it('refuses a new delivery with the restore conflict once admission closes, and 
     await listen('first');
     const body = JSON.stringify({ release: { tag: 'v1' } });
     const accepted = await service.deliver(capability, body, 'one');
-    expect(runner.dispatchCommittedRun).toHaveBeenCalledTimes(1);
+    expect(runner.dispatch).toHaveBeenCalledTimes(1);
 
     await admission.close();
 
@@ -899,7 +900,7 @@ it('refuses a new delivery with the restore conflict once admission closes, and 
     await expect(service.deliver(capability, body, 'one')).resolves.toEqual(
       accepted,
     );
-    expect(runner.dispatchCommittedRun).toHaveBeenCalledTimes(1);
+    expect(runner.dispatch).toHaveBeenCalledTimes(1);
     expect(await repo.deliveries('owner', endpoint.id)).toHaveLength(1);
   } finally {
     await db.destroy();
@@ -925,8 +926,8 @@ it('never binds the machine of a workflow in a listener', async () => {
     await expect(add({ values: { machine: 'first' } })).rejects.toThrow();
     await add({});
     await service.deliver(capability, '');
-    expect(runner.dispatchCommittedRun).toHaveBeenCalledTimes(1);
-    expect(runner.dispatchCommittedRun.mock.calls[0][2]).toMatchObject({
+    expect(runner.dispatch).toHaveBeenCalledTimes(1);
+    expect(runner.dispatch.mock.calls[0][1].options).toMatchObject({
       inputs: {},
       targetDeviceId: 'first',
     });
@@ -961,12 +962,7 @@ it('runs a listener of a workflow stored in format v2, whose text input is calle
     await service.deliver(capability, '{"till":"front"}');
     const [{ outcomes }] = await repo.deliveries('owner', endpoint.id);
     expect(outcomes).toMatchObject([{ status: 'queued' }]);
-    const [, runnable, options] = runner.dispatchCommittedRun.mock
-      .calls[0] as unknown[] as [
-      string,
-      { definition: AutomationDefinition },
-      { inputs: object },
-    ];
+    const [, { runnable, options }] = runner.dispatch.mock.calls[0];
     expect(options.inputs).toEqual({ machine: 'front' });
     expect(runnable.definition.spec.steps).toMatchObject([
       { uses: 'flow.wait' },

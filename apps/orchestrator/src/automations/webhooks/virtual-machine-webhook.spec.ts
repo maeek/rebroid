@@ -43,11 +43,10 @@ const open = async () => {
   const service = new WorkflowWebhooksService(
     repo,
     new AutomationsRepository(db.getRepository(Automation)),
-    { assertOwnerAccess: async () => ({}) } as never,
-    world.authorization as never,
     world.features as never,
     writer,
     new AutomationRunEventBus(writer, { publish: () => undefined }),
+    world.starts,
     world.runner,
     new ConfigService({ app: { sharedSecret: 'test-key' } }),
     new InstanceAdmissionService(),

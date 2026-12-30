@@ -33,6 +33,7 @@ import { AutomationsDtoMapper } from '../services/automations-dto-mapper.service
 import { androidWorkflowTargets } from '../../android-apps/testing/android-workflow-targets';
 import { commandRegistry } from './command-registry';
 import { storedDefinitionJson } from './stored-definition-json';
+import { AutomationRunAdmissionService } from '../runner/automation-run-admission.service';
 import { AutomationRunExecutionService } from '../runner/automation-run-execution.service';
 import { AutomationRunnerRecorderService } from '../runner/automation-runner-recorder.service';
 import { AutomationRunnerService } from '../runner/automation-runner.service';
@@ -198,6 +199,13 @@ export const openVirtualMachineRunWorld = async () => {
     authorization as never,
     commands,
   );
+  const starts = new AutomationRunAdmissionService(
+    features as never,
+    commands,
+    {} as never,
+    targets,
+    authorization as never,
+  );
   const runner = new AutomationRunnerService(
     runs,
     events,
@@ -205,12 +213,10 @@ export const openVirtualMachineRunWorld = async () => {
     execution,
     metrics,
     features as never,
-    commands,
-    {} as never,
+    starts,
     new InstanceAdmissionService(),
     egress as never,
     targets,
-    authorization as never,
   );
   const workflowOf = (
     steps: AutomationDefinitionStep[],
@@ -235,6 +241,7 @@ export const openVirtualMachineRunWorld = async () => {
     db,
     runs,
     runner,
+    starts,
     targets,
     admit,
     features,

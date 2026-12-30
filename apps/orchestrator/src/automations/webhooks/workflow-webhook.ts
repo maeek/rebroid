@@ -1,4 +1,4 @@
-import { BadRequestException, ConflictException } from '@nestjs/common';
+import { ConflictException } from '@nestjs/common';
 import { createHash, createHmac } from 'node:crypto';
 import type { WorkflowTargetRef } from '@rebroid/core/automation/targets';
 import { maxWorkflowInputs } from '@rebroid/core/automation/workflow-inputs';
@@ -12,6 +12,7 @@ import type {
 } from '@rebroid/core/contracts/workflow-webhooks';
 import { z } from 'zod';
 import { errorBody } from '../../common/errors/error-body';
+import { WorkflowInputsError } from '../definition/workflow-inputs';
 import { requestedTarget } from '../services/requested-target';
 import { storedTargetColumns } from '../services/stored-target';
 
@@ -132,7 +133,7 @@ export function mapDeliveryInputs(
     }
     if (value === undefined) continue;
     if (typeof value !== 'string')
-      throw new BadRequestException('Mapped workflow inputs must be strings.');
+      throw new WorkflowInputsError('Mapped workflow inputs must be strings.');
     inputs[name] = value;
   }
   return inputs;

@@ -49,6 +49,9 @@ const machineInputDeclaration = (
 };
 
 /** Checks declared inputs and gives them back with the machine first. */
+/** A value for an input is missing, is not declared or does not fit. */
+export class WorkflowInputsError extends BadRequestException {}
+
 export function workflowInputDeclarations(
   raw: unknown,
 ): WorkflowInputDeclaration[] {
@@ -106,7 +109,7 @@ export function refuseMachineKeys(
 ) {
   if (!isRecord(values)) return;
   const issue = machineKeyIssue(definition.spec.inputs, values);
-  if (issue) throw new BadRequestException(issue);
+  if (issue) throw new WorkflowInputsError(issue);
 }
 
 export function workflowInputReference(value: unknown): string | undefined {
@@ -182,7 +185,7 @@ export function readBoundWorkflowSecrets(
           (input) => input.key === key && input.type === 'secret',
         )
       )
-        throw new BadRequestException(
+        throw new WorkflowInputsError(
           'The trigger binds an unavailable secret input.',
         );
       return [key, openSecret(inputContext(binding, key), sealed)];
@@ -228,7 +231,7 @@ export function resolveWorkflowInputs(
     (!isRecord(supplied) ||
       Object.keys(supplied).some((k) => !declared.some((i) => i.key === k)))
   )
-    throw new BadRequestException(
+    throw new WorkflowInputsError(
       'Only declared workflow inputs are accepted.',
     );
   const saved = savedValues(workflow);
@@ -249,7 +252,7 @@ export function resolveWorkflowInputs(
       value = openSecret(inputContext(workflow, input.key), saved[input.key]);
     if (value === undefined && !input.required) continue;
     if (!validValue(value) || (input.required && !value.length))
-      throw new BadRequestException(
+      throw new WorkflowInputsError(
         `Provide a valid value for workflow input "${input.key}".`,
       );
     result[input.key] = value;

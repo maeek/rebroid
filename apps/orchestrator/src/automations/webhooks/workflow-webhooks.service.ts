@@ -12,16 +12,11 @@ import {
   Injectable,
   Logger,
   NotFoundException,
-  ServiceUnavailableException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { randomUUID } from 'node:crypto';
 import type { EntityManager } from 'typeorm';
-import type { AutomationDefinition } from '@rebroid/core/automation/definition';
-import {
-  assertUnattendedWorkflow,
-  workflowUsesAi,
-} from '../runner/automation-runner-policy';
+import { toAutomationRunStartPolicy } from '../runner/automation-runner-policy';
 import {
   machineUnavailable,
   scheduleSkipReason,
@@ -34,12 +29,11 @@ import {
 } from '../../feature-flags/feature-flags.service';
 import {
   WORKFLOW_TARGETS,
-  type FoundTarget,
   type WorkflowTargetsPort,
 } from '../../workflow-targets/contracts/workflow-targets.port';
 import {
   refuseMachineKeys,
-  resolveWorkflowInputs,
+  WorkflowInputsError,
   patchWorkflowSecrets,
   readBoundWorkflowSecrets,
 } from '../definition/workflow-inputs';
@@ -54,21 +48,18 @@ import { AutomationsRepository } from '../persistence/automations.repository';
 import { WorkflowWebhooksRepository } from '../persistence/workflow-webhooks.repository';
 import type { WebhookEndpointRow } from '../persistence/workflow-webhook-records';
 import {
-  AutomationAuthorizationError,
-  AutomationRunAuthorizationService,
-} from '../runner/automation-run-authorization.service';
+  AutomationRunAdmissionService,
+  type AdmittedRun,
+} from '../runner/automation-run-admission.service';
+import { AutomationAuthorizationError } from '../runner/automation-run-authorization.service';
 import { getErrorMessage } from '../../common/error-message';
 import {
   INSTANCE_ADMISSION,
   type InstanceAdmissionPort,
 } from '../../instance-admission/contracts/instance-admission.port';
-import {
-  AutomationRunStartPolicy,
-  type AutomationRunTargetOptions,
-} from '../runner/automation-runner-options';
+import type { AutomationRunTargetOptions } from '../runner/automation-runner-options';
 import { AutomationRunnerService } from '../runner/automation-runner.service';
 import { machineRunOptions } from '../runner/automation-target-request';
-import { AutomationTargetApplicationService } from '../services/automation-target-application.service';
 import {
   hashWebhookValue,
   workflowReviewConflict,
@@ -76,20 +67,14 @@ import {
   listenerMachine,
   mapDeliveryInputs,
   requestFingerprint,
-  type ListenerConfig,
   type ListenerDraft,
   type StoredListener,
 } from './workflow-webhook';
 import { isRequestRejection } from '../../common/errors/request-rejected.error';
 
-interface Admission {
-  workflow: Automation;
-  definition: AutomationDefinition;
-  options: AutomationRunTargetOptions;
-}
 interface Candidate {
   outcome: WebhookOutcome;
-  admission?: Admission;
+  admitted?: AdmittedRun;
 }
 interface WebhookDelivery {
   endpoint: WebhookEndpointRow;
@@ -103,7 +88,7 @@ interface WebhookDelivery {
 }
 interface CommittedRun {
   id: string;
-  admission: Admission;
+  admitted: AdmittedRun;
   events: Awaited<
     ReturnType<AutomationRunEventsRepository['enqueueInTransaction']>
   >['events'];
@@ -115,13 +100,24 @@ type ListenerBinding =
     ? Binding
     : never;
 
-/** An offline remembered device connects when the run starts; it is authorized as a connection. */
-const webhookOperation = (
-  { attachment }: FoundTarget,
-  startIfNeeded: boolean,
-) => {
-  if (attachment) return attachment.id ? 'attach' : 'connect';
-  return startIfNeeded ? 'start' : 'attach';
+/** The machine of a listener, as the options of a run. */
+const listenerRunOptions = ({
+  target,
+  profileMode,
+  profileName,
+  startPolicy,
+}: Pick<
+  ListenerDraft,
+  'target' | 'profileMode' | 'profileName' | 'startPolicy'
+>): AutomationRunTargetOptions => {
+  if (target.kind !== 'device') return machineRunOptions(target);
+  return {
+    targetDeviceId: target.id,
+    targetProfileMode: profileMode,
+    targetProfileName: profileName,
+    currentProfileOnly: !profileMode && !profileName,
+    startPolicy: toAutomationRunStartPolicy(startPolicy),
+  };
 };
 
 @Injectable()
@@ -131,11 +127,10 @@ export class WorkflowWebhooksService {
   constructor(
     private readonly repo: WorkflowWebhooksRepository,
     private readonly workflows: AutomationsRepository,
-    private readonly targets: AutomationTargetApplicationService,
-    private readonly auth: AutomationRunAuthorizationService,
     private readonly features: FeatureFlagsService,
     private readonly writer: AutomationRunEventsRepository,
     private readonly events: AutomationRunEventBus,
+    private readonly starts: AutomationRunAdmissionService,
     private readonly runner: AutomationRunnerService,
     private readonly config: ConfigService,
     @Inject(INSTANCE_ADMISSION)
@@ -161,7 +156,11 @@ export class WorkflowWebhooksService {
     const definition = readStoredAutomationDefinition(workflow.definitionJson);
     refuseMachineKeys(definition, config.mappings);
     refuseMachineKeys(definition, config.values);
-    await this.authorize(owner, definition, { ...config, target });
+    await this.starts.assertListener(
+      owner,
+      definition,
+      listenerRunOptions({ ...config, target }),
+    );
     const declared = new Map(
       valueInputs(definition.spec.inputs).map(({ key, type }) => [key, type]),
     );
@@ -253,87 +252,6 @@ export class WorkflowWebhooksService {
     });
   }
 
-  /**
-   * Checks the workflow, its machine and the account, and answers with what a run needs to know about the machine. A
-   * delivery also needs the machine to be reachable; a saved listener may wait for its host.
-   */
-  private async authorize(
-    owner: string,
-    definition: AutomationDefinition,
-    listener: Omit<ListenerDraft, 'workflowRevision'>,
-    isDelivery = false,
-  ): Promise<AutomationRunTargetOptions> {
-    assertUnattendedWorkflow(definition);
-    if (workflowUsesAi(definition)) this.features.assertEnabled('feature.ai');
-    const { target } = listener;
-    switch (target.kind) {
-      case 'container':
-        // Only an administrator who is signed in, or their schedule, starts these.
-        throw new BadRequestException(
-          'Webhooks cannot start workflows for Docker containers.',
-        );
-      case 'container-workspace':
-      case 'virtual-machine': {
-        this.runner.assertRunsOn(target.kind, definition);
-        const request = { target, ownerUserId: owner, definition };
-        if (isDelivery) await this.runner.assertReachableTarget(request);
-        else await this.runner.assertHasTarget(request);
-        await this.auth.assertAllowed(owner, definition, target, {
-          webhook: true,
-          operation: 'attach',
-        });
-        return machineRunOptions(target);
-      }
-      case 'device':
-        return this.authorizeDevice(owner, definition, listener);
-    }
-  }
-
-  private async authorizeDevice(
-    owner: string,
-    definition: AutomationDefinition,
-    listener: ListenerConfig,
-  ): Promise<AutomationRunTargetOptions> {
-    this.runner.assertRunsOn('device', definition);
-    const { targetDeviceId, profileMode, profileName } = listener;
-    const startIfNeeded = listener.startPolicy === 'start-if-needed';
-    const device = await this.targets.assertOwnerAccess(owner, targetDeviceId);
-    const { attachment } = device;
-    if (device.feature) this.features.assertEnabled(device.feature);
-    const target = {
-      kind: 'device',
-      id: targetDeviceId,
-      profileMode,
-      profileName,
-      startIfNeeded,
-    } as const;
-    if (
-      (attachment && !attachment.id && !attachment.connectsForRuns) ||
-      this.runner.refusalOf(device, { target, definition })
-    )
-      throw new ConflictException(
-        'External device is unavailable for this workflow.',
-      );
-    await this.auth.assertAllowed(owner, definition, targetDeviceId, {
-      webhook: true,
-      operation: webhookOperation(device, startIfNeeded),
-      ...(attachment?.id && { attachmentId: attachment.id }),
-      profileMode,
-      profileName,
-    });
-    return {
-      targetDeviceId,
-      targetKind: attachment ? 'external' : 'managed',
-      targetAttachmentId: attachment?.id,
-      targetProfileMode: profileMode,
-      targetProfileName: profileName,
-      currentProfileOnly: !profileMode && !profileName,
-      startPolicy: startIfNeeded
-        ? AutomationRunStartPolicy.StartIfNeeded
-        : AutomationRunStartPolicy.RequireRunning,
-    };
-  }
-
   /** The reason the owner may read about a listener that could not run. Undefined for anything unexpected. */
   private refusalReason(kind: WorkflowTargetRef['kind'], error: unknown) {
     if (error instanceof AutomationAuthorizationError)
@@ -371,18 +289,30 @@ export class WorkflowWebhooksService {
       hashWebhookValue(workflow.definitionJson) !== listener.definitionHash
     )
       return { outcome: { ...identity, status: 'workflow_changed' } };
-    const definition = readStoredAutomationDefinition(workflow.definitionJson);
-    let machine: AutomationRunTargetOptions;
     try {
-      machine = await this.authorize(owner, definition, listener, true);
+      return {
+        outcome: { ...identity, status: 'queued' },
+        admitted: await this.starts.admit(
+          workflow,
+          AutomationRunTrigger.Webhook,
+          {
+            ...listenerRunOptions(listener),
+            automationTriggerId: listener.id,
+            inputs: this.deliveredInputs(workflow, listener, payload),
+            inputsWithoutDefault: new Set(Object.keys(listener.mappings)),
+          },
+        ),
+      };
     } catch (error) {
-      // Authorization and availability refusals are expected; anything else is a bug.
+      if (error instanceof WorkflowInputsError)
+        return { outcome: { ...identity, status: 'invalid_inputs' } };
+      // Refusals are expected; anything else is a bug.
       if (
         !(error instanceof HttpException) &&
         !(error instanceof AutomationAuthorizationError)
       ) {
         this.logger.error(
-          `Could not authorize webhook listener ${listener.id}: ${getErrorMessage(error)}`,
+          `Could not admit webhook listener ${listener.id}: ${getErrorMessage(error)}`,
           error instanceof Error ? error.stack : undefined,
         );
       }
@@ -395,35 +325,25 @@ export class WorkflowWebhooksService {
         },
       };
     }
-    let inputs: Record<string, string>;
-    try {
-      inputs = resolveWorkflowInputs(
-        workflow,
-        definition,
-        {
-          ...listener.values,
-          ...readBoundWorkflowSecrets(
-            {
-              id: workflow.id + ':listener:' + listener.id,
-              ownerUserId: owner,
-              inputSecretsJson: listener.inputSecretsJson,
-            },
-            definition,
-          ),
-          ...mapDeliveryInputs(listener.mappings, payload),
-        },
-        new Set(Object.keys(listener.mappings)),
-      );
-      this.runner.validateBoundFields(definition, inputs);
-    } catch (error) {
-      if (error instanceof ServiceUnavailableException)
-        return { outcome: { ...identity, status: 'unavailable' } };
-      if (!(error instanceof BadRequestException)) throw error;
-      return { outcome: { ...identity, status: 'invalid_inputs' } };
-    }
+  }
+
+  /** The values that the listener keeps, and those it takes from the payload. */
+  private deliveredInputs(
+    workflow: Automation,
+    listener: StoredListener,
+    payload: unknown,
+  ) {
     return {
-      outcome: { ...identity, status: 'queued' },
-      admission: { workflow, definition, options: { ...machine, inputs } },
+      ...listener.values,
+      ...readBoundWorkflowSecrets(
+        {
+          id: workflow.id + ':listener:' + listener.id,
+          ownerUserId: workflow.ownerUserId,
+          inputSecretsJson: listener.inputSecretsJson,
+        },
+        readStoredAutomationDefinition(workflow.definitionJson),
+      ),
+      ...mapDeliveryInputs(listener.mappings, payload),
     };
   }
 
@@ -564,7 +484,7 @@ export class WorkflowWebhooksService {
       deliveryId,
       listener,
       binding,
-      candidate: { outcome, admission },
+      candidate: { outcome, admitted },
     }: {
       endpoint: WebhookEndpointRow;
       deliveryId: string;
@@ -577,8 +497,8 @@ export class WorkflowWebhooksService {
       outcome.status = 'unavailable';
       return undefined;
     }
-    if (!admission) return undefined;
-    const { workflow, options } = admission;
+    if (!admitted) return undefined;
+    const { entity: workflow } = admitted.runnable;
     if (
       binding.definitionJson !== workflow.definitionJson ||
       binding.inputRevision !== workflow.inputRevision
@@ -588,25 +508,19 @@ export class WorkflowWebhooksService {
     }
     try {
       const { run, events } = await this.writer.enqueueInTransaction(db, {
-        ownerUserId: endpoint.ownerUserId,
-        automationId: workflow.id,
-        automationTriggerId: outcome.listenerId,
+        ...admitted.record,
         webhookEndpointId: endpoint.id,
         webhookDeliveryId: deliveryId,
-        targetDeviceId: options.targetDeviceId!,
-        targetKind: options.targetKind,
-        targetHostId: options.targetHostId,
-        targetAttachmentId: options.targetAttachmentId,
-        targetProfileMode: options.targetProfileMode ?? null,
-        targetProfileName: options.targetProfileName ?? null,
-        trigger: AutomationRunTrigger.Webhook,
       });
       outcome.runId = run.id;
-      options.assertWebhookGrant = async () => {
-        this.features.assertEnabled('feature.workflows');
-        await this.repo.assertCurrent(endpoint, listener, workflow);
+      const options = {
+        ...admitted.options,
+        assertWebhookGrant: async () => {
+          this.features.assertEnabled('feature.workflows');
+          await this.repo.assertCurrent(endpoint, listener, workflow);
+        },
       };
-      return { id: run.id, admission, events };
+      return { id: run.id, admitted: { ...admitted, options }, events };
     } catch (error) {
       if (error instanceof AutomationRunTargetConflictError)
         outcome.status = 'target_busy';
@@ -623,17 +537,9 @@ export class WorkflowWebhooksService {
 
   /** Publishes each committed run's queued events, then hands the run to the runner. */
   private dispatchCommittedRuns(dispatch: CommittedRun[]) {
-    for (const { id, admission, events } of dispatch) {
+    for (const { id, admitted, events } of dispatch) {
       for (const event of events) this.events.publish(event);
-      this.runner.dispatchCommittedRun(
-        id,
-        {
-          entity: admission.workflow,
-          definition: admission.definition,
-          ephemeral: false,
-        },
-        admission.options,
-      );
+      this.runner.dispatch(id, admitted);
     }
   }
 }

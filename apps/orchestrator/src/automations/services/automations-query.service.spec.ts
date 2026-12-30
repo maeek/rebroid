@@ -390,6 +390,7 @@ describe('workflow run summaries', () => {
       automations,
       triggers,
       {} as never,
+      {} as never,
       new AutomationsDtoMapper(new AutomationDefinitionService({} as never)),
       {} as never,
       queries,

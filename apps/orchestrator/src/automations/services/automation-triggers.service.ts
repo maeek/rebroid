@@ -40,6 +40,7 @@ import { automationPublicFailure } from '../runner/automation-public-failure';
 import { AutomationsRepository } from '../persistence/automations.repository';
 import { AutomationRunsRepository } from '../persistence/automation-runs.repository';
 import { AutomationTriggersRepository } from '../persistence/automation-triggers.repository';
+import { AutomationRunAdmissionService } from '../runner/automation-run-admission.service';
 import { AutomationRunnerService } from '../runner/automation-runner.service';
 import type { AutomationRunTargetOptions } from '../runner/automation-runner-options';
 import { toAutomationRunStartPolicy } from '../runner/automation-runner-policy';
@@ -131,6 +132,7 @@ export class AutomationTriggersService implements OnModuleInit {
     private readonly automations: AutomationsRepository,
     private readonly triggers: AutomationTriggersRepository,
     private readonly runner: AutomationRunnerService,
+    private readonly admission: AutomationRunAdmissionService,
     private readonly mapper: AutomationsDtoMapper,
     private readonly triggerScheduler: AutomationTriggerSchedulerService,
     private readonly queries: AutomationsQueryService,
@@ -418,7 +420,7 @@ export class AutomationTriggersService implements OnModuleInit {
       ...readBoundWorkflowSecrets(binding, definition),
     });
     if (valueInputs(definition.spec.inputs).length)
-      this.runner.validateBoundFields(definition, inputs);
+      this.admission.validateBoundFields(definition, inputs);
     return binding.inputSecretsJson;
   }
 
@@ -427,7 +429,7 @@ export class AutomationTriggersService implements OnModuleInit {
     { kind }: WorkflowTargetRef,
     { definitionJson }: Automation,
   ) {
-    this.runner.assertRunsOn(
+    this.admission.assertRunsOn(
       kind,
       readStoredAutomationDefinition(definitionJson),
     );
@@ -461,7 +463,7 @@ export class AutomationTriggersService implements OnModuleInit {
     target: WorkflowTargetRef,
     { definitionJson }: Automation,
   ) {
-    await this.runner.assertHasTarget({
+    await this.admission.assertHasTarget({
       target,
       ownerUserId,
       definition: readStoredAutomationDefinition(definitionJson),
@@ -478,7 +480,7 @@ export class AutomationTriggersService implements OnModuleInit {
     { startPolicy }: ScheduleTriggerConfig | Record<string, unknown>,
   ) {
     if (target.kind !== 'device' || !device) return;
-    const refusal = this.runner.refusalOf(device, {
+    const refusal = this.admission.refusalOf(device, {
       target: {
         ...target,
         profileMode,

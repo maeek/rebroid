@@ -39,6 +39,7 @@ export const openScheduleWorld = async () => {
       automations,
       triggers,
       world.runner,
+      world.starts,
       mapper,
       new AutomationTriggerSchedulerService(
         new AutomationCronRegistryService(timers),

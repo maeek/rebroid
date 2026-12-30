@@ -9,6 +9,8 @@ export enum AutomationRunStartPolicy {
 export interface AutomationRunTargetOptions {
   apiGrant?: import('../persistence/api-run-receipt').ApiRunGrant;
   inputs?: Record<string, string>;
+  /** Inputs that must come in `inputs`, also when they have a default or a saved secret. */
+  inputsWithoutDefault?: ReadonlySet<string>;
   shortcutInvocation?: ShortcutInvocation;
   targetDeviceId?: string | null;
   targetKind?: AutomationRunTargetKind;

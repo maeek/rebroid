@@ -15,6 +15,7 @@ import { AutomationRun } from '../entities/automation-run.entity';
 import { AutomationRunsRepository } from '../persistence/automation-runs.repository';
 import { AutomationTriggersRepository } from '../persistence/automation-triggers.repository';
 import { AutomationsRepository } from '../persistence/automations.repository';
+import { AutomationRunAdmissionService } from '../runner/automation-run-admission.service';
 import { AutomationRunnerService } from '../runner/automation-runner.service';
 import {
   WORKFLOW_TARGETS,
@@ -85,8 +86,11 @@ describe('trigger configuration', () => {
         },
         {
           provide: AutomationRunnerService,
+          useValue: { enqueue },
+        },
+        {
+          provide: AutomationRunAdmissionService,
           useValue: {
-            enqueue,
             assertRunsOn,
             validateBoundFields: jest.fn(),
             refusalOf: (device: FoundTarget, request: object) =>
