@@ -4,6 +4,7 @@ import { useCallback, useMemo, useRef, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useLocale, useTranslations } from 'next-intl'
 import { useFailureText } from '@/hooks/use-failure-text'
+import { useRefreshAction } from '@/hooks/use-refresh-action'
 import { toast } from '@/hooks/use-toast'
 import { useValueChange } from '@/hooks/use-value-change'
 import { runBulkAction } from '@/shared/ui/data-grid/run-bulk-action'
@@ -38,6 +39,7 @@ export const useFileBrowser = (source: FileSource) => {
     staleTime: 10_000,
     retry: 1
   })
+  const { refreshing, refresh, refreshResult } = useRefreshAction(async () => (await filesQuery.refetch()).isSuccess)
   const folder = filesQuery.data
   // The answer for one folder names the topmost one for all of them, also while the next folder loads.
   const [root, setRoot] = useState(folder?.root)
@@ -213,12 +215,12 @@ export const useFileBrowser = (source: FileSource) => {
     hasLoadedFiles: folder !== undefined,
     isDownloading,
     downloadingNames: [...pendingDownloads.values()],
-    isRefreshing: filesQuery.isFetching && folder !== undefined,
+    isRefreshing: (refreshing || filesQuery.isFetching) && folder !== undefined,
     isTruncated: folder?.truncated ?? false,
     navigateTo,
     prefetchPath,
-    refresh: filesQuery.refetch,
-    refreshResult: { version: filesQuery.dataUpdatedAt, succeeded: !filesQuery.error },
+    refresh,
+    refreshResult,
     renameFile,
     roots: root ? [root] : source.roots,
     searchQuery,

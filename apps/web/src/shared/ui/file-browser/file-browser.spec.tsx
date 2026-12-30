@@ -71,3 +71,11 @@ it('starts over in the first folder of another source', async () => {
   await waitFor(() => expect(list).toHaveBeenLastCalledWith('/data', expect.any(AbortSignal)))
   expect(list).toHaveBeenCalledTimes(3)
 })
+
+it('confirms a refresh once the folder is read again, also when nothing changed', async () => {
+  render(browser(listing), { wrapper: QueryClientWrapper })
+  await screen.findByRole('button', { name: 'a.txt' })
+  fireEvent.click(screen.getByRole('button', { name: 'Refresh' }))
+  expect(await screen.findByRole('button', { name: 'Updated' })).toBeVisible()
+  expect(list).toHaveBeenCalledTimes(2)
+})

@@ -8,7 +8,7 @@ import { useStreamed } from '@/hooks/use-streamed'
 import { PageHeaderActionButton } from '@/shared/ui/actions/page-header-action-button'
 import { ActionsWait } from '@/shared/ui/actions-wait'
 import { PlatformRouteUnavailable } from '@/shared/ui/page/platform-route-unavailable'
-import { useQueriesRefresh, VmInventoryPage } from '../grid/vm-inventory-page'
+import { useQueryRefresh, VmInventoryPage } from '../grid/vm-inventory-page'
 import { AddHostDialog } from './add-host-dialog'
 import { virtualMachineHostsQueryKey } from './host-model'
 import { HostsGrid } from './hosts-grid'
@@ -17,7 +17,6 @@ import type { AgentCommands } from './agent-command'
 import type { VirtualMachineHost } from '@/shared/contracts/virtual-machines'
 import type { PageRead, Streamed } from '@/shared/model/streamed'
 
-const refreshedQueries = [virtualMachineHostsQueryKey]
 const none: VirtualMachineHost[] = []
 
 /**
@@ -57,7 +56,7 @@ export const HostsPageClient = ({
     return counts
   }, [list])
 
-  const refresh = useQueriesRefresh(refreshedQueries, hosts)
+  const refresh = useQueryRefresh(virtualMachineHostsQueryKey)
   const failure = read && !read.ok ? read.failure : undefined
   useEffect(() => {
     if (failure) queryClient.removeQueries({ queryKey: virtualMachineHostsQueryKey })

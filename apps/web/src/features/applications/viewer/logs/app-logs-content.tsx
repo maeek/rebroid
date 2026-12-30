@@ -16,16 +16,15 @@ type AppLogsContentProps = {
 }
 
 export const AppLogsContent = ({ app, className, outputClassName }: AppLogsContentProps) => {
-  const { source, log, isLive, isLoading, sourceUnavailable, changeSource, loadLogs, setIsLive } = useApplicationLogs({
-    app
-  })
+  const { source, log, isLive, isLoading, refreshResult, sourceUnavailable, changeSource, loadLogs, setIsLive } =
+    useApplicationLogs({ app })
 
   return (
     <AppLogsLayout
       log={log}
       loading={false}
       isLoading={isLoading}
-      refreshResult={{ version: log, succeeded: true }}
+      refreshResult={refreshResult}
       followOutput={isLive}
       refreshDisabled={!app}
       onRefresh={isLive ? undefined : () => void loadLogs()}

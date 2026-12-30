@@ -7,6 +7,7 @@ import { Notice } from '@/components/ui/notice'
 import { Section } from '@/components/ui/section'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { StatusDot } from '@/components/ui/status-dot'
+import { useRefreshAction } from '@/hooks/use-refresh-action'
 import { getBff } from '@/lib/http/bff'
 import { useFormatters } from '@/lib/use-formatters'
 import { ActionResultError, type ActionError } from '@/shared/actions/action-result'
@@ -20,6 +21,7 @@ import {
   type ContainerLogWindow
 } from '@/shared/model/platform/container-log-tail'
 import { LogsConsole, LogsToggleButton } from '@/shared/ui/logs/logs-console'
+import type { RefreshResult } from '@/hooks/use-refresh-confirmation'
 import type { DockerResourceRef, PlatformContainerLog } from '@/shared/contracts/platform'
 
 type LogsTranslator = ReturnType<typeof useTranslations<'platformDetails.container.logs'>>
@@ -87,6 +89,9 @@ export const ContainerLogsSection = ({
     refetchInterval: live ? containerLogFollowIntervalMs : false,
     refetchOnWindowFocus: live
   })
+  const { refreshing, refresh, refreshResult } = useRefreshAction(
+    async () => (await refetch({ cancelRefetch: false })).isSuccess
+  )
   const failure = logFailure(error)
 
   return (
@@ -94,8 +99,9 @@ export const ContainerLogsSection = ({
       logs={logs}
       failure={failure}
       loading={isFetching && !logs}
-      isRefreshingLogs={isFetching}
-      refreshLogs={live ? undefined : () => void refetch({ cancelRefetch: false })}
+      isRefreshingLogs={refreshing || isFetching}
+      refreshLogs={live ? undefined : () => void refresh()}
+      refreshResult={refreshResult}
       downloadName={`${containerName ?? container.id}-logs.txt`}
       following={live}
       controls={
@@ -229,6 +235,7 @@ export const ContainerLogsContent = ({
   failure,
   isRefreshingLogs = false,
   refreshLogs,
+  refreshResult,
   loading = false,
   controls,
   filters,
@@ -240,6 +247,7 @@ export const ContainerLogsContent = ({
   failure?: ActionError
   isRefreshingLogs?: boolean
   refreshLogs?: () => void
+  refreshResult?: RefreshResult
   loading?: boolean
   controls?: ReactNode
   filters?: ReactNode
@@ -269,7 +277,7 @@ export const ContainerLogsContent = ({
       <LogsConsole
         refresh={{
           refreshing: isRefreshingLogs,
-          result: { version: logs, succeeded: !failure },
+          result: refreshResult,
           onRefresh: refreshLogs
         }}
         output={{ downloadName, follow: following, className: 'max-lg:h-[50dvh] max-lg:min-h-80 lg:[contain:size]' }}

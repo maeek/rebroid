@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl'
 import { readApplicationLogs } from '@/features/applications/viewer/logs/read-application-logs'
 import { useFailureText } from '@/hooks/use-failure-text'
 import { usePollingQuery } from '@/hooks/use-polling-query'
+import { useRefreshAction } from '@/hooks/use-refresh-action'
 import { toast } from '@/hooks/use-toast'
 import { isSourceUnavailableForApp, unavailableSourceMessage, type LogSource } from './app-logs-utils'
 import type { AppDefinition } from '@/features/applications/domain/app-definition'
@@ -26,7 +27,7 @@ export const useApplicationLogs = ({ app, enabled = true }: UseApplicationLogsOp
   const isLive = liveRequested && !sourceUnavailable
   const {
     data: log,
-    isValidating: isLoading,
+    isValidating,
     mutate: refreshLogs
   } = usePollingQuery<ApplicationLog>(
     // An unavailable source resolves locally to an explanation, cached apart from real output.
@@ -52,9 +53,17 @@ export const useApplicationLogs = ({ app, enabled = true }: UseApplicationLogsOp
     }
   }
 
-  const loadLogs = async () => {
-    await refreshLogs()
-  }
+  // A failed read tells of itself through `onError`.
+  const {
+    refreshing,
+    refresh: loadLogs,
+    refreshResult
+  } = useRefreshAction(() =>
+    refreshLogs({ throwOnError: true }).then(
+      () => true,
+      () => false
+    )
+  )
 
   const setIsLive = (live: boolean) => {
     setLiveRequested(live)
@@ -66,7 +75,8 @@ export const useApplicationLogs = ({ app, enabled = true }: UseApplicationLogsOp
     source,
     log,
     isLive,
-    isLoading,
+    isLoading: refreshing || isValidating,
+    refreshResult,
     sourceUnavailable,
     changeSource,
     loadLogs,

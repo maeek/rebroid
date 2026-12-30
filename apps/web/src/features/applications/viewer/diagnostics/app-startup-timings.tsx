@@ -9,6 +9,7 @@ import { editorSectionClassName } from '@/components/ui/surface'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { readApplicationLogs } from '@/features/applications/viewer/logs/read-application-logs'
 import { usePollingQuery } from '@/hooks/use-polling-query'
+import { useRefreshAction } from '@/hooks/use-refresh-action'
 import { cn } from '@/lib/utils'
 import { PlatformPageRefreshButton } from '@/shared/ui/actions/platform-page-refresh-button'
 import { StateView } from '@/shared/ui/state-view'
@@ -34,6 +35,12 @@ export const AppStartupTimings = ({
     ({ signal }) => readApplicationLogs(app.id, 'orchestrator', 500, signal),
     { revalidateOnMount: false }
   )
+  const { refreshing, refresh, refreshResult } = useRefreshAction(() =>
+    mutate({ throwOnError: true }).then(
+      () => true,
+      () => false
+    )
+  )
   const t = useTranslations('viewer.diagnostics.startup')
   const observation = JSON.stringify([app.id, app.containerId, app.lifecycleStage, firstFrameAt])
   const previousObservation = useRef(observation)
@@ -55,9 +62,9 @@ export const AppStartupTimings = ({
       action={
         <PlatformPageRefreshButton
           label={t('refresh')}
-          isRefreshing={isValidating}
-          refreshResult={{ version: data, succeeded: !error }}
-          onRefresh={() => void mutate()}
+          isRefreshing={refreshing || isValidating}
+          refreshResult={refreshResult}
+          onRefresh={() => void refresh()}
         />
       }
     />

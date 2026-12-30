@@ -101,6 +101,17 @@ describe('HostsPageClient', () => {
     expect(screen.queryByRole('status')).toBeNull()
   })
 
+  it('confirms a refresh that found nothing new', async () => {
+    vi.mocked(getBff).mockImplementation(async (url: string) =>
+      structuredClone(url.endsWith('/hosts') ? hosts : { hosts: [], machines: [] })
+    )
+    renderPage()
+    const refresh = screen.getByRole('button', { name: 'Refresh' })
+    fireEvent.click(refresh)
+    expect(refresh).toHaveAttribute('aria-busy', 'true')
+    expect(await screen.findByText('Updated')).toBeInTheDocument()
+  })
+
   it('says so when there are no hosts', () => {
     renderPage(true, [])
     expect(screen.getByText('No agents')).toBeInTheDocument()

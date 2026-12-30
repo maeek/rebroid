@@ -23,6 +23,10 @@ export const PlatformPageRefreshButton = ({
   pendingLabel,
   size = 'icon-md'
 }: {
+  /**
+   * Has to turn true in the click itself, or the refresh is never confirmed. A query's `isFetching` turns true only
+   * after it: use `useRefreshAction`, `useRouterRefresh` or `useInventoryRefresh`.
+   */
   isRefreshing?: boolean
   onRefresh: () => void
   label?: string

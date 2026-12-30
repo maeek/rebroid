@@ -9,15 +9,13 @@ import { readVirtualMachines } from '@/shared/model/virtual-machines/virtual-mac
 import { ActionsWait } from '@/shared/ui/actions-wait'
 import { HostReadStatusNotices } from '@/shared/ui/machine-state/host-read-status-notices'
 import { PageLoadFailure } from '@/shared/ui/page/page-load-failure'
-import { useQueriesRefresh, VmInventoryPage } from '../grid/vm-inventory-page'
+import { useQueryRefresh, VmInventoryPage } from '../grid/vm-inventory-page'
 import { RawMachinesGrid } from './raw-machines-grid'
 import type { VirtualMachineList } from '@/shared/contracts/virtual-machines'
 import type { VirtualMachineAccount } from '@/shared/contracts/virtual-machines-admin'
 import type { PageRead, Streamed } from '@/shared/model/streamed'
 
 const emptyList: VirtualMachineList = { hosts: [], machines: [] }
-
-const refreshedQueries = [virtualMachineListQueryKey]
 
 /** Administration → Virtual machines → Machines: every libvirt machine on every host, owned or not. */
 export const RawMachinesPageClient = ({
@@ -43,7 +41,7 @@ export const RawMachinesPageClient = ({
     refetchOnWindowFocus: false
   })
   const list = known ?? emptyList
-  const refresh = useQueriesRefresh(refreshedQueries, list)
+  const refresh = useQueryRefresh(virtualMachineListQueryKey)
   return (
     <VmInventoryPage
       page='/admin/virtual-machines/machines'

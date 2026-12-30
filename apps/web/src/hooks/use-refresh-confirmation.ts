@@ -3,7 +3,10 @@
 import { useCallback, useState } from 'react'
 import { useConfirmedFeedback } from './use-confirmed-feedback'
 
-/** `version` must change identity only when a refresh delivers new data; `succeeded` rejects error fallbacks. */
+/**
+ * `version` must change identity when a refresh delivers an answer, and only then; `succeeded` rejects error fallbacks.
+ * The data of a query is no version: it stays the same object when the answer is equal.
+ */
 export type RefreshResult = { version: unknown; succeeded: boolean }
 
 /** Confirms a refresh the user requested once it finishes with a fresh, successful result. */

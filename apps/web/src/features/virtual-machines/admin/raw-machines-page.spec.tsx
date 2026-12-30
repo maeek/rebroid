@@ -524,6 +524,20 @@ describe('raw machines page states', () => {
     expect(screen.queryByText('Could not load the machines')).toBeNull()
   })
 
+  it('confirms a refresh that found nothing new, and not one that failed', async () => {
+    vi.mocked(getBff).mockImplementation(async () => structuredClone(previewList))
+    renderPage()
+    const refresh = screen.getByRole('button', { name: 'Refresh' })
+    fireEvent.click(refresh)
+    expect(refresh).toHaveAttribute('aria-busy', 'true')
+    expect(await screen.findByText('Updated')).toBeInTheDocument()
+
+    vi.mocked(getBff).mockRejectedValue(new Error('offline'))
+    fireEvent.click(refresh)
+    await waitFor(() => expect(refresh).toBeEnabled())
+    expect(screen.queryByText('Updated')).toBeNull()
+  })
+
   it('speaks Polish', () => {
     renderWithLocale(
       <RawMachinesPageClient
