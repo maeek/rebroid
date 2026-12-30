@@ -102,7 +102,7 @@ export const MaintenanceGlance = ({
   const label = useCatalogLabel()
   const when = useWhen(next?.at ?? null)
   if (next && !when) return <GlancePlaceholder />
-  const nextRun = when ? t('next', { when }) : t('none')
+  const nextRun = when ? t('next', { when }) : undefined
   if (failed > 0)
     return (
       <Glance
@@ -111,6 +111,7 @@ export const MaintenanceGlance = ({
         tone='warning'
       />
     )
+  if (!nextRun) return null
   return (
     <Glance
       value={nextRun}
@@ -123,8 +124,8 @@ export const BackupsGlance = ({ state, lastAt }: { state: 'running' | 'failed' |
   const t = useTranslations('sectionGlances.backups')
   const when = useWhen(lastAt)
   if (lastAt && !when) return <GlancePlaceholder />
-  const last = when ? t('last', { when }) : t('none')
-  if (state === 'idle') return <Glance value={last} />
+  const last = when ? t('last', { when }) : undefined
+  if (state === 'idle') return last ? <Glance value={last} /> : null
   return (
     <Glance
       value={t(state)}

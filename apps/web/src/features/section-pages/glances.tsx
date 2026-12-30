@@ -48,6 +48,14 @@ const serviceGlance = async (service: 'display' | 'firewall' | 'ocr') => {
   return <HealthGlance status={services[service].status} />
 }
 
+/** Nothing is known but that agents are away. */
+const AwayGlance = ({ text }: { text: string }) => (
+  <Glance
+    value={text}
+    tone='warning'
+  />
+)
+
 /** The lists of every agent that is on. One that fails counts as away and leaves the others. */
 const readEveryHost = async <List extends { host: HostReadStatus }>(read: (hostId: string) => Promise<List>) => {
   const hosts = (await readHosts()).filter(host => host.state.state !== 'disabled')
@@ -55,7 +63,10 @@ const readEveryHost = async <List extends { host: HostReadStatus }>(read: (hostI
   return inventoryAtAGlance(reads.map(result => (result.status === 'fulfilled' ? result.value : null)))
 }
 
-/** What each page says about itself on the page that lists it. One without an entry has nothing worth a glance. */
+/**
+ * What each page says about itself on the page that lists it. One without an entry has nothing worth a glance, and
+ * one with nothing to report, such as no alerts, says nothing.
+ */
 const glances: Partial<Record<AppPath, () => Promise<ReactNode>>> = {
   '/admin/system/health': async () => {
     const health = await getOrchestratorPageHealth()
@@ -69,10 +80,11 @@ const glances: Partial<Record<AppPath, () => Promise<ReactNode>>> = {
   },
   '/admin/system/alerts': async () => {
     const [t, { open }] = await Promise.all([texts(), readOpenAlerts()])
+    if (!open.length) return null
     return (
       <Glance
         value={t('alerts.open', { count: open.length })}
-        tone={open.length ? 'warning' : undefined}
+        tone='warning'
       />
     )
   },
@@ -105,7 +117,7 @@ const glances: Partial<Record<AppPath, () => Promise<ReactNode>>> = {
   '/admin/integrations/ai-providers': async () => {
     const [t, providers] = await Promise.all([texts(), orchestratorSettingsClient.listAiProviders()])
     const { models, main, billingIssue } = mainModel(providers)
-    if (!models) return <Glance value={t('aiProviders.none')} />
+    if (!models) return null
     return (
       <Glance
         value={main?.model ?? t('aiProviders.models', { count: models })}
@@ -117,26 +129,21 @@ const glances: Partial<Record<AppPath, () => Promise<ReactNode>>> = {
   '/admin/integrations/ocr': () => serviceGlance('ocr'),
   '/admin/integrations/api-access': async () => {
     const [t, manifest] = await Promise.all([texts(), loadFeatureFlags()])
-    return <Glance value={t(isFeatureEffective(manifest, 'feature.mcp') ? 'apiAccess.on' : 'apiAccess.off')} />
+    return isFeatureEffective(manifest, 'feature.mcp') ? <Glance value={t('apiAccess.on')} /> : null
   },
   '/admin/security/users': async () => {
     const [t, { users }] = await Promise.all([texts(), readUsersFile()])
-    const withoutMfa = users.filter(user => !user.disabled && !user.mfaSecretEncrypted).length
-    return (
-      <Glance
-        value={t('users.count', { count: users.length })}
-        detail={withoutMfa ? t('users.withoutMfa', { count: withoutMfa }) : undefined}
-      />
-    )
+    return <Glance value={t('users.count', { count: users.length })} />
   },
   '/admin/security/groups': async () => {
     const [t, { groups }] = await Promise.all([texts(), readUsersFile()])
-    return <Glance value={t('groups.count', { count: groups.length })} />
+    return groups.length ? <Glance value={t('groups.count', { count: groups.length })} /> : null
   },
   '/admin/security/audit-log': async () => {
     const t = await texts()
     const from = new Date(Date.now() - 24 * 60 * 60_000).toISOString()
     const { total, summary } = listAuditEvents({ from }, { pageSize: 1 })
+    if (!total) return null
     return (
       <Glance
         value={t('auditLog.recent', { count: total })}
@@ -151,11 +158,13 @@ const glances: Partial<Record<AppPath, () => Promise<ReactNode>>> = {
   '/admin/virtual-machines/machines': async () => {
     const [t, list] = await Promise.all([texts(), readMachines()])
     const { total, running, attention, away } = machinesAtAGlance(list)
+    const awayText = away ? t('agentsAway', { count: away }) : undefined
+    if (!total) return awayText ? <AwayGlance text={awayText} /> : null
     const attentionText = attention ? t('machines.attention', { count: attention }) : undefined
     return (
       <Glance
-        value={total ? t('machines.running', { running, total }) : t('machines.none')}
-        detail={away ? t('agentsAway', { count: away }) : attentionText}
+        value={t('machines.running', { running, total })}
+        detail={awayText ?? attentionText}
         tone={away || attention ? 'warning' : undefined}
       />
     )
@@ -163,11 +172,13 @@ const glances: Partial<Record<AppPath, () => Promise<ReactNode>>> = {
   '/admin/virtual-machines/networks': async () => {
     const [t, { lists, away }] = await Promise.all([texts(), readEveryHost(readNetworks)])
     const networks = lists.flatMap(list => list.networks)
+    const awayText = away ? t('agentsAway', { count: away }) : undefined
+    if (!networks.length) return awayText ? <AwayGlance text={awayText} /> : null
     const active = networks.filter(network => network.state === 'active').length
     return (
       <Glance
-        value={networks.length ? t('networks.active', { active, total: networks.length }) : t('networks.none')}
-        detail={away ? t('agentsAway', { count: away }) : undefined}
+        value={t('networks.active', { active, total: networks.length })}
+        detail={awayText}
         tone={away ? 'warning' : undefined}
       />
     )
@@ -192,7 +203,7 @@ const glances: Partial<Record<AppPath, () => Promise<ReactNode>>> = {
           totalBytes: capacityBytes
         }))
     )
-    if (!pool) return pools.length ? null : <Glance value={t('storagePools.none')} />
+    if (!pool) return null
     return (
       <SpaceGlance
         freeBytes={pool.freeBytes}
@@ -203,39 +214,32 @@ const glances: Partial<Record<AppPath, () => Promise<ReactNode>>> = {
   },
   '/admin/virtual-machines/templates': async () => {
     const [t, { templates }] = await Promise.all([texts(), readMachineTemplates()])
-    return <Glance value={t('templates.count', { count: templates.length })} />
+    return templates.length ? <Glance value={t('templates.count', { count: templates.length })} /> : null
   },
   '/admin/workspaces/templates': async () => {
     const [t, { templates }] = await Promise.all([texts(), readWorkspaceTemplates()])
-    return <Glance value={t('workspaces.count', { count: templates.length })} />
+    return templates.length ? <Glance value={t('workspaces.count', { count: templates.length })} /> : null
   },
   '/admin/workspaces/registries': async () => {
     const [t, { builtInImages, registries }] = await Promise.all([texts(), readWorkspaceRegistries()])
-    return (
-      <Glance
-        value={t('imageRegistries.images', {
-          count: registries.reduce((sum, registry) => sum + registry.images, builtInImages)
-        })}
-        detail={t('imageRegistries.added', { count: registries.length })}
-      />
-    )
+    const images = registries.reduce((sum, registry) => sum + registry.images, builtInImages)
+    return images ? <Glance value={t('imageRegistries.images', { count: images })} /> : null
   },
   '/admin/android/display': () => serviceGlance('display'),
   '/admin/android/external-devices': async () => {
     const admin = await requireAdmin()
     const [t, { status }] = await Promise.all([texts(), externalDeviceClient.availability()])
     if (status === 'broker_unavailable') return <HealthGlance status='offline' />
-    if (status !== 'available') return <Glance value={t('externalDevices.notConfigured')} />
+    if (status !== 'available') return null
     const devices = await externalDeviceClient.rememberedDevices(admin.id)
-    return <Glance value={t('externalDevices.remembered', { count: devices.length })} />
+    return devices.length ? <Glance value={t('externalDevices.remembered', { count: devices.length })} /> : null
   },
   '/admin/networking/firewall': () => serviceGlance('firewall'),
   '/admin/networking/egress-gateways': async () => {
     const [t, { availability, gateways }] = await Promise.all([texts(), orchestratorEgressGatewaysClient.list()])
-    if (!availability.available) return null
     const total = gateways.length
+    if (!availability.available || !total) return null
     const connected = gateways.filter(({ state }) => state === 'connected').length
-    if (!total) return <Glance value={t('egressGateways.none')} />
     return (
       <Glance
         value={t('egressGateways.connected', { connected, total })}

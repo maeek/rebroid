@@ -31,7 +31,22 @@ it('puts failed tasks before the next run', () => {
     />
   )
   expect(screen.getByText('2 tasks failed')).toBeVisible()
-  expect(screen.getByText('Nothing scheduled')).toBeVisible()
+})
+
+it('says nothing without a next run or a backup', () => {
+  const { container } = render(
+    <>
+      <MaintenanceGlance
+        failed={0}
+        next={null}
+      />
+      <BackupsGlance
+        state='idle'
+        lastAt={null}
+      />
+    </>
+  )
+  expect(container).toBeEmptyDOMElement()
 })
 
 it('says how old the last backup is, also after a failure', () => {

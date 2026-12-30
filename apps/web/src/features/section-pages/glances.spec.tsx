@@ -53,6 +53,12 @@ it('counts the open alerts', async () => {
   expect(screen.getByText('2 open alerts')).toBeVisible()
 })
 
+it('says nothing when no alert is open', async () => {
+  vi.mocked(readOpenAlerts).mockResolvedValue({ open: [] } as unknown as Awaited<ReturnType<typeof readOpenAlerts>>)
+  const { container } = await show(alertsPage)
+  expect(container).toBeEmptyDOMElement()
+})
+
 it('leaves the place of a glance empty when its read fails', async () => {
   vi.mocked(readOpenAlerts).mockRejectedValue(new Error('Orchestrator is away'))
   const { container } = await show(alertsPage)

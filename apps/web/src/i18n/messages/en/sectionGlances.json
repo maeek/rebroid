@@ -3,7 +3,7 @@
     "problems": "{count, plural, one {# part has a problem} other {# parts have a problem}}"
   },
   "alerts": {
-    "open": "{count, plural, =0 {No open alerts} one {# open alert} other {# open alerts}}"
+    "open": "{count, plural, one {# open alert} other {# open alerts}}"
   },
   "features": {
     "on": "{on, number} of {total, number} on",
@@ -11,65 +11,54 @@
   },
   "maintenanceTasks": {
     "next": "Next run {when}",
-    "none": "Nothing scheduled",
     "failed": "{count, plural, one {# task failed} other {# tasks failed}}"
   },
   "backups": {
     "last": "Last backup {when}",
-    "none": "No backups yet",
     "failed": "Last backup failed",
     "running": "Backup in progress"
   },
   "aiProviders": {
-    "none": "No model turned on",
     "models": "{count, plural, one {# model on} other {# models on}}",
     "billing": "Billing problem"
   },
   "apiAccess": {
-    "on": "AI assistants on",
-    "off": "AI assistants off"
+    "on": "AI assistants on"
   },
   "users": {
-    "count": "{count, plural, one {# account} other {# accounts}}",
-    "withoutMfa": "{count, number} without MFA"
+    "count": "{count, plural, one {# account} other {# accounts}}"
   },
   "groups": {
-    "count": "{count, plural, =0 {No groups} one {# group} other {# groups}}"
+    "count": "{count, plural, one {# group} other {# groups}}"
   },
   "auditLog": {
-    "recent": "{count, plural, =0 {No events} one {# event} other {# events}} in 24 hours",
+    "recent": "{count, plural, one {# event} other {# events}} in 24 hours",
     "failed": "{count, number} failed"
   },
   "machines": {
     "running": "{running, number} of {total, number} running",
-    "none": "No machines",
     "attention": "{count, plural, one {# needs attention} other {# need attention}}"
   },
   "agentsAway": "{count, plural, one {# agent unavailable} other {# agents unavailable}}",
   "networks": {
-    "active": "{active, number} of {total, number} active",
-    "none": "No networks"
+    "active": "{active, number} of {total, number} active"
   },
   "storagePools": {
-    "none": "No storage",
     "problems": "{count, plural, one {# has a problem} other {# have a problem}}"
   },
   "templates": {
-    "count": "{count, plural, =0 {No templates} one {# template} other {# templates}}"
+    "count": "{count, plural, one {# template} other {# templates}}"
   },
   "workspaces": {
-    "count": "{count, plural, =0 {No workspaces} one {# workspace} other {# workspaces}}"
+    "count": "{count, plural, one {# workspace} other {# workspaces}}"
   },
   "imageRegistries": {
-    "images": "{count, plural, one {# image} other {# images}}",
-    "added": "{count, plural, =0 {No added registries} one {# added registry} other {# added registries}}"
+    "images": "{count, plural, one {# image} other {# images}}"
   },
   "externalDevices": {
-    "remembered": "{count, plural, =0 {No remembered devices} one {# remembered device} other {# remembered devices}}",
-    "notConfigured": "Not set up"
+    "remembered": "{count, plural, one {# remembered device} other {# remembered devices}}"
   },
   "egressGateways": {
-    "connected": "{connected, number} of {total, number} connected",
-    "none": "No gateways"
+    "connected": "{connected, number} of {total, number} connected"
   }
 }
