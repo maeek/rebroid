@@ -32,8 +32,7 @@ vi.mock('@/server/orchestrator/container-workspaces/reads', () => ({
   readWorkspaceTemplates: async () => ({})
 }))
 vi.mock('@/features/container-workspaces/create/new-workspace-page', () => ({
-  NewWorkspacePage: () => null,
-  NewWorkspacePageFailure: () => null
+  NewWorkspacePage: () => null
 }))
 vi.mock('@/server/orchestrator/orchestrator-page-read', () => ({
   readOrchestratorPage: async (read: () => Promise<unknown>) => ({ ok: true, data: await read() })

@@ -130,6 +130,7 @@
     "targetImageDescription": "Lokalna nazwa i tag obrazu do utworzenia.",
     "baseImage": "Obraz bazowy",
     "baseImageDescription": "Zachowaj zgodność instrukcji FROM w pliku Dockerfile z tymi metadanymi.",
+    "baseImagesFailed": "Nie udało się odczytać obrazów. Nadal możesz użyć obrazu wybranego tutaj.",
     "androidVersion": "Wersja Androida",
     "architecture": "Architektura",
     "signatureSpoofing": "Fałszowanie podpisów",

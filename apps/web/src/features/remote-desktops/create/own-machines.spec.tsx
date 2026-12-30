@@ -17,8 +17,8 @@ describe('a remote desktop for a virtual machine of the account', () => {
   it('leads to the connections on the page of the machine', () => {
     render(
       <NewRemoteDesktopPage
-        available
-        ownMachines={[machine]}
+        available={{ value: true }}
+        ownMachines={{ value: [machine] }}
       />,
       { wrapper: QueryClientWrapper }
     )
@@ -32,16 +32,16 @@ describe('a remote desktop for a virtual machine of the account', () => {
   it('names the host only where the machines are on several', () => {
     const { rerender } = render(
       <NewRemoteDesktopPage
-        available
-        ownMachines={[machine, { ...machine, uuid: 'other', name: 'Test server' }]}
+        available={{ value: true }}
+        ownMachines={{ value: [machine, { ...machine, uuid: 'other', name: 'Test server' }] }}
       />,
       { wrapper: QueryClientWrapper }
     )
     expect(screen.queryByText('Lab')).not.toBeInTheDocument()
     rerender(
       <NewRemoteDesktopPage
-        available
-        ownMachines={[machine, { ...machine, hostId: 'rack', hostName: 'Rack' }]}
+        available={{ value: true }}
+        ownMachines={{ value: [machine, { ...machine, hostId: 'rack', hostName: 'Rack' }] }}
       />
     )
     expect(screen.getByText('Lab')).toBeInTheDocument()
@@ -49,7 +49,13 @@ describe('a remote desktop for a virtual machine of the account', () => {
   })
 
   it('is not mentioned without such a machine', () => {
-    render(<NewRemoteDesktopPage available />, { wrapper: QueryClientWrapper })
+    render(
+      <NewRemoteDesktopPage
+        available={{ value: true }}
+        ownMachines={{ value: [] }}
+      />,
+      { wrapper: QueryClientWrapper }
+    )
     expect(screen.queryByRole('heading', { name: 'Is it one of your virtual machines?' })).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Add remote desktop' })).toBeInTheDocument()
   })

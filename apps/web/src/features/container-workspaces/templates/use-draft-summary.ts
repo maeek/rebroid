@@ -20,7 +20,7 @@ export const useDraftSummary = (draft: TemplateDraft, { catalog, groups, gateway
 
   const internet = () => {
     if (!hasInternet(draft)) return t('editor.summary.noInternet')
-    if (!draft.egressGatewayId) return t('editor.summary.internet')
+    if (!draft.egressGatewayId || gateways === undefined) return t('editor.summary.internet')
     return t('editor.summary.internetThrough', { gateway: gateway?.name ?? t('editor.gatewayUnknown') })
   }
   const access = () => {

@@ -2,6 +2,7 @@
 
 import { useId, useState, type ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
+import { Skeleton } from '@/components/ui/skeleton'
 import { focusRingClassName, panelSurfaceClassName } from '@/components/ui/surface'
 import { cn } from '@/lib/utils'
 import { SearchField } from '@/shared/ui/search-field'
@@ -65,7 +66,8 @@ export const ImageCatalogue = ({
   onChoose,
   onChooseOwn
 }: {
-  images: readonly ContainerWorkspaceCatalogImage[]
+  /** Undefined while they are being read. */
+  images?: readonly ContainerWorkspaceCatalogImage[]
   onChoose: (image: ContainerWorkspaceCatalogImage) => void
   /** Adds a card for an image that is not in the catalogue. It stays while a search finds nothing. */
   onChooseOwn?: () => void
@@ -77,7 +79,7 @@ export const ImageCatalogue = ({
     registry === null ? describe(id) : description || registry
   const [search, setSearch] = useState('')
   const titleOf = (group: ImageGroupId) => t(`groups.${group}`)
-  const groups = groupImages(images, search, (image, group) =>
+  const groups = groupImages(images ?? [], search, (image, group) =>
     [image.name, titleOf(group), descriptionOf(image), image.registry].join(' ')
   )
 
@@ -133,7 +135,20 @@ export const ImageCatalogue = ({
           </ul>
         </section>
       ))}
-      {groups.length === 0 ? <NoMatch text={t('noMatch', { search })} /> : null}
+      {images ? null : (
+        <div
+          aria-hidden
+          className={imageGridClassName}
+        >
+          {Array.from({ length: 9 }, (_, index) => (
+            <Skeleton
+              key={index}
+              className='h-20 rounded-panel'
+            />
+          ))}
+        </div>
+      )}
+      {images && groups.length === 0 ? <NoMatch text={t('noMatch', { search })} /> : null}
     </div>
   )
 }

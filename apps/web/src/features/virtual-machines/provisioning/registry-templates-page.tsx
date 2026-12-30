@@ -1,11 +1,11 @@
 'use client'
 
-import type { ReactNode } from 'react'
+import { useMemo, type ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
+import { PageLoadFailure } from '@/shared/ui/page/page-load-failure'
 import { VmInventoryPage } from '../grid/vm-inventory-page'
 import { TemplatesGrid } from './templates-grid'
-import { useMachineTemplates } from './use-machine-templates'
-import type { VirtualMachineTemplateList } from '@/shared/contracts/virtual-machines'
+import { useMachineTemplates, type MachineTemplatesRead } from './use-machine-templates'
 
 const RegistryTemplatesFrame = ({ children }: { children: ReactNode }) => {
   const t = useTranslations('virtualMachines.templates')
@@ -22,32 +22,36 @@ const RegistryTemplatesFrame = ({ children }: { children: ReactNode }) => {
 
 /** The registry's machine templates: what the account may create, to browse and create from. */
 export const RegistryTemplatesPage = ({
-  initial,
+  source,
   mayStart
 }: {
-  initial: VirtualMachineTemplateList
+  /** Without it the page is loading, with the templates this browser saw last. */
+  source?: MachineTemplatesRead
   mayStart: boolean
 }) => {
-  const query = useMachineTemplates(initial)
+  const t = useTranslations('virtualMachines.templates')
+  const { templates: read, outdated, failure } = useMachineTemplates(source)
   // Hidden templates stay out of the registry, administrators included: it lists what people can use.
-  const templates = (query.data?.templates ?? []).filter(template => template.enabled)
+  const templates = useMemo(() => read?.filter(template => template.enabled) ?? [], [read])
   return (
     <RegistryTemplatesFrame>
-      <TemplatesGrid
-        mode='browse'
-        mayStart={mayStart}
-        templates={templates}
-      />
+      {failure ? (
+        <PageLoadFailure
+          title={t('loadFailureTitle')}
+          description={t('loadFailureDescription')}
+          requestId={failure.requestId}
+        />
+      ) : (
+        <TemplatesGrid
+          mode='browse'
+          mayStart={mayStart}
+          templates={templates}
+          loading={!read}
+          outdated={outdated}
+        />
+      )}
     </RegistryTemplatesFrame>
   )
 }
 
-export const RegistryTemplatesLoading = () => (
-  <RegistryTemplatesFrame>
-    <TemplatesGrid
-      mode='browse'
-      templates={[]}
-      loading
-    />
-  </RegistryTemplatesFrame>
-)
+export const RegistryTemplatesLoading = () => <RegistryTemplatesPage mayStart={false} />

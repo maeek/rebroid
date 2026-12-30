@@ -63,8 +63,11 @@ import type { DefaultImagePlayServices } from '@rebroid/core/contracts/android-d
 type CreateAppFormProps = {
   loading?: boolean
   images: PlatformImage[]
+  /** Why `images` is empty, when the container engine has not answered or could not. */
+  imagesRead?: 'waiting' | 'failed'
   initialContainerImage?: string
   defaultImagePlayServices?: DefaultImagePlayServices | null
+  playServicesWaiting?: boolean
   initialSettings: OrchestratorUiSettings
   permissions: PermissionMap
   initialUploadedApk?: UploadedApk | null
@@ -87,7 +90,8 @@ type CreateAppFormProps = {
 export const CreateAppForm = (props: CreateAppFormProps) => {
   const [discards, setDiscards] = useState(0)
   const definitionImport = useDeviceDefinitionImport({
-    importKey: props.importKey,
+    // The images say which values of the file apply.
+    importKey: props.imagesRead === 'waiting' ? undefined : props.importKey,
     images: props.images,
     initialSettings: props.initialSettings,
     permissions: props.permissions,
@@ -121,8 +125,10 @@ export const CreateAppForm = (props: CreateAppFormProps) => {
 
 const CreateAppFormContent = ({
   images,
+  imagesRead,
   initialContainerImage,
   defaultImagePlayServices,
+  playServicesWaiting = false,
   initialSettings,
   permissions,
   initialUploadedApk,
@@ -205,6 +211,9 @@ const CreateAppFormContent = ({
       selectedImage.labels
     )
   }
+  const imagesWaiting = imagesRead === 'waiting'
+  // Says nothing about Google Play services before the image is known.
+  const imageUnread = imageIncludesGooglePlay === null && (imagesWaiting || playServicesWaiting)
   const showSessionSection = canChangeSessionLimit
   const showResourcesSection = canChangeResources
   const resourceLimits = useResourceLimitBounds(showResourcesSection && !loading)
@@ -285,7 +294,9 @@ const CreateAppFormContent = ({
   const apkNeedsGooglePlay = apkVerdict === 'required' || apkVerdict === 'likely'
   // A satisfied requirement shows inline on the APK; anything else needs the guidance and its next step.
   const showGooglePlayGuidance =
-    uploadedApk !== null && (apkNeedsGooglePlay ? imageIncludesGooglePlay !== true : !imageIncludesGooglePlay)
+    uploadedApk !== null &&
+    !imageUnread &&
+    (apkNeedsGooglePlay ? imageIncludesGooglePlay !== true : !imageIncludesGooglePlay)
   const firewall = getFeature('feature.firewall')
   const firewallUnavailable = firewall !== undefined && (!firewall.enabled || !firewall.supported)
   const needsInternetPermission = firewallUnavailable && !canUseInternet
@@ -323,7 +334,7 @@ const CreateAppFormContent = ({
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
 
-    if (isBusy || submitting.current || loading || needsInternetPermission) return
+    if (isBusy || submitting.current || loading || imagesWaiting || needsInternetPermission) return
 
     const runtimeErrors = runtimeValidation.validate()
     setFieldErrors(draftErrors)
@@ -408,7 +419,7 @@ const CreateAppFormContent = ({
   let googlePlay: CreateAppReadinessInput['googlePlay'] = 'not-needed'
   if (apkNeedsGooglePlay && imageIncludesGooglePlay === true) googlePlay = 'included'
   else if (apkNeedsGooglePlay && imageIncludesGooglePlay === false) googlePlay = 'missing'
-  else if (apkNeedsGooglePlay) googlePlay = 'unconfirmed'
+  else if (apkNeedsGooglePlay && !imageUnread) googlePlay = 'unconfirmed'
   const invalidFields = new Set(
     [...Object.keys(visibleErrors), ...Object.keys(runtimeValidation.errors)].filter(field => field !== 'name')
   )
@@ -447,7 +458,7 @@ const CreateAppFormContent = ({
         actions={
           <DefinitionFileButton
             // Importing starts the form over, so it waits for uploads that would be lost.
-            disabled={loading || isCreating || apk.isUploadingApk || icon.pending}
+            disabled={loading || imagesWaiting || isCreating || apk.isUploadingApk || icon.pending}
             pending={definitionImport.pending}
             onFile={file => void definitionImport.importFile(file, { confirmReplace: edited })}
           />
@@ -562,6 +573,8 @@ const CreateAppFormContent = ({
                   }}
                   onChange={updateFormValues}
                   images={images}
+                  imagesRead={imagesRead}
+                  imageUnread={imageUnread}
                   disabled={loading || isCreating}
                   isRedroidRuntime={isRedroidRuntime}
                   androidVersion={androidVersion}
@@ -604,7 +617,7 @@ const CreateAppFormContent = ({
                 readiness={readiness}
                 creating={isCreating}
                 pendingLabel={creationPhase === 'opening' ? t('opening') : t('creating')}
-                disabled={loading || isBusy}
+                disabled={loading || imagesWaiting || isBusy}
                 takeover={edited || isCreating}
                 onDiscard={edited && !isCreating ? onDiscard : undefined}
               />

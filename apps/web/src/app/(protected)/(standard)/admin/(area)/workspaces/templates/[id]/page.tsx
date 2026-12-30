@@ -14,9 +14,10 @@ export const generateMetadata = pageMetadata('/admin/workspaces/templates/[id]')
 export default async function WorkspacePage({ params }: { params: Promise<{ id: string }> }) {
   await requireFeature('feature.container-workspaces')
   const { id } = await params
-  const result = await readOrchestratorPage(() => Promise.all([readWorkspaceTemplate(id), getTemplateOptions()]), {
-    allowMissing: true
-  })
+  const [result, options] = await Promise.all([
+    readOrchestratorPage(() => readWorkspaceTemplate(id), { allowMissing: true }),
+    getTemplateOptions()
+  ])
   if (!result.ok && result.failure.kind === 'missing') notFound()
   if (!result.ok) {
     const t = await getTranslations('workspaceTemplates')
@@ -29,11 +30,10 @@ export default async function WorkspacePage({ params }: { params: Promise<{ id: 
       />
     )
   }
-  const [template, options] = result.data
   return (
     <TemplatePage
       {...options}
-      template={template}
+      template={result.data}
     />
   )
 }

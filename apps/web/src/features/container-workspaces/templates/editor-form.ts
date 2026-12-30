@@ -8,15 +8,22 @@ import type { DraftProblems, TemplateDraft } from './template-draft'
 import type { UserGroupOption } from '@/shared/contracts/auth-user'
 import type { ContainerWorkspaceCatalog } from '@/shared/contracts/container-workspaces'
 import type { EgressGatewayOption } from '@/shared/contracts/egress-gateways'
+import type { PageRead, Streamed } from '@/shared/model/streamed'
 
 /** What a template can be made of. */
 export type TemplateOptions = {
   catalog: ContainerWorkspaceCatalog
   groups: readonly UserGroupOption[]
-  /** Null when they could not be read. */
-  gateways: readonly EgressGatewayOption[] | null
+  /** Undefined while they are being read, and null when they could not be. */
+  gateways?: readonly EgressGatewayOption[] | null
   /** Whether internet traffic can go through a gateway in this deployment. */
   egressRouting: boolean
+}
+
+/** How a page of the editor gets them. The gateways come from the container engine, so nothing waits for them. */
+export type TemplateOptionReads = {
+  options: Streamed<PageRead<Omit<TemplateOptions, 'gateways'>>>
+  gateways: Streamed<NonNullable<TemplateOptions['gateways']> | null>
 }
 
 export type FieldErrors = Partial<Record<keyof TemplateDraft, string>>

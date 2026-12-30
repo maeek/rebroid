@@ -130,6 +130,7 @@
     "targetImageDescription": "要创建的本地镜像名称和标签。",
     "baseImage": "基础镜像",
     "baseImageDescription": "让 Dockerfile 的 FROM 指令与此元数据保持一致。",
+    "baseImagesFailed": "无法读取镜像。您仍可使用此处选中的镜像。",
     "androidVersion": "Android 版本",
     "architecture": "架构",
     "signatureSpoofing": "签名伪造",

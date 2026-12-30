@@ -1,7 +1,7 @@
 import type { ReactElement } from 'react'
 import { render, screen, within } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
-import { managedTemplate, previewOptions } from '@/features/container-workspaces/templates/preview-data'
+import { managedTemplate, previewOptionReads } from '@/features/container-workspaces/templates/preview-data'
 import {
   NewTemplateLoading as NewWorkspaceTemplateLoading,
   NewTemplatePage as NewWorkspaceTemplatePage,
@@ -12,8 +12,8 @@ import { RuntimeContainerDetailPageLoading } from '@/features/platform/component
 import { ImageBuilderLayout } from '@/features/platform/pages/runtime-image-builder/ui/image-builder-layout'
 import { SecurityAuditPageClient } from '@/features/platform/pages/security-audit/page-client'
 import { VolumesPageClient } from '@/features/virtual-machines/admin/volumes-page-client'
+import { NewMachineLoading } from '@/features/virtual-machines/provisioning/new-machine-page'
 import {
-  NewMachineLoading,
   NewTemplateLoading,
   TemplateEditorLoading,
   TemplateEditorPage
@@ -78,7 +78,7 @@ describe('page trails', () => {
     const editor = trailOf(
       <TemplateEditorPage
         template={null}
-        hosts={[]}
+        hosts={{ value: { ok: true, data: [] } }}
       />
     )
     expect(editor.text).toEqual(['Administration', 'Virtual machines', 'Templates', 'New template'])
@@ -105,7 +105,7 @@ describe('page trails', () => {
   })
 
   it.each([
-    ['ready', () => <NewWorkspaceTemplatePage {...previewOptions} />],
+    ['ready', () => <NewWorkspaceTemplatePage {...previewOptionReads} />],
     ['loading', () => <NewWorkspaceTemplateLoading />]
   ])('keeps a new workspace under Workspaces while it is %s', (_state, page) => {
     const { text, links } = trailOf(page())
@@ -117,7 +117,7 @@ describe('page trails', () => {
     expect(
       trailOf(
         <WorkspaceTemplatePage
-          {...previewOptions}
+          {...previewOptionReads}
           template={managedTemplate}
         />
       ).text
@@ -139,11 +139,7 @@ describe('page trails', () => {
   })
 
   it('puts the security audit under Security', () => {
-    expect(trailOf(<SecurityAuditPageClient audit={null} />).text).toEqual([
-      'Administration',
-      'Security',
-      'Security audit'
-    ])
+    expect(trailOf(<SecurityAuditPageClient />).text).toEqual(['Administration', 'Security', 'Security audit'])
   })
 
   it.each([

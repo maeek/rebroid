@@ -211,7 +211,7 @@ export default async function SkeletonContractPage({
   if (editor === 'workspace-search-create')
     return (
       <WorkspaceSearchPreview>
-        <AddDeviceChooser />
+        <AddDeviceChooser kinds={['android', 'external']} />
       </WorkspaceSearchPreview>
     )
   if (editor === 'workspace-search' || editor === 'workspace-search-baseline')
@@ -259,7 +259,12 @@ export default async function SkeletonContractPage({
   if (editor === 'display-offline' || editor === 'display-sessions' || editor === 'display-published-ports')
     return (
       <CastingSettingsPageClient
-        containerId={editor === 'display-sessions' ? 'preview-display-container' : undefined}
+        container={{
+          value:
+            editor === 'display-sessions'
+              ? { id: 'preview-display-container', name: 'rebroid-display-sidecar' }
+              : undefined
+        }}
         initialHealth={
           editor === 'display-offline'
             ? { ok: false, status: 'offline', message: 'Display service is offline.' }
@@ -278,7 +283,7 @@ export default async function SkeletonContractPage({
                 }
               }
         }
-        initialSessions={[]}
+        sessions={{ value: [] }}
         applications={[]}
         owners={[]}
       />
@@ -383,16 +388,13 @@ export default async function SkeletonContractPage({
         />
       </ConsoleShellPreview>
     )
-  if (editor === 'add-device' || editor === 'add-device-loading' || editor === 'add-device-every-kind')
+  if (editor === 'add-device' || editor === 'add-device-every-kind')
     return (
       <ConsoleShellPreview
         manifest={inventoryPreviewManifest}
         canEnrollExternalDevices
       >
-        <AddDeviceChooser
-          loading={editor === 'add-device-loading'}
-          kinds={editor === 'add-device-every-kind' ? everyKind : undefined}
-        />
+        <AddDeviceChooser kinds={editor === 'add-device-every-kind' ? everyKind : ['android', 'external']} />
       </ConsoleShellPreview>
     )
   if (isContainerWorkspacePreview(editor))
@@ -817,18 +819,20 @@ export default async function SkeletonContractPage({
     const firewall = (
       <FeatureFlagsProvider manifest={servicesPreviewManifest(true)}>
         <FirewallPageClient
-          initialApplications={[applicationPreview]}
+          policies={{ value: { ok: true, data: [applicationPreview] } }}
           initialSettings={defaultOrchestratorUiSettings.services.firewall}
-          container={
-            editor === 'service-firewall'
-              ? { id: 'preview-firewall-container', name: 'rebroid-firewall-agent' }
-              : undefined
-          }
-          initialHealth={
-            editor === 'service-firewall'
-              ? servicesPreviewHealth.services.firewall
-              : { ok: true, status: 'healthy', message: 'Network policy agent is responding.' }
-          }
+          container={{
+            value:
+              editor === 'service-firewall'
+                ? { id: 'preview-firewall-container', name: 'rebroid-firewall-agent' }
+                : undefined
+          }}
+          health={{
+            value:
+              editor === 'service-firewall'
+                ? servicesPreviewHealth.services.firewall
+                : { ok: true, status: 'healthy', message: 'Network policy agent is responding.' }
+          }}
         />
       </FeatureFlagsProvider>
     )

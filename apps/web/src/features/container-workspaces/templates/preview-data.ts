@@ -1,5 +1,5 @@
 import { previewCatalog, previewTemplate } from '../preview-data'
-import type { TemplateOptions } from './editor-form'
+import type { TemplateOptionReads, TemplateOptions } from './editor-form'
 import type { WorkspaceTemplate, WorkspaceTemplateSettings } from '@/shared/contracts/container-workspaces'
 
 export const previewGroups: TemplateOptions['groups'] = [
@@ -12,6 +12,11 @@ export const previewOptions: TemplateOptions = {
   groups: previewGroups,
   gateways: [{ id: 'gateway-sweden', name: 'Sweden VPN', state: 'connected' }],
   egressRouting: true
+}
+
+export const previewOptionReads: TemplateOptionReads = {
+  options: { value: { ok: true, data: previewOptions } },
+  gateways: { value: previewOptions.gateways ?? null }
 }
 
 export const previewSettings: WorkspaceTemplateSettings = {

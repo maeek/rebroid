@@ -1,11 +1,12 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { saveWorkspaceTemplateAction } from '@/server/orchestrator/container-workspaces/template-actions'
 import { actionError, actionOk } from '@/shared/actions/action-result'
 import { QueryClientWrapper } from '@/shared/testing/query-client-wrapper'
-import { managedTemplate, previewOptions, previewTemplates } from './preview-data'
-import { NewTemplateLoading, NewTemplatePage, TemplatePage } from './template-pages'
+import { managedTemplate, previewOptionReads, previewOptions, previewTemplates } from './preview-data'
+import { NewTemplateLoading, NewTemplatePage, TemplateLoading, TemplatePage } from './template-pages'
+import type { TemplateOptionReads } from './editor-form'
 import type { WorkspaceTemplate } from '@/shared/contracts/container-workspaces'
 
 const navigation = vi.hoisted(() => ({ query: '', push: vi.fn(), refresh: vi.fn() }))
@@ -23,7 +24,7 @@ const showNew = (query: string) => {
   navigation.query = query
   return render(
     <TooltipProvider>
-      <NewTemplatePage {...previewOptions} />
+      <NewTemplatePage {...previewOptionReads} />
     </TooltipProvider>,
     { wrapper: QueryClientWrapper }
   )
@@ -32,7 +33,7 @@ const showSaved = (template: WorkspaceTemplate = managedTemplate) =>
   render(
     <TooltipProvider>
       <TemplatePage
-        {...previewOptions}
+        {...previewOptionReads}
         template={template}
       />
     </TooltipProvider>,
@@ -204,5 +205,68 @@ describe('a saved workspace', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Save these settings' }))
     await waitFor(() => expect(screen.queryByText('The saved settings cannot be read')).toBeNull())
     expect(saveWorkspaceTemplateAction).toHaveBeenCalledWith(template.id, expect.objectContaining({ name: 'Chromium' }))
+  })
+})
+
+describe('before the options are read', () => {
+  it('searches and offers an own image at once, then shows the catalogue', async () => {
+    navigation.query = ''
+    const options = Promise.withResolvers<Extract<TemplateOptionReads['options'], { value: unknown }>['value']>()
+    render(
+      <TooltipProvider>
+        <NewTemplatePage
+          options={{ pending: options.promise }}
+          gateways={{ value: [] }}
+        />
+      </TooltipProvider>,
+      { wrapper: QueryClientWrapper }
+    )
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'chrom' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Your own image' }))
+    expect(navigation.push).toHaveBeenLastCalledWith('/admin/workspaces/templates/new?image=own')
+    expect(screen.queryByRole('status')).toBeNull()
+
+    await act(async () => options.resolve({ ok: true, data: previewOptions }))
+    expect(screen.getByRole('searchbox')).toHaveValue('chrom')
+    expect(screen.getByRole('button', { name: 'Chromium' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Firefox' })).toBeNull()
+  })
+
+  it('keeps what was typed when the gateways come', async () => {
+    navigation.query = 'image=browser'
+    const gateways = Promise.withResolvers<[]>()
+    render(
+      <TooltipProvider>
+        <NewTemplatePage
+          options={previewOptionReads.options}
+          gateways={{ pending: gateways.promise }}
+        />
+      </TooltipProvider>,
+      { wrapper: QueryClientWrapper }
+    )
+    type('Name', 'Research')
+    await act(async () => gateways.resolve([]))
+    expect(screen.getByRole('textbox', { name: 'Name*' })).toHaveValue('Research')
+  })
+
+  it('names the sections of a saved workspace', () => {
+    render(<TemplateLoading />, { wrapper: QueryClientWrapper })
+    expect(screen.getByRole('heading', { name: 'Resources' })).toBeInTheDocument()
+  })
+
+  it('says so when they cannot be read', () => {
+    navigation.query = ''
+    render(
+      <NewTemplatePage
+        options={{ value: { ok: false, failure: { kind: 'unavailable', requestId: 'r-7' } } }}
+        gateways={{ value: [] }}
+      />,
+      { wrapper: QueryClientWrapper }
+    )
+    expect(screen.getByRole('link', { name: 'Back to workspaces' })).toHaveAttribute(
+      'href',
+      '/admin/workspaces/templates'
+    )
+    expect(screen.queryByRole('searchbox')).toBeNull()
   })
 })

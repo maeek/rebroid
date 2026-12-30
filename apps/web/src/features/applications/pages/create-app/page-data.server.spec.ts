@@ -25,8 +25,14 @@ describe('saved APK preselection', () => {
     vi.mocked(orchestratorAppCatalogClient.defaultImagePlayServices)
       .mockResolvedValueOnce(capability)
       .mockRejectedValueOnce(new Error('Engine unavailable'))
-    expect(await getCreateAppPageData(owner)).toMatchObject({ images: [], defaultImagePlayServices: capability })
-    expect(await getCreateAppPageData(owner)).toMatchObject({ images: [], defaultImagePlayServices: null })
+    expect(await getCreateAppPageData(owner)).toMatchObject({
+      images: { value: { ok: true, data: [] } },
+      defaultImagePlayServices: { value: capability }
+    })
+    expect(await getCreateAppPageData(owner)).toMatchObject({
+      images: { value: { ok: true, data: [] } },
+      defaultImagePlayServices: { value: null }
+    })
     expect(listPlatformImagesAction).not.toHaveBeenCalled()
   })
 

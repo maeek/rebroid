@@ -488,6 +488,7 @@
       "title": "Android 环境",
       "description": "这些设置使用平台默认值。如果此设备需要不同的设置，请覆盖它们。",
       "image": "Android 镜像",
+      "imagesFailed": "无法读取镜像。您仍可使用此处选中的镜像。",
       "display": "显示",
       "defaultDisplay": "使用默认显示。",
       "displayFromImage": "由镜像决定。",

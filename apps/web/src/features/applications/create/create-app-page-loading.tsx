@@ -14,6 +14,7 @@ export const CreateAppPageLoading = () => (
     >
       <CreateAppForm
         images={[]}
+        imagesRead='waiting'
         initialSettings={defaultOrchestratorUiSettings}
         permissions={fullPermissions}
         canBuildImages={false}

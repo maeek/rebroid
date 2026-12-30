@@ -2,6 +2,7 @@
 
 import type { ReactNode } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
+import { Skeleton } from '@/components/ui/skeleton'
 import { formatMemorySize } from '@/lib/format-bytes'
 import { gib } from '@/shared/model/virtual-machines/new-machine'
 import { HostName } from '@/shared/ui/host-name'
@@ -12,30 +13,34 @@ import type { VirtualMachineCreationOptions } from '@/shared/contracts/virtual-m
 
 const volumeName = (key: string | null) => (key ? key.slice(key.indexOf('/') + 1) : '')
 
-const useDiskText = ({ disk }: RecipeDraft) => {
+const useDiskText = () => {
   const t = useTranslations('virtualMachines.provisioning')
   const locale = useLocale()
-  switch (disk.source) {
-    case 'new':
-      return t('summary.diskNew', { size: formatMemorySize(disk.sizeGib * gib, locale) })
-    case 'clone':
-      return disk.mode === 'linked'
-        ? t('summary.diskLinked', { name: volumeName(disk.volume) })
-        : t('summary.diskClone', { name: volumeName(disk.volume) })
-    case 'existing':
-      return t('summary.diskExisting', { name: volumeName(disk.volume) })
-    default:
-      return t('summary.diskNone')
+  return ({ disk }: RecipeDraft) => {
+    switch (disk.source) {
+      case 'new':
+        return t('summary.diskNew', { size: formatMemorySize(disk.sizeGib * gib, locale) })
+      case 'clone':
+        return disk.mode === 'linked'
+          ? t('summary.diskLinked', { name: volumeName(disk.volume) })
+          : t('summary.diskClone', { name: volumeName(disk.volume) })
+      case 'existing':
+        return t('summary.diskExisting', { name: volumeName(disk.volume) })
+      default:
+        return t('summary.diskNone')
+    }
   }
 }
 
 /** The hardware in one line, for the bar under the form. */
-export const useMachineSummaryText = (draft: RecipeDraft) => {
+export const useMachineSummaryText = () => {
   const t = useTranslations('virtualMachines.provisioning')
   const memoryText = useMemoryText()
-  const disk = useDiskText(draft)
-  const hardware = t('size.spec', { vcpus: draft.vcpus, memory: memoryText(draft.memoryMib) })
-  return draft.disk.source === 'none' ? hardware : `${hardware} · ${disk}`
+  const diskText = useDiskText()
+  return (draft: RecipeDraft) => {
+    const hardware = t('size.spec', { vcpus: draft.vcpus, memory: memoryText(draft.memoryMib) })
+    return draft.disk.source === 'none' ? hardware : `${hardware} · ${diskText(draft)}`
+  }
 }
 
 /** The new machine in a few lines, as the form currently describes it. */
@@ -48,25 +53,26 @@ export const MachineSummary = ({
 }: {
   name: string
   color: string | null
-  draft: RecipeDraft
-  options: VirtualMachineCreationOptions
+  /** Null until the agent has said what it offers. */
+  draft: RecipeDraft | null
+  options: VirtualMachineCreationOptions | undefined
   /** Actions and notices under the summary. */
   children?: ReactNode
 }) => {
   const t = useTranslations('virtualMachines.provisioning')
   const memoryText = useMemoryText()
-  const disk = useDiskText(draft)
-  const preset = options.presets.find(item => item.id === draft.osPreset)
+  const diskText = useDiskText()
+  const preset = options?.presets.find(item => item.id === draft?.osPreset)
   const network = () => {
-    if (!draft.network) return t('network.none')
+    if (!draft?.network) return t('network.none')
     return draft.network.slice(draft.network.indexOf(':') + 1)
   }
-  const rows: [string, string][] = [
-    [t('summary.system'), t(`presets.${draft.osPreset}`)],
-    [t('summary.hardware'), t('size.spec', { vcpus: draft.vcpus, memory: memoryText(draft.memoryMib) })],
-    [t('summary.disk'), disk],
-    [t('summary.image'), draft.cdrom ? volumeName(draft.cdrom) : t('summary.imageNone')],
-    [t('summary.network'), network()]
+  const rows: [string, string | null][] = [
+    [t('summary.system'), draft && t(`presets.${draft.osPreset}`)],
+    [t('summary.hardware'), draft && t('size.spec', { vcpus: draft.vcpus, memory: memoryText(draft.memoryMib) })],
+    [t('summary.disk'), draft && diskText(draft)],
+    [t('summary.image'), draft && (draft.cdrom ? volumeName(draft.cdrom) : t('summary.imageNone'))],
+    [t('summary.network'), draft && network()]
   ]
   return (
     <div className='grid gap-4'>
@@ -80,11 +86,15 @@ export const MachineSummary = ({
         />
         <div className='grid min-w-0'>
           <strong className='truncate text-base font-medium'>{name || t('summary.untitled')}</strong>
-          <HostName
-            hostId={options.host.hostId}
-            name={options.host.name}
-            className='text-xs'
-          />
+          {options ? (
+            <HostName
+              hostId={options.host.hostId}
+              name={options.host.name}
+              className='text-xs'
+            />
+          ) : (
+            <Skeleton className='h-4 w-20' />
+          )}
         </div>
       </div>
       <dl className='grid gap-2 text-sm'>
@@ -94,7 +104,7 @@ export const MachineSummary = ({
             className='grid grid-cols-[6.5rem_minmax(0,1fr)] gap-3'
           >
             <dt className='text-foreground-muted'>{label}</dt>
-            <dd className='min-w-0 truncate'>{value}</dd>
+            <dd className='min-w-0 truncate'>{value ?? <Skeleton className='h-5 w-28' />}</dd>
           </div>
         ))}
       </dl>

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import {
@@ -10,6 +10,8 @@ import {
 import { actionError, actionOk } from '@/shared/actions/action-result'
 import { previewRegistries } from '../preview-data'
 import { RegistriesPage } from './registries-page'
+import type { WorkspaceRegistries } from '@/shared/contracts/container-workspaces'
+import type { PageRead } from '@/shared/model/streamed'
 
 vi.mock('next/navigation', async original => ({
   ...(await original<typeof import('next/navigation')>()),
@@ -40,7 +42,7 @@ const choose = async (action: string) => {
 const show = (registries = previewRegistries) =>
   render(
     <TooltipProvider>
-      <RegistriesPage registries={registries} />
+      <RegistriesPage source={{ value: { ok: true, data: registries } }} />
     </TooltipProvider>
   )
 
@@ -148,4 +150,22 @@ describe('with several selected', () => {
     expect(row(added.name)).toBeUndefined()
     expect(deleteWorkspaceRegistriesAction).toHaveBeenCalledExactlyOnceWith([example.id, added.id])
   })
+})
+
+it('keeps a registry that was added before the list was read', async () => {
+  vi.mocked(saveWorkspaceRegistryAction).mockResolvedValue(actionOk(added))
+  const late = Promise.withResolvers<PageRead<WorkspaceRegistries>>()
+  render(
+    <TooltipProvider>
+      <RegistriesPage source={{ pending: late.promise }} />
+    </TooltipProvider>
+  )
+  fireEvent.click(screen.getByRole('button', { name: 'Add registry' }))
+  fireEvent.change(await screen.findByRole('textbox', { name: /Link/ }), { target: { value: added.url } })
+  fireEvent.click(screen.getByRole('button', { name: 'Add' }))
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+
+  await act(async () => late.resolve({ ok: true, data: previewRegistries }))
+  expect(row(added.name)).toBeInTheDocument()
+  expect(row(example.name)).toBeInTheDocument()
 })

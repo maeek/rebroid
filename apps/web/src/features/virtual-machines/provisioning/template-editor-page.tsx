@@ -2,16 +2,15 @@
 
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import { useRouter } from 'next/navigation'
+import { useParams, useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { countFieldChanges } from '@/components/ui/field-changes'
+import { FormLoadingBoundary } from '@/components/ui/form-loading-boundary'
 import { Notice } from '@/components/ui/notice'
 import { Section } from '@/components/ui/section'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { Skeleton } from '@/components/ui/skeleton'
 import { panelSurfaceClassName } from '@/components/ui/surface'
 import { useAction } from '@/hooks/use-action'
-import { useFailureText } from '@/hooks/use-failure-text'
 import { useSaveFeedback } from '@/hooks/use-save-feedback'
 import { toast } from '@/hooks/use-toast'
 import { cn } from '@/lib/utils'
@@ -27,13 +26,13 @@ import { UnsavedChanges } from '@/shared/ui/settings/unsaved-changes'
 import { BreadcrumbSkeleton } from '../loading/vm-skeletons'
 import { formGridClassName } from './form-grid'
 import { MachineSummary, useMachineSummaryText } from './machine-summary'
-import { NewMachineHeader, type NewMachineHost } from './new-machine-page'
 import { draftOf, draftProblems, initialDraft, recipeOf, type RecipeDraft } from './recipe-draft'
 import { RecipeForm } from './recipe-form'
 import { emptyTemplateDetails, TemplateDetailsFields, type TemplateDetails } from './template-details-fields'
-import { useCreationOptions } from './use-creation-options'
+import { useMachineHost, type NewMachineHosts } from './use-machine-host'
 import { machineTemplatesQueryKey } from './use-machine-templates'
-import type { VirtualMachineCreationOptions, VirtualMachineTemplate } from '@/shared/contracts/virtual-machines'
+import { useRecipeDraft } from './use-recipe-draft'
+import type { VirtualMachineTemplate, VirtualMachineTemplateList } from '@/shared/contracts/virtual-machines'
 
 /** A size is one choice, though it sets both the processors and the memory. */
 const templateParts = ({ size, vcpus, memoryMib, ...rest }: RecipeDraft) => ({
@@ -41,25 +40,22 @@ const templateParts = ({ size, vcpus, memoryMib, ...rest }: RecipeDraft) => ({
   hardware: [size, vcpus, memoryMib]
 })
 
-const Editor = ({
-  template,
-  options,
-  hosts,
-  hostId,
-  onHostChange
-}: {
-  template: VirtualMachineTemplate | null
-  options: VirtualMachineCreationOptions
-  hosts: readonly NewMachineHost[]
-  hostId: string
-  onHostChange: (hostId: string) => void
-}) => {
+const Editor = ({ template, hosts: source }: { template: VirtualMachineTemplate | null; hosts?: NewMachineHosts }) => {
   const t = useTranslations('virtualMachines')
   const router = useRouter()
   const queryClient = useQueryClient()
+  const { hosts, hostId, setHostId, options, trouble } = useMachineHost(source, template?.hostId)
+  const {
+    draft,
+    blank,
+    setDraft,
+    startOver: startRecipeOver,
+    keepSaved
+  } = useRecipeDraft(hostId, options, offered =>
+    template?.recipe && template.hostId === hostId ? draftOf(template.recipe, offered) : initialDraft(offered)
+  )
   const [saved, setSaved] = useState(() => ({
-    hostId: template?.hostId ?? hostId,
-    draft: template?.recipe && template.hostId === hostId ? draftOf(template.recipe, options) : initialDraft(options),
+    hostId: template?.hostId ?? null,
     details: template
       ? {
           name: template.name,
@@ -69,7 +65,6 @@ const Editor = ({
         }
       : emptyTemplateDetails()
   }))
-  const [draft, setDraft] = useState<RecipeDraft>(saved.draft)
   const [details, setDetails] = useState<TemplateDetails>(saved.details)
   const [submitted, setSubmitted] = useState(false)
   const { run, pending, failure, clearFailure } = useAction()
@@ -78,25 +73,25 @@ const Editor = ({
   useEffect(() => {
     if (failure) failureNotice.current?.focus()
   }, [failure])
-  const problems = draftProblems(draft, options, true)
-  const blocked = Object.keys(problems).length > 0
-  const summary = useMachineSummaryText(draft)
+  const problems = draft && options ? draftProblems(draft, options, true) : {}
+  const blocked = !draft || Object.keys(problems).length > 0
+  const summaryText = useMachineSummaryText()
   const changeCount =
     countFieldChanges(details, saved.details) +
-    countFieldChanges(templateParts(draft), templateParts(saved.draft)) +
+    (draft && blank ? countFieldChanges(templateParts(draft), templateParts(blank)) : 0) +
     (hostId === saved.hostId ? 0 : 1)
   const feedback = useSaveFeedback(JSON.stringify([draft, details]))
   const discard = () => {
-    setDraft(saved.draft)
+    startRecipeOver()
     setDetails(saved.details)
     setSubmitted(false)
     clearFailure()
-    if (hostId !== saved.hostId) onHostChange(saved.hostId)
+    if (saved.hostId && hostId !== saved.hostId) setHostId(saved.hostId)
   }
 
   const save = async () => {
     setSubmitted(true)
-    if (blocked || !details.name.trim()) return
+    if (!draft || !hostId || blocked || !details.name.trim()) return
     await run(async () => {
       const { name } = unwrapActionResult(
         await saveVirtualMachineTemplateAction(template?.id ?? null, {
@@ -112,7 +107,8 @@ const Editor = ({
       if (template) {
         const named = { ...details, name: details.name.trim(), description: details.description.trim() }
         setDetails(named)
-        setSaved({ hostId, draft, details: named })
+        setSaved({ hostId, details: named })
+        keepSaved(draft)
         feedback.confirmSaved(JSON.stringify([draft, named]))
         router.refresh()
         return
@@ -122,9 +118,11 @@ const Editor = ({
     })
   }
 
-  let status = summary
-  if (blocked) status = t('provisioning.summary.fixFields')
-  if (!details.name.trim()) status = t('templates.form.nameMissing')
+  const status = () => {
+    if (!details.name.trim()) return t('templates.form.nameMissing')
+    if (!draft) return t(trouble ? 'provisioning.loadFailed' : 'provisioning.summary.loading')
+    return blocked ? t('provisioning.summary.fixFields') : summaryText(draft)
+  }
   const machineSummary = (
     <MachineSummary
       name={details.name.trim()}
@@ -141,6 +139,7 @@ const Editor = ({
           draft={draft}
           options={options}
           problems={problems}
+          trouble={trouble}
           forTemplate
           onChange={setDraft}
           leading={
@@ -167,7 +166,7 @@ const Editor = ({
                   onChange={setDetails}
                 />
               </Section>
-              {hosts.length > 1 ? (
+              {hosts.length > 1 && hostId ? (
                 <Section
                   surface='panel'
                   title={t('provisioning.host')}
@@ -176,7 +175,7 @@ const Editor = ({
                   <div className={formGridClassName}>
                     <Select
                       value={hostId}
-                      onValueChange={value => onHostChange(String(value))}
+                      onValueChange={value => setHostId(String(value))}
                     >
                       <SelectTrigger
                         aria-label={t('provisioning.host')}
@@ -220,7 +219,7 @@ const Editor = ({
             label={t('provisioning.summary.title')}
             detailsTitle={t('templates.form.details')}
             details={() => machineSummary}
-            status={status}
+            status={status()}
             tone={blocked || !details.name.trim() ? 'warning' : 'success'}
             action={{
               label: t('templates.form.save'),
@@ -253,84 +252,60 @@ export const TemplateEditorPage = ({
   hosts
 }: {
   template: VirtualMachineTemplate | null
-  hosts: readonly NewMachineHost[]
-}) => {
-  const t = useTranslations('virtualMachines')
-  const failureText = useFailureText()
-  const [hostId, setHostId] = useState<string | null>(
-    () => template?.hostId ?? hosts.find(host => host.connected)?.id ?? hosts[0]?.id ?? null
-  )
-  const query = useCreationOptions(hostId)
-  return (
-    <StandardPage>
-      <PageHeader
-        page={template ? '/admin/virtual-machines/templates/[id]' : '/admin/virtual-machines/templates/new'}
-        title={template?.name}
-      />
-      <PageContent>
-        {query.isPending && hostId ? <Skeleton className='h-96 rounded-panel' /> : null}
-        {query.isError ? (
-          <Notice
-            tone='warning'
-            title={t('provisioning.loadFailed')}
-            description={failureText.message(query.error)}
-            retry={{ onRetry: () => void query.refetch() }}
-          />
-        ) : null}
-        {query.data && hostId ? (
-          <Editor
-            key={hostId}
-            template={template}
-            options={query.data}
-            hosts={hosts}
-            hostId={hostId}
-            onHostChange={setHostId}
-          />
-        ) : null}
-      </PageContent>
-    </StandardPage>
-  )
-}
-
-/** The body of the editor and the new machine page while their first read is on its way. */
-const ProvisioningLoading = ({ children }: { children: ReactNode }) => (
+  hosts: NewMachineHosts
+}) => (
   <StandardPage>
-    {children}
+    <PageHeader
+      page={template ? '/admin/virtual-machines/templates/[id]' : '/admin/virtual-machines/templates/new'}
+      title={template?.name}
+    />
     <PageContent>
-      <div
-        aria-hidden
-        className={createPageClassName}
-      >
-        <div className={createPageGridClassName}>
-          <div className='grid gap-5'>
-            <Skeleton className='h-40 rounded-panel' />
-            <Skeleton className='h-64 rounded-panel' />
-          </div>
-          <Skeleton className='h-72 rounded-panel max-lg:hidden @max-[60rem]/create:hidden' />
-        </div>
-      </div>
+      <Editor
+        template={template}
+        hosts={hosts}
+      />
+    </PageContent>
+  </StandardPage>
+)
+
+const LoadingPage = ({ template, header }: { template: VirtualMachineTemplate | null; header: ReactNode }) => (
+  <StandardPage>
+    {header}
+    <PageContent>
+      <FormLoadingBoundary>
+        <Editor template={template} />
+      </FormLoadingBoundary>
     </PageContent>
   </StandardPage>
 )
 
 export const NewTemplateLoading = () => (
-  <ProvisioningLoading>
-    <PageHeader page='/admin/virtual-machines/templates/new' />
-  </ProvisioningLoading>
+  <LoadingPage
+    template={null}
+    header={<PageHeader page='/admin/virtual-machines/templates/new' />}
+  />
 )
 
-export const TemplateEditorLoading = () => (
-  <ProvisioningLoading>
-    <PageHeader
-      page='/admin/virtual-machines/templates/[id]'
-      title={<PageTitleSkeleton />}
-      resource={<BreadcrumbSkeleton />}
+/** The editor of a template before its read, with the template where the list has it. */
+export const TemplateEditorLoading = () => {
+  const { id } = useParams<{ id?: string }>()
+  const queryClient = useQueryClient()
+  const [known] = useState(
+    () =>
+      queryClient
+        .getQueryData<VirtualMachineTemplateList>(machineTemplatesQueryKey)
+        ?.templates.find(template => template.id === id) ?? null
+  )
+  return (
+    <LoadingPage
+      template={known}
+      header={
+        <PageHeader
+          page='/admin/virtual-machines/templates/[id]'
+          title={known?.name ?? <PageTitleSkeleton />}
+          resource={known ? undefined : <BreadcrumbSkeleton />}
+        />
+      }
     />
-  </ProvisioningLoading>
-)
-
-export const NewMachineLoading = () => (
-  <ProvisioningLoading>
-    <NewMachineHeader />
-  </ProvisioningLoading>
-)
+  )
+}

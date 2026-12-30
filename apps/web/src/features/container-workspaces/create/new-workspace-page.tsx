@@ -2,22 +2,21 @@
 
 import { useState } from 'react'
 import { IconPlus } from '@tabler/icons-react'
-import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { Notice } from '@/components/ui/notice'
+import { Skeleton } from '@/components/ui/skeleton'
 import { useFailureText } from '@/hooks/use-failure-text'
+import { useStreamed } from '@/hooks/use-streamed'
+import { useStreamedQuery } from '@/hooks/use-streamed-query'
 import { getBff } from '@/lib/http/bff'
 import { useLiveQueryOptions } from '@/shared/model/live/use-live-query-options'
-import {
-  containerWorkspaceListQueryKey,
-  containerWorkspacesBffPath,
-  workspaceTemplatesQueryKey
-} from '@/shared/model/machines/container-workspace'
+import { containerWorkspaceListQueryKey, containerWorkspacesBffPath } from '@/shared/model/machines/container-workspace'
 import { pagePath } from '@/shared/navigation/path'
 import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
 import { PageLoadFailure } from '@/shared/ui/page/page-load-failure'
 import { SearchField } from '@/shared/ui/search-field'
 import { StateView } from '@/shared/ui/state-view'
+import { useWorkspaceTemplates, type WorkspaceTemplatesRead } from '../templates/use-workspace-templates'
 import { useImageDescription } from '../use-image-description'
 import { imageGridClassName } from './image-grid'
 import { containsWords, imageGroup } from './image-groups'
@@ -25,27 +24,28 @@ import { NewWorkspaceHeader } from './new-workspace-header'
 import { NoMatch } from './no-match'
 import { TemplateCard } from './template-card'
 import { useStartTemplate } from './use-start-template'
-import type {
-  ContainerWorkspaces,
-  WorkspaceTemplate,
-  WorkspaceTemplates
-} from '@/shared/contracts/container-workspaces'
+import type { ContainerWorkspaces, WorkspaceTemplate } from '@/shared/contracts/container-workspaces'
+import type { PageRead, Streamed } from '@/shared/model/streamed'
 
-type Props = {
-  templates: WorkspaceTemplates
-  /** Null while the containers could not be read. The cards then offer only a start. */
-  workspaces: ContainerWorkspaces | null
-  /** Whether the deployment can show the screen of a container, or null while that could not be read. */
-  relayInstalled: boolean | null
+type Reads = {
+  /** Without it the page is loading, with the templates this browser saw last. */
+  templates: WorkspaceTemplatesRead
+  /** A container of the account changes its card, so nothing starts before this answers. A failure lets it start. */
+  workspaces: Streamed<PageRead<ContainerWorkspaces>>
+  /** Whether the deployment can show the screen of a container, or null when that could not be read. */
+  relayInstalled: Streamed<boolean | null>
   userId: string
-  administrator: boolean
 }
+type Props = Reads & { administrator: boolean }
 
 /** What this deployment lacks for containers, told before one is started. */
 const DeploymentNotices = ({
   templates,
   relayInstalled
-}: Pick<Props, 'relayInstalled'> & { templates: readonly WorkspaceTemplate[] }) => {
+}: {
+  relayInstalled?: boolean | null
+  templates: readonly WorkspaceTemplate[]
+}) => {
   const t = useTranslations('containerWorkspaces.create')
   const held = templates.filter(({ needsFirewall }) => needsFirewall).length
   return (
@@ -70,27 +70,35 @@ const DeploymentNotices = ({
 
 const Gallery = ({
   templates,
+  outdated,
   workspaces,
-  relayInstalled,
+  relayInstalled: relaySource,
   userId
-}: Omit<Props, 'templates' | 'administrator'> & { templates: readonly WorkspaceTemplate[] }) => {
+}: Partial<Omit<Reads, 'templates'>> & {
+  /** Undefined while they are being read. */
+  templates?: readonly WorkspaceTemplate[]
+  outdated: boolean
+}) => {
   const t = useTranslations('containerWorkspaces')
   const failureText = useFailureText()
   const descriptionOf = useImageDescription()
   const [search, setSearch] = useState('')
-  const { data } = useQuery({
+  const { data: relayInstalled } = useStreamed(relaySource)
+  const { data, outdated: ownOutdated } = useStreamedQuery(workspaces, {
     queryKey: containerWorkspaceListQueryKey,
     queryFn: ({ signal }) => getBff<ContainerWorkspaces>(containerWorkspacesBffPath, signal),
-    initialData: workspaces ?? undefined,
+    // The other pages with this list go on with it, and so does this one.
+    keepOnFailure: true,
     ...useLiveQueryOptions(['container-workspaces'], 5_000)
   })
+  const waiting = outdated || ownOutdated
   const { start, startingId } = useStartTemplate((template, error) => {
     failureText.toast(t('actions.startFailed', { name: template.name }), error)
   })
 
   const own = data?.workspaces.filter(({ ownerUserId }) => ownerUserId === userId) ?? []
   const describe = ({ description, image }: WorkspaceTemplate) => description || descriptionOf(image.id ?? '')
-  const found = templates.filter(template =>
+  const found = templates?.filter(template =>
     containsWords(
       [
         template.name,
@@ -106,7 +114,7 @@ const Gallery = ({
   return (
     <div className='grid gap-6'>
       <DeploymentNotices
-        templates={templates}
+        templates={outdated ? [] : (templates ?? [])}
         relayInstalled={relayInstalled}
       />
       <SearchField
@@ -115,7 +123,20 @@ const Gallery = ({
         placeholder={t('create.search')}
         onValueChange={setSearch}
       />
-      {found.length > 0 ? (
+      {found ? null : (
+        <div
+          aria-hidden
+          className={imageGridClassName}
+        >
+          {Array.from({ length: 6 }, (_, index) => (
+            <Skeleton
+              key={index}
+              className='h-32 rounded-panel'
+            />
+          ))}
+        </div>
+      )}
+      {found?.length ? (
         <ul className={imageGridClassName}>
           {found.map(template => (
             <TemplateCard
@@ -124,37 +145,31 @@ const Gallery = ({
               description={describe(template)}
               own={own.filter(workspace => workspace.template?.id === template.id)}
               starting={startingId === template.id}
-              disabled={startingId !== null && startingId !== template.id}
+              disabled={waiting || (startingId !== null && startingId !== template.id)}
               onStart={keepHome => void start(template, keepHome)}
             />
           ))}
         </ul>
-      ) : (
-        <NoMatch text={t('create.noMatch', { search })} />
-      )}
+      ) : null}
+      {found?.length === 0 ? <NoMatch text={t('create.noMatch', { search })} /> : null}
     </div>
   )
 }
 
 /** The apps and desktops an account may use. A click starts one, as an administrator set it up. */
-export const NewWorkspacePage = ({ templates: initial, administrator, ...gallery }: Props) => {
+export const NewWorkspacePage = ({ templates: source, administrator = false, ...reads }: Partial<Props>) => {
   const t = useTranslations('containerWorkspaces.create')
-  const {
-    data: { templates }
-  } = useQuery({
-    queryKey: workspaceTemplatesQueryKey,
-    queryFn: ({ signal }) => getBff<WorkspaceTemplates>(`${containerWorkspacesBffPath}/templates`, signal),
-    initialData: initial,
-    ...useLiveQueryOptions(['container-workspaces'], 30_000)
-  })
+  const { templates, outdated, failure } = useWorkspaceTemplates(source)
+  if (failure) return <NewWorkspacePageFailure requestId={failure.requestId} />
   return (
     <StandardPage>
       <NewWorkspaceHeader />
       <PageContent>
-        {templates.length > 0 ? (
+        {templates?.length !== 0 || outdated ? (
           <Gallery
-            {...gallery}
-            templates={templates}
+            {...reads}
+            templates={templates?.length === 0 ? undefined : templates}
+            outdated={outdated}
           />
         ) : (
           <StateView
@@ -182,7 +197,7 @@ export const NewWorkspacePage = ({ templates: initial, administrator, ...gallery
   )
 }
 
-export const NewWorkspacePageFailure = ({ requestId }: { requestId?: string }) => {
+const NewWorkspacePageFailure = ({ requestId }: { requestId?: string }) => {
   const t = useTranslations('containerWorkspaces')
   return (
     <StandardPage>
@@ -198,3 +213,5 @@ export const NewWorkspacePageFailure = ({ requestId }: { requestId?: string }) =
     </StandardPage>
   )
 }
+
+export const NewWorkspaceLoading = () => <NewWorkspacePage />

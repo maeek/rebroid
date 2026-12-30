@@ -488,6 +488,7 @@
       "title": "Android environment",
       "description": "These settings use the platform defaults. Override them if this device needs different settings.",
       "image": "Android image",
+      "imagesFailed": "The images could not be read. You can still use the one selected here.",
       "display": "Display",
       "defaultDisplay": "Uses the default display.",
       "displayFromImage": "Set by the image.",

@@ -6,6 +6,7 @@ import { useTranslations } from 'next-intl'
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
 import { useAction } from '@/hooks/use-action'
 import { useFailureText } from '@/hooks/use-failure-text'
+import { useStreamed } from '@/hooks/use-streamed'
 import { toast } from '@/hooks/use-toast'
 import {
   deleteWorkspaceRegistriesAction,
@@ -18,11 +19,13 @@ import { PageHeaderActionButton } from '@/shared/ui/actions/page-header-action-b
 import { runBulkAction } from '@/shared/ui/data-grid/run-bulk-action'
 import { CompactPageHeader } from '@/shared/ui/page/page-header'
 import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
+import { PageLoadFailure } from '@/shared/ui/page/page-load-failure'
 import { RegistriesGrid } from './registries-grid'
 import { RegistryDialog } from './registry-dialog'
 import type { WorkspaceRegistries, WorkspaceRegistry } from '@/shared/contracts/container-workspaces'
+import type { PageRead, Streamed } from '@/shared/model/streamed'
 
-const Page = ({ onAdd, children }: { onAdd?: () => void; children: ReactNode }) => {
+const Page = ({ onAdd, children }: { onAdd: () => void; children: ReactNode }) => {
   const t = useTranslations('workspaceTemplates.registries')
   return (
     <StandardPage
@@ -37,7 +40,6 @@ const Page = ({ onAdd, children }: { onAdd?: () => void; children: ReactNode }) 
             size='sm'
             icon={IconPlus}
             label={t('add')}
-            disabled={!onAdd}
             onClick={onAdd}
           />
         }
@@ -105,24 +107,38 @@ const DeleteDialog = ({
 const none: ReadonlySet<string> = new Set()
 
 /** Administration → Apps and desktops → Image registries: where the images of workspaces come from. */
-export const RegistriesPage = ({ registries: initial }: { registries: WorkspaceRegistries }) => {
+export const RegistriesPage = ({
+  source
+}: {
+  /** Without it the page is loading. */
+  source?: Streamed<PageRead<WorkspaceRegistries>>
+}) => {
   const t = useTranslations('workspaceTemplates.registries')
   const failureText = useFailureText()
-  const [registries, setRegistries] = useState(initial.registries)
+  const { data: read } = useStreamed(source)
+  // Kept apart from the list, because one can be added before the list is read.
+  const [saved, setSaved] = useState<readonly WorkspaceRegistry[]>([])
+  const [deletedIds, setDeletedIds] = useState(none)
   /** `new` for the dialog without a registry. */
   const [editing, setEditing] = useState<WorkspaceRegistry | 'new' | null>(null)
   const [deleting, setDeleting] = useState<readonly WorkspaceRegistry[]>([])
   const [busyIds, setBusyIds] = useState(none)
 
-  const store = (saved: WorkspaceRegistry) =>
-    setRegistries(current =>
-      current.some(({ id }) => id === saved.id)
-        ? current.map(registry => (registry.id === saved.id ? saved : registry))
-        : [...current, saved]
+  const listed = read?.ok ? read.data.registries : []
+  const registries = [
+    ...listed.map(registry => saved.find(({ id }) => id === registry.id) ?? registry),
+    ...saved.filter(({ id }) => !listed.some(registry => registry.id === id))
+  ].filter(({ id }) => !deletedIds.has(id))
+
+  const store = (registry: WorkspaceRegistry) =>
+    setSaved(current =>
+      current.some(({ id }) => id === registry.id)
+        ? current.map(entry => (entry.id === registry.id ? registry : entry))
+        : [...current, registry]
     )
-  const keep = (saved: WorkspaceRegistry) => {
-    store(saved)
-    toast({ title: t('saved', { name: saved.name, count: saved.images }), variant: 'success' })
+  const keep = (registry: WorkspaceRegistry) => {
+    store(registry)
+    toast({ title: t('saved', { name: registry.name, count: registry.images }), variant: 'success' })
   }
   const refresh = async ({ id, name, url }: WorkspaceRegistry) => {
     setBusyIds(new Set([id]))
@@ -156,46 +172,41 @@ export const RegistriesPage = ({ registries: initial }: { registries: WorkspaceR
 
   return (
     <Page onAdd={() => setEditing('new')}>
-      <RegistriesGrid
-        registries={{ ...initial, registries }}
-        busyIds={busyIds}
-        onRefresh={registry => void refresh(registry)}
-        onRefreshAll={refreshAll}
-        onEdit={setEditing}
-        onDelete={setDeleting}
-      />
+      {read && !read.ok ? (
+        <PageLoadFailure
+          title={t('loadFailureTitle')}
+          description={t('loadFailureDescription')}
+          requestId={read.failure.requestId}
+        />
+      ) : (
+        <RegistriesGrid
+          loading={!read}
+          registries={{ builtInImages: read?.data.builtInImages ?? 0, registries }}
+          busyIds={busyIds}
+          onRefresh={registry => void refresh(registry)}
+          onRefreshAll={refreshAll}
+          onEdit={setEditing}
+          onDelete={setDeleting}
+        />
+      )}
       <RegistryDialog
         registry={editing === 'new' ? null : editing}
         open={editing !== null}
         onOpenChange={open => {
           if (!open) setEditing(null)
         }}
-        onSaved={saved => {
-          keep(saved)
+        onSaved={registry => {
+          keep(registry)
           setEditing(null)
         }}
       />
       <DeleteDialog
         registries={deleting}
         onClose={() => setDeleting([])}
-        onDeleted={ids => setRegistries(current => current.filter(({ id }) => !ids.has(id)))}
+        onDeleted={ids => setDeletedIds(current => new Set([...current, ...ids]))}
       />
     </Page>
   )
 }
 
-const nothing = () => undefined
-
-export const RegistriesPageLoading = () => (
-  <Page>
-    <RegistriesGrid
-      loading
-      registries={{ builtInImages: 0, registries: [] }}
-      busyIds={none}
-      onRefresh={nothing}
-      onRefreshAll={() => Promise.resolve(none)}
-      onEdit={nothing}
-      onDelete={nothing}
-    />
-  </Page>
-)
+export const RegistriesPageLoading = () => <RegistriesPage />

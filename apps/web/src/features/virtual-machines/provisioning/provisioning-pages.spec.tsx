@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { sendBff } from '@/lib/http/bff'
 import {
@@ -10,12 +10,14 @@ import {
 import { actionError } from '@/shared/actions/action-result'
 import { GridViewsProvider } from '@/shared/model/settings/grid-views-context'
 import { QueryClientWrapper } from '@/shared/testing/query-client-wrapper'
-import { NewMachinePage } from './new-machine-page'
+import { NewMachineLoading, NewMachinePage } from './new-machine-page'
 import { initialDraft, recipeOf } from './recipe-draft'
 import { RegistryTemplatesLoading } from './registry-templates-page'
 import { TemplateEditorPage } from './template-editor-page'
 import { useCreationOptions } from './use-creation-options'
+import type { NewMachineHost, NewMachineHosts } from './use-machine-host'
 import type { VirtualMachineCreationOptions, VirtualMachineTemplate } from '@/shared/contracts/virtual-machines'
+import type { PageRead } from '@/shared/model/streamed'
 
 const push = vi.fn()
 const refresh = vi.fn()
@@ -42,7 +44,7 @@ vi.mock('@/shared/ui/xml-editor', () => ({
 vi.mock('./use-creation-options', () => ({ useCreationOptions: vi.fn(), useRefreshCreationOptions: () => vi.fn() }))
 
 const hostId = '404972a3-446b-490a-8b79-d650ba905f1c'
-const hosts = [{ id: hostId, name: 'asus', connected: true }]
+const hosts: NewMachineHosts = { value: { ok: true, data: [{ id: hostId, name: 'asus', connected: true }] } }
 const gib = 1024 ** 3
 
 const options = {
@@ -139,6 +141,53 @@ describe('a new virtual machine', () => {
     // eslint-disable-next-line testing-library/no-node-access -- the focus target only wraps the notice
     await waitFor(() => expect(alert.closest('[tabindex="-1"]')).toHaveFocus())
     expect(push).not.toHaveBeenCalled()
+  })
+})
+
+describe('a new virtual machine whose agent has not answered', () => {
+  const waiting = () =>
+    vi.mocked(useCreationOptions).mockReturnValue({ data: undefined, isPending: true, isError: false } as never)
+  const summary = () => within(screen.getByRole('complementary', { name: 'Summary' }))
+
+  it('takes a name at once and keeps it when the hardware comes', async () => {
+    waiting()
+    const late = Promise.withResolvers<PageRead<readonly NewMachineHost[]>>()
+    render(<NewMachinePage hosts={{ pending: late.promise }} />, { wrapper: QueryClientWrapper })
+    const name = screen.getByRole('textbox', { name: 'Name' })
+    fireEvent.change(name, { target: { value: 'Build server' } })
+    expect(summary().getByRole('button', { name: 'Create machine' })).toBeDisabled()
+    expect(summary().getByRole('status')).toHaveTextContent('Reading what the agent offers…')
+
+    offer(options)
+    await act(async () => late.resolve({ ok: true, data: [{ id: hostId, name: 'asus', connected: true }] }))
+    await waitFor(() => expect(summary().getByRole('status')).toHaveTextContent(/2 vCPUs · 4 GiB/))
+    expect(screen.getByRole('textbox', { name: 'Name' })).toBe(name)
+    expect(name).toHaveValue('Build server')
+    expect(summary().getByRole('button', { name: 'Create machine' })).toBeEnabled()
+  })
+
+  it('shows the sections of the form with nothing to choose while the page loads', () => {
+    waiting()
+    render(<NewMachineLoading />, { wrapper: QueryClientWrapper })
+    expect(screen.getByRole('heading', { name: 'Custom virtual machine' })).toBeVisible()
+    // Only the colors of the icon, which need no agent.
+    expect(screen.getAllByRole('radiogroup')).toHaveLength(1)
+    expect(screen.getByRole('button', { name: 'Create machine' })).toBeDisabled()
+  })
+
+  it('says so when the agents could not be read, and when there is none', () => {
+    waiting()
+    const { unmount } = render(
+      <NewMachinePage hosts={{ value: { ok: false, failure: { kind: 'unavailable', requestId: 'r-9' } } }} />,
+      { wrapper: QueryClientWrapper }
+    )
+    expect(screen.getByText('The agents could not be read.')).toBeVisible()
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    expect(refresh).toHaveBeenCalledOnce()
+    unmount()
+
+    render(<NewMachinePage hosts={{ value: { ok: true, data: [] } }} />, { wrapper: QueryClientWrapper })
+    expect(screen.getByText(/There is no agent yet/)).toBeVisible()
   })
 })
 

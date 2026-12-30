@@ -1,19 +1,15 @@
+'use client'
+
 import { useTranslations } from 'next-intl'
-import { machineKinds, type MachineKindId } from '@/shared/model/machines/machine-kinds'
+import { useFeatureFlags } from '@/shared/model/features/feature-flags-context'
+import { addableKinds, machineKinds, type MachineKindId } from '@/shared/model/machines/machine-kinds'
+import { useShellUser } from '@/shared/model/shell-user-context'
 import { MachineKindCards } from '@/shared/ui/machine-kind-cards'
 import { PageHeader } from '@/shared/ui/page/page-header'
 import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
 
-const defaultKinds: readonly MachineKindId[] = ['android', 'external']
-
 /** The New chooser: one card per machine kind the account can start now. */
-export const AddDeviceChooser = ({
-  loading = false,
-  kinds = defaultKinds
-}: {
-  loading?: boolean
-  kinds?: readonly MachineKindId[]
-}) => {
+export const AddDeviceChooser = ({ kinds }: { kinds: readonly MachineKindId[] }) => {
   const t = useTranslations('machines')
   return (
     <StandardPage>
@@ -21,7 +17,6 @@ export const AddDeviceChooser = ({
       <PageContent>
         <MachineKindCards
           label={t('chooser.options')}
-          loading={loading}
           cards={kinds.map(kind => ({
             kind,
             title: t(`chooser.${kind}.title`),
@@ -34,4 +29,11 @@ export const AddDeviceChooser = ({
     </StandardPage>
   )
 }
-export const AddDeviceChooserLoading = () => <AddDeviceChooser loading />
+
+/** The same cards from what the browser knows of the account. The server checks them, and each page checks again. */
+export const AddDeviceChooserLoading = () => {
+  const user = useShellUser()
+  const { isFeatureEnabled } = useFeatureFlags()
+  const account = { permissions: user?.permissions ?? {}, isPlatformAdmin: user?.isPlatformAdmin ?? false }
+  return <AddDeviceChooser kinds={addableKinds(account, isFeatureEnabled)} />
+}

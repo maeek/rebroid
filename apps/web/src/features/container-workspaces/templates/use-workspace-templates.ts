@@ -1,10 +1,11 @@
 'use client'
 
 import { useState } from 'react'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { useFailureText } from '@/hooks/use-failure-text'
 import { useSaveFeedback } from '@/hooks/use-save-feedback'
+import { useStreamedQuery } from '@/hooks/use-streamed-query'
 import { getBff } from '@/lib/http/bff'
 import {
   offerWorkspaceTemplateAction,
@@ -15,17 +16,22 @@ import { useLiveQueryOptions } from '@/shared/model/live/use-live-query-options'
 import { containerWorkspacesBffPath, workspaceTemplatesQueryKey } from '@/shared/model/machines/container-workspace'
 import { runBulkAction } from '@/shared/ui/data-grid/run-bulk-action'
 import type { WorkspaceTemplate, WorkspaceTemplates } from '@/shared/contracts/container-workspaces'
+import type { PageRead, Streamed } from '@/shared/model/streamed'
 
 const readTemplates = ({ signal }: { signal?: AbortSignal }) =>
   getBff<WorkspaceTemplates>(`${containerWorkspacesBffPath}/templates`, signal)
 
-export const useWorkspaceTemplates = (initial: WorkspaceTemplates) =>
-  useQuery({
+export type WorkspaceTemplatesRead = Streamed<PageRead<WorkspaceTemplates>>
+
+/** The templates the account may use, or every one for an administrator. Undefined while this browser knows none. */
+export const useWorkspaceTemplates = (source: WorkspaceTemplatesRead | undefined) => {
+  const { data, ...read } = useStreamedQuery(source, {
     queryKey: workspaceTemplatesQueryKey,
     queryFn: readTemplates,
-    initialData: initial,
     ...useLiveQueryOptions(['container-workspaces'], 30_000)
-  }).data.templates
+  })
+  return { templates: data?.templates, ...read }
+}
 
 /** Offers templates or stops offering them. One change at a time. */
 export const useOfferSwitch = () => {

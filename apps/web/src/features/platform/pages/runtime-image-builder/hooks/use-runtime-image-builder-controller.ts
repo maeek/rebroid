@@ -47,7 +47,8 @@ export const useRuntimeImageBuilderController = ({
   recipes
 }: {
   contextFiles: ContainerImageBuildContextFile[]
-  images: PlatformImage[]
+  /** Undefined while they are being read. */
+  images: PlatformImage[] | undefined
   initialJob: ContainerImageBuildJob | null
   recipes: ContainerImageBuildRecipe[]
 }) => {

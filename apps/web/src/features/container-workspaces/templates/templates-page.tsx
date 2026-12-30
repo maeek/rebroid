@@ -20,12 +20,15 @@ import { PageHeaderActionButton } from '@/shared/ui/actions/page-header-action-b
 import { runBulkAction } from '@/shared/ui/data-grid/run-bulk-action'
 import { CompactPageHeader } from '@/shared/ui/page/page-header'
 import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
+import { PageLoadFailure } from '@/shared/ui/page/page-load-failure'
 import { TemplatesGrid } from './templates-grid'
-import { useOfferSwitch, useWorkspaceTemplates } from './use-workspace-templates'
+import { useOfferSwitch, useWorkspaceTemplates, type WorkspaceTemplatesRead } from './use-workspace-templates'
 import type { UserGroupOption } from '@/shared/contracts/auth-user'
-import type { WorkspaceTemplate, WorkspaceTemplates } from '@/shared/contracts/container-workspaces'
+import type { WorkspaceTemplate } from '@/shared/contracts/container-workspaces'
 
-const Page = ({ loading = false, children }: { loading?: boolean; children: ReactNode }) => {
+const none: WorkspaceTemplate[] = []
+
+const Page = ({ children }: { children: ReactNode }) => {
   const t = useTranslations('workspaceTemplates')
   const router = useRouter()
   return (
@@ -41,7 +44,6 @@ const Page = ({ loading = false, children }: { loading?: boolean; children: Reac
             size='sm'
             icon={IconPlus}
             label={t('add')}
-            disabled={loading}
             onClick={() => router.push(pagePath('/admin/workspaces/templates/new'))}
           />
         }
@@ -105,19 +107,33 @@ const DeleteDialog = ({ templates, onClose }: { templates: readonly WorkspaceTem
 
 /** Administration → Apps and desktops → Workspaces: what accounts can start containers from. */
 export const TemplatesPage = ({
-  templates: initial,
+  source,
   groups
 }: {
-  templates: WorkspaceTemplates
-  groups: readonly UserGroupOption[]
+  /** Without it the page is loading, with the templates this browser saw last. */
+  source?: WorkspaceTemplatesRead
+  groups?: readonly UserGroupOption[]
 }) => {
-  const templates = useWorkspaceTemplates(initial)
+  const t = useTranslations('workspaceTemplates')
+  const { templates, outdated, failure } = useWorkspaceTemplates(source)
   const { offer, offerAll, ...offerState } = useOfferSwitch()
   const [deleting, setDeleting] = useState<readonly WorkspaceTemplate[]>([])
+  if (failure)
+    return (
+      <Page>
+        <PageLoadFailure
+          title={t('loadFailureTitle')}
+          description={t('loadFailureDescription')}
+          requestId={failure.requestId}
+        />
+      </Page>
+    )
   return (
     <Page>
       <TemplatesGrid
-        templates={templates}
+        templates={templates ?? none}
+        loading={!templates}
+        outdated={outdated}
         groups={groups}
         offerSwitch={{
           ...offerState,
@@ -134,22 +150,4 @@ export const TemplatesPage = ({
   )
 }
 
-const nothing = () => undefined
-
-export const TemplatesPageLoading = () => (
-  <Page loading>
-    <TemplatesGrid
-      templates={[]}
-      groups={[]}
-      loading
-      offerSwitch={{
-        pendingId: null,
-        savedId: null,
-        bulkRunning: false,
-        onOffer: nothing,
-        onOfferAll: () => Promise.resolve(new Set())
-      }}
-      onDelete={nothing}
-    />
-  </Page>
-)
+export const TemplatesPageLoading = () => <TemplatesPage />

@@ -7,6 +7,7 @@ import { FormLoadingBoundary } from '@/components/ui/form-loading-boundary'
 import { MutationButton } from '@/components/ui/mutation-button'
 import { Notice } from '@/components/ui/notice'
 import { Section } from '@/components/ui/section'
+import { useStreamed } from '@/hooks/use-streamed'
 import { toast } from '@/hooks/use-toast'
 import { createRemoteDesktopAction } from '@/server/orchestrator/remote-desktops/actions'
 import { remoteDesktopHref } from '@/shared/model/machines/remote-desktop'
@@ -19,6 +20,7 @@ import { useRemoteDesktopForm } from '@/shared/ui/remote-desktop-form/use-remote
 import { RelayMissingNotice } from '../relay-missing-notice'
 import { OwnMachines } from './own-machines'
 import type { ConnectableMachine } from '@/shared/contracts/virtual-machines'
+import type { Streamed } from '@/shared/model/streamed'
 
 const Header = () => {
   const t = useTranslations('remoteDesktops.new')
@@ -57,15 +59,18 @@ const Panel = ({ pending, ...fields }: ComponentProps<typeof RemoteDesktopFields
 
 /** Adds a computer to connect to. Its page opens next, and only a click there connects. */
 export const NewRemoteDesktopPage = ({
-  available,
-  ownMachines = []
+  available: availableSource,
+  ownMachines: ownMachinesSource
 }: {
-  available: boolean
+  /** Whether the deployment has the stream relay. The form does not wait for it. */
+  available: Streamed<boolean>
   /** The account's virtual machines, to which it may add a connection instead. */
-  ownMachines?: ConnectableMachine[]
+  ownMachines: Streamed<ConnectableMachine[]>
 }) => {
   const t = useTranslations('remoteDesktops.new')
   const router = useRouter()
+  const { data: available } = useStreamed(availableSource)
+  const { data: ownMachines } = useStreamed(ownMachinesSource)
   const form = useRemoteDesktopForm({
     save: createRemoteDesktopAction,
     onSaved: ({ id, name }) => {
@@ -77,7 +82,6 @@ export const NewRemoteDesktopPage = ({
     <StandardPage>
       <Header />
       <PageContent>
-        {available ? null : <RelayMissingNotice />}
         <form
           noValidate
           onSubmit={event => void form.submit(event)}
@@ -98,8 +102,9 @@ export const NewRemoteDesktopPage = ({
             description={form.failure.message}
           />
         ) : null}
-        {/* Under the form, so that nothing moves when the page follows its skeleton, which knows of no machine. */}
-        {ownMachines.length > 0 ? <OwnMachines machines={ownMachines} /> : null}
+        {/* Under the form, so that nothing in it moves when they come. */}
+        {available === false ? <RelayMissingNotice /> : null}
+        {ownMachines?.length ? <OwnMachines machines={ownMachines} /> : null}
       </PageContent>
     </StandardPage>
   )

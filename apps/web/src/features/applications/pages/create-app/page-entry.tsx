@@ -1,8 +1,7 @@
 import { getTranslations } from 'next-intl/server'
-import { CreateAppForm } from '@/features/applications/create/create-app-form'
+import { CreateAppPage } from '@/features/applications/create/create-app-page'
 import { getCurrentUserContext } from '@/server/orchestrator/current-user'
 import { OrchestratorPageBoundary } from '@/server/orchestrator/orchestrator-page-boundary'
-import { EditorPage } from '@/shared/ui/page/editor-page'
 import { PlatformRouteUnavailable } from '@/shared/ui/page/platform-route-unavailable'
 import { getCreateAppPageData } from './page-data.server'
 
@@ -26,23 +25,18 @@ export const CreateAppPageEntry = async ({
       )}
     >
       {({ images, initialSettings, initialUploadedApk, defaultImagePlayServices }) => (
-        <EditorPage
-          width='full'
-          className='gap-2'
-        >
-          <CreateAppForm
-            images={images}
-            defaultImagePlayServices={defaultImagePlayServices}
-            initialContainerImage={initialImage}
-            initialSettings={initialSettings}
-            permissions={user.permissions}
-            canBuildImages={user.isPlatformAdmin}
-            canManageGateways={user.isPlatformAdmin}
-            initialUploadedApk={initialUploadedApk}
-            apkSelectionUnavailable={Boolean(uploadedApkId && !initialUploadedApk)}
-            importKey={importKey}
-          />
-        </EditorPage>
+        <CreateAppPage
+          images={images}
+          defaultImagePlayServices={defaultImagePlayServices}
+          initialContainerImage={initialImage}
+          initialSettings={initialSettings}
+          permissions={user.permissions}
+          canBuildImages={user.isPlatformAdmin}
+          canManageGateways={user.isPlatformAdmin}
+          initialUploadedApk={initialUploadedApk}
+          apkSelectionUnavailable={Boolean(uploadedApkId && !initialUploadedApk)}
+          importKey={importKey}
+        />
       )}
     </OrchestratorPageBoundary>
   )

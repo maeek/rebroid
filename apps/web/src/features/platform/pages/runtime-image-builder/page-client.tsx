@@ -3,6 +3,7 @@
 import { IconHammer } from '@tabler/icons-react'
 import { useTranslations } from 'next-intl'
 import { MutationButton } from '@/components/ui/mutation-button'
+import { useStreamed } from '@/hooks/use-streamed'
 import { PlatformResourceSection } from '@/shared/ui/platform/platform-resource-section'
 import { DockerfileMonacoEditor } from './dockerfile-monaco-editor'
 import { useRuntimeImageBuilderController } from './hooks/use-runtime-image-builder-controller'
@@ -17,18 +18,21 @@ import type {
   ContainerImageBuildRecipe,
   PlatformImage
 } from '@/shared/contracts/platform'
+import type { PageRead, Streamed } from '@/shared/model/streamed'
 
 type BuilderInput = {
   contextFiles: ContainerImageBuildContextFile[]
-  images: PlatformImage[]
+  images: Streamed<PageRead<PlatformImage[]>>
   initialJob: ContainerImageBuildJob | null
   recipes: ContainerImageBuildRecipe[]
 }
 export const CustomBuilderContent = ({
   builder,
+  imagesFailed = false,
   loading = false
 }: {
   builder: ReturnType<typeof useRuntimeImageBuilderController>
+  imagesFailed?: boolean
   loading?: boolean
 }) => {
   const t = useTranslations('platformImageBuilder')
@@ -55,6 +59,7 @@ export const CustomBuilderContent = ({
           <>
             <RecipeSection
               {...builder.recipeSectionProps}
+              imagesFailed={imagesFailed}
               disabled={disabled}
               loading={loading}
             />
@@ -94,12 +99,25 @@ export const CustomBuilderContent = ({
   )
 }
 
-export const RuntimeImageBuilderPageClient = (props: BuilderInput) => {
-  const builder = useRuntimeImageBuilderController(props)
-  return <CustomBuilderContent builder={builder} />
+const noImages: PlatformImage[] = []
+
+export const RuntimeImageBuilderPageClient = ({ images: source, ...input }: BuilderInput) => {
+  const { data: read } = useStreamed(source)
+  const builder = useRuntimeImageBuilderController({ ...input, images: read?.ok === false ? noImages : read?.data })
+  return (
+    <CustomBuilderContent
+      builder={builder}
+      imagesFailed={read?.ok === false}
+    />
+  )
 }
 export const RuntimeImageBuilderPageLoading = () => {
-  const builder = useRuntimeImageBuilderController({ contextFiles: [], images: [], initialJob: null, recipes: [] })
+  const builder = useRuntimeImageBuilderController({
+    contextFiles: [],
+    images: undefined,
+    initialJob: null,
+    recipes: []
+  })
   return (
     <CustomBuilderContent
       builder={builder}

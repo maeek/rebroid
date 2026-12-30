@@ -39,6 +39,7 @@ export const TemplatesGrid = ({
   mayStart = false,
   hostNames = {},
   loading = false,
+  outdated = false,
   onDelete
 }: {
   templates: VirtualMachineTemplate[]
@@ -48,13 +49,16 @@ export const TemplatesGrid = ({
   mayStart?: boolean
   hostNames?: Record<string, string>
   loading?: boolean
+  /** The templates are from an earlier visit. */
+  outdated?: boolean
   onDelete?: (template: VirtualMachineTemplate) => void
 }) => {
   const t = useTranslations('virtualMachines.templates')
   const tPresets = useTranslations('virtualMachines.provisioning.presets')
   const router = useRouter()
   const spec = useTemplateSpec()
-  const [creating, setCreating] = useState<VirtualMachineTemplate | null>(null)
+  const [creatingId, setCreatingId] = useState<string | null>(null)
+  const creating = templates.find(template => template.id === creatingId) ?? null
   const manage = mode === 'manage'
   const hostName = (template: VirtualMachineTemplate) => hostNames[template.hostId] ?? ''
 
@@ -71,7 +75,7 @@ export const TemplatesGrid = ({
 
   const open = (template: VirtualMachineTemplate) => {
     if (manage) router.push(templateEditHref(template))
-    else if (!usedUp(template)) setCreating(template)
+    else if (!usedUp(template)) setCreatingId(template.id)
   }
 
   const columns = useMemo<DataGridColumnDef<VirtualMachineTemplate>[]>(() => {
@@ -207,6 +211,7 @@ export const TemplatesGrid = ({
       >
         <DataGrid
           loading={loading}
+          outdated={outdated}
           columns={columns}
           data={rows}
           fillPage
@@ -250,7 +255,7 @@ export const TemplatesGrid = ({
                     </ContextMenuItem>
                     <ContextMenuItem
                       disabledReason={createBlocked(template)}
-                      onSelect={() => setCreating(template)}
+                      onSelect={() => setCreatingId(template.id)}
                     >
                       <IconPlus className='size-4' />
                       {t('createMachine')}
@@ -281,8 +286,9 @@ export const TemplatesGrid = ({
       <CreateFromTemplateDialog
         template={creating}
         mayStart={manage || mayStart}
+        outdated={outdated}
         onOpenChange={next => {
-          if (!next) setCreating(null)
+          if (!next) setCreatingId(null)
         }}
       />
     </Section>

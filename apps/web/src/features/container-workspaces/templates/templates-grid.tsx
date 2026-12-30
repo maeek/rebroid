@@ -9,6 +9,7 @@ import { ContextMenuItem, ContextMenuSeparator } from '@/components/ui/context-m
 import { MutationSwitch } from '@/components/ui/mutation-switch'
 import { RowActionButton } from '@/components/ui/row-actions'
 import { Section } from '@/components/ui/section'
+import { Skeleton } from '@/components/ui/skeleton'
 import { cn } from '@/lib/utils'
 import { pagePath } from '@/shared/navigation/path'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
@@ -40,7 +41,7 @@ type OfferSwitch = {
   onOfferAll: (templates: readonly WorkspaceTemplate[], enabled: boolean) => Promise<ReadonlySet<string>>
 }
 /** Keeps the columns, and with them the cells, while a switch is on its way. */
-const OfferSwitchContext = createContext<OfferSwitch | null>(null)
+const OfferSwitchContext = createContext<(OfferSwitch & { disabled: boolean }) | null>(null)
 
 /** A save replaces every setting, which takes settings that can be read. */
 const canOffer = ({ management }: WorkspaceTemplate) => Boolean(management?.settings)
@@ -55,7 +56,7 @@ const OfferCell = ({ row: { original: template } }: DataGridCellContext<Workspac
         checked={template.enabled}
         pending={context.pendingId === template.id}
         success={context.savedId === template.id}
-        disabled={context.pendingId !== null || context.bulkRunning || !canOffer(template)}
+        disabled={context.disabled || context.pendingId !== null || context.bulkRunning || !canOffer(template)}
         aria-label={t(template.enabled ? 'withdraw' : 'offer', { name: template.name })}
         onCheckedChange={enabled => context.onOffer(template, enabled)}
       />
@@ -64,12 +65,13 @@ const OfferCell = ({ row: { original: template } }: DataGridCellContext<Workspac
 }
 
 /** Who may start containers from a template, in words. Groups that were deleted are left out. */
-const useAccessText = (groups: readonly UserGroupOption[]) => {
+const useAccessText = (groups: readonly UserGroupOption[] | undefined) => {
   const t = useTranslations('workspaceTemplates.access')
   return useMemo(() => {
-    const names = new Map(groups.map(({ id, name }) => [id, name]))
+    const names = new Map(groups?.map(({ id, name }) => [id, name]))
     return ({ management }: WorkspaceTemplate) => {
       if (management?.audience === 'everyone') return t('everyone')
+      if (!groups && management?.groupIds.length) return ''
       const known = management?.groupIds.flatMap(id => names.get(id) ?? []) ?? []
       return known.length > 0 ? known.join(', ') : t('nobody')
     }
@@ -86,12 +88,16 @@ export const TemplatesGrid = ({
   templates,
   groups,
   loading = false,
+  outdated = false,
   offerSwitch,
   onDelete
 }: {
   templates: WorkspaceTemplate[]
-  groups: readonly UserGroupOption[]
+  /** Left out while they are being read. */
+  groups?: readonly UserGroupOption[]
   loading?: boolean
+  /** The templates are those of an earlier visit. */
+  outdated?: boolean
   offerSwitch: OfferSwitch
   onDelete: (templates: readonly WorkspaceTemplate[]) => void
 }) => {
@@ -99,6 +105,7 @@ export const TemplatesGrid = ({
   const tNavigation = useTranslations('shell.navigation.pages')
   const router = useRouter()
   const accessText = useAccessText(groups)
+  const offerContext = useMemo(() => ({ ...offerSwitch, disabled: outdated }), [offerSwitch, outdated])
   const { rows, focusRow, search } = useLocalGridSearch(templates, template => ({
     key: template.id,
     title: template.name,
@@ -179,7 +186,9 @@ export const TemplatesGrid = ({
         header: t('columns.access'),
         size: 180,
         meta: { mobile: 'subtitle', label: t('columns.access'), skeleton: { kind: 'text', width: 'w-20' } },
-        cell: ({ row: { original } }) => <span className='block truncate'>{accessText(original)}</span>
+        cell: ({ row: { original } }) => (
+          <span className='block truncate'>{accessText(original) || <Skeleton className='h-3 w-20' />}</span>
+        )
       },
       {
         id: 'containers',
@@ -229,7 +238,7 @@ export const TemplatesGrid = ({
       surface='plain'
       aria-label={tNavigation('workspaces')}
     >
-      <OfferSwitchContext value={offerSwitch}>
+      <OfferSwitchContext value={offerContext}>
         <DataGridWorkspace
           search={{
             ...search,
@@ -256,6 +265,7 @@ export const TemplatesGrid = ({
         >
           <DataGrid
             loading={loading}
+            outdated={outdated}
             columns={columns}
             data={rows}
             fillPage

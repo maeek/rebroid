@@ -130,6 +130,7 @@
     "targetImageDescription": "Local image name and tag to create.",
     "baseImage": "Base image",
     "baseImageDescription": "Keep the Dockerfile FROM instruction aligned with this metadata.",
+    "baseImagesFailed": "The images could not be read. You can still use the one selected here.",
     "androidVersion": "Android version",
     "architecture": "Architecture",
     "signatureSpoofing": "Signature spoofing",

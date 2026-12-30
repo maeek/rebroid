@@ -488,6 +488,7 @@
       "title": "Środowisko Androida",
       "description": "Obowiązują ustawienia domyślne platformy. Zmień je, jeśli urządzenie wymaga innej konfiguracji.",
       "image": "Obraz Androida",
+      "imagesFailed": "Nie udało się odczytać obrazów. Nadal możesz użyć obrazu wybranego tutaj.",
       "display": "Ekran",
       "defaultDisplay": "Używa domyślnego ekranu.",
       "displayFromImage": "Określony przez obraz.",

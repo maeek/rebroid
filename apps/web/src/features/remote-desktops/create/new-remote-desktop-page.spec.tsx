@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, expect, it, vi } from 'vitest'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { getBff, sendBff } from '@/lib/http/bff'
@@ -8,6 +8,7 @@ import { plainConnectionAccess } from '@/shared/testing/connection-access'
 import { QueryClientWrapper } from '@/shared/testing/query-client-wrapper'
 import { previewRemoteDesktop } from '../preview-data'
 import { NewRemoteDesktopPage } from './new-remote-desktop-page'
+import type { Streamed } from '@/shared/model/streamed'
 
 const router = vi.hoisted(() => ({ push: vi.fn(), refresh: vi.fn() }))
 vi.mock('next/navigation', async original => ({
@@ -22,10 +23,13 @@ vi.mock('@/hooks/use-toast', async original => ({
 vi.mock('@/lib/http/bff', () => ({ getBff: vi.fn(), sendBff: vi.fn() }))
 vi.mock('@/server/orchestrator/remote-desktops/actions', () => ({ createRemoteDesktopAction: vi.fn() }))
 
-const show = (available = true) =>
+const show = (available: Streamed<boolean> = { value: true }) =>
   render(
     <TooltipProvider>
-      <NewRemoteDesktopPage available={available} />
+      <NewRemoteDesktopPage
+        available={available}
+        ownMachines={{ value: [] }}
+      />
     </TooltipProvider>,
     { wrapper: QueryClientWrapper }
   )
@@ -129,7 +133,16 @@ it('keeps the form and says why when it was not added', async () => {
 })
 
 it('can still add one while nothing can connect, and says so', () => {
-  show(false)
+  show({ value: false })
   expect(screen.getByText('Remote desktops cannot be opened')).toBeInTheDocument()
   expect(screen.getByRole('button', { name: 'Add remote desktop' })).toBeEnabled()
+})
+
+it('keeps what was typed when the answer about the relay comes later', async () => {
+  const relay = Promise.withResolvers<boolean>()
+  show({ pending: relay.promise })
+  type(/^Address/, 'office.example.com')
+  await act(async () => relay.resolve(false))
+  expect(screen.getByText('Remote desktops cannot be opened')).toBeInTheDocument()
+  expect(field(/^Address/)).toHaveValue('office.example.com')
 })

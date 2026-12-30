@@ -33,14 +33,6 @@ test('device setup choices retain their layout while loading and fit the phone',
   await page.keyboard.press('Tab')
   await expect(external).toBeFocused()
   await page.screenshot({ path: testInfo.outputPath('add-device.png') })
-  await page.goto('/skeleton-contract-test?editor=add-device-loading')
-  const skeleton = page.getByRole('group', { name: 'Machine kinds' })
-  await expect(skeleton).toHaveAttribute('aria-busy', 'true')
-  await expect(skeleton.getByRole('link')).toHaveCount(0)
-  const placeholder = (await skeleton.locator(':scope > div').first().boundingBox())!
-  expect(placeholder.x).toBeCloseTo(card.x, 0)
-  expect(placeholder.width).toBeCloseTo(card.width, 0)
-  expect(Math.abs(placeholder.height - card.height)).toBeLessThan(30)
 })
 test('lifecycle and resources is a compact keyboard-operable disclosure', async ({ page, isMobile }, testInfo) => {
   if (!isMobile) await page.setViewportSize({ width: 1440, height: 900 })

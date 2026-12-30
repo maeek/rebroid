@@ -13,7 +13,8 @@ import type { BuilderValues } from '../model/builder-values'
 import type { ContainerImageBuildRecipe, PlatformImage } from '@/shared/contracts/platform'
 
 type RecipeSectionProps = {
-  images: PlatformImage[]
+  images: PlatformImage[] | undefined
+  imagesFailed?: boolean
   isSavingRecipe: boolean
   recipes: ContainerImageBuildRecipe[]
   values: BuilderValues
@@ -26,6 +27,7 @@ type RecipeSectionProps = {
 }
 export const RecipeSection = ({
   images,
+  imagesFailed = false,
   isSavingRecipe,
   recipes,
   values,
@@ -136,11 +138,11 @@ export const RecipeSection = ({
       <FormField
         controlId='builder-base-image'
         label={t('baseImage')}
-        description={t('baseImageDescription')}
+        description={t(imagesFailed ? 'baseImagesFailed' : 'baseImageDescription')}
         layout='vertical'
       >
-        {loading ? (
-          <Skeleton className='h-9 w-full' />
+        {loading || !images ? (
+          <Skeleton className='h-9 w-full touch:h-11' />
         ) : (
           <RuntimeImagePicker
             images={images}

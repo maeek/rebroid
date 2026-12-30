@@ -1,6 +1,7 @@
-import { useId, useState } from 'react'
+import { useId, useState, type ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
+import { Skeleton } from '@/components/ui/skeleton'
 import { AppLifecycleFields } from '@/features/applications/components/app-lifecycle-fields'
 import { DefaultTag } from '@/features/applications/components/device-form/default-tag'
 import { DeviceDisplayRows } from '@/features/applications/components/device-form/device-display-rows'
@@ -20,6 +21,9 @@ type CreateAppEnvironmentSectionProps = {
   defaults: Pick<CreateAppFormValues, 'containerImage' | 'redroidDisplayProfileId'>
   onChange: (patch: Partial<CreateAppFormValues>) => void
   images: PlatformImage[]
+  imagesRead?: 'waiting' | 'failed'
+  /** What the image boots is still being read. */
+  imageUnread: boolean
   disabled: boolean
   isRedroidRuntime: boolean
   imageIncludesGooglePlay: boolean | null
@@ -71,6 +75,8 @@ export const CreateAppEnvironmentSection = ({
   defaults,
   onChange,
   images,
+  imagesRead,
+  imageUnread,
   disabled,
   isRedroidRuntime,
   imageIncludesGooglePlay,
@@ -91,6 +97,15 @@ export const CreateAppEnvironmentSection = ({
   const t = useTranslations('applications.create.environment')
   const describeRuntimeImage = useRuntimeImageDescription()
   const [limitsOpen, setLimitsOpen] = useState(false)
+  let imageDescription: ReactNode = describeRuntimeImage(androidVersion, imageIncludesGooglePlay)
+  if (imageUnread) {
+    imageDescription = (
+      <Skeleton
+        as='span'
+        className='inline-block h-3 w-48 max-w-full align-middle'
+      />
+    )
+  } else if (imagesRead === 'failed') imageDescription = t('imagesFailed')
   const imageIsDefault = values.containerImage === defaults.containerImage
   const limitsId = useId()
   const showLimits = lifecycle.showSession || lifecycle.showResources
@@ -116,7 +131,7 @@ export const CreateAppEnvironmentSection = ({
               <DefaultTag show={imageIsDefault} />
             </>
           }
-          description={describeRuntimeImage(androidVersion, imageIncludesGooglePlay)}
+          description={imageDescription}
           error={fieldError('containerImage')}
           modified={!imageIsDefault}
           wide
@@ -124,13 +139,14 @@ export const CreateAppEnvironmentSection = ({
           <RuntimeImagePicker
             images={images}
             value={values.containerImage}
+            disabled={imagesRead === 'waiting'}
             onChange={value => onChange({ containerImage: value })}
           />
         </SettingsField>
       ) : (
         <SettingsItem
           title={t('image')}
-          description={describeRuntimeImage(androidVersion, imageIncludesGooglePlay)}
+          description={imageDescription}
         >
           <span className='font-mono text-xs [overflow-wrap:anywhere]'>{values.containerImage}</span>
         </SettingsItem>

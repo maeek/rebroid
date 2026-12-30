@@ -9,8 +9,10 @@ import { NumberSliderField } from '@/components/ui/number-slider-field'
 import { Section } from '@/components/ui/section'
 import { SegmentedControl } from '@/components/ui/segmented-control'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { Skeleton } from '@/components/ui/skeleton'
 import { Switch } from '@/components/ui/switch'
 import { formatMemorySize } from '@/lib/format-bytes'
+import { cn } from '@/lib/utils'
 import { MachineIconTile } from '@/shared/ui/machine-icon/machine-icon'
 import { formGridClassName } from './form-grid'
 import { NewPoolShortcut, UploadImageShortcut } from './form-shortcuts'
@@ -34,6 +36,9 @@ import type {
 
 const mib = 1024 ** 2
 const gib = 1024 ** 3
+
+const systemGridClassName = 'grid-cols-[repeat(auto-fill,minmax(min(100%,14.5rem),1fr))]'
+const sizeGridClassName = 'grid-cols-2 @min-[44rem]/sizes:grid-cols-4'
 
 /**
  * A number with a slider between its limits, for sizes. Typing keeps what was typed until it is a number; the
@@ -121,7 +126,7 @@ const SystemPicker = ({
         const preset = presets.find(item => item.id === id)
         if (preset) onChange(withPreset(draft, preset))
       }}
-      className='grid-cols-[repeat(auto-fill,minmax(min(100%,14.5rem),1fr))]'
+      className={systemGridClassName}
       options={familyOrder.flatMap(family =>
         presets
           .filter(preset => preset.family === family)
@@ -172,7 +177,7 @@ const SizePicker = ({
           if (size === 'custom') onChange({ ...draft, size })
           else onChange({ ...draft, size, ...sizes[size] })
         }}
-        className='grid-cols-2 @min-[44rem]/sizes:grid-cols-4'
+        className={sizeGridClassName}
         options={[
           ...(['small', 'medium', 'large'] as const).map(size => ({
             value: size,
@@ -643,26 +648,110 @@ const AdvancedSettings = ({
   )
 }
 
-/**
- * The hardware of a new machine or template: system, size, disk, installation image and network in plain terms, and
- * every libvirt detail under Advanced, closed until asked for.
- */
-export const RecipeForm = ({
-  draft,
-  options,
-  forTemplate = false,
-  problems,
-  leading,
-  onChange
-}: {
+type RecipeSectionsProps = {
   draft: RecipeDraft
   options: VirtualMachineCreationOptions
   forTemplate?: boolean
   problems: Partial<Record<'disk' | 'hardware' | 'network', DraftProblem>>
-  /** Sections that come before the system, such as the name. */
-  leading?: ReactNode
   onChange: (draft: RecipeDraft) => void
-}) => {
+}
+
+const TilesSkeleton = ({ count, className }: { count: number; className: string }) => (
+  <div className={cn('grid gap-3', className)}>
+    {Array.from({ length: count }, (_, index) => (
+      <Skeleton
+        key={index}
+        className='h-16 rounded-control'
+      />
+    ))}
+  </div>
+)
+
+const ControlSkeleton = () => <Skeleton className='h-9 w-full rounded-control touch:h-11' />
+
+/** The sections before the agent has said what it offers: their titles and fields, with the choices still to come. */
+const RecipeSectionsLoading = () => {
+  const t = useTranslations('virtualMachines.provisioning')
+  return (
+    <>
+      <Section
+        surface='panel'
+        title={t('system.title')}
+        description={t('system.description')}
+      >
+        <TilesSkeleton
+          count={12}
+          className={systemGridClassName}
+        />
+      </Section>
+      <Section
+        surface='panel'
+        title={t('size.title')}
+        description={t('size.description')}
+      >
+        <div className='@container/sizes'>
+          <TilesSkeleton
+            count={4}
+            className={sizeGridClassName}
+          />
+        </div>
+      </Section>
+      <Section
+        surface='panel'
+        title={t('disk.title')}
+        description={t('disk.description')}
+      >
+        <div className='grid gap-5'>
+          <Skeleton className='h-9 w-72 max-w-full rounded-control touch:h-11' />
+          <div className={formGridClassName}>
+            <FormField
+              layout='vertical'
+              label={t('disk.pool')}
+            >
+              <ControlSkeleton />
+            </FormField>
+            <FormField
+              layout='vertical'
+              label={t('disk.size')}
+            >
+              <ControlSkeleton />
+            </FormField>
+          </div>
+        </div>
+      </Section>
+      <Section
+        surface='panel'
+        title={t('install.title')}
+        description={t('install.description')}
+      >
+        <div className={formGridClassName}>
+          <FormField
+            layout='vertical'
+            label={t('install.label')}
+          >
+            <ControlSkeleton />
+          </FormField>
+        </div>
+      </Section>
+      <Section
+        surface='panel'
+        title={t('network.title')}
+      >
+        <Skeleton className='h-16 rounded-control' />
+      </Section>
+      <Section
+        surface='panel'
+        title={t('advanced.title')}
+        description={t('advanced.description')}
+        collapsible
+      >
+        <Skeleton className='h-40 rounded-control' />
+      </Section>
+    </>
+  )
+}
+
+const RecipeSections = ({ draft, options, forTemplate = false, problems, onChange }: RecipeSectionsProps) => {
   const t = useTranslations('virtualMachines.provisioning')
   const memoryText = useMemoryText()
   const preset = options.presets.find(item => item.id === draft.osPreset) ?? options.presets[0]
@@ -681,8 +770,7 @@ export const RecipeForm = ({
   }
   const images = installImages(options.volumes)
   return (
-    <div className='grid min-w-0 gap-5'>
-      {leading}
+    <>
       <Section
         surface='panel'
         title={t('system.title')}
@@ -777,6 +865,39 @@ export const RecipeForm = ({
           onChange={onChange}
         />
       </Section>
-    </div>
+    </>
   )
 }
+
+/**
+ * The hardware of a new machine or template: system, size, disk, installation image and network in plain terms, and
+ * every libvirt detail under Advanced, closed until asked for. What comes before it stays in place while the hardware
+ * waits for what the agent offers.
+ */
+export const RecipeForm = ({
+  leading,
+  trouble,
+  draft,
+  options,
+  ...sections
+}: Omit<RecipeSectionsProps, 'draft' | 'options'> & {
+  /** Sections that come before the system, such as the name. */
+  leading?: ReactNode
+  /** Why there is nothing to choose from. */
+  trouble?: ReactNode
+  draft: RecipeDraft | null
+  options: VirtualMachineCreationOptions | undefined
+}) => (
+  <div className='grid min-w-0 gap-5'>
+    {leading}
+    {trouble}
+    {draft && options ? (
+      <RecipeSections
+        {...sections}
+        draft={draft}
+        options={options}
+      />
+    ) : null}
+    {!draft && !trouble ? <RecipeSectionsLoading /> : null}
+  </div>
+)

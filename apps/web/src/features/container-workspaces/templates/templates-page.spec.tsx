@@ -1,4 +1,5 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { getBff } from '@/lib/http/bff'
@@ -9,10 +10,12 @@ import {
   offerWorkspaceTemplatesAction
 } from '@/server/orchestrator/container-workspaces/template-actions'
 import { actionError, actionOk } from '@/shared/actions/action-result'
+import { workspaceTemplatesQueryKey } from '@/shared/model/machines/container-workspace'
 import { QueryClientWrapper } from '@/shared/testing/query-client-wrapper'
 import { managedTemplate, previewGroups, previewTemplates } from './preview-data'
 import { TemplatesPage } from './templates-page'
-import type { WorkspaceTemplate } from '@/shared/contracts/container-workspaces'
+import type { WorkspaceTemplate, WorkspaceTemplates } from '@/shared/contracts/container-workspaces'
+import type { PageRead } from '@/shared/model/streamed'
 
 const router = vi.hoisted(() => ({ push: vi.fn(), refresh: vi.fn() }))
 vi.mock('next/navigation', async original => ({
@@ -33,7 +36,7 @@ const show = (templates: WorkspaceTemplate[] = previewTemplates) => {
   return render(
     <TooltipProvider>
       <TemplatesPage
-        templates={{ templates }}
+        source={{ value: { ok: true, data: { templates } } }}
         groups={previewGroups}
       />
     </TooltipProvider>,
@@ -153,4 +156,40 @@ describe('with several selected', () => {
 it('leads to a new workspace from an empty list', () => {
   show([])
   expect(screen.getByRole('link', { name: 'New workspace' })).toHaveAttribute('href', '/admin/workspaces/templates/new')
+})
+
+it('shows the workspaces seen last, and changes nothing by them', async () => {
+  const client = new QueryClient()
+  client.setQueryData(workspaceTemplatesQueryKey, { templates: [managedTemplate] })
+  const late = Promise.withResolvers<PageRead<WorkspaceTemplates>>()
+  vi.mocked(getBff).mockResolvedValue({ templates: [managedTemplate] })
+  render(
+    <QueryClientProvider client={client}>
+      <TooltipProvider>
+        <TemplatesPage
+          source={{ pending: late.promise }}
+          groups={previewGroups}
+        />
+      </TooltipProvider>
+    </QueryClientProvider>
+  )
+  expect(screen.getByRole('link', { name: 'Chromium' })).toBeInTheDocument()
+  expect(screen.getByRole('switch')).toHaveAttribute('data-disabled')
+  fireEvent.click(screen.getByRole('button', { name: 'New workspace' }))
+  expect(router.push).toHaveBeenCalledWith('/admin/workspaces/templates/new')
+
+  await act(async () => late.resolve({ ok: true, data: { templates: [managedTemplate] } }))
+  expect(screen.getByRole('switch')).not.toHaveAttribute('data-disabled')
+})
+
+it('says so when the workspaces cannot be read', () => {
+  render(
+    <TemplatesPage
+      source={{ value: { ok: false, failure: { kind: 'unavailable', requestId: 'r-8' } } }}
+      groups={previewGroups}
+    />,
+    { wrapper: QueryClientWrapper }
+  )
+  expect(screen.getByText('Could not load the workspaces')).toBeInTheDocument()
+  expect(screen.queryByRole('grid')).toBeNull()
 })

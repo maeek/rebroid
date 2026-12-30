@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { toastFailure } from '@/hooks/use-toast'
@@ -7,8 +7,13 @@ import { createContainerWorkspaceAction } from '@/server/orchestrator/container-
 import { actionError, actionOk } from '@/shared/actions/action-result'
 import { QueryClientWrapper } from '@/shared/testing/query-client-wrapper'
 import { previewTemplate, previewWorkspace } from '../preview-data'
-import { NewWorkspacePage } from './new-workspace-page'
-import type { ContainerWorkspace, WorkspaceTemplate } from '@/shared/contracts/container-workspaces'
+import { NewWorkspaceLoading, NewWorkspacePage } from './new-workspace-page'
+import type {
+  ContainerWorkspace,
+  ContainerWorkspaces,
+  WorkspaceTemplate
+} from '@/shared/contracts/container-workspaces'
+import type { PageRead } from '@/shared/model/streamed'
 
 const router = vi.hoisted(() => ({ push: vi.fn(), refresh: vi.fn() }))
 vi.mock('next/navigation', async original => ({
@@ -48,9 +53,11 @@ const show = ({
   render(
     <TooltipProvider>
       <NewWorkspacePage
-        templates={{ templates }}
-        workspaces={workspaces && { workspaces }}
-        relayInstalled={relayInstalled}
+        templates={{ value: { ok: true, data: { templates } } }}
+        workspaces={{
+          value: workspaces ? { ok: true, data: { workspaces } } : { ok: false, failure: { kind: 'unavailable' } }
+        }}
+        relayInstalled={{ value: relayInstalled }}
         userId='anna'
         administrator={administrator}
       />
@@ -220,5 +227,41 @@ describe('a container the account already has', () => {
   it('does not hold up a start while the containers could not be read', () => {
     show({ workspaces: null })
     expect(startOf('Chromium')).toBeEnabled()
+  })
+})
+
+describe('before everything is read', () => {
+  it('searches at once, and starts nothing until it knows the containers of the account', async () => {
+    const workspaces = Promise.withResolvers<PageRead<ContainerWorkspaces>>()
+    render(
+      <TooltipProvider>
+        <NewWorkspacePage
+          templates={{ value: { ok: true, data: { templates: [previewTemplate, office] } } }}
+          workspaces={{ pending: workspaces.promise }}
+          relayInstalled={{ value: true }}
+          userId='anna'
+        />
+      </TooltipProvider>,
+      { wrapper: QueryClientWrapper }
+    )
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'chromium' } })
+    expect(startOf('Chromium')).toBeDisabled()
+
+    await act(async () => workspaces.resolve({ ok: true, data: { workspaces: [mine] } }))
+    expect(screen.getByRole('searchbox')).toHaveValue('chromium')
+    expect(screen.getByRole('link', { name: 'Open Chromium' })).toBeInTheDocument()
+  })
+
+  it('has the search and no word about apps that are not known yet', () => {
+    render(<NewWorkspaceLoading />, { wrapper: QueryClientWrapper })
+    expect(screen.getByRole('searchbox')).toBeEnabled()
+    expect(screen.queryByText('No apps or desktops available')).toBeNull()
+  })
+
+  it('says so when the apps cannot be read', () => {
+    render(<NewWorkspacePage templates={{ value: { ok: false, failure: { kind: 'unavailable' } } }} />, {
+      wrapper: QueryClientWrapper
+    })
+    expect(screen.getByRole('link', { name: 'Back to Machines' })).toHaveAttribute('href', '/machines')
   })
 })

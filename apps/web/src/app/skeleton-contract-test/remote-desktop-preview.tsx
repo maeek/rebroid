@@ -38,11 +38,16 @@ const ownMachines = [
 ]
 
 export const remoteDesktopPreviews = {
-  'remote-desktop-new': () => <NewRemoteDesktopPage available />,
+  'remote-desktop-new': () => (
+    <NewRemoteDesktopPage
+      available={{ value: true }}
+      ownMachines={{ value: [] }}
+    />
+  ),
   'remote-desktop-new-own-machines': () => (
     <NewRemoteDesktopPage
-      available
-      ownMachines={ownMachines}
+      available={{ value: true }}
+      ownMachines={{ value: ownMachines }}
     />
   ),
   'remote-desktop-new-loading': () => <NewRemoteDesktopLoading />,

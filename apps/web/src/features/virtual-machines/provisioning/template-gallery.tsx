@@ -21,6 +21,7 @@ import { cn } from '@/lib/utils'
 import { createVirtualMachineFromTemplateAction } from '@/server/orchestrator/virtual-machines/actions/provisioning-actions'
 import { unwrapActionResult } from '@/shared/actions/action-result'
 import { virtualMachineViewHref } from '@/shared/model/machines/virtual-machine-links'
+import { useShellUser } from '@/shared/model/shell-user-context'
 import { machineIconFor } from '@/shared/model/virtual-machines/os-preset-icons'
 import { virtualMachineListQueryKey } from '@/shared/model/virtual-machines/query-keys'
 import { pagePath } from '@/shared/navigation/path'
@@ -28,11 +29,12 @@ import { MachineColorField } from '@/shared/ui/machine-icon/machine-color-picker
 import { MachineIconTile } from '@/shared/ui/machine-icon/machine-icon'
 import { PageHeader } from '@/shared/ui/page/page-header'
 import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
+import { PageLoadFailure } from '@/shared/ui/page/page-load-failure'
 import { StateIllustration } from '@/shared/ui/state-illustration'
 import { useMemoryText } from './recipe-form'
 import { useMachineCreatedToast } from './use-machine-created-toast'
-import { machineTemplatesQueryKey, useMachineTemplates } from './use-machine-templates'
-import type { VirtualMachineTemplate, VirtualMachineTemplateList } from '@/shared/contracts/virtual-machines'
+import { machineTemplatesQueryKey, useMachineTemplates, type MachineTemplatesRead } from './use-machine-templates'
+import type { VirtualMachineTemplate } from '@/shared/contracts/virtual-machines'
 import type { MachineColorKey } from '@rebroid/core/machines/colors'
 
 const cardClassName = cn(
@@ -64,10 +66,12 @@ export const useTemplateSpec = () => {
 const CreateFromTemplateForm = ({
   template,
   mayStart,
+  outdated,
   close
 }: {
   template: VirtualMachineTemplate
   mayStart: boolean
+  outdated: boolean
   close: () => void
 }) => {
   const t = useTranslations('virtualMachines')
@@ -106,6 +110,7 @@ const CreateFromTemplateForm = ({
       submitLabel={t('newMachine.dialog.create')}
       pendingLabel={t('newMachine.dialog.creating')}
       pending={pending}
+      submitDisabled={outdated}
       failure={failure}
       onSubmit={() => void create()}
     >
@@ -153,11 +158,14 @@ const CreateFromTemplateForm = ({
 export const CreateFromTemplateDialog = ({
   template,
   mayStart,
+  outdated = false,
   onOpenChange
 }: {
   template: VirtualMachineTemplate | null
   /** Whether the account may start machines. Without it the new machine stays off. */
   mayStart: boolean
+  /** The template is from an earlier visit. The machine can be named, and is created once the template is current. */
+  outdated?: boolean
   onOpenChange: (open: boolean) => void
 }) => {
   const t = useTranslations('virtualMachines')
@@ -175,6 +183,7 @@ export const CreateFromTemplateDialog = ({
         <CreateFromTemplateForm
           template={shown}
           mayStart={mayStart}
+          outdated={outdated}
           close={() => onOpenChange(false)}
         />
       ) : null}
@@ -242,23 +251,24 @@ const TemplateCard = ({
  * from scratch and the way to the templates themselves.
  */
 export const TemplateGallery = ({
-  initial,
+  source,
   isAdmin,
   mayStart
 }: {
-  initial: VirtualMachineTemplateList
+  /** Without it the page is loading, with the templates this browser saw last. */
+  source?: MachineTemplatesRead
   isAdmin: boolean
   mayStart: boolean
 }) => {
   const t = useTranslations('virtualMachines')
-  const query = useMachineTemplates(initial)
-  const [chosen, setChosen] = useState<VirtualMachineTemplate | null>(null)
-  const templates = query.data?.templates ?? []
+  const { templates, outdated, failure } = useMachineTemplates(source)
+  const [chosenId, setChosenId] = useState<string | null>(null)
+  const chosen = templates?.find(template => template.id === chosenId) ?? null
   return (
     <StandardPage>
       <PageHeader
         page='/machines/new/vm'
-        description={templates.length > 0 ? t('newMachine.templatesDescription') : undefined}
+        description={templates?.length === 0 ? undefined : t('newMachine.templatesDescription')}
         actions={
           isAdmin ? (
             <Button
@@ -274,7 +284,14 @@ export const TemplateGallery = ({
         }
       />
       <PageContent>
-        {templates.length === 0 && !isAdmin ? (
+        {failure ? (
+          <PageLoadFailure
+            title={t('templates.loadFailureTitle')}
+            description={t('templates.loadFailureDescription')}
+            requestId={failure.requestId}
+          />
+        ) : null}
+        {templates?.length === 0 && !isAdmin ? (
           <div className='grid justify-items-center gap-3 py-12 text-center'>
             <StateIllustration
               kind='inventory'
@@ -306,20 +323,37 @@ export const TemplateGallery = ({
                 <span className='text-sm text-foreground-muted'>{t('newMachine.scratchDescription')}</span>
               </Link>
             ) : null}
-            {templates.map(template => (
+            {templates?.map(template => (
               <TemplateCard
                 key={template.id}
                 template={template}
-                onChoose={setChosen}
+                onChoose={({ id }) => setChosenId(id)}
               />
             ))}
+            {templates || failure
+              ? null
+              : [0, 1].map(index => (
+                  <div
+                    key={index}
+                    aria-hidden
+                    className={cn(panelSurfaceClassName, 'grid min-h-36 grid-rows-[auto_1fr_auto] gap-3 p-5 sm:p-6')}
+                  >
+                    <div className='flex items-center gap-3'>
+                      <Skeleton className='size-10 rounded-control' />
+                      <Skeleton className='h-4 w-32' />
+                    </div>
+                    <Skeleton className='h-4 w-full' />
+                    <Skeleton className='h-3 w-40' />
+                  </div>
+                ))}
           </div>
         )}
         <CreateFromTemplateDialog
           template={chosen}
           mayStart={mayStart}
+          outdated={outdated}
           onOpenChange={open => {
-            if (!open) setChosen(null)
+            if (!open) setChosenId(null)
           }}
         />
       </PageContent>
@@ -327,30 +361,10 @@ export const TemplateGallery = ({
   )
 }
 
-export const TemplateGalleryLoading = () => {
-  return (
-    <StandardPage>
-      <PageHeader page='/machines/new/vm' />
-      <PageContent>
-        <div
-          aria-hidden
-          className='grid gap-4 sm:grid-cols-2 xl:grid-cols-3'
-        >
-          {[0, 1, 2].map(index => (
-            <div
-              key={index}
-              className={cn(panelSurfaceClassName, 'grid min-h-36 gap-3 p-5 sm:p-6')}
-            >
-              <div className='flex items-center gap-3'>
-                <Skeleton className='size-10 rounded-control' />
-                <Skeleton className='h-4 w-32' />
-              </div>
-              <Skeleton className='h-4 w-full' />
-              <Skeleton className='h-3 w-40' />
-            </div>
-          ))}
-        </div>
-      </PageContent>
-    </StandardPage>
-  )
-}
+/** The page before the server has checked it, for the account the shell knows. */
+export const TemplateGalleryLoading = () => (
+  <TemplateGallery
+    isAdmin={useShellUser()?.isPlatformAdmin ?? false}
+    mayStart={false}
+  />
+)

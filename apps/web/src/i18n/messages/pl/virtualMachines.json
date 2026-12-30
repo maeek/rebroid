@@ -2808,6 +2808,8 @@
     "hostDescription": "Gdzie działa maszyna.",
     "loadFailed": "Nie udało się odczytać pamięci i sieci hosta.",
     "noPools": "Host nie ma uruchomionego magazynu na dysk maszyny.",
+    "noHosts": "Nie ma jeszcze żadnego agenta. Dodaj go na stronie Agenci.",
+    "hostsFailed": "Nie udało się odczytać agentów.",
     "system": {
       "title": "System",
       "description": "Ustawia zalecany sprzęt i ikonę maszyny.",
@@ -2987,7 +2989,8 @@
       "reviewXml": "Przejrzyj XML",
       "saveTemplate": "Zapisz jako szablon",
       "createShort": "Utwórz",
-      "fixFields": "Popraw zaznaczone pola"
+      "fixFields": "Popraw zaznaczone pola",
+      "loading": "Odczytywanie tego, co oferuje agent…"
     },
     "problems": {
       "diskImageMissing": "Wybierz obraz dysku.",
@@ -3084,7 +3087,9 @@
     "createFrom": "Utwórz maszynę z szablonu {name}",
     "createMachine": "Utwórz maszynę",
     "browseEmpty": "Brak szablonów do użycia",
-    "browseEmptyDescription": "Administrator może dodać szablony, z których utworzysz maszyny."
+    "browseEmptyDescription": "Administrator może dodać szablony, z których utworzysz maszyny.",
+    "loadFailureTitle": "Nie udało się wczytać szablonów",
+    "loadFailureDescription": "Orkiestrator nie odpowiedział. Spróbuj ponownie."
   },
   "newMachine": {
     "templatesDescription": "Każdy szablon ustala system i sprzęt maszyny.",

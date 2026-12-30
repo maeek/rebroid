@@ -75,7 +75,7 @@ const InternetRouteSection = ({ form: { draft, gateways, errors, update } }: { f
         changed={changed}
         gateways={{
           options: [...(gateways ?? [])],
-          loading: false,
+          loading: gateways === undefined,
           error: gateways === null ? t('loadFailed') : undefined,
           retry: () => router.refresh()
         }}

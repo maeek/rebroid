@@ -1,6 +1,10 @@
 import { previewRegistries } from '@/features/container-workspaces/preview-data'
 import { RegistriesPage, RegistriesPageLoading } from '@/features/container-workspaces/registries/registries-page'
-import { previewOptions, previewTemplates } from '@/features/container-workspaces/templates/preview-data'
+import {
+  previewOptionReads,
+  previewOptions,
+  previewTemplates
+} from '@/features/container-workspaces/templates/preview-data'
 import {
   NewTemplateLoading,
   NewTemplatePage,
@@ -13,18 +17,18 @@ import { TemplatesPage, TemplatesPageLoading } from '@/features/container-worksp
 export const workspaceTemplatePreviews = {
   workspaces: () => (
     <TemplatesPage
-      templates={{ templates: previewTemplates }}
+      source={{ value: { ok: true, data: { templates: previewTemplates } } }}
       groups={previewOptions.groups}
     />
   ),
   'workspaces-loading': () => <TemplatesPageLoading />,
-  'workspace-registries': () => <RegistriesPage registries={previewRegistries} />,
+  'workspace-registries': () => <RegistriesPage source={{ value: { ok: true, data: previewRegistries } }} />,
   'workspace-registries-loading': () => <RegistriesPageLoading />,
-  'workspace-new': () => <NewTemplatePage {...previewOptions} />,
+  'workspace-new': () => <NewTemplatePage {...previewOptionReads} />,
   'workspace-new-loading': () => <NewTemplateLoading />,
   'workspace-edit': () => (
     <TemplatePage
-      {...previewOptions}
+      {...previewOptionReads}
       template={previewTemplates[1]}
     />
   ),

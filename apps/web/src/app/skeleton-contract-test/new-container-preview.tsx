@@ -1,5 +1,4 @@
-import { NewWorkspaceLoading } from '@/features/container-workspaces/create/new-workspace-loading'
-import { NewWorkspacePage } from '@/features/container-workspaces/create/new-workspace-page'
+import { NewWorkspaceLoading, NewWorkspacePage } from '@/features/container-workspaces/create/new-workspace-page'
 import { previewCatalog, previewTemplate, previewWorkspace } from '@/features/container-workspaces/preview-data'
 import { WorkspaceLoading } from '@/features/container-workspaces/workspace/workspace-loading'
 import { WorkspacePage } from '@/features/container-workspaces/workspace/workspace-page'
@@ -36,9 +35,9 @@ const templates = offers.map(({ image, category, ...offer }, index): WorkspaceTe
 
 const NewContainer = () => (
   <NewWorkspacePage
-    templates={{ templates }}
-    workspaces={{ workspaces: [previewWorkspace] }}
-    relayInstalled
+    templates={{ value: { ok: true, data: { templates } } }}
+    workspaces={{ value: { ok: true, data: { workspaces: [previewWorkspace] } } }}
+    relayInstalled={{ value: true }}
     userId={previewWorkspace.ownerUserId!}
     administrator={false}
   />

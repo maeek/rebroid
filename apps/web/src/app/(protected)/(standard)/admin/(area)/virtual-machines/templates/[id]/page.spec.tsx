@@ -35,8 +35,13 @@ it('opens the editor with the template', async () => {
   expect(page.type).toBe(TemplateEditorPage)
   expect(page.props).toEqual({
     template: { name: 'Desktop' },
-    hosts: [{ id: 'lab-1', name: 'Lab', connected: true }]
+    hosts: { value: { ok: true, data: [{ id: 'lab-1', name: 'Lab', connected: true }] } }
   })
+})
+
+it('opens the editor of a template whose agents cannot be read', async () => {
+  vi.mocked(readHosts).mockRejectedValue(new OrchestratorRequestError('Down', 503, 'r1'))
+  expect((await open()).props).toMatchObject({ template: { name: 'Desktop' }, hosts: { value: { ok: false } } })
 })
 
 it('is not found for a deleted template or an address that is not valid', async () => {
