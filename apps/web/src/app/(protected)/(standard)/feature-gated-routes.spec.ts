@@ -127,7 +127,14 @@ describe('feature-gated routes', () => {
   it.each([
     [
       'Managed device',
-      () => ManagedDeviceLayout({ children: 'Device', params: Promise.resolve({ slug: 'phone' }) }),
+      // The layout shows its skeleton at once, and what stands inside asks for the feature.
+      async () => {
+        const { children: device } = ManagedDeviceLayout({
+          children: 'Device',
+          params: Promise.resolve({ slug: 'phone' })
+        }).props
+        return device.type(device.props)
+      },
       ApplicationViewerRouteLayout
     ],
     ['Device viewer', () => DeviceViewerPage({ params: Promise.resolve({ id: 'phone' }) }), DisplayViewerPageEntry],

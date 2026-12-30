@@ -13,6 +13,7 @@ import { QueryClientWrapper } from '@/shared/testing/query-client-wrapper'
 import { renderWithLocale } from '@/test/i18n'
 import {
   agentCommand,
+  agentCommands,
   agentHost,
   connectedState,
   dockerAgentCommand,
@@ -61,9 +62,9 @@ beforeEach(() => {
 const renderPage = (featureEnabled = true, initial = hosts, dockerEnabled = true) =>
   render(
     <HostsPageClient
-      initialHosts={initial}
-      agentCommand={agentCommand}
-      dockerAgentCommand={dockerEnabled ? dockerAgentCommand : null}
+      source={{ value: { ok: true, data: initial } }}
+      commands={{ value: agentCommands }}
+      dockerEnabled={dockerEnabled}
       featureEnabled={featureEnabled}
     />,
     { wrapper: QueryClientWrapper }
@@ -121,9 +122,9 @@ describe('HostsPageClient', () => {
   it('speaks Polish', () => {
     renderWithLocale(
       <HostsPageClient
-        initialHosts={hosts}
-        agentCommand={agentCommand}
-        dockerAgentCommand={dockerAgentCommand}
+        source={{ value: { ok: true, data: hosts } }}
+        commands={{ value: agentCommands }}
+        dockerEnabled
         featureEnabled
       />,
       'pl',

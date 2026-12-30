@@ -7,6 +7,7 @@ import { Badge } from '@/components/ui/badge'
 import { CopyButton } from '@/components/ui/copy-button'
 import { MutationButton } from '@/components/ui/mutation-button'
 import { Notice } from '@/components/ui/notice'
+import { Skeleton } from '@/components/ui/skeleton'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { useAction } from '@/hooks/use-action'
 import { toast } from '@/hooks/use-toast'
@@ -15,6 +16,7 @@ import { unwrapActionResult } from '@/shared/actions/action-result'
 import { virtualMachineHref } from '@/shared/model/machines/virtual-machine-links'
 import { DateTimeValue } from '@/shared/ui/date-time-value'
 import { ResourceLink } from '@/shared/ui/resource-link'
+import { TableRowsSkeleton } from '../../loading/vm-skeletons'
 import { DetailTableSection } from '../detail-table-section'
 import { ipv4Subnet, ipv4Value, type NetworkSettings } from './network-settings-model'
 import type { NetworkAttachedMachine } from '../network-page-model'
@@ -66,9 +68,10 @@ export const NetworkLeasesSection = ({
   config
 }: {
   network: VirtualMachineNetwork
-  leases: Lease[] | null
-  machines: NetworkAttachedMachine[] | null
-  config: VirtualMachineNetworkConfig | null
+  /** Each is undefined while it is read, and null when it could not be. */
+  leases: Lease[] | null | undefined
+  machines: NetworkAttachedMachine[] | null | undefined
+  config: VirtualMachineNetworkConfig | null | undefined
 }) => {
   const t = useTranslations('virtualMachines.admin.networks.config.leases')
   const router = useRouter()
@@ -106,9 +109,9 @@ export const NetworkLeasesSection = ({
   return (
     <DetailTableSection
       title={t('title')}
-      count={t('count', { count: leases.length })}
+      count={leases && t('count', { count: leases.length })}
     >
-      {leases.length === 0 ? (
+      {leases?.length === 0 ? (
         <p className='p-4 text-sm text-foreground-muted'>{t(network.state === 'active' ? 'none' : 'inactive')}</p>
       ) : (
         <Table>
@@ -125,7 +128,8 @@ export const NetworkLeasesSection = ({
             </TableRow>
           </TableHeader>
           <TableBody>
-            {leases.map(lease => {
+            {leases ? null : <TableRowsSkeleton columns={6} />}
+            {leases?.map(lease => {
               const machine = lease.mac ? byMac.get(lease.mac) : undefined
               const index = settings ? rangeOfLease(settings, lease) : -1
               const reserved = settings ? isReserved(settings, lease) : false
@@ -146,9 +150,11 @@ export const NetworkLeasesSection = ({
                       <ResourceLink href={virtualMachineHref(machine.hostId, machine.uuid)}>
                         {machine.displayName ?? machine.name}
                       </ResourceLink>
-                    ) : (
+                    ) : null}
+                    {machines === undefined ? <Skeleton className='h-5 w-24' /> : null}
+                    {machines !== undefined && !machine ? (
                       <span className='text-foreground-muted'>{t('unknownMachine')}</span>
-                    )}
+                    ) : null}
                   </TableCell>
                   <TableCell className='px-4 py-3 font-mono text-xs'>{lease.mac ?? '—'}</TableCell>
                   <TableCell className='px-4 py-3'>{lease.hostname ?? '—'}</TableCell>

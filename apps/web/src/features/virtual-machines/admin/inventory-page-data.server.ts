@@ -9,15 +9,19 @@ import {
   readVolumes,
   readVolumeUsers
 } from '@/server/orchestrator/virtual-machines/reads'
+import { streamed } from '@/server/streamed'
 import type { HostRead } from './inventory-model'
+import type { VolumeUsers } from './volume-actions'
 import type { HostReadStatus } from '@/shared/contracts/virtual-machines'
+import type { PageRead } from '@/shared/model/streamed'
 
 /** One read per enabled host. A host that fails keeps its place, with no list, so the page can say so. */
-const readEachHost = async <List extends { host: HostReadStatus }>(read: (hostId: string) => Promise<List>) => {
-  await requireAdmin()
+const readEachHost = async <List extends { host: HostReadStatus }>(
+  read: (hostId: string) => Promise<List>
+): Promise<PageRead<HostRead<List>[]>> => {
   const hosts = await readOrchestratorPage(readHosts)
-  if (!hosts.ok) return { requestId: hosts.failure.requestId }
-  const reads: HostRead<List>[] = await Promise.all(
+  if (!hosts.ok) return hosts
+  const data = await Promise.all(
     hosts.data
       .filter(host => host.state.state !== 'disabled')
       .map(async host => ({
@@ -29,37 +33,53 @@ const readEachHost = async <List extends { host: HostReadStatus }>(read: (hostId
         })
       }))
   )
-  return { reads }
+  return { ok: true, data }
 }
 
-export const loadNetworksPageData = () => readEachHost(readNetworks)
-export const loadStoragePoolsPageData = () => readEachHost(readStoragePools)
+export const loadNetworksPageData = async () => {
+  await requireAdmin()
+  return streamed(readEachHost(readNetworks))
+}
+
+export const loadStoragePoolsPageData = async () => {
+  await requireAdmin()
+  return streamed(readEachHost(readStoragePools))
+}
 
 /** libvirt lists the volumes of a running pool only. The page of another pool shows without them. */
-const readKnownVolumes = async (hostId: string, poolUuid: string) => {
-  try {
-    return (await readVolumes(hostId, poolUuid)).volumes
-  } catch (error) {
-    if (error instanceof OrchestratorRequestError && error.details?.code === 'invalid_state') return null
-    throw error
-  }
-}
-
-/** A pool's volumes with the pool itself. An unknown host or pool is a 404; an unreachable host has no pool to show. */
-export const loadVolumesPageData = async (hostId: string, poolUuid: string) => {
-  await requireAdmin()
-  const result = await readOrchestratorPage(
+const readKnownVolumes = (hostId: string, poolUuid: string) =>
+  readOrchestratorPage(
     async () => {
-      const [volumes, pools] = await Promise.all([readKnownVolumes(hostId, poolUuid), readStoragePools(hostId)])
-      const pool = pools.pools.find(candidate => candidate.uuid === poolUuid) ?? null
-      const users = pool && volumes ? await readVolumeUsers(hostId, pool).catch(() => ({})) : {}
-      return { host: pools.host, volumes, pool, users }
+      try {
+        return (await readVolumes(hostId, poolUuid)).volumes
+      } catch (error) {
+        if (error instanceof OrchestratorRequestError && error.details?.code === 'invalid_state') return null
+        throw error
+      }
     },
+    // A pool removed meanwhile, which the page finds out when it is read again.
     { allowMissing: true }
   )
+
+/**
+ * A pool with its host, and its volumes with the machines that use them as soon as they are there. An unknown host or
+ * pool is a 404; an unreachable host has no pool to show.
+ */
+export const loadVolumesPageData = async (hostId: string, poolUuid: string) => {
+  await requireAdmin()
+  const result = await readOrchestratorPage(() => readStoragePools(hostId), { allowMissing: true })
   if (!result.ok && result.failure.kind === 'missing') notFound()
   if (!result.ok) return { requestId: result.failure.requestId }
-  const { host, volumes, pool, users } = result.data
-  if (!pool && host.available && !host.stale) notFound()
-  return { hostName: host.name, pool, volumes: { host, volumes }, users }
+  const { host, pools } = result.data
+  const pool = pools.find(candidate => candidate.uuid === poolUuid) ?? null
+  if (!pool) {
+    if (host.available && !host.stale) notFound()
+    return { host, pool }
+  }
+  const volumesRead = readKnownVolumes(hostId, poolUuid)
+  const usersRead = volumesRead.then(volumes =>
+    volumes.ok && volumes.data ? readVolumeUsers(hostId, pool).catch(() => ({})) : {}
+  )
+  const [volumes, users] = await Promise.all([streamed(volumesRead), streamed<VolumeUsers>(usersRead)])
+  return { host, pool, parts: { volumes, users } }
 }

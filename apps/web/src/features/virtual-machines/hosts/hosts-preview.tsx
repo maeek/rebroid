@@ -5,16 +5,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { actionOk } from '@/shared/actions/action-result'
 import { virtualMachineListQueryKey } from '@/shared/model/virtual-machines/query-keys'
 import { AddHostDialog } from './add-host-dialog'
-import {
-  agentCommand,
-  agentHost,
-  connectedState,
-  dockerAgentCommand,
-  hostEnrolment,
-  hostKey,
-  localHost,
-  sshHost
-} from './host-fixtures'
+import { agentCommands, agentHost, connectedState, hostEnrolment, hostKey, localHost, sshHost } from './host-fixtures'
 import { hostPublicKeyQueryKey, virtualMachineHostsQueryKey } from './host-model'
 import { HostPageClient } from './host-page-client'
 import { HostsPageClient } from './hosts-page-client'
@@ -304,16 +295,16 @@ export const HostsPreview = ({ variant }: { variant: HostsPreviewVariant }) => {
     return (
       <QueryClientProvider client={client}>
         <HostsPageClient
-          initialHosts={hosts}
-          agentCommand={agentCommand}
-          dockerAgentCommand={dockerAgentCommand}
+          source={{ value: { ok: true, data: hosts } }}
+          commands={{ value: agentCommands }}
+          dockerEnabled
           featureEnabled
         />
         <AddHostDialog
           open
           hosts={added ? [...hosts, added] : hosts}
-          agentCommand={agentCommand}
-          dockerAgentCommand={dockerAgentCommand}
+          commands={agentCommands}
+          dockerEnabled
           onOpenChange={() => undefined}
           initial={initial}
         />
@@ -328,6 +319,7 @@ export const HostsPreview = ({ variant }: { variant: HostsPreviewVariant }) => {
           hostId={host.id}
           initialHosts={hosts}
           initialConsoles={consoles}
+          inventory={{ value: { networks: null, pools: null } }}
           featureEnabled
           dockerEnabled
           view={variant.endsWith('-settings') || variant === 'host-ssh-rekeyed' ? 'settings' : 'overview'}
@@ -336,9 +328,9 @@ export const HostsPreview = ({ variant }: { variant: HostsPreviewVariant }) => {
         />
       ) : (
         <HostsPageClient
-          initialHosts={hosts}
-          agentCommand={agentCommand}
-          dockerAgentCommand={dockerAgentCommand}
+          source={{ value: { ok: true, data: hosts } }}
+          commands={{ value: agentCommands }}
+          dockerEnabled
           featureEnabled
         />
       )}

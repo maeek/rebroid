@@ -1,24 +1,14 @@
 'use client'
 
-import { useTranslations } from 'next-intl'
-import { VmInventoryPage } from '../grid/vm-inventory-page'
-import { HostsGrid } from './hosts-grid'
-
-const none = new Map<string, number>()
+import { useFeatureFlags } from '@/shared/model/features/feature-flags-context'
+import { HostsPageClient } from './hosts-page-client'
 
 export const HostsPageLoading = () => {
-  const t = useTranslations('virtualMachines.hosts')
+  const { isFeatureEnabled } = useFeatureFlags()
   return (
-    <VmInventoryPage
-      page='/admin/hosts'
-      description={t('description')}
-    >
-      <HostsGrid
-        hosts={[]}
-        machineCounts={none}
-        loading
-        onAdd={() => undefined}
-      />
-    </VmInventoryPage>
+    <HostsPageClient
+      featureEnabled={isFeatureEnabled('feature.virtual-machines')}
+      dockerEnabled={isFeatureEnabled('feature.docker')}
+    />
   )
 }

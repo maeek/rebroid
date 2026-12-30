@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { getBff } from '@/lib/http/bff'
 import { useStreamLive } from '@/shared/model/live/live-events-provider'
@@ -25,14 +25,17 @@ const waitingForConnection = (host: VirtualMachineHost) =>
 /**
  * The hosts, from the server render first. The live stream tells when a host's state moved and the list is read
  * again, so it polls only while a host waits to connect. While the feature is off or the stream is down, it polls.
+ * Until the server has answered they are the ones that this tab read last, and `outdated` until they are read again.
  */
-export const useLiveHosts = (initialHosts: VirtualMachineHost[], featureEnabled: boolean) => {
+export const useLiveHosts = (initialHosts: VirtualMachineHost[] | undefined, featureEnabled: boolean) => {
+  const [openedAt] = useState(() => Date.now())
   const queryClient = useQueryClient()
   const streamed = useStreamLive() && featureEnabled
   const hosts = useQuery({
     queryKey: virtualMachineHostsQueryKey,
     queryFn: ({ signal }) => getBff<VirtualMachineHost[]>('/api/bff/virtual-machines/hosts', signal),
     initialData: initialHosts,
+    enabled: initialHosts !== undefined,
     // The stream reports host state changes, so the list polls only without it or while a host waits.
     refetchInterval: query => {
       if (query.state.data?.some(waitingForConnection)) return waitingPollMs
@@ -57,7 +60,11 @@ export const useLiveHosts = (initialHosts: VirtualMachineHost[], featureEnabled:
       void queryClient.invalidateQueries({ queryKey: virtualMachineHostsQueryKey })
   }, [queryClient, streamedStates])
 
-  return { hosts: hosts.data, list: stream.data }
+  return {
+    hosts: hosts.data,
+    list: stream.data,
+    outdated: initialHosts === undefined || (hosts.isFetching && hosts.dataUpdatedAt < openedAt)
+  }
 }
 
 /** The console channel of one host. Only SSH hosts have one that can fail apart from the host, so only they read it. */

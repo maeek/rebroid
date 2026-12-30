@@ -61,8 +61,8 @@ const [build, windows, bsd, , broken, database] = previewList.machines
 const renderPage = () =>
   render(
     <RawMachinesPageClient
-      initialList={previewList}
-      accounts={previewAccounts}
+      source={{ value: { ok: true, data: previewList } }}
+      accounts={{ value: previewAccounts }}
     />,
     { wrapper: QueryClientWrapper }
   )
@@ -149,8 +149,8 @@ describe('raw machines list', () => {
     )
     render(
       <RawMachinesPageClient
-        initialList={{ ...previewList, machines }}
-        accounts={previewAccounts}
+        source={{ value: { ok: true, data: { ...previewList, machines } } }}
+        accounts={{ value: previewAccounts }}
       />,
       { wrapper: QueryClientWrapper }
     )
@@ -371,8 +371,8 @@ describe('lifecycle from the list', () => {
     )
     render(
       <RawMachinesPageClient
-        initialList={{ ...previewList, machines }}
-        accounts={previewAccounts}
+        source={{ value: { ok: true, data: { ...previewList, machines } } }}
+        accounts={{ value: previewAccounts }}
       />,
       { wrapper: QueryClientWrapper }
     )
@@ -423,8 +423,8 @@ describe('lifecycle from the list', () => {
     }
     render(
       <RawMachinesPageClient
-        initialList={list}
-        accounts={previewAccounts}
+        source={{ value: { ok: true, data: list } }}
+        accounts={{ value: previewAccounts }}
       />,
       { wrapper: QueryClientWrapper }
     )
@@ -511,20 +511,23 @@ describe('deleting a machine from the list', () => {
 
 describe('raw machines page states', () => {
   it('shows the load failure instead of an empty list', () => {
-    render(<RawMachinesPageClient requestId='req-9' />, { wrapper: QueryClientWrapper })
+    render(
+      <RawMachinesPageClient source={{ value: { ok: false, failure: { kind: 'unavailable', requestId: 'req-9' } } }} />,
+      { wrapper: QueryClientWrapper }
+    )
     expect(screen.getByText('Could not load the machines')).toBeVisible()
   })
 
   it('shows a skeleton grid while loading', () => {
-    render(<RawMachinesPageClient loading />, { wrapper: QueryClientWrapper })
+    render(<RawMachinesPageClient />, { wrapper: QueryClientWrapper })
     expect(screen.queryByText('Could not load the machines')).toBeNull()
   })
 
   it('speaks Polish', () => {
     renderWithLocale(
       <RawMachinesPageClient
-        initialList={previewList}
-        accounts={previewAccounts}
+        source={{ value: { ok: true, data: previewList } }}
+        accounts={{ value: previewAccounts }}
       />,
       'pl',
       { wrapper: QueryClientWrapper }

@@ -7,6 +7,7 @@ type NetworkRange = VirtualMachineNetwork['ipRanges'][number]
 
 export const networkKey = (network: NetworkTarget) => `${network.hostId}/${network.uuid}`
 
+export const networksPage = '/admin/virtual-machines/networks'
 export const networkPage = '/admin/virtual-machines/networks/[hostId]/[networkUuid]'
 
 export const networkHref = (network: NetworkTarget) =>

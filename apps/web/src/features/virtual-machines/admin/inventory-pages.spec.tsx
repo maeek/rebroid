@@ -80,11 +80,11 @@ describe('the networks and the storage as cards', () => {
       </GridViewsProvider>
     )
     vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 1000, 600))
-    const { unmount } = render(page({ loading: true }), wrap)
+    const { unmount } = render(page({}), wrap)
     expect(screen.getByRole('radio', { name: 'Cards' })).toBeChecked()
     unmount()
 
-    render(page({ reads }), wrap)
+    render(page({ source: { value: { ok: true, data: reads } } }), wrap)
     expect(row(name)).toBeInTheDocument()
     fireEvent.click(screen.getByRole('radio', { name: 'Table' }))
     expect(screen.getByRole('radio', { name: 'Table' })).toBeChecked()
@@ -97,7 +97,7 @@ describe('the networks and the storage as cards', () => {
 
 describe('autostart in the list of networks and of storage', () => {
   it('changes at once, without opening the row, and keeps the same switch', async () => {
-    render(<NetworksPageClient reads={previewNetworkReads} />, wrap)
+    render(<NetworksPageClient source={{ value: { ok: true, data: previewNetworkReads } }} />, wrap)
     const autostart = within(row('isolated-lab')).getByRole('switch', { name: 'Autostart of isolated-lab' })
     expect(autostart).not.toBeChecked()
     fireEvent.click(autostart)
@@ -110,7 +110,7 @@ describe('autostart in the list of networks and of storage', () => {
   })
 
   it('changes a storage the same way', async () => {
-    render(<StoragePoolsPageClient reads={previewPoolReads} />, wrap)
+    render(<StoragePoolsPageClient source={{ value: { ok: true, data: previewPoolReads } }} />, wrap)
     const autostart = within(row('fast')).getByRole('switch', { name: 'Autostart of fast' })
     const enabled = autostart.getAttribute('aria-checked') === 'true'
     fireEvent.click(autostart)
@@ -126,14 +126,14 @@ describe('autostart in the list of networks and of storage', () => {
     ['storage', StoragePoolsPageClient, previewPoolReads]
   ] as const)('cannot change %s of a host that is away', (_, Page, reads) => {
     const page = (props: object) => <Page {...props} />
-    render(page({ reads, host: 'lab-2' }), wrap)
+    render(page({ source: { value: { ok: true, data: reads } }, host: 'lab-2' }), wrap)
     expect(screen.getByRole('switch', { name: 'Autostart of default' })).toHaveAttribute('aria-disabled', 'true')
   })
 })
 
 describe('NetworksPageClient', () => {
   it('lists the networks of several hosts with their addresses and DHCP range', () => {
-    render(<NetworksPageClient reads={previewNetworkReads} />, wrap)
+    render(<NetworksPageClient source={{ value: { ok: true, data: previewNetworkReads } }} />, wrap)
     expect(rowNames()).toHaveLength(5)
     const first = row('isolated-lab')
     expect(within(first).getByText('10.20.0.1/24')).toBeTruthy()
@@ -143,7 +143,7 @@ describe('NetworksPageClient', () => {
   })
 
   it('says a host is stale, unknown or unreadable instead of showing its rows', () => {
-    render(<NetworksPageClient reads={previewNetworkReads} />, wrap)
+    render(<NetworksPageClient source={{ value: { ok: true, data: previewNetworkReads } }} />, wrap)
     expect(screen.getByText(/Agent Lab 2 is unreachable\. States are from/)).toBeTruthy()
     expect(screen.getByText('Agent Lab 3 is connecting. Its machines are not known yet.')).toBeTruthy()
     expect(screen.getByText('Agent Lab 4 could not be read. Its list is not shown.')).toBeTruthy()
@@ -153,7 +153,7 @@ describe('NetworksPageClient', () => {
   it('opens already filtered to the host in ?host= and ignores an unknown one', () => {
     const { unmount } = render(
       <NetworksPageClient
-        reads={previewNetworkReads}
+        source={{ value: { ok: true, data: previewNetworkReads } }}
         host='lab-1'
       />,
       wrap
@@ -163,7 +163,7 @@ describe('NetworksPageClient', () => {
     unmount()
     render(
       <NetworksPageClient
-        reads={previewNetworkReads}
+        source={{ value: { ok: true, data: previewNetworkReads } }}
         host='gone'
       />,
       wrap
@@ -172,26 +172,29 @@ describe('NetworksPageClient', () => {
   })
 
   it('shows the load failure when the hosts could not be read', () => {
-    render(<NetworksPageClient requestId='req-1' />, wrap)
+    render(
+      <NetworksPageClient source={{ value: { ok: false, failure: { kind: 'unavailable', requestId: 'req-1' } } }} />,
+      wrap
+    )
     expect(screen.getByText('Could not load the networks')).toBeTruthy()
   })
 })
 
 describe('StoragePoolsPageClient', () => {
   it('reads each capacity as a share, what is allocated of the total and what is free', () => {
-    render(<StoragePoolsPageClient reads={previewPoolReads} />, wrap)
+    render(<StoragePoolsPageClient source={{ value: { ok: true, data: previewPoolReads } }} />, wrap)
     expect(within(row('fast')).getByText('96% · 192 GB of 200 GB · 8 GB free')).toBeTruthy()
     expect(within(row('empty')).getByText('0% · 0 B of 100 GB · 100 GB free')).toBeTruthy()
     expect(screen.queryAllByRole('meter')).toHaveLength(0)
   })
 
   it('leaves the capacity empty for a pool with none', () => {
-    render(<StoragePoolsPageClient reads={previewPoolReads} />, wrap)
+    render(<StoragePoolsPageClient source={{ value: { ok: true, data: previewPoolReads } }} />, wrap)
     expect(within(row('offline')).getAllByText('--').length).toBeGreaterThan(0)
   })
 
   it('has a checkbox per row and shows the bulk actions for the selected pools', () => {
-    render(<StoragePoolsPageClient reads={previewPoolReads} />, wrap)
+    render(<StoragePoolsPageClient source={{ value: { ok: true, data: previewPoolReads } }} />, wrap)
     fireEvent.click(within(row('offline')).getByRole('checkbox'))
     const bar = screen.getByRole('button', { name: 'Start' })
     expect(bar).toBeTruthy()
@@ -205,7 +208,7 @@ describe('StoragePoolsPageClient', () => {
   it('keeps the pool that a bulk change failed for selected, and all of them after Cancel', async () => {
     const refused = actionError({ message: 'In use.', code: 'conflict' })
     poolActions.deactivateStoragePoolsAction.mockResolvedValueOnce(actionOk([actionOk({}), refused]) as never)
-    render(<StoragePoolsPageClient reads={previewPoolReads} />, wrap)
+    render(<StoragePoolsPageClient source={{ value: { ok: true, data: previewPoolReads } }} />, wrap)
     const checkbox = (name: string) => within(row(name)).getByRole('checkbox')
     fireEvent.click(checkbox('fast'))
     fireEvent.click(checkbox('empty'))
@@ -224,14 +227,14 @@ describe('StoragePoolsPageClient', () => {
   })
 
   it('deselects a pool once it was started', async () => {
-    render(<StoragePoolsPageClient reads={previewPoolReads} />, wrap)
+    render(<StoragePoolsPageClient source={{ value: { ok: true, data: previewPoolReads } }} />, wrap)
     fireEvent.click(within(row('offline')).getByRole('checkbox'))
     fireEvent.click(screen.getByRole('button', { name: 'Start' }))
     await waitFor(() => expect(within(row('offline')).getByRole('checkbox')).not.toBeChecked())
   })
 
   it('notes the stale and unknown hosts and opens a pool on a row click', () => {
-    render(<StoragePoolsPageClient reads={previewPoolReads} />, wrap)
+    render(<StoragePoolsPageClient source={{ value: { ok: true, data: previewPoolReads } }} />, wrap)
     expect(screen.getByText(/Agent Lab 2 is unreachable\. States are from/)).toBeTruthy()
     expect(screen.getByText('Agent Lab 3 is connecting. Its machines are not known yet.')).toBeTruthy()
     fireEvent.click(within(row('fast')).getByText('ZFS'))
@@ -243,7 +246,7 @@ describe('StoragePoolsPageClient', () => {
   it('filters to one host from ?host=', () => {
     render(
       <StoragePoolsPageClient
-        reads={previewPoolReads}
+        source={{ value: { ok: true, data: previewPoolReads } }}
         host='lab-2'
       />,
       wrap

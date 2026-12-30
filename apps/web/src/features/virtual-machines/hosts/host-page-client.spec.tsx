@@ -65,7 +65,7 @@ const renderHost = (
       featureEnabled={featureEnabled}
       dockerEnabled={dockerEnabled}
       view={view}
-      inventory={inventory}
+      inventory={{ value: inventory }}
     />,
     { wrapper: QueryClientWrapper }
   )

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { getBff } from '@/lib/http/bff'
 import { QueryClientWrapper } from '@/shared/testing/query-client-wrapper'
@@ -56,24 +56,26 @@ const metrics = (changes: Partial<HostMetrics> = {}): HostMetrics => ({
   ...changes
 })
 
-const show = (data: HostMetrics) => {
+const show = async (data: HostMetrics) => {
   vi.mocked(getBff).mockResolvedValue(data)
-  return render(
+  const view = render(
     <HostUsageHistory
       hostId='local'
       range='1h'
       switcher={<button>Range</button>}
-      initialMetrics={data}
     />,
     { wrapper: QueryClientWrapper }
   )
+  // The answer reaches the page in the next task.
+  await act(() => new Promise(resolve => setTimeout(resolve)))
+  return view
 }
 
 describe('HostUsageHistory', () => {
   beforeEach(() => vi.clearAllMocks())
 
-  it('shows what the host reports, and no graph for the rest', () => {
-    show(metrics())
+  it('shows what the host reports, and no graph for the rest', async () => {
+    await show(metrics())
     expect(screen.getByRole('slider', { name: 'CPU over time' })).toBeInTheDocument()
     expect(screen.getByRole('slider', { name: 'Processor temperature over time' })).toBeInTheDocument()
     expect(screen.queryByRole('slider', { name: 'Disk and memory temperature over time' })).toBeNull()
@@ -82,8 +84,8 @@ describe('HostUsageHistory', () => {
     expect(screen.getByText('k10temp Tctl')).toBeInTheDocument()
   })
 
-  it('reads the points with the keyboard', () => {
-    show(metrics())
+  it('reads the points with the keyboard', async () => {
+    await show(metrics())
     const chart = screen.getByRole('slider', { name: 'CPU over time' })
     expect(chart.getAttribute('aria-valuetext')).toContain('CPU 42%')
     fireEvent.keyDown(chart, { key: 'ArrowLeft' })
@@ -94,21 +96,21 @@ describe('HostUsageHistory', () => {
     expect(screen.queryByTestId('history-tooltip')).toBeNull()
   })
 
-  it('asks for a newer agent instead of showing empty graphs', () => {
-    show(metrics({ state: 'unsupported', now: null, at: [] }))
+  it('asks for a newer agent instead of showing empty graphs', async () => {
+    await show(metrics({ state: 'unsupported', now: null, at: [] }))
     expect(screen.getByText(/too old to report its resources/)).toBeInTheDocument()
     expect(screen.queryByRole('slider')).toBeNull()
   })
 
-  it('says where the history of a host is that is away', () => {
-    show(metrics({ state: 'away', now: null, at: [], retentionDays: null }))
+  it('says where the history of a host is that is away', async () => {
+    await show(metrics({ state: 'away', now: null, at: [], retentionDays: null }))
     expect(screen.getByText(/keeps its own history/)).toBeInTheDocument()
     expect(screen.queryByRole('slider')).toBeNull()
     expect(screen.queryByRole('button', { name: 'Range' })).toBeNull()
   })
 
-  it('keeps the past while a new measurement is awaited', () => {
-    show(metrics({ state: 'waiting', now: null }))
+  it('keeps the past while a new measurement is awaited', async () => {
+    await show(metrics({ state: 'waiting', now: null }))
     expect(screen.getByRole('slider', { name: 'CPU over time' })).toBeInTheDocument()
     expect(screen.queryByText('42%')).toBeNull()
     expect(screen.queryByText('k10temp Tctl')).toBeNull()

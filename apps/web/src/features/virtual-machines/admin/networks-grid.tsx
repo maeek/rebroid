@@ -63,16 +63,21 @@ const addresses = (values: string[]) => (
 export const NetworksGrid = ({
   reads,
   initialHost = allHosts,
-  loading = false
+  loading = false,
+  outdated = false
 }: {
   reads: readonly HostRead<VirtualMachineNetworkList>[]
   initialHost?: string
   loading?: boolean
+  /** The rows are from an earlier visit: they show, and their actions wait. */
+  outdated?: boolean
 }) => {
   const t = useTranslations('virtualMachines.admin.networks.grid')
   const details = useGridDetails()
   const tDelete = useTranslations('virtualMachines.admin.networks.delete')
-  const [host, setHost] = useState(initialHost)
+  const [chosenHost, setHost] = useState<string>()
+  // Which host the address means is known once the hosts are read.
+  const host = chosenHost ?? initialHost
   const router = useRouter()
   const actions = useNetworkActions()
   const [pendingStop, setPendingStop] = useState<readonly NetworkRow[] | null>(null)
@@ -221,7 +226,6 @@ export const NetworksGrid = ({
               scope: 'resources',
               placeholder: t('searchPlaceholder')
             }}
-            disabled={loading}
             selection={{
               count: selected.length,
               bulkActions: [
@@ -285,6 +289,7 @@ export const NetworksGrid = ({
           >
             <DataGrid
               loading={loading}
+              outdated={outdated}
               columns={columns}
               data={rows}
               fillPage

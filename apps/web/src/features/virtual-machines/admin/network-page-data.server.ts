@@ -8,7 +8,8 @@ import {
   readNetworkMachines,
   readNetworkXml
 } from '@/server/orchestrator/virtual-machines/reads'
-import type { NetworkPageData, NetworkRead, NetworkXml } from './network-page-model'
+import { streamed } from '@/server/streamed'
+import type { NetworkPageData, NetworkPageParts, NetworkRead, NetworkXml } from './network-page-model'
 
 /** A read that fails on its own: the page still shows the rest. */
 const settle = async <T>(read: () => Promise<T>): Promise<NetworkRead<T>> => {
@@ -45,14 +46,14 @@ const loadAttachedMachines = async (hostId: string, networkName: string) => {
 }
 
 /**
- * One network with its host and what its sections show: the attached machines, the running XML, the stored definition
- * and the DHCP leases. An unknown host or network is a 404. A host that has not been read yet has no network to show,
- * so the page carries the host's status instead.
+ * One network with its host, and what its sections show as soon as it is there: the attached machines, the running
+ * XML, the stored definition and the DHCP leases. An unknown host or network is a 404. A host that has not been read
+ * yet has no network to show, so the page carries the host's status instead.
  */
 export const loadNetworkPageData = async (
   hostId: string,
   uuid: string
-): Promise<NetworkPageData | { requestId?: string }> => {
+): Promise<(Pick<NetworkPageData, 'host' | 'network'> & { parts?: NetworkPageParts }) | { requestId?: string }> => {
   await requireAdmin()
   const result = await readOrchestratorPage(
     async () => {
@@ -67,13 +68,13 @@ export const loadNetworkPageData = async (
   const { list, network } = result.data
   if (!network) {
     if (list.host.available && !list.host.stale) notFound()
-    return { host: list.host, network: null, xml: { failed: true }, machines: null }
+    return { host: list.host, network: null }
   }
   const [xml, machines, config, leases] = await Promise.all([
-    loadNetworkXml(hostId, uuid),
-    loadAttachedMachines(hostId, network.name),
-    settle(() => readNetworkConfig(hostId, uuid)),
-    leasesOf(network.state === 'active', hostId, uuid)
+    streamed(loadNetworkXml(hostId, uuid)),
+    streamed(loadAttachedMachines(hostId, network.name)),
+    streamed(settle(() => readNetworkConfig(hostId, uuid))),
+    streamed(leasesOf(network.state === 'active', hostId, uuid))
   ])
-  return { host: list.host, network, xml, machines, config, leases }
+  return { host: list.host, network, parts: { xml, machines, config, leases } }
 }

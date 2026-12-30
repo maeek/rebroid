@@ -6,7 +6,6 @@ import { HostUsageHistory } from '@/shared/ui/platform/usage-history/host-usage-
 import { UsageRangeSwitch, type UsageView } from '@/shared/ui/platform/usage-history/usage-range-switch'
 import { isLocalHost } from './host-model'
 import { HostResourcesSection } from './host-resources-section'
-import type { HostMetrics } from '@/shared/contracts/metrics'
 import type { VirtualMachineHost } from '@/shared/contracts/virtual-machines'
 
 /**
@@ -15,37 +14,35 @@ import type { VirtualMachineHost } from '@/shared/contracts/virtual-machines'
  */
 export const HostUsageSection = ({
   host,
-  virtualMachinesEnabled,
-  initialMetrics
+  virtualMachinesEnabled
 }: {
   host: VirtualMachineHost
   virtualMachinesEnabled: boolean
-  initialMetrics?: HostMetrics
 }) => {
   const live = virtualMachinesEnabled && host.state.state === 'connected'
-  const [chosen, setChosen] = useState<UsageView>(live && initialMetrics?.state === 'unsupported' ? 'live' : '1h')
+  const [chosen, setChosen] = useState<UsageView>()
   if (host.kind === 'ssh') return live ? <HostResourcesSection host={host} /> : null
-  const view = chosen === 'live' && !live ? '1h' : chosen
-  const switcher = (
+  const view = !chosen || (chosen === 'live' && !live) ? '1h' : chosen
+  const switcher = (value: UsageView) => (
     <UsageRangeSwitch
-      value={view}
+      value={value}
       live={live}
       onValueChange={setChosen}
     />
   )
-  if (view === 'live')
-    return (
-      <HostResourcesSection
-        host={host}
-        switcher={switcher}
-      />
-    )
+  const liveGraph = (
+    <HostResourcesSection
+      host={host}
+      switcher={switcher('live')}
+    />
+  )
+  if (view === 'live') return liveGraph
   return (
     <HostUsageHistory
       hostId={isLocalHost(host) ? localDockerHostId : host.id}
       range={view}
-      switcher={switcher}
-      initialMetrics={view === '1h' ? initialMetrics : undefined}
+      switcher={switcher(view)}
+      whenUnsupported={live && !chosen ? liveGraph : undefined}
     />
   )
 }

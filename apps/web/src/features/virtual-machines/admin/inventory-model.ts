@@ -44,6 +44,7 @@ export const poolAllocationShare = (pool: { capacityBytes: number; allocationByt
 /** Allocation at or above this share draws the bar in the warning tone. */
 export const poolWarningShare = 0.9
 
+export const storagePoolsPage = '/admin/virtual-machines/storage-pools'
 export const poolPage = '/admin/virtual-machines/storage-pools/[hostId]/[poolUuid]'
 
 export const poolHref = (pool: { hostId: string; uuid: string }) =>

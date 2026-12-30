@@ -2,6 +2,7 @@
 
 import { Section } from '@/components/ui/section'
 import { Skeleton } from '@/components/ui/skeleton'
+import { TableCell, TableRow } from '@/components/ui/table'
 import { cn } from '@/lib/utils'
 import { DetailFields, loadingDetailFields } from '@/shared/ui/detail-fields'
 
@@ -92,6 +93,24 @@ export const TableSkeleton = ({ rows = 8 }: { rows?: number }) => (
     </div>
   </div>
 )
+
+/** The rows of a table whose columns are known already. */
+export const TableRowsSkeleton = ({ columns, rows = 3 }: { columns: number; rows?: number }) =>
+  Array.from({ length: rows }, (_, row) => (
+    <TableRow
+      key={row}
+      className='hover:bg-transparent'
+    >
+      {Array.from({ length: columns }, (__, column) => (
+        <TableCell
+          key={column}
+          className='px-4 py-3'
+        >
+          <Skeleton className='h-5 w-24 max-w-full' />
+        </TableCell>
+      ))}
+    </TableRow>
+  ))
 
 /** Settings: a heading over a panel of rows, each a label, its description and a control. */
 export const SettingsSkeleton = ({ groups = [3, 2] }: { groups?: number[] }) => (

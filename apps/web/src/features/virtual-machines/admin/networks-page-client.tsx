@@ -3,6 +3,7 @@
 import { useTranslations } from 'next-intl'
 import { HostInventoryPage, type HostInventoryPageProps } from './host-inventory-page'
 import { NetworkAddDialog } from './network-add-dialog'
+import { networksPage } from './network-model'
 import { NetworksGrid } from './networks-grid'
 import type { VirtualMachineNetworkList } from '@/shared/contracts/virtual-machines'
 
@@ -12,7 +13,7 @@ export const NetworksPageClient = (props: HostInventoryPageProps<VirtualMachineN
   return (
     <HostInventoryPage
       {...props}
-      page='/admin/virtual-machines/networks'
+      page={networksPage}
       copy={{
         description: t('description'),
         add: t('add'),

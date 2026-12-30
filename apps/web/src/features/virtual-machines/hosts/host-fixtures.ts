@@ -1,3 +1,4 @@
+import type { AgentCommands } from './agent-command'
 import type {
   VirtualMachineAgentCommand,
   VirtualMachineHost,
@@ -78,6 +79,7 @@ ${docker ? '      - /var/run/docker.sock:/var/run/docker.sock\n' : ''}volumes:
 /** What the orchestrator shows before there is a token. */
 export const agentCommand = agentCommandWith('<token>')
 export const dockerAgentCommand = agentCommandWith('<token>', true)
+export const agentCommands: AgentCommands = { libvirt: agentCommand, docker: dockerAgentCommand }
 
 export const hostEnrolment = (
   expiresAt = new Date(Date.now() + 15 * 60_000).toISOString()

@@ -1,18 +1,21 @@
 'use client'
 
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { Badge } from '@/components/ui/badge'
+import { useStreamed } from '@/hooks/use-streamed'
 import { updateHostAction } from '@/server/orchestrator/virtual-machines/actions/host-actions'
 import { unwrapActionResult } from '@/shared/actions/action-result'
 import { virtualMachineListQueryKey } from '@/shared/model/virtual-machines/query-keys'
 import { pagePath } from '@/shared/navigation/path'
+import { MachineActionsWait } from '@/shared/ui/machine-actions/machine-actions-wait'
 import { PageHeader } from '@/shared/ui/page/page-header'
 import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
 import { ResourceNavigation } from '@/shared/ui/resource-navigation'
 import { ResourceTile } from '@/shared/ui/resource-tile/resource-tile'
+import { SettingsSkeleton } from '../loading/vm-skeletons'
 import { HostDockerSection } from './host-docker-section'
 import { HostHeaderActions } from './host-header-actions'
 import { HostInventorySummary, type HostInventory } from './host-inventory-summary'
@@ -37,16 +40,32 @@ import { HostUsageSection } from './host-usage-section'
 import { SwitchToAgentDialog } from './switch-to-agent-dialog'
 import { useHostCache } from './use-host-cache'
 import { useHostConsole, useLiveHosts } from './use-live-hosts'
-import type { HostMetrics } from '@/shared/contracts/metrics'
 import type { HostConsoleStates } from '@/shared/contracts/virtual-machine-host-console'
 import type { VirtualMachineHost, VirtualMachineHostEnrolment } from '@/shared/contracts/virtual-machines'
+import type { Streamed } from '@/shared/model/streamed'
 
 export type HostView = 'overview' | 'docker' | 'settings'
 
-const hostPage = '/admin/hosts/[hostId]'
+export const hostPage = '/admin/hosts/[hostId]'
 
 const hostViewHref = (hostId: string, view: HostView) =>
   pagePath(view === 'overview' ? hostPage : `${hostPage}/${view}`, { hostId })
+
+export const HostSections = ({ hostId, view, docker }: { hostId: string; view: HostView; docker: boolean }) => {
+  const t = useTranslations('virtualMachines.hosts')
+  const views: HostView[] = docker ? ['overview', 'docker', 'settings'] : ['overview', 'settings']
+  return (
+    <ResourceNavigation
+      label={t('sections')}
+      items={views.map(item => ({
+        id: item,
+        label: t(`views.${item}`),
+        href: hostViewHref(hostId, item),
+        current: view === item
+      }))}
+    />
+  )
+}
 
 /** Reads the page's inventory again once the host comes back, so it does not keep the reads from while it was down. */
 const useReloadOnConnect = (state: string | undefined) => {
@@ -64,8 +83,9 @@ const useReloadOnConnect = (state: string | undefined) => {
 
 type HostPageProps = {
   hostId: string
-  initialHosts: VirtualMachineHost[]
-  /** Read for an SSH host only. */
+  /** Undefined before the server has answered: the page then shows what this tab read last, and nothing changes it. */
+  initialHosts?: VirtualMachineHost[]
+  /** For previews. */
   initialConsoles?: HostConsoleStates
   featureEnabled: boolean
   /** Whether Docker is on, so that a new agent can be given the engine of its host. */
@@ -74,9 +94,8 @@ type HostPageProps = {
   initialRekeyed?: RekeyedKey
   initialSwitch?: VirtualMachineHostEnrolment
   view?: HostView
-  inventory?: Omit<HostInventory, 'machines'>
-  /** What the host used in the last hour. Missing when it could not be read. */
-  initialMetrics?: HostMetrics
+  /** The networks and storage pools of the host. Missing before the server has answered. */
+  inventory?: Streamed<Omit<HostInventory, 'machines'>>
 }
 
 export const HostPageClient = ({
@@ -88,16 +107,16 @@ export const HostPageClient = ({
   initialRekeyed,
   initialSwitch,
   view = 'overview',
-  inventory,
-  initialMetrics
+  inventory: inventorySource
 }: HostPageProps) => {
   const t = useTranslations('virtualMachines.hosts')
   // A new key lives only in this page: leaving it drops the key for good.
   const [rekeyed, setRekeyed] = useState<RekeyedKey | null>(initialRekeyed ?? null)
   const [switching, setSwitching] = useState(initialSwitch !== undefined)
-  const { hosts, list } = useLiveHosts(initialHosts, featureEnabled)
+  const { data: inventory } = useStreamed(inventorySource)
+  const { hosts, list, outdated } = useLiveHosts(initialHosts, featureEnabled)
   const host =
-    hosts.find(candidate => candidate.id === hostId) ?? initialHosts.find(candidate => candidate.id === hostId)
+    hosts?.find(candidate => candidate.id === hostId) ?? initialHosts?.find(candidate => candidate.id === hostId)
   const hostMachines = useMemo(() => {
     if (!host || !list?.hosts.some(status => status.hostId === host.id && status.available)) return undefined
     return list.machines.filter(machine => machine.hostId === host.id)
@@ -117,8 +136,6 @@ export const HostPageClient = ({
   const servesDocker = dockerEnabled && (hostServes(host, dockerEnabled)?.docker ?? false)
   // An agent can be there for its Docker alone.
   const showsMachines = featureEnabled && host.virtualMachines
-  const views: HostView[] =
-    servesDocker || view === 'docker' ? ['overview', 'docker', 'settings'] : ['overview', 'settings']
   const ssh = host.kind === 'ssh'
   // Deployment configuration decides about the local host, so this page cannot enable it.
   const off = !local && !host.enabled
@@ -131,19 +148,31 @@ export const HostPageClient = ({
       />
     ) : null
   const switchNotice = ssh && featureEnabled ? <SshNotRecommendedNotice onSwitch={() => setSwitching(true)} /> : null
+  // The buttons of what an earlier visit left wait for the server. Links work.
+  const whenAnswered = (content: ReactNode) => (
+    <fieldset
+      disabled={outdated}
+      className='contents'
+    >
+      {content}
+    </fieldset>
+  )
   const overview = off ? (
-    <HostOffState host={host} />
+    whenAnswered(<HostOffState host={host} />)
   ) : (
     <>
-      {stateNotice}
-      {ssh && featureEnabled && host.state.state !== 'connected' ? <SshConnectionProblem host={host} /> : null}
-      {host.kind === 'agent' ? <AgentConnectionProblem host={host} /> : null}
-      {switchNotice}
+      {whenAnswered(
+        <>
+          {stateNotice}
+          {ssh && featureEnabled && host.state.state !== 'connected' ? <SshConnectionProblem host={host} /> : null}
+          {host.kind === 'agent' ? <AgentConnectionProblem host={host} /> : null}
+          {switchNotice}
+        </>
+      )}
       <HostUsageSection
         key={host.id}
         host={host}
         virtualMachinesEnabled={showsMachines}
-        initialMetrics={initialMetrics}
       />
       <HostOverviewSection
         host={host}
@@ -152,23 +181,23 @@ export const HostPageClient = ({
         machineCount={machineCount}
         console={consoleState}
       />
-      {showsMachines && inventory && host.state.state === 'connected' ? (
+      {showsMachines && host.state.state === 'connected' ? (
         <HostInventorySummary
           hostId={host.id}
-          inventory={{ ...inventory, machines: hostMachines }}
+          inventory={{ ...inventory, machines: list ? (hostMachines ?? null) : undefined }}
         />
       ) : null}
     </>
   )
   const docker = off ? (
-    <HostOffState host={host} />
+    whenAnswered(<HostOffState host={host} />)
   ) : (
     <HostDockerSection
       key={host.id}
       host={host}
     />
   )
-  const settings = local ? (
+  const form = local ? (
     <HostConnectionSection
       key={host.id}
       host={host}
@@ -232,29 +261,29 @@ export const HostPageClient = ({
             <Badge variant='neutral'>{t(`kind.${host.kind}`)}</Badge>
           </>
         }
-        onRename={rename}
+        onRename={outdated ? undefined : rename}
         actions={
-          <HostHeaderActions
-            host={host}
-            virtualMachinesEnabled={featureEnabled}
-            machines={hostMachines}
-            onSwitch={featureEnabled ? () => setSwitching(true) : undefined}
-          />
+          <MachineActionsWait waiting={outdated}>
+            <HostHeaderActions
+              host={host}
+              virtualMachinesEnabled={featureEnabled}
+              machines={hostMachines}
+              onSwitch={featureEnabled ? () => setSwitching(true) : undefined}
+            />
+          </MachineActionsWait>
         }
       />
       <PageContent>
-        <ResourceNavigation
-          label={t('sections')}
-          items={views.map(item => ({
-            id: item,
-            label: t(`views.${item}`),
-            href: hostViewHref(host.id, item),
-            current: view === item
-          }))}
+        <HostSections
+          hostId={host.id}
+          view={view}
+          docker={servesDocker || view === 'docker'}
         />
         {view === 'overview' ? overview : null}
         {view === 'docker' ? docker : null}
-        {view === 'settings' ? settings : null}
+        {/* A form starts once, with what the server answered, so that nothing typed is lost. */}
+        {view === 'settings' && initialHosts ? form : null}
+        {view === 'settings' && !initialHosts ? <SettingsSkeleton groups={[2, 1, 1]} /> : null}
       </PageContent>
       {/* Outside the sections, so it still shows the agent it brought in after the host is no longer an SSH host. */}
       {local ? null : (

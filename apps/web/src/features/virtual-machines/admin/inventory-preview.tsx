@@ -331,7 +331,7 @@ export const VmInventoryPreview = ({ variant }: { variant: VmInventoryPreviewVar
   <>
     {variant === 'networks' || variant === 'networks-lab-1' ? (
       <NetworksPageClient
-        reads={previewNetworkReads}
+        source={{ value: { ok: true, data: previewNetworkReads } }}
         host={variant === 'networks-lab-1' ? 'lab-1' : undefined}
       />
     ) : null}
@@ -343,7 +343,7 @@ export const VmInventoryPreview = ({ variant }: { variant: VmInventoryPreviewVar
       />
     ) : null}
     {variant === 'network-stopped' ? <NetworkPageClient data={previewStoppedNetworkPage} /> : null}
-    {variant === 'pools' ? <StoragePoolsPageClient reads={previewPoolReads} /> : null}
+    {variant === 'pools' ? <StoragePoolsPageClient source={{ value: { ok: true, data: previewPoolReads } }} /> : null}
     {variant === 'volumes' || variant === 'volumes-empty' ? (
       <VolumesPageClient
         data={variant === 'volumes' ? previewVolumes : previewEmptyVolumes}

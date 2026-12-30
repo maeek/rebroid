@@ -30,7 +30,9 @@ const created = {
 }
 
 const open = () => {
-  render(<StoragePoolsPageClient reads={previewPoolReads} />, { wrapper: QueryClientWrapper })
+  render(<StoragePoolsPageClient source={{ value: { ok: true, data: previewPoolReads } }} />, {
+    wrapper: QueryClientWrapper
+  })
   fireEvent.click(screen.getByRole('button', { name: 'Add storage' }))
   return screen.findByRole('dialog')
 }

@@ -24,23 +24,23 @@ export const HostUsageHistory = ({
   hostId,
   range,
   switcher,
-  initialMetrics
+  whenUnsupported
 }: {
   /** `local` is the host Rebroid runs on. */
   hostId: string
   range: MetricRange
   switcher: ReactNode
-  /** What the server read for this range. */
-  initialMetrics?: HostMetrics
+  /** Shows in place of the notice for a host that measures nothing. */
+  whenUnsupported?: ReactNode
 }) => {
   const t = useTranslations('sharedUi.usageHistory')
   const format = useUsageFormats()
   const { data, error } = useUsageHistory<HostMetrics>(
     `/api/bff/platform/hosts/${encodeURIComponent(hostId)}/metrics`,
-    range,
-    { initialData: initialMetrics }
+    range
   )
   const notice = useNotice(data)
+  if (data?.state === 'unsupported' && whenUnsupported) return whenUnsupported
   const now = data?.now
   const history = data?.history
   const window = historyWindowOf(data)

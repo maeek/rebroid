@@ -1,36 +1,50 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { IconPlus } from '@tabler/icons-react'
+import { useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
+import { useStreamed } from '@/hooks/use-streamed'
 import { PageHeaderActionButton } from '@/shared/ui/actions/page-header-action-button'
+import { PlatformRouteUnavailable } from '@/shared/ui/page/platform-route-unavailable'
 import { useQueriesRefresh, VmInventoryPage } from '../grid/vm-inventory-page'
 import { AddHostDialog } from './add-host-dialog'
 import { virtualMachineHostsQueryKey } from './host-model'
 import { HostsGrid } from './hosts-grid'
 import { useLiveHosts } from './use-live-hosts'
-import type { VirtualMachineAgentCommand, VirtualMachineHost } from '@/shared/contracts/virtual-machines'
+import type { AgentCommands } from './agent-command'
+import type { VirtualMachineHost } from '@/shared/contracts/virtual-machines'
+import type { PageRead, Streamed } from '@/shared/model/streamed'
 
 const refreshedQueries = [virtualMachineHostsQueryKey]
+const none: VirtualMachineHost[] = []
 
-/** The hosts list. While virtual machines are off, it shows the hosts for their Docker alone. */
+/**
+ * The hosts list. While virtual machines are off, it shows the hosts for their Docker alone. Without a source it is
+ * the page before the server has answered: with the hosts this tab read last, or placeholders for their rows.
+ */
 export const HostsPageClient = ({
-  initialHosts,
-  agentCommand,
-  dockerAgentCommand,
-  featureEnabled
+  source,
+  commands: commandsSource,
+  featureEnabled,
+  dockerEnabled
 }: {
-  initialHosts: VirtualMachineHost[]
-  /** How to start an agent, without a token. */
-  agentCommand: VirtualMachineAgentCommand
-  /** The same for one that serves Docker too. Null while Docker is off. */
-  dockerAgentCommand: VirtualMachineAgentCommand | null
+  source?: Streamed<PageRead<VirtualMachineHost[]>>
+  /** How to start an agent, without a token. Null when it could not be read, which only leaves the preview out. */
+  commands?: Streamed<AgentCommands | null>
   /** Whether virtual machines are on. */
   featureEnabled: boolean
+  /** Whether Docker is on, so that a new agent can be given the engine of its host. */
+  dockerEnabled: boolean
 }) => {
   const t = useTranslations('virtualMachines.hosts')
+  const queryClient = useQueryClient()
   const [adding, setAdding] = useState(false)
-  const { hosts, list } = useLiveHosts(initialHosts, featureEnabled)
+  const { data: read } = useStreamed(source)
+  const { data: commands } = useStreamed(commandsSource)
+  const live = useLiveHosts(read?.ok ? read.data : undefined, featureEnabled)
+  const { list } = live
+  const hosts = live.hosts ?? none
   const machineCounts = useMemo(() => {
     const counts = new Map<string, number>()
     for (const status of list?.hosts ?? []) {
@@ -43,17 +57,32 @@ export const HostsPageClient = ({
   }, [list])
 
   const refresh = useQueriesRefresh(refreshedQueries, hosts)
+  const failure = read && !read.ok ? read.failure : undefined
+  useEffect(() => {
+    if (failure) queryClient.removeQueries({ queryKey: virtualMachineHostsQueryKey })
+  }, [failure, queryClient])
 
+  if (failure)
+    return (
+      <PlatformRouteUnavailable
+        page='/admin/hosts'
+        description={t('description')}
+        requestId={failure.requestId}
+        backAction={null}
+      />
+    )
   return (
     <VmInventoryPage
       page='/admin/hosts'
       description={t('description')}
-      refresh={refresh}
+      refresh={read ? refresh : undefined}
       actions={
         <PageHeaderActionButton
           size='sm'
           icon={IconPlus}
           label={t('add')}
+          // The page that follows has a dialog of its own, so one opened here would close by itself.
+          disabled={!source}
           onClick={() => setAdding(true)}
         />
       }
@@ -63,14 +92,16 @@ export const HostsPageClient = ({
         machineCounts={machineCounts}
         machines={list?.machines}
         virtualMachinesEnabled={featureEnabled}
-        dockerEnabled={dockerAgentCommand !== null}
+        dockerEnabled={dockerEnabled}
+        loading={!live.hosts}
+        outdated={live.outdated}
         onAdd={() => setAdding(true)}
       />
       <AddHostDialog
         open={adding}
         hosts={hosts}
-        agentCommand={agentCommand}
-        dockerAgentCommand={dockerAgentCommand}
+        commands={commands}
+        dockerEnabled={dockerEnabled}
         virtualMachinesEnabled={featureEnabled}
         onOpenChange={setAdding}
       />

@@ -19,6 +19,7 @@ import {
   ResponsiveDialogDescription,
   ResponsiveDialogTitle
 } from '@/components/ui/responsive-dialog'
+import { Skeleton } from '@/components/ui/skeleton'
 import { useAction } from '@/hooks/use-action'
 import { toast } from '@/hooks/use-toast'
 import { createHostAction } from '@/server/orchestrator/virtual-machines/actions/host-actions'
@@ -27,13 +28,12 @@ import { defaultAgentAddress } from '@/shared/model/virtual-machines/agent-addre
 import { pagePath } from '@/shared/navigation/path'
 import { AddHostStepper, type AddedHostKind } from './add-host-stepper'
 import { AddSshHostSteps, type SshStep } from './add-ssh-host-steps'
-import { AgentCommandBlock, type AgentCommandFormat } from './agent-command'
+import { AgentCommandBlock, type AgentCommandFormat, type AgentCommands } from './agent-command'
 import { AgentAddressField, AgentDockerField, HostEnrolmentStep } from './host-dialog-parts'
 import { useHostEnrolment } from './host-enrolment'
 import { virtualMachineHostsQueryKey } from './host-model'
 import type {
   CreateVirtualMachineHostInput,
-  VirtualMachineAgentCommand,
   VirtualMachineCreatedHost,
   VirtualMachineHost
 } from '@/shared/contracts/virtual-machines'
@@ -186,18 +186,17 @@ const SshFields = ({
 export const AddHostDialog = ({
   open,
   hosts,
-  agentCommand,
-  dockerAgentCommand,
+  commands,
+  dockerEnabled,
   virtualMachinesEnabled = true,
   onOpenChange,
   initial
 }: {
   open: boolean
   hosts: VirtualMachineHost[]
-  /** How to start an agent, without a token. */
-  agentCommand: VirtualMachineAgentCommand
-  /** The same for one that serves Docker too. Null while Docker is off. */
-  dockerAgentCommand: VirtualMachineAgentCommand | null
+  /** How to start an agent, without a token. Undefined while it is read, null when it could not be. */
+  commands: AgentCommands | null | undefined
+  dockerEnabled: boolean
   /** Off, Docker is all a host is for: its agent serves it, and SSH, which reaches libvirt only, is no choice. */
   virtualMachinesEnabled?: boolean
   onOpenChange: (open: boolean) => void
@@ -214,7 +213,7 @@ export const AddHostDialog = ({
   const { run, pending, failure, clearFailure } = useAction()
   const [created, setCreated] = useState<VirtualMachineCreatedHost | null>(initial?.created ?? null)
   const enrol = useHostEnrolment(initial?.created?.enrolment ?? undefined)
-  const docker = dockerAgentCommand !== null && (draft.docker || !virtualMachinesEnabled)
+  const docker = dockerEnabled && (draft.docker || !virtualMachinesEnabled)
   const input = toInput(draft, docker)
   const ready = input.name !== '' && input.address !== '' && (input.kind === 'agent' || input.username !== '')
 
@@ -317,18 +316,21 @@ export const AddHostDialog = ({
                 error={fieldError('address')}
                 onChange={agentAddress => change({ agentAddress })}
               />
-              {dockerAgentCommand && virtualMachinesEnabled ? (
+              {dockerEnabled && virtualMachinesEnabled ? (
                 <AgentDockerField
                   checked={docker}
                   onChange={next => change({ docker: next })}
                 />
               ) : null}
-              <AgentCommandBlock
-                commands={docker ? dockerAgentCommand : agentCommand}
-                format={format}
-                onFormatChange={setFormat}
-                note={t('commandPreview')}
-              />
+              {commands === undefined ? <Skeleton className='h-48 rounded-panel' /> : null}
+              {commands ? (
+                <AgentCommandBlock
+                  commands={docker ? commands.docker : commands.libvirt}
+                  format={format}
+                  onFormatChange={setFormat}
+                  note={t('commandPreview')}
+                />
+              ) : null}
             </>
           ) : (
             <SshFields

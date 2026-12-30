@@ -10,6 +10,9 @@ import type { VirtualMachineAgentCommand } from '@/shared/contracts/virtual-mach
 /** The field of the API that holds the format: a `docker run` command or a Compose file. */
 export type AgentCommandFormat = keyof VirtualMachineAgentCommand
 
+/** How to start an agent that serves libvirt alone, and one that serves Docker too. */
+export type AgentCommands = { libvirt: VirtualMachineAgentCommand; docker: VirtualMachineAgentCommand }
+
 /** How to start an agent on the host, in the format the admin picks. */
 export const AgentCommandBlock = ({
   commands,

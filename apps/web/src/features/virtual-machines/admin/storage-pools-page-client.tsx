@@ -3,6 +3,7 @@
 import { useTranslations } from 'next-intl'
 import { AddPoolDialog } from './add-pool-dialog'
 import { HostInventoryPage, type HostInventoryPageProps } from './host-inventory-page'
+import { storagePoolsPage } from './inventory-model'
 import { StoragePoolsGrid } from './pools-grid'
 import type { VirtualMachineStoragePoolList } from '@/shared/contracts/virtual-machines'
 
@@ -12,7 +13,7 @@ export const StoragePoolsPageClient = (props: HostInventoryPageProps<VirtualMach
   return (
     <HostInventoryPage
       {...props}
-      page='/admin/virtual-machines/storage-pools'
+      page={storagePoolsPage}
       copy={{
         description: t('page.description'),
         add: t('add.action'),

@@ -29,23 +29,30 @@ import { CapacityBreakdown } from './capacity-bar'
 import { poolStateTone, poolViewHref, poolViews, type PoolView, poolPage } from './inventory-model'
 import { DeactivatePoolsDialog, RemovePoolDialog, usePoolActions, type PoolTarget } from './pool-actions'
 import { VolumesGrid } from './volumes-grid'
+import type { VolumeUsers } from './volume-actions'
 import type {
   HostReadStatus,
   VirtualMachineStoragePoolList,
   VirtualMachineVolumeList
 } from '@/shared/contracts/virtual-machines'
+import type { PageReadFailure } from '@/shared/model/streamed'
 
 type Pool = VirtualMachineStoragePoolList['pools'][number]
 
-/** The volumes with their host. Null while the pool is not running: libvirt lists none then. */
-type PoolVolumes = { host: HostReadStatus; volumes: VirtualMachineVolumeList['volumes'] | null }
+/**
+ * The volumes with their host. Undefined while they are read, and null while the pool is not running: libvirt lists
+ * none then.
+ */
+type PoolVolumes = { host: HostReadStatus; volumes?: VirtualMachineVolumeList['volumes'] | null }
 
 export type VolumesPageData = {
   hostName: string
   pool: Pool | null
   volumes: PoolVolumes
-  /** Machines using each volume, by volume name. */
-  users?: Record<string, string[]>
+  /** The volumes could not be read. The pool shows without them. */
+  volumesFailure?: PageReadFailure
+  /** Machines using each volume, by volume name. Undefined while they are read. */
+  users?: VolumeUsers
 }
 
 /** Allocation of the listed volumes, or null when the host could not list them all. */
@@ -54,10 +61,20 @@ const volumeAllocation = (list: PoolVolumes) =>
     ? null
     : list.volumes.reduce((total, volume) => total + (volume.allocationBytes ?? 0), 0)
 
-const PoolOverview = ({ pool, hostName, volumes }: { pool: Pool; hostName: string; volumes: PoolVolumes }) => {
+const PoolOverview = ({ pool, data, outdated }: { pool: Pool; data: VolumesPageData; outdated: boolean }) => {
+  const { hostName, volumes, volumesFailure } = data
   const t = useTranslations('virtualMachines.admin.volumes')
   const tPool = useTranslations('virtualMachines.admin.pools.grid')
   const { change, pending } = usePoolActions()
+  const volumeCount = () => {
+    if (volumes.volumes === undefined && !volumesFailure) return <Skeleton className='h-5 w-20' />
+    if (!volumes.volumes || !volumes.host.available) return null
+    return (
+      <ResourceLink href={poolViewHref(pool, 'volumes')}>
+        {t('page.volumeCount', { count: volumes.volumes.length })}
+      </ResourceLink>
+    )
+  }
   const fields: DetailField[] = [
     {
       label: tPool('columns.host'),
@@ -77,12 +94,7 @@ const PoolOverview = ({ pool, hostName, volumes }: { pool: Pool; hostName: strin
     },
     {
       label: t('page.views.volumes'),
-      value:
-        volumes.volumes && volumes.host.available ? (
-          <ResourceLink href={poolViewHref(pool, 'volumes')}>
-            {t('page.volumeCount', { count: volumes.volumes.length })}
-          </ResourceLink>
-        ) : null
+      value: volumeCount()
     },
     { label: t('uuid'), value: pool.uuid, code: true, copyValue: pool.uuid },
     {
@@ -92,6 +104,7 @@ const PoolOverview = ({ pool, hostName, volumes }: { pool: Pool; hostName: strin
           aria-label={tPool('columns.autostart')}
           checked={pool.autostart}
           pending={pending}
+          disabled={outdated}
           onCheckedChange={enabled => void change([pool], enabled ? 'autostartOn' : 'autostartOff')}
         />
       )
@@ -118,7 +131,7 @@ const PoolOverview = ({ pool, hostName, volumes }: { pool: Pool; hostName: strin
   )
 }
 
-const PoolPowerButton = ({ pool }: { pool: Pool }) => {
+const PoolPowerButton = ({ pool, outdated }: { pool: Pool; outdated: boolean }) => {
   const t = useTranslations('virtualMachines.admin.pools.actions')
   const { change, pending } = usePoolActions()
   const [confirming, setConfirming] = useState(false)
@@ -127,7 +140,7 @@ const PoolPowerButton = ({ pool }: { pool: Pool }) => {
       <Button
         type='button'
         size='sm'
-        disabled={pending}
+        disabled={pending || outdated}
         onClick={() => void change([pool], 'activate')}
       >
         <IconPlayerPlayFilled className='size-4' />
@@ -141,7 +154,7 @@ const PoolPowerButton = ({ pool }: { pool: Pool }) => {
         type='button'
         size='sm'
         variant='secondary'
-        disabled={pending}
+        disabled={pending || outdated}
         onClick={() => setConfirming(true)}
       >
         <IconPlayerStopFilled className='size-4' />
@@ -155,7 +168,7 @@ const PoolPowerButton = ({ pool }: { pool: Pool }) => {
   )
 }
 
-const PoolDangerZone = ({ pool, hostName }: { pool: Pool; hostName: string }) => {
+const PoolDangerZone = ({ pool, hostName, outdated }: { pool: Pool; hostName: string; outdated: boolean }) => {
   const t = useTranslations('virtualMachines.admin.pools.remove')
   const router = useRouter()
   const [confirming, setConfirming] = useState<PoolTarget | null>(null)
@@ -173,7 +186,7 @@ const PoolDangerZone = ({ pool, hostName }: { pool: Pool; hostName: string }) =>
           type='button'
           variant='danger'
           size='sm'
-          disabled={active}
+          disabled={active || outdated}
           onClick={() => setConfirming(pool)}
         >
           {t('action')}
@@ -192,12 +205,15 @@ const PoolDangerZone = ({ pool, hostName }: { pool: Pool; hostName: string }) =>
 /** One storage pool: its state, capacity and settings on Overview, and its volumes on their own tab. */
 export const VolumesPageClient = ({
   data,
+  outdated = false,
   poolUuid,
   view = 'overview',
   loading = false,
   requestId
 }: {
   data?: VolumesPageData
+  /** The pool is from the list that led here: it shows, and what changes it waits for the server. */
+  outdated?: boolean
   poolUuid?: string
   view?: PoolView
   loading?: boolean
@@ -209,6 +225,8 @@ export const VolumesPageClient = ({
   const refresh = useInventoryRefresh(data)
   const searchParams = useSearchParams()
   const pool = data?.pool ?? null
+  // A host that is away has no pool to show, so its volumes are unknown and nothing reads them.
+  const volumes = data && !pool ? null : data?.volumes.volumes
   const params = useParams<{ hostId?: string; poolUuid?: string }>()
   // While the pool loads its tabs still link from the address.
   const tabTarget =
@@ -267,10 +285,19 @@ export const VolumesPageClient = ({
             placeholder?.meta
           )
         }
-        actions={pool ? <PoolPowerButton pool={pool} /> : placeholder?.action}
+        actions={
+          pool ? (
+            <PoolPowerButton
+              pool={pool}
+              outdated={outdated}
+            />
+          ) : (
+            placeholder?.action
+          )
+        }
         breadcrumbRefresh={
           <PlatformPageRefreshButton
-            disabled={loading}
+            disabled={loading || outdated}
             isRefreshing={refresh.isRefreshing}
             refreshResult={refresh.refreshResult}
             onRefresh={refresh.onRefresh}
@@ -315,21 +342,29 @@ export const VolumesPageClient = ({
               <>
                 <PoolOverview
                   pool={pool}
-                  hostName={data.hostName}
-                  volumes={data.volumes}
+                  data={data}
+                  outdated={outdated}
                 />
                 <PoolDangerZone
                   pool={pool}
                   hostName={data.hostName}
+                  outdated={outdated}
                 />
               </>
             ) : null}
-            {view === 'volumes' ? (
+            {view === 'volumes' && data?.volumesFailure ? (
+              <PageLoadFailure
+                requestId={data.volumesFailure.requestId}
+                title={t('loadFailureTitle')}
+                description={t('loadFailureDescription')}
+              />
+            ) : null}
+            {view === 'volumes' && !data?.volumesFailure ? (
               <VolumesGrid
-                volumes={data ? data.volumes.volumes : []}
+                volumes={volumes ?? null}
                 pool={pool}
                 users={data?.users}
-                loading={loading}
+                loading={volumes === undefined}
                 initialSearch={searchParams.get('volume') ?? ''}
               />
             ) : null}

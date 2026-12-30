@@ -380,7 +380,7 @@ describe('NetworkPageClient', () => {
 
 describe('NetworksPageClient actions', () => {
   it('links the network name and opens the network page on a row click', () => {
-    render(<NetworksPageClient reads={previewNetworkReads} />, wrap)
+    render(<NetworksPageClient source={{ value: { ok: true, data: previewNetworkReads } }} />, wrap)
     expect(within(row('host-bridge')).getByRole('link', { name: 'host-bridge' })).toHaveAttribute(
       'href',
       '/admin/virtual-machines/networks/lab-1/n-4'
@@ -390,7 +390,7 @@ describe('NetworksPageClient actions', () => {
   })
 
   it('starts an inactive network from its row action', async () => {
-    render(<NetworksPageClient reads={previewNetworkReads} />, wrap)
+    render(<NetworksPageClient source={{ value: { ok: true, data: previewNetworkReads } }} />, wrap)
     fireEvent.click(within(row('isolated-lab')).getByRole('button', { name: 'Start isolated-lab' }))
     await waitFor(() =>
       expect(startVirtualMachineNetworksAction).toHaveBeenCalledWith([{ hostId: 'local', uuid: 'n-2' }])
@@ -398,7 +398,7 @@ describe('NetworksPageClient actions', () => {
   })
 
   it('confirms before stopping from a row action', async () => {
-    render(<NetworksPageClient reads={previewNetworkReads} />, wrap)
+    render(<NetworksPageClient source={{ value: { ok: true, data: previewNetworkReads } }} />, wrap)
     fireEvent.click(within(row('host-bridge')).getByRole('button', { name: 'Stop host-bridge' }))
     const dialog = await screen.findByRole('dialog')
     expect(stopVirtualMachineNetworksAction).not.toHaveBeenCalled()
@@ -409,7 +409,7 @@ describe('NetworksPageClient actions', () => {
   })
 
   it('shows the bulk actions for the selected rows and applies each to the networks it fits', async () => {
-    render(<NetworksPageClient reads={previewNetworkReads} />, wrap)
+    render(<NetworksPageClient source={{ value: { ok: true, data: previewNetworkReads } }} />, wrap)
     fireEvent.click(within(row('isolated-lab')).getByRole('checkbox'))
     fireEvent.click(within(row('host-bridge')).getByRole('checkbox'))
     fireEvent.click(screen.getByRole('button', { name: 'Start selected' }))
@@ -430,7 +430,7 @@ describe('NetworksPageClient actions', () => {
     }))
     const refused = actionError({ message: 'In use.', code: 'conflict' })
     vi.mocked(stopVirtualMachineNetworksAction).mockResolvedValue({ ...done, data: [done, refused] } as never)
-    render(<NetworksPageClient reads={reads} />, wrap)
+    render(<NetworksPageClient source={{ value: { ok: true, data: reads } }} />, wrap)
     const checkbox = (name: string) => within(row(name)).getByRole('checkbox')
     fireEvent.click(checkbox('isolated-lab'))
     fireEvent.click(checkbox('host-bridge'))

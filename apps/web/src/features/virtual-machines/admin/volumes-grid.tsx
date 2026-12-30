@@ -48,13 +48,14 @@ const useFormatParam = () => {
 export const VolumesGrid = ({
   volumes: listed,
   pool,
-  users = {},
+  users,
   loading = false,
   initialSearch = ''
 }: {
   /** Null when they are unknown because the pool is not running. */
   volumes: readonly VolumeRow[] | null
   pool?: VolumePool | null
+  /** Undefined while they are read. Deleting a volume waits for them, because it asks about those in use. */
   users?: VolumeUsers
   loading?: boolean
   /** The volume a link named, shown on its own at first. */
@@ -142,7 +143,6 @@ export const VolumesGrid = ({
           scope: 'resources',
           placeholder: t('searchPlaceholder')
         }}
-        disabled={loading}
         actions={
           pool ? (
             <Button
@@ -199,6 +199,7 @@ export const VolumesGrid = ({
       >
         <DataGrid
           loading={loading}
+          outdated={!loading && users === undefined}
           columns={columns}
           data={rows}
           fillPage
@@ -275,7 +276,7 @@ export const VolumesGrid = ({
           onOpenChange={setUploading}
         />
       ) : null}
-      {pool ? (
+      {pool && users ? (
         <DeleteVolumesDialog
           pool={pool}
           names={deleting}

@@ -4,7 +4,7 @@ import { getBff } from '@/lib/http/bff'
 import { createHostAction, reconnectHostAction } from '@/server/orchestrator/virtual-machines/actions/host-actions'
 import { actionError, actionOk } from '@/shared/actions/action-result'
 import { QueryClientWrapper } from '@/shared/testing/query-client-wrapper'
-import { agentCommand, connectedState, dockerAgentCommand, hostKey, localHost, sshHost } from './host-fixtures'
+import { agentCommands, connectedState, hostKey, localHost, sshHost } from './host-fixtures'
 import { HostsPageClient } from './hosts-page-client'
 import type { VirtualMachineHost } from '@/shared/contracts/virtual-machines'
 
@@ -42,9 +42,9 @@ beforeEach(() => {
 const renderPage = () =>
   render(
     <HostsPageClient
-      initialHosts={hosts}
-      agentCommand={agentCommand}
-      dockerAgentCommand={dockerAgentCommand}
+      source={{ value: { ok: true, data: hosts } }}
+      commands={{ value: agentCommands }}
+      dockerEnabled
       featureEnabled
     />,
     { wrapper: QueryClientWrapper }

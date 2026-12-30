@@ -146,8 +146,8 @@ export const previewDetail: VirtualMachineDetailRead = {
 
 export const RawMachinesPreview = () => (
   <RawMachinesPageClient
-    initialList={previewList}
-    accounts={previewAccounts}
+    source={{ value: { ok: true, data: previewList } }}
+    accounts={{ value: previewAccounts }}
   />
 )
 

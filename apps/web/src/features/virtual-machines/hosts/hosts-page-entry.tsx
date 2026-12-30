@@ -1,43 +1,35 @@
-import { getTranslations } from 'next-intl/server'
+import { unstable_rethrow } from 'next/navigation'
 import { loadFeatureFlags } from '@/server/orchestrator/features'
 import { readOrchestratorPage } from '@/server/orchestrator/orchestrator-page-read'
 import { readAgentCommand, readHosts } from '@/server/orchestrator/virtual-machines/reads'
+import { streamed } from '@/server/streamed'
 import { isFeatureEffective } from '@/shared/model/features/feature-availability'
-import { PlatformRouteUnavailable } from '@/shared/ui/page/platform-route-unavailable'
 import { HostsPageClient } from './hosts-page-client'
+import type { AgentCommands } from './agent-command'
+
+/** Only the Add dialog shows them, and it shows the real command once the host is added. */
+const readCommands = async (): Promise<AgentCommands | null> => {
+  try {
+    const [libvirt, docker] = await Promise.all([readAgentCommand(false), readAgentCommand(true)])
+    return { libvirt, docker }
+  } catch (error) {
+    unstable_rethrow(error)
+    return null
+  }
+}
 
 export const HostsPageEntry = async () => {
-  const result = await readOrchestratorPage(async () => {
-    const [hosts, agentCommand, dockerAgentCommand, features] = await Promise.all([
-      readHosts(),
-      readAgentCommand(false),
-      readAgentCommand(true),
-      loadFeatureFlags()
-    ])
-    return {
-      hosts,
-      agentCommand,
-      dockerAgentCommand: isFeatureEffective(features, 'feature.docker') ? dockerAgentCommand : null,
-      featureEnabled: isFeatureEffective(features, 'feature.virtual-machines')
-    }
-  })
-  if (!result.ok) {
-    const t = await getTranslations('virtualMachines.hosts')
-    return (
-      <PlatformRouteUnavailable
-        page='/admin/hosts'
-        description={t('description')}
-        requestId={result.failure.requestId}
-        backAction={null}
-      />
-    )
-  }
+  const [hosts, commands, features] = await Promise.all([
+    streamed(readOrchestratorPage(readHosts)),
+    streamed(readCommands()),
+    loadFeatureFlags()
+  ])
   return (
     <HostsPageClient
-      initialHosts={result.data.hosts}
-      agentCommand={result.data.agentCommand}
-      dockerAgentCommand={result.data.dockerAgentCommand}
-      featureEnabled={result.data.featureEnabled}
+      source={hosts}
+      commands={commands}
+      featureEnabled={isFeatureEffective(features, 'feature.virtual-machines')}
+      dockerEnabled={isFeatureEffective(features, 'feature.docker')}
     />
   )
 }

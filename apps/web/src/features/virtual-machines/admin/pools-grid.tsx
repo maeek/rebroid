@@ -65,11 +65,14 @@ const changes: readonly PoolChange[] = ['activate', 'deactivate', 'autostartOn',
 export const StoragePoolsGrid = ({
   reads,
   initialHost = allHosts,
-  loading = false
+  loading = false,
+  outdated = false
 }: {
   reads: readonly HostRead<VirtualMachineStoragePoolList>[]
   initialHost?: string
   loading?: boolean
+  /** The rows are from an earlier visit: they show, and their actions wait. */
+  outdated?: boolean
 }) => {
   const t = useTranslations('virtualMachines.admin.pools.grid')
   const details = useGridDetails()
@@ -77,7 +80,9 @@ export const StoragePoolsGrid = ({
   const tRemove = useTranslations('virtualMachines.admin.pools.remove')
   const tVolumes = useTranslations('virtualMachines.admin.volumes.actions')
   const router = useRouter()
-  const [host, setHost] = useState(initialHost)
+  const [chosenHost, setHost] = useState<string>()
+  // Which host the address means is known once the hosts are read.
+  const host = chosenHost ?? initialHost
   const pools = useMemo(() => reads.flatMap(read => read.list?.pools ?? []), [reads])
   const filtered = useMemo(
     () => (host === allHosts ? pools : pools.filter(pool => pool.hostId === host)),
@@ -201,7 +206,6 @@ export const StoragePoolsGrid = ({
             scope: 'resources',
             placeholder: t('searchPlaceholder')
           }}
-          disabled={loading}
           filter={{
             title: t('filterTitle'),
             content: (
@@ -250,6 +254,7 @@ export const StoragePoolsGrid = ({
         >
           <DataGrid
             loading={loading}
+            outdated={outdated}
             columns={columns}
             data={rows}
             fillPage

@@ -8,6 +8,7 @@ import { useLocale, useTranslations } from 'next-intl'
 import { ContextMenuItem, ContextMenuSeparator } from '@/components/ui/context-menu'
 import { RowActionButton } from '@/components/ui/row-actions'
 import { Section } from '@/components/ui/section'
+import { Skeleton } from '@/components/ui/skeleton'
 import { useAction } from '@/hooks/use-action'
 import { useVirtualMachineActionRunner } from '@/hooks/use-virtual-machine-action-runner'
 import { formatMemorySize } from '@/lib/format-bytes'
@@ -80,20 +81,26 @@ const YesNo = ({ value }: { value: boolean }) => {
   return <span className={value ? undefined : 'text-foreground-muted'}>{value ? t('yes') : t('no')}</span>
 }
 
+const noAccounts: readonly VirtualMachineAccount[] = []
+
 /** Every libvirt machine on every host, with what an administrator can do with each. */
 export const RawMachinesGrid = ({
   machines,
   hosts,
-  accounts,
+  accounts: knownAccounts,
   loading = false,
+  outdated = false,
   initialHost
 }: {
   machines: VirtualMachineSummary[]
   /** The `?host=` filter the page was opened with. */
   initialHost?: string
   hosts: readonly HostReadStatus[]
-  accounts: readonly VirtualMachineAccount[]
+  /** Undefined while they are read. */
+  accounts?: readonly VirtualMachineAccount[]
   loading?: boolean
+  /** The machines are from an earlier visit: they show, and their actions wait. */
+  outdated?: boolean
 }) => {
   const t = useTranslations('virtualMachines.admin')
   const details = useGridDetails()
@@ -102,11 +109,19 @@ export const RawMachinesGrid = ({
   const locale = useLocale()
   const router = useRouter()
   const runner = useVirtualMachineActionRunner()
+  const accounts = knownAccounts ?? noAccounts
+  const accountsRead = knownAccounts !== undefined
   const machineActions = useVirtualMachineActions({ runner, accounts, isAdmin: true })
-  const [filters, setFilters] = useState<RawMachineFilters>(() =>
-    initialHost && hosts.some(host => host.hostId === initialHost)
-      ? { ...noRawMachineFilters, host: initialHost }
-      : noRawMachineFilters
+  const [chosenFilters, setFilters] = useState<RawMachineFilters>(() =>
+    initialHost ? { ...noRawMachineFilters, host: initialHost } : noRawMachineFilters
+  )
+  // An address may name a host that is gone, which is known once the hosts are read.
+  const filters = useMemo(
+    () =>
+      chosenFilters.host === noRawMachineFilters.host || hosts.some(host => host.hostId === chosenFilters.host)
+        ? chosenFilters
+        : { ...chosenFilters, host: noRawMachineFilters.host },
+    [chosenFilters, hosts]
   )
   const setFilter = (key: keyof RawMachineFilters) => (value: string) =>
     setFilters(current => ({ ...current, [key]: value }))
@@ -285,14 +300,15 @@ export const RawMachinesGrid = ({
         header: tGrid('columns.owner'),
         size: 160,
         meta: { mobile: 'subtitle', label: tGrid('columns.owner'), skeleton: { kind: 'text', width: 'w-24' } },
-        cell: ({ row }) =>
-          row.original.ownerUserId === null ? (
-            <DataGridEmpty />
-          ) : (
+        cell: ({ row }) => {
+          if (row.original.ownerUserId === null) return <DataGridEmpty />
+          if (!accountsRead) return <Skeleton className='h-4 w-24' />
+          return (
             <span className='truncate'>
               {ownerName(accounts, row.original.ownerUserId) ?? t('owner.unknownAccount')}
             </span>
           )
+        }
       },
       {
         id: 'vcpus',
@@ -328,7 +344,7 @@ export const RawMachinesGrid = ({
         cell: ({ row }) => <YesNo value={row.original.persistent} />
       }
     ],
-    [accounts, hosts, locale, runner, t, tGrid]
+    [accounts, accountsRead, hosts, locale, runner, t, tGrid]
   )
 
   const stateOptions = [
@@ -351,7 +367,6 @@ export const RawMachinesGrid = ({
           scope: 'resources',
           placeholder: tGrid('searchPlaceholder')
         }}
-        disabled={loading}
         selection={{
           count: selected.length,
           bulkActions: [
@@ -449,6 +464,7 @@ export const RawMachinesGrid = ({
       >
         <DataGrid
           loading={loading}
+          outdated={outdated}
           columns={columns}
           data={ordered}
           fillPage

@@ -15,17 +15,10 @@ export const VolumesPageEntry = async ({
   const result = await loadVolumesPageData(hostId, poolUuid)
   return (
     <>
-      {'requestId' in result ? (
-        <VolumesPageFrame
-          poolUuid={poolUuid}
-          requestId={result.requestId}
-        />
-      ) : (
-        <VolumesPageFrame
-          data={result}
-          poolUuid={poolUuid}
-        />
-      )}
+      <VolumesPageFrame
+        {...result}
+        poolUuid={poolUuid}
+      />
       {children}
     </>
   )

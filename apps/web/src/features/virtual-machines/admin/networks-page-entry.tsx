@@ -3,7 +3,7 @@ import { NetworksPageClient } from './networks-page-client'
 
 export const NetworksPageEntry = async ({ host }: { host?: string }) => (
   <NetworksPageClient
-    {...await loadNetworksPageData()}
+    source={await loadNetworksPageData()}
     host={host}
   />
 )

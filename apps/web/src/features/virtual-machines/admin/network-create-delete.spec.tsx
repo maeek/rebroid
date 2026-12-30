@@ -64,7 +64,7 @@ afterEach(() => {
 
 describe('Add network', () => {
   const open = () => {
-    render(<NetworksPageClient reads={previewNetworkReads} />, wrap)
+    render(<NetworksPageClient source={{ value: { ok: true, data: previewNetworkReads } }} />, wrap)
     fireEvent.click(screen.getByRole('button', { name: 'Add network' }))
     return screen.findByRole('dialog')
   }
@@ -120,7 +120,7 @@ describe('Add network', () => {
 describe('Delete network from the grid', () => {
   it('deletes only the stopped networks of a selection, after naming the attached machines', async () => {
     attach({ 'isolated-lab': ['build-ubuntu'] })
-    render(<NetworksPageClient reads={previewNetworkReads} />, wrap)
+    render(<NetworksPageClient source={{ value: { ok: true, data: previewNetworkReads } }} />, wrap)
     fireEvent.click(within(row('isolated-lab')).getByRole('checkbox'))
     fireEvent.click(within(row('host-bridge')).getByRole('checkbox'))
     fireEvent.click(screen.getByRole('button', { name: 'Delete selected' }))
@@ -156,7 +156,7 @@ describe('Delete network from the grid', () => {
   })
 
   it('leaves the delete button off while a selection has no stopped network', () => {
-    render(<NetworksPageClient reads={previewNetworkReads} />, wrap)
+    render(<NetworksPageClient source={{ value: { ok: true, data: previewNetworkReads } }} />, wrap)
     fireEvent.click(within(row('host-bridge')).getByRole('checkbox'))
     expect(screen.getByRole('button', { name: 'Delete selected' }).hasAttribute('disabled')).toBe(true)
   })

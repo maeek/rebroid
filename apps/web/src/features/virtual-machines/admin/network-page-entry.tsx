@@ -15,7 +15,7 @@ export const NetworkPageEntry = async ({
   const result = await loadNetworkPageData(hostId, uuid)
   return (
     <>
-      {'host' in result ? <NetworkPageFrame data={result} /> : <NetworkPageFrame requestId={result.requestId} />}
+      {'host' in result ? <NetworkPageFrame {...result} /> : <NetworkPageFrame requestId={result.requestId} />}
       {children}
     </>
   )

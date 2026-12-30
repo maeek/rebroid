@@ -1,18 +1,34 @@
 'use client'
 
-import type { ComponentProps } from 'react'
+import { useMemo } from 'react'
 import { useRouteSection } from '@/hooks/use-route-section'
 import { useSectionRefresh } from '@/hooks/use-section-refresh'
+import { useStreamed } from '@/hooks/use-streamed'
 import { networkViews } from './network-model'
 import { NetworkPageClient } from './network-page-client'
+import type { NetworkPageData, NetworkPageParts } from './network-page-model'
 
 /** Shows the section of the network that the address names, and stays mounted while that changes. */
-export const NetworkPageFrame = (props: Omit<ComponentProps<typeof NetworkPageClient>, 'view'>) => {
+export const NetworkPageFrame = ({
+  host,
+  network = null,
+  parts,
+  requestId
+}: Partial<Pick<NetworkPageData, 'host' | 'network'>> & { parts?: NetworkPageParts; requestId?: string }) => {
   const view = useRouteSection(networkViews)
   useSectionRefresh(view)
+  const { data: xml } = useStreamed(parts?.xml)
+  const { data: machines } = useStreamed(parts?.machines)
+  const { data: config } = useStreamed(parts?.config)
+  const { data: leases } = useStreamed(parts?.leases)
+  const data = useMemo(
+    () => host && { host, network, xml, machines, config, leases },
+    [config, host, leases, machines, network, xml]
+  )
   return (
     <NetworkPageClient
-      {...props}
+      data={data}
+      requestId={requestId}
       view={view}
     />
   )

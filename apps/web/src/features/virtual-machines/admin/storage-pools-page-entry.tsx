@@ -3,7 +3,7 @@ import { StoragePoolsPageClient } from './storage-pools-page-client'
 
 export const StoragePoolsPageEntry = async ({ host }: { host?: string }) => (
   <StoragePoolsPageClient
-    {...await loadStoragePoolsPageData()}
+    source={await loadStoragePoolsPageData()}
     host={host}
   />
 )

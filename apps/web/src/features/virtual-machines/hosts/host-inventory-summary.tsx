@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { useLocale, useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
+import { Skeleton } from '@/components/ui/skeleton'
 import { panelSurfaceClassName } from '@/components/ui/surface'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { formatBytes } from '@/lib/format-bytes'
@@ -30,11 +31,10 @@ import type {
 import type { Route } from 'next'
 
 export type HostInventory = {
-  /** Undefined while the host has not been read. */
-  machines?: readonly VirtualMachineSummary[]
-  /** Null when the list could not be read. */
-  networks: VirtualMachineNetworkList | null
-  pools: VirtualMachineStoragePoolList | null
+  /** Each is undefined while it is read, and null when it could not be. */
+  machines?: readonly VirtualMachineSummary[] | null
+  networks?: VirtualMachineNetworkList | null
+  pools?: VirtualMachineStoragePoolList | null
 }
 
 type Segment = { key: string; label: string; count: number; className: string }
@@ -85,6 +85,25 @@ const StateBar = ({ segments, total, label }: { segments: Segment[]; total: numb
   </div>
 )
 
+/** The count, its bar and the facts, each at the height of the real one. */
+const SummarySkeleton = ({ facts }: { facts: number }) => (
+  <>
+    <Skeleton className='h-7.5 w-12' />
+    <div className='grid gap-2'>
+      <Skeleton className='h-2 w-full rounded-full' />
+      <Skeleton className='h-5 w-32' />
+    </div>
+    <div className='grid gap-1.5 border-t border-surface-border/60 pt-3'>
+      {Array.from({ length: facts }, (_, index) => (
+        <Skeleton
+          key={index}
+          className='h-5 w-full'
+        />
+      ))}
+    </div>
+  </>
+)
+
 const SummaryCard = ({
   title,
   href,
@@ -95,7 +114,8 @@ const SummaryCard = ({
 }: {
   title: string
   href: Route
-  total: number | null
+  /** Undefined while it is read, null when it could not be. */
+  total: number | null | undefined
   segments: Segment[]
   facts: { label: string; value: string }[]
   unavailable: string
@@ -113,9 +133,9 @@ const SummaryCard = ({
           <Link href={href}>{t('openList')}</Link>
         </Button>
       </div>
-      {total === null ? (
-        <p className='text-sm text-foreground-muted'>{unavailable}</p>
-      ) : (
+      {total === undefined ? <SummarySkeleton facts={2} /> : null}
+      {total === null ? <p className='text-sm text-foreground-muted'>{unavailable}</p> : null}
+      {typeof total === 'number' ? (
         <>
           <span className='text-3xl leading-none font-medium tabular-nums'>{total}</span>
           <StateBar
@@ -135,7 +155,7 @@ const SummaryCard = ({
             ))}
           </dl>
         </>
-      )}
+      ) : null}
     </div>
   )
 }
@@ -198,9 +218,9 @@ export const HostInventorySummary = ({ hostId, inventory }: { hostId: string; in
   const locale = useLocale()
   const size = (bytes: number) => formatBytes(bytes, { precision: 'compact', locale })
   const query = { host: hostId }
-  const machines = inventory.machines ? machineSummary(inventory.machines) : null
-  const networks = inventory.networks ? networkSummary(inventory.networks.networks) : null
-  const pools = inventory.pools ? poolSummary(inventory.pools.pools) : null
+  const machines = inventory.machines && machineSummary(inventory.machines)
+  const networks = inventory.networks && networkSummary(inventory.networks.networks)
+  const pools = inventory.pools && poolSummary(inventory.pools.pools)
   const attention = attentionItems({
     machines: inventory.machines ?? [],
     networks: inventory.networks?.networks ?? [],
@@ -214,7 +234,7 @@ export const HostInventorySummary = ({ hostId, inventory }: { hostId: string; in
           <SummaryCard
             title={t('machines.title')}
             href={withQuery(pagePath('/admin/virtual-machines/machines'), query)}
-            total={machines?.total ?? null}
+            total={machines && machines.total}
             unavailable={t('unavailable')}
             segments={machineStateGroups.map(group => ({
               key: group,
@@ -234,7 +254,7 @@ export const HostInventorySummary = ({ hostId, inventory }: { hostId: string; in
           <SummaryCard
             title={t('networks.title')}
             href={withQuery(pagePath('/admin/virtual-machines/networks'), query)}
-            total={networks?.total ?? null}
+            total={networks && networks.total}
             unavailable={t('unavailable')}
             segments={
               networks
@@ -272,7 +292,7 @@ export const HostInventorySummary = ({ hostId, inventory }: { hostId: string; in
           <SummaryCard
             title={t('pools.title')}
             href={withQuery(pagePath('/admin/virtual-machines/storage-pools'), query)}
-            total={pools?.total ?? null}
+            total={pools && pools.total}
             unavailable={t('unavailable')}
             segments={
               pools
