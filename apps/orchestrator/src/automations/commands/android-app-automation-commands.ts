@@ -75,7 +75,7 @@ export const createAndroidAppAutomationCommands =
       description:
         "Installs an app from the APK library of the device's owner, or updates it. The app that the device was set up with stays.",
       requiredPermissions: ['automations:run', 'applications:update-apk'],
-      needs: ['android-apps'],
+      needs: ['android-install'],
       schema: installApkSchema,
       outputs: [
         {

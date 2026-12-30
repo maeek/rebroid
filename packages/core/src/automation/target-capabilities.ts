@@ -33,51 +33,76 @@ export const targetCapabilities = [
   "logs",
   "shell",
   "files",
+  "manage-files",
   "network",
   "android",
   "android-apps",
+  "android-install",
   "android-ui",
   "android-system",
 ] as const;
 
 export type TargetCapability = (typeof targetCapabilities)[number];
 
+/** At least one, so that nobody can offer a capability and forget its permission. */
+type NeededPermissions = readonly [PermissionId, ...PermissionId[]];
+
 /** Input on the console of a virtual machine. Nobody controls a console they may not open. */
-const consoleInput: readonly PermissionId[] = [
+const consoleInput: NeededPermissions = [
   "virtual-machines:open-console",
   "virtual-machines:control-console",
 ];
 
 /** Input on the screen of a container workspace, likewise. */
-const workspaceInput: readonly PermissionId[] = [
+const workspaceInput: NeededPermissions = [
   "container-workspaces:open",
   "container-workspaces:control",
 ];
+
+/**
+ * What a kind of machine with an owner offers, each with the permission that
+ * the same action takes outside a workflow. `ai` alone takes none: a step sees
+ * the machine through `screen`, and web asks for the right to use AI only when
+ * a step names a model.
+ */
+type OwnedOffer = Readonly<
+  Partial<Record<Exclude<TargetCapability, "ai">, NeededPermissions>>
+> & { readonly ai?: readonly [] };
+
+/** `administratorOnlyTargets` guards containers: no permission stands for them. */
+type AdministratorOffer = Readonly<
+  Partial<Record<TargetCapability, readonly []>>
+>;
 
 /**
  * What a workflow step can use on each kind of target, and the permissions
  * that takes besides the ones the command itself requires.
  */
 const offeredCapabilities: Readonly<
-  Record<
-    WorkflowTargetOffer,
-    Readonly<Partial<Record<TargetCapability, readonly PermissionId[]>>>
-  >
+  Record<Exclude<WorkflowTargetOffer, "container">, OwnedOffer> & {
+    container: AdministratorOffer;
+  }
 > = {
-  // The commands for a managed device list every permission they need.
   device: {
-    screen: [],
-    pointer: [],
-    text: [],
-    clipboard: [],
+    screen: ["applications:capture-screenshot"],
+    pointer: ["applications:control-viewer"],
+    text: ["applications:control-viewer"],
+    clipboard: ["applications:sync-clipboard"],
     ai: [],
-    shell: [],
-    files: [],
-    network: [],
-    android: [],
-    "android-apps": [],
-    "android-ui": [],
-    "android-system": [],
+    shell: ["automations:run-adb-shell"],
+    files: ["applications:transfer-files"],
+    "manage-files": [
+      "applications:transfer-files",
+      "applications:manage-files",
+    ],
+    network: ["applications:configure-egress"],
+    android: ["applications:control-viewer"],
+    // By hand, an app is stopped, cleared or removed in Android's own settings.
+    "android-apps": ["applications:control-viewer"],
+    "android-install": ["applications:update-apk"],
+    // It says what the screen shows.
+    "android-ui": ["applications:capture-screenshot"],
+    "android-system": ["applications:control-viewer"],
   },
   "external-device": {
     screen: ["applications:capture-screenshot"],
@@ -115,7 +140,6 @@ const offeredCapabilities: Readonly<
     text: workspaceInput,
     "desktop-input": workspaceInput,
   },
-  // `administratorOnlyTargets` guards containers: no permission stands for them.
   container: {
     state: [],
     start: [],
@@ -139,7 +163,11 @@ export const permissionsFor = (
   on: WorkflowTargetOffer,
   needs: readonly TargetCapability[],
 ): PermissionId[] => [
-  ...new Set(needs.flatMap((need) => offeredCapabilities[on][need] ?? [])),
+  ...new Set(
+    needs.flatMap(
+      (need): readonly PermissionId[] => offeredCapabilities[on][need] ?? [],
+    ),
+  ),
 ];
 
 /**

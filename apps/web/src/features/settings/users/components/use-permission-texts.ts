@@ -15,15 +15,21 @@ export const usePermissionTexts = () => {
   const format = useFormatter()
 
   const name = (id: PermissionId) => t(`permission.${id}.name`)
+  const fullName = (id: PermissionId) =>
+    t('permissionEditor.fullName', { area: t(`permissionArea.${areaOf(id)}.name`), name: name(id) })
 
   return {
     name,
     description: (id: PermissionId) => t(`permission.${id}.description`),
     /** For a permission that stands outside its area. */
-    fullName: (id: PermissionId) =>
-      t('permissionEditor.fullName', { area: t(`permissionArea.${areaOf(id)}.name`), name: name(id) }),
+    fullName,
     names: (ids: readonly PermissionId[]) => format.list(ids.map(name)),
-    oneOf: (ids: readonly PermissionId[]) => format.list(ids.map(name), { type: 'disjunction' }),
+    /** What a permission needs one of. Those of another area are named with it. */
+    oneOf: (ids: readonly PermissionId[], neededBy: PermissionId) =>
+      format.list(
+        ids.map(id => (areaOf(id) === areaOf(neededBy) ? name(id) : fullName(id))),
+        { type: 'disjunction' }
+      ),
     features: (keys: readonly FeatureFlagKey[]) =>
       format.list(keys.map(key => featureNames(featurePresentations[key].name))),
     level: (area: AccessArea, permissions: PermissionMap) => t(`permissionEditor.level.${levelIn(area, permissions)}`),

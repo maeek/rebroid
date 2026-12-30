@@ -2,6 +2,8 @@ import {
   AUTOMATION_AI_DEFAULT_CAPABILITIES_HEADER,
   isDefaultAiCapability,
 } from '@rebroid/core/automation/ai-run';
+import { stepRefusedMessage } from '@rebroid/core/automation/run-failures';
+import { stepRefusalSchema } from '@rebroid/core/contracts/automations';
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { randomUUID } from 'node:crypto';
@@ -59,7 +61,7 @@ export class AutomationRunAuthorizationService {
       requestId,
       abortSignal,
     );
-    this.assertAuthorized(response, requestId);
+    await this.assertAuthorized(response, requestId);
     const permissions = readPermissions(response, requestId);
     if (request.operation === 'attach')
       return {
@@ -116,12 +118,12 @@ export class AutomationRunAuthorizationService {
     });
   }
 
-  private assertAuthorized(response: Response, requestId: string) {
+  private async assertAuthorized(response: Response, requestId: string) {
     if (response.ok) return;
     const { code, message } = authorizationResponseFailure(response.status);
     this.logger.warn({ requestId, code, httpStatus: response.status });
     throw new AutomationAuthorizationError(
-      message,
+      (response.status === 403 && (await refusedStep(response))) || message,
       requestId,
       code,
       response.status,
@@ -165,6 +167,14 @@ interface AutomationAuthorizationRequest extends TargetAuthorizationRequest {
   webhook?: true;
   apiTokenId?: string;
 }
+
+/** Names the step and the permission when web says which one the owner lacks. */
+const refusedStep = async (response: Response) => {
+  const refusal = stepRefusalSchema.safeParse(
+    await response.json().catch(() => null),
+  );
+  return refusal.success ? stepRefusedMessage(refusal.data) : undefined;
+};
 
 /** Reads broad egress and the default AI capabilities granted to the run. */
 const readPermissions = (response: Response, requestId: string) => {

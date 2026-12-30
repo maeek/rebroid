@@ -51,7 +51,11 @@ const runOn = async (
           ({ adb, display: {}, networkPolicy: {} }) as never,
         connectedDeviceAdapters: () => ({}) as never,
       },
-      { target: device as never, canUseInternet: false },
+      {
+        target: device as never,
+        canUseInternet: false,
+        authorizeTarget: async () => ({ canUseInternet: false }),
+      },
     ),
     canUseInternet: false,
     runId: 'run-1',

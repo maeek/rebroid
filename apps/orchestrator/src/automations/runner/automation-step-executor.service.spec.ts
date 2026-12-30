@@ -74,7 +74,11 @@ const createState = ({
         ({ adb, display: {}, networkPolicy: {} }) as never,
       connectedDeviceAdapters: () => ({ adb, display: {} }) as never,
     },
-    { target: device as never, canUseInternet: false },
+    {
+      target: device as never,
+      canUseInternet: false,
+      authorizeTarget: async () => ({ canUseInternet: false }),
+    },
   ),
   canUseInternet: false,
   runId: 'run-1',
@@ -704,7 +708,7 @@ describe('AutomationStepExecutorService', () => {
           canUseInternet: false,
           authorizeTarget: (_signal, command) => {
             calls.push(`authorize ${command}`);
-            return Promise.resolve();
+            return Promise.resolve({ canUseInternet: false });
           },
         },
       );
@@ -737,7 +741,11 @@ describe('AutomationStepExecutorService', () => {
           connectedDeviceAdapters: () => ({ adb: {}, display: {} }) as never,
           withAutomationTarget: jest.fn(),
         },
-        { target: phone, canUseInternet: false },
+        {
+          target: phone,
+          canUseInternet: false,
+          authorizeTarget: async () => ({ canUseInternet: false }),
+        },
       );
 
       await service.executeSteps(

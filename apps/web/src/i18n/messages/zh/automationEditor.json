@@ -221,6 +221,12 @@
     "adding": "添加中…",
     "createAndAdd": "创建 webhook 并添加触发器"
   },
+  "refusedSteps": {
+    "title": "你的账户不能运行这些步骤",
+    "description": "在管理员授予缺少的权限之前，你无法保存或运行此工作流。",
+    "step": "{step} – {permissions}",
+    "more": "{count, plural, other {还有 # 个步骤}}"
+  },
   "unsupportedSteps": {
     "title": "这些步骤不适用于{type, select, android { Android} docker { Docker 容器} workspace {应用和桌面} other {虚拟机}}",
     "statesTitle": "{count, plural, other {以下等待的状态}}在{type, select, android { Android } docker { Docker 容器} workspace {应用和桌面} other {虚拟机}}上不存在",

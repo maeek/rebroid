@@ -6,7 +6,7 @@ import { enforceRuntimeQuotas } from '@/server/orchestrator/applications/resourc
 import {
   assertAutomationPermission,
   assertDefinitionPermissions,
-  assertExternalCommandPermission,
+  assertDeviceCommand,
   assertRunProfilePermission
 } from '@/server/orchestrator/automations/action-helpers'
 import { externalDeviceClient } from '@/server/orchestrator/external-devices/client'
@@ -64,6 +64,9 @@ export const authorizeAutomationExecution = async (input: {
     input.definition,
     external ? 'external-device' : 'device'
   )
+  // The definition alone does not tell that the agent lost one of the tools it was given when the run started.
+  if (input.command && input.operation !== 'connect')
+    await assertDeviceCommand(user, external ? 'external-device' : 'device', input.command)
   if (input.attachmentId) {
     if (input.operation !== 'attach' || input.profileMode || input.profileName) {
       throw new PublicActionError('Verified external devices support attachment only.', {
@@ -71,7 +74,6 @@ export const authorizeAutomationExecution = async (input: {
         status: 403
       })
     }
-    if (input.command) await assertExternalCommandPermission(user, input.command)
     await externalDeviceClient.attachment(targetDeviceId, input.attachmentId, {
       userId: account.id,
       administrator: account.isPlatformAdmin

@@ -4,6 +4,7 @@ import type {
   AutomationCommandOutputMetadata,
   AutomationDefinition,
 } from "../automation/definition";
+import { permissionIds } from "../access/permissions";
 import { workflowMachineTypes } from "../automation/machine-types";
 import { featureFlagKeys } from "../capabilities/index";
 import {
@@ -21,6 +22,12 @@ import { isoDateTimeField, queryInt } from "./fields";
 import { named, request } from "./schema";
 
 /** The requests and answers of workflows and their definitions. */
+
+/** Web tells the orchestrator which step the owner of a run may not use, and for want of which permission. */
+export const stepRefusalSchema = z.object({
+  uses: z.string().regex(/^[\w.-]{1,120}$/),
+  permission: z.enum(permissionIds),
+});
 
 export const automationLastStatuses = [
   "never_run",

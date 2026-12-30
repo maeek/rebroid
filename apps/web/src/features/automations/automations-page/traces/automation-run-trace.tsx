@@ -67,7 +67,7 @@ export function AutomationRunTrace({
   const { feed, active, stopping, stop } = useWorkflowRunUpdates(run, tab === 'events' || mayHaveLeftCommand, refresh)
   const failureIndex = run.stepResults.findIndex(step => step.status === 'failed')
   const failedStep = run.stepResults[failureIndex]
-  const authorizationFailure = useRunAuthorizationFailure(run.failureCode, run.targetKind)
+  const authorizationFailure = useRunAuthorizationFailure(run.failureCode, run.targetKind, run.error)
   const clearStepFocus = useCallback(() => setJumpToFailure(false), [])
   const showStepOcrEvents = useCallback((step: { stepId: string; path?: string | null }) => {
     setOcrStep(step)

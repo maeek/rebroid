@@ -11,6 +11,7 @@ import {
   runFailureOf,
   runFailureReasons,
   runFailures,
+  stepRefusedMessage,
   virtualMachineNotFound,
 } from "./run-failures";
 
@@ -55,6 +56,24 @@ describe("run failures", () => {
       [containerChangeUnanswered("The shutdown", 30_000), "unanswered", 30],
     ] as const)
       assert.deepEqual(runFailureOf(text), { reason, value });
+  });
+
+  it("names the step that the owner may not run, and the permission", () => {
+    const refused = stepRefusedMessage({
+      uses: "android.deleteFile",
+      permission: "applications:manage-files",
+    });
+    assert.deepEqual(runFailureOf(refused), {
+      reason: "permissionMissing",
+      value: 0,
+      step: "android.deleteFile",
+      permission: "applications:manage-files",
+    });
+    // A permission that no longer exists has no name to show.
+    assert.equal(
+      runFailureOf(refused.replace("manage-files", "manage-nothing")),
+      null,
+    );
   });
 
   it("leaves other failures alone", () => {

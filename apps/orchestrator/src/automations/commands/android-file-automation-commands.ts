@@ -60,7 +60,7 @@ export const createAndroidFileAutomationCommands =
       description: 'Deletes a device file.',
       requiredPermissions: ['automations:run'],
       losesData: true,
-      needs: ['files'],
+      needs: ['manage-files'],
       schema: fileSchema,
       execute: async ({ path }, { files, abortSignal }) => {
         await files.delete(path, abortSignal);

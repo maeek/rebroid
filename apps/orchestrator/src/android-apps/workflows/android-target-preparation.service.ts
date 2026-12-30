@@ -14,6 +14,7 @@ import {
 import type {
   DeviceTarget,
   PrepareTarget,
+  TargetGrant,
 } from '../../workflow-targets/contracts/workflow-targets.port';
 import { errorBody } from '../../common/errors/error-body';
 import { FeatureFlagsService } from '../../feature-flags/feature-flags.service';
@@ -40,8 +41,11 @@ export type PreparedAutomationTarget = {
   target: AndroidAutomationTarget;
   canUseInternet: boolean;
   defaultAiCapabilities?: string[];
-  /** Authorizes the external owner and command again before device work. */
-  authorizeTarget?: (signal?: AbortSignal, command?: string) => Promise<void>;
+  /** Authorizes the owner and the command again before device work. */
+  authorizeTarget: (
+    signal?: AbortSignal,
+    command?: string,
+  ) => Promise<TargetGrant>;
   /** Disconnects a device that preparation connected for this run. */
   release?: () => Promise<void>;
 };
@@ -214,9 +218,7 @@ export class AndroidTargetPreparationService {
       ...(permissions.defaultAiCapabilities && {
         defaultAiCapabilities: permissions.defaultAiCapabilities,
       }),
-      authorizeTarget: async (signal?: AbortSignal, command?: string) => {
-        await authorize(signal, command);
-      },
+      authorizeTarget: authorize,
       ...(release && { release }),
     };
   }
@@ -254,10 +256,15 @@ export class AndroidTargetPreparationService {
         !matchesProfile(initial, profile))
         ? profile
         : undefined;
-    const authorize = (operation: 'start' | 'attach') =>
+    const authorize = (
+      operation: 'start' | 'attach',
+      signal: AbortSignal | undefined = abortSignal,
+      command?: string,
+    ) =>
       authorization.authorize(
         {
           operation,
+          ...(command && { command }),
           profileMode: currentProfileOnly
             ? undefined
             : (profileOverride?.profileMode ?? requested.profileMode),
@@ -265,7 +272,7 @@ export class AndroidTargetPreparationService {
             ? undefined
             : (profileOverride?.profileName ?? requested.profileName),
         },
-        abortSignal,
+        signal,
       );
     const initialGrant = await authorize(startRequested ? 'start' : 'attach');
     abortSignal.throwIfAborted();
@@ -281,7 +288,13 @@ export class AndroidTargetPreparationService {
         : initialGrant;
       await authorization.assertWebhookGrant();
       abortSignal.throwIfAborted();
-      return { target, canUseInternet, defaultAiCapabilities };
+      return {
+        target,
+        canUseInternet,
+        defaultAiCapabilities,
+        authorizeTarget: (signal?: AbortSignal, command?: string) =>
+          authorize('attach', signal, command),
+      };
     };
     const current = await this.apps.get(targetDeviceId);
     abortSignal.throwIfAborted();

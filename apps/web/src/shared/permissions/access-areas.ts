@@ -119,7 +119,11 @@ const accessAreas = [
             features: ['feature.ai']
           },
           { id: 'automations:run-adb-shell', needs: ['automations:run'], caution: 'reach' },
-          { id: 'automations:manage-network', needs: ['automations:run'], caution: 'reach' }
+          {
+            id: 'automations:manage-network',
+            needs: ['automations:run', 'applications:configure-egress'],
+            caution: 'reach'
+          }
         ]
       }
     ]

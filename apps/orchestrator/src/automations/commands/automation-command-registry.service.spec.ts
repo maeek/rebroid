@@ -6,6 +6,7 @@ import { renamedSteps } from '@rebroid/core/automation/definition-upgrade';
 import { stepOn } from '@rebroid/core/automation/step-on';
 import {
   offersAll,
+  permissionsFor,
   workflowTargetKinds,
   type WorkflowTargetKind,
 } from '@rebroid/core/automation/target-capabilities';
@@ -140,6 +141,106 @@ describe('steps that lose data', () => {
         .map(({ uses }) => uses)
         .sort(),
     ).toEqual([...losesNothing].sort());
+  });
+});
+
+const screenshot = 'applications:capture-screenshot';
+const control = 'applications:control-viewer';
+const files = 'applications:transfer-files';
+const shell = 'automations:run-adb-shell';
+const network = ['applications:configure-egress', 'automations:manage-network'];
+
+/**
+ * What an account needs for every step on a managed device: the same as for the action outside a workflow. A new step
+ * has to be added here, with the permission that the device page asks for. Web adds the right to use AI when a step
+ * names a model.
+ */
+const onManagedDevice: Record<string, string[]> = {
+  'ai.run': [screenshot, 'automations:run-ai'],
+  'android.adbShell': [shell],
+  'android.assertTextExists': [screenshot],
+  'android.assertTextMissing': [screenshot],
+  'android.clearPackageData': [control],
+  'android.collapsePanels': [control],
+  'android.deleteFile': ['applications:manage-files', files],
+  'android.expandQuickSettings': [control],
+  'android.fileExists': [files],
+  'android.getSetting': [shell],
+  'android.installApk': ['applications:update-apk'],
+  'android.key': [control],
+  'android.launchPackage': [control],
+  'android.listFiles': [files],
+  'android.listPackages': [control],
+  'android.network.allowCidr': network,
+  'android.network.clearAllowedCidrs': network,
+  'android.network.removeAllowedCidr': network,
+  'android.network.resetPolicy': network,
+  'android.network.setEgressGateway': [
+    'applications:configure-egress',
+    'applications:use-egress-gateways',
+    'automations:manage-network',
+  ],
+  'android.network.setRestrictions': network,
+  'android.openSystemSettings': [shell],
+  'android.pullFile': [files],
+  'android.pushFile': [files],
+  'android.rotateDisplay': [control],
+  'android.stopPackage': [control],
+  'android.swipe': [control],
+  'android.tap': [control],
+  'android.tapText': [screenshot, control],
+  'android.uninstallPackage': [control],
+  'android.viewerCommand': [control],
+  'android.waitForText': [screenshot],
+  'assert.fileExists': [files],
+  'clipboard.read': ['applications:sync-clipboard'],
+  'clipboard.write': ['applications:sync-clipboard'],
+  'debug.log': [],
+  'flow.fail': [],
+  'flow.stop': [],
+  'flow.wait': [],
+  'screen.capture': [screenshot],
+  'screen.findText': [screenshot],
+  'screen.readText': [screenshot],
+  'screen.swipe': [control],
+  'screen.tap': [control],
+  'screen.tapText': [screenshot, control],
+  'screen.typeText': [control],
+  'screen.waitForText': [screenshot],
+  'vision.locate': [screenshot],
+  'vision.observe': [screenshot],
+};
+
+describe('permissions of steps on Android', () => {
+  const needed = (
+    on: 'device' | 'external-device',
+    {
+      needs,
+      requiredPermissions,
+    }: ReturnType<typeof registry.listCommands>[number],
+  ) =>
+    [...new Set([...permissionsFor(on, needs), ...requiredPermissions])]
+      .filter((permission) => permission !== 'automations:run')
+      .sort();
+
+  it('says for every step what it needs on a managed device', () => {
+    expect(
+      Object.fromEntries(
+        registry
+          .listCommands()
+          .filter(({ needs }) => offersAll('device', needs))
+          .map((command) => [command.uses, needed('device', command)]),
+      ),
+    ).toEqual(onManagedDevice);
+  });
+
+  it('asks for the same on a connected device', () => {
+    for (const command of registry.listCommands())
+      if (offersAll('external-device', command.needs))
+        expect([command.uses, needed('external-device', command)]).toEqual([
+          command.uses,
+          needed('device', command),
+        ]);
   });
 });
 

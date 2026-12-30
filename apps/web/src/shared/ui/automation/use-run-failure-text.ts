@@ -1,15 +1,17 @@
 import { useCallback } from 'react'
 import { runFailureOf } from '@rebroid/core/automation/run-failures'
 import { useTranslations } from 'next-intl'
+import { asDynamicTranslator } from '@/i18n/dynamic-translator'
+import { namedFailureValues } from '@/i18n/named-failure-values'
 import { workflowRunFailureMessage } from '@/shared/model/failures/workflow-failure'
 
 /** Says in the active language what a run, a schedule or a delivery keeps as its reason. Null when it is not known. */
 export const useRunFailureReason = () => {
-  const t = useTranslations('sharedUi.runFailure')
+  const t = useTranslations()
   return useCallback(
     (text: string) => {
       const failure = runFailureOf(text)
-      return failure && t('reason', failure)
+      return failure && asDynamicTranslator(t)('sharedUi.runFailure.reason', namedFailureValues(t, failure))
     },
     [t]
   )

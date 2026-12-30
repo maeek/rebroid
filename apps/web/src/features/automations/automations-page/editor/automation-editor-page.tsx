@@ -34,6 +34,7 @@ import {
   definitionToForm,
   type AutomationFormState
 } from './builder-utils'
+import { permittedCommandsFor, refusedStepsFor } from './refused-steps'
 import { unsupportedStepsFor } from './unsupported-steps'
 import { useAutomationAiDraft } from './use-automation-ai-draft'
 import { useAutomationEditorDraft } from './use-automation-editor-draft'
@@ -49,13 +50,17 @@ import { WorkflowStartSection } from './workflow-starts'
 import type { AutomationStepForm } from './step-form'
 import type { AutomationEditorPageProps, WorkflowLastRun } from './types'
 import type { Automation } from '@/shared/contracts/automation'
+import type { RefusedStep } from '@/shared/model/workflows/refused-step'
 import type { WorkflowMachineType } from '@rebroid/core/automation/machine-types'
+
+const noRefusedSteps: readonly RefusedStep[] = []
 
 export function AutomationEditorPage({
   initialAutomation,
   starts,
   draftOwnerUserId,
   initialCommands,
+  refusedSteps = noRefusedSteps,
   machineTypes,
   newType = machineTypes[0] ?? 'android',
   canUseAi,
@@ -68,7 +73,11 @@ export function AutomationEditorPage({
   const [initialForm] = useState(() =>
     initialAutomation
       ? automationToForm(initialAutomation)
-      : defaultForm(firstWorkflowAction(initialCommands, newType), t('newWorkflow'), newType)
+      : defaultForm(
+          firstWorkflowAction(permittedCommandsFor(newType, initialCommands, refusedSteps), newType),
+          t('newWorkflow'),
+          newType
+        )
   )
   const history = useAutomationEditorHistory(initialForm)
   const {
@@ -89,6 +98,10 @@ export function AutomationEditorPage({
   const unsupportedSteps = useMemo(
     () => unsupportedStepsFor(visualType, form.steps, initialCommands),
     [visualType, form.steps, initialCommands]
+  )
+  const refused = useMemo(
+    () => refusedStepsFor(visualType, form.steps, refusedSteps),
+    [visualType, form.steps, refusedSteps]
   )
   const { resetSelectionForSteps, selectedStepKey, setSelectedStepKey, setYamlStepKey, yamlStepKey } =
     useAutomationEditorSelection(form.steps)
@@ -124,6 +137,10 @@ export function AutomationEditorPage({
   // A handed-over draft that is refused leaves no answer at all, so the type of the page stands in.
   const machineType = currentType ?? lastType ?? (yamlError === null ? null : visualType)
   if (machineType !== lastType) setLastType(machineType)
+  const commands = useMemo(
+    () => permittedCommandsFor(machineType ?? visualType, initialCommands, refusedSteps),
+    [machineType, visualType, initialCommands, refusedSteps]
+  )
   const workflowSave = useWorkflowSave({
     automation,
     history,
@@ -335,7 +352,7 @@ export function AutomationEditorPage({
         {yamlOpen ? (
           <AutomationYamlEditorSection
             yaml={yamlDraft}
-            commands={initialCommands}
+            commands={commands}
             onYamlChange={yaml => commitEditorChange(snapshot => ({ ...snapshot, yamlDraft: yaml }))}
             error={yamlError}
             errorFocusRequest={draft.errorFocusRequest}
@@ -385,7 +402,8 @@ export function AutomationEditorPage({
                   steps={form.steps}
                   referenceIssues={referenceIssues}
                   unsupported={unsupportedSteps.length > 0 ? { type: visualType, steps: unsupportedSteps } : null}
-                  commands={initialCommands}
+                  refused={refused}
+                  commands={commands}
                   selectedStepKey={selectedStepKey}
                   yamlStepKey={yamlStepKey}
                   onSelectStep={setSelectedStepKey}

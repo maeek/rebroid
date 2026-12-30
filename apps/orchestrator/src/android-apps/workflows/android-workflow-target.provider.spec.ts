@@ -133,9 +133,46 @@ describe('AndroidWorkflowTargetProvider', () => {
       targetProfileName: 'default',
     });
     expect(target.runtimeKey).toMatch(/^[0-9a-f]{64}$/);
-    // A managed device is authorized for the run, not for each command.
-    expect(target.reauthorize).toBeUndefined();
     expect(target.confirm).toBeUndefined();
+  });
+
+  it('authorizes a managed device again with its profile and the command', async () => {
+    const { prepare, authorize } = createWorld({
+      get: () => Promise.resolve(managed),
+    });
+    const target = await prepare({ id: 'device-1', profileName: 'default' });
+    authorize.mockClear();
+    const { signal } = new AbortController();
+
+    await target.reauthorize?.(signal, 'android.pullFile');
+
+    expect(authorize).toHaveBeenCalledWith(
+      {
+        operation: 'attach',
+        command: 'android.pullFile',
+        profileMode: undefined,
+        profileName: 'default',
+      },
+      signal,
+    );
+    authorize.mockRejectedValueOnce(new Error('Revoked.'));
+    await expect(target.reauthorize?.(signal)).rejects.toThrow('Revoked.');
+  });
+
+  it('takes broad access to the internet from a running workflow whose owner lost it', async () => {
+    const automationAdapters = jest.fn(() => ({}));
+    const { prepare, authorize } = createWorld({
+      get: () => Promise.resolve(managed),
+      automationAdapters,
+    });
+    const target = await prepare({ id: 'device-1' });
+    target.adapters(target.grant);
+    expect(automationAdapters).toHaveBeenLastCalledWith(true);
+
+    authorize.mockResolvedValueOnce({ canUseInternet: false });
+    await target.reauthorize?.();
+    target.adapters(target.grant);
+    expect(automationAdapters).toHaveBeenLastCalledWith(false);
   });
 
   it('gives conditions and commands the device as the last command found it', async () => {

@@ -32,10 +32,12 @@ describe('workflow composites', () => {
   )
 
   it.each(bools.flatMap(ai => bools.flatMap(run => bools.map(runAi => [ai, run, runAi] as const))))(
-    'runs the AI agent with the feature, run and run-ai (ai=%s, run=%s, runAi=%s)',
+    'runs the AI agent with the feature, run, run-ai and screenshots (ai=%s, run=%s, runAi=%s)',
     (ai, run, runAi) => {
       const permissions = { 'automations:run': run, 'automations:run-ai': runAi }
-      expect(canRunAiAgent(permissions, ai ? features('feature.ai') : features())).toBe(ai && run && runAi)
+      const isOn = ai ? features('feature.ai') : features()
+      expect(canRunAiAgent({ ...permissions, 'applications:capture-screenshot': true }, isOn)).toBe(ai && run && runAi)
+      expect(canRunAiAgent(permissions, isOn)).toBe(false)
     }
   )
 

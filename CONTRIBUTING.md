@@ -904,6 +904,10 @@ A schedule whose target is gone can still be renamed, turned off, given another 
 **What a step needs.** Every command names in `needs` the capabilities it uses, and its `execute` gets the ports of those and no others; the compiler checks it.
 `needs: []` works on every target.
 `@rebroid/core/automation/target-capabilities` lists what each kind offers, which permission each capability takes on it, which states a workflow can wait for and which kinds are for administrators only.
+A capability takes the permission that the same action needs outside a workflow, so a step that needs another one gets a capability of its own: `files` reads and writes, and `manage-files` deletes.
+Without a permission it does not compile, except on containers and for `ai`.
+`requiredPermissions` of a command is only for what it needs on every kind.
+Add a new Android step to the list in `automation-command-registry.service.spec.ts`, which names the permissions of each.
 A definition with a step that does not work on its type is refused when it is saved.
 A run on a target of another type, or whose steps need more than its target has, is refused when it is queued and again before it is prepared, with the names of those steps.
 A connected device offers less than a managed one, so it has its own column there.
@@ -937,7 +941,9 @@ Every kind must keep these guarantees:
 - **Authorize before preparing.** Admission checks the features and inputs.
   Before any device work, the provider has the engine ask web (`POST /api/internal/automations/authorize`) whether the owner may run this definition on this target, and whether it may start or connect it.
   It asks again after a start.
-  An external device is authorized again before each command that touches it, a virtual machine or a container workspace before every command, so a run that only waits does not keep a machine its account has lost.
+  A device is authorized again before each command that touches it, a virtual machine or a container workspace before every command, so a run that only waits does not keep a machine its account has lost.
+  A run therefore fails at its next command when web does not answer.
+  When the owner lacks a permission for a step, web answers with both, and the run keeps them in its text (`stepRefusedMessage`).
   `web` checks the account's permissions for the steps on that kind of target; who owns a virtual machine or a workspace is checked by its provider, and only its owner's workflows may use it, also when an administrator starts one.
   A Docker container has no owner, so web asks for an administrator, whatever the steps do, and the provider asks before every step, also one that only decides or waits, and after a command.
   An API token is let through there only with `containers:use` and while the access rules allow it.

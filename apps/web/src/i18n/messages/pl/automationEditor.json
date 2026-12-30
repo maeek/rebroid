@@ -221,6 +221,12 @@
     "adding": "Dodawanie…",
     "createAndAdd": "Utwórz webhook i dodaj wyzwalacz"
   },
+  "refusedSteps": {
+    "title": "Twoje konto nie może wykonać tych kroków",
+    "description": "Nie zapiszesz ani nie uruchomisz tego przepływu pracy, dopóki administrator nie nada brakujących uprawnień.",
+    "step": "{step} – {permissions}",
+    "more": "{count, plural, one {Jeszcze # krok} few {Jeszcze # kroki} many {Jeszcze # kroków} other {Jeszcze # kroku}}"
+  },
   "unsupportedSteps": {
     "title": "Te kroki nie działają na {type, select, android {Androidzie} docker {kontenerach Dockera} workspace {aplikacjach i pulpitach} other {maszynach wirtualnych}}",
     "statesTitle": "{count, plural, one {Oczekiwany stan nie występuje} other {Oczekiwane stany nie występują}} na {type, select, android {Androidzie} docker {kontenerach Dockera} workspace {aplikacjach i pulpitach} other {maszynach wirtualnych}}",

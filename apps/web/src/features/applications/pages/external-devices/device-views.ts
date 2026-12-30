@@ -20,7 +20,6 @@ export const externalDeviceViewsFor = ({
   if (isAdmin) views.push('activity')
   if (canUse && hasPermission(permissions, 'applications:view-logs')) views.push('diagnostics')
   if (canUse && hasPermission(permissions, 'automations:run') && enabled('feature.workflows')) views.push('workflows')
-  if (canUse && canRunAiAgent(permissions, enabled) && hasPermission(permissions, 'applications:capture-screenshot'))
-    views.push('ai-agent')
+  if (canUse && canRunAiAgent(permissions, enabled)) views.push('ai-agent')
   return views
 }

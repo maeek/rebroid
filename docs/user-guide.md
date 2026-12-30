@@ -593,6 +593,10 @@ Files exported by v0.7.0 or later still import and are converted to the current 
 
 ### On an Android device
 
+- **Permissions.** A step needs the permission that you need to do the same by hand, such as **Transfer files** for **Read file from Android**.
+  The permissions of the workflow's owner count, also for schedules, webhooks and API tokens.
+  Without one, the workflow cannot be saved, and a run fails and says which step and permission.
+  The editor warns about such steps when you open the workflow.
 - **Apps.** **Launch app**, **Stop app** and **Clear app data** fail when the app is not installed.
   **Install APK** takes an APK from your library or the shared one and leaves the app that the device was set up with.
   **Clear app data** and **Uninstall app** delete what the app saved, without asking.
@@ -723,6 +727,7 @@ Once an administrator has [configured an AI provider](operations.md#ai-providers
 
 - Open a running device's **AI agent** tab and describe a task.
   The agent uses screenshots, Android UI data and OCR to act.
+  It needs the permission **Take screenshots**, and does only what your account may do by hand.
   It works on Android only.
 - In the workflow editor, choose **Draft with AI**, describe the steps, and apply the draft to review it before saving.
 

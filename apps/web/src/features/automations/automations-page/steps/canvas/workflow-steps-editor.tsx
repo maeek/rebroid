@@ -7,6 +7,7 @@ import { Notice } from '@/components/ui/notice'
 import { useReorderFeedback } from '@/hooks/use-reorder-feedback'
 import { toast } from '@/hooks/use-toast'
 import { cn } from '@/lib/utils'
+import { RefusedStepsNotice } from '../../editor/refused-steps-notice'
 import { UnsupportedStepsNotice } from '../../editor/unsupported-steps-notice'
 import { WorkflowInputSettings } from '../../editor/workflow-input-settings'
 import { AutomationStepInspector } from '../inspector/automation-step-inspector'
@@ -46,6 +47,7 @@ import type { UnsupportedUse } from '../../editor/unsupported-steps'
 import type { StepMenuActions } from '../inspector/step-actions-menu'
 import type { StepReferenceIssues } from '../shared/automation-step-reference-issues'
 import type { AutomationCommand } from '@/shared/contracts/automation'
+import type { RefusedStep } from '@/shared/model/workflows/refused-step'
 import type { WorkflowMachineType } from '@rebroid/core/automation/machine-types'
 
 /** Whether a paste lands in a text field, which keeps it instead of the workflow taking it as a step. */
@@ -66,6 +68,7 @@ export function WorkflowStepsEditor({
   steps,
   referenceIssues,
   unsupported,
+  refused = [],
   commands,
   selectedStepKey,
   yamlStepKey,
@@ -82,6 +85,8 @@ export function WorkflowStepsEditor({
   referenceIssues?: ReadonlyMap<string, StepReferenceIssues>
   /** The steps that do not work on the workflow's type of machine. */
   unsupported?: { type: WorkflowMachineType; steps: UnsupportedUse[] } | null
+  /** The steps that the account may not run on that type. */
+  refused?: readonly RefusedStep[]
   commands: AutomationCommand[]
   selectedStepKey: string | null
   yamlStepKey: string | null
@@ -491,7 +496,7 @@ export function WorkflowStepsEditor({
           onAddStep={() => setLibraryDrawerOpen(true)}
           onFit={() => canvasRef.current?.fit()}
         />
-        {unsupported || issueCount || hasInvalidSteps ? (
+        {unsupported || refused.length > 0 || issueCount || hasInvalidSteps ? (
           <div
             className={cn(
               'pointer-events-none absolute inset-x-0 top-14 z-20 grid justify-items-center gap-2 px-2 xl:fixed',
@@ -503,17 +508,20 @@ export function WorkflowStepsEditor({
               (startSelected || selectedStep) && 'xl:right-[calc(var(--workflow-inspector-width)+0.5rem)]'
             )}
           >
-            {unsupported ? (
+            {unsupported || refused.length > 0 ? (
               // The notice's own background is translucent, and the canvas runs under it.
               <div
                 ref={trackNotice}
-                className='pointer-events-auto w-full max-w-xl rounded-control bg-background'
+                className='pointer-events-auto grid w-full max-w-xl gap-2 rounded-control bg-background'
               >
-                <UnsupportedStepsNotice
-                  type={unsupported.type}
-                  steps={unsupported.steps}
-                  tone='danger'
-                />
+                {unsupported ? (
+                  <UnsupportedStepsNotice
+                    type={unsupported.type}
+                    steps={unsupported.steps}
+                    tone='danger'
+                  />
+                ) : null}
+                {refused.length > 0 ? <RefusedStepsNotice steps={refused} /> : null}
               </div>
             ) : null}
             {issueCount || hasInvalidSteps ? (

@@ -1,4 +1,10 @@
-import { deviceBusy, commandExitMessage, runFailureReasons, runFailures } from '@rebroid/core/automation/run-failures'
+import {
+  deviceBusy,
+  commandExitMessage,
+  runFailureReasons,
+  runFailures,
+  stepRefusedMessage
+} from '@rebroid/core/automation/run-failures'
 import { screen } from '@testing-library/react'
 import { expect, it } from 'vitest'
 import en from '@/i18n/messages/en/sharedUi.json'
@@ -19,6 +25,10 @@ it.each([
   [runFailures.containerPaused, 'Kontener jest wstrzymany.'],
   [deviceBusy('phone'), 'Na urządzeniu trwało inne uruchomienie.'],
   [commandExitMessage(1_137), 'Polecenie zakończyło się kodem wyjścia 1137.'],
+  [
+    stepRefusedMessage({ uses: 'android.deleteFile', permission: 'applications:manage-files' }),
+    /^Twoje konto nie może wykonać kroku „(?!android).+”\. Brakuje uprawnienia „Urządzenia.*: (?!applications).+”\.$/
+  ],
   ['Something else failed.', 'Something else failed.']
 ])('says what a run keeps in the active language: %s', (error, text) => {
   renderWithLocale(<Failure error={error} />, 'pl')

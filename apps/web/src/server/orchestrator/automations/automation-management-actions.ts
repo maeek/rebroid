@@ -14,7 +14,7 @@ import { pagePath } from '@/shared/navigation/path'
 import {
   assertAutomationPermission,
   assertDefinitionPermissions,
-  assertExternalCommandPermission,
+  assertDeviceCommand,
   listCommandsFor,
   recordAutomationAudit,
   requireAutomationUser,
@@ -119,7 +119,7 @@ export const draftWorkflowFromAdHocRunAction = async (request: {
   const run = await orchestratorAutomationsClient.getRun(user.ownerUserId, runId)
   const external = run.targetKind === 'external'
   const on = external ? 'external-device' : 'device'
-  if (external) await assertExternalCommandPermission(user, 'ai.run')
+  await assertDeviceCommand(user, on, 'ai.run')
   if (run.status !== 'success') {
     throw new Error('Only successful AI runs can be saved as workflow drafts.')
   }

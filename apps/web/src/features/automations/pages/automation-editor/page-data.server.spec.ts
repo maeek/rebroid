@@ -74,6 +74,7 @@ it.each([
       permissions: {
         'automations:manage': true,
         'automations:run-ai': true,
+        'applications:control-viewer': true,
         'virtual-machines:view': view,
         'virtual-machines:start': true
       }

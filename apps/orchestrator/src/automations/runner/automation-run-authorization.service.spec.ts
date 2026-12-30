@@ -9,7 +9,9 @@ describe('automation authorization transport', () => {
     global.fetch = originalFetch;
   });
   it('uses the internal secret and rejects authorization failures', async () => {
-    const fetch = jest.fn().mockResolvedValue({ ok: false, status: 403 });
+    const fetch = jest
+      .fn()
+      .mockResolvedValue(new Response(null, { status: 403 }));
     global.fetch = fetch;
     const service = new AutomationRunAuthorizationService(
       new ConfigService({
@@ -29,6 +31,43 @@ describe('automation authorization transport', () => {
       }),
     );
   });
+
+  it.each([
+    [
+      { uses: 'android.pullFile', permission: 'applications:transfer-files' },
+      'The owner of this workflow may not run "android.pullFile" on this machine: the permission applications:transfer-files is missing.',
+    ],
+    [
+      { uses: 'android.pullFile', permission: 'no:such-permission' },
+      'Workflow authorization was rejected.',
+    ],
+    [
+      { uses: '<b>x</b>', permission: 'applications:transfer-files' },
+      'Workflow authorization was rejected.',
+    ],
+  ])(
+    'keeps the refused step when web names it as %j',
+    async (body, message) => {
+      global.fetch = jest
+        .fn()
+        .mockResolvedValue(Response.json(body, { status: 403 }));
+      const service = new AutomationRunAuthorizationService(
+        new ConfigService({
+          app: { webInternalUrl: 'http://web:3101', sharedSecret: 'secret' },
+        }),
+      );
+      await expect(
+        service.assertAllowed(
+          'owner',
+          { spec: { steps: [] } } as never,
+          'app',
+          {
+            operation: 'attach',
+          },
+        ),
+      ).rejects.toMatchObject({ message, code: 'authorization_rejected' });
+    },
+  );
 
   it('names a device by its id and a virtual machine by its kind and host', async () => {
     const fetch = jest

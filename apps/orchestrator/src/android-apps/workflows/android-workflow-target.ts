@@ -35,10 +35,15 @@ export function androidWorkflowTarget(
 ): PreparedTarget {
   // The device as the last operation found it.
   let app: AndroidAutomationApplication = target;
+  // The account can lose broad access to the internet during the run.
+  let keepsInternet = true;
   const adapters = ({ canUseInternet }: TargetGrant) =>
     app.kind === 'external'
       ? connectedDeviceAdapters(app, apps.connectedDeviceAdapters())
-      : managedDeviceAdapters(app, apps.automationAdapters(canUseInternet));
+      : managedDeviceAdapters(
+          app,
+          apps.automationAdapters(canUseInternet && keepsInternet),
+        );
   const use = <T>(
     currentGrant: TargetGrant,
     signal: AbortSignal | undefined,
@@ -53,6 +58,10 @@ export function androidWorkflowTarget(
     conditionValues: () => deviceConditionValues(app),
     adapters,
     use,
+    reauthorize: async (signal?: AbortSignal, command?: string) => {
+      const current = await authorizeTarget(signal, command);
+      keepsInternet = current.canUseInternet;
+    },
     ...(release && { release }),
   };
   if (target.kind !== 'external') {
@@ -72,9 +81,5 @@ export function androidWorkflowTarget(
       targetAttachmentId: target.attachmentId,
     }),
   };
-  return {
-    ...common,
-    binding,
-    reauthorize: authorizeTarget,
-  };
+  return { ...common, binding };
 }

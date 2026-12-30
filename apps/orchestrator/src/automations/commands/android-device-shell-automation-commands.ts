@@ -14,7 +14,7 @@ export const createAndroidDeviceShellAutomationCommands =
       label: 'Get Android setting',
       description: 'Reads one Android setting by namespace and key.',
       requiredPermissions: ['automations:run-adb-shell'],
-      needs: ['android-system', 'shell'],
+      needs: ['shell'],
       schema: androidSettingSchema,
       outputs: [
         {

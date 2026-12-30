@@ -9,7 +9,7 @@ import {
   deleteAutomationAction,
   saveAutomationAction
 } from '@/server/orchestrator/automations/automation-management-actions'
-import { unwrapActionResult } from '@/shared/actions/action-result'
+import { ActionResultError, unwrapActionResult } from '@/shared/actions/action-result'
 import { pagePath, withQuery } from '@/shared/navigation/path'
 import { buildYaml, definitionToForm } from './builder-utils'
 import { secretsOnSave } from './workflow-secrets'
@@ -74,7 +74,8 @@ export const useWorkflowSave = ({
     })
     if (!result.ok) {
       const validationError = result.error.fieldErrors?.yaml?.[0]
-      if (!yamlOpen || !validationError) throw new Error(validationError ?? result.error.message)
+      if (!validationError) throw new ActionResultError(result.error)
+      if (!yamlOpen) throw new Error(validationError)
       draft.reportSaveError(validationError)
       return
     }

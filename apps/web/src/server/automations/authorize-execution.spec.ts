@@ -4,6 +4,7 @@ import { orchestratorAppCatalogClient as apps } from '@/server/orchestrator/appl
 import {
   assertDefinitionPermissions,
   listCommandsFor,
+  listEditorSteps,
   listPermittedAutomationCommands,
   listPermittedDefaultAiCapabilities
 } from '@/server/orchestrator/automations/action-helpers'
@@ -55,7 +56,7 @@ describe('execution authorization', () => {
       status: { currentStatus: 'running' }
     } as never)
     vi.mocked(workflows.listCommands).mockResolvedValue([
-      { uses: 'flow.wait', requiredPermissions: ['automations:run'], needs: ['android'] }
+      { uses: 'flow.wait', requiredPermissions: ['automations:run'], needs: [] }
     ] as never)
   })
   it('allows permitted steps against an owned running target', async () => {
@@ -106,22 +107,22 @@ describe('execution authorization', () => {
   })
   it('rechecks revoked command permissions', async () => {
     vi.mocked(workflows.listCommands).mockResolvedValue([
-      { uses: 'flow.wait', requiredPermissions: ['automations:run-adb-shell'], needs: ['android'] }
+      { uses: 'flow.wait', requiredPermissions: ['automations:run-adb-shell'], needs: [] }
     ] as never)
     await expect(authorizeAutomationExecution(input)).rejects.toThrow()
   })
   it('uses the same permitted catalog for the editor, workflow drafts, and ad hoc AI defaults', async () => {
     const user = {
       isPlatformAdmin: false,
-      permissions: { ...defaultUserPermissions, 'automations:run-adb-shell': false }
+      permissions: { ...defaultUserPermissions, 'applications:manage-files': true }
     }
     vi.mocked(workflows.listCommands).mockResolvedValue([
-      { uses: 'flow.wait', requiredPermissions: ['automations:run'], needs: ['android'] },
-      { uses: 'vision.locate', requiredPermissions: ['automations:run'], needs: ['android'] },
-      { uses: 'flow.stop', requiredPermissions: ['automations:run'], needs: ['android'] },
-      { uses: 'android.deleteFile', requiredPermissions: ['automations:run'], needs: ['android'] },
-      { uses: 'android.adbShell', requiredPermissions: ['automations:run-adb-shell'], needs: ['android'] },
-      { uses: 'clipboard.read', requiredPermissions: ['unknown:permission'], needs: ['android'] }
+      { uses: 'flow.wait', requiredPermissions: ['automations:run'], needs: [] },
+      { uses: 'vision.locate', requiredPermissions: ['automations:run'], needs: ['screen', 'ai'] },
+      { uses: 'flow.stop', requiredPermissions: ['automations:run'], needs: [] },
+      { uses: 'android.deleteFile', requiredPermissions: ['automations:run'], needs: ['manage-files'] },
+      { uses: 'android.adbShell', requiredPermissions: ['automations:run-adb-shell'], needs: ['shell'] },
+      { uses: 'clipboard.read', requiredPermissions: ['unknown:permission'], needs: ['clipboard'] }
     ] as never)
     const editor = (await listPermittedAutomationCommands(user)).map(command => command.uses)
     expect(editor).toEqual(['flow.wait', 'vision.locate', 'flow.stop', 'android.deleteFile'])
@@ -134,10 +135,10 @@ describe('execution authorization', () => {
       effectivePermissions: defaultUserPermissions
     } as never)
     vi.mocked(workflows.listCommands).mockResolvedValue([
-      { uses: 'ai.run', requiredPermissions: ['automations:run-ai'], needs: ['android'] },
-      { uses: 'flow.wait', requiredPermissions: ['automations:run'], needs: ['android'] },
-      { uses: 'android.getSetting', requiredPermissions: ['automations:run-adb-shell'], needs: ['android'] },
-      { uses: 'clipboard.read', requiredPermissions: ['unknown:permission'], needs: ['android'] }
+      { uses: 'ai.run', requiredPermissions: ['automations:run-ai'], needs: ['screen', 'ai'] },
+      { uses: 'flow.wait', requiredPermissions: ['automations:run'], needs: [] },
+      { uses: 'android.getSetting', requiredPermissions: ['automations:run-adb-shell'], needs: ['shell'] },
+      { uses: 'clipboard.read', requiredPermissions: ['unknown:permission'], needs: ['clipboard'] }
     ] as never)
     const withAiStep = (options: Record<string, unknown>) => ({
       ...input,
@@ -165,7 +166,7 @@ describe('execution authorization', () => {
     'requires the AI permission for a vision step with %j',
     async overrides => {
       vi.mocked(workflows.listCommands).mockResolvedValue([
-        { uses: 'vision.locate', requiredPermissions: ['automations:run'], needs: ['android'] }
+        { uses: 'vision.locate', requiredPermissions: ['automations:run'], needs: ['screen', 'ai'] }
       ] as never)
       const locate = (options: Record<string, unknown>) => ({
         ...input,
@@ -186,11 +187,14 @@ describe('execution authorization', () => {
       const withPermissions = (effectivePermissions: Record<string, boolean>) =>
         vi.mocked(userService.getUserById).mockResolvedValue({ ...account, effectivePermissions } as never)
 
-      withPermissions({ ...account.effectivePermissions, 'automations:run-ai': false })
-      await expect(authorizeAutomationExecution(locate(overrides))).rejects.toMatchObject({ code: 'forbidden' })
+      const looks = { ...account.effectivePermissions, 'applications:capture-screenshot': true }
+      withPermissions({ ...looks, 'automations:run-ai': false })
+      await expect(authorizeAutomationExecution(locate(overrides))).rejects.toMatchObject({
+        refusal: { uses: 'vision.locate', permission: 'automations:run-ai' }
+      })
       await expect(authorizeAutomationExecution(locate({}))).resolves.toBeDefined()
 
-      withPermissions({ ...account.effectivePermissions, 'automations:run-ai': true })
+      withPermissions({ ...looks, 'automations:run-ai': true })
       await expect(authorizeAutomationExecution(locate(overrides))).resolves.toBeDefined()
     }
   )
@@ -199,18 +203,24 @@ describe('execution authorization', () => {
       ...account,
       effectivePermissions: {
         ...account.effectivePermissions,
+        'applications:capture-screenshot': true,
         'automations:run-ai': true,
         'automations:run-adb-shell': true
       }
     }
     vi.mocked(userService.getUserById).mockResolvedValue(shellAccount as never)
     vi.mocked(workflows.listCommands).mockResolvedValue([
-      { uses: 'ai.run', requiredPermissions: ['automations:run-ai'], needs: ['android'], administratorOnly: false },
-      { uses: 'flow.wait', requiredPermissions: ['automations:run'], needs: ['android'], administratorOnly: false },
+      {
+        uses: 'ai.run',
+        requiredPermissions: ['automations:run-ai'],
+        needs: ['screen', 'ai'],
+        administratorOnly: false
+      },
+      { uses: 'flow.wait', requiredPermissions: ['automations:run'], needs: [], administratorOnly: false },
       {
         uses: 'android.adbShell',
         requiredPermissions: ['automations:run-adb-shell'],
-        needs: ['android'],
+        needs: ['shell'],
         administratorOnly: true
       }
     ] as never)
@@ -251,6 +261,83 @@ describe('execution authorization', () => {
     } as never)
     await expect(authorizeAutomationExecution({ ...input, operation: 'start' })).rejects.toThrow()
   })
+  describe('on a managed device', () => {
+    const run = ['automations:run']
+    const network = [...run, 'automations:manage-network']
+    const commands = [
+      { uses: 'flow.wait', requiredPermissions: run, needs: [] },
+      { uses: 'ai.run', requiredPermissions: ['automations:run-ai'], needs: ['screen', 'ai'] },
+      { uses: 'screen.capture', requiredPermissions: run, needs: ['screen'] },
+      { uses: 'vision.locate', requiredPermissions: run, needs: ['screen', 'ai'] },
+      { uses: 'screen.typeText', requiredPermissions: run, needs: ['text'] },
+      { uses: 'clipboard.read', requiredPermissions: run, needs: ['clipboard'] },
+      { uses: 'android.pullFile', requiredPermissions: run, needs: ['files'] },
+      { uses: 'android.deleteFile', requiredPermissions: run, needs: ['manage-files'] },
+      { uses: 'android.stopPackage', requiredPermissions: run, needs: ['android-apps'] },
+      { uses: 'android.network.allowCidr', requiredPermissions: network, needs: ['network'] }
+    ]
+    const signIn = (...permissions: string[]) => {
+      vi.mocked(workflows.listCommands).mockResolvedValue(commands as never)
+      const effectivePermissions = Object.fromEntries([...run, ...permissions].map(id => [id, true]))
+      vi.mocked(userService.getUserById).mockResolvedValue({ ...account, effectivePermissions } as never)
+      return { isPlatformAdmin: false, permissions: effectivePermissions } as never
+    }
+    const authorize = (uses: string, fields: object = {}) =>
+      authorizeAutomationExecution({
+        ...input,
+        definition: {
+          spec: { inputs: [machine('android')], steps: [{ id: 'step', uses, with: {} }] }
+        } as never,
+        ...fields
+      })
+
+    it.each([
+      ['screen.capture', ['applications:capture-screenshot']],
+      ['screen.typeText', ['applications:control-viewer']],
+      ['clipboard.read', ['applications:sync-clipboard']],
+      ['android.pullFile', ['applications:transfer-files']],
+      ['android.deleteFile', ['applications:transfer-files', 'applications:manage-files']],
+      ['android.stopPackage', ['applications:control-viewer']],
+      ['android.network.allowCidr', ['applications:configure-egress', 'automations:manage-network']]
+    ])('needs for %s what the device page asks for, and names what is missing', async (uses, needed) => {
+      signIn(...needed)
+      await expect(authorize(uses, { command: uses })).resolves.toMatchObject({ maxOpenApps: 1 })
+      for (const permission of needed) {
+        signIn(...allPermissionIds.filter(id => id !== permission))
+        const refused = { code: 'forbidden', status: 403, refusal: { uses, permission } }
+        await expect(authorize(uses)).rejects.toMatchObject(refused)
+        // The definition of an AI agent does not name the tools that it got by default.
+        await expect(authorize('flow.wait', { command: uses })).rejects.toMatchObject(refused)
+      }
+    })
+    it('gives the AI agent only the tools that the account may use itself', async () => {
+      const user = signIn('automations:run-ai', 'applications:capture-screenshot')
+      await expect(authorize('ai.run')).resolves.toMatchObject({
+        defaultAiCapabilities: ['flow.wait', 'vision.locate']
+      })
+      expect(await listPermittedDefaultAiCapabilities(user, 'device')).toEqual(['flow.wait', 'vision.locate'])
+      signIn('automations:run-ai', 'applications:control-viewer')
+      await expect(authorize('ai.run')).rejects.toMatchObject({
+        refusal: { uses: 'ai.run', permission: 'applications:capture-screenshot' }
+      })
+    })
+    it('tells the editor which steps the account may not use, and why', async () => {
+      const user = signIn('applications:transfer-files', 'applications:capture-screenshot')
+      const { commands: offered, refused } = await listEditorSteps(user)
+      expect(offered.map(({ uses }) => uses)).toEqual([
+        'flow.wait',
+        'screen.capture',
+        'vision.locate',
+        'android.pullFile'
+      ])
+      expect(refused).toContainEqual({
+        uses: 'android.deleteFile',
+        kind: 'device',
+        missing: ['applications:manage-files']
+      })
+      expect(refused.map(({ uses }) => uses)).not.toContain('android.pullFile')
+    })
+  })
   describe('on a connected device', () => {
     const run = ['automations:run']
     const commands = [
@@ -287,7 +374,7 @@ describe('execution authorization', () => {
       await expect(authorize(uses, uses)).resolves.toMatchObject({ canUseInternet: false })
       const refusal = {
         code: 'forbidden',
-        message: `Command "${uses}" is unavailable for this external device or account.`
+        refusal: { uses, permission }
       }
       signIn('devices:use-external')
       await expect(authorize(uses)).rejects.toMatchObject(refusal)
@@ -307,7 +394,7 @@ describe('execution authorization', () => {
       const names = async (on: 'device' | 'external-device') =>
         (await listCommandsFor(user, on)).map(command => command.uses)
       expect(await names('external-device')).toEqual(['flow.wait', 'screen.capture'])
-      expect(await names('device')).toEqual(commands.map(command => command.uses))
+      expect(await names('device')).toEqual(['flow.wait', 'screen.capture'])
     })
   })
   describe('on a virtual machine', () => {
@@ -375,9 +462,10 @@ describe('execution authorization', () => {
     })
     it('offers a step in the editor to an account that may use it on some kind, and drafts for devices only', async () => {
       const names = async (user: never) => (await listPermittedAutomationCommands(user)).map(command => command.uses)
-      expect(await names(withPermissions())).toEqual(['debug.log', 'android.key'])
+      expect(await names(withPermissions())).toEqual(['debug.log'])
+      expect(await names(withPermissions('applications:control-viewer'))).toEqual(['debug.log', 'android.key'])
 
-      const user = withPermissions('virtual-machines:view', 'virtual-machines:stop')
+      const user = withPermissions('virtual-machines:view', 'virtual-machines:stop', 'applications:control-viewer')
       expect(await names(user)).toEqual([
         'machine.shutdown',
         'machine.waitForState',
@@ -394,7 +482,7 @@ describe('execution authorization', () => {
         target
       )
     it('checks the steps on the declared type when a workflow is saved', async () => {
-      const user = withPermissions('virtual-machines:view')
+      const user = withPermissions('virtual-machines:view', 'applications:control-viewer')
       await expect(checking(user, 'virtual-machine', 'machine.start')).rejects.toMatchObject({ code: 'forbidden' })
       await expect(checking(user, 'virtual-machine', 'machine.waitForState')).resolves.toBeUndefined()
       await expect(checking(user, 'android', 'android.key')).resolves.toBeUndefined()

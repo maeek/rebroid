@@ -6,7 +6,10 @@ import {
 } from '@rebroid/core/contracts/workflow-webhooks';
 import { ConflictException, NotFoundException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { runFailures } from '@rebroid/core/automation/run-failures';
+import {
+  runFailures,
+  stepRefusedMessage,
+} from '@rebroid/core/automation/run-failures';
 import { SerialQueue } from '../../common/serial-queue';
 import { InstanceAdmissionService } from '../../instance-admission/instance-admission.service';
 import { Automation } from '../entities/automation.entity';
@@ -107,6 +110,11 @@ const open = async () => {
       service.deliver(capability, JSON.stringify(body), key),
   };
 };
+
+const refusedStep = {
+  uses: 'machine.shutdown',
+  permission: 'virtual-machines:stop',
+} as const;
 
 describe('webhooks on virtual machines', () => {
   let world: Awaited<ReturnType<typeof open>>;
@@ -238,6 +246,19 @@ describe('webhooks on virtual machines', () => {
           ),
         ),
       runFailures.accountNotAllowed,
+    ],
+    [
+      'an account without the permission for one step',
+      () =>
+        world.authorization.assertAllowed.mockRejectedValue(
+          new AutomationAuthorizationError(
+            stepRefusedMessage(refusedStep),
+            'request',
+            'authorization_rejected',
+            403,
+          ),
+        ),
+      stepRefusedMessage(refusedStep),
     ],
     [
       'a web service that does not answer',

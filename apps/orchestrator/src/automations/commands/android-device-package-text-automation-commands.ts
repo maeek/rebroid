@@ -21,7 +21,7 @@ export const createAndroidDevicePackageTextAutomationCommands =
       description:
         'Lists installed Android packages, optionally filtered by package-name text.',
       requiredPermissions: ['automations:run'],
-      needs: ['android-system', 'shell'],
+      needs: ['android-apps'],
       schema: listPackagesSchema,
       outputs: [
         {
@@ -45,33 +45,29 @@ export const createAndroidDevicePackageTextAutomationCommands =
       ],
       execute: async (
         { includeSystem, maxResults, query, timeoutMs },
-        { shell, abortSignal: signal, deadline },
+        { androidApps, abortSignal: signal, deadline },
       ) => {
-        const limits = { timeoutMs, signal, deadline };
-        const scope = includeSystem ? '' : ' -3';
-        let result = await shell.run(`pm list packages${scope}`, limits);
-        if (result.exitCode !== 0) {
-          result = await shell.run(`cmd package list packages${scope}`, limits);
-        }
-        if (result.exitCode !== 0) {
+        const listed = await androidApps.list(
+          { includeSystem },
+          { timeoutMs, signal, deadline },
+        );
+        if (!listed.packages) {
+          const { exitCode, reason } = listed;
           return {
             outcome: 'failed',
-            summary: `Package list unavailable: ${result.stderr || result.stdout || `exit ${result.exitCode}`}`,
+            summary: `Package list unavailable: ${reason ?? `exit ${exitCode}`}`,
             data: {
               packages: [],
               total: 0,
               truncated: false,
               includeSystem,
               query,
-              exitCode: result.exitCode,
+              exitCode,
             },
           };
         }
         const normalizedQuery = query.trim().toLowerCase();
-        const packages = result.stdout
-          .split(/\r?\n/)
-          .map((line) => line.trim().replace(/^package:/, ''))
-          .filter(Boolean)
+        const packages = listed.packages
           .filter((packageName) =>
             normalizedQuery
               ? packageName.toLowerCase().includes(normalizedQuery)
@@ -98,7 +94,7 @@ export const createAndroidDevicePackageTextAutomationCommands =
       description:
         'Opens the Android system Settings main screen using typed, internally managed Android intent routes.',
       requiredPermissions: ['automations:run-adb-shell'],
-      needs: ['android-system', 'shell'],
+      needs: ['shell'],
       schema: openSystemSettingsSchema,
       outputs: [
         {
@@ -224,7 +220,7 @@ export const createAndroidDevicePackageTextAutomationCommands =
       label: 'Tap text',
       description: 'Finds visible UI text and taps its bounds center.',
       requiredPermissions: ['automations:run'],
-      needs: ['android-ui'],
+      needs: ['android-ui', 'pointer'],
       schema: textWaitSchema,
       outputs: [
         {

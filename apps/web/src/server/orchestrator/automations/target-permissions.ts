@@ -7,12 +7,13 @@ import {
   type WorkflowTargetKind,
   type WorkflowTargetOffer
 } from '@rebroid/core/automation/target-capabilities'
+import { stepRefusalFailure, type StepRefusal } from '@rebroid/core/automation/run-failures'
 import { machineTypeOf } from '@rebroid/core/automation/workflow-inputs'
 import 'server-only'
 import { PublicActionError } from '@/server/errors/public-action-error'
 import { readAccessRules } from '@/server/persistence/access-rules-repository'
 import { dockerOpenTerminal, hasDockerTerminalPrivilege } from '@/shared/permissions/docker-terminal'
-import { hasPermission } from '@/shared/permissions/permissions'
+import { allPermissionIds, hasPermission } from '@/shared/permissions/permissions'
 import { mayUseTargetKind, type WorkflowAccount } from '@/shared/permissions/workflows'
 import type { ApiTokenScope } from '@/shared/contracts/api-token'
 import type { AutomationCommand } from '@/shared/contracts/automation'
@@ -88,13 +89,47 @@ export const mayRunOn = (account: WorkflowAccount, on: WorkflowTargetOffer, { ne
   permissionsFor(on, needs).every(permission => hasPermission(account.permissions, permission)) &&
   (!needs.includes('exec') || hasDockerTerminalPrivilege(account, dockerOpenTerminal))
 
+/** What the account lacks for a command that works there: for what it uses of the machine, and for the command itself. */
+export const missingPermissions = (
+  account: WorkflowAccount,
+  on: WorkflowTargetOffer,
+  { needs, requiredPermissions }: Pick<AutomationCommand, 'needs' | 'requiredPermissions'>
+) =>
+  allPermissionIds.filter(
+    permission =>
+      (permissionsFor(on, needs).includes(permission) || requiredPermissions.includes(permission)) &&
+      !hasPermission(account.permissions, permission)
+  )
+
 /** Whether the account may use a command that belongs to no workflow yet: on at least one kind that can run it. */
 export const mayRunOnSomeKind = (account: WorkflowAccount, command: Pick<CommandNeeds, 'needs'>) =>
   workflowTargetKinds.some(kind => mayRunOn(account, kind, command))
 
+/** An account may not use a step for want of a permission. A run, a schedule and the console name both. */
+export class StepPermissionError extends PublicActionError {
+  constructor(
+    readonly refusal: StepRefusal,
+    on: WorkflowTargetOffer
+  ) {
+    super(
+      `You do not have permission to run "${refusal.uses}" on ${targetNouns[kindOf(on)]}: ${refusal.permission} is missing.`,
+      {
+        code: 'forbidden',
+        status: 403,
+        messageKey: 'sharedUi.runFailure.reason',
+        messageValues: stepRefusalFailure(refusal)
+      }
+    )
+    this.name = 'StepPermissionError'
+  }
+}
+
 /** Refuses a command that the machine lacks, or that the account may not use there. */
 export const assertMayRunOn = (account: WorkflowAccount, on: WorkflowTargetOffer, command: CommandNeeds) => {
   if (mayRunOn(account, on, command)) return
+  const missing = permissionsFor(on, command.needs).find(permission => !hasPermission(account.permissions, permission))
+  if (missing && offersAll(on, command.needs))
+    throw new StepPermissionError({ uses: command.uses, permission: missing }, on)
   if (on === 'external-device') {
     throw new PublicActionError(`Command "${command.uses}" is unavailable for this external device or account.`, {
       code: 'forbidden',

@@ -26840,9 +26840,11 @@
                 "logs",
                 "shell",
                 "files",
+                "manage-files",
                 "network",
                 "android",
                 "android-apps",
+                "android-install",
                 "android-ui",
                 "android-system"
               ]

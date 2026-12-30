@@ -343,7 +343,7 @@
     },
     "automations:run": {
       "name": "Uruchamianie",
-      "description": "Uruchamianie własnych przepływów pracy na własnych maszynach. Kroki na urządzeniach z Androidem mogą używać ekranu i plików bez uprawnień do nich."
+      "description": "Uruchamianie własnych przepływów pracy na własnych maszynach. Krok wymaga też uprawnienia do tego, co robi, np. przesyłania plików, aby odczytać plik."
     },
     "automations:run-adb-shell": {
       "name": "Uruchamianie kroków powłoki",

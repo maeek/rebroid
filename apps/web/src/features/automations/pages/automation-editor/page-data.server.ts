@@ -1,9 +1,6 @@
 import { notFound } from 'next/navigation'
 import { runSafeAction } from '@/server/actions/safe-action'
-import {
-  listPermittedAutomationCommands,
-  requireAutomationUser
-} from '@/server/orchestrator/automations/action-helpers'
+import { listEditorSteps, requireAutomationUser } from '@/server/orchestrator/automations/action-helpers'
 import { orchestratorAutomationsClient } from '@/server/orchestrator/automations/client'
 import { webhookClient } from '@/server/orchestrator/automations/webhook-client'
 import { loadWorkflowTypes } from '@/server/orchestrator/automations/workflow-types'
@@ -87,8 +84,8 @@ export const loadWorkflowEditor = (id?: string) =>
     async () => {
       const user = await requireAutomationUser('automations:manage')
       const initialAutomation = id === undefined ? null : await getWorkflow(user.ownerUserId, id)
-      const [commands, machineTypes, starts] = await Promise.all([
-        listPermittedAutomationCommands(user),
+      const [{ commands, refused }, machineTypes, starts] = await Promise.all([
+        listEditorSteps(user),
         loadWorkflowTypes(user),
         initialAutomation
           ? runSafeAction(() => loadWorkflowStarts(user, initialAutomation), {
@@ -101,6 +98,7 @@ export const loadWorkflowEditor = (id?: string) =>
         starts,
         canRun: hasPermission(user.permissions, 'automations:run'),
         initialCommands: commands,
+        refusedSteps: refused,
         machineTypes,
         draftOwnerUserId: id === undefined ? user.ownerUserId : undefined,
         canUseAi: hasPermission(user.permissions, 'automations:run-ai'),

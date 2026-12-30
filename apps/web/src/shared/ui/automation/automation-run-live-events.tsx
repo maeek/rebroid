@@ -132,7 +132,11 @@ const ExpandableRunEvent = ({
   const eventLabel = useEventLabel()
   const failureText = useRunFailureText()
   const failed = event.type === 'run.failed'
-  const authorizationFailure = useRunAuthorizationFailure(failed ? event.data.code : undefined, run.targetKind)
+  const authorizationFailure = useRunAuthorizationFailure(
+    failed ? event.data.code : undefined,
+    run.targetKind,
+    event.message
+  )
   const label =
     authorizationFailure?.title ??
     (failed || (event.type === 'step.failed' && event.message)

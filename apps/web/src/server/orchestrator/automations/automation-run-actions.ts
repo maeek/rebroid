@@ -10,7 +10,7 @@ import { OrchestratorRequestError } from '../request'
 import {
   assertAutomationPermission,
   assertRunProfilePermission,
-  assertExternalCommandPermission,
+  assertDeviceCommand,
   assertRawShellPermission,
   listPermittedDefaultAiCapabilities,
   recordAutomationAudit,
@@ -209,8 +209,8 @@ export const runAdHocAiAutomationAction = async (request: RunAdHocAiAutomationIn
       const rawShellRequested = input.rawShellPolicy === 'allowlisted'
       if (rawShellRequested) assertRawShellPermission(user, await orchestratorAutomationsClient.listCommands())
       const offer = await admitDeviceAgent(user, input.targetDeviceId, input.attachmentId)
+      await assertDeviceCommand(user, offer, 'ai.run')
       if (offer === 'external-device') {
-        await assertExternalCommandPermission(user, 'ai.run')
         if (
           input.startPolicy === 'start-if-needed' ||
           input.profileMode ||
@@ -246,9 +246,7 @@ export const suggestAdHocAiPromptsAction = async (request: SuggestAdHocAiPrompts
       const user = await requireAutomationUser('automations:run')
       assertAutomationPermission(user, 'automations:run-ai')
       const offer = await admitDeviceAgent(user, input.targetDeviceId, input.attachmentId)
-      if (offer === 'external-device') {
-        await assertExternalCommandPermission(user, 'ai.run')
-      }
+      await assertDeviceCommand(user, offer, 'ai.run')
       return orchestratorAutomationsClient.suggestAdHocAiPrompts(user.ownerUserId, {
         ...input,
         allowedTools: await listPermittedDefaultAiCapabilities(user, offer)

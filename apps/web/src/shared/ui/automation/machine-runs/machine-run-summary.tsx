@@ -77,7 +77,7 @@ export const MachineRunSummary = ({
   const others = (recent ?? []).filter(item => item.id !== run.id)
   const outcome = workflowRunOutcome(run, others, t, formatters.locale)
   const failedStep = run.stepResults[outcome.failedIndex]
-  const authorizationFailure = useRunAuthorizationFailure(run.failureCode, run.targetKind)
+  const authorizationFailure = useRunAuthorizationFailure(run.failureCode, run.targetKind, run.error)
   const failureText = useRunFailureText()
   const active = isActiveRunStatus(run.status)
   const profile = isDevice(runMachine(run)) ? profileLabel(t, run) : null

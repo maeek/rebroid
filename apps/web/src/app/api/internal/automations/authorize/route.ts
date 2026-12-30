@@ -8,6 +8,7 @@ import { authorizeAutomationExecution } from '@/server/automations/authorize-exe
 import { PublicActionError } from '@/server/errors/public-action-error'
 import { logger } from '@/server/observability/logger'
 import { getRequestId } from '@/server/observability/request-id'
+import { StepPermissionError } from '@/server/orchestrator/automations/target-permissions'
 import { OrchestratorRequestError } from '@/server/orchestrator/request'
 
 export const POST = async (request: Request) => {
@@ -46,6 +47,13 @@ export const POST = async (request: Request) => {
       }
     })
   } catch (error) {
+    if (error instanceof StepPermissionError) {
+      logger.warn('automation.authorization_rejected', { requestId, ...error.refusal })
+      return Response.json(error.refusal, {
+        status: 403,
+        headers: { 'x-request-id': requestId }
+      })
+    }
     const denied =
       (error instanceof PublicActionError && ['forbidden', 'not_found', 'validation'].includes(error.code)) ||
       (error instanceof OrchestratorRequestError && [404, 409].includes(error.status))

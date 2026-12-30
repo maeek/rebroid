@@ -29,11 +29,12 @@ export const canInspectWorkflowRuns = (permissions: PermissionMap) =>
 /** The full trace of a run, beyond its outcome, is for people who manage workflows. */
 export const canViewFullWorkflowTrace = (permissions: PermissionMap) => hasPermission(permissions, 'automations:manage')
 
-/** The AI agent tool on a managed device. */
+/** The AI agent tool of a device. The agent sees the device through screenshots. */
 export const canRunAiAgent = (permissions: PermissionMap, isFeatureEnabled: IsFeatureEnabled) =>
   isFeatureEnabled('feature.ai') &&
   hasPermission(permissions, 'automations:run') &&
-  hasPermission(permissions, 'automations:run-ai')
+  hasPermission(permissions, 'automations:run-ai') &&
+  hasPermission(permissions, 'applications:capture-screenshot')
 
 /** Saving an AI agent run as a workflow. */
 export const canSaveAgentWorkflow = (permissions: PermissionMap, isFeatureEnabled: IsFeatureEnabled) =>

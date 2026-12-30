@@ -10,6 +10,7 @@ import type {
 } from '../contracts/android-apps-automation.port';
 import { changeManagedPackage } from './change-managed-package';
 import { launchManagedPackage } from './launch-managed-package';
+import { listManagedPackages } from './list-managed-packages';
 
 /** Names the run of a device, for evidence that an AI step collects about it. */
 export const deviceIdentity = (app: AndroidAutomationApplication) =>
@@ -129,6 +130,7 @@ export const managedDeviceAdapters = (
     ),
     shell,
     androidApps: {
+      list: (options, limits) => listManagedPackages(shell, options, limits),
       install: (apkId, limits) => apks.install(app, apkId, limits),
       stop: (packageName, limits) =>
         changeManagedPackage(shell, 'stop', packageName, limits),

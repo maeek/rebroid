@@ -343,7 +343,7 @@
     },
     "automations:run": {
       "name": "Run",
-      "description": "Run their workflows on their machines. Steps on Android devices can use the screen and files without the permissions for these."
+      "description": "Run their workflows on their machines. A step also needs the permission for what it does, such as the one to transfer files."
     },
     "automations:run-adb-shell": {
       "name": "Run shell steps",

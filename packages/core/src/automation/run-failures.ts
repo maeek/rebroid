@@ -1,3 +1,4 @@
+import { permissionIds, type PermissionId } from "../access/permissions";
 import {
   machineTypeIssue,
   machineTypePurpose,
@@ -53,6 +54,24 @@ export const virtualMachineNotFound = "Virtual machine was not found.";
 
 export const deviceBusy = (deviceId: string) =>
   `An automation run is already active for target device "${deviceId}".`;
+
+/** Why the owner may not run one step. Both names are ids, and the console shows them in words. */
+export interface StepRefusal {
+  uses: string;
+  permission: PermissionId;
+}
+
+export const stepRefusedMessage = ({ uses, permission }: StepRefusal) =>
+  `The owner of this workflow may not run "${uses}" on this machine: the permission ${permission} is missing.`;
+
+const stepRefusedPattern =
+  /^The owner of this workflow may not run "([\w.-]+)" on this machine: the permission ([\w:-]+) is missing\.$/;
+
+const stepRefusalIn = (text: string): StepRefusal | null => {
+  const [, uses, id] = stepRefusedPattern.exec(text) ?? [];
+  const permission = permissionIds.find((known) => known === id);
+  return uses && permission ? { uses, permission } : null;
+};
 
 export const commandExitMessage = (exitCode: number) =>
   `The command ended with exit code ${exitCode}.`;
@@ -116,17 +135,40 @@ const patterns = [
   ["uncertain", /^.+ may have run: the answer of the container engine /],
 ] as const;
 
-export type RunFailureReason = FixedReason | (typeof patterns)[number][0];
+type NumberedReason = FixedReason | (typeof patterns)[number][0];
+
+export type RunFailureReason = NumberedReason | "permissionMissing";
+
+/** What a stored text says: a reason with its number, 0 without one, or the step that the owner may not run. */
+export type RunFailure =
+  | { reason: NumberedReason; value: number }
+  | {
+      reason: "permissionMissing";
+      value: 0;
+      step: string;
+      permission: PermissionId;
+    };
 
 /** Every reason, for a test that the console has words for each. */
 export const runFailureReasons: readonly RunFailureReason[] = [
-  ...new Set([...fixed.values(), ...patterns.map(([reason]) => reason)]),
+  ...new Set([
+    ...fixed.values(),
+    ...patterns.map(([reason]) => reason),
+    "permissionMissing" as const,
+  ]),
 ];
 
+/** The failure of a step that the owner may not run. */
+export const stepRefusalFailure = ({ uses, permission }: StepRefusal) =>
+  ({
+    reason: "permissionMissing",
+    value: 0,
+    step: uses,
+    permission,
+  }) as const satisfies RunFailure;
+
 /** Names the failure in a text that Rebroid wrote, with its number if it has one. Null for any other failure. */
-export const runFailureOf = (
-  message: string,
-): { reason: RunFailureReason; value: number } | null => {
+export const runFailureOf = (message: string): RunFailure | null => {
   const text = message.startsWith(featureOffPrefix)
     ? message.slice(featureOffPrefix.length)
     : message.trim();
@@ -136,5 +178,6 @@ export const runFailureOf = (
     const match = pattern.exec(text);
     if (match) return { reason: name, value: Number(match[1] ?? 0) };
   }
-  return null;
+  const refusal = stepRefusalIn(text);
+  return refusal && stepRefusalFailure(refusal);
 };

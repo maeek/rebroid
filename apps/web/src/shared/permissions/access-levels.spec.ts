@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { allAreas, permissionRule, rulesOf, type AccessAreaId } from './access-areas'
+import { allAreas, areaOf, permissionRule, rulesOf, type AccessAreaId } from './access-areas'
 import {
   changedPermissions,
   decisionOf,
@@ -24,14 +24,26 @@ describe('access levels', () => {
   })
 
   it.each(allAreas.flatMap(each => levelsOf(each).map(level => [each.id, level] as const)))(
-    '%s reads as %s after it was set, and grants everything it needs',
+    '%s reads as %s after it was set, and grants everything it needs of the area',
     (id, level) => {
       const permissions = withLevel(area(id), {}, level)
       expect(levelIn(area(id), permissions)).toBe(level)
       for (const { id: granted } of rulesOf(area(id)))
-        if (permissions[granted]) expect(missingNeeds(permissions, granted)).toEqual([])
+        if (permissions[granted])
+          // A level never reaches into another area. The row of the permission offers to turn on what is missing there.
+          expect(missingNeeds(permissions, granted).filter(need => areaOf(need) === id)).toEqual([])
     }
   )
+
+  it('say that network steps need the network access of Android devices too', () => {
+    const permissions = withLevel(area('workflows'), {}, 'full')
+    expect(missingNeeds(permissions, 'automations:manage-network')).toEqual(['applications:configure-egress'])
+    expect(withDecision({}, 'automations:manage-network', 'allow')).toEqual({
+      'automations:run': true,
+      'automations:manage-network': true,
+      'applications:configure-egress': true
+    })
+  })
 
   it('call the permissions of the Users group standard', () => {
     for (const id of ['android', 'apks', 'workflows'] as const)

@@ -148,7 +148,7 @@ With **Approved destinations only** and only local addresses allowed, nothing go
 
 Workflows can switch a device's gateway with the **Set egress gateway** step.
 Rebroid puts the previous route back when the run ends, also after a cancel or a restart.
-The step needs the permissions **Workflows and AI: Change network access in steps** and **Android devices: Use egress gateways**.
+The step needs the permissions **Workflows and AI: Change network access in steps**, **Android devices: Change network access** and **Android devices: Use egress gateways**.
 
 ## Gateway states
 

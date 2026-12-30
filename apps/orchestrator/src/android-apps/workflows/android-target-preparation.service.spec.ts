@@ -136,7 +136,7 @@ describe('AndroidTargetPreparationService', () => {
       });
       authorization.assertAllowed.mockClear();
 
-      await prepared.authorizeTarget?.(undefined, 'android.tap');
+      await prepared.authorizeTarget(undefined, 'android.tap');
 
       expect(authorization.assertAllowed).toHaveBeenCalledWith(
         'owner',

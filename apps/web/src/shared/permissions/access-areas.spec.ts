@@ -1,3 +1,4 @@
+import { permissionsFor } from '@rebroid/core/automation/target-capabilities'
 import { describe, expect, it } from 'vitest'
 import { allAreas, areaOf, featuresOf, permissionRule, rulesOf } from './access-areas'
 import { missingNeeds } from './access-levels'
@@ -17,6 +18,10 @@ const checks: Partial<Record<PermissionId, (permissions: PermissionMap) => boole
   'applications:manage-files': permissions => resolveRuntimeFileAccess(permissions).canManageFiles,
   'applications:transfer-files': permissions => resolveRuntimeFileAccess(permissions).canTransferFiles,
   'applications:use-egress-gateways': mayUseEgressGateways,
+  'automations:manage-network': permissions =>
+    ['automations:run' as const, 'automations:manage-network' as const, ...permissionsFor('device', ['network'])].every(
+      id => hasPermission(permissions, id)
+    ),
   'virtual-machines:view': permissions => vm(permissions).view,
   'virtual-machines:start': permissions => vm(permissions).start,
   'virtual-machines:stop': permissions => vm(permissions).stop,

@@ -17,6 +17,7 @@ import type {
 } from '@/shared/contracts/automation'
 import type { WorkflowHistoryRetention } from '@/shared/contracts/scheduled-task'
 import type { WebhookDelivery, WebhookEndpoint } from '@/shared/contracts/webhooks'
+import type { RefusedStep } from '@/shared/model/workflows/refused-step'
 import type { WorkflowMachineType } from '@rebroid/core/automation/machine-types'
 
 export interface AutomationsListPageProps {
@@ -63,6 +64,8 @@ export interface AutomationEditorPageProps {
   initialAutomation?: Automation | null
   draftOwnerUserId?: string
   initialCommands: AutomationCommand[]
+  /** The steps that the account may not use on a kind of machine, for want of a permission. */
+  refusedSteps?: readonly RefusedStep[]
   /** The types a workflow can have here. */
   machineTypes: WorkflowMachineType[]
   /** The type of a workflow that is being created. */

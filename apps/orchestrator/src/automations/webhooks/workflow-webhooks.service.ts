@@ -254,10 +254,12 @@ export class WorkflowWebhooksService {
 
   /** The reason the owner may read about a listener that could not run. Undefined for anything unexpected. */
   private refusalReason(kind: WorkflowTargetRef['kind'], error: unknown) {
-    if (error instanceof AutomationAuthorizationError)
-      return error.code === 'authorization_rejected'
-        ? runFailures.accountNotAllowed
-        : undefined;
+    if (error instanceof AutomationAuthorizationError) {
+      if (error.code !== 'authorization_rejected') return undefined;
+      return runFailureOf(error.message)
+        ? error.message
+        : runFailures.accountNotAllowed;
+    }
     if (error instanceof FeatureDisabledException) {
       const { feature } = error.getResponse() as { feature?: string };
       const provider = this.kinds.providerOf(kind);

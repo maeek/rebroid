@@ -123,7 +123,7 @@ export const PermissionSetting = ({
                   </Button>
                 }
               >
-                {t('missingInGroup', { names: texts.oneOf(missing) })}
+                {t('missingInGroup', { names: texts.oneOf(missing, rule.id) })}
               </Hint>
             ) : null}
             <FeatureNote features={featuresOff} />
@@ -191,7 +191,7 @@ export const PermissionOutcome = ({
         <>
           <Hint>{source}</Hint>
           {missing.length > 0 ? (
-            <Hint className='text-foreground'>{t('missing', { names: texts.oneOf(missing) })}</Hint>
+            <Hint className='text-foreground'>{t('missing', { names: texts.oneOf(missing, rule.id) })}</Hint>
           ) : null}
           <FeatureNote features={featuresOff} />
         </>

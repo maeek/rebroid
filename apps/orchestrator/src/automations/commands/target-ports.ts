@@ -25,9 +25,11 @@ const portOf = {
   logs: 'logs',
   shell: 'shell',
   files: 'files',
+  'manage-files': 'files',
   network: 'network',
   android: 'android',
   'android-apps': 'androidApps',
+  'android-install': 'androidApps',
   'android-ui': 'androidUi',
   'android-system': 'androidSystem',
 } as const satisfies Record<TargetCapability, keyof TargetAdapters>;

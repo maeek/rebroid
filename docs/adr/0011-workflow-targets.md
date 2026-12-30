@@ -3,7 +3,8 @@
 Status: accepted on 2026-12-22.
 It is built for devices, virtual machines, workload containers and container workspaces.
 It adds to ADR-0002 and ADR-0003.
-(Amended 2026-12-29: container workspaces became a target, and an administrator can let API tokens use workload containers.)
+(Amended 2026-12-29: container workspaces became a target, and an administrator can let API tokens use workload containers.
+Amended 2026-12-30: steps on managed Android devices need the permission for what they do.)
 
 A workflow runs on one **Workflow target**: a **Device**, a **Virtual machine**, a **Container workspace** or a **Workload container**.
 There is one workflow engine.
@@ -65,10 +66,14 @@ A container workspace offers the screen, pointer, text and keys through the rela
 A run on one acts for its owner only, also when an administrator starts it.
 
 **Permissions stay with the kind.** A capability maps to that kind's permission: input on a virtual machine needs console control, not only the right to run workflows.
-Managed Android devices keep needing only the right to run workflows, so existing schedules go on.
+Every capability of a machine with an owner names the permission that the same action takes outside a workflow, and the types and a test ask for it.
+(Amended 2026-12-30: managed Android devices used to need only the right to run workflows, so that existing schedules went on.
+A group without files, clipboard or control of the screen could still use them through a workflow or the AI agent.
+Existing workflows are not exempt: a run whose owner lacks a permission fails before the device starts, and says which step and permission.)
 Being an administrator is not a permission that a group can grant, so a kind can ask for it.
 A workflow can be saved when the account could run its steps on the declared type; the run checks the real target.
-The account, the steps and the target are authorized again before each command that touches a virtual machine or an external device.
+The account, the steps and the target are authorized again before each command that touches the machine.
+(Amended 2026-12-30: managed Android devices used to be authorized only before the run.)
 
 **The engine keeps its guarantees.** Runs keep their identity and order through cancellation, replay and restart.
 A run that a restart interrupts fails and does not resume.

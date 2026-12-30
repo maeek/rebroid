@@ -221,6 +221,12 @@
     "adding": "Adding…",
     "createAndAdd": "Create webhook and add trigger"
   },
+  "refusedSteps": {
+    "title": "Your account may not run these steps",
+    "description": "You cannot save or run this workflow until an administrator grants the missing permissions.",
+    "step": "{step} – {permissions}",
+    "more": "{count, plural, one {# more step} other {# more steps}}"
+  },
   "unsupportedSteps": {
     "title": "These steps do not work on {type, select, android {Android} docker {Docker containers} workspace {apps and desktops} other {virtual machines}}",
     "statesTitle": "{count, plural, one {The awaited state does not exist} other {These awaited states do not exist}} on {type, select, android {Android} docker {Docker containers} workspace {apps and desktops} other {virtual machines}}",

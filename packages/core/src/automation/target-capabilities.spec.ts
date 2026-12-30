@@ -103,11 +103,20 @@ describe("target capabilities", () => {
   });
 
   it("asks for a permission for everything a machine with an owner offers", () => {
-    for (const kind of ["virtual-machine", "container-workspace"] as const)
-      for (const capability of targetCapabilities.filter((one) =>
-        offersAll(kind, [one]),
-      ))
-        assert.notEqual(permissionsFor(kind, [capability]).length, 0);
+    for (const kind of [
+      "device",
+      "external-device",
+      "virtual-machine",
+      "container-workspace",
+    ] as const)
+      assert.deepEqual(
+        targetCapabilities.filter(
+          (one) =>
+            offersAll(kind, [one]) && permissionsFor(kind, [one]).length === 0,
+        ),
+        // The screen that the agent and the models look at has its own.
+        kind.endsWith("device") ? ["ai"] : [],
+      );
   });
 
   it("lets nobody operate the screen of a container workspace without opening it", () => {
@@ -159,21 +168,34 @@ describe("target capabilities", () => {
     ]);
   });
 
-  it("asks for the viewer's permissions on a connected device only", () => {
+  it("lets nobody change files without the right to reach them", () => {
+    assert.deepEqual(permissionsFor("device", ["manage-files"]), [
+      "applications:transfer-files",
+      "applications:manage-files",
+    ]);
+  });
+
+  it("asks for the viewer's permissions on every device", () => {
     const everything = ["screen", "pointer", "text", "clipboard", "android"];
     const all = everything as TargetCapability[];
-    assert.ok(offersAll("device", all));
-    assert.ok(offersAll("external-device", all));
-    assert.deepEqual(permissionsFor("device", all), []);
-    assert.deepEqual(permissionsFor("external-device", all), [
-      "applications:capture-screenshot",
-      "applications:control-viewer",
-      "applications:sync-clipboard",
-    ]);
+    for (const device of ["device", "external-device"] as const) {
+      assert.ok(offersAll(device, all));
+      assert.deepEqual(permissionsFor(device, all), [
+        "applications:capture-screenshot",
+        "applications:control-viewer",
+        "applications:sync-clipboard",
+      ]);
+    }
+  });
+
+  it("keeps the files, shell, network and system of Android to managed devices", () => {
     for (const managedOnly of [
       "shell",
       "files",
+      "manage-files",
       "network",
+      "android-apps",
+      "android-install",
       "android-ui",
       "android-system",
     ] as const) {

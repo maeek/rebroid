@@ -274,8 +274,17 @@ export interface AndroidPackageChange {
   reason: string | null;
 }
 
+/** Null when Android could not list them, with what it said. */
+export type AndroidPackageList =
+  | { packages: string[] }
+  | { packages: null; exitCode: number; reason: string | null };
+
 /** The apps on a managed device. */
 export interface AndroidAppsPort {
+  list(
+    options: { includeSystem: boolean },
+    limits: AndroidOperationLimits,
+  ): Promise<AndroidPackageList>;
   /** Installs or updates an app from the APK library of the device's owner. */
   install(
     apkId: string,
