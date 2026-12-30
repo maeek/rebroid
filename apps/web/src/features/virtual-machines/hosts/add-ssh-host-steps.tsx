@@ -4,7 +4,6 @@ import { useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { DialogFooter, DialogHeader } from '@/components/ui/dialog'
-import { Notice } from '@/components/ui/notice'
 import { ResponsiveDialogDescription, ResponsiveDialogTitle } from '@/components/ui/responsive-dialog'
 import { AddHostStepper } from './add-host-stepper'
 import { HostAccessKey } from './host-access-key'
@@ -82,17 +81,13 @@ export const AddSshHostSteps = ({
       />
       <DialogHeader>
         <ResponsiveDialogTitle className='min-w-0 pe-8 [overflow-wrap:anywhere]'>
-          {t('connectTitle', { name: host.name })}
+          {connected ? t('connected') : t('connectTitle', { name: host.name })}
         </ResponsiveDialogTitle>
-        <ResponsiveDialogDescription>{t('connectDescription')}</ResponsiveDialogDescription>
+        <ResponsiveDialogDescription role='status'>
+          {connected ? t('connectedDescription', { name: host.name }) : t('connectDescription')}
+        </ResponsiveDialogDescription>
       </DialogHeader>
-      {connected ? (
-        <Notice
-          tone='success'
-          title={t('connected')}
-          description={t('connectedDescription', { name: host.name })}
-        />
-      ) : (
+      {connected ? null : (
         <div className='grid min-w-0 gap-4'>
           <SshStateNotice
             host={host}

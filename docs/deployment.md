@@ -348,10 +348,12 @@ The host appears in the list by itself, as **This host**. Give it another name o
 The host needs Docker and must reach the address you open Rebroid at, directly or through a [reverse proxy](#reverse-proxy). It can be behind NAT.
 
 1. Open **Administration → Agents**, choose **Add agent** and keep **Agent** selected.
-2. Enter a name and the **Rebroid address**, such as `https://rebroid.example.com` or `https://192.168.1.11:3443`. The address of the page is filled in. Change it if the host reaches Rebroid at another one, which does not have to be in `REBROID_TLS_HOSTS`.
-3. Select **Docker** to also manage the containers, images, networks and volumes of the host. This gives the agent the host's Docker socket. You see the choice only while Docker is on in Rebroid. While virtual machines are off there is no choice: the agent always gets Docker.
+2. Choose what Rebroid manages there: **Virtual machines**, **Docker** or both. The command gives the agent only what you choose: the libvirt directories, the Docker socket, or both. You see the choice only while both features are on in Rebroid. While Docker is off there, the agent gets libvirt alone. While virtual machines are off, it gets both, so that you can turn them on later.
+3. Enter a name and the **Rebroid address**, such as `https://rebroid.example.com` or `https://192.168.1.11:3443`. The address of the page is filled in. Change it if the host reaches Rebroid at another one, which does not have to be in `REBROID_TLS_HOSTS`.
 4. Pick **docker run** or **Compose** and choose **Add agent and copy**. On the host, run the command as root, or save the file as `compose.yaml` and run `docker compose up -d`. It holds a secret and works once, within an hour.
 5. The dialog shows the name and address of the host when its agent connects. Check that it is the one you meant.
+
+To add virtual machines or Docker later, see [Operations](operations.md#add-virtual-machines-docker-or-rdp-to-a-host).
 
 The container is named `rebroid-host-agent`. It keeps its key in a volume, uses the host's network and opens no port.
 
@@ -364,13 +366,13 @@ The container is named `rebroid-host-agent`. It keeps its key in a volume, uses 
 
 ### Add a host over SSH
 
-SSH is slower, some features need an agent, and the host's Docker is not available. The host needs an SSH server, `virt-ssh-helper`, which comes with libvirt, and a user who may use libvirt's system socket, usually `root` or a member of the `libvirt` group.
+SSH is slower and reaches the virtual machines of the host only. Docker, usage over time, temperatures and finding the addresses of machines need an agent. The host needs an SSH server, `virt-ssh-helper`, which comes with libvirt, and a user who may use libvirt's system socket, usually `root` or a member of the `libvirt` group.
 
 1. Choose **Add agent**, then **SSH**, and enter the host's address, port and user. If you know the fingerprint of its host key, enter it under **Advanced**.
 2. On the host, run the command Rebroid shows as that user. It adds Rebroid's key to `authorized_keys`, limited to libvirt and port forwarding.
 3. Choose **I added the key**. Rebroid connects by itself.
 
-To move the host to an agent later, choose **Switch to an agent** on its page. Its machines keep their owners, tags and notes. There is no way back to SSH except removing the host and adding it again.
+To move the host to an agent later, choose **Switch to an agent** on its **Settings** page, where you also see what an agent adds. Its machines keep their owners, tags and notes. There is no way back to SSH except removing the host and adding it again.
 
 If the host's SSH key changes, Rebroid stops connecting until an administrator chooses **Accept new key** on the host's page.
 
@@ -384,7 +386,7 @@ A Windows machine, or a Linux guest with a suitable RDP server, can be shown ove
 
 A Linux guest needs GNOME Remote Desktop in headless single-user mode, because its multi-user mode does not work, or xrdp 0.10.7 or newer, because older versions have known security holes.
 
-The connection starts on the host the machine runs on, so only that host must reach the guest. Machines on this host also need the [`stream-relay`](#components) service. An agent must run in the host's network, as the command from Rebroid starts it. If yours does not, [start it again](operations.md#add-docker-or-rdp-to-a-host).
+The connection starts on the host the machine runs on, so only that host must reach the guest. Machines on this host also need the [`stream-relay`](#components) service. An agent must run in the host's network, as the command from Rebroid starts it. If yours does not, [start it again](operations.md#add-virtual-machines-docker-or-rdp-to-a-host).
 
 ## Remote desktops
 

@@ -88,14 +88,10 @@ export const HostAccessKey = ({
   const authorizedKey = data && !invalid ? authorizedKeyWithFrom(data.authorizedKey, addresses) : null
   return (
     <div className='grid min-w-0 gap-5'>
-      <p className='text-sm leading-relaxed'>{t('intro', { user: username })}</p>
-      {data?.pending ? (
-        <Notice
-          tone='info'
-          title={t('pendingTitle')}
-          description={t('pending')}
-        />
-      ) : null}
+      <p className='text-sm leading-relaxed'>
+        {t('intro', { user: username })}
+        {data?.pending ? <> {t('pending')}</> : null}
+      </p>
       {data ? (
         <>
           <FormField

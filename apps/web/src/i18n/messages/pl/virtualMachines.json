@@ -1058,7 +1058,6 @@
       "sshd": "Blok sshd_config",
       "sshdDescription": "Dodaj go do /etc/ssh/sshd_config na hoście i przeładuj sshd. Ogranicza to, co {user} może otworzyć przez SSH.",
       "loadFailed": "Nie udało się wczytać klucza",
-      "pendingTitle": "Nowy klucz czeka",
       "pending": "Dodaj nowy klucz do pliku authorized_keys. Rebroid nadal używa starego klucza, dopóki nowy nie zadziała. Sprawdza go przy ponownych połączeniach, w odstępach nie dłuższych niż 30 sekund. Do tego czasu możesz pozostawić stary wpis.",
       "fromInvalid": "Użyj adresów, wzorców hostów lub bloków CIDR, rozdzielonych przecinkami lub spacjami.",
       "publicKeyDescription": "Sam klucz. Użyj go tam, gdzie narzędzie prosi o klucz publiczny zamiast linii authorized_keys.",
@@ -1185,8 +1184,6 @@
       "renewFailed": "Nie udało się utworzyć polecenia"
     },
     "ssh": {
-      "title": "Połączenie przez SSH, bez agenta",
-      "description": "Niezalecane. Działa wolniej, a niektóre funkcje wymagają agenta.",
       "switch": "Przełącz na agenta",
       "dialogTitle": "Przełącz hosta {name} na agenta",
       "dialogDescription": "Połączenie SSH pozostanie aktywne do czasu połączenia agenta. Właściciele maszyn, tagi i notatki pozostaną bez zmian.",
@@ -1238,7 +1235,7 @@
       },
       "connection": "Połączenie",
       "agentDescription": "Kontener na hoście łączy się z Rebroid.",
-      "sshDescription": "Wolniej, a część funkcji wymaga agenta.",
+      "sshDescription": "Tylko maszyny wirtualne i wolniej.",
       "notRecommended": "Niezalecane",
       "commandPreview": "Dodanie agenta uzupełnia token.",
       "name": "Nazwa",
@@ -1250,8 +1247,6 @@
       "fingerprint": "Oczekiwany odcisk klucza hosta",
       "fingerprintDescription": "Opcjonalnie. Rebroid odrzuca hosta, który przedstawi inny klucz. Bez niego pierwsze połączenie przypina klucz przedstawiony przez hosta.",
       "addressDescription": "Agent łączy się z tym adresem, takim samym jak w przeglądarce. Może on prowadzić przez reverse proxy.",
-      "docker": "Docker",
-      "dockerDescription": "Rebroid pokazuje też kontenery, obrazy, sieci i woluminy tego hosta oraz nimi steruje.",
       "sshAddress": "Adres",
       "submit": "Dodaj agenta",
       "submitAndCopy": "Dodaj agenta i skopiuj",
@@ -1268,7 +1263,15 @@
       "connected": "Połączono",
       "connectedDescription": "Agent {name} jest połączony.",
       "done": "Gotowe",
-      "toastCreated": "Dodano agenta {name}"
+      "toastCreated": "Dodano agenta {name}",
+      "services": {
+        "title": "Czym Rebroid tam zarządza",
+        "virtualMachines": "Maszyny, sieci i magazyny, przez libvirt.",
+        "docker": "Kontenery, obrazy, sieci i woluminy, przez gniazdo Dockera.",
+        "access": "Każde z nich daje Rebroidowi taką samą kontrolę nad hostem, jaką ma root.",
+        "choose": "Wybierz co najmniej jedno albo oba.",
+        "accessOne": "Daje to Rebroidowi taką samą kontrolę nad hostem, jaką ma root."
+      }
     },
     "connect": {
       "checklist": "Postęp łączenia",
@@ -1420,7 +1423,15 @@
       "virtualMachinesDescription": "Jego maszyny, sieci i magazyny.",
       "docker": "Docker",
       "dockerDescription": "Jego kontenery, obrazy, sieci i woluminy.",
-      "dockerMissing": "Tego agenta skonfigurowano bez Dockera. Aby go dodać, utwórz poniżej nowe polecenie rejestracji z Dockerem."
+      "dockerMissing": "Tego agenta skonfigurowano bez Dockera. Aby go dodać, utwórz poniżej nowe polecenie rejestracji z Dockerem.",
+      "sshDescription": "SSH sięga tylko do maszyn wirtualnych tego hosta i jest wolniejsze. Resztę dodaje agent.",
+      "virtualMachinesTurnOn": "Jego maszyny, sieci i magazyny. Jeśli ten agent został dodany tylko dla Dockera, zapisz, a potem utwórz poniżej nowe polecenie rejestracji.",
+      "usage": "Użycie w czasie",
+      "usageDescription": "Procesor, pamięć, dyski, sieć i temperatury, z zachowaną historią.",
+      "addresses": "Adresy jego maszyn",
+      "addressesDescription": "Połączenia RDP, SSH i VNC same znajdują adres maszyny.",
+      "available": "Dostępne",
+      "needsAgent": "Wymaga agenta"
     },
     "docker": {
       "title": "Silnik",

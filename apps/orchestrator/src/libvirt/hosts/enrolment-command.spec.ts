@@ -4,7 +4,12 @@ const image = 'registry.example/host-agent:v1.2.3';
 
 describe('enrolmentCommand', () => {
   it('runs the agent in the network of the host', () => {
-    expect(enrolmentCommand(image, 'rbh1_x', { docker: false })).toEqual({
+    expect(
+      enrolmentCommand(image, 'rbh1_x', {
+        virtualMachines: true,
+        docker: false,
+      }),
+    ).toEqual({
       command: String.raw`docker run -d --name rebroid-host-agent --restart unless-stopped --stop-timeout 90 \
   --network host \
   -v rebroid-host-agent:/var/lib/rebroid-agent \
@@ -32,7 +37,12 @@ volumes:
   });
 
   it('adds the Docker socket when the agent serves Docker too', () => {
-    expect(enrolmentCommand(image, 'rbh1_x', { docker: true })).toEqual({
+    expect(
+      enrolmentCommand(image, 'rbh1_x', {
+        virtualMachines: true,
+        docker: true,
+      }),
+    ).toEqual({
       command: String.raw`docker run -d --name rebroid-host-agent --restart unless-stopped --stop-timeout 90 \
   --network host \
   -v rebroid-host-agent:/var/lib/rebroid-agent \
@@ -59,5 +69,17 @@ volumes:
   rebroid-host-agent:
 `,
     });
+  });
+
+  it('leaves libvirt out of an agent that is there for Docker alone', () => {
+    const { command, compose } = enrolmentCommand(image, 'rbh1_x', {
+      virtualMachines: false,
+      docker: true,
+    });
+    for (const text of [command, compose]) {
+      expect(text).not.toContain('libvirt');
+      expect(text).toContain('/var/run/docker.sock:/var/run/docker.sock');
+      expect(text).toContain('rebroid-host-agent:/var/lib/rebroid-agent');
+    }
   });
 });

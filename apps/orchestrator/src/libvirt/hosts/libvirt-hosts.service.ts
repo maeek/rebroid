@@ -174,12 +174,15 @@ export class LibvirtHostsService
   async createAgentHost({
     name,
     address,
-    docker,
+    ...options
   }: { name: string; address: string } & AgentCommandOptions) {
-    const id = await this.repository.createAgentHost(name);
+    const id = await this.repository.createAgentHost(
+      name,
+      options.virtualMachines,
+    );
     let enrolment: HostEnrolment;
     try {
-      enrolment = await this.issueCommand(id, address, { docker });
+      enrolment = await this.issueCommand(id, address, options);
     } catch (error) {
       await this.repository.remove(id);
       throw error;
@@ -212,10 +215,10 @@ export class LibvirtHostsService
   async enrol(
     hostId: HostId,
     address: string,
-    options: AgentCommandOptions,
+    { docker }: Pick<AgentCommandOptions, 'docker'>,
   ): Promise<HostEnrolment> {
-    await this.managedRecord(hostId);
-    return this.issueCommand(hostId, address, options);
+    const { virtualMachines } = await this.managedRecord(hostId);
+    return this.issueCommand(hostId, address, { virtualMachines, docker });
   }
 
   async update(

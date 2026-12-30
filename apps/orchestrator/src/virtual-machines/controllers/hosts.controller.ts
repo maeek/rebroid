@@ -101,9 +101,9 @@ export class HostsController {
   })
   @ApiOkResponse({ standardSchema: hostAgentCommandSchema })
   agentCommand(
-    @Query({ schema: agentCommandQuerySchema }) { docker }: AgentCommandQuery,
+    @Query({ schema: agentCommandQuerySchema }) options: AgentCommandQuery,
   ): HostAgentCommand {
-    return this.hosts.agentCommand({ docker });
+    return this.hosts.agentCommand(options);
   }
 
   @Post()
@@ -122,10 +122,11 @@ export class HostsController {
       const { host, publicKey } = await this.hosts.createSshHost(input);
       return { host: hostDto(host), enrolment: null, publicKey };
     }
-    const { name, address, docker } = dto;
+    const { name, address, virtualMachines, docker } = dto;
     const { host, enrolment } = await this.hosts.createAgentHost({
       name,
       address,
+      virtualMachines,
       docker,
     });
     return {

@@ -4,7 +4,8 @@ import { useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { DialogForm, FormDialog } from '@/components/ui/form-dialog'
 import { defaultAgentAddress } from '@/shared/model/virtual-machines/agent-address'
-import { AgentAddressField, AgentDockerField, HostEnrolmentStep } from './host-dialog-parts'
+import { AgentServicesField } from './agent-services-field'
+import { AgentAddressField, HostEnrolmentStep } from './host-dialog-parts'
 import { useHostEnrolment } from './host-enrolment'
 import type { VirtualMachineHost, VirtualMachineHostEnrolment } from '@/shared/contracts/virtual-machines'
 
@@ -67,17 +68,18 @@ export const SwitchToAgentDialog = ({
             if (address !== '') void enrol.renew(host, address, docker)
           }}
         >
+          {dockerEnabled ? (
+            <AgentServicesField
+              value={{ virtualMachines: true, docker }}
+              fixed='virtualMachines'
+              onChange={services => setChosenDocker(services.docker)}
+            />
+          ) : null}
           <AgentAddressField
             value={edited ?? defaultAgentAddress()}
             error={enrol.error?.fieldErrors?.address?.[0]}
             onChange={setEdited}
           />
-          {dockerEnabled ? (
-            <AgentDockerField
-              checked={docker}
-              onChange={setChosenDocker}
-            />
-          ) : null}
         </DialogForm>
       )}
     </FormDialog>

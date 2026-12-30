@@ -112,7 +112,7 @@ Its page shows the reason:
 
 - **There is no choice between Console and RDP.** It is there while the virtual machine runs, for accounts that may control its console and use its clipboard. On the host Rebroid runs on, it needs the `stream-relay` service.
 - **The address of the guest is not known.** The host found no IP address. An administrator can choose **Enter address**.
-- **RDP of the guest could not be reached.** Check that Remote Desktop is on in the guest, that the guest's firewall allows port 3389, and that the libvirt host reaches the guest's address. An agent of an earlier version must be [recreated](#add-docker-or-rdp-to-a-host) first.
+- **RDP of the guest could not be reached.** Check that Remote Desktop is on in the guest, that the guest's firewall allows port 3389, and that the libvirt host reaches the guest's address. An agent of an earlier version must be [recreated](#add-virtual-machines-docker-or-rdp-to-a-host) first.
 - **The certificate of the guest changed.** This is normal after Windows was installed again or renewed its certificate. Compare the two fingerprints before you choose **Trust and connect**.
 
 ### A remote desktop does not connect
@@ -373,10 +373,11 @@ With Compose, set the tag in `compose.yaml` and run `docker compose pull && dock
 
 The agent keeps its key and the history of the host's resources in the `rebroid-host-agent` volume, so it needs no new enrolment command and the graphs go on. Virtual machines keep running, but open consoles close. A stopping agent waits up to 25 seconds for running changes and then cuts them off, so update while no disk is being copied and no image is uploading.
 
-### Add Docker or RDP to a host
+### Add virtual machines, Docker or RDP to a host
 
-Both depend on how the agent's container was started, so you have to recreate it:
+They depend on how the agent's container was started, so you have to recreate it:
 
+- **Virtual machines** need the libvirt directories, `-v /var/run/libvirt:/var/run/libvirt` and `-v /var/lib/libvirt/qemu:/var/lib/libvirt/qemu:ro`. For an agent added for Docker alone, also turn on **Virtual machines** under **Features** on its **Settings** page.
 - **Docker** needs the host's Docker socket, `-v /var/run/docker.sock:/var/run/docker.sock`. Access to it is the same as root access to the host.
 - **RDP** and the other connections to machines need the host's network, `--network host`. Agents started by an earlier version do not have it.
 
@@ -396,7 +397,7 @@ The Docker pages name a host that does not answer and still show the others. **A
 
 - **All of the host is away**: see [A host stays unreachable](#a-host-stays-unreachable).
 - **Only its Docker is away**: check that Docker runs on the host with `docker info`, and look at the agent's log.
-- **The host is not in the list**: its agent has no Docker socket. [Add it](#add-docker-or-rdp-to-a-host). A host over SSH, or one that is turned off, is not listed either.
+- **The host is not in the list**: its agent has no Docker socket. [Add it](#add-virtual-machines-docker-or-rdp-to-a-host). A host over SSH, or one that is turned off, is not listed either.
 
 If Rebroid says that a change may have been made, look at the host before you repeat it.
 

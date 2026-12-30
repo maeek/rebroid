@@ -1,10 +1,10 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { IconLoader2 } from '@tabler/icons-react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { MutationButton } from '@/components/ui/mutation-button'
-import { Notice } from '@/components/ui/notice'
 import { useFailureText } from '@/hooks/use-failure-text'
 import { toast } from '@/hooks/use-toast'
 import { useVisibilityAwareInterval } from '@/hooks/use-visibility-aware-interval'
@@ -130,24 +130,26 @@ export const HostEnrolment = ({
   // An agent that enrolled in time but has not connected is past the command: only its reason is left to show.
   if (timeIsUp && host.openEnrolment)
     return (
-      <Notice
-        tone='warning'
-        title={t('expired')}
-        actions={
-          onRenew ? (
-            <MutationButton
-              type='button'
-              size='sm'
-              variant='secondary'
-              pending={renewing}
-              pendingLabel={t('renewPending')}
-              onClick={onRenew}
-            >
-              {t('renew')}
-            </MutationButton>
-          ) : undefined
-        }
-      />
+      <div className='flex flex-wrap items-center gap-3 text-sm'>
+        <p
+          role='status'
+          className='text-warning'
+        >
+          {t('expired')}
+        </p>
+        {onRenew ? (
+          <MutationButton
+            type='button'
+            size='sm'
+            variant='secondary'
+            pending={renewing}
+            pendingLabel={t('renewPending')}
+            onClick={onRenew}
+          >
+            {t('renew')}
+          </MutationButton>
+        ) : null}
+      </div>
     )
   return (
     <div className='grid min-w-0 gap-4'>
@@ -173,11 +175,19 @@ export const HostEnrolment = ({
           })}
         </p>
       ) : null}
-      <Notice
-        tone={reason ? 'warning' : 'info'}
-        title={t('waiting')}
-        description={reason}
-      />
+      <div
+        role='status'
+        className='grid gap-1 text-sm'
+      >
+        <p className='flex items-center gap-2 text-foreground-muted'>
+          <IconLoader2
+            aria-hidden
+            className='size-4 shrink-0 motion-safe:animate-spin'
+          />
+          {t('waiting')}
+        </p>
+        {reason ? <p className='text-warning'>{reason}</p> : null}
+      </div>
     </div>
   )
 }

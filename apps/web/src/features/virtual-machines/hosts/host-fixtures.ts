@@ -50,13 +50,11 @@ export const agentHost = (
   ...overrides
 })
 
-const agentCommandWith = (token: string, docker = false): VirtualMachineAgentCommand => ({
+const agentCommandWith = (token: string, docker = false, libvirt = true): VirtualMachineAgentCommand => ({
   command: `docker run -d --name rebroid-host-agent --restart unless-stopped --stop-timeout 90 \\
   --network host \\
   -v rebroid-host-agent:/var/lib/rebroid-agent \\
-  -v /var/run/libvirt:/var/run/libvirt \\
-  -v /var/lib/libvirt/qemu:/var/lib/libvirt/qemu:ro \\
-${docker ? '  -v /var/run/docker.sock:/var/run/docker.sock \\\n' : ''}  -e REBROID_AGENT_TOKEN=${token} \\
+${libvirt ? '  -v /var/run/libvirt:/var/run/libvirt \\\n  -v /var/lib/libvirt/qemu:/var/lib/libvirt/qemu:ro \\\n' : ''}${docker ? '  -v /var/run/docker.sock:/var/run/docker.sock \\\n' : ''}  -e REBROID_AGENT_TOKEN=${token} \\
   ghcr.io/maeek/rebroid/host-agent:latest`,
   compose: `services:
   rebroid-host-agent:
@@ -69,9 +67,7 @@ ${docker ? '  -v /var/run/docker.sock:/var/run/docker.sock \\\n' : ''}  -e REBRO
       REBROID_AGENT_TOKEN: ${token}
     volumes:
       - rebroid-host-agent:/var/lib/rebroid-agent
-      - /var/run/libvirt:/var/run/libvirt
-      - /var/lib/libvirt/qemu:/var/lib/libvirt/qemu:ro
-${docker ? '      - /var/run/docker.sock:/var/run/docker.sock\n' : ''}volumes:
+${libvirt ? '      - /var/run/libvirt:/var/run/libvirt\n      - /var/lib/libvirt/qemu:/var/lib/libvirt/qemu:ro\n' : ''}${docker ? '      - /var/run/docker.sock:/var/run/docker.sock\n' : ''}volumes:
   rebroid-host-agent:
 `
 })
@@ -79,7 +75,11 @@ ${docker ? '      - /var/run/docker.sock:/var/run/docker.sock\n' : ''}volumes:
 /** What the orchestrator shows before there is a token. */
 export const agentCommand = agentCommandWith('<token>')
 export const dockerAgentCommand = agentCommandWith('<token>', true)
-export const agentCommands: AgentCommands = { libvirt: agentCommand, docker: dockerAgentCommand }
+export const agentCommands: AgentCommands = {
+  virtualMachines: agentCommand,
+  docker: agentCommandWith('<token>', true, false),
+  both: dockerAgentCommand
+}
 
 export const hostEnrolment = (
   expiresAt = new Date(Date.now() + 15 * 60_000).toISOString()

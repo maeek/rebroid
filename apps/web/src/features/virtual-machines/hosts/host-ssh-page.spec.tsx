@@ -89,7 +89,7 @@ describe('a connected SSH host', () => {
 
   it('has the access key under Connection and no agent section', () => {
     renderHost(lab)
-    expect(sections()).toEqual(['Connection', 'Danger zone'])
+    expect(sections()).toEqual(['Connection', 'Features', 'Danger zone'])
     expect(within(screen.getByRole('region', { name: 'Connection' })).getByText('Access key')).toBeInTheDocument()
   })
 
@@ -162,7 +162,7 @@ describe('a connected SSH host', () => {
     await waitFor(() => expect(rekeyHostAction).toHaveBeenCalledWith('lab-1'))
     expect(await screen.findByText('Shown only on this page')).toBeInTheDocument()
     expect(screen.getByLabelText('Public key')).toHaveProperty('textContent', hostKey.publicKey)
-    expect(screen.getByText('A new key is waiting')).toBeInTheDocument()
+    expect(screen.getByText(/Rebroid keeps using the old key until the new one works/)).toBeInTheDocument()
     fireEvent.change(screen.getByLabelText('Restrict by address'), { target: { value: '10.0.0.5, 192.0.2.0/24' } })
     expect(screen.getByLabelText('authorized_keys line')).toHaveProperty(
       'textContent',
@@ -388,15 +388,26 @@ describe('switching an SSH host to an agent', () => {
     fireEvent.click(within(dialog).getByRole('button', { name: 'Create command' }))
   }
 
-  it.each(['overview', 'settings'] as const)('says on %s that SSH is not recommended', view => {
-    render(page(lab, view), { wrapper: QueryClientWrapper })
-    expect(screen.getByText('Connected over SSH, without an agent')).toBeInTheDocument()
-    expect(screen.getByText('Not recommended. Slower, and some features need an agent.')).toBeInTheDocument()
+  const features = () => screen.getByRole('region', { name: 'Features' })
+
+  it('says what works over SSH and what an agent would add', () => {
+    renderHost(lab)
+    expect(features()).toHaveTextContent('An agent adds the rest.')
+    expect(features()).toHaveTextContent(
+      /Virtual machines.*Available.*Docker.*Needs an agent.*Usage over time.*Needs an agent/
+    )
+    expect(within(features()).queryByRole('switch')).toBeNull()
+  })
+
+  it('leaves Docker out while it is off in Rebroid', () => {
+    render(page(lab, 'settings', undefined, false), { wrapper: QueryClientWrapper })
+    expect(features()).toHaveTextContent('Usage over time')
+    expect(features()).not.toHaveTextContent('Docker')
   })
 
   it('says nothing of it for a host with an agent', () => {
-    renderOverview(agentHost('lab-1', connectedState))
-    expect(screen.queryByText('Connected over SSH, without an agent')).toBeNull()
+    renderHost(agentHost('lab-1', connectedState))
+    expect(screen.queryByText('Needs an agent')).toBeNull()
     expect(screen.queryByRole('button', { name: 'Switch to an agent' })).toBeNull()
   })
 
@@ -405,7 +416,7 @@ describe('switching an SSH host to an agent', () => {
       served = [localHost, { ...lab, state: { ...connectedState, since: '2026-12-17T11:00:00Z' } }]
       return Promise.resolve(actionOk(hostEnrolment()))
     })
-    renderOverview(lab)
+    renderHost(lab)
     const dialog = await openDialog()
     expect(dialog).toHaveTextContent('SSH remains active until the agent connects.')
     createCommand(dialog)
@@ -419,10 +430,12 @@ describe('switching an SSH host to an agent', () => {
 
   it('asks for Docker when it is chosen', async () => {
     vi.mocked(enrolHostAction).mockResolvedValue(actionOk(hostEnrolment()))
-    renderOverview(lab)
+    renderHost(lab)
     const dialog = await openDialog()
     const box = within(dialog).getByRole('checkbox', { name: 'Docker' })
     expect(box).not.toBeChecked()
+    // The agent takes the machines over, so they are no choice.
+    expect(within(dialog).getByRole('checkbox', { name: 'Virtual machines' })).toHaveAttribute('aria-disabled', 'true')
     fireEvent.click(box)
     createCommand(dialog)
     await waitFor(() => expect(enrolHostAction).toHaveBeenCalledWith('lab-1', 'rebroid.example.com', true))
@@ -430,7 +443,7 @@ describe('switching an SSH host to an agent', () => {
 
   it('offers no Docker while it is off', async () => {
     vi.mocked(enrolHostAction).mockResolvedValue(actionOk(hostEnrolment()))
-    render(page(lab, 'overview', undefined, false), { wrapper: QueryClientWrapper })
+    render(page(lab, 'settings', undefined, false), { wrapper: QueryClientWrapper })
     const dialog = await openDialog()
     expect(within(dialog).queryByRole('checkbox', { name: 'Docker' })).toBeNull()
     createCommand(dialog)
@@ -442,23 +455,23 @@ describe('switching an SSH host to an agent', () => {
       served = [localHost, agentHost('lab-1', connectedState, { name: 'Lab 1' })]
       return Promise.resolve(actionOk(hostEnrolment()))
     })
-    renderOverview(lab)
+    renderHost(lab)
     const dialog = await openDialog()
     createCommand(dialog)
     expect(
       await within(dialog).findByText('kvm1 is connected from 192.0.2.10.', undefined, { timeout: 5000 })
     ).toBeInTheDocument()
-    expect(screen.queryByText('Connected over SSH, without an agent')).toBeNull()
     fireEvent.click(within(dialog).getByRole('button', { name: 'Done' }))
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
-    expect(screen.getByRole('region', { name: 'Overview' })).toHaveTextContent('Agent version0.9.0')
+    expect(screen.getByRole('region', { name: 'Agent' })).toBeInTheDocument()
+    expect(screen.queryByText('Needs an agent')).toBeNull()
   })
 
   it('keeps the form open with a refused address', async () => {
     vi.mocked(enrolHostAction).mockResolvedValue(
       actionError({ message: 'Invalid', code: 'validation', fieldErrors: { address: ['Enter a host name.'] } })
     )
-    renderOverview(lab)
+    renderHost(lab)
     const dialog = await openDialog()
     createCommand(dialog)
     expect(await within(dialog).findByText('Enter a host name.')).toBeInTheDocument()
@@ -466,8 +479,7 @@ describe('switching an SSH host to an agent', () => {
 
   it('speaks Polish', () => {
     renderWithLocale(page(lab, 'settings'), 'pl', { wrapper: QueryClientWrapper })
-    expect(screen.getByText('Połączenie przez SSH, bez agenta')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Przełącz na agenta' })).toBeInTheDocument()
-    expect(sections()).toEqual(['Połączenie', 'Strefa zagrożenia'])
+    expect(sections()).toEqual(['Połączenie', 'Funkcje', 'Strefa zagrożenia'])
   })
 })

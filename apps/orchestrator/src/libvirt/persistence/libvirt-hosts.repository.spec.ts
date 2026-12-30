@@ -34,6 +34,14 @@ describe('LibvirtHostsRepository', () => {
     });
   });
 
+  it('stores that a host is there for its Docker alone', async () => {
+    const id = await repository.createAgentHost('Far', false);
+    expect(await repository.findById(id)).toMatchObject({
+      virtualMachines: false,
+      docker: true,
+    });
+  });
+
   it('gives each new host a colour that no other has', async () => {
     await repository.syncLocalHost(true);
     await repository.createAgentHost('Far');

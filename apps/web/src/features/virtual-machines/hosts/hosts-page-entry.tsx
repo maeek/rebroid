@@ -10,8 +10,12 @@ import type { AgentCommands } from './agent-command'
 /** Only the Add dialog shows them, and it shows the real command once the host is added. */
 const readCommands = async (): Promise<AgentCommands | null> => {
   try {
-    const [libvirt, docker] = await Promise.all([readAgentCommand(false), readAgentCommand(true)])
-    return { libvirt, docker }
+    const [virtualMachines, docker, both] = await Promise.all([
+      readAgentCommand({ virtualMachines: true, docker: false }),
+      readAgentCommand({ virtualMachines: false, docker: true }),
+      readAgentCommand({ virtualMachines: true, docker: true })
+    ])
+    return { virtualMachines, docker, both }
   } catch (error) {
     unstable_rethrow(error)
     return null

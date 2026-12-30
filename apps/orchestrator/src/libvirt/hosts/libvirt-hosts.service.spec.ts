@@ -76,8 +76,8 @@ const setup = (
     }),
     list: async () => records.map((record) => ({ ...record })),
     findById: async (id: string) => find(id) ?? null,
-    createAgentHost: async (name: string) => {
-      records.push(agentRecord({ id: 'new', name }));
+    createAgentHost: async (name: string, virtualMachines: boolean) => {
+      records.push(agentRecord({ id: 'new', name, virtualMachines }));
       return 'new';
     },
     update: async (id: string, changes: Partial<LibvirtHost>) => {
@@ -308,6 +308,7 @@ describe('LibvirtHostsService', () => {
     const { host, enrolment } = await service.createAgentHost({
       name: 'Far',
       address: 'rebroid.example.com',
+      virtualMachines: true,
       docker: false,
     });
 
@@ -342,6 +343,7 @@ describe('LibvirtHostsService', () => {
     await boot();
 
     const { command, compose } = service.agentCommand({
+      virtualMachines: true,
       docker: false,
     });
 
@@ -352,20 +354,30 @@ describe('LibvirtHostsService', () => {
     await service.onModuleDestroy();
   });
 
-  it('gives an agent the Docker socket only where that was asked for', async () => {
+  it('gives an agent libvirt and the Docker socket only where that was asked for', async () => {
     const { service, boot } = setup({ featureOn: true });
     await boot();
     const far = { name: 'Far', address: 'rebroid.example.com' };
 
-    for (const docker of [true, false]) {
+    for (const [virtualMachines, docker] of [
+      [true, true],
+      [true, false],
+      [false, true],
+    ]) {
+      const options = { virtualMachines, docker };
+      const added = await service.createAgentHost({ ...far, ...options });
+      expect(added.host.virtualMachines).toBe(virtualMachines);
       const commands = [
-        service.agentCommand({ docker }),
-        (await service.createAgentHost({ ...far, docker })).enrolment,
+        service.agentCommand(options),
+        added.enrolment,
+        // What the host is for decides about libvirt in a later command.
         await service.enrol('new', far.address, { docker }),
       ];
       for (const { command, compose } of commands) {
-        expect(command.includes('docker.sock')).toBe(docker);
-        expect(compose.includes('docker.sock')).toBe(docker);
+        for (const text of [command, compose]) {
+          expect(text.includes('docker.sock')).toBe(docker);
+          expect(text.includes('/var/run/libvirt')).toBe(virtualMachines);
+        }
       }
       await service.remove('new');
     }
@@ -381,6 +393,7 @@ describe('LibvirtHostsService', () => {
       service.createAgentHost({
         name: 'Far',
         address: 'rebroid.example.com',
+        virtualMachines: true,
         docker: false,
       }),
     ).rejects.toThrow('no keyring');

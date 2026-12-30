@@ -5,8 +5,13 @@ import type {
 
 const dockerSocket = '/var/run/docker.sock:/var/run/docker.sock';
 
+const libvirtMounts = [
+  '/var/run/libvirt:/var/run/libvirt',
+  '/var/lib/libvirt/qemu:/var/lib/libvirt/qemu:ro',
+];
+
 /**
- * The least that runs an agent on a libvirt host, for `docker run` and for
+ * The least that runs an agent for what it serves, for `docker run` and for
  * Compose. It needs the host's network to reach the guests of a libvirt NAT
  * network, and listens on nothing there. It has no `--cap-drop` or
  * `--read-only`, because nobody has tried an agent with them on a real host.
@@ -14,16 +19,19 @@ const dockerSocket = '/var/run/docker.sock:/var/run/docker.sock';
 export const enrolmentCommand = (
   image: string,
   token: string,
-  { docker }: AgentCommandOptions,
-): AgentCommand => ({
-  command: `docker run -d --name rebroid-host-agent --restart unless-stopped --stop-timeout 90 \\
+  { virtualMachines, docker }: AgentCommandOptions,
+): AgentCommand => {
+  const mounts = [
+    'rebroid-host-agent:/var/lib/rebroid-agent',
+    ...(virtualMachines ? libvirtMounts : []),
+    ...(docker ? [dockerSocket] : []),
+  ];
+  return {
+    command: `docker run -d --name rebroid-host-agent --restart unless-stopped --stop-timeout 90 \\
   --network host \\
-  -v rebroid-host-agent:/var/lib/rebroid-agent \\
-  -v /var/run/libvirt:/var/run/libvirt \\
-  -v /var/lib/libvirt/qemu:/var/lib/libvirt/qemu:ro \\
-${docker ? `  -v ${dockerSocket} \\\n` : ''}  -e REBROID_AGENT_TOKEN=${token} \\
+${mounts.map((mount) => `  -v ${mount} \\\n`).join('')}  -e REBROID_AGENT_TOKEN=${token} \\
   ${image}`,
-  compose: `services:
+    compose: `services:
   rebroid-host-agent:
     image: ${image}
     container_name: rebroid-host-agent
@@ -33,10 +41,8 @@ ${docker ? `  -v ${dockerSocket} \\\n` : ''}  -e REBROID_AGENT_TOKEN=${token} \\
     environment:
       REBROID_AGENT_TOKEN: ${token}
     volumes:
-      - rebroid-host-agent:/var/lib/rebroid-agent
-      - /var/run/libvirt:/var/run/libvirt
-      - /var/lib/libvirt/qemu:/var/lib/libvirt/qemu:ro
-${docker ? `      - ${dockerSocket}\n` : ''}volumes:
+${mounts.map((mount) => `      - ${mount}\n`).join('')}volumes:
   rebroid-host-agent:
 `,
-});
+  };
+};

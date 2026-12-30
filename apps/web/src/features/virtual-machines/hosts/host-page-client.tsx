@@ -29,7 +29,13 @@ import {
   HostOverviewSection,
   HostRemoveSection
 } from './host-sections'
-import { SshAccessKey, SshConnectionProblem, SshStateNotice, SshSwitchRow, type RekeyedKey } from './host-ssh-sections'
+import {
+  SshAccessKey,
+  SshConnectionProblem,
+  SshFeaturesSection,
+  SshStateNotice,
+  type RekeyedKey
+} from './host-ssh-sections'
 import { HostStateBadge } from './host-state-badge'
 import { HostUsageSection } from './host-usage-section'
 import { SwitchToAgentDialog } from './switch-to-agent-dialog'
@@ -210,17 +216,20 @@ export const HostPageClient = ({
       lead={ssh ? stateNotice : <AgentDuplicateNotice host={host} />}
       access={
         ssh && featureEnabled ? (
-          <>
-            <SshAccessKey
-              host={host}
-              rekeyed={rekeyed}
-              onRekeyed={setRekeyed}
-            />
-            <SshSwitchRow onSwitch={() => setSwitching(true)} />
-          </>
+          <SshAccessKey
+            host={host}
+            rekeyed={rekeyed}
+            onRekeyed={setRekeyed}
+          />
         ) : undefined
       }
     >
+      {ssh && featureEnabled ? (
+        <SshFeaturesSection
+          dockerEnabled={dockerEnabled}
+          onSwitch={() => setSwitching(true)}
+        />
+      ) : null}
       {ssh ? null : (
         <HostAgentSection
           host={host}

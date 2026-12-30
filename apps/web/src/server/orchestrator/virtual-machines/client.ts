@@ -248,9 +248,12 @@ export const orchestratorVirtualMachinesClient = {
     return emptyRequest('/virtual-machines/hosts', hostListSchema)
   },
 
-  /** How to start an agent, without a token. With `docker` it serves the Docker engine of its host too. */
-  getAgentCommand(docker: boolean) {
-    return emptyRequest(`/virtual-machines/hosts/agent-command?docker=${docker}`, hostAgentCommandSchema)
+  /** How to start an agent that serves what is asked for, without a token. */
+  getAgentCommand({ virtualMachines, docker }: { virtualMachines: boolean; docker: boolean }) {
+    return emptyRequest(
+      `/virtual-machines/hosts/agent-command?virtualMachines=${virtualMachines}&docker=${docker}`,
+      hostAgentCommandSchema
+    )
   },
 
   /** The host's live CPU and memory. CPU times are cumulative counters. */

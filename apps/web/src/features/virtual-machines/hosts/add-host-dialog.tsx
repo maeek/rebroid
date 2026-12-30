@@ -29,7 +29,8 @@ import { pagePath } from '@/shared/navigation/path'
 import { AddHostStepper, type AddedHostKind } from './add-host-stepper'
 import { AddSshHostSteps, type SshStep } from './add-ssh-host-steps'
 import { AgentCommandBlock, type AgentCommandFormat, type AgentCommands } from './agent-command'
-import { AgentAddressField, AgentDockerField, HostEnrolmentStep } from './host-dialog-parts'
+import { AgentServicesField, type AgentServices } from './agent-services-field'
+import { AgentAddressField, HostEnrolmentStep } from './host-dialog-parts'
 import { useHostEnrolment } from './host-enrolment'
 import { virtualMachineHostsQueryKey } from './host-model'
 import type {
@@ -43,7 +44,7 @@ type Draft = {
   name: string
   /** Null until the admin edits it, so the field starts with this page's own host name. */
   agentAddress: string | null
-  docker: boolean
+  services: AgentServices
   address: string
   port: string
   username: string
@@ -54,20 +55,26 @@ const emptyDraft: Draft = {
   kind: 'agent',
   name: '',
   agentAddress: null,
-  docker: false,
+  services: { virtualMachines: true, docker: false },
   address: '',
   port: '22',
   username: '',
   fingerprint: ''
 }
 
-const toInput = (draft: Draft, docker: boolean): CreateVirtualMachineHostInput =>
+/** What the command starts, before there is a token. Null when nothing is chosen. */
+const commandFor = (commands: AgentCommands, { virtualMachines, docker }: AgentServices) => {
+  if (virtualMachines) return docker ? commands.both : commands.virtualMachines
+  return docker ? commands.docker : null
+}
+
+const toInput = (draft: Draft, services: AgentServices): CreateVirtualMachineHostInput =>
   draft.kind === 'agent'
     ? {
         kind: 'agent',
         name: draft.name.trim(),
         address: (draft.agentAddress ?? defaultAgentAddress()).trim(),
-        docker
+        ...services
       }
     : {
         kind: 'ssh',
@@ -213,9 +220,13 @@ export const AddHostDialog = ({
   const { run, pending, failure, clearFailure } = useAction()
   const [created, setCreated] = useState<VirtualMachineCreatedHost | null>(initial?.created ?? null)
   const enrol = useHostEnrolment(initial?.created?.enrolment ?? undefined)
-  const docker = dockerEnabled && (draft.docker || !virtualMachinesEnabled)
-  const input = toInput(draft, docker)
-  const ready = input.name !== '' && input.address !== '' && (input.kind === 'agent' || input.username !== '')
+  // With one of the two off in Rebroid there is nothing to choose. The agent keeps libvirt for when it is turned on.
+  const choosesServices = dockerEnabled && virtualMachinesEnabled
+  const services = choosesServices ? draft.services : { virtualMachines: true, docker: dockerEnabled }
+  const input = toInput(draft, services)
+  const complete = input.kind === 'agent' ? services.virtualMachines || services.docker : input.username !== ''
+  const ready = input.name !== '' && input.address !== '' && complete
+  const command = commands ? commandFor(commands, services) : commands
 
   const change = (patch: Partial<Draft>) => setDraft(current => ({ ...current, ...patch }))
   const submit = async () => {
@@ -294,6 +305,13 @@ export const AddHostDialog = ({
               />
             </div>
           ) : null}
+          {choosesServices ? (
+            <AgentServicesField
+              overSsh={draft.kind === 'ssh'}
+              value={draft.kind === 'ssh' ? { virtualMachines: true, docker: false } : draft.services}
+              onChange={next => change({ services: next })}
+            />
+          ) : null}
           <FormField
             layout='vertical'
             label={t('name')}
@@ -316,16 +334,10 @@ export const AddHostDialog = ({
                 error={fieldError('address')}
                 onChange={agentAddress => change({ agentAddress })}
               />
-              {dockerEnabled && virtualMachinesEnabled ? (
-                <AgentDockerField
-                  checked={docker}
-                  onChange={next => change({ docker: next })}
-                />
-              ) : null}
-              {commands === undefined ? <Skeleton className='h-48 rounded-panel' /> : null}
-              {commands ? (
+              {command === undefined ? <Skeleton className='h-48 rounded-panel' /> : null}
+              {command ? (
                 <AgentCommandBlock
-                  commands={docker ? commands.docker : commands.libvirt}
+                  commands={command}
                   format={format}
                   onFormatChange={setFormat}
                   note={t('commandPreview')}
@@ -385,7 +397,7 @@ export const AddHostDialog = ({
           host={host}
           enrol={enrol}
           address={input.address}
-          docker={docker}
+          docker={services.docker}
           format={format}
           onClose={close}
           onDone={openHost}

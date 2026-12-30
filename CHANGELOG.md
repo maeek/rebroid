@@ -32,6 +32,7 @@ Changes that matter to people running Rebroid. Each release starts with its upgr
 - Connect a container to a network from the page of either, with a fixed address and other names if you want them.
 - Edit a container that you started yourself or with Compose: its environment variables, ports, volumes and mounts, limits and restart policy. Rebroid replaces it, and brings the old one back when the new one does not start.
 - Duplicate a container under another name, on other ports.
+- Choose what an agent is for when you add it: virtual machines, Docker or both. Its command gives it only that. The settings of a host over SSH show what an agent would add. See [Deployment](docs/deployment.md#add-a-host-with-an-agent).
 
 ### Changed
 

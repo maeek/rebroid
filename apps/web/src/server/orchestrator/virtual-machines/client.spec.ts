@@ -53,10 +53,13 @@ it('encodes path segments and sends what a new command is for', async () => {
 it('reads the command of an agent, with Docker or without', async () => {
   const command = { command: 'docker run', compose: 'services:' }
   fetchMock.mockImplementation(() => Promise.resolve(Response.json(command)))
-  for (const docker of [true, false]) {
-    expect(await client.getAgentCommand(docker)).toEqual(command)
+  for (const [virtualMachines, docker] of [
+    [true, false],
+    [false, true]
+  ]) {
+    expect(await client.getAgentCommand({ virtualMachines, docker })).toEqual(command)
     expect(lastCall().url.pathname).toBe('/api/v1/virtual-machines/hosts/agent-command')
-    expect(lastCall().url.search).toBe(`?docker=${docker}`)
+    expect(lastCall().url.search).toBe(`?virtualMachines=${virtualMachines}&docker=${docker}`)
   }
 })
 

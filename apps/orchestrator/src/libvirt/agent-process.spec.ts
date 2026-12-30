@@ -228,11 +228,13 @@ describe('the built agent process', () => {
     await hosts().createAgentHost({
       name: 'Spare',
       address: address(),
+      virtualMachines: true,
       docker: false,
     });
     const { host: added, enrolment } = await hosts().createAgentHost({
       name: 'Far',
       address: cable.address,
+      virtualMachines: true,
       docker: false,
     });
     const { id } = added;
@@ -276,6 +278,7 @@ describe('the built agent process', () => {
     const { host: added, enrolment } = await hosts().createAgentHost({
       name: 'Far',
       address: address(),
+      virtualMachines: true,
       docker: false,
     });
     const { id } = added;

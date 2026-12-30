@@ -4,6 +4,7 @@ import { useId, useState } from 'react'
 import { IconPlugConnected, IconPlugConnectedX } from '@tabler/icons-react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
 import { MutationButton } from '@/components/ui/mutation-button'
@@ -15,7 +16,7 @@ import { cn } from '@/lib/utils'
 import { acceptHostKeyAction, rekeyHostAction } from '@/server/orchestrator/virtual-machines/actions/host-actions'
 import { unwrapActionResult } from '@/shared/actions/action-result'
 import { DataGridTime } from '@/shared/ui/data-grid/data-grid-cells'
-import { SettingsBlock, SettingsItem } from '@/shared/ui/settings/settings-layout'
+import { SettingsBlock, SettingsItem, SettingsSection } from '@/shared/ui/settings/settings-layout'
 import { HostAccessKey } from './host-access-key'
 import { HostConnectStatus, useTryNow } from './host-connect-status'
 import { hostKeyChange, hostKeyUnavailable, hostPublicKeyQueryKey } from './host-model'
@@ -168,23 +169,42 @@ export const SshStateNotice = ({
   return null
 }
 
-/** The row of Connection that says SSH is the second choice, with the command that moves the host to an agent. */
-export const SshSwitchRow = ({ onSwitch }: { onSwitch: () => void }) => {
-  const t = useTranslations('virtualMachines.hosts.ssh')
+/** What Rebroid can do on a host over SSH, what an agent would add, and the way to one. */
+export const SshFeaturesSection = ({ dockerEnabled, onSwitch }: { dockerEnabled: boolean; onSwitch: () => void }) => {
+  const t = useTranslations('virtualMachines.hosts.features')
+  const ssh = useTranslations('virtualMachines.hosts.ssh')
+  const needAgent = [...(dockerEnabled ? (['docker'] as const) : []), 'usage', 'addresses'] as const
   return (
-    <SettingsItem
+    <SettingsSection
       title={t('title')}
-      description={t('description')}
+      description={t('sshDescription')}
+      actions={
+        <Button
+          type='button'
+          size='sm'
+          variant='secondary'
+          onClick={onSwitch}
+        >
+          {ssh('switch')}
+        </Button>
+      }
     >
-      <Button
-        type='button'
-        size='sm'
-        variant='secondary'
-        onClick={onSwitch}
+      <SettingsItem
+        title={t('virtualMachines')}
+        description={t('virtualMachinesDescription')}
       >
-        {t('switch')}
-      </Button>
-    </SettingsItem>
+        <Badge variant='success'>{t('available')}</Badge>
+      </SettingsItem>
+      {needAgent.map(feature => (
+        <SettingsItem
+          key={feature}
+          title={t(feature)}
+          description={t(`${feature}Description`)}
+        >
+          <Badge variant='neutral'>{t('needsAgent')}</Badge>
+        </SettingsItem>
+      ))}
+    </SettingsSection>
   )
 }
 

@@ -8568,6 +8568,21 @@
         "operationId": "HostsController_agentCommand",
         "parameters": [
           {
+            "name": "virtualMachines",
+            "required": false,
+            "in": "query",
+            "description": "Whether the command gives the agent the libvirt of the host. Without it the host is there for its Docker alone.",
+            "schema": {
+              "description": "Whether the command gives the agent the libvirt of the host. Without it the host is there for its Docker alone.",
+              "default": "true",
+              "type": "string",
+              "enum": [
+                "true",
+                "false"
+              ]
+            }
+          },
+          {
             "name": "docker",
             "required": false,
             "in": "query",
@@ -32095,6 +32110,11 @@
             "maxLength": 255,
             "example": "https://rebroid.example.com",
             "description": "Where the agent reaches Rebroid: the origin a browser on the host would open, directly or through a reverse proxy. Without a scheme it is https."
+          },
+          "virtualMachines": {
+            "default": true,
+            "description": "Whether the command gives the agent the libvirt of the host. Without it the host is there for its Docker alone.",
+            "type": "boolean"
           },
           "docker": {
             "default": false,

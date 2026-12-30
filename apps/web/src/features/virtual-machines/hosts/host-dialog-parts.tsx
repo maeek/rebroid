@@ -2,7 +2,6 @@
 
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
-import { Checkbox } from '@/components/ui/checkbox'
 import { DialogFooter } from '@/components/ui/dialog'
 import { FormField } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
@@ -38,23 +37,6 @@ export const AgentAddressField = ({
         spellCheck={false}
         value={value}
         onChange={event => onChange(event.target.value)}
-      />
-    </FormField>
-  )
-}
-
-/** Whether the agent serves the Docker engine of the host too. Shown only while Docker is on. */
-export const AgentDockerField = ({ checked, onChange }: { checked: boolean; onChange: (checked: boolean) => void }) => {
-  const t = useTranslations('virtualMachines.hosts.addDialog')
-  return (
-    <FormField
-      layout='horizontal'
-      label={t('docker')}
-      description={t('dockerDescription')}
-    >
-      <Checkbox
-        checked={checked}
-        onCheckedChange={next => onChange(next === true)}
       />
     </FormField>
   )

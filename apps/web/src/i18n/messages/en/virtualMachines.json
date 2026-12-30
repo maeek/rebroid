@@ -1058,7 +1058,6 @@
       "sshd": "sshd_config block",
       "sshdDescription": "Add it to /etc/ssh/sshd_config on the host and reload sshd. It limits what {user} can open over SSH.",
       "loadFailed": "Could not load the key",
-      "pendingTitle": "A new key is waiting",
       "pending": "Add the new key to authorized_keys. Rebroid keeps using the old key until the new one works, checking on each reconnect (no more than 30 seconds apart). You can leave the old entry in place until then.",
       "fromInvalid": "Use addresses, host patterns or CIDR blocks, separated by commas or spaces.",
       "publicKeyDescription": "The key by itself. Use it where a tool asks for a public key instead of an authorized_keys line.",
@@ -1185,8 +1184,6 @@
       "renewFailed": "Could not create the command"
     },
     "ssh": {
-      "title": "Connected over SSH, without an agent",
-      "description": "Not recommended. Slower, and some features need an agent.",
       "switch": "Switch to an agent",
       "dialogTitle": "Switch {name} to an agent",
       "dialogDescription": "SSH remains active until the agent connects. Machine ownership, tags and notes are preserved.",
@@ -1238,7 +1235,7 @@
       },
       "connection": "Connection",
       "agentDescription": "A container on the host connects to Rebroid.",
-      "sshDescription": "Slower, and some features need an agent.",
+      "sshDescription": "Virtual machines only, and slower.",
       "notRecommended": "Not recommended",
       "commandPreview": "Adding the agent fills in the token.",
       "name": "Name",
@@ -1250,8 +1247,6 @@
       "fingerprint": "Expected host key fingerprint",
       "fingerprintDescription": "Optional. Rebroid refuses a host that presents another key. Without it, the first connection pins the key the host presents.",
       "addressDescription": "The agent connects to this address, the same one a browser opens. It can lead through a reverse proxy.",
-      "docker": "Docker",
-      "dockerDescription": "Rebroid also shows and controls the containers, images, networks and volumes of this host.",
       "sshAddress": "Address",
       "submit": "Add agent",
       "submitAndCopy": "Add agent and copy",
@@ -1268,7 +1263,15 @@
       "connected": "Connected",
       "connectedDescription": "{name} is connected.",
       "done": "Done",
-      "toastCreated": "{name} added"
+      "toastCreated": "{name} added",
+      "services": {
+        "title": "What Rebroid manages there",
+        "virtualMachines": "Machines, networks and storage pools, through libvirt.",
+        "docker": "Containers, images, networks and volumes, through the Docker socket.",
+        "access": "Either one gives Rebroid the same control of the host as root.",
+        "choose": "Choose at least one, or both.",
+        "accessOne": "This gives Rebroid the same control of the host as root."
+      }
     },
     "connect": {
       "checklist": "Connection progress",
@@ -1420,7 +1423,15 @@
       "virtualMachinesDescription": "Its machines, networks and storage pools.",
       "docker": "Docker",
       "dockerDescription": "Its containers, images, networks and volumes.",
-      "dockerMissing": "This agent was set up without Docker. To add it, make a new enrolment command with Docker below."
+      "dockerMissing": "This agent was set up without Docker. To add it, make a new enrolment command with Docker below.",
+      "sshDescription": "SSH reaches only the virtual machines of this host, and is slower. An agent adds the rest.",
+      "virtualMachinesTurnOn": "Its machines, networks and storage pools. If you added this agent for Docker alone, save, then make a new enrolment command below.",
+      "usage": "Usage over time",
+      "usageDescription": "CPU, memory, disks, network and temperatures, kept as history.",
+      "addresses": "Addresses of its machines",
+      "addressesDescription": "RDP, SSH and VNC connections find the address of a machine by themselves.",
+      "available": "Available",
+      "needsAgent": "Needs an agent"
     },
     "docker": {
       "title": "Engine",

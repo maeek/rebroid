@@ -50,6 +50,11 @@ const dockerMeta = {
 };
 const servesDocker = z.boolean().default(false).meta(dockerMeta);
 
+const virtualMachinesMeta = {
+  description:
+    "Whether the command gives the agent the libvirt of the host. Without it the host is there for its Docker alone.",
+};
+
 const sshAddress = z
   .string()
   .trim()
@@ -68,6 +73,7 @@ export const createAgentHostSchema = request("CreateAgentHostDto", {
   kind: z.literal("agent"),
   name: hostName,
   address: agentAddress,
+  virtualMachines: z.boolean().default(true).meta(virtualMachinesMeta),
   docker: servesDocker,
 });
 
@@ -108,6 +114,11 @@ export type EnrolHost = z.output<typeof enrolHostSchema>;
 
 /** Without an id, as every query: see `publicKeyQuerySchema`. */
 export const agentCommandQuerySchema = z.strictObject({
+  virtualMachines: z
+    .enum(["true", "false"])
+    .default("true")
+    .transform((value) => value === "true")
+    .meta(virtualMachinesMeta),
   docker: z
     .enum(["true", "false"])
     .default("false")

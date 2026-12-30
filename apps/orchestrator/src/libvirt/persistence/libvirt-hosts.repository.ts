@@ -55,12 +55,13 @@ export class LibvirtHostsRepository {
   }
 
   /** Adds an agent host and returns its id. */
-  async createAgentHost(name: string): Promise<string> {
+  async createAgentHost(name: string, virtualMachines = true): Promise<string> {
     const id = randomUUID();
     await this.hosts.insert({
       id,
       kind: 'agent',
       name,
+      virtualMachines,
       color: await this.freeColor(),
       enabled: true,
     });

@@ -216,10 +216,10 @@ describe('HostsController', () => {
     });
 
     const url = '/virtual-machines/hosts/agent-command';
-    for (const [query, docker] of [
-      ['', false],
-      ['?docker=false', false],
-      ['?docker=true', true],
+    for (const [query, virtualMachines, docker] of [
+      ['', true, false],
+      ['?docker=true', true, true],
+      ['?virtualMachines=false&docker=true', false, true],
     ]) {
       const response = await server.inject({
         method: 'GET',
@@ -230,7 +230,10 @@ describe('HostsController', () => {
         command: 'docker run <token>',
         compose: 'services: <token>',
       });
-      expect(hosts.agentCommand).toHaveBeenLastCalledWith({ docker });
+      expect(hosts.agentCommand).toHaveBeenLastCalledWith({
+        virtualMachines,
+        docker,
+      });
     }
 
     const bad = await server.inject({ method: 'GET', url: `${url}?docker=1` });
@@ -260,16 +263,26 @@ describe('HostsController', () => {
     expect(hosts.createAgentHost).toHaveBeenCalledWith({
       name: 'KVM 1',
       address: 'rebroid.example.com',
+      virtualMachines: true,
       docker: false,
     });
   });
 
-  it('passes on that an agent gets the Docker engine of its host', async () => {
+  it('passes on that an agent is there for the Docker engine of its host', async () => {
     hosts.createAgentHost.mockResolvedValue({ host, enrolment });
     hosts.enrol.mockResolvedValue(enrolment);
     const address = 'rebroid.example.com';
     for (const [path, payload] of [
-      ['', { kind: 'agent', name: 'KVM 1', address, docker: true }],
+      [
+        '',
+        {
+          kind: 'agent',
+          name: 'KVM 1',
+          address,
+          virtualMachines: false,
+          docker: true,
+        },
+      ],
       ['/host-1/enrolment', { address, docker: true }],
     ] as const) {
       const response = await server.inject({
@@ -282,6 +295,7 @@ describe('HostsController', () => {
     expect(hosts.createAgentHost).toHaveBeenCalledWith({
       name: 'KVM 1',
       address,
+      virtualMachines: false,
       docker: true,
     });
     expect(hosts.enrol).toHaveBeenCalledWith('host-1', address, {

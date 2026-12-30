@@ -352,6 +352,7 @@ describe('adding a host', () => {
       kind: 'agent',
       name: 'Lab 3',
       address: 'rebroid.example.com',
+      virtualMachines: true,
       docker: false
     })
     expect(command(dialog)).toHaveProperty('textContent', hostEnrolment().command)
@@ -393,9 +394,7 @@ describe('adding a host', () => {
     const box = (shown: HTMLElement) => within(shown).getByRole('checkbox', { name: 'Docker' })
     const opened = await open()
     expect(box(opened)).not.toBeChecked()
-    expect(opened).toHaveTextContent(
-      'Rebroid also shows and controls the containers, images, networks and volumes of this host.'
-    )
+    expect(opened).toHaveTextContent('Containers, images, networks and volumes, through the Docker socket.')
     fireEvent.click(box(opened))
     expect(command(opened)).toHaveProperty('textContent', dockerAgentCommand.command)
     fireEvent.click(within(opened).getByRole('radio', { name: 'Compose' }))
@@ -409,6 +408,27 @@ describe('adding a host', () => {
     await issued(dialog)
     expect(createHostAction).toHaveBeenCalledWith(expect.objectContaining({ kind: 'agent', docker: true }))
     expect(enrolHostAction).toHaveBeenCalledWith('lab-3', 'rebroid.example.com', true)
+  })
+
+  it('adds an agent for Docker alone, and none for nothing', async () => {
+    serverHosts = [...hosts, waiting]
+    renderPage()
+    const opened = await open()
+    const machines = within(opened).getByRole('checkbox', { name: 'Virtual machines' })
+    expect(machines).toBeChecked()
+    fireEvent.change(within(opened).getByLabelText(/^Name/), { target: { value: 'Lab 3' } })
+    fireEvent.change(within(opened).getByLabelText(/^Rebroid address/), { target: { value: 'rebroid.example.com' } })
+    fireEvent.click(machines)
+    expect(opened).toHaveTextContent('Choose at least one')
+    expect(opened).not.toHaveTextContent('as root')
+    expect(within(opened).queryByRole('group', { name: commandField })).toBeNull()
+    expect(within(opened).getByRole('button', { name: submitLabel })).toBeDisabled()
+
+    fireEvent.click(within(opened).getByRole('checkbox', { name: 'Docker' }))
+    expect(command(opened)).toHaveProperty('textContent', agentCommands.docker.command)
+    expect(command(opened)).not.toHaveTextContent('libvirt')
+    await issued(await submit())
+    expect(createHostAction).toHaveBeenCalledWith(expect.objectContaining({ virtualMachines: false, docker: true }))
   })
 
   it('offers no Docker while it is off', async () => {

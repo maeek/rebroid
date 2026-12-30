@@ -433,6 +433,22 @@ describe('the agent section', () => {
       expect(box()).toBeChecked()
     })
 
+    it('is all there is for a host without virtual machines', async () => {
+      renderHost({ ...waiting, virtualMachines: false })
+      expect(box()).toBeNull()
+      enterAddress()
+      renew()
+      await waitFor(() => expect(enrolHostAction).toHaveBeenCalledWith('lab-1', 'rebroid.example.com', true))
+    })
+
+    it('says that virtual machines turned on later need a new command', () => {
+      renderHost({ ...withDocker, virtualMachines: false })
+      const features = screen.getByRole('region', { name: 'Features' })
+      expect(features).not.toHaveTextContent('new enrolment command')
+      fireEvent.click(within(features).getByRole('switch', { name: 'Virtual machines' }))
+      expect(features).toHaveTextContent('If you added this agent for Docker alone')
+    })
+
     it('is not offered while Docker is off', async () => {
       renderHost({ ...withDocker, state: waiting.state }, true, 'settings', undefined, false)
       expect(box()).toBeNull()
@@ -451,8 +467,12 @@ describe('the agent section', () => {
         duplicate: { at: '2026-12-17T10:12:00Z', address: '192.0.2.40' }
       }
     })
-    expect(within(section()).getByRole('status')).toHaveTextContent(
-      /Another agent with the identity of this host was refused\. Last attempt: .+, from 192\.0\.2\.40\./
+    // At the top of the page, above every section.
+    expect(section()).not.toHaveTextContent('Another agent')
+    expect(screen.getAllByRole('status').map(status => status.textContent)).toContainEqual(
+      expect.stringMatching(
+        /Another agent with the identity of this host was refused\. Last attempt: .+, from 192\.0\.2\.40\./
+      )
     )
   })
 

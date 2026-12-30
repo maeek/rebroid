@@ -273,7 +273,9 @@ const HostFeaturesSection = ({
       {virtualMachinesEnabled ? (
         <SettingsField
           label={t('virtualMachines')}
-          description={t('virtualMachinesDescription')}
+          description={t(
+            value.virtualMachines && !host.virtualMachines ? 'virtualMachinesTurnOn' : 'virtualMachinesDescription'
+          )}
           controlId='host-virtual-machines'
           field='virtualMachines'
         >
@@ -532,8 +534,9 @@ export const HostAgentSection = ({
   const [edited, setEdited] = useState<string | null>(null)
   const address = edited ?? (hydrated ? defaultAgentAddress() : '')
   const [chosenDocker, setChosenDocker] = useState<boolean | null>(null)
-  // Docker is all there is to an agent while virtual machines are off.
-  const docker = dockerEnabled && (!virtualMachinesEnabled || (chosenDocker ?? agentServesDocker(host)))
+  // Docker is all there is to an agent while virtual machines are off, in Rebroid or for this host.
+  const choosesDocker = dockerEnabled && virtualMachinesEnabled && host.virtualMachines
+  const docker = choosesDocker ? (chosenDocker ?? agentServesDocker(host)) : dockerEnabled
   const [confirming, setConfirming] = useState(false)
   const connected = enrol.enrolment !== null && enrolledAgentConnected(host)
   // The command has done its work, so it leaves the panel.
@@ -587,7 +590,7 @@ export const HostAgentSection = ({
           onChange={event => setEdited(event.target.value)}
         />
       </SettingsField>
-      {dockerEnabled && virtualMachinesEnabled ? (
+      {choosesDocker ? (
         <SettingsField
           label={t('docker')}
           description={t('dockerDescription')}

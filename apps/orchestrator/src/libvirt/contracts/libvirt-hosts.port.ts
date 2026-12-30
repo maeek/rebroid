@@ -16,6 +16,8 @@ export interface AgentCommand {
 }
 
 export interface AgentCommandOptions {
+  /** Whether the agent gets the libvirt of the host. */
+  virtualMachines: boolean;
   /** Whether the agent also serves the Docker engine of the host. Not stored: the connected agent says what it serves. */
   docker: boolean;
 }
@@ -56,7 +58,10 @@ export interface LibvirtHostsPort {
   consoleStatus(hostId: HostId): HostConsoleStatus;
   /** The command that starts an agent, with `<token>` for the token. Changes nothing. */
   agentCommand(options: AgentCommandOptions): AgentCommand;
-  /** Adds an agent host. `address` is where its agent reaches Rebroid. */
+  /**
+   * Adds an agent host. `address` is where its agent reaches Rebroid. Without
+   * virtual machines Rebroid does not look for them on the host either.
+   */
   createAgentHost(
     input: { name: string; address: string } & AgentCommandOptions,
   ): Promise<{ host: HostSummary; enrolment: HostEnrolment }>;
@@ -67,12 +72,13 @@ export interface LibvirtHostsPort {
   /**
    * A new command for the host. An older one ends at once; the agent it has,
    * or its SSH connection, stays until the new one is used. An SSH host turns
-   * into an agent host then.
+   * into an agent host then. It gives the agent libvirt while Rebroid uses the
+   * virtual machines of the host.
    */
   enrol(
     hostId: HostId,
     address: string,
-    options: AgentCommandOptions,
+    options: Pick<AgentCommandOptions, 'docker'>,
   ): Promise<HostEnrolment>;
   update(hostId: HostId, input: HostUpdate): Promise<HostSummary>;
   /** Closes the host's connections and deletes its record. */

@@ -1058,7 +1058,6 @@
       "sshd": "sshd_config 配置块",
       "sshdDescription": "将其添加到主机的 /etc/ssh/sshd_config 并重新加载 sshd。它会限制 {user} 可以通过 SSH 打开的内容。",
       "loadFailed": "无法加载密钥",
-      "pendingTitle": "有新密钥待启用",
       "pending": "请将新密钥添加到 authorized_keys。在新密钥可用之前，Rebroid 会继续使用旧密钥，并在每次重新连接时检查（间隔不超过 30 秒）。在此之前，你可以保留旧条目。",
       "fromInvalid": "请使用地址、主机模式或 CIDR 块，以逗号或空格分隔。",
       "publicKeyDescription": "仅密钥本身。当工具要求提供公钥而不是 authorized_keys 行时使用。",
@@ -1185,8 +1184,6 @@
       "renewFailed": "无法创建命令"
     },
     "ssh": {
-      "title": "通过 SSH 连接，没有代理",
-      "description": "不推荐。速度较慢，且部分功能需要代理。",
       "switch": "切换到代理",
       "dialogTitle": "将 {name} 切换到代理",
       "dialogDescription": "代理连接之前，SSH 仍然有效。机器的所有者、标签和备注都会保留。",
@@ -1238,7 +1235,7 @@
       },
       "connection": "连接",
       "agentDescription": "主机上的一个容器会连接到 Rebroid。",
-      "sshDescription": "速度较慢，且部分功能需要代理。",
+      "sshDescription": "仅限虚拟机，且速度较慢。",
       "notRecommended": "不推荐",
       "commandPreview": "添加代理后会填入令牌。",
       "name": "名称",
@@ -1250,8 +1247,6 @@
       "fingerprint": "预期的主机密钥指纹",
       "fingerprintDescription": "可选。Rebroid 会拒绝出示其他密钥的主机。如果不填，首次连接时会固定主机出示的密钥。",
       "addressDescription": "代理连接到此地址，与浏览器打开的地址相同。可以经过反向代理。",
-      "docker": "Docker",
-      "dockerDescription": "Rebroid 还会显示和控制此主机的容器、镜像、网络和卷。",
       "sshAddress": "地址",
       "submit": "添加代理",
       "submitAndCopy": "添加代理并复制",
@@ -1268,7 +1263,15 @@
       "connected": "已连接",
       "connectedDescription": "{name} 已连接。",
       "done": "完成",
-      "toastCreated": "已添加 {name}"
+      "toastCreated": "已添加 {name}",
+      "services": {
+        "title": "Rebroid 在那里管理的内容",
+        "virtualMachines": "通过 libvirt 管理虚拟机、网络和存储池。",
+        "docker": "通过 Docker 套接字管理容器、镜像、网络和卷。",
+        "access": "任一项都会使 Rebroid 对主机拥有与 root 相同的控制权。",
+        "choose": "请至少选择一项，也可两项都选。",
+        "accessOne": "这会使 Rebroid 对主机拥有与 root 相同的控制权。"
+      }
     },
     "connect": {
       "checklist": "连接进度",
@@ -1420,7 +1423,15 @@
       "virtualMachinesDescription": "其虚拟机、网络和存储池。",
       "docker": "Docker",
       "dockerDescription": "其容器、镜像、网络和卷。",
-      "dockerMissing": "此代理设置时未包含 Docker。要添加它，请在下方新建包含 Docker 的注册命令。"
+      "dockerMissing": "此代理设置时未包含 Docker。要添加它，请在下方新建包含 Docker 的注册命令。",
+      "sshDescription": "SSH 只能访问此主机的虚拟机，且速度较慢。其余功能需通过代理获得。",
+      "virtualMachinesTurnOn": "其虚拟机、网络和存储池。如果此代理仅为 Docker 添加，请先保存，然后在下方新建注册命令。",
+      "usage": "历史用量",
+      "usageDescription": "CPU、内存、磁盘、网络和温度，并保留历史记录。",
+      "addresses": "其虚拟机的地址",
+      "addressesDescription": "RDP、SSH 和 VNC 连接会自动找到虚拟机的地址。",
+      "available": "可用",
+      "needsAgent": "需要代理"
     },
     "docker": {
       "title": "引擎",
