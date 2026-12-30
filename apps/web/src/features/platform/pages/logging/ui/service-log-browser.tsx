@@ -5,6 +5,7 @@ import { IconDownload } from '@tabler/icons-react'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { CopyButton } from '@/components/ui/copy-button'
+import { Hint } from '@/components/ui/hint'
 import { Notice } from '@/components/ui/notice'
 import { SegmentedControl } from '@/components/ui/segmented-control'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
@@ -305,6 +306,17 @@ export const ServiceLogBrowser = ({
         <p className='border-t border-surface-border/45 px-4 py-2 text-xs text-foreground-muted'>{status}</p>
       </div>
     )
+  // Under the entries in both views: what is missing from them.
+  const unread =
+    unreadable.length > 0 ? (
+      <Hint
+        live
+        tone='warning'
+        className='px-1'
+      >
+        {t('entries.unreadable', { names: unreadable.map(source => source.containerName).join(', ') })}
+      </Hint>
+    ) : null
 
   return (
     <section
@@ -393,15 +405,9 @@ export const ServiceLogBrowser = ({
           missing={logs ? 'olderLogs' : 'logs'}
         />
       ) : null}
-      {unreadable.length > 0 ? (
-        <Notice
-          tone='warning'
-          title={t('entries.unreadable')}
-          description={unreadable.map(source => source.containerName).join(', ')}
-        />
-      ) : null}
 
       {unavailable && !logs ? null : panel}
+      {unread}
     </section>
   )
 }

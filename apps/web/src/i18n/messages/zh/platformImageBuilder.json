@@ -96,7 +96,6 @@
   "validation": {
     "title": "构建检查",
     "errorsTitle": "构建前请解决",
-    "readyTitle": "配置已就绪",
     "readyDescription": "必填字段和检测到的上下文文件均可用。构建时会执行最终验证。",
     "warningsTitle": "构建前请检查",
     "issues": {

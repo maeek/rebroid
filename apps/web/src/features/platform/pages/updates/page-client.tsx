@@ -1,5 +1,6 @@
 'use client'
 
+import type { ReactNode } from 'react'
 import { IconCloudSearch, IconExternalLink, IconLoader2 } from '@tabler/icons-react'
 import { useTranslations } from 'next-intl'
 import { Badge } from '@/components/ui/badge'
@@ -10,6 +11,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { useAction } from '@/hooks/use-action'
 import { useFailureText } from '@/hooks/use-failure-text'
 import { useImmediateSave } from '@/hooks/use-immediate-save'
+import { toast } from '@/hooks/use-toast'
 import { sendBff } from '@/lib/http/bff'
 import { useFormatters } from '@/lib/use-formatters'
 import { updateScheduledTaskAction } from '@/server/orchestrator/scheduled-tasks/actions'
@@ -99,9 +101,15 @@ export const UpdatesPageClient = ({ initialStatus }: { initialStatus?: ReleaseSt
   const loading = !status || !initialStatus
 
   const check = () =>
-    run(async () => replaceData(await sendBff<ReleaseStatus>(releaseStatusPath, {}, 'POST')), {
-      failed: t('versions.checkFailed')
-    })
+    run(
+      async () => {
+        const next = await sendBff<ReleaseStatus>(releaseStatusPath, {}, 'POST')
+        await replaceData(next)
+        if (next.failed)
+          toast({ title: t('versions.checkFailed'), description: t('versions.failed'), variant: 'danger' })
+      },
+      { failed: t('versions.checkFailed') }
+    )
 
   const setAutomatic = async (enabled: boolean) => {
     if (!status) return
@@ -121,6 +129,16 @@ export const UpdatesPageClient = ({ initialStatus }: { initialStatus?: ReleaseSt
   const checkedText = status?.checkedAt
     ? t('versions.checked', { time: formatters.dateTime(status.checkedAt) })
     : t('versions.neverChecked')
+
+  let checkedLine: ReactNode = <Skeleton className='h-4 w-40' />
+  if (status)
+    checkedLine = status.failed ? (
+      <>
+        {checkedText} <span className='text-warning'>{t('versions.failed')}</span>
+      </>
+    ) : (
+      checkedText
+    )
 
   return (
     <StandardPage className='gap-2'>
@@ -148,7 +166,6 @@ export const UpdatesPageClient = ({ initialStatus }: { initialStatus?: ReleaseSt
               {t(checking ? 'versions.checking' : 'versions.check')}
             </Button>
           }
-          notice={status?.failed ? <Notice tone='warning'>{t('versions.failed')}</Notice> : undefined}
         >
           <SettingsItem title={t('versions.installed')}>
             {status ? (
@@ -161,7 +178,7 @@ export const UpdatesPageClient = ({ initialStatus }: { initialStatus?: ReleaseSt
           </SettingsItem>
           <SettingsItem
             title={t('versions.newest')}
-            description={status ? checkedText : <Skeleton className='h-4 w-40' />}
+            description={checkedLine}
           >
             {status ? <NewestRelease status={status} /> : <Skeleton className='h-5 w-16' />}
           </SettingsItem>

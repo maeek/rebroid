@@ -19,6 +19,7 @@ import { useTranslations } from 'next-intl'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { ChoiceTiles } from '@/components/ui/choice-tiles'
+import { Hint } from '@/components/ui/hint'
 import { Input } from '@/components/ui/input'
 import { Notice } from '@/components/ui/notice'
 import { NumberInput } from '@/components/ui/number-input'
@@ -1029,13 +1030,15 @@ export const NetworkConfigEditor = ({
                 update={update}
               />
             ))}
+            {errorText('ips') ? (
+              <Hint
+                tone='danger'
+                className='px-1'
+              >
+                {errorText('ips')}
+              </Hint>
+            ) : null}
             <div className='flex flex-wrap items-center gap-2 px-1'>
-              {errorText('ips') ? (
-                <Notice
-                  tone='danger'
-                  title={errorText('ips')}
-                />
-              ) : null}
               {(['ipv4', 'ipv6'] as const).map(family => (
                 <Button
                   key={family}

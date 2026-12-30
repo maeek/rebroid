@@ -15,6 +15,8 @@ import { useFormatters } from '@/lib/use-formatters'
 import { saveWorkflowHistoryRetentionAction } from '@/server/orchestrator/scheduled-tasks/actions'
 import { unwrapActionResult } from '@/shared/actions/action-result'
 import { defaultWorkflowHistoryRetentionDays } from '@/shared/contracts/scheduled-task'
+import { pagePath } from '@/shared/navigation/path'
+import { ResourceLink } from '@/shared/ui/resource-link'
 import type { ActionResult } from '@/shared/actions/action-result'
 import type { WorkflowHistoryRetention } from '@/shared/contracts/scheduled-task'
 
@@ -52,6 +54,13 @@ const RetentionForm = ({ saved, close }: { saved: WorkflowHistoryRetention; clos
           count: defaultWorkflowHistoryRetentionDays
         })}
         layout='vertical'
+        hint={
+          saved.enabled
+            ? undefined
+            : t.rich('paused', {
+                link: chunks => <ResourceLink href={pagePath('/admin/system/maintenance-tasks')}>{chunks}</ResourceLink>
+              })
+        }
       >
         <NumberInput
           unit={t('daysUnit')}
@@ -63,7 +72,6 @@ const RetentionForm = ({ saved, close }: { saved: WorkflowHistoryRetention; clos
           onChange={event => setDays(event.target.value)}
         />
       </FormField>
-      {saved.enabled ? null : <Notice>{t('paused')}</Notice>}
     </DialogForm>
   )
 }

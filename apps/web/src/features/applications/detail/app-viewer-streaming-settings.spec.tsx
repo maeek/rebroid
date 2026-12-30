@@ -332,7 +332,7 @@ it('warns when the source keeps producing frames that never reach the screen', (
     )
   }
   expect(screen.getByText('Stalled', { selector: 'span[aria-live]' })).toBeVisible()
-  expect(screen.getByText('Video stalled')).toBeVisible()
+  expect(screen.getByText(/Video frames aren't reaching your screen/)).toBeVisible()
 })
 
 it('shows the active transport and what replaces the settings of this viewer', () => {

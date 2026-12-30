@@ -13,7 +13,6 @@ import {
   DialogTitle,
   DialogTrigger
 } from '@/components/ui/dialog'
-import { Notice } from '@/components/ui/notice'
 import { useFormatters } from '@/lib/use-formatters'
 import { DateTimeValue } from '@/shared/ui/date-time-value'
 import { DetailFields } from '@/shared/ui/detail-fields'
@@ -68,12 +67,11 @@ export const ScheduledTaskLastRun = ({ task }: { task: ScheduledTask }) => {
               <DialogTitle>{t('failedTitle')}</DialogTitle>
               <DialogDescription>{task.name}</DialogDescription>
             </DialogHeader>
-            <DetailFields fields={[{ label: t('runTime'), value: format.dateTime(task.lastRunAt, '-') }]} />
-            <Notice
-              tone='danger'
-              title={t('failureDetails')}
-              description={task.lastError ?? t('noErrorDetails')}
-              live='off'
+            <DetailFields
+              fields={[
+                { label: t('runTime'), value: format.dateTime(task.lastRunAt, '-') },
+                { label: t('failureDetails'), value: task.lastError ?? t('noErrorDetails'), fullWidth: true }
+              ]}
             />
             <DialogFooter>
               <DialogClose asChild>

@@ -44,7 +44,7 @@ export const KeepAttachedField = ({
           container: gateway.containerName,
           code: chunks => <code className='font-mono text-xs'>{chunks}</code>
         })}
-        {note ? <> {note}</> : null}
+        <span aria-live='polite'>{note ? <> {note}</> : null}</span>
       </p>
     </div>
   )

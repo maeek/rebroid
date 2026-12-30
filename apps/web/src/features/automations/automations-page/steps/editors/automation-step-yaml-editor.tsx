@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { parse, stringify } from 'yaml'
-import { Notice } from '@/components/ui/notice'
+import { Hint } from '@/components/ui/hint'
 import { getActionUiStateFromInput, normalizeActionInput } from '../../actions/action-registry'
 import { AutomationMonacoYamlEditor } from '../../editor/monaco-yaml/automation-monaco-yaml-editor'
 import { buildAutomationActionInputYamlSchema } from '../../editor/monaco-yaml/schema/automation-yaml-schema'
@@ -73,12 +73,7 @@ export function AutomationStepYamlEditor({
           else if (nextValid && error && canParseYamlObject(yaml)) setError(null)
         }}
       />
-      {error ? (
-        <Notice
-          tone='danger'
-          title={error}
-        />
-      ) : null}
+      {error ? <Hint tone='danger'>{error}</Hint> : null}
     </div>
   )
 }

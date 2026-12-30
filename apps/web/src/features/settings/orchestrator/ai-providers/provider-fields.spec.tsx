@@ -2,8 +2,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { actionOk } from '@/shared/actions/action-result'
+import { ProviderBillingIssueNotice } from './provider-billing-issue'
 import { ProviderConnectionFields } from './provider-connection-fields'
-import { ProviderConnectionSection } from './provider-edit-form-sections'
 import { createProviderDraft, emptyProvider } from './provider-form-model'
 import { ProviderNumberField } from './provider-number-field'
 import { ProvidersGrid } from './providers-grid'
@@ -23,13 +23,10 @@ describe('AI provider fields', () => {
 
     const BillingViews = () => {
       const { issues } = useAiProviderBillingIssues(true)
+      const shown = issues?.get(provider.id)
       return (
         <>
-          <ProviderConnectionSection
-            provider={provider}
-            billingIssue={issues?.get(provider.id)}
-            onChange={vi.fn()}
-          />
+          {shown ? <ProviderBillingIssueNotice issue={shown} /> : null}
           <ProvidersGrid
             providers={[provider]}
             billingIssues={issues}

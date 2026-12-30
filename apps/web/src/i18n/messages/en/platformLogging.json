@@ -84,9 +84,7 @@
   },
   "deploymentSection": {
     "title": "Set at deployment",
-    "description": "Change only with a restart.",
-    "startLevel": "Services start at {level}",
-    "override": "Set <code>REBROID_LOG_LEVEL</code> to override.",
+    "description": "Set with <code>REBROID_LOG_LEVEL</code>. A change needs a restart.",
     "loading": "Loading",
     "readOnly": ", read-only"
   },
@@ -121,7 +119,7 @@
     "readFailed": "Could not read the service logs",
     "readFailedWithEntries": "Showing the entries read before. Refresh to try again.",
     "readFailedRetry": "Refresh to try again.",
-    "unreadable": "Some services could not be read",
+    "unreadable": "Not read: {names}",
     "loadFailed": "Could not load service logs."
   },
   "entry": {

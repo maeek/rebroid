@@ -132,7 +132,6 @@
     "name": "名称",
     "containerDescription": "此网关通过其发送流量的 VPN 容器。输入名称、镜像或 ID 进行搜索。",
     "emptyHint": "没有其他正在运行的容器可以接管此网关。启动新的 VPN 容器，然后再次打开此表单。",
-    "stillDetachedTitle": "保存不会挂载 {container}",
     "stillDetachedDescription": "保存不会重启容器。「保持挂载」会在容器下次被重新创建或重启时生效。如需立即连接，请选择「帮我挂载」。",
     "moveTitle": "将 {name} 移动到 {container}？",
     "moveDescription": "Rebroid 会卸载 {from} 并以相同地址挂载 {to}。{count, plural, =0 {目前没有设备使用此网关。} other {其 # 台设备在 {to} 连接之前无法访问互联网；它们不会回退到直连路由。}}",

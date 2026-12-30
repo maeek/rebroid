@@ -6,15 +6,20 @@ import { signIn } from 'next-auth/react'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { FormField } from '@/components/ui/form-field'
+import { Hint } from '@/components/ui/hint'
 import { Input } from '@/components/ui/input'
 import { MutationButton } from '@/components/ui/mutation-button'
-import { Notice } from '@/components/ui/notice'
 import { useFailureText } from '@/hooks/use-failure-text'
 import { beginLoginAction } from '@/server/users/actions/begin-login-action'
-import { unwrapActionResult } from '@/shared/actions/action-result'
+import { ActionResultError, unwrapActionResult } from '@/shared/actions/action-result'
 import { authPageHref, requiredPasswordChangePath, safeReturnPath } from '@/shared/model/auth-return-path'
 import { pagePath } from '@/shared/navigation/path'
 import { AuthPanel } from './auth-panel'
+
+/** What keeps someone from signing in: a field to correct, or the whole attempt. */
+type SignInError = { at: 'username' | 'password' | 'code' | 'form'; message: string }
+
+const refusedSignIn = (error: unknown) => error instanceof ActionResultError && error.failure.code === 'unauthenticated'
 
 export default function LoginCard({
   returnTo,
@@ -30,7 +35,7 @@ export default function LoginCard({
   const passwordInput = useRef<HTMLInputElement>(null)
   const codeInput = useRef<HTMLInputElement>(null)
   const [mfaCode, setMfaCode] = useState('')
-  const [error, setError] = useState<string | null>(null)
+  const [error, setError] = useState<SignInError | null>(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [step, setStep] = useState<'credentials' | 'authenticator' | 'recovery'>('credentials')
   const [requiresPasswordChange, setRequiresPasswordChange] = useState(false)
@@ -43,6 +48,8 @@ export default function LoginCard({
     if (step !== 'credentials') codeInput.current?.focus()
   }, [step])
 
+  const errorAt = (at: SignInError['at']) => (error?.at === at ? error.message : undefined)
+
   const completeSignIn = async (authenticationCode: string | undefined, passwordChangeRequired: boolean) => {
     const result = await signIn('credentials', {
       username,
@@ -52,7 +59,12 @@ export default function LoginCard({
     })
 
     if (result?.error) {
-      throw new Error(verifying ? t(`code.${codeKind}.incorrect`) : t('incorrectCredentials'))
+      setError(
+        verifying
+          ? { at: 'code', message: t(`code.${codeKind}.incorrect`) }
+          : { at: 'password', message: t('incorrectCredentials') }
+      )
+      return
     }
 
     navigate(
@@ -64,7 +76,11 @@ export default function LoginCard({
 
   const submitCredentials = async () => {
     if (!username || !password) {
-      setError(t('missingCredentials'))
+      setError(
+        username
+          ? { at: 'password', message: t('missingPassword') }
+          : { at: 'username', message: t(password ? 'missingUsername' : 'missingCredentials') }
+      )
       return
     }
 
@@ -79,7 +95,10 @@ export default function LoginCard({
       }
       await completeSignIn(undefined, result.passwordChangeRequired)
     } catch (submitError) {
-      setError(failureText.message(submitError, t('failed')))
+      setError({
+        at: refusedSignIn(submitError) ? 'password' : 'form',
+        message: failureText.message(submitError, t('failed'))
+      })
     } finally {
       setIsSubmitting(false)
     }
@@ -87,7 +106,7 @@ export default function LoginCard({
 
   const submitMfaCode = async () => {
     if (!mfaCode.trim()) {
-      setError(t(`code.${codeKind}.missing`))
+      setError({ at: 'code', message: t(`code.${codeKind}.missing`) })
       return
     }
     setIsSubmitting(true)
@@ -95,7 +114,7 @@ export default function LoginCard({
     try {
       await completeSignIn(mfaCode, requiresPasswordChange)
     } catch (submitError) {
-      setError(failureText.message(submitError, t(`code.${codeKind}.failed`)))
+      setError({ at: 'form', message: failureText.message(submitError, t(`code.${codeKind}.failed`)) })
     } finally {
       setIsSubmitting(false)
     }
@@ -127,6 +146,7 @@ export default function LoginCard({
             <FormField
               layout='vertical'
               label={t('username')}
+              error={errorAt('username')}
             >
               <Input
                 className='h-11'
@@ -145,6 +165,7 @@ export default function LoginCard({
             <FormField
               layout='vertical'
               label={t('password')}
+              error={errorAt('password')}
             >
               <Input
                 className='h-11'
@@ -162,6 +183,7 @@ export default function LoginCard({
           <FormField
             layout='vertical'
             label={t(`code.${codeKind}.label`)}
+            error={errorAt('code')}
           >
             <Input
               className='h-11'
@@ -178,12 +200,13 @@ export default function LoginCard({
             />
           </FormField>
         )}
-        {error ? (
-          <Notice
+        {error?.at === 'form' ? (
+          <Hint
             tone='danger'
-            description={error}
-            className='break-words'
-          />
+            className='text-sm'
+          >
+            {error.message}
+          </Hint>
         ) : null}
         <div className='grid gap-2'>
           <MutationButton

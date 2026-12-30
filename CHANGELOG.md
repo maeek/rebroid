@@ -49,6 +49,7 @@ Changes that matter to people running Rebroid. Each release starts with its upgr
 - Every list has its controls in one row right above it: what it shows, **Filters** and the search on the left, actions, **Refresh** and the choice between a table and cards on the right. What adds to a list, such as **Upload APK**, is beside the page title.
 - Every main list keeps its filters and search text in the address, as the Docker lists do, so they are still there after a reload or **Back**, and a link you share shows the same rows. The text also appears in the history of your browser. On the **Logs** page only the service and the level are kept.
 - What came of an action is now said in a notification, in place of a box on the page. The bell keeps those that failed. This concerns image pulls and builds, file uploads, failed saves, backups, workflow runs and changes to virtual machines. File uploads that are done leave the list, and only those that need you stay.
+- What concerns a whole page, such as an agent that is offline or a list that could not be read, is said at its top, mostly with **Try again**. Words about one field or row are plain text beside it, so far fewer boxes interrupt a page.
 
 ### Fixed
 

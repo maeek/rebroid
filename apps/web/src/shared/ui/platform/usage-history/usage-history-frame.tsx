@@ -31,7 +31,7 @@ export const UsageHistoryFrame = ({
   /** How the host measures. It says nothing while it is away. */
   history?: History
   switcher: ReactNode
-  /** Why there is little or nothing to see. */
+  /** Why there is little or nothing to see. It takes the line that says how the host measures. */
   notice?: string | null
   error: unknown
   children: ReactNode
@@ -43,7 +43,7 @@ export const UsageHistoryFrame = ({
       surface='plain'
       title={title}
       headingSpacing='compact'
-      description={historyText(history, t)}
+      description={notice ?? historyText(history, t)}
       actions={switcher}
       contentClassName='gap-3'
     >
@@ -51,12 +51,6 @@ export const UsageHistoryFrame = ({
         <Notice
           tone='danger'
           title={failureText.message(error, t('failed'))}
-        />
-      ) : null}
-      {notice ? (
-        <Notice
-          tone='info'
-          title={notice}
         />
       ) : null}
       {children}

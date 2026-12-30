@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { DialogActions } from '@/components/ui/dialog-actions'
 import { FormField } from '@/components/ui/form-field'
+import { Hint } from '@/components/ui/hint'
 import { Input } from '@/components/ui/input'
 import { Notice } from '@/components/ui/notice'
 import { RadioGroup, RadioOption } from '@/components/ui/radio-group'
@@ -309,7 +310,7 @@ export const ProviderModelAddDialog = ({
                 placeholder={modelId || undefined}
               />
             </FormField>
-            <Notice description={t('downloadNotice')} />
+            <Hint>{t('downloadNotice')}</Hint>
           </>
         ) : null}
       </div>

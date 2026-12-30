@@ -89,9 +89,7 @@ export const RunMachineWorkflow = ({
       </Notice>
     )
   } else if (items?.length === 0) {
-    notice = <Notice>{t('empty', { type })}</Notice>
-  } else if (items && !workflow) {
-    notice = <Notice>{t('unavailable')}</Notice>
+    notice = <p className='text-sm text-foreground-muted'>{t('empty', { type })}</p>
   }
 
   return (
@@ -127,6 +125,7 @@ export const RunMachineWorkflow = ({
             <FormField
               label={t('workflow')}
               layout='vertical'
+              error={!error && items?.length && !workflow ? t('unavailable') : undefined}
             >
               <SingleSelectCombobox
                 value={workflow?.id ?? ''}

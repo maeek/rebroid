@@ -138,7 +138,7 @@
     "daysLabel": "运行记录保留时间",
     "daysDescription": "保留运行 {min}–{max} 天。默认为 {count, plural, other {# 天}}。",
     "daysUnit": "天",
-    "paused": "自动清理已在维护任务中暂停。",
+    "paused": "自动清理已在<link>维护任务</link>中暂停。",
     "saving": "保存中…",
     "save": "保存保留期"
   },

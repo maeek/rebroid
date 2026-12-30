@@ -426,7 +426,6 @@
     },
     "health": {
       "title": "Stan strumienia",
-      "stalledTitle": "Obraz zatrzymany",
       "stalledDescription": "Klatki obrazu nie docierają do ekranu. Podgląd spróbuje automatycznie wznowić transmisję.",
       "idle": "Obraz się nie zmienił, więc nie potrzeba nowych klatek. Zerowa liczba FPS i przepływność są w tej sytuacji normalne.",
       "idleConfirmed": "Obraz się nie zmienił. Ostatnia klatka dotarła na ekran, więc zerowa liczba FPS i przepływność są normalne.",

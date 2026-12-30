@@ -8,6 +8,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { DialogHeader } from '@/components/ui/dialog'
 import { DialogActions } from '@/components/ui/dialog-actions'
+import { Hint } from '@/components/ui/hint'
 import { Notice } from '@/components/ui/notice'
 import {
   ResponsiveDialog,
@@ -113,12 +114,7 @@ export const MachineXmlDialog = ({
               className='h-[min(60dvh,36rem)]'
             />
           ) : null}
-          {problem ? (
-            <Notice
-              tone='danger'
-              title={problem}
-            />
-          ) : null}
+          {problem ? <Hint tone='danger'>{problem}</Hint> : null}
           {failure ? (
             <Notice
               tone='danger'

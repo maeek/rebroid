@@ -69,7 +69,6 @@ export const ServiceSummarySection = ({
   facts,
   loading = false,
   headerActions,
-  notice,
   children
 }: {
   title: ReactNode
@@ -78,7 +77,6 @@ export const ServiceSummarySection = ({
   loading?: boolean
   /** Links and actions beside the heading, such as View logs. */
   headerActions?: ReactNode
-  notice?: ReactNode
   /** Further rows of the panel, such as a Restart row. */
   children?: ReactNode
 }) => (
@@ -86,7 +84,6 @@ export const ServiceSummarySection = ({
     title={title}
     description={description}
     actions={headerActions}
-    notice={notice}
   >
     {facts.length ? (
       <dl className='min-w-0 divide-y divide-surface-border/45'>

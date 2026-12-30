@@ -8,7 +8,7 @@ import { useTranslations } from 'next-intl'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
-import { Notice } from '@/components/ui/notice'
+import { Hint } from '@/components/ui/hint'
 import { Skeleton } from '@/components/ui/skeleton'
 import {
   volumeDeviceHref,
@@ -91,13 +91,11 @@ const useVolumeMeasurement = (volume: PlatformVolume) => {
   const announce = useEffectEvent((size: PlatformVolume['size']) => {
     if (!startedHere.current || size.state === 'measuring') return
     startedHere.current = false
-    // The page itself says why a measurement failed.
+    const { value, failureReason } = volumeSizeSummary(size, locale)
     if (size.state === 'measured')
-      toast({
-        title: t('measuredTitle'),
-        description: volumeSizeSummary(size, locale).value ?? undefined,
-        variant: 'success'
-      })
+      toast({ title: t('measuredTitle'), description: value ?? undefined, variant: 'success' })
+    if (size.state === 'failed')
+      toast({ title: t('failedTitle'), description: failureReason ?? t('failedReasonFallback'), variant: 'danger' })
   })
   useEffect(() => announce(volume.size), [volume.size])
 
@@ -169,20 +167,22 @@ const VolumeSizeNotice = ({ size, measuring }: { size: PlatformVolume['size']; m
     )
   if (status === 'failed')
     return (
-      <Notice
+      <Hint
+        live
         tone='warning'
         title={t('failedTitle')}
-        description={t('failedDescription', { reason: failureReason ?? t('failedReasonFallback') })}
-        live='polite'
-      />
+      >
+        {t('failedDescription', { reason: failureReason ?? t('failedReasonFallback') })}
+      </Hint>
     )
   if (status === 'unavailable')
     return (
-      <Notice
-        tone='warning'
+      <Hint
+        live
         title={t('unavailableTitle')}
-        description={t('unavailableDescription')}
-      />
+      >
+        {t('unavailableDescription')}
+      </Hint>
     )
   if (status !== 'unmeasured') return null
   return (

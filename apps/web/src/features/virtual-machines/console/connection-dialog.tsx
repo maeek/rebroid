@@ -14,7 +14,6 @@ import { useTranslations } from 'next-intl'
 import { DialogForm, FormDialog } from '@/components/ui/form-dialog'
 import { FormField } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
-import { Notice } from '@/components/ui/notice'
 import { SegmentedControl } from '@/components/ui/segmented-control'
 import { useAction } from '@/hooks/use-action'
 import { sendBff } from '@/lib/http/bff'
@@ -150,6 +149,7 @@ const ConnectionForm = ({
       <FormField
         layout='vertical'
         label={t('form.port')}
+        description={isOwnRdp && !sameTarget ? t('form.ownRdp') : undefined}
         error={portError}
       >
         <Input
@@ -197,12 +197,6 @@ const ConnectionForm = ({
         connectionName={target.name}
         disabled={pending}
       />
-      {isOwnRdp && !sameTarget ? (
-        <Notice
-          tone='info'
-          title={t('form.ownRdp')}
-        />
-      ) : null}
     </DialogForm>
   )
 }

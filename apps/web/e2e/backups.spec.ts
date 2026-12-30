@@ -94,7 +94,7 @@ test('the passphrase is optional and its errors keep both fields level', async (
   await passphrase.fill('too short')
   await dialog.getByRole('button', { name: 'Create backup' }).click()
   await expect(dialog.getByText('Use at least 12 characters.')).toBeVisible()
-  await expect(dialog.getByText('Keep the backup file private', { exact: true })).toBeVisible()
+  await expect(dialog.getByText('The passphrase protects the keys only.')).toBeVisible()
   const [first, second] = await Promise.all([passphrase.boundingBox(), confirmation.boundingBox()])
   // Side by side on wide screens, stacked on phones.
   if (first && second && first.x !== second.x) expect(first.y).toBe(second.y)

@@ -9,7 +9,6 @@ import { FormField } from '@/components/ui/form-field'
 import { FormLoadingBoundary } from '@/components/ui/form-loading-boundary'
 import { Input } from '@/components/ui/input'
 import { MutationButton } from '@/components/ui/mutation-button'
-import { Notice } from '@/components/ui/notice'
 import { Skeleton } from '@/components/ui/skeleton'
 import { AuthPanel } from '@/features/auth/components/auth-panel'
 import { useFailureText } from '@/hooks/use-failure-text'
@@ -44,7 +43,8 @@ export const RequiredPasswordChangePageClient = (props: RequiredPasswordChangePr
   const [currentPassword, setCurrentPassword] = useState('')
   const [newPassword, setNewPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
-  const [error, setError] = useState<string | null>(null)
+  const [error, setError] = useState<{ at: 'current' | 'new' | 'confirm'; message: string } | null>(null)
+  const errorAt = (at: 'current' | 'new' | 'confirm') => (error?.at === at ? error.message : undefined)
   const [pendingAction, setPendingAction] = useState<'update' | 'skip' | null>(null)
 
   /**
@@ -65,7 +65,7 @@ export const RequiredPasswordChangePageClient = (props: RequiredPasswordChangePr
       unwrapActionResult(await skipRequiredPasswordChangeAction())
       continueToConsole()
     } catch (skipError) {
-      setError(failureText.message(skipError))
+      failureText.toast(t('errorTitle'), skipError)
       setPendingAction(null)
     }
   }
@@ -73,12 +73,12 @@ export const RequiredPasswordChangePageClient = (props: RequiredPasswordChangePr
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     if (props.loading || pendingAction) return
-    if (!currentPassword || !newPassword || !confirmPassword) {
-      setError(t('missingPasswords'))
+    if (!currentPassword || !newPassword) {
+      setError({ at: currentPassword ? 'new' : 'current', message: t('missingPasswords') })
       return
     }
     if (newPassword !== confirmPassword) {
-      setError(t('mismatch'))
+      setError({ at: 'confirm', message: t('mismatch') })
       return
     }
 
@@ -97,7 +97,7 @@ export const RequiredPasswordChangePageClient = (props: RequiredPasswordChangePr
       }
       continueToConsole()
     } catch (submitError) {
-      setError(failureText.message(submitError))
+      failureText.toast(t('errorTitle'), submitError)
       setPendingAction(null)
     }
   }
@@ -111,6 +111,7 @@ export const RequiredPasswordChangePageClient = (props: RequiredPasswordChangePr
       <FormField
         controlId='current-password'
         label={t('currentPassword')}
+        error={errorAt('current')}
         layout='vertical'
       >
         <Input
@@ -124,6 +125,7 @@ export const RequiredPasswordChangePageClient = (props: RequiredPasswordChangePr
       <FormField
         controlId='new-password'
         label={t('newPassword')}
+        error={errorAt('new')}
         layout='vertical'
         description={
           props.loading ? (
@@ -148,6 +150,7 @@ export const RequiredPasswordChangePageClient = (props: RequiredPasswordChangePr
       <FormField
         controlId='confirm-password'
         label={t('confirmPassword')}
+        error={errorAt('confirm')}
         layout='vertical'
       >
         <Input
@@ -159,13 +162,6 @@ export const RequiredPasswordChangePageClient = (props: RequiredPasswordChangePr
           onChange={event => setConfirmPassword(event.target.value)}
         />
       </FormField>
-      {error ? (
-        <Notice
-          tone='danger'
-          title={t('errorTitle')}
-          description={error}
-        />
-      ) : null}
       <div className='grid gap-2'>
         <MutationButton
           type='submit'

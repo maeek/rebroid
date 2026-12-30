@@ -3,8 +3,8 @@
 import { useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { MutationButton } from '@/components/ui/mutation-button'
-import { Notice } from '@/components/ui/notice'
 import { Section } from '@/components/ui/section'
+import { StatusDot } from '@/components/ui/status-dot'
 import { useAction } from '@/hooks/use-action'
 import { sendBff } from '@/lib/http/bff'
 import { externalDeviceBffPath } from '@/shared/contracts/external-device'
@@ -54,12 +54,16 @@ export function ExternalDeviceDesktopModeCheck({ deviceId, attachmentId }: { dev
       </MutationButton>
       {report && verdict ? (
         <>
-          <Notice
-            tone={verdict.tone}
-            title={verdict.title}
+          <div
+            role='status'
+            className='grid gap-1 text-sm'
           >
-            {verdict.description}
-          </Notice>
+            <p className='flex items-center gap-2 font-medium'>
+              <StatusDot tone={verdict.tone} />
+              {verdict.title}
+            </p>
+            <p className='text-foreground-muted'>{verdict.description}</p>
+          </div>
           <DetailFields
             fields={[
               { label: t('desktopMode.fields.manufacturer'), value: report.manufacturer || t('profile.notReported') },

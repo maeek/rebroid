@@ -157,6 +157,11 @@ export const AppAutomationRunAction = ({
             <FormField
               label={t('workflow')}
               layout='vertical'
+              error={
+                !loading && !loadError && initialWorkflowId && !!automations?.length && !selectedWorkflow
+                  ? t('unavailable')
+                  : undefined
+              }
             >
               <SingleSelectCombobox
                 value={selectedWorkflow?.id ?? ''}
@@ -183,9 +188,6 @@ export const AppAutomationRunAction = ({
               >
                 {t('loading')}
               </p>
-            ) : null}
-            {!loading && !loadError && initialWorkflowId && !!automations?.length && !selectedWorkflow ? (
-              <Notice>{t('unavailable')}</Notice>
             ) : null}
             {!loading && !loadError && automations?.length === 0 ? (
               <p className='text-sm text-foreground-muted'>{t('empty')}</p>

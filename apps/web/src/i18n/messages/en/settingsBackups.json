@@ -182,7 +182,6 @@
     "estimateFailedTitle": "Could not estimate the backup size",
     "estimateFailedDescription": "{error} Rebroid checks the free space again when the backup starts, and refuses a backup that does not fit.",
     "notEnoughSpace": "Not enough space",
-    "keepPrivate": "Keep the backup file private",
     "keepPrivateDescription": "The passphrase protects the keys only. Store the file securely because other backup data is unencrypted.",
     "noPassphraseTitle": "No passphrase: keep the backup file private",
     "noPassphraseDescription": "Without a passphrase, anyone who has the backup can access its keys and all included data.",

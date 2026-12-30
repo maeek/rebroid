@@ -3,7 +3,6 @@
 import { useId } from 'react'
 import { useTranslations } from 'next-intl'
 import { Input } from '@/components/ui/input'
-import { Notice } from '@/components/ui/notice'
 import { SingleSelectCombobox } from '@/components/ui/single-select-combobox'
 import { SettingsBlock, SettingsSections, SettingsSection, SettingsField } from '@/shared/ui/settings/settings-layout'
 import { formatDeviceAddress } from '../domain-facts'
@@ -96,21 +95,24 @@ export const XmlDeviceFields = ({
     { title: t('detail.general'), fields: fields.filter(field => !field.path.startsWith(addressPrefix)) },
     { title: t('xmlFields.address'), fields: addressFields }
   ]
+  const generalHint = fields.length ? t('xmlFields.generalHint') : undefined
+  const generalDescription =
+    root === 'hostdev' ? (
+      <>
+        <span className='text-warning'>{t('detail.passthrough')}</span> {generalHint}
+      </>
+    ) : (
+      generalHint
+    )
   return (
     <SettingsSections>
-      {root === 'hostdev' ? (
-        <Notice
-          tone='warning'
-          title={t('detail.passthrough')}
-        />
-      ) : null}
       {groups
         .filter((group, index) => index === 0 || group.fields.length > 0)
         .map((group, index) => (
           <SettingsSection
             key={group.title}
             title={group.title}
-            description={index === 0 && fields.length ? t('xmlFields.generalHint') : undefined}
+            description={index === 0 ? generalDescription : undefined}
             summary={index === 1 ? <span className='font-mono'>{addressSummary}</span> : undefined}
           >
             {!fields.length ? (

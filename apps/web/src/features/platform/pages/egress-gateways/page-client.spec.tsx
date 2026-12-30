@@ -738,7 +738,6 @@ describe('EgressGatewaysPageClient', () => {
     await openRowAction('Surfshark', 'Edit gateway')
     const edit = await screen.findByRole('dialog', { name: 'Edit Surfshark' })
     fireEvent.click(within(edit).getByRole('checkbox'))
-    expect(within(edit).getByText('Saving does not attach torrents-surfshark-1')).toBeVisible()
     expect(within(edit).getByText(/Saving won't restart the container/)).toBeVisible()
     expect(within(edit).getByText(/Rebroid restarts torrents-surfshark-1 and the containers that share/)).toBeVisible()
     fireEvent.click(within(edit).getByRole('button', { name: 'Save' }))

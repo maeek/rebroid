@@ -284,7 +284,6 @@
     "maxIterations": "Maximum iterations",
     "maxIterationsWhile": "The condition is checked before each iteration. The body may run zero times.",
     "maxIterationsCount": "This cap limits the number of repetitions.",
-    "chooseTarget": "Choose where to go back to",
     "chooseTargetDescription": "Choose an earlier step in the same list or a block that contains this step.",
     "target": "Go back to",
     "targetPlaceholder": "Choose a step",

@@ -57,6 +57,34 @@ describe('login card', () => {
     ).toBeVisible()
   })
 
+  it('says at the password that the sign-in was refused, and above the button that nobody answered', async () => {
+    vi.mocked(beginLoginAction).mockResolvedValueOnce(
+      actionError({ code: 'unauthenticated', message: 'The username or password is incorrect.' })
+    )
+    render(<LoginCard />)
+    const password = screen.getByLabelText('Password')
+    fireEvent.change(screen.getByLabelText('Username'), { target: { value: 'admin' } })
+    fireEvent.change(password, { target: { value: 'wrong-password' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Sign in' }))
+    await waitFor(() => expect(password).toHaveAccessibleDescription(/The username or password is incorrect/))
+    expect(password).toBeInvalid()
+
+    vi.mocked(beginLoginAction).mockRejectedValueOnce(new Error('offline'))
+    fireEvent.click(screen.getByRole('button', { name: 'Sign in' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('offline')
+    expect(password).toBeValid()
+  })
+
+  it('names the field that is empty', () => {
+    render(<LoginCard />)
+    fireEvent.click(screen.getByRole('button', { name: 'Sign in' }))
+    expect(screen.getByLabelText('Username')).toHaveAccessibleDescription('Enter your username and password.')
+    fireEvent.change(screen.getByLabelText('Username'), { target: { value: 'admin' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Sign in' }))
+    expect(screen.getByLabelText('Password')).toHaveAccessibleDescription('Enter your password.')
+    expect(beginLoginAction).not.toHaveBeenCalled()
+  })
+
   it('moves to the MFA screen only after valid credentials for an MFA-enabled account', async () => {
     vi.mocked(beginLoginAction).mockResolvedValue(successfulAction(true))
     render(<LoginCard />)

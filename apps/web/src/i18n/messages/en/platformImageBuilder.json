@@ -96,7 +96,6 @@
   "validation": {
     "title": "Build checks",
     "errorsTitle": "Resolve before building",
-    "readyTitle": "Configuration ready",
     "readyDescription": "Required fields and detected context files are available. The build performs final validation.",
     "warningsTitle": "Review before building",
     "issues": {

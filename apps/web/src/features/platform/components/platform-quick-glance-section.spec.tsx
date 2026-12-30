@@ -63,8 +63,8 @@ describe('overview capacity failures', () => {
     expect(screen.queryByText(/Container stats are sampled/)).toBeNull()
   })
 
-  it('retains real values after a refresh failure and restores the ready state on recovery', () => {
-    const { rerender } = render(
+  it('keeps the last values after a refresh failure, which the page says at its top', () => {
+    render(
       <PlatformCapacityContent
         resources={resources}
         error='Service unavailable.'
@@ -72,10 +72,7 @@ describe('overview capacity failures', () => {
     )
     expect(screen.getByText('12.0%')).toBeVisible()
     expect(screen.getByText('2/3')).toBeVisible()
-    expect(screen.getByRole('status')).toHaveTextContent('Showing the last collected values')
-    rerender(<PlatformCapacityContent resources={resources} />)
     expect(screen.queryByRole('status')).toBeNull()
-    expect(screen.getByText('12.0%')).toBeVisible()
   })
 
   it('shows partial coverage and displays unavailable values when every sample is missing', () => {

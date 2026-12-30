@@ -182,7 +182,6 @@
     "estimateFailedTitle": "Nie udało się oszacować rozmiaru kopii zapasowej",
     "estimateFailedDescription": "{error} Rebroid ponownie sprawdzi wolne miejsce przy rozpoczęciu tworzenia kopii i odrzuci kopię, która się nie zmieści.",
     "notEnoughSpace": "Za mało miejsca",
-    "keepPrivate": "Zachowaj plik kopii zapasowej w tajemnicy",
     "keepPrivateDescription": "Hasło chroni tylko klucze. Przechowuj plik w bezpiecznym miejscu, ponieważ pozostałe dane w kopii nie są zaszyfrowane.",
     "noPassphraseTitle": "Brak hasła: zachowaj plik kopii zapasowej w tajemnicy",
     "noPassphraseDescription": "Bez hasła każdy, kto ma kopię zapasową, uzyska dostęp do kluczy i wszystkich zawartych w niej danych.",

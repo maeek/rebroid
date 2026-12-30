@@ -78,26 +78,26 @@ export function ExternalDeviceRegistrationDialog({
                 />
               ) : null}
               {paired && !wirelessOpen ? (
-                <Notice
-                  tone='success'
-                  description={
-                    paired.port
+                <div className='flex flex-wrap items-center justify-between gap-2 text-sm'>
+                  <p
+                    role='status'
+                    className='min-w-0 [overflow-wrap:anywhere]'
+                  >
+                    {paired.port
                       ? t('pairedWithPort', { host: paired.host, port: paired.port })
-                      : t('pairedWithoutPort', { host: paired.host })
-                  }
-                  actions={
-                    state.showPairedSummary ? (
-                      <Button
-                        type='button'
-                        size='sm'
-                        variant='ghost'
-                        onClick={() => dispatch({ type: 'edit-paired-address' })}
-                      >
-                        {t('editAddress')}
-                      </Button>
-                    ) : undefined
-                  }
-                />
+                      : t('pairedWithoutPort', { host: paired.host })}
+                  </p>
+                  {state.showPairedSummary ? (
+                    <Button
+                      type='button'
+                      size='sm'
+                      variant='ghost'
+                      onClick={() => dispatch({ type: 'edit-paired-address' })}
+                    >
+                      {t('editAddress')}
+                    </Button>
+                  ) : null}
+                </div>
               ) : null}
               <TcpEndpointFields
                 registration={registration}

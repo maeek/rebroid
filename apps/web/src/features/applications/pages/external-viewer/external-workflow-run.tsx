@@ -6,7 +6,6 @@ import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { FormField } from '@/components/ui/form-field'
 import { MutationButton } from '@/components/ui/mutation-button'
-import { Notice } from '@/components/ui/notice'
 import { Section } from '@/components/ui/section'
 import { SingleSelectCombobox } from '@/components/ui/single-select-combobox'
 import { SaveWorkflowShortcut } from '@/features/shortcuts/save-workflow-shortcut'
@@ -106,6 +105,7 @@ export function ExternalWorkflowRun({
         <FormField
           label={t('workflowLabel')}
           layout='vertical'
+          error={workflow && !selectedWorkflow ? t('unavailable') : undefined}
         >
           <SingleSelectCombobox
             options={workflows.map(item => ({ value: item.id, label: item.name }))}
@@ -118,7 +118,6 @@ export function ExternalWorkflowRun({
             placeholder={t('placeholder')}
           />
         </FormField>
-        {workflow && !selectedWorkflow ? <Notice>{t('unavailable')}</Notice> : null}
         <WorkflowRunInputs
           inputs={selectedWorkflow?.inputs}
           configuredSecrets={selectedWorkflow?.configuredSecrets}

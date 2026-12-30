@@ -44,7 +44,7 @@ describe('security audit presentation', () => {
     expect(lookup('fallback.in_place')).toEqual(expect.any(String))
   })
 
-  it('never describes the deployment as secure or safe, except to say a result does not mean that', () => {
+  it('never describes the deployment as secure or safe', () => {
     const flatten = (node: unknown, prefix: string): [string, string][] =>
       typeof node === 'string'
         ? [[prefix, node]]
@@ -52,8 +52,7 @@ describe('security audit presentation', () => {
             flatten(value, prefix ? `${prefix}.${key}` : key)
           )
     const claims = flatten(messages, '').filter(([, text]) => /\bsecure\b|\bsafe\b/i.test(text))
-    expect(claims.map(([key]) => key)).toEqual(['scope.description'])
-    expect(claims[0]?.[1]).toMatch(/does not guarantee a secure deployment/)
+    expect(claims).toEqual([])
   })
 
   it('groups checks most urgent first', () => {

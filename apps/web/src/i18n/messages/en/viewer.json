@@ -426,7 +426,6 @@
     },
     "health": {
       "title": "Stream health",
-      "stalledTitle": "Video stalled",
       "stalledDescription": "Video frames aren't reaching your screen. The viewer will try to recover automatically.",
       "idle": "The screen hasn't changed, so no new frames are needed. Zero FPS and bitrate are normal here.",
       "idleConfirmed": "The screen hasn't changed. The last frame was confirmed on screen, so zero FPS and bitrate are normal.",

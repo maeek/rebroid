@@ -40,27 +40,6 @@ export const useEgressCandidates = (api: EgressCandidatesApi, open: boolean) => 
   return candidates
 }
 
-const CandidateNotice = ({ candidates, emptyHint }: { candidates: Candidates; emptyHint: string }) => {
-  const t = useTranslations('sharedUi.egressPicker')
-  if (candidates.status === 'failed')
-    return (
-      <Notice
-        tone='danger'
-        title={t('listFailed')}
-        description={candidates.message}
-      />
-    )
-  if (candidates.status === 'ready' && candidates.containers.length === 0)
-    return (
-      <Notice
-        tone='warning'
-        title={t('empty')}
-        description={emptyHint}
-      />
-    )
-  return null
-}
-
 /**
  * A searchable list of running containers, by name, image or ID. `current` keeps the gateway's own container
  * choosable when editing, since the candidates leave out containers that already back a gateway.
@@ -113,7 +92,15 @@ export const EgressContainerPicker = ({
         layout='vertical'
         label={t('label')}
         required
-        description={description}
+        description={
+          candidates.status === 'ready' && containers.length === 0 ? (
+            <>
+              <span className='text-warning'>{`${t('empty')}.`}</span> {emptyHint}
+            </>
+          ) : (
+            description
+          )
+        }
         error={error}
       >
         <SingleSelectCombobox
@@ -124,10 +111,13 @@ export const EgressContainerPicker = ({
           onValueChange={onValueChange}
         />
       </FormField>
-      <CandidateNotice
-        candidates={candidates}
-        emptyHint={emptyHint}
-      />
+      {candidates.status === 'failed' ? (
+        <Notice
+          tone='danger'
+          title={t('listFailed')}
+          description={candidates.message}
+        />
+      ) : null}
     </>
   )
 }

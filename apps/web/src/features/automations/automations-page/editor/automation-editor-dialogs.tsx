@@ -5,6 +5,7 @@ import { GradientSparklesIcon } from '@/components/icons/gradient-sparkles-icon'
 import { Button } from '@/components/ui/button'
 import { DialogFooter, DialogHeader } from '@/components/ui/dialog'
 import { FormField } from '@/components/ui/form-field'
+import { Hint } from '@/components/ui/hint'
 import { MutationButton } from '@/components/ui/mutation-button'
 import { Notice } from '@/components/ui/notice'
 import {
@@ -176,11 +177,13 @@ export const AiDraftDialog = ({
                 </p>
               ) : null}
               {completed ? (
-                <Notice
-                  tone='success'
+                <Hint
+                  live
                   title={t('readyTitle')}
-                  description={t('readyDescription')}
-                />
+                  className='text-sm'
+                >
+                  {t('readyDescription')}
+                </Hint>
               ) : null}
               {draftError ? (
                 <Notice

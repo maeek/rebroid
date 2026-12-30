@@ -7,7 +7,7 @@ import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { DialogHeader } from '@/components/ui/dialog'
 import { DialogActions } from '@/components/ui/dialog-actions'
-import { Notice } from '@/components/ui/notice'
+import { Hint } from '@/components/ui/hint'
 import {
   ResponsiveDialog,
   ResponsiveDialogBody,
@@ -139,7 +139,7 @@ function WorkflowMachineChoices({ workflowId, close }: { workflowId: string; clo
         type={type}
         value={target ? choice : ''}
         onValueChange={setChoice}
-        unavailable={workflow ? null : <Notice>{t('runOnDevice.unavailable')}</Notice>}
+        unavailable={workflow ? null : <Hint live>{t('runOnDevice.unavailable')}</Hint>}
         empty={
           <NoMachines type={type}>
             <Button

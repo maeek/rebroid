@@ -6,7 +6,6 @@ import { ContextMenuItem, ContextMenuSeparator } from '@/components/ui/context-m
 import { EditorFormContext } from '@/components/ui/editor-form-context'
 import { fieldValuesEqual } from '@/components/ui/field-changes'
 import { DraftFieldLabel } from '@/components/ui/modified-indicator'
-import { Notice } from '@/components/ui/notice'
 import { Switch } from '@/components/ui/switch'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
 import { DataGridEmptyState } from '@/shared/ui/data-grid/data-grid-empty-state'
@@ -73,6 +72,7 @@ export const ProviderModelsGrid = ({
   loading = false
 }: ProviderModelsGridProps) => {
   const t = useTranslations('settingsOrchestrator.ai')
+  const tUi = useTranslations('ui')
   const purposeLabels = useMemo(
     () => ({
       purpose: (role: AutomationAiProviderModelRole) => t(`purposes.${role}.label`),
@@ -207,11 +207,20 @@ export const ProviderModelsGrid = ({
         </p>
       ) : null}
       {downloadLookup === 'failed' ? (
-        <Notice
-          tone='warning'
-          title={t('models.downloadsFailed')}
-          retry={{ onRetry: () => onRetryDownloadLookup?.() }}
-        />
+        <p
+          role='status'
+          className='flex flex-wrap items-center gap-x-2 text-sm text-warning'
+        >
+          {t('models.downloadsFailed')}
+          <Button
+            type='button'
+            variant='link'
+            className='h-auto p-0'
+            onClick={() => onRetryDownloadLookup?.()}
+          >
+            {tUi('notice.retry')}
+          </Button>
+        </p>
       ) : null}
       {unconfiguredDownloads.length ? (
         <ul

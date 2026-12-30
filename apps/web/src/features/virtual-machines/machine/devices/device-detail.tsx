@@ -4,6 +4,7 @@ import { useState, type ReactNode } from 'react'
 import { IconArrowBackUp, IconTrash } from '@tabler/icons-react'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
+import { Hint } from '@/components/ui/hint'
 import { Notice } from '@/components/ui/notice'
 import { SegmentedControl } from '@/components/ui/segmented-control'
 import { cn } from '@/lib/utils'
@@ -33,15 +34,10 @@ const DetailHeader = ({ title, children }: { title: string; children?: React.Rea
 const codesText = (codes: readonly string[], message: (code: string) => string) => codes.map(message).join(' ')
 
 /** The device's pending errors that are not about one field: its XML, or the whole device. */
-const DeviceErrorNotice = ({ codes }: { codes: readonly string[] | undefined }) => {
+const DeviceError = ({ codes }: { codes: readonly string[] | undefined }) => {
   const t = useTranslations('virtualMachines.machine.devices')
   if (!codes || codes.length === 0) return null
-  return (
-    <Notice
-      tone='danger'
-      title={codesText(codes, code => t(`errors.${code}` as never))}
-    />
-  )
+  return <Hint tone='danger'>{codesText(codes, code => t(`errors.${code}` as never))}</Hint>
 }
 
 /** One device: its settings or its XML, with revert and remove. A removed device shows only its way back. */
@@ -136,6 +132,8 @@ export const DeviceDetail = ({
     )
   }
 
+  const deviceError = <DeviceError codes={errors[''] ?? errors.xml} />
+
   return (
     <div
       className={cn(
@@ -182,7 +180,7 @@ export const DeviceDetail = ({
           {t('detail.remove')}
         </Button>
       </DetailHeader>
-      <DeviceErrorNotice codes={errors[''] ?? errors.xml} />
+      {view === 'settings' ? deviceError : null}
       {view === 'settings' && !usesFields(kind) ? (
         <SettingsSections>
           {allowXml && kind === 'hostdev' ? (
@@ -204,12 +202,7 @@ export const DeviceDetail = ({
       ) : null}
       {view === 'settings' && usesFields(kind) ? (
         <>
-          {xmlManaged ? (
-            <Notice
-              tone='info'
-              title={t('detail.xmlManaged')}
-            />
-          ) : null}
+          {xmlManaged ? <Hint live>{t('detail.xmlManaged')}</Hint> : null}
           <DeviceFieldsForm
             supportedOptions={supportedOptions}
             hostId={allowXml ? hostId : undefined}
@@ -229,20 +222,20 @@ export const DeviceDetail = ({
         <div className='flex min-w-0 flex-col gap-3 @min-[640px]:lg:flex-1 @min-[640px]:lg:min-h-0'>
           <div className='grid gap-1'>
             <h3 className='text-sm font-medium'>{t('detail.xmlLabel')}</h3>
-            <p className='text-xs text-foreground-muted'>{t('detail.xmlHint')}</p>
+            <p className='text-xs text-foreground-muted'>
+              {t('detail.xmlHint')}
+              {pendingEdits && !previewFragment && saved ? (
+                <span className='text-warning'> {t('detail.xmlReplacesFields')}</span>
+              ) : null}
+            </p>
           </div>
-          {pendingEdits && !previewFragment && saved ? (
-            <Notice
-              tone='warning'
-              title={t('detail.xmlReplacesFields')}
-            />
-          ) : null}
           <XmlEditor
             value={fragment}
             label={t('detail.xmlLabel')}
             onChange={disabled ? undefined : onXml}
             className='@min-[640px]:lg:h-auto @min-[640px]:lg:flex-1 @min-[640px]:lg:min-h-0'
           />
+          {deviceError}
         </div>
       ) : null}
     </div>

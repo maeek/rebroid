@@ -284,7 +284,6 @@
     "maxIterations": "最大迭代次数",
     "maxIterationsWhile": "每次迭代前检查条件。重复体可能一次都不运行。",
     "maxIterationsCount": "此上限限制重复的次数。",
-    "chooseTarget": "选择要跳回的位置",
     "chooseTargetDescription": "选择同一列表中更早的步骤，或包含此步骤的块。",
     "target": "跳回到",
     "targetPlaceholder": "选择步骤",

@@ -138,7 +138,7 @@
     "daysLabel": "Przechowuj uruchomienia przez",
     "daysDescription": "Przechowuj uruchomienia przez {min}–{max} dni. Domyślnie {count, plural, one {# dzień} other {# dni}}.",
     "daysUnit": "dni",
-    "paused": "Automatyczne czyszczenie jest wstrzymane w zadaniach konserwacyjnych.",
+    "paused": "Automatyczne czyszczenie jest wstrzymane w <link>zadaniach konserwacyjnych</link>.",
     "saving": "Zapisywanie…",
     "save": "Zapisz okres przechowywania"
   },

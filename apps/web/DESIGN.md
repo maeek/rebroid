@@ -462,7 +462,7 @@ A value that means "off" or "never" gets its own switch. Never ask for `-1` or `
 - **What came of an action** is a toast: saved, started, removed, finished, or failed. It never stands as a `Notice` in a panel, a card or a list. A job that takes longer shows its progress where it was started, and a toast when it ends. The toast is green only when everything worked, and amber when a part did not; what failed also stays in the bell.
 - **What stays true** and explains the page, such as an agent that is offline or a list that could not be read, is a `Notice` at the top of the page, with its retry. It stands in a panel only when that panel alone is concerned and has nothing else to show.
 - **In a dialog** a failure that the person corrects there stays in the dialog, and so does what they must know before they confirm.
-- **A hint about one field** is plain text at the field. When a save fails, what is wrong with a field stands there too, and only a failure of the whole form is a toast.
+- **Words about one field, row or small state** are plain text beside it: the `description`, `hint` or `error` of the `FormField`, a row of `DetailFields`, or `Hint` (`components/ui/hint`) where none of these fits. They never get a box. When a save fails, what is wrong with a field stands there too, and only a failure of the whole form is a toast.
 - **The bell** opens the notification center: what runs, then what ended and what went wrong, newest first, by day. Every entry opens its details. From 1280px with a mouse it can stand beside the page, at the right edge. That place (`shared/ui/side-panel`) holds one panel at a time, so the details of a list and the center replace each other, and the page always makes room.
 
 ## Do's and Don'ts

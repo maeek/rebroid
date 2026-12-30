@@ -96,7 +96,6 @@
   "validation": {
     "title": "Kontrole budowania",
     "errorsTitle": "Popraw przed budowaniem",
-    "readyTitle": "Konfiguracja gotowa",
     "readyDescription": "Wymagane pola i wykryte pliki kontekstu są dostępne. Ostateczną weryfikację wykona budowanie.",
     "warningsTitle": "Sprawdź przed budowaniem",
     "issues": {

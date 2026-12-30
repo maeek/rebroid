@@ -138,7 +138,7 @@
     "daysLabel": "Keep runs for",
     "daysDescription": "Keep runs for {min}–{max} days. The default is {count, plural, one {# day} other {# days}}.",
     "daysUnit": "days",
-    "paused": "Automatic cleanup is paused in Maintenance tasks.",
+    "paused": "Automatic cleanup is paused in <link>Maintenance tasks</link>.",
     "saving": "Saving…",
     "save": "Save retention"
   },

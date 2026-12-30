@@ -3,7 +3,6 @@
 import { IconListSearch } from '@tabler/icons-react'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
-import { Notice } from '@/components/ui/notice'
 import { SegmentedControl, SegmentedControlPlaceholder } from '@/components/ui/segmented-control'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { SettingsField, SettingsItem, SettingsSection, SettingsSections } from '@/shared/ui/settings/settings-layout'
@@ -131,15 +130,9 @@ export const ServiceLogLevels = ({
       </SettingsSection>
       <SettingsSection
         title={t('deploymentSection.title')}
-        description={t('deploymentSection.description')}
-        notice={
-          <Notice
-            title={t('deploymentSection.startLevel', { level: loading ? '…' : labels.level(startupLevel) })}
-            description={t.rich('deploymentSection.override', {
-              code: chunks => <code translate='no'>{chunks}</code>
-            })}
-          />
-        }
+        description={t.rich('deploymentSection.description', {
+          code: chunks => <code translate='no'>{chunks}</code>
+        })}
       >
         {deploymentServices.map(info => {
           const presence = logServicePresence(info, sources)

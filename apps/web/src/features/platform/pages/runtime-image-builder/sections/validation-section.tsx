@@ -39,11 +39,7 @@ export const ValidationSection = ({
               </ul>
             </Notice>
           ) : (
-            <Notice
-              tone='success'
-              title={t('readyTitle')}
-              description={t('readyDescription')}
-            />
+            <p className='text-sm text-foreground-muted'>{t('readyDescription')}</p>
           )}
           {validation.warnings.length > 0 ? (
             <Notice

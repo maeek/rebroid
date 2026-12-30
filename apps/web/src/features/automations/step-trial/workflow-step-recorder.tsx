@@ -1,12 +1,20 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { IconCopy, IconFilePlus, IconPlayerRecordFilled, IconPlayerStopFilled, IconTrash } from '@tabler/icons-react'
+import {
+  IconAlertTriangle,
+  IconCopy,
+  IconFilePlus,
+  IconPlayerRecordFilled,
+  IconPlayerStopFilled,
+  IconTrash
+} from '@tabler/icons-react'
 import { useQuery } from '@tanstack/react-query'
 import { useRouter } from 'next/navigation'
 import { useFormatter, useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
+import { Hint } from '@/components/ui/hint'
 import { Notice } from '@/components/ui/notice'
 import { Section } from '@/components/ui/section'
 import { useCopyAction } from '@/hooks/use-copy-action'
@@ -155,11 +163,6 @@ export function WorkflowStepRecorder({ deviceId, external, ready }: WorkflowStep
         headingSpacing='compact'
         contentClassName='grid gap-4'
       >
-        <Notice
-          tone='warning'
-          title={t('typedTitle')}
-          description={t('typedDescription')}
-        />
         <label className='flex w-fit cursor-pointer items-center gap-3 text-sm'>
           <Checkbox
             checked={keepPauses}
@@ -167,6 +170,20 @@ export function WorkflowStepRecorder({ deviceId, external, ready }: WorkflowStep
           />
           {t('keepPauses', { duration: formatters.duration(recordedPauseMs, { wholeSecondsFrom: 0 }) })}
         </label>
+        <Hint
+          tone='warning'
+          title={
+            <span className='flex items-center gap-1.5'>
+              <IconAlertTriangle
+                aria-hidden
+                className='size-4 shrink-0'
+              />
+              {t('typedTitle')}
+            </span>
+          }
+        >
+          {t('typedDescription')}
+        </Hint>
         <div className='flex flex-wrap items-center gap-3'>
           {recording ? (
             <Button

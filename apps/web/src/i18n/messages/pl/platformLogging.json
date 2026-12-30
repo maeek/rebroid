@@ -84,9 +84,7 @@
   },
   "deploymentSection": {
     "title": "Ustawiane przy wdrożeniu",
-    "description": "Zmiana wymaga ponownego uruchomienia.",
-    "startLevel": "Usługi startują z poziomem: {level}",
-    "override": "Aby to zmienić, ustaw <code>REBROID_LOG_LEVEL</code>.",
+    "description": "Ustawiane przez <code>REBROID_LOG_LEVEL</code>. Zmiana wymaga ponownego uruchomienia.",
     "loading": "Wczytywanie",
     "readOnly": ", tylko do odczytu"
   },
@@ -121,7 +119,7 @@
     "readFailed": "Nie udało się odczytać logów usług",
     "readFailedWithEntries": "Widać wcześniej odczytane wpisy. Odśwież, aby spróbować ponownie.",
     "readFailedRetry": "Odśwież, aby spróbować ponownie.",
-    "unreadable": "Nie udało się odczytać niektórych usług",
+    "unreadable": "Nie odczytano: {names}",
     "loadFailed": "Nie udało się wczytać logów usług."
   },
   "entry": {

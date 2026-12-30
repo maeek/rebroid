@@ -19,7 +19,11 @@ describe('workflow run history retention control', () => {
     const days = within(dialog).getByRole('spinbutton', { name: 'Keep runs for' })
     const save = within(dialog).getByRole('button', { name: 'Save retention' })
     expect(days).toHaveValue(7)
-    expect(within(dialog).getByText('Automatic cleanup is paused in Maintenance tasks.')).toBeVisible()
+    expect(days).toHaveAccessibleDescription(/Automatic cleanup is paused/)
+    expect(within(dialog).getByRole('link', { name: 'Maintenance tasks' })).toHaveAttribute(
+      'href',
+      '/admin/system/maintenance-tasks'
+    )
 
     fireEvent.change(days, { target: { value: '14' } })
     fireEvent.click(save)

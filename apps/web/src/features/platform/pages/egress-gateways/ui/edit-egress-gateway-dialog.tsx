@@ -6,7 +6,6 @@ import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
 import { DialogForm, FormDialog } from '@/components/ui/form-dialog'
 import { FormField } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
-import { Notice } from '@/components/ui/notice'
 import { useAction } from '@/hooks/use-action'
 import { unwrapActionResult } from '@/shared/actions/action-result'
 import { EgressContainerPicker, useEgressCandidates } from '@/shared/ui/network/egress-container-picker'
@@ -112,15 +111,9 @@ const EditEgressGatewayForm = ({
           gateway={gateway}
           checked={keepAttached}
           disabled={pending}
+          note={stillDetached ? t('edit.stillDetachedDescription') : undefined}
           onCheckedChange={setKeepAttached}
         />
-        {stillDetached ? (
-          <Notice
-            tone='info'
-            title={t('edit.stillDetachedTitle', { container: gateway.containerName })}
-            description={t('edit.stillDetachedDescription')}
-          />
-        ) : null}
       </DialogForm>
       <ConfirmMutationDialog
         open={confirmingMove}

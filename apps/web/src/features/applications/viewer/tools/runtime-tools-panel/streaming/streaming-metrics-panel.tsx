@@ -4,7 +4,7 @@ import { useState, type ReactNode } from 'react'
 import { useFormatter, useLocale, useTranslations } from 'next-intl'
 import { Badge, type BadgeProps } from '@/components/ui/badge'
 import { Disclosure, DisclosureSummary } from '@/components/ui/disclosure'
-import { Notice } from '@/components/ui/notice'
+import { Hint } from '@/components/ui/hint'
 import { cn } from '@/lib/utils'
 import { streamHistoryWindowMs, type StreamHistoryPoint, type StreamStatus } from './stream-health'
 import { StreamingGraphs } from './streaming-graphs'
@@ -51,17 +51,9 @@ const statusBadgeVariants: Record<StreamStatus, BadgeProps['variant']> = {
 
 const StatusDescription = ({ status, quietFrameShown }: { status: StreamStatus; quietFrameShown: boolean }) => {
   const t = useTranslations('viewer.streaming.health')
-  if (status === 'stalled') {
-    return (
-      <Notice
-        tone='warning'
-        title={t('stalledTitle')}
-        description={t('stalledDescription')}
-      />
-    )
-  }
   let text: string
-  if (status === 'idle') text = quietFrameShown ? t('idleConfirmed') : t('idle')
+  if (status === 'stalled') text = t('stalledDescription')
+  else if (status === 'idle') text = quietFrameShown ? t('idleConfirmed') : t('idle')
   else if (status === 'dropping') text = t('dropping')
   else if (status === 'no-data') text = t('noData')
   else if (status === 'waiting') text = t('waiting')
@@ -77,20 +69,22 @@ const ConnectionNotices = ({ metrics }: { metrics: ViewerStreamMetricsV4 }) => {
   return (
     <>
       {transportFallback ? (
-        <Notice
-          tone='info'
+        <Hint
+          live
           title={t('fallbackTitle')}
-          description={t(`fallback.${transportFallback}`)}
-        />
+        >
+          {t(`fallback.${transportFallback}`)}
+        </Hint>
       ) : null}
       {sharedProfile ? (
-        <Notice
-          tone='info'
+        <Hint
+          live
           title={t('sharedTitle')}
-          description={t(effectiveProfile.audio ? 'sharedWithSound' : 'sharedWithoutSound', {
+        >
+          {t(effectiveProfile.audio ? 'sharedWithSound' : 'sharedWithoutSound', {
             bitrate: format.number(effectiveProfile.bitrate / 1_000_000)
           })}
-        />
+        </Hint>
       ) : null}
     </>
   )

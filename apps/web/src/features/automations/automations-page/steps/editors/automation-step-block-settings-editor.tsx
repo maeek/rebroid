@@ -4,7 +4,6 @@ import { IconPlus, IconTrash } from '@tabler/icons-react'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { FormField } from '@/components/ui/form-field'
-import { Notice } from '@/components/ui/notice'
 import { NumberInput } from '@/components/ui/number-input'
 import { Section } from '@/components/ui/section'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
@@ -251,16 +250,10 @@ function RefStepSettings({
   const valid = targets.some(target => target.id === step.target)
   return (
     <div className='grid gap-5'>
-      {valid ? null : (
-        <Notice
-          tone='warning'
-          title={t('chooseTarget')}
-          description={t('chooseTargetDescription')}
-        />
-      )}
       <FormField
         label={t('target')}
         layout='vertical'
+        error={valid ? undefined : t('chooseTargetDescription')}
       >
         <Select
           value={valid ? step.target : ''}

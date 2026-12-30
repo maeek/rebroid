@@ -73,7 +73,9 @@ describe('CreateBackupDialog', () => {
     renderDialog()
     expect(screen.getByText('No passphrase: keep the backup file private')).toBeInTheDocument()
     type('Passphrase', 'correct horse battery')
-    expect(screen.getByText('Keep the backup file private')).toBeInTheDocument()
+    expect(screen.getByLabelText('Passphrase', { selector: 'input' })).toHaveAccessibleDescription(
+      /other backup data is unencrypted/
+    )
   })
 
   it('creates a backup without a passphrase and warns that the keys are unprotected', async () => {

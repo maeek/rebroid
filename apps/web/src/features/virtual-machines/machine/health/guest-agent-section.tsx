@@ -5,6 +5,7 @@ import { IconRefresh, IconRobot } from '@tabler/icons-react'
 import { useTranslations } from 'next-intl'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { Hint } from '@/components/ui/hint'
 import { Meter, usageTone } from '@/components/ui/meter'
 import { MutationButton } from '@/components/ui/mutation-button'
 import { Notice } from '@/components/ui/notice'
@@ -122,10 +123,13 @@ const GuestDetails = ({ info }: { info: VirtualMachineGuestInfo }) => {
       {info.agent === 'connected' ? (
         <DetailFields fields={fields} />
       ) : (
-        <Notice
+        <Hint
+          live
           title={t('unavailable.title')}
-          description={t('unavailable.description')}
-        />
+          className='text-sm'
+        >
+          {t('unavailable.description')}
+        </Hint>
       )}
       {info.filesystems.length > 0 ? (
         <div className='grid gap-3'>

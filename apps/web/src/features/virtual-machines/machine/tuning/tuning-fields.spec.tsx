@@ -135,6 +135,5 @@ it.each<Record<string, string[]>>([
   render(<Editor />, { wrapper: QueryClientWrapper })
   type('Memory statistics', '7')
   fireEvent.click(screen.getByRole('button', { name: 'Apply' }))
-  expect(await screen.findByText('Part of the change was refused')).toBeInTheDocument()
-  expect(screen.getByText('A value is not valid or outside its range.')).toBeInTheDocument()
+  expect(await screen.findByRole('alert')).toHaveTextContent('A value is not valid or outside its range.')
 })

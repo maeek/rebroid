@@ -4,7 +4,6 @@ import { useRef, useState } from 'react'
 import { IconRestore } from '@tabler/icons-react'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
-import { Notice } from '@/components/ui/notice'
 import { OperationProgress } from '@/components/ui/operation-progress'
 import { Surface } from '@/components/ui/surface'
 import { useFailureText } from '@/hooks/use-failure-text'
@@ -98,11 +97,14 @@ export const SetupRestore = () => {
         }}
       />
       {upload ? (
-        <Notice
-          tone='info'
-          title={t('uploadingTitle', { fileName: upload.fileName })}
-          description={t('uploadingDescription', { percent: upload.percent })}
-          actions={
+        <div className='grid gap-2 text-sm'>
+          <div className='flex flex-wrap items-center justify-between gap-2'>
+            <p
+              role='status'
+              className='min-w-0 font-medium [overflow-wrap:anywhere]'
+            >
+              {t('uploadingTitle', { fileName: upload.fileName })}
+            </p>
             <Button
               size='sm'
               variant='outline'
@@ -110,14 +112,13 @@ export const SetupRestore = () => {
             >
               {t('cancelUpload')}
             </Button>
-          }
-        >
+          </div>
           <OperationProgress
-            className='mt-1'
             value={upload.percent}
             label={t('uploadProgress')}
           />
-        </Notice>
+          <p className='text-foreground-muted'>{t('uploadingDescription', { percent: upload.percent })}</p>
+        </div>
       ) : (
         <div className='flex flex-wrap gap-2'>
           <Button

@@ -84,9 +84,7 @@
   },
   "deploymentSection": {
     "title": "在部署时设置",
-    "description": "仅在重启后变更。",
-    "startLevel": "服务以 {level} 级别启动",
-    "override": "设置 <code>REBROID_LOG_LEVEL</code> 以覆盖。",
+    "description": "通过 <code>REBROID_LOG_LEVEL</code> 设置，更改后需要重启。",
     "loading": "加载中",
     "readOnly": "，只读"
   },
@@ -121,7 +119,7 @@
     "readFailed": "无法读取服务日志",
     "readFailedWithEntries": "显示的是先前读取的条目。刷新以重试。",
     "readFailedRetry": "刷新以重试。",
-    "unreadable": "部分服务无法读取",
+    "unreadable": "未读取：{names}",
     "loadFailed": "无法加载服务日志。"
   },
   "entry": {

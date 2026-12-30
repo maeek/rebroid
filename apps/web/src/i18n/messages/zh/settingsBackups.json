@@ -182,7 +182,6 @@
     "estimateFailedTitle": "无法估算备份大小",
     "estimateFailedDescription": "{error} Rebroid 会在备份启动时再次检查可用空间，并拒绝无法放入的备份。",
     "notEnoughSpace": "空间不足",
-    "keepPrivate": "保持备份文件私有",
     "keepPrivateDescription": "口令仅保护密钥。请妥善保管该文件，因为备份中的其他数据未加密。",
     "noPassphraseTitle": "无口令：请保持备份文件私有",
     "noPassphraseDescription": "没有口令时，任何拿到该备份的人都可以访问其密钥和包含的所有数据。",

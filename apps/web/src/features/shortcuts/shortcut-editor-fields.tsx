@@ -2,8 +2,8 @@
 
 import { useTranslations } from 'next-intl'
 import { FormField } from '@/components/ui/form-field'
+import { Hint } from '@/components/ui/hint'
 import { Input } from '@/components/ui/input'
-import { Notice } from '@/components/ui/notice'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Switch } from '@/components/ui/switch'
 import type { ProfileBinding } from './shortcut-draft'
@@ -32,7 +32,14 @@ export function ShortcutInputsFieldset({ editor }: { editor: ShortcutEditorContr
     >
       <legend className='mb-2 text-sm font-medium'>{t('legend')}</legend>
       <p className='text-sm text-foreground-muted'>{t('description')}</p>
-      {draft.settings && !currentSettings ? <Notice tone='warning'>{t('changed')}</Notice> : null}
+      {draft.settings && !currentSettings ? (
+        <Hint
+          live
+          tone='warning'
+        >
+          {t('changed')}
+        </Hint>
+      ) : null}
       {selectedWorkflow.inputs.map(input =>
         input.type === 'text' ? (
           <FormField

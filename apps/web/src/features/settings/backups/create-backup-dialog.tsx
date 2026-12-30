@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl'
 import { Checkbox } from '@/components/ui/checkbox'
 import { DialogForm, FormDialog } from '@/components/ui/form-dialog'
 import { FormField } from '@/components/ui/form-field'
+import { Hint } from '@/components/ui/hint'
 import { Input } from '@/components/ui/input'
 import { Notice } from '@/components/ui/notice'
 import { RadioGroup, RadioOption } from '@/components/ui/radio-group'
@@ -287,6 +288,7 @@ const CreateBackupForm = ({ onOpenChange, loadEstimate, onCreate, hostKinds = []
             <FormField
               label={t('passphrase')}
               layout='vertical'
+              hint={form.passphrase ? t('keepPrivateDescription') : undefined}
               error={submitted ? errors.passphrase : undefined}
             >
               <Input
@@ -309,6 +311,8 @@ const CreateBackupForm = ({ onOpenChange, loadEstimate, onCreate, hostKinds = []
               />
             </FormField>
           </div>
+          {hostKinds.includes('agent') ? <Hint>{t('hostAgents')}</Hint> : null}
+          {hostKinds.includes('ssh') ? <Hint>{t('sshHostKeys')}</Hint> : null}
         </Section>
         <div className='grid gap-3'>
           {estimate || !estimateError ? (
@@ -320,11 +324,13 @@ const CreateBackupForm = ({ onOpenChange, loadEstimate, onCreate, hostKinds = []
             </p>
           ) : null}
           {estimateError ? (
-            <Notice
+            <Hint
+              live
               tone='warning'
               title={t('estimateFailedTitle')}
-              description={t('estimateFailedDescription', { error: estimateError })}
-            />
+            >
+              {t('estimateFailedDescription', { error: estimateError })}
+            </Hint>
           ) : null}
           {errors.space ? (
             <Notice
@@ -333,25 +339,7 @@ const CreateBackupForm = ({ onOpenChange, loadEstimate, onCreate, hostKinds = []
               description={errors.space}
             />
           ) : null}
-          {hostKinds.includes('agent') ? (
-            <Notice
-              tone='info'
-              title={t('hostAgents')}
-            />
-          ) : null}
-          {hostKinds.includes('ssh') ? (
-            <Notice
-              tone='info'
-              title={t('sshHostKeys')}
-            />
-          ) : null}
-          {form.passphrase ? (
-            <Notice
-              tone='warning'
-              title={t('keepPrivate')}
-              description={t('keepPrivateDescription')}
-            />
-          ) : (
+          {form.passphrase ? null : (
             <Notice
               tone='warning'
               title={t('noPassphraseTitle')}

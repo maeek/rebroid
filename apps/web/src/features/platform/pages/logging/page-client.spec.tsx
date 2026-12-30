@@ -82,7 +82,6 @@ describe('Logs page', () => {
     render(page())
     expect(screen.getByRole('link', { name: 'Audit log' })).toHaveAttribute('href', '/admin/security/audit-log')
     expect(screen.getByRole('radiogroup', { name: 'Web console log level' })).toBeVisible()
-    expect(screen.getByText('Services start at Warnings')).toBeVisible()
     expect(screen.getByRole('region', { name: 'Set at deployment' })).toHaveTextContent(/OCR.*Warnings/)
     expect(screen.queryByRole('radiogroup', { name: 'OCR log level' })).toBeNull()
     expect(await screen.findAllByText('Not deployed', { exact: false })).not.toHaveLength(0)
@@ -91,7 +90,6 @@ describe('Logs page', () => {
   it('names services, levels and line counts in Polish', async () => {
     renderWithLocale(page(), 'pl')
     expect(screen.getByRole('radiogroup', { name: 'Poziom logowania: Konsola webowa' })).toBeVisible()
-    expect(screen.getByText('Usługi startują z poziomem: Ostrzeżenia')).toBeVisible()
     expect(screen.getByText('Ostrzeżenia oraz konfiguracja przy pierwszym logowaniu.')).toBeVisible()
     expect(screen.getByRole('spinbutton', { name: /^Liczba wierszy do odczytu, maksymalnie 10\s000$/ })).toHaveValue(
       500

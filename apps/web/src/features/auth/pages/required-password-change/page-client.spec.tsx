@@ -1,10 +1,11 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { expect, it, vi } from 'vitest'
+import { Toaster } from '@/components/ui/toaster'
 import {
   completeRequiredPasswordChangeAction,
   skipRequiredPasswordChangeAction
 } from '@/server/users/actions/complete-required-password-change-action'
-import { actionOk } from '@/shared/actions/action-result'
+import { actionError, actionOk } from '@/shared/actions/action-result'
 import { pagePath, withQuery } from '@/shared/navigation/path'
 import { renderWithLocale } from '@/test/i18n'
 import { RequiredPasswordChangePageClient } from './page-client'
@@ -61,6 +62,33 @@ it('signs in with the new password and loads the console anew', async () => {
   await waitFor(() => expect(navigate).toHaveBeenCalledExactlyOnceWith('/machines'))
   // The page is on its way out, so nothing may be sent again.
   expect(submit).toBeDisabled()
+})
+
+it('says at the field that the passwords differ, and in a notification that the change failed', async () => {
+  vi.mocked(completeRequiredPasswordChangeAction).mockResolvedValue(
+    actionError({ code: 'validation', message: 'The current password is incorrect.' })
+  )
+  render(
+    <>
+      <RequiredPasswordChangePageClient
+        {...props}
+        canSkip={false}
+      />
+      <Toaster />
+    </>
+  )
+  const confirm = screen.getByLabelText('Confirm password')
+  fireEvent.change(screen.getByLabelText('Current password'), { target: { value: 'old-password' } })
+  fireEvent.change(screen.getByLabelText('New password'), { target: { value: 'new-password' } })
+  fireEvent.change(confirm, { target: { value: 'other-password' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Update password' }))
+  expect(confirm).toHaveAccessibleDescription('The new passwords do not match.')
+  expect(completeRequiredPasswordChangeAction).not.toHaveBeenCalled()
+
+  fireEvent.change(confirm, { target: { value: 'new-password' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Update password' }))
+  expect(await screen.findByTestId('toast-danger')).toHaveTextContent('The current password is incorrect.')
+  expect(confirm).toBeValid()
 })
 
 it('keeps passwords out of the URL if the form is submitted before hydration', () => {

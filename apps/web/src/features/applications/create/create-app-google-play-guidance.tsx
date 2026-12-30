@@ -1,19 +1,13 @@
 import type { ReactNode } from 'react'
-import { IconCheck, IconHelpCircle } from '@tabler/icons-react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
-import { Notice } from '@/components/ui/notice'
+import { Hint } from '@/components/ui/hint'
 import { imageDisplayName } from '@/shared/model/runtime-image/image-display-name'
 import { pagePath, withQuery } from '@/shared/navigation/path'
 import { recommendGooglePlayImage } from './google-play-image-recommendation'
 import type { UploadedApk } from '@/shared/contracts/application'
 import type { PlatformImage } from '@/shared/contracts/platform'
-
-const verdictIcons: Partial<Record<UploadedApk['googlePlayServices']['verdict'], ReactNode>> = {
-  not_detected: <IconCheck className='size-5' />,
-  unknown: <IconHelpCircle className='size-5' />
-}
 
 export const CreateAppGooglePlayGuidance = ({
   uploadedApk,
@@ -69,12 +63,13 @@ export const CreateAppGooglePlayGuidance = ({
     description = sentences.join(' ')
   }
   return (
-    <Notice
-      tone={needsGapps ? 'warning' : 'info'}
+    <Hint
+      live
+      tone={needsGapps ? 'warning' : 'muted'}
       title={t(`verdict.${analysis.verdict}.title`)}
-      description={description}
-      icon={verdictIcons[analysis.verdict]}
       actions={action}
-    />
+    >
+      {description}
+    </Hint>
   )
 }

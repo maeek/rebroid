@@ -132,7 +132,6 @@
     "name": "Name",
     "containerDescription": "The VPN container this gateway sends traffic through. Type to search by name, image or ID.",
     "emptyHint": "No other running container can take over this gateway. Start the new VPN container, then open this form again.",
-    "stillDetachedTitle": "Saving does not attach {container}",
     "stillDetachedDescription": "Saving won't restart the container. Keep attached takes effect the next time it is recreated or restarted. Choose Attach for me to connect it now.",
     "moveTitle": "Move {name} to {container}?",
     "moveDescription": "Rebroid detaches {from} and attaches {to} with the same address. {count, plural, =0 {No device uses this gateway now.} one {Its device has no internet until {to} connects; they never fall back to a direct route.} other {Its # devices have no internet until {to} connects; they never fall back to a direct route.}}",

@@ -133,6 +133,23 @@ describe('RuntimeVolumePageContent', () => {
     await waitFor(() => expect(router.refresh).toHaveBeenCalled())
   })
 
+  it('says in a notification that a measurement started here failed, but not that an earlier one did', async () => {
+    const failure = { reason: 'The volume could not be opened.' } as PlatformVolumeSize['failure']
+    vi.mocked(measurePlatformVolumeSizesAction).mockResolvedValue(actionOk({ queued: true, volumeCount: 1 }))
+    const { rerender } = render(<RuntimeVolumePageContent details={details({ state: 'failed', failure })} />)
+    expect(toast).not.toHaveBeenCalled()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Measure' }))
+    await waitFor(() => expect(router.refresh).toHaveBeenCalled())
+    rerender(<RuntimeVolumePageContent details={details({ state: 'measuring' })} />)
+    rerender(<RuntimeVolumePageContent details={details({ state: 'failed', failure })} />)
+    expect(toast).toHaveBeenCalledExactlyOnceWith({
+      title: "Couldn't measure this volume",
+      description: 'The volume could not be opened.',
+      variant: 'danger'
+    })
+  })
+
   it('closes the dialog after removing the volume and stays disabled while the page navigates away', async () => {
     vi.mocked(removePlatformVolumeAction).mockResolvedValue(actionOk({ id: 'rebroid-app-1-data', removed: true }))
     render(<RuntimeVolumePageContent details={details({}, { orphaned: true })} />)

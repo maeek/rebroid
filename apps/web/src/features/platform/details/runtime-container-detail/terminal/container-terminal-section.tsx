@@ -19,6 +19,7 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu'
+import { Hint } from '@/components/ui/hint'
 import { Notice } from '@/components/ui/notice'
 import { Section } from '@/components/ui/section'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -298,12 +299,6 @@ export const ContainerTerminalContent = ({
       className='lg:flex-1'
       contentClassName='gap-3 lg:min-h-0 lg:flex-1'
     >
-      {phone ? (
-        <Notice
-          tone='info'
-          description={android ? t('phoneHint') : t('phoneHintPlain')}
-        />
-      ) : null}
       <div
         ref={fullscreenTarget}
         className='flex min-h-0 flex-col overflow-hidden rounded-panel bg-terminal text-terminal-foreground max-lg:h-[60dvh] max-lg:min-h-96 lg:flex-1'
@@ -526,6 +521,7 @@ export const ContainerTerminalContent = ({
           </span>
         </div>
       </div>
+      {phone ? <Hint>{android ? t('phoneHint') : t('phoneHintPlain')}</Hint> : null}
     </Section>
   )
 }
