@@ -21,10 +21,7 @@ import {
 } from './automation-write-queue';
 import { Automation } from '../entities/automation.entity';
 import { AutomationRunEvent } from '../entities/automation-run-event.entity';
-import {
-  AutomationRun,
-  AutomationRunStatus,
-} from '../entities/automation-run.entity';
+import { AutomationRun } from '../entities/automation-run.entity';
 import {
   encodeRunHistoryCursor,
   type RunHistoryCursor,
@@ -43,6 +40,9 @@ type MachineColumns = Pick<AutomationRun, 'targetHostId' | 'targetDeviceId'>;
 const finishTime =
   "strftime('%Y-%m-%d %H:%M:%f', COALESCE(completedAt, updatedAt))";
 const finishedRun = "status IN ('success', 'failed', 'canceled')";
+// Written out: SQLite uses the partial index of active runs only when it sees the
+// statuses themselves, and with bound parameters it reads the whole history.
+const activeRun = "run.status IN ('queued', 'running')";
 
 async function deleteHistoryBatch(
   manager: EntityManager,
@@ -87,14 +87,12 @@ export class AutomationRunsRepository implements WorkflowHistoryMaintenancePort 
   }
 
   listAllActive() {
-    return this.runs.find({
-      select: { id: true },
-      where: [
-        { status: AutomationRunStatus.Queued },
-        { status: AutomationRunStatus.Running },
-      ],
-      order: { createdAt: 'ASC' },
-    });
+    return this.runs
+      .createQueryBuilder('run')
+      .select('run.id')
+      .where(activeRun)
+      .orderBy('run.createdAt', 'ASC')
+      .getMany();
   }
 
   private historyQuery(ownerUserId: string, automationId?: string) {
@@ -289,7 +287,7 @@ export class AutomationRunsRepository implements WorkflowHistoryMaintenancePort 
 
   /** The active runs of one account, or of every account, newest first. */
   async listActive(ownerUserId?: string) {
-    const { entities, raw } = await this.runsWithWorkflow()
+    const query = this.runsWithWorkflow()
       .select([
         'run.id',
         'run.ownerUserId',
@@ -303,12 +301,13 @@ export class AutomationRunsRepository implements WorkflowHistoryMaintenancePort 
         'run.createdAt',
       ])
       .addSelect('workflow.name', 'workflowName')
-      .where({
-        ...(ownerUserId !== undefined && { ownerUserId }),
-        status: In([AutomationRunStatus.Queued, AutomationRunStatus.Running]),
-      })
-      .orderBy('run.createdAt', 'DESC')
-      .getRawAndEntities<{ workflowName: string | null }>();
+      .where(activeRun)
+      .orderBy('run.createdAt', 'DESC');
+    if (ownerUserId !== undefined)
+      query.andWhere('run.ownerUserId = :ownerUserId', { ownerUserId });
+    const { entities, raw } = await query.getRawAndEntities<{
+      workflowName: string | null;
+    }>();
     return entities.map((run, index) => ({
       run,
       workflowName: raw[index]?.workflowName ?? null,

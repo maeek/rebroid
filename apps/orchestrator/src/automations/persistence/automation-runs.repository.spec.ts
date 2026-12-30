@@ -251,26 +251,43 @@ describe('AutomationRunsRepository', () => {
     ]);
   });
 
-  it('reads the newest runs from their index instead of sorting the whole history', async () => {
-    await saveRun();
+  /** How SQLite finds the rows of the sorted query that a read makes. */
+  const planOf = async (read: () => Promise<unknown>) => {
     const connection = (
       db.driver as unknown as {
         databaseConnection: { prepare: (sql: string) => unknown };
       }
     ).databaseConnection;
     const prepare = jest.spyOn(connection, 'prepare');
-    await runs.searchHistory(undefined, { ownerUserId: 'owner' });
-    const page = prepare.mock.calls
+    await read();
+    const sorted = prepare.mock.calls
       .map(([sql]) => sql)
       .find((sql) => sql.includes('ORDER BY'));
     prepare.mockRestore();
 
     const plan = await db.query<{ detail: string }[]>(
-      `EXPLAIN QUERY PLAN ${page!.replaceAll('?', "''")}`,
+      `EXPLAIN QUERY PLAN ${sorted!.replaceAll('?', "''")}`,
     );
-    expect(plan.map(({ detail }) => detail)).toEqual([
+    return plan.map(({ detail }) => detail);
+  };
+
+  it('reads the newest runs from their index instead of sorting the whole history', async () => {
+    await saveRun();
+    expect(
+      await planOf(() =>
+        runs.searchHistory(undefined, { ownerUserId: 'owner' }),
+      ),
+    ).toEqual([
       expect.stringContaining('automation_runs_owner_kind_started_idx'),
     ]);
+  });
+
+  it('finds the active runs of every account in their index, not in the whole history', async () => {
+    await saveRun();
+    for (const read of [() => runs.listActive(), () => runs.listAllActive()])
+      expect((await planOf(read))[0]).toContain(
+        'automation_runs_active_target_unique',
+      );
   });
 
   it('lists ad hoc AI runs for one target and optionally one attachment', async () => {
