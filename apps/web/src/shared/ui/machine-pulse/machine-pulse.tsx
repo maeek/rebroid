@@ -5,6 +5,7 @@ import { useLocale, useTranslations } from 'next-intl'
 import { formatBytes } from '@/lib/format-bytes'
 import { cn } from '@/lib/utils'
 import { DataGridEmpty } from '@/shared/ui/data-grid/data-grid-cells'
+import { metricColors } from '@/shared/ui/metric-colors'
 import { emptyPulseHistory, pulseHistoryLength, type MachinePulseHistory } from './machine-pulse-history'
 import { hostPulseKey, machinePulseStore, pulseKey } from './machine-pulse-store'
 
@@ -141,7 +142,7 @@ const PulseSpark = ({
     <span className='sr-only'>{label}</span>
     <Bars
       values={values}
-      className={metric === 'cpu' ? 'text-primary' : 'text-info'}
+      className={metricColors[metric]}
     />
     <span
       aria-hidden='true'

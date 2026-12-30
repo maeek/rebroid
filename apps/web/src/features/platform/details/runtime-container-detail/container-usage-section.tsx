@@ -49,6 +49,7 @@ const ContainerUsageHistory = ({
       <div className='grid min-w-0 gap-3 md:grid-cols-2'>
         <UsageCard
           label={t('cpu')}
+          metric='cpu'
           window={window}
           values={valuesOf('cpuPercent')}
           floor={5}
@@ -56,6 +57,7 @@ const ContainerUsageHistory = ({
         />
         <UsageCard
           label={t('memory')}
+          metric='memory'
           window={window}
           values={valuesOf('memoryBytes')}
           floor={1024 ** 2}
@@ -67,8 +69,8 @@ const ContainerUsageHistory = ({
           label={t('network')}
           window={window}
           lines={[
-            { label: t('received'), values: valuesOf('receivedBytesPerSecond') },
-            { label: t('sent'), values: valuesOf('sentBytesPerSecond') }
+            { label: t('received'), metric: 'networkIn', values: valuesOf('receivedBytesPerSecond') },
+            { label: t('sent'), metric: 'networkOut', values: valuesOf('sentBytesPerSecond') }
           ]}
           floor={1024}
           bytes
@@ -78,8 +80,8 @@ const ContainerUsageHistory = ({
           label={t('blockIo')}
           window={window}
           lines={[
-            { label: t('read'), values: valuesOf('readBytesPerSecond') },
-            { label: t('written'), values: valuesOf('writtenBytesPerSecond') }
+            { label: t('read'), metric: 'disk', values: valuesOf('readBytesPerSecond') },
+            { label: t('written'), metric: 'diskWrite', values: valuesOf('writtenBytesPerSecond') }
           ]}
           floor={1024}
           bytes

@@ -8,6 +8,7 @@ import { historyWindowOf, UsageCard, UsagePairCard, useUsageFormats } from './us
 import { UsageHistoryFrame } from './usage-history-frame'
 import { useUsageHistory } from './use-usage-history'
 import type { HostMetrics, MetricRange } from '@/shared/contracts/metrics'
+import type { Metric } from '@/shared/ui/metric-colors'
 
 const nothing: number[] = []
 
@@ -48,8 +49,9 @@ export const HostUsageHistory = ({
   const totalOf = (name: 'memoryTotalBytes' | 'diskTotalBytes') =>
     now?.[name] ?? valuesOf(name).findLast(value => value !== null)
   // A line needs the newest value too, which the graph gets up to half a minute later.
-  const pair = (name: keyof HostMetrics['history'], label: string) => ({
+  const pair = (name: keyof HostMetrics['history'], metric: Metric, label: string) => ({
     label,
+    metric,
     values: valuesOf(name),
     now: now ? now[name] : null
   })
@@ -70,6 +72,7 @@ export const HostUsageHistory = ({
         <div className='grid min-w-0 gap-3 md:grid-cols-2 xl:grid-cols-3'>
           <UsageCard
             label={t('cpu')}
+            metric='cpu'
             window={window}
             values={valuesOf('cpuPercent')}
             now={now ? now.cpuPercent : null}
@@ -79,6 +82,7 @@ export const HostUsageHistory = ({
           />
           <UsageCard
             label={t('memory')}
+            metric='memory'
             window={window}
             values={valuesOf('memoryUsedBytes')}
             now={now ? now.memoryUsedBytes : null}
@@ -89,6 +93,7 @@ export const HostUsageHistory = ({
           />
           <UsageCard
             label={t('load')}
+            metric='load'
             window={window}
             values={valuesOf('load1')}
             now={now ? now.load1 : null}
@@ -97,7 +102,7 @@ export const HostUsageHistory = ({
           <UsagePairCard
             label={t('processorTemperature')}
             window={window}
-            lines={[pair('cpuCelsius', t('cpu')), pair('gpuCelsius', t('gpu'))]}
+            lines={[pair('cpuCelsius', 'cpu', t('cpu')), pair('gpuCelsius', 'gpu', t('gpu'))]}
             floor={60}
             min={20}
             format={format.celsius}
@@ -105,7 +110,7 @@ export const HostUsageHistory = ({
           <UsagePairCard
             label={t('storageTemperature')}
             window={window}
-            lines={[pair('diskCelsius', t('disk')), pair('memoryCelsius', t('memory'))]}
+            lines={[pair('diskCelsius', 'disk', t('disk')), pair('memoryCelsius', 'memory', t('memory'))]}
             floor={60}
             min={20}
             format={format.celsius}
@@ -113,7 +118,10 @@ export const HostUsageHistory = ({
           <UsagePairCard
             label={t('network')}
             window={window}
-            lines={[pair('receivedBytesPerSecond', t('received')), pair('sentBytesPerSecond', t('sent'))]}
+            lines={[
+              pair('receivedBytesPerSecond', 'networkIn', t('received')),
+              pair('sentBytesPerSecond', 'networkOut', t('sent'))
+            ]}
             floor={1024}
             bytes
             format={format.rate}
@@ -121,6 +129,7 @@ export const HostUsageHistory = ({
           {isMeasured(valuesOf('diskUsedBytes')) || now?.diskUsedBytes ? (
             <UsageCard
               label={t('disk')}
+              metric='disk'
               window={window}
               values={valuesOf('diskUsedBytes')}
               now={now ? now.diskUsedBytes : null}

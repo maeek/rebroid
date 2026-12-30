@@ -228,6 +228,19 @@ describe('theme contrast tokens', () => {
     }
   })
 
+  it.each(themeModes)('%s metric colors meet 3:1 on what a graph stands on', (_mode, tokens) => {
+    const metrics = [...tokens.keys()].filter(token => token.startsWith('metric-'))
+    expect(metrics).toHaveLength(7)
+    for (const metric of metrics) {
+      for (const surface of ['background', 'surface-panel', 'surface-editor']) {
+        expect(
+          contrastRatio(requireToken(tokens, metric), requireToken(tokens, surface)),
+          `${metric} on ${surface}`
+        ).toBeGreaterThanOrEqual(3)
+      }
+    }
+  })
+
   it.each(themeModes)('%s idle control borders remain intentionally muted', (_mode, tokens) => {
     for (const [foreground, background] of idleBoundaryPairs) {
       const ratio = contrastRatio(requireToken(tokens, foreground), requireToken(tokens, background))

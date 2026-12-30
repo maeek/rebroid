@@ -6,6 +6,7 @@ import { useFormatters } from '@/lib/use-formatters'
 import { LiveResourceCard } from '@/shared/ui/platform/live-resources/live-resource-card'
 import { HistoryChart, LineKey, type HistoryLine } from './history-chart'
 import { isMeasured, niceCeiling, summaryOf, type HistoryValues, type HistoryWindow } from './history-model'
+import type { Metric } from '@/shared/ui/metric-colors'
 
 const noWindow: HistoryWindow = { at: [], from: 0, to: 1, bucketSeconds: 1 }
 
@@ -38,11 +39,10 @@ export const useUsageFormats = () => {
   }
 }
 
-const lineColors = ['text-chart-2', 'text-chart-4']
-
 /** One value over time: what it is now in the corner, its average and peak below. */
 export const UsageCard = ({
   label,
+  metric,
   window,
   values,
   now,
@@ -53,6 +53,7 @@ export const UsageCard = ({
   detail
 }: {
   label: string
+  metric: Metric
   window: HistoryWindow
   values: HistoryValues
   /** The newest value. The last one of the graph when it is left out. */
@@ -85,7 +86,7 @@ export const UsageCard = ({
         <HistoryChart
           label={label}
           window={window}
-          lines={[{ label, values, className: 'text-primary' }]}
+          lines={[{ label, values, metric }]}
           max={max || niceCeiling(Math.max(floor, summary?.peak ?? 0), bytes)}
           format={format}
         />
@@ -94,7 +95,7 @@ export const UsageCard = ({
   )
 }
 
-export type PairedLine = { label: string; values: HistoryValues; now?: number | null }
+export type PairedLine = { label: string; metric: Metric; values: HistoryValues; now?: number | null }
 
 /** Two values of one kind on one scale, such as received and sent. A line that was never measured is left out. */
 export const UsagePairCard = ({
@@ -116,9 +117,9 @@ export const UsagePairCard = ({
   format: (value: number) => string
 }) => {
   const t = useTranslations('sharedUi.usageHistory')
-  // Before the filter: the colour belongs to the line, not to its place.
+  // Before the filter: the dashes belong to the line, not to its place.
   const measured = lines
-    .map((line, index) => ({ ...line, className: lineColors[index], summary: summaryOf(line.values) }))
+    .map((line, index) => ({ ...line, dashed: index === 1, summary: summaryOf(line.values) }))
     .filter(({ values, now }) => isMeasured(values) || (now ?? null) !== null)
   if (!measured.length) return null
   const peak = Math.max(floor, ...measured.map(({ summary }) => summary?.peak ?? 0))
@@ -129,14 +130,17 @@ export const UsagePairCard = ({
       loading={false}
       value={
         <span className='inline-flex flex-wrap justify-end gap-x-3'>
-          {measured.map(({ label: name, now, summary, className }) => {
+          {measured.map(({ label: name, metric, dashed, now, summary }) => {
             const current = now === undefined ? summary?.last : now
             return (
               <span
                 key={name}
                 className='inline-flex items-center gap-1.5'
               >
-                <LineKey className={className} />
+                <LineKey
+                  metric={metric}
+                  dashed={dashed}
+                />
                 <span className='font-sans text-xs font-normal text-foreground-muted'>{name}</span>
                 {current === null || current === undefined ? '—' : format(current)}
               </span>

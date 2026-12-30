@@ -8,6 +8,7 @@ import { Surface } from '@/components/ui/surface'
 import { useFormatters } from '@/lib/use-formatters'
 import { cn } from '@/lib/utils'
 import { pagePath } from '@/shared/navigation/path'
+import { metricColors } from '@/shared/ui/metric-colors'
 import { ResourceLink } from '@/shared/ui/resource-link'
 import type { SystemResources } from '@/shared/contracts/system-resources'
 import type { SystemStats } from '@/shared/contracts/system-stats'
@@ -123,8 +124,8 @@ function VitalCard({
   )
 }
 
-/** Host usage with the Rebroid containers' share drawn as the leading segment. */
-function UsageBar({ used, containers, tone }: { used: number; containers?: number; tone: Tone }) {
+/** Host memory with the Rebroid containers' share drawn as the leading segment. */
+function MemoryBar({ used, containers, tone }: { used: number; containers?: number; tone: Tone }) {
   const share = Math.min(containers ?? 0, used)
   return (
     <div
@@ -133,7 +134,7 @@ function UsageBar({ used, containers, tone }: { used: number; containers?: numbe
     >
       {share > 0 && (
         <span
-          className='bg-primary'
+          className={cn('bg-current', metricColors.memory)}
           style={{ width: `${share}%` }}
         />
       )}
@@ -165,7 +166,7 @@ function CpuHistory({ history }: { history: [string, number][] }) {
         aria-label={label}
         viewBox='0 0 100 100'
         preserveAspectRatio='none'
-        className='h-12 w-full overflow-visible'
+        className={cn('h-12 w-full overflow-visible', metricColors.cpu)}
       >
         <line
           x1='0'
@@ -178,12 +179,12 @@ function CpuHistory({ history }: { history: [string, number][] }) {
         />
         <polygon
           points={`0,100 ${points} 100,100`}
-          className='fill-primary/12'
+          className='fill-current opacity-12'
         />
         <polyline
           points={points}
           fill='none'
-          className='stroke-primary'
+          className='stroke-current'
           strokeWidth='1.5'
           strokeLinejoin='round'
           vectorEffect='non-scaling-stroke'
@@ -280,7 +281,7 @@ export function SystemVitals({
         loading={statsLoading}
         body='bar'
       >
-        <UsageBar
+        <MemoryBar
           used={memoryPercent}
           containers={containerMemoryPercent}
           tone={memoryTone}

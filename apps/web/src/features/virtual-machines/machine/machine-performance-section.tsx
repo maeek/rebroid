@@ -7,7 +7,6 @@ import { useFailureText } from '@/hooks/use-failure-text'
 import { usePollingQuery } from '@/hooks/use-polling-query'
 import { getBff } from '@/lib/http/bff'
 import { useFormatters } from '@/lib/use-formatters'
-import { cn } from '@/lib/utils'
 import { isVirtualMachineRunning } from '@/shared/model/machines/virtual-machine-power-actions'
 import { LiveResourceCard } from '@/shared/ui/platform/live-resources/live-resource-card'
 import { LiveResourceChart } from '@/shared/ui/platform/live-resources/live-resource-chart'
@@ -16,6 +15,7 @@ import {
   liveStatsHistoryLimit,
   liveStatsSampleIntervalMs
 } from '@/shared/ui/platform/live-resources/live-stats-history'
+import { LineKey } from '@/shared/ui/platform/usage-history/history-chart'
 import {
   appendMachinePerformanceSample,
   emptyMachinePerformanceHistory,
@@ -23,6 +23,7 @@ import {
   type MachinePerformanceHistory
 } from './machine-performance-history'
 import type { VirtualMachineStatsRead, VirtualMachineSummary } from '@/shared/contracts/virtual-machines'
+import type { Metric } from '@/shared/ui/metric-colors'
 
 type MachineState = VirtualMachineSummary['state']
 
@@ -31,27 +32,16 @@ const emptyReason = ({ hostUnavailable, noStats }: { hostUnavailable: boolean; n
   return noStats ? 'noStats' : null
 }
 
-// The pair that stays apart for colour-blind readers in every theme.
-const incomingColor = 'text-chart-2'
-const outgoingColor = 'text-chart-4'
+type Rate = { label: string; metric: Metric; value: string }
 
-const RatePair = ({
-  incoming,
-  outgoing
-}: {
-  incoming: { label: string; value: string }
-  outgoing: { label: string; value: string }
-}) => (
+const RatePair = ({ incoming, outgoing }: { incoming: Rate; outgoing: Rate }) => (
   <span className='inline-flex flex-wrap justify-end gap-x-4 gap-y-1'>
-    {[
-      { ...incoming, color: incomingColor },
-      { ...outgoing, color: outgoingColor }
-    ].map(({ label, value, color }) => (
+    {[incoming, outgoing].map(({ label, metric, value }) => (
       <span key={label}>
         <span className='inline-flex items-center gap-1.5 font-sans text-xs font-medium'>
-          <span
-            aria-hidden='true'
-            className={cn('size-2 rounded-full bg-current', color)}
+          <LineKey
+            metric={metric}
+            dashed={metric === outgoing.metric}
           />
           {label}
         </span>{' '}
@@ -132,7 +122,7 @@ export const MachinePerformanceSection = ({
               <LiveResourceChart
                 slots={liveStatsHistoryLimit}
                 max={100}
-                series={[{ values: points.map(point => point.cpuPercent), className: 'text-chart-1' }]}
+                series={[{ values: points.map(point => point.cpuPercent), metric: 'cpu' }]}
               />
             }
           />
@@ -149,7 +139,7 @@ export const MachinePerformanceSection = ({
               <LiveResourceChart
                 slots={liveStatsHistoryLimit}
                 max={memoryTotal ?? undefined}
-                series={[{ values: points.map(point => point.memoryBytes), className: 'text-chart-2' }]}
+                series={[{ values: points.map(point => point.memoryBytes), metric: 'memory' }]}
               />
             }
           />
@@ -159,8 +149,8 @@ export const MachinePerformanceSection = ({
             value={
               latest ? (
                 <RatePair
-                  incoming={{ label: t('read'), value: rateText(latest.diskReadBytesPerSecond) }}
-                  outgoing={{ label: t('write'), value: rateText(latest.diskWriteBytesPerSecond) }}
+                  incoming={{ label: t('read'), metric: 'disk', value: rateText(latest.diskReadBytesPerSecond) }}
+                  outgoing={{ label: t('write'), metric: 'diskWrite', value: rateText(latest.diskWriteBytesPerSecond) }}
                 />
               ) : (
                 '—'
@@ -174,8 +164,8 @@ export const MachinePerformanceSection = ({
               <LiveResourceChart
                 slots={liveStatsHistoryLimit}
                 series={[
-                  { values: points.map(point => point.diskReadBytesPerSecond), className: incomingColor },
-                  { values: points.map(point => point.diskWriteBytesPerSecond), className: outgoingColor }
+                  { values: points.map(point => point.diskReadBytesPerSecond), metric: 'disk' },
+                  { values: points.map(point => point.diskWriteBytesPerSecond), metric: 'diskWrite' }
                 ]}
               />
             }
@@ -186,8 +176,16 @@ export const MachinePerformanceSection = ({
             value={
               latest ? (
                 <RatePair
-                  incoming={{ label: t('receive'), value: rateText(latest.networkReceivedBytesPerSecond) }}
-                  outgoing={{ label: t('send'), value: rateText(latest.networkSentBytesPerSecond) }}
+                  incoming={{
+                    label: t('receive'),
+                    metric: 'networkIn',
+                    value: rateText(latest.networkReceivedBytesPerSecond)
+                  }}
+                  outgoing={{
+                    label: t('send'),
+                    metric: 'networkOut',
+                    value: rateText(latest.networkSentBytesPerSecond)
+                  }}
                 />
               ) : (
                 '—'
@@ -201,8 +199,8 @@ export const MachinePerformanceSection = ({
               <LiveResourceChart
                 slots={liveStatsHistoryLimit}
                 series={[
-                  { values: points.map(point => point.networkReceivedBytesPerSecond), className: incomingColor },
-                  { values: points.map(point => point.networkSentBytesPerSecond), className: outgoingColor }
+                  { values: points.map(point => point.networkReceivedBytesPerSecond), metric: 'networkIn' },
+                  { values: points.map(point => point.networkSentBytesPerSecond), metric: 'networkOut' }
                 ]}
               />
             }

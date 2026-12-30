@@ -88,7 +88,7 @@ export const LiveResourcesSection = ({
             <LiveResourceChart
               slots={liveStatsHistoryLimit}
               max={100}
-              series={[{ values: points.map(point => point.cpuPercent), className: 'text-primary' }]}
+              series={[{ values: points.map(point => point.cpuPercent), metric: 'cpu' }]}
             />
           }
         />
@@ -105,7 +105,7 @@ export const LiveResourcesSection = ({
             <LiveResourceChart
               slots={liveStatsHistoryLimit}
               max={memoryLimit ?? undefined}
-              series={[{ values: points.map(point => point.memoryBytes), className: 'text-chart-2' }]}
+              series={[{ values: points.map(point => point.memoryBytes), metric: 'memory' }]}
             />
           }
         />
@@ -117,11 +117,14 @@ export const LiveResourcesSection = ({
               // Wraps the upload rate below the download rate in a narrow column instead of cutting it off.
               <span className='inline-flex flex-wrap justify-end gap-x-3'>
                 <span className='inline-flex items-center gap-1.5'>
-                  <LineKey className='text-chart-2' />
+                  <LineKey metric='networkIn' />
                   {`↓ ${rate(latest.rxBytesPerSecond)}`}
                 </span>
                 <span className='inline-flex items-center gap-1.5'>
-                  <LineKey className='text-chart-4' />
+                  <LineKey
+                    metric='networkOut'
+                    dashed
+                  />
                   {`↑ ${rate(latest.txBytesPerSecond)}`}
                 </span>
               </span>
@@ -134,8 +137,8 @@ export const LiveResourcesSection = ({
             <LiveResourceChart
               slots={liveStatsHistoryLimit}
               series={[
-                { values: points.map(point => point.rxBytesPerSecond), className: 'text-chart-2' },
-                { values: points.map(point => point.txBytesPerSecond), className: 'text-chart-4' }
+                { values: points.map(point => point.rxBytesPerSecond), metric: 'networkIn' },
+                { values: points.map(point => point.txBytesPerSecond), metric: 'networkOut' }
               ]}
             />
           }

@@ -1,10 +1,10 @@
-import { cn } from '@/lib/utils'
+import { metricColors, secondLineDash, type Metric } from '@/shared/ui/metric-colors'
 
 export type LiveChartSeries = {
   /** A value that was not measured is null and leaves the line out at its place. */
   values: (number | null)[]
-  /** Text colour class; the line and its fill use `currentColor`. */
-  className: string
+  /** What it measures, which decides its colour. */
+  metric: Metric
 }
 
 const width = 240
@@ -21,7 +21,10 @@ const pathFor = (values: LiveChartSeries['values'], max: number, slots: number) 
   })
 }
 
-/** A sampled line with a soft fill. New points enter from the right, like a scrolling monitor. */
+/**
+ * A sampled line with a soft fill, or two lines without one, the second dashed. New points enter from the right, like
+ * a scrolling monitor.
+ */
 export const LiveResourceChart = ({
   series,
   max,
@@ -57,17 +60,21 @@ export const LiveResourceChart = ({
         return (
           <g
             key={index}
-            className={cn(line.className)}
+            className={metricColors[line.metric]}
           >
-            <path
-              d={area}
-              className='fill-current opacity-15'
-            />
+            {/* Two areas on top of each other would mix into a third colour. */}
+            {series.length === 1 ? (
+              <path
+                d={area}
+                className='fill-current opacity-15'
+              />
+            ) : null}
             <path
               d={stroke}
               fill='none'
               className='stroke-current'
               strokeWidth={1.5}
+              strokeDasharray={index === 1 ? secondLineDash : undefined}
               strokeLinejoin='round'
               vectorEffect='non-scaling-stroke'
             />

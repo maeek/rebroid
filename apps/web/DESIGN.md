@@ -199,6 +199,11 @@ On and selected are a solid accent or have an accent edge, never a tint alone.
 - Joined cells mean one of these.
   Separate buttons mean that each turns on or off by itself.
 
+**The Metric Color Rule.** A graph of CPU, memory, load, disk or network has the color of what it measures, the same on every page, from `metricColors` (`shared/ui/metric-colors.ts`).
+It is never the accent or a status color, and the color never says whether a value is good.
+A graph has two lines at most: the second is dashed, and both are named beside their values.
+The `metric-*` tokens were chosen as a set, also for colour-blind readers, so change them together.
+
 **The Status Is Not Decoration Rule.** Info, success, warning and danger appear only when they report state.
 A green badge means something succeeded.
 

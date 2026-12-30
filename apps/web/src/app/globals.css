@@ -177,6 +177,14 @@
   --chart-3: 197 37% 30%;
   --chart-4: 43 74% 40%;
   --chart-5: 27 87% 45%;
+  /* What a graph measures. Chosen as a set, also for colour-blind readers: change them together. */
+  --metric-cpu: 230 86% 50%;
+  --metric-memory: 265 66% 63%;
+  --metric-load: 68 80% 31%;
+  --metric-disk: 18 90% 28%;
+  --metric-disk-write: 337 74% 61%;
+  --metric-network-in: 188 86% 36%;
+  --metric-network-out: 301 82% 30%;
   --elevation-control: 0 1px 2px rgb(15 23 42 / 0.08);
   --elevation-panel: inset 0 1px 0 rgb(255 255 255 / 0.03);
   --elevation-sign-in: 0 22px 68px -8px rgb(15 23 42 / 0.14);
@@ -243,6 +251,13 @@
   --chart-3: 30 80% 60%;
   --chart-4: 280 65% 68%;
   --chart-5: 340 75% 65%;
+  --metric-cpu: 224 88% 61%;
+  --metric-memory: 271 70% 71%;
+  --metric-load: 74 59% 32%;
+  --metric-disk: 28 52% 57%;
+  --metric-disk-write: 337 46% 54%;
+  --metric-network-in: 182 59% 45%;
+  --metric-network-out: 300 89% 44%;
   --elevation-control: 0 1px 2px rgb(0 0 0 / 0.24);
   --elevation-panel: inset 0 1px 0 rgb(255 255 255 / 0.035);
   --elevation-sign-in: 0 22px 68px -8px rgb(0 0 0 / 0.3);
@@ -310,6 +325,13 @@
   --chart-3: 32 90% 62%;
   --chart-4: 275 70% 70%;
   --chart-5: 342 78% 68%;
+  --metric-cpu: 224 88% 61%;
+  --metric-memory: 271 70% 71%;
+  --metric-load: 74 59% 32%;
+  --metric-disk: 28 52% 57%;
+  --metric-disk-write: 337 46% 54%;
+  --metric-network-in: 182 59% 45%;
+  --metric-network-out: 300 89% 44%;
   --elevation-control: none;
   --elevation-panel: none;
   --elevation-sign-in: none;
@@ -547,6 +569,13 @@
   --color-chart-3: hsl(var(--chart-3));
   --color-chart-4: hsl(var(--chart-4));
   --color-chart-5: hsl(var(--chart-5));
+  --color-metric-cpu: hsl(var(--metric-cpu));
+  --color-metric-memory: hsl(var(--metric-memory));
+  --color-metric-load: hsl(var(--metric-load));
+  --color-metric-disk: hsl(var(--metric-disk));
+  --color-metric-disk-write: hsl(var(--metric-disk-write));
+  --color-metric-network-in: hsl(var(--metric-network-in));
+  --color-metric-network-out: hsl(var(--metric-network-out));
   --color-terminal: hsl(var(--terminal));
   --color-terminal-bar: hsl(var(--terminal-bar));
   --color-terminal-border: hsl(var(--terminal-border));

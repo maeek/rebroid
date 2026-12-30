@@ -75,7 +75,7 @@ export const HostResourcesSection = ({
             <LiveResourceChart
               slots={liveStatsHistoryLimit}
               max={100}
-              series={[{ values: points.map(point => point.cpuPercent), className: 'text-primary' }]}
+              series={[{ values: points.map(point => point.cpuPercent), metric: 'cpu' }]}
             />
           }
         />
@@ -90,7 +90,7 @@ export const HostResourcesSection = ({
             <LiveResourceChart
               slots={liveStatsHistoryLimit}
               max={memoryTotal}
-              series={[{ values: points.map(point => point.memoryBytes), className: 'text-chart-2' }]}
+              series={[{ values: points.map(point => point.memoryBytes), metric: 'memory' }]}
             />
           }
         />

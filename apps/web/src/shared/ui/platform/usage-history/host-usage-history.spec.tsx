@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { getBff } from '@/lib/http/bff'
 import { QueryClientWrapper } from '@/shared/testing/query-client-wrapper'
@@ -82,6 +82,29 @@ describe('HostUsageHistory', () => {
     expect(screen.queryByRole('slider', { name: 'Network over time' })).toBeNull()
     expect(screen.queryByText('GPU')).toBeNull()
     expect(screen.getByText('k10temp Tctl')).toBeInTheDocument()
+  })
+
+  it('dashes the second line of a pair, also when the first was never measured', async () => {
+    const data = metrics()
+    await show(
+      metrics({
+        now: { ...data.now!, cpuCelsius: null, gpuCelsius: 48, receivedBytesPerSecond: 10, sentBytesPerSecond: 20 },
+        history: {
+          ...data.history,
+          cpuCelsius: none,
+          gpuCelsius: [40, 45, 48],
+          receivedBytesPerSecond: [10, 10, 10],
+          sentBytesPerSecond: [20, 20, 20]
+        }
+      })
+    )
+    const dashes = (name: string) =>
+      within(screen.getByRole('slider', { name }))
+        .getAllByTestId('history-line')
+        .map(line => line.hasAttribute('stroke-dasharray'))
+    expect(dashes('Network over time')).toEqual([false, true])
+    expect(dashes('Processor temperature over time')).toEqual([true])
+    expect(dashes('CPU over time')).toEqual([false])
   })
 
   it('reads the points with the keyboard', async () => {

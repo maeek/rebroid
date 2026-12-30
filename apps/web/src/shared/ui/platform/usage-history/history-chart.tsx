@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react'
 import { useFormatter, useTranslations } from 'next-intl'
 import { floatingSurfaceClassName } from '@/components/ui/surface'
 import { cn } from '@/lib/utils'
+import { metricColors, secondLineDash, type Metric } from '@/shared/ui/metric-colors'
 import {
   chartHeight,
   chartWidth,
@@ -18,24 +19,37 @@ export type HistoryLine = {
   /** Names the line in the tooltip and to assistive technology. */
   label: string
   values: HistoryValues
-  /** Text colour class; the line, its fill and its marker use `currentColor`. */
-  className: string
+  /** What it measures, which decides its colour. */
+  metric: Metric
+  /** The second line of a pair, also where the first was never measured. */
+  dashed?: boolean
 }
 
 /** A day and the part of a point that comes before it still read by the clock. */
 const clockTimeSeconds = 90_000
 
-/** A mark in the colour of a line, for the text beside it. The text keeps its own colour. */
-export const LineKey = ({ className }: { className: string }) => (
-  <span
+/** A piece of a line, for the text beside it. The text keeps its own colour. */
+export const LineKey = ({ metric, dashed = false }: { metric: Metric; dashed?: boolean }) => (
+  <svg
     aria-hidden
-    className={cn('inline-block size-2 shrink-0 rounded-full bg-current', className)}
-  />
+    viewBox='0 0 13 4'
+    className={cn('inline-block h-1 w-[13px] shrink-0', metricColors[metric])}
+  >
+    <line
+      x1={0}
+      x2={13}
+      y1={2}
+      y2={2}
+      className='stroke-current'
+      strokeWidth={2.5}
+      strokeDasharray={dashed ? secondLineDash : undefined}
+    />
+  </svg>
 )
 
 /**
- * What was used over a stretch of time, on one scale. Hover, tap or the arrow keys read a point. Two lines at most:
- * `chart-2` and `chart-4` are the pair that stays apart for colour-blind readers in every theme.
+ * What was used over a stretch of time, on one scale. Hover, tap or the arrow keys read a point. Two lines at most,
+ * and the second is dashed.
  */
 export const HistoryChart = ({
   label,
@@ -141,7 +155,7 @@ export const HistoryChart = ({
           {lines.map((line, index) => (
             <g
               key={line.label}
-              className={line.className}
+              className={metricColors[line.metric]}
             >
               {/* Two areas on top of each other would mix into a third colour. */}
               {lines.length === 1 ? (
@@ -151,12 +165,14 @@ export const HistoryChart = ({
                 />
               ) : null}
               <path
+                data-testid='history-line'
                 d={paths[index].line}
                 fill='none'
                 className='stroke-current'
                 strokeWidth={1.75}
+                strokeDasharray={line.dashed ? secondLineDash : undefined}
                 strokeLinejoin='round'
-                strokeLinecap='round'
+                strokeLinecap={line.dashed ? 'butt' : 'round'}
                 vectorEffect='non-scaling-stroke'
               />
             </g>
@@ -184,7 +200,10 @@ export const HistoryChart = ({
                   key={line.label}
                   className='flex items-center gap-2'
                 >
-                  <LineKey className={line.className} />
+                  <LineKey
+                    metric={line.metric}
+                    dashed={line.dashed}
+                  />
                   <span>{line.label}</span>
                   <span className='ml-auto pl-3 font-medium tabular-nums'>{valueAt(line, shown)}</span>
                 </span>

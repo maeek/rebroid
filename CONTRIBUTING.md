@@ -284,7 +284,7 @@ The orchestrator runs both for its own host, and the host agent for its host.
   The orchestrator stores nothing of the answers.
   The containers list shows the last answer and renews it behind the page.
 - **In the console,** `shared/ui/platform/usage-history` draws the graphs.
-  One chart holds two lines at most, in `chart-2` and `chart-4`: that pair stays apart for colour-blind readers in every theme.
+  One chart holds two lines at most, the second dashed, in the colors of what they measure ([DESIGN.md](apps/web/DESIGN.md#named-rules)).
 
 ### Alerts
 
