@@ -2,6 +2,8 @@ import type { ComponentType } from 'react'
 import type authMessages from '@/i18n/messages/en/auth.json'
 import type featureMessages from '@/i18n/messages/en/platformFeatures.json'
 import type { FeatureFlagKey } from '@/shared/contracts/feature-flags'
+import type { ComposePartId } from '@/shared/model/deployment/compose-parts'
+import type { DocsReference } from '@/shared/model/docs-links'
 import type { PermissionMap } from '@/shared/permissions/permissions'
 import type { Route } from 'next'
 
@@ -15,6 +17,10 @@ export type FeaturePresentation = {
   order: number
   /** `platformFeatures.groups.*`. */
   group: 'usage' | 'automation' | 'devices' | 'platform'
+  /** The guide that says how to set it up or use it. */
+  docs: DocsReference
+  /** What it needs from the Compose file, besides what the features it depends on need. */
+  deployment?: readonly ComposePartId[]
   /** Where the feature is managed or used, linked only where it is supported. */
   destination?: {
     /** `platformFeatures.destinations.*`. */

@@ -8,16 +8,27 @@ import { Button } from '@/components/ui/button'
 import { MutationSwitch } from '@/components/ui/mutation-switch'
 import { Skeleton } from '@/components/ui/skeleton'
 import { cn } from '@/lib/utils'
+import { neededComposeParts } from '@/shared/capabilities/deployment'
+import { DeploymentSetupLinks } from '@/shared/ui/deployment-setup/deployment-setup'
 import { ResourceLink } from '@/shared/ui/resource-link'
 import { SettingsSection, SettingsSections } from '@/shared/ui/settings/settings-layout'
 import { missingFeatureDependency } from './feature-dependencies'
-import { featureDestination, featureIcon, featureLabel, groupFeaturesForDisplay } from './feature-presentation'
+import {
+  featureDestination,
+  featureDocs,
+  featureIcon,
+  featureLabel,
+  groupFeaturesForDisplay
+} from './feature-presentation'
 import { getEffectiveFeatureStatus } from './feature-status'
 import type { FeatureFlagKey, FeatureFlagState } from '@/shared/contracts/feature-flags'
+import type { ComposePartId } from '@/shared/model/deployment/compose-parts'
 
 type FeatureRowProps = {
   feature: FeatureFlagState
   missingDependency: FeatureFlagKey | null
+  /** What it needs from the Compose file. */
+  composeParts: readonly ComposePartId[]
   pendingKey: string | null
   savedKey?: string | null
   loading: boolean
@@ -28,6 +39,7 @@ type FeatureRowProps = {
 const FeatureRow = ({
   feature,
   missingDependency,
+  composeParts,
   pendingKey,
   savedKey,
   loading,
@@ -87,6 +99,14 @@ const FeatureRow = ({
           ) : null}
         </div>
         <p className='text-xs leading-5 text-foreground-muted touch:text-sm/5'>{description}</p>
+        {loading ? null : (
+          <DeploymentSetupLinks
+            name={label}
+            docs={featureDocs(feature.key)}
+            parts={composeParts}
+            missing={!feature.supported}
+          />
+        )}
       </div>
       {destination && !loading ? (
         <ResourceLink
@@ -133,6 +153,7 @@ export const FeaturesList = ({
   loading?: boolean
 }) => {
   const t = useTranslations('platformFeatures')
+  const isSupported = (key: FeatureFlagKey) => features.find(feature => feature.key === key)?.supported ?? true
   return (
     <SettingsSections>
       {groupFeaturesForDisplay(features, t).map(group => (
@@ -146,6 +167,7 @@ export const FeaturesList = ({
               key={feature.key}
               feature={feature}
               missingDependency={missingFeatureDependency(feature, features)}
+              composeParts={neededComposeParts([feature.key], isSupported)}
               pendingKey={pendingKey}
               savedKey={savedKey}
               loading={loading}

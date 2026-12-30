@@ -911,5 +911,54 @@
     "value": "Value of variable {number, number}",
     "remove": "Remove variable {number, number}",
     "valueOf": "Value of {name}"
+  },
+  "copyBlock": {
+    "copy": "Copy {what}"
+  },
+  "deploymentSetup": {
+    "documentation": "Documentation",
+    "documentationFor": "Documentation for {name}, on GitHub",
+    "compose": "Compose file",
+    "composeFor": "Compose file for {name}",
+    "setUp": "Set up",
+    "setUpFor": "Set up {name}",
+    "title": "Set up {name}",
+    "description": "What to add to the Compose file of Rebroid.",
+    "parts": "Needed",
+    "part": {
+      "dockerSocket": {
+        "name": "Docker socket",
+        "description": "Connects Rebroid to the container engine of this server."
+      },
+      "localLibvirt": {
+        "name": "libvirt of this server",
+        "description": "Connects Rebroid to the virtual machines of this server. Other servers connect with an agent and do not need this."
+      },
+      "displaySidecar": {
+        "name": "display-sidecar",
+        "description": "Shows the screens of Android devices."
+      },
+      "firewallAgent": {
+        "name": "firewall-agent",
+        "description": "Limits what devices and containers can reach."
+      },
+      "streamRelay": {
+        "name": "stream-relay",
+        "description": "Shows the screens of containers and remote desktops, and RDP to virtual machines of this server."
+      },
+      "externalAdb": {
+        "name": "external-adb",
+        "description": "Connects phones and Android VMs over your network. For USB, see the documentation."
+      },
+      "ocrSidecar": {
+        "name": "ocr-sidecar",
+        "description": "Reads text on screens for workflows. The image is about 1.1 GB."
+      }
+    },
+    "file": "compose.override.yaml",
+    "fileDescription": "Save this next to your compose.yaml. If you already have this file, add the lines to it.",
+    "merge": "Docker Compose merges both files. A service that is already in your compose.yaml is not added twice.",
+    "apply": "Apply the change",
+    "applyDescription": "Run this in the same folder. Rebroid restarts."
   }
 }

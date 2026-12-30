@@ -12,6 +12,8 @@ export const containerWorkspaces: CapabilityPresentation<typeof capability.conta
         Icon: IconAppWindow,
         order: 95,
         group: 'usage',
+        docs: 'deployment#containers',
+        deployment: ['firewall-agent', 'stream-relay'],
         destination: { label: 'workspaces', href: pagePath('/admin/workspaces/templates') }
       }
     },

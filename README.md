@@ -173,7 +173,7 @@ REBROID_TLS_HOSTS=192.168.1.10
 > [!IMPORTANT]
 > Rebroid controls Docker and libvirt on this server, so a Rebroid administrator can do anything root can. Change the first password, and read [Reverse proxy](docs/deployment.md#reverse-proxy) before you open it to the internet.
 
-To connect real phones or read text on screens in workflows, use the complete stack, [`deploy/compose.yaml`](deploy/compose.yaml). It adds two services and keeps your data when you put it in the same folder. [Components](docs/deployment.md#components) says what each service does and how to leave one out.
+To connect real phones or read text on screens in workflows, add what **Administration → System → Features** shows for them, or use the complete stack, [`deploy/compose.yaml`](deploy/compose.yaml). It adds two services and keeps your data when you put it in the same folder. [Components](docs/deployment.md#components) says what each service does and how to leave one out.
 
 ## Add another server
 

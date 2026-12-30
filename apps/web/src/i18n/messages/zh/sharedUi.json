@@ -911,5 +911,54 @@
     "value": "变量 {number, number} 的值",
     "remove": "移除变量 {number, number}",
     "valueOf": "{name} 的值"
+  },
+  "copyBlock": {
+    "copy": "复制 {what}"
+  },
+  "deploymentSetup": {
+    "documentation": "文档",
+    "documentationFor": "{name} 的文档（GitHub）",
+    "compose": "Compose 文件",
+    "composeFor": "{name} 的 Compose 文件",
+    "setUp": "设置",
+    "setUpFor": "设置 {name}",
+    "title": "设置 {name}",
+    "description": "需要添加到 Rebroid 的 Compose 文件中的内容。",
+    "parts": "所需内容",
+    "part": {
+      "dockerSocket": {
+        "name": "Docker 套接字",
+        "description": "让 Rebroid 连接到此服务器的容器引擎。"
+      },
+      "localLibvirt": {
+        "name": "此服务器的 libvirt",
+        "description": "让 Rebroid 连接到此服务器的虚拟机。其他服务器通过代理连接，不需要此项。"
+      },
+      "displaySidecar": {
+        "name": "display-sidecar",
+        "description": "显示 Android 设备的屏幕。"
+      },
+      "firewallAgent": {
+        "name": "firewall-agent",
+        "description": "限制设备和容器可以访问的目标。"
+      },
+      "streamRelay": {
+        "name": "stream-relay",
+        "description": "显示容器和远程桌面的屏幕，并通过 RDP 连接此服务器的虚拟机。"
+      },
+      "externalAdb": {
+        "name": "external-adb",
+        "description": "通过网络连接手机和 Android 虚拟机。USB 连接请参阅文档。"
+      },
+      "ocrSidecar": {
+        "name": "ocr-sidecar",
+        "description": "为工作流读取屏幕上的文字。镜像约 1.1 GB。"
+      }
+    },
+    "file": "compose.override.yaml",
+    "fileDescription": "保存到 compose.yaml 所在的文件夹。如果已有此文件，请将这些行添加进去。",
+    "merge": "Docker Compose 会合并这两个文件。compose.yaml 中已有的服务不会重复添加。",
+    "apply": "应用更改",
+    "applyDescription": "在同一文件夹中运行。Rebroid 会重新启动。"
   }
 }

@@ -6,7 +6,14 @@ import type * as capability from '@rebroid/core/capabilities/remote-desktops'
 
 export const remoteDesktops: CapabilityPresentation<typeof capability.remoteDesktops, 'remote-desktop'> = {
   features: {
-    'feature.remote-desktops': { name: 'remoteDesktops', Icon: IconDevicesPc, order: 97, group: 'usage' }
+    'feature.remote-desktops': {
+      name: 'remoteDesktops',
+      Icon: IconDevicesPc,
+      order: 97,
+      group: 'usage',
+      docs: 'deployment#remote-desktops',
+      deployment: ['stream-relay']
+    }
   },
   machineKinds: {
     'remote-desktop': {

@@ -911,5 +911,54 @@
     "value": "Wartość zmiennej {number, number}",
     "remove": "Usuń zmienną {number, number}",
     "valueOf": "Wartość {name}"
+  },
+  "copyBlock": {
+    "copy": "Kopiuj: {what}"
+  },
+  "deploymentSetup": {
+    "documentation": "Dokumentacja",
+    "documentationFor": "Dokumentacja: {name}, w serwisie GitHub",
+    "compose": "Plik Compose",
+    "composeFor": "Plik Compose: {name}",
+    "setUp": "Skonfiguruj",
+    "setUpFor": "Skonfiguruj: {name}",
+    "title": "Konfiguracja: {name}",
+    "description": "Co dodać do pliku Compose Rebroid.",
+    "parts": "Wymagane",
+    "part": {
+      "dockerSocket": {
+        "name": "Gniazdo Dockera",
+        "description": "Łączy Rebroid z silnikiem kontenerów tego serwera."
+      },
+      "localLibvirt": {
+        "name": "libvirt tego serwera",
+        "description": "Łączy Rebroid z maszynami wirtualnymi tego serwera. Inne serwery łączą się przez agenta i tego nie potrzebują."
+      },
+      "displaySidecar": {
+        "name": "display-sidecar",
+        "description": "Pokazuje ekrany urządzeń z Androidem."
+      },
+      "firewallAgent": {
+        "name": "firewall-agent",
+        "description": "Ogranicza, z czym mogą się łączyć urządzenia i kontenery."
+      },
+      "streamRelay": {
+        "name": "stream-relay",
+        "description": "Pokazuje ekrany kontenerów i pulpitów zdalnych oraz łączy przez RDP z maszynami wirtualnymi tego serwera."
+      },
+      "externalAdb": {
+        "name": "external-adb",
+        "description": "Łączy telefony i maszyny wirtualne z Androidem przez sieć. Podłączanie przez USB opisuje dokumentacja."
+      },
+      "ocrSidecar": {
+        "name": "ocr-sidecar",
+        "description": "Odczytuje tekst z ekranu dla przepływów pracy. Obraz zajmuje około 1,1 GB."
+      }
+    },
+    "file": "compose.override.yaml",
+    "fileDescription": "Zapisz obok swojego pliku compose.yaml. Jeśli masz już taki plik, dopisz do niego te wiersze.",
+    "merge": "Docker Compose łączy oba pliki. Usługa, która już jest w compose.yaml, nie zostanie dodana drugi raz.",
+    "apply": "Zastosuj zmianę",
+    "applyDescription": "Uruchom w tym samym folderze. Rebroid uruchomi się ponownie."
   }
 }

@@ -9,9 +9,13 @@ import {
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { parseDocument } from "yaml";
+import { parse, parseDocument, stringify } from "yaml";
+import {
+  composePartIds,
+  composeSnippet,
+} from "../apps/web/src/shared/model/deployment/compose-parts.ts";
 import { resolveContainerEngine } from "./container-engine.mjs";
 
 const engine = resolveContainerEngine();
@@ -46,7 +50,7 @@ const deployDirectory = fileURLToPath(new URL("../deploy/", import.meta.url));
 function loadCompose(files, overrides = {}, input) {
   const args = files.flatMap((file) => [
     "-f",
-    file === "-" ? file : fileURLToPath(new URL(`../deploy/${file}`, import.meta.url)),
+    file === "-" ? file : resolve(deployDirectory, file),
   ]);
   const result = spawnSync(
     engine,
@@ -1311,11 +1315,11 @@ for (const line of [
     "bind /var/run/libvirt /var/run/libvirt false",
     "bind /var/lib/libvirt/qemu /var/lib/libvirt/qemu true",
   ];
-  for (const sample of [quickStart, withOptions(quickStart)]) {
-    const { services } = loadCompose(["-"], {}, sample);
+  // Each service of a smaller file is set up as in compose.yaml.
+  const checkServices = (services, file) => {
     for (const [name, service] of Object.entries(services)) {
       const full = production.services[name];
-      assert(full, `README.md names an unknown service: ${name}`);
+      assert(full, `${file} names an unknown service: ${name}`);
       for (const key of [
         "image",
         "command",
@@ -1328,13 +1332,14 @@ for (const line of [
         "cap_add",
         "sysctls",
       ]) {
-        assert.deepEqual(service[key], full[key], `README.md: ${name}.${key}`);
+        assert.deepEqual(service[key], full[key], `${file}: ${name}.${key}`);
       }
       // The display image already runs as the user compose.yaml names.
-      if (name !== "display-sidecar") assert.equal(service.user, full.user);
+      if (full.image !== production.services["display-sidecar"].image)
+        assert.equal(service.user, full.user);
       const knownMounts = [...mountsOf(full), ...libvirtMounts];
       for (const mount of mountsOf(service)) {
-        assert(knownMounts.includes(mount), `README.md: ${name} ${mount}`);
+        assert(knownMounts.includes(mount), `${file}: ${name} ${mount}`);
       }
       for (const { target, published, protocol } of service.ports ?? []) {
         assert(
@@ -1344,10 +1349,14 @@ for (const line of [
               port.published === published &&
               port.protocol === protocol,
           ),
-          `README.md: ${name} port ${published}`,
+          `${file}: ${name} port ${published}`,
         );
       }
     }
+  };
+  for (const sample of [quickStart, withOptions(quickStart)]) {
+    const { services } = loadCompose(["-"], {}, sample);
+    checkServices(services, "README.md");
     const { rebroid } = services;
     // Every volume of the console's state is there, or an update loses data.
     for (const target of [
@@ -1400,6 +1409,97 @@ for (const line of [
         ? ["bind /var/run/docker.sock /var/run/docker.sock false"]
         : []),
     ]);
+  }
+
+  // The parts that the console shows for compose.override.yaml. Each is merged
+  // into a file that has the part already, and into one that lacks it.
+  const directory = mkdtempSync(join(tmpdir(), "rebroid-compose-parts-"));
+  try {
+    const baseFile = join(directory, "compose.yaml");
+    const override = join(directory, "compose.override.yaml");
+    // The variable of each service on `rebroid`; the display has none it needs.
+    const variables = {
+      "firewall-agent": "FIREWALL_AGENT_SOCKET",
+      "stream-relay": "STREAM_RELAY_SOCKET",
+      "external-adb": "EXTERNAL_ADB_BROKER_URL",
+      "ocr-sidecar": "OCR_SIDECAR_BASE_URL",
+      "display-sidecar": "DISPLAY_SIDECAR_EDGE_HOST",
+      "local-libvirt": "LIBVIRT_LOCAL_HOST_ENABLED",
+    };
+    const without = (sample, part) => {
+      const file = parse(sample, { merge: true });
+      const { rebroid } = file.services;
+      delete file.services[part];
+      delete rebroid.environment[variables[part]];
+      if (part === "docker-socket")
+        rebroid.volumes = rebroid.volumes.filter(
+          (mount) => !mount.endsWith(":/var/run/docker.sock"),
+        );
+      return stringify(file);
+    };
+    const complete = readFileSync(
+      new URL("../deploy/compose.yaml", import.meta.url),
+      "utf8",
+    );
+    const checkPart = (base, part, file) => {
+      writeFileSync(baseFile, base);
+      const { services } = loadCompose([baseFile, override]);
+      checkServices(services, file);
+      const { rebroid } = services;
+      if (part === "docker-socket" || part === "local-libvirt") {
+        const wanted =
+          part === "local-libvirt"
+            ? libvirtMounts
+            : ["bind /var/run/docker.sock /var/run/docker.sock false"];
+        for (const mount of wanted) assert(mountsOf(rebroid).includes(mount), file);
+        if (part === "local-libvirt")
+          assert.equal(rebroid.environment.LIBVIRT_LOCAL_HOST_ENABLED, "true");
+        return;
+      }
+      const service = services[part];
+      const full = production.services[part];
+      assert(service, `${file} adds no service`);
+      // Merging into a file that has the service repeats nothing.
+      assert.deepEqual(service.ports, full.ports, file);
+      assert.deepEqual(mountsOf(service).sort(), mountsOf(full).sort(), file);
+      assert.deepEqual(service.depends_on, full.depends_on, file);
+      if (part !== "display-sidecar")
+        assert.equal(
+          rebroid.environment[variables[part]],
+          production.services.rebroid.environment[variables[part]],
+          file,
+        );
+      for (const mount of mountsOf(production.services.rebroid))
+        if (mount.includes(part)) assert(mountsOf(rebroid).includes(mount), file);
+      if (service.network_mode === "host") return;
+      const shared = Object.keys(service.networks).filter(
+        (network) => network in rebroid.networks,
+      );
+      assert(shared.length, `${file}: rebroid does not reach ${part}`);
+      // nginx knows the broker by this name only.
+      if (part === "external-adb")
+        assert(
+          shared.some((network) =>
+            service.networks[network]?.aliases?.includes(
+              "external-adb.rebroid.internal",
+            ),
+          ),
+          file,
+        );
+    };
+    const bases = Object.entries({ "README.md": quickStart, "compose.yaml": complete });
+    for (const part of composePartIds) {
+      writeFileSync(override, composeSnippet([part]));
+      for (const [name, base] of bases) {
+        checkPart(base, part, `${name} + ${part}`);
+        checkPart(without(base, part), part, `${name} without ${part} + ${part}`);
+      }
+    }
+    writeFileSync(override, composeSnippet(composePartIds));
+    for (const [name, base] of bases)
+      for (const part of composePartIds) checkPart(base, part, `${name} + every part`);
+  } finally {
+    rmSync(directory, { recursive: true });
   }
 }
 console.log("Compose wiring checks passed.");

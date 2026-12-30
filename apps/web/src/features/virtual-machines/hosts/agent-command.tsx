@@ -3,8 +3,8 @@
 import { type ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
 import { SegmentedControl } from '@/components/ui/segmented-control'
+import { CopyBlock } from '@/shared/ui/copy-block'
 import { YamlTokens } from '@/shared/ui/yaml-tokens'
-import { CopyBlock } from './copy-block'
 import type { VirtualMachineAgentCommand } from '@/shared/contracts/virtual-machines'
 
 /** The field of the API that holds the format: a `docker run` command or a Compose file. */

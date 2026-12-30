@@ -221,7 +221,7 @@ describe('FeaturesPage', () => {
     })
     expect(refresh).toHaveBeenCalledOnce()
     expect(screen.getByRole('switch', { name: 'Enable OCR perception' })).not.toBeChecked()
-    expect(within(screen.getByRole('region', { name: 'Automation' })).queryByRole('link')).toBeNull()
+    expect(screen.queryByRole('link', { name: 'Connection settings' })).toBeNull()
     expect(screen.queryByText(/Configuration revision/)).toBeNull()
   })
 
@@ -275,8 +275,43 @@ describe('FeaturesPage', () => {
     const automation = within(screen.getByRole('region', { name: 'Automation' }))
     expect(automation.getByText('Unavailable', { exact: true })).toBeVisible()
     expect(automation.getByText('OCR URL not configured. Set OCR_SIDECAR_BASE_URL.')).toBeVisible()
-    expect(automation.queryByRole('link')).toBeNull()
+    expect(automation.queryByRole('link', { name: 'Connection settings' })).toBeNull()
     expect(screen.getByRole('link', { name: 'View sessions' })).toBeVisible()
+  })
+
+  it('shows the Compose lines a feature needs, with those of the features it depends on while they are missing', async () => {
+    const missing = (key: FeatureRow['key'], dependencies: FeatureRow['dependencies'] = []) =>
+      createFeature({
+        key,
+        dependencies,
+        supported: false,
+        enabled: false,
+        effective: false,
+        support: { status: 'missing', message: 'Docker socket not found at /var/run/docker.sock.' }
+      })
+    render(
+      <FeaturesPage
+        initialManifest={{
+          ...manifest,
+          features: [
+            missing('feature.docker'),
+            missing('feature.container-workspaces', ['feature.docker']),
+            createFeature({ key: 'feature.ocr' }),
+            createFeature({ key: 'feature.ai' })
+          ]
+        }}
+      />
+    )
+    expect(screen.getByRole('button', { name: 'Compose file for OCR perception' })).toBeVisible()
+    expect(screen.queryByRole('button', { name: 'Compose file for AI' })).toBeNull()
+    expect(screen.getByRole('link', { name: 'Documentation for AI, on GitHub' })).toBeVisible()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Set up Containers' }))
+    const dialog = within(await screen.findByRole('dialog', { name: 'Set up Containers' }))
+    const file = dialog.getByRole('group', { name: 'compose.override.yaml' })
+    expect(file).toHaveTextContent('/var/run/docker.sock:/var/run/docker.sock')
+    expect(file).toHaveTextContent('command: [firewall-agent]')
+    expect(file).toHaveTextContent('command: [stream-relay]')
   })
 
   it('keeps the requested value on failure and retries using a refreshed revision', async () => {
@@ -425,7 +460,11 @@ describe('FeaturesPage', () => {
       expect(within(row).getByRole('switch')).not.toBeChecked()
       expect(within(row).queryByText('Unavailable')).toBeNull()
       expect(within(row).queryByText('No host is configured.')).toBeNull()
-      expect(within(row).queryByRole('link')).toBeNull()
+      expect(
+        within(row)
+          .getAllByRole('link')
+          .map(link => link.textContent)
+      ).toEqual(['Documentation'])
     })
   })
 

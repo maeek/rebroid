@@ -11,6 +11,8 @@ export const android: CapabilityPresentation<typeof capability.android, 'android
       Icon: IconBrandAndroid,
       order: 20,
       group: 'usage',
+      docs: 'deployment#redroid-host-checks',
+      deployment: ['display-sidecar'],
       destination: { label: 'android', href: pagePath('/admin/android/defaults') }
     },
     'feature.display-virtual': {
@@ -18,6 +20,7 @@ export const android: CapabilityPresentation<typeof capability.android, 'android
       Icon: IconCast,
       order: 60,
       group: 'devices',
+      docs: 'user-guide#live-viewer',
       destination: { label: 'casting', href: pagePath('/admin/android/display'), whileOff: true }
     },
     'feature.display-webrtc': {
@@ -25,6 +28,7 @@ export const android: CapabilityPresentation<typeof capability.android, 'android
       Icon: IconVideo,
       order: 70,
       group: 'devices',
+      docs: 'deployment#webrtc-media',
       destination: { label: 'casting', href: pagePath('/admin/android/display'), whileOff: true }
     },
     'feature.external-devices': {
@@ -32,6 +36,8 @@ export const android: CapabilityPresentation<typeof capability.android, 'android
       Icon: IconDeviceMobileShare,
       order: 80,
       group: 'devices',
+      docs: 'deployment#external-android-devices',
+      deployment: ['external-adb'],
       destination: { label: 'externalDevices', href: pagePath('/machines') }
     }
   },

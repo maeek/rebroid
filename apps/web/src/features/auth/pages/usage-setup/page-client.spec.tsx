@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, expect, it, vi } from 'vitest'
 import { applyUsageSetupAction, refreshUsageSetupSupportAction } from '@/server/orchestrator/settings/actions'
 import { actionError, actionOk } from '@/shared/actions/action-result'
@@ -75,6 +75,24 @@ it('pre-selects Android and Docker and continues to the console with that select
   expect(router.refresh).toHaveBeenCalledOnce()
 })
 
+it('links each choice to its guide and to the Compose lines it needs without choosing it', async () => {
+  render(
+    <UsageSetupPageClient
+      setup={available}
+      displayName='Admin'
+    />
+  )
+  expect(screen.getByRole('link', { name: 'Documentation for Android, on GitHub' })).toHaveAttribute(
+    'href',
+    'https://github.com/maeek/rebroid/blob/main/docs/deployment.md#redroid-host-checks'
+  )
+
+  fireEvent.click(screen.getByRole('button', { name: 'Compose file for Virtual machines' }))
+  const dialog = within(await screen.findByRole('dialog', { name: 'Set up Virtual machines' }))
+  expect(dialog.getByRole('group', { name: 'compose.override.yaml' })).toHaveTextContent('LIBVIRT_LOCAL_HOST_ENABLED')
+  expect(screen.getByRole('checkbox', { name: /^Virtual machines/, hidden: true })).not.toBeChecked()
+})
+
 it('clears Android with Docker, says why, and keeps Continue off with nothing selected', () => {
   render(
     <UsageSetupPageClient
@@ -98,6 +116,7 @@ it('disables a tile whose backend is missing and checks again on request', async
   const noDocker = setup([
     option({
       id: 'android',
+      flags: ['feature.android'],
       requires: ['docker'],
       selectable: false,
       selected: true,
@@ -105,11 +124,12 @@ it('disables a tile whose backend is missing and checks again on request', async
     }),
     option({
       id: 'docker',
+      flags: ['feature.docker'],
       selectable: false,
       selected: true,
       support: { status: 'missing', message: 'Docker socket not found at /var/run/docker.sock.' }
     }),
-    option({ id: 'virtual-machines', selected: false })
+    option({ id: 'virtual-machines', flags: ['feature.virtual-machines'], selected: false })
   ])
   vi.mocked(refreshUsageSetupSupportAction).mockResolvedValue(actionOk(available))
   render(
@@ -123,6 +143,15 @@ it('disables a tile whose backend is missing and checks again on request', async
   expect(tile(/^Docker/)).not.toBeChecked()
   expect(screen.getByText('Unavailable. Docker socket not found at /var/run/docker.sock.')).toBeVisible()
   expect(screen.getByRole('button', { name: 'Continue' })).toBeDisabled()
+
+  // Android also needs what Docker lacks here.
+  fireEvent.click(screen.getByRole('button', { name: 'Set up Android' }))
+  const dialog = within(await screen.findByRole('dialog', { name: 'Set up Android' }))
+  const file = dialog.getByRole('group', { name: 'compose.override.yaml' })
+  expect(file).toHaveTextContent('/var/run/docker.sock:/var/run/docker.sock')
+  expect(file).toHaveTextContent('container_name: rebroid-display-sidecar')
+  fireEvent.click(dialog.getAllByRole('button', { name: 'Close' })[0])
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
 
   fireEvent.click(screen.getByRole('button', { name: 'Check again' }))
 

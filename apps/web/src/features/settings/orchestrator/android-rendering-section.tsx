@@ -3,9 +3,10 @@ import { useTranslations } from 'next-intl'
 import { Badge } from '@/components/ui/badge'
 import { Input } from '@/components/ui/input'
 import { SegmentedControl, SegmentedControlPlaceholder } from '@/components/ui/segmented-control'
+import { docsHref } from '@/shared/model/docs-links'
 import { SettingsField, SettingsItem, SettingsSection } from '@/shared/ui/settings/settings-layout'
 
-const gpuSetupHref = 'https://github.com/maeek/rebroid/blob/main/docs/deployment.md#android-gpu-rendering-on-linux'
+const gpuSetupHref = docsHref('deployment#android-gpu-rendering-on-linux')
 
 const RuntimeMatchStatus = ({
   appliedSettings,

@@ -159,7 +159,7 @@ Some frontmatter names are descriptive and have no utility. In code, use `foregr
 **The Chosen Look Rule.** How a choice looks says what it is:
 
 - A small mark (switch, checkbox, radio, slider) fills with the solid accent.
-- Anything larger that a person picks or switches on (a segment, a card, a tile, a toggle button) has a 2px accent edge at 70% and a 12% tint. It is `chosenSurfaceClassName` on top of `controlSurfaceClassName`; never write the classes by hand. It reads `aria-checked` and `aria-pressed`.
+- Anything larger that a person picks or switches on (a segment, a card, a tile, a toggle button) has a 2px accent edge at 70% and a 12% tint. It is `chosenSurfaceClassName` on top of `controlSurfaceClassName`; never write the classes by hand. It reads `aria-checked` and `aria-pressed`, and `data-chosen` on a card that holds the checkbox itself.
 - A row in a list or menu has a tint, and a mark where it can be missed.
 - Where someone is (tabs, navigation, the display on screen) is a neutral band, never the accent.
 - Joined cells mean one of these. Separate buttons mean that each turns on or off by itself.

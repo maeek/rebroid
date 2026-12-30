@@ -11,7 +11,7 @@
    tablet on a keyboard dock): those get desktop sizes. Keep in step with hooks/use-coarse-pointer.ts. */
 @custom-variant touch (@media (pointer: coarse) and (not ((any-pointer: fine) and (width >= 64rem))));
 /* A control that is picked or switched on. Radios, checkboxes and toggle buttons all say so to screen readers. */
-@custom-variant chosen (&:is([aria-checked='true'], [aria-pressed='true']));
+@custom-variant chosen (&:is([aria-checked='true'], [aria-pressed='true'], [data-chosen]));
 /* Hover-revealed controls: a precise hovering pointer, or a wide screen that also has one. */
 @custom-variant precise-pointer {
   @media (hover: hover) and (pointer: fine), (any-hover: hover) and (any-pointer: fine) and (width >= 64rem) {

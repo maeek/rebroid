@@ -71,9 +71,9 @@ Then choose what Rebroid runs. You can select more than one:
 - **Docker**: the containers, images, networks and volumes of this host. [Containers](#containers) and the Docker of [other hosts](#virtual-machine-hosts) need it too.
 - **Virtual machines**: machines on this host or on other libvirt hosts, which you add afterwards.
 
-An option that is not available says why. For example, `Docker socket not found at <path>` means that the socket is not mounted into the `rebroid` service, and `the engine is not responding` that Docker or Podman is not running. Fix it and choose **Check again**.
+An option that is not available says why. For example, `Docker socket not found at <path>` means that the socket is not mounted into the `rebroid` service, and `the engine is not responding` that Docker or Podman is not running. **Set up** beside it shows what to add to your Compose setup. Do that and choose **Check again**.
 
-Rebroid asks this once. Change it later under **Administration → System → Features**.
+Rebroid asks this once. Change it later under **Administration → System → Features**. **Compose file** there shows what a feature needs, as a `compose.override.yaml` that fits the quick start and the full stack.
 
 ## HTTPS
 
@@ -287,11 +287,11 @@ Delete the service from `deploy/compose.yaml`, together with the line under `reb
 docker compose up -d --remove-orphans
 ```
 
-For `firewall-agent`, `external-adb` and `ocr-sidecar`, **Administration → System → Features** then shows their features as unavailable, and why. To add a service back, restore both parts from the `compose.yaml` of your release and run the same command. Rebroid notices within a minute, or when you choose **Check again** on that page.
+For `firewall-agent`, `external-adb` and `ocr-sidecar`, **Administration → System → Features** then shows their features as unavailable, and why. To add a service back, choose **Set up** or **Compose file** beside a feature that needs it, or restore both parts from the `compose.yaml` of your release. Then run the same command. Rebroid notices within a minute, or when you choose **Check again** on that page.
 
 ## External Android devices
 
-Rebroid can connect phones over USB or your network, and Android VMs by their address. This needs the [`external-adb`](#components) service.
+Rebroid can connect phones over USB or your network, and Android VMs by their address. This needs the [`external-adb`](#components) service, which the quick start does not have: **Compose file** beside the feature shows what to add.
 
 1. Turn on **External devices** under **Administration → System → Features**.
 2. For devices on your network, open **Administration → Android → External devices** and choose **Allow network**. Enter a range such as `10.20.0.0/24`, or a single address with `/32`. **Edit as text** changes the whole list at once. Nothing is allowed at first.

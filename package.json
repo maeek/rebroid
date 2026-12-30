@@ -27,7 +27,7 @@
     "openapi:generate": "node scripts/openapi-generate.mjs",
     "test:backend-services": "pnpm test:ocr && pnpm test:compose && pnpm test:release && pnpm test:supervisor && pnpm test:stream-client && pnpm test:gapps-patcher && pnpm test:egress-adapter && pnpm test:volume-archive-helper",
     "migrations:check": "node scripts/check-released-migrations.mjs",
-    "test:compose": "node scripts/check-compose-wiring.mjs",
+    "test:compose": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-compose-wiring.mjs",
     "test:libvirt-adapter": "node scripts/test-libvirt-adapter.mjs",
     "test:console-integration": "node scripts/test-console-integration.mjs",
     "test:release": "node --test scripts/release-metadata.test.mjs scripts/release-upgrade.test.mjs scripts/vulnerability-report.test.mjs",

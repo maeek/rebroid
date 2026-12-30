@@ -10,7 +10,9 @@ export const virtualMachines: CapabilityPresentation<typeof capability.virtualMa
       name: 'virtualMachines',
       Icon: IconDeviceDesktop,
       order: 90,
-      group: 'usage'
+      group: 'usage',
+      docs: 'deployment#virtual-machine-hosts',
+      deployment: ['local-libvirt']
     }
   },
   setup: { 'virtual-machines': { Icon: IconDeviceDesktop, messages: 'options.virtualMachines' } },

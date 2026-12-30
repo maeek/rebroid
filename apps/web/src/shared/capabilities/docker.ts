@@ -10,6 +10,8 @@ export const docker: CapabilityPresentation<typeof capability.docker> = {
       Icon: IconBrandDocker,
       order: 10,
       group: 'usage',
+      docs: 'user-guide#docker-hosts',
+      deployment: ['docker-socket'],
       destination: { label: 'docker', href: pagePath('/admin/docker') }
     }
   },

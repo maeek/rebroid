@@ -10,6 +10,7 @@ export const images: CapabilityPresentation<typeof capability.images> = {
       Icon: IconHammer,
       order: 100,
       group: 'platform',
+      docs: 'operations#google-play-images',
       destination: { label: 'imageBuilder', href: pagePath('/admin/docker/images/build') }
     }
   }

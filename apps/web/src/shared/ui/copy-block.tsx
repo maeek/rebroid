@@ -22,7 +22,7 @@ export const CopyBlock = ({
   /** The value with its syntax coloured. */
   children?: ReactNode
 }) => {
-  const t = useTranslations('virtualMachines.hosts')
+  const t = useTranslations('sharedUi.copyBlock')
   return (
     <div className='grid min-w-0 gap-2'>
       <div className='flex min-w-0 flex-col items-start justify-between gap-x-3 gap-y-2 sm:flex-row sm:items-end'>

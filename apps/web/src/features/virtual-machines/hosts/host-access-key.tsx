@@ -10,7 +10,7 @@ import { Notice } from '@/components/ui/notice'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useFailureText } from '@/hooks/use-failure-text'
 import { getBff } from '@/lib/http/bff'
-import { CopyBlock } from './copy-block'
+import { CopyBlock } from '@/shared/ui/copy-block'
 import { authorizedKeysCommand, authorizedKeyWithFrom, hostPublicKeyQueryKey, parseFromList } from './host-model'
 import type { VirtualMachineHostPublicKey } from '@/shared/contracts/virtual-machines'
 

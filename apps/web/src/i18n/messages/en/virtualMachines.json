@@ -1046,7 +1046,6 @@
       }
     },
     "open": "Open {name}",
-    "copy": "Copy {what}",
     "accessKey": {
       "intro": "Rebroid uses SSH key authentication. Add its public key to the host user's ~{user}/.ssh/authorized_keys file.",
       "command": "Run this on the host as {user}",

@@ -11,12 +11,13 @@ import { Meter, usageTone } from '@/components/ui/meter'
 import { Notice } from '@/components/ui/notice'
 import { Skeleton } from '@/components/ui/skeleton'
 import { formatBytes } from '@/lib/format-bytes'
+import { docsHref } from '@/shared/model/docs-links'
 import { useFeatureFlags } from '@/shared/model/features/feature-flags-context'
 import { pagePath } from '@/shared/navigation/path'
 import { SettingsBlock, SettingsItem, SettingsSection } from '@/shared/ui/settings/settings-layout'
 import type { StorageDisk, StoragePlace, StorageState, StorageVolumeGroup } from '@rebroid/core/contracts/storage'
 
-const movingHref = 'https://github.com/maeek/rebroid/blob/main/docs/configuration.md#where-data-is-kept'
+const movingHref = docsHref('configuration#where-data-is-kept')
 
 const useBytes = () => {
   const locale = useLocale()

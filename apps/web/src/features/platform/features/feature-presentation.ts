@@ -18,6 +18,8 @@ const displayRank = (key: FeatureFlagKey) => presentationOf(key)?.order ?? Numbe
 
 export const featureLabel = (key: FeatureFlagKey, t: FeaturesTranslator) => t(`names.${featurePresentations[key].name}`)
 
+export const featureDocs = (key: FeatureFlagKey) => featurePresentations[key].docs
+
 export const featureIcon = (key: FeatureFlagKey) => featurePresentations[key].Icon
 
 const orderFeaturesForDisplay = (features: readonly FeatureFlagState[]) =>

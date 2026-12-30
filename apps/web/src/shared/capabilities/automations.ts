@@ -11,6 +11,7 @@ export const automations: CapabilityPresentation<typeof capability.automations> 
       Icon: IconSchema,
       order: 30,
       group: 'automation',
+      docs: 'user-guide#workflows',
       destination: { label: 'workflows', href: pagePath('/automations/workflows') }
     },
     'feature.ai': {
@@ -18,6 +19,7 @@ export const automations: CapabilityPresentation<typeof capability.automations> 
       Icon: GradientSparklesIcon,
       order: 40,
       group: 'automation',
+      docs: 'operations#ai-providers',
       destination: { label: 'ai', href: pagePath('/admin/integrations/ai-providers') }
     },
     'feature.ocr': {
@@ -25,6 +27,8 @@ export const automations: CapabilityPresentation<typeof capability.automations> 
       Icon: IconTextRecognition,
       order: 50,
       group: 'automation',
+      docs: 'user-guide#text-in-a-picture',
+      deployment: ['ocr-sidecar'],
       destination: { label: 'ocr', href: pagePath('/admin/integrations/ocr') }
     },
     'feature.mcp': {
@@ -32,6 +36,7 @@ export const automations: CapabilityPresentation<typeof capability.automations> 
       Icon: IconApi,
       order: 55,
       group: 'automation',
+      docs: 'user-guide#ai-assistants',
       destination: { label: 'mcp', href: pagePath('/admin/integrations/api-access') }
     }
   }

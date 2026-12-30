@@ -1046,7 +1046,6 @@
       }
     },
     "open": "打开 {name}",
-    "copy": "复制 {what}",
     "accessKey": {
       "intro": "Rebroid 使用 SSH 密钥认证。请将其公钥添加到主机用户的 ~{user}/.ssh/authorized_keys 文件。",
       "command": "在主机上以 {user} 身份运行",

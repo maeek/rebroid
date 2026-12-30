@@ -10,6 +10,8 @@ export const networking: CapabilityPresentation<typeof capability.networking> = 
       Icon: IconShield,
       order: 110,
       group: 'platform',
+      docs: 'user-guide#outbound-network-access',
+      deployment: ['firewall-agent'],
       destination: { label: 'firewall', href: pagePath('/admin/networking/firewall') }
     },
     'feature.egress-gateways': {
@@ -17,6 +19,7 @@ export const networking: CapabilityPresentation<typeof capability.networking> = 
       Icon: IconWorldShare,
       order: 120,
       group: 'platform',
+      docs: 'egress-gateways',
       destination: { label: 'egressGateways', href: pagePath('/admin/networking/egress-gateways') }
     }
   }

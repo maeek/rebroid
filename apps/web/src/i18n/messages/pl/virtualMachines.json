@@ -1046,7 +1046,6 @@
       }
     },
     "open": "Otwórz {name}",
-    "copy": "Kopiuj: {what}",
     "accessKey": {
       "intro": "Rebroid korzysta z uwierzytelniania kluczem SSH. Dodaj klucz publiczny do pliku ~{user}/.ssh/authorized_keys na hoście.",
       "command": "Uruchom na hoście jako {user}",

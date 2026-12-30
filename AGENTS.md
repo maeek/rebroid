@@ -58,6 +58,7 @@ Decisions are in `docs/adr/`. The repository keeps no roadmap: ask the user what
 - Client modules may import a server-owned module to invoke a Server Action if its first directive is `'use server'`. Ordinary browser requests use the BFF. The edge sends only viewer media, the live event stream, terminals, virtual machine consoles, remote desktops, host agents, backup transfers, volume uploads and container screens past it. A new one also needs an entry in `deploy/edge/nginx.conf.template` and, for WebSockets, in `apps/web/src/lib/dev-edge-rewrites.cjs`.
 - Register every page in `apps/web/src/shared/navigation/areas`, title it in `i18n/messages/en/shell.json` and export `pageMetadata('/its/path')`. The path is the breadcrumb trail: a section of a page is a path segment, and query parameters are only for filters and one-off actions. Build links with `pagePath`, `withQuery` and `withHash`. A group of the sidebar links to its `index` page: an overview, or a page with `sections: true` that lists the others by their text in `navigation.descriptions`. The registry does not guard access: the page checks the feature and permission on the server.
 - `shared/capabilities` says how the console shows each capability of core. The kinds of machine are in `shared/model/machines/machine-kinds.ts`. Ask `addableKinds` what an account may create.
+- Link to a guide with `DocsLink` or `docsHref` (`shared/model/docs-links.ts`), never with a typed address.
 - All copy goes through next-intl. English is the typed source; add the Polish and Simplified Chinese text with it.
 - UI work follows [DESIGN.md](apps/web/DESIGN.md) and [PRODUCT.md](apps/web/PRODUCT.md).
 
@@ -126,7 +127,7 @@ Decisions are in `docs/adr/`. The repository keeps no roadmap: ask the user what
 - `README.md` and `docs/` are for people running Rebroid: setup, configuration, usage and troubleshooting. Keep them short and free of implementation details. Update the relevant [guide](README.md#documentation) when setup, configuration or an operator procedure changes.
 - Architecture and development detail belongs in `CONTRIBUTING.md` or the owning app's `README.md`. Record a decision that is hard to reverse in `docs/adr/`.
 - Keep research, proposals and review notes in `docs/research/` only while the work is open. When it is built or dropped, move lasting facts to `CONTRIBUTING.md` or an ADR and delete the file. Nothing else links to a research file.
-- `README.md` holds two Compose files: the quick start and the agent of another server. Comments in them turn options on. `pnpm test:compose` checks both, with and without the options, against `deploy/compose.yaml`; change them together.
+- `README.md` holds two Compose files: the quick start and the agent of another server. Comments in them turn options on. `pnpm test:compose` checks both, with and without the options, against `deploy/compose.yaml`; change them together. It checks the parts that the console shows for `compose.override.yaml` too, which are in `apps/web/src/shared/model/deployment/compose-parts.ts`.
 - When a change makes a rule here, in `CONTRIBUTING.md` or in `DESIGN.md` untrue, update it in the same change.
 
 ## Agent skills

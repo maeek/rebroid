@@ -11,6 +11,7 @@ import { useStreamedPage } from '@/hooks/use-streamed'
 import { toast } from '@/hooks/use-toast'
 import { useValueChange } from '@/hooks/use-value-change'
 import { useVisibilityAwareInterval } from '@/hooks/use-visibility-aware-interval'
+import { docsHref } from '@/shared/model/docs-links'
 import { forgetSeen } from '@/shared/model/seen-pages'
 import { pagePath } from '@/shared/navigation/path'
 import { ActionsWait } from '@/shared/ui/actions-wait'
@@ -53,7 +54,7 @@ const declinedRestartToast = (t: EgressGatewayTranslator, gateway: EgressGateway
   }
 }
 
-const hostRequirementsHref = 'https://github.com/maeek/rebroid/blob/main/docs/egress-gateways.md#host-requirements'
+const hostRequirementsHref = docsHref('egress-gateways#host-requirements')
 
 // The orchestrator's reasons when a feature is off; those are fixed under System → Features, not on the host.
 const featureOffReasons = new Set(['Firewall enforcement is turned off.', 'Egress gateways are turned off.'])

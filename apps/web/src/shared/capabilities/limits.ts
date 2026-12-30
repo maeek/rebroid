@@ -10,6 +10,7 @@ export const limits: CapabilityPresentation<typeof capability.limits> = {
       Icon: IconGauge,
       order: 130,
       group: 'platform',
+      docs: 'user-guide#accounts-and-security',
       destination: { label: 'users', href: pagePath('/admin/security/users'), whileOff: true }
     }
   }

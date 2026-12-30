@@ -11,34 +11,33 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { MutationButton } from '@/components/ui/mutation-button'
 import { Notice } from '@/components/ui/notice'
 import { Skeleton } from '@/components/ui/skeleton'
-import { panelSurfaceClassName } from '@/components/ui/surface'
+import { chosenSurfaceClassName, controlHoverClassName, controlSurfaceClassName } from '@/components/ui/surface'
 import { AuthPanel } from '@/features/auth/components/auth-panel'
 import { useFailureText } from '@/hooks/use-failure-text'
 import { cn } from '@/lib/utils'
 import { applyUsageSetupAction, refreshUsageSetupSupportAction } from '@/server/orchestrator/settings/actions'
 import { unwrapActionResult } from '@/shared/actions/action-result'
-import { setupPresentations } from '@/shared/capabilities'
+import { featurePresentations, setupPresentations } from '@/shared/capabilities'
+import { neededComposeParts } from '@/shared/capabilities/deployment'
 import { pagePath } from '@/shared/navigation/path'
+import { DeploymentSetupLinks } from '@/shared/ui/deployment-setup/deployment-setup'
 import { initialUsageSelection, reconcileUsageSelection, toggleUsageOption } from './usage-selection'
-import type { UsageSetup, UsageSetupOption, UsageSetupOptionId } from '@/shared/contracts/feature-flags'
-
-const tileClass = cn(
-  panelSurfaceClassName,
-  'grid min-h-11 cursor-pointer grid-cols-[auto_2rem_minmax(0,1fr)] items-start gap-x-3 p-4',
-  'hover:border-control-border-strong/50 hover:bg-surface-band motion-safe:transition-colors',
-  'has-[[data-checked]]:border-primary/60 has-[[data-disabled]]:cursor-not-allowed has-[[data-disabled]]:opacity-70'
-)
+import type { FeatureFlagKey, UsageSetup, UsageSetupOption, UsageSetupOptionId } from '@/shared/contracts/feature-flags'
+import type { ComposePartId } from '@/shared/model/deployment/compose-parts'
 
 type UsageSetupPageProps = { loading: true } | { loading?: false; setup: UsageSetup; displayName: string }
 
 const UsageTile = ({
   option,
+  composeParts,
   checked,
   clearedBy,
   disabled,
   onToggle
 }: {
   option: UsageSetupOption
+  /** What it needs from the Compose file. */
+  composeParts: readonly ComposePartId[]
   checked: boolean
   clearedBy: UsageSetupOptionId | undefined
   disabled: boolean
@@ -50,27 +49,38 @@ const UsageTile = ({
   const descriptionId = `usage-option-${option.id}-description`
   const checkboxId = `usage-option-${option.id}`
   return (
-    <label
-      htmlFor={checkboxId}
-      className={tileClass}
+    <div
+      data-chosen={checked || undefined}
+      className={cn(
+        controlSurfaceClassName,
+        chosenSurfaceClassName,
+        'grid gap-3 rounded-panel p-4 motion-safe:transition-colors',
+        !disabled && !unavailable && controlHoverClassName
+      )}
     >
-      <Checkbox
-        id={checkboxId}
-        className='mt-1.5'
-        checked={checked}
-        disabled={disabled || unavailable}
-        onCheckedChange={onToggle}
-        aria-describedby={descriptionId}
-      />
-      <Icon
-        aria-hidden
-        className='mt-0.5 size-6 text-foreground-muted'
-      />
-      <span className='grid min-w-0 gap-1'>
-        <span className='font-medium'>{t(`${messages}.title`)}</span>
+      <label
+        htmlFor={checkboxId}
+        className='grid cursor-pointer gap-2 has-[[data-disabled]]:cursor-not-allowed'
+      >
+        <span className='flex min-h-6 items-center gap-3'>
+          <Icon
+            aria-hidden
+            className={cn('size-6 shrink-0 text-foreground-muted', checked && 'text-primary')}
+          />
+          <span className={cn('min-w-0 flex-1 text-base font-medium', unavailable && 'text-foreground-muted')}>
+            {t(`${messages}.title`)}
+          </span>
+          <Checkbox
+            id={checkboxId}
+            checked={checked}
+            disabled={disabled || unavailable}
+            onCheckedChange={onToggle}
+            aria-describedby={descriptionId}
+          />
+        </span>
         <span
           id={descriptionId}
-          className='grid gap-1 text-sm text-foreground-muted'
+          className='grid gap-1 text-sm text-foreground-muted [overflow-wrap:anywhere]'
         >
           <span>{t(`${messages}.description`)}</span>
           {clearedBy && !checked ? (
@@ -84,8 +94,14 @@ const UsageTile = ({
             </span>
           ) : null}
         </span>
-      </span>
-    </label>
+      </label>
+      <DeploymentSetupLinks
+        name={t(`${messages}.title`)}
+        docs={featurePresentations[option.flags[0]].docs}
+        parts={composeParts}
+        missing={unavailable}
+      />
+    </div>
   )
 }
 
@@ -95,7 +111,7 @@ const LoadingTiles = () => (
       <div
         key={id}
         aria-hidden='true'
-        className={cn(panelSurfaceClassName, 'grid gap-2 p-4')}
+        className={cn(controlSurfaceClassName, 'grid gap-3 rounded-panel p-4')}
       >
         <Skeleton className='h-5 w-32' />
         <Skeleton className='h-4 w-full' />
@@ -113,6 +129,10 @@ export const UsageSetupPageClient = (props: UsageSetupPageProps) => {
   const [selection, setSelection] = useState(() => initialUsageSelection(setup?.options ?? []))
   const [pendingAction, setPendingAction] = useState<'continue' | 'check' | null>(null)
   const [error, setError] = useState<string | null>(null)
+
+  // An option stands for its features here: Docker's tile says whether this deployment has Docker.
+  const isSupported = (key: FeatureFlagKey) =>
+    setup?.options.find(option => option.flags.includes(key))?.selectable ?? true
 
   const checkAgain = async () => {
     if (!setup || pendingAction) return
@@ -161,6 +181,7 @@ export const UsageSetupPageClient = (props: UsageSetupPageProps) => {
               <UsageTile
                 key={option.id}
                 option={option}
+                composeParts={neededComposeParts(option.flags, isSupported)}
                 checked={selection.selected.includes(option.id)}
                 clearedBy={selection.clearedBy[option.id]}
                 disabled={pendingAction !== null}
