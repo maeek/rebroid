@@ -49,6 +49,7 @@ Changes that matter to people running Rebroid. Each release starts with its upgr
 - When an AI provider cannot be added, changed or checked, the message says why.
 - Ctrl-click and selecting text in a list no longer leave the page.
 - Settings that somebody else changes appear in an open form, and what you edited there stays.
+- Uploading a backup says what went wrong in the language of the console.
 - A machine opens at the top of its page. The page no longer jumps down to its last section and back while its screen loads, and no longer starts where the list was scrolled to.
 - Pairing an Android device over Wi-Fi shows whether **QR code** or **Pairing code** is selected.
 - The clipboard steps of workflows work on Android devices without an open live screen. Before, they could report success and do nothing.

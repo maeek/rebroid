@@ -69,9 +69,10 @@ it('explains orchestrator refusals in the console words', async () => {
     status: 507,
     response: { statusCode: 507, code: 'insufficient_space', message: 'raw message' }
   }
-  await expect(uploadBackupFile(new File(['x'], 'a.zip'))).rejects.toThrow(
-    'There is not enough free space in the backups directory.'
-  )
+  await expect(uploadBackupFile(new File(['x'], 'a.zip'))).rejects.toMatchObject({
+    message: 'There is not enough free space in the backups directory.',
+    failure: { messageKey: 'errors.orchestrator.insufficient_space', code: 'upstream_error' }
+  })
   FakeUploadRequest.reply = { status: 502, response: null }
   await expect(uploadBackupFile(new File(['x'], 'a.zip'))).rejects.toThrow('Could not upload the backup.')
 })

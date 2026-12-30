@@ -1,7 +1,7 @@
 import { backupFileSchema } from '@rebroid/core/contracts/backup-files'
 import { ActionResultError } from '@/shared/actions/action-result'
 import { backupUploadUrl, type BackupFile } from '@/shared/contracts/backups'
-import { orchestratorErrorMessage } from '@/shared/model/failures/orchestrator-error'
+import { orchestratorErrorMessage, orchestratorErrorMessageKey } from '@/shared/model/failures/orchestrator-error'
 
 /** The upload's own failure, in English with the key the console translates it with. */
 const failure = (forbidden = false) =>
@@ -19,13 +19,24 @@ const failure = (forbidden = false) =>
         requestId: 'local'
       })
 
+const codeOfStatus = (status: number) => {
+  if (status === 409) return 'conflict'
+  return status < 500 ? 'validation' : 'upstream_error'
+}
+
 /** The orchestrator answers transfer routes with `{ code, message }`, not the BFF envelope. */
 const uploadFailure = (status: number, response: unknown) => {
   if (status === 403) return failure(true)
   if (!response || typeof response !== 'object') return failure()
   const { code, message } = response as { code?: unknown; message?: unknown }
   const known = orchestratorErrorMessage(code, typeof message === 'string' ? message : '')
-  return known ? new Error(known) : failure()
+  if (!known) return failure()
+  return new ActionResultError({
+    message: known,
+    messageKey: orchestratorErrorMessageKey(code) ?? undefined,
+    code: codeOfStatus(status),
+    requestId: 'local'
+  })
 }
 
 /**
