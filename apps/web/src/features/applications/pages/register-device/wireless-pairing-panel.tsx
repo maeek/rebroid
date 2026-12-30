@@ -13,6 +13,7 @@ import { FormField } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
 import { MutationButton } from '@/components/ui/mutation-button'
 import { Notice } from '@/components/ui/notice'
+import { SegmentedControl } from '@/components/ui/segmented-control'
 import { sendBff } from '@/lib/http/bff'
 import { allowExternalDeviceAddressAction } from '@/server/orchestrator/external-devices/broker-actions'
 import { ActionResultError, unwrapActionResult } from '@/shared/actions/action-result'
@@ -130,41 +131,21 @@ export function WirelessPairingPanel({
       className='grid gap-3'
     >
       <h3 className='text-base font-medium'>{t('title')}</h3>
-      <div
-        role='group'
+      <SegmentedControl
         aria-label={t('methodLabel')}
-        className='flex w-fit gap-1 rounded-control bg-surface-band p-1'
-      >
-        <Button
-          type='button'
-          size='sm'
-          variant={method === 'qr' ? 'secondary' : 'ghost'}
-          aria-pressed={method === 'qr'}
-          disabled={busy}
-          onClick={() => {
-            if (method !== 'qr') {
-              clearResult()
-              setQr(newQr())
-              setMethod('qr')
-            }
-          }}
-        >
-          {t('qr')}
-        </Button>
-        <Button
-          type='button'
-          size='sm'
-          variant={method === 'code' ? 'secondary' : 'ghost'}
-          aria-pressed={method === 'code'}
-          disabled={busy}
-          onClick={() => {
-            clearResult()
-            setMethod('code')
-          }}
-        >
-          {t('code')}
-        </Button>
-      </div>
+        className='w-fit'
+        value={method}
+        disabled={busy}
+        options={[
+          { value: 'qr', label: t('qr') },
+          { value: 'code', label: t('code') }
+        ]}
+        onValueChange={next => {
+          clearResult()
+          if (next === 'qr') setQr(newQr())
+          setMethod(next)
+        }}
+      />
       {method === 'qr' ? (
         <>
           <div className='flex flex-col items-center gap-4 sm:flex-row'>

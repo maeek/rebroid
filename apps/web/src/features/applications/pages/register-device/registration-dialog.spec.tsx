@@ -25,7 +25,7 @@ describe('external device registration', () => {
       />
     )
 
-    expect(screen.getByRole('button', { name: 'QR code' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('radio', { name: 'QR code' })).toBeChecked()
     expect(screen.queryByRole('spinbutton', { name: /TCP port/ })).not.toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Use USB' }))
     expect(screen.queryByRole('combobox', { name: 'USB device' })).not.toBeInTheDocument()
@@ -187,7 +187,7 @@ describe('external device registration', () => {
       />
     )
     expect(await screen.findByText(/Waiting for the phone/)).toBeVisible()
-    fireEvent.click(screen.getByRole('button', { name: 'Pairing code' }))
+    fireEvent.click(screen.getByRole('radio', { name: 'Pairing code' }))
     fireEvent.change(screen.getByLabelText('Pairing IP address'), { target: { value: '192.168.1.18' } })
     fireEvent.change(screen.getByLabelText('Pairing port'), { target: { value: '40123' } })
     fireEvent.change(screen.getByLabelText('Android pairing code'), { target: { value: '001234' } })

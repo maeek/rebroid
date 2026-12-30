@@ -11,7 +11,12 @@ import { NumberInput } from '@/components/ui/number-input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Slider } from '@/components/ui/slider'
-import { focusRingClassName } from '@/components/ui/surface'
+import {
+  chosenSurfaceClassName,
+  controlHoverClassName,
+  controlSurfaceClassName,
+  focusRingClassName
+} from '@/components/ui/surface'
 import { useFailureText } from '@/hooks/use-failure-text'
 import { formatBytes } from '@/lib/format-bytes'
 import { cn } from '@/lib/utils'
@@ -471,8 +476,10 @@ export const MemoryTuning = ({ editor, disabled }: { editor: TuningEditor; disab
                             }))
                           }
                           className={cn(
-                            'grid gap-1 rounded-panel border border-surface-border/55 bg-surface-band/40 p-3 text-left transition-colors hover:bg-control-hover',
-                            chosen && 'border-primary/55 bg-primary/8',
+                            controlSurfaceClassName,
+                            controlHoverClassName,
+                            chosenSurfaceClassName,
+                            'grid gap-1 rounded-control p-3 text-left transition-colors',
                             focusRingClassName
                           )}
                         >

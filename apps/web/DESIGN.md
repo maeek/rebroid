@@ -136,7 +136,7 @@ Some frontmatter names are descriptive and have no utility. In code, use `foregr
 - **Band Grey** (`surface-band`; hover: `surface-band-hover`): one step past a panel in every theme, so secondary buttons and badges show on it.
 - **Hairline** (`surface-border`): default border colour, usually at reduced opacity.
 - **Control Edge** (`control-edge`): the edge of small marks that are empty when off: checkboxes, radios, switches. At least 3:1 against every surface in every theme, always at full strength.
-- **Quiet Edge** (`control-border`): the edge of every field, select, outline button, segmented control, radio card and code block, applied at 70%. They share it so they look alike side by side.
+- **Quiet Edge** (`control-border`): the edge of every field, select, outline button, segmented control, radio card, picture tile and code block, applied at 70%. They share it so they look alike side by side.
 - **Night** (`night`, `night-surface`, `night-raised`): dark theme background and the raised steps above it.
 - **True Black** (`oled-black`): OLED background; surfaces lift by only a few percent of lightness.
 
@@ -155,6 +155,14 @@ Some frontmatter names are descriptive and have no utility. In code, use `foregr
 **The Agent Name Rule.** Wherever something says which agent it runs on, it is `HostName`: the agent icon and the name, in the color stored for that agent, dark in the light theme and light in the others, with at least 4.5:1. The layout reads the colors once (`HostColorsProvider`). A list that covers more than one agent has it as its first column (`hostColumn`), and a list of a single agent has no such column. Filters and pickers draw it the same way.
 
 **The Visible Control Rule.** A small mark's edge, and whether any control is on, must reach 3:1 against what is behind it. A field has its fill, text and label to identify it, so its edge stays quiet. On and selected are a solid accent or have an accent edge, never a tint alone.
+
+**The Chosen Look Rule.** How a choice looks says what it is:
+
+- A small mark (switch, checkbox, radio, slider) fills with the solid accent.
+- Anything larger that a person picks or switches on (a segment, a card, a tile, a toggle button) has a 2px accent edge at 70% and a 12% tint. It is `chosenSurfaceClassName` on top of `controlSurfaceClassName`; never write the classes by hand. It reads `aria-checked` and `aria-pressed`.
+- A row in a list or menu has a tint, and a mark where it can be missed.
+- Where someone is (tabs, navigation, the display on screen) is a neutral band, never the accent.
+- Joined cells mean one of these. Separate buttons mean that each turns on or off by itself.
 
 **The Status Is Not Decoration Rule.** Info, success, warning and danger appear only when they report state. A green badge means something succeeded.
 
@@ -242,7 +250,7 @@ Soft pills that only shout when they are the primary action.
 
 ### Segmented controls
 
-- **Style:** one box with the fill, quiet edge and corners of a field, 36px tall, with a hairline between the options. The chosen one has a 2px accent edge at 70% and a 12% tint, so it does not look like a primary button.
+- **Style:** one box with the fill, quiet edge and corners of a field, 36px tall, with a hairline between the options. The chosen one has the chosen look, so it does not look like a primary button.
 - **Motion:** one highlight slides to the chosen option and takes its width over 200ms on `ease-out-strong`, while the hairlines beside it fade. It follows a resize without motion.
 
 ### Sliders, meters and progress
@@ -269,7 +277,7 @@ Soft pills that only shout when they are the primary action.
 
 ### Radio cards
 
-- **Style:** `ChoiceTiles`: control fill, quiet edge, and a round mark at the end that fills with a check. The chosen card has an accent edge and a 10% tint.
+- **Style:** `ChoiceTiles`: control fill, quiet edge, and a round mark at the end that fills with a check. The chosen card has the chosen look.
 - **Text:** the name, then up to two lines about it. Names wrap; nothing is cut off. The description is on the card, never in a strip under the group.
 - **Icon:** a bare glyph before the text, in the accent color once chosen. Only a picture of the choice itself, such as a system's logo, gets a tile.
 - **Picture:** `preview` draws what the choice does, above the text. It shows the choice too: on the MCP page, the cable of the chosen tool is plugged in.

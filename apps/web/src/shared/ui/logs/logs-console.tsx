@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button'
 import { CopyButton } from '@/components/ui/copy-button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
+import { chosenSurfaceClassName } from '@/components/ui/surface'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useFollowOutput } from '@/hooks/use-follow-output'
 import { saveBlob } from '@/lib/save-url'
@@ -88,9 +89,9 @@ export const LogsToggleButton = ({
     disabled={disabled}
     onClick={onClick}
     className={cn(
-      'tabular-nums',
-      tone === 'primary' && 'aria-pressed:border-primary/40 aria-pressed:bg-primary/10 aria-pressed:text-primary',
-      tone === 'danger' && 'aria-pressed:border-danger/40 aria-pressed:bg-danger/10 aria-pressed:text-danger'
+      'text-foreground-muted tabular-nums',
+      chosenSurfaceClassName,
+      tone === 'danger' && 'chosen:border-danger/70 chosen:bg-danger/12 chosen:text-danger chosen:inset-ring-danger/70'
     )}
   >
     {children}

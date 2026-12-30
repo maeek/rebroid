@@ -244,6 +244,13 @@ describe('theme contrast tokens', () => {
     expect(navigation).toBeLessThan(Math.max(page, panel))
   })
 
+  it.each([...themeModes, ...accentThemeModes])('%s edge of a chosen control meets 3:1', (_label, tokens) => {
+    // `chosenSurfaceClassName` draws its 70% edge over its own 12% tint. Beside it is a control that is not chosen.
+    const control = requireToken(tokens, 'control')
+    const edge = blendHslOverHsl(requireToken(tokens, 'primary'), control, 0.7 + 0.3 * 0.12)
+    expect(contrastRatioRgb(control, edge)).toBeGreaterThanOrEqual(3)
+  })
+
   it.each(accentThemeModes)('%s accent text pairs meet 4.5:1', (_label, tokens) => {
     for (const [foreground, background] of textPairs) {
       expect(

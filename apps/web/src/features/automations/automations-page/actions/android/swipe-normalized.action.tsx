@@ -1,6 +1,7 @@
+import { useId } from 'react'
 import { IconArrowDown, IconArrowLeft, IconArrowRight, IconArrowUp } from '@tabler/icons-react'
 import { useTranslations } from 'next-intl'
-import { Button } from '@/components/ui/button'
+import { SegmentedControl } from '@/components/ui/segmented-control'
 import { NumberField } from '../shared/action-fields'
 import { GesturePreview, type RelativePoint } from '../shared/gesture-preview'
 import { numberInputValue } from '../shared/input-values'
@@ -43,42 +44,46 @@ function SwipeNormalizedEditor({
   const t = useTranslations('automationActions')
   const { start, end } = readPoints(input)
   const direction = matchingDirection(start, end)
-  const custom = uiState.customSwipe === true || !direction
+  const chosen = uiState.customSwipe === true || !direction ? 'custom' : direction.id
+  const labelId = useId()
 
   return (
     <div className='grid min-w-0 gap-4'>
       <div className='grid min-w-0 gap-3 sm:grid-cols-[minmax(0,1fr)_9rem]'>
         <div className='grid min-w-0 content-start gap-4'>
-          <fieldset className='grid min-w-0 gap-2'>
-            <legend className='mb-2 text-sm font-medium'>{t('swipeNormalized.direction')}</legend>
-            <div className='flex flex-wrap gap-1'>
-              {directions.map(({ id, icon: Icon, start: presetStart, end: presetEnd }) => (
-                <Button
-                  key={id}
-                  type='button'
-                  size='sm'
-                  variant={!custom && direction?.id === id ? 'secondary' : 'ghost'}
-                  aria-pressed={!custom && direction?.id === id}
-                  onClick={() => patchInput({ start: presetStart, end: presetEnd }, { customSwipe: false })}
-                >
-                  <Icon
-                    aria-hidden
-                    className='size-4'
-                  />
-                  {t(`swipeNormalized.${id}`)}
-                </Button>
-              ))}
-              <Button
-                type='button'
-                size='sm'
-                variant={custom ? 'secondary' : 'ghost'}
-                aria-pressed={custom}
-                onClick={() => patchUiState({ customSwipe: true })}
-              >
-                {t('fields.custom')}
-              </Button>
-            </div>
-          </fieldset>
+          <div className='grid min-w-0 justify-items-start gap-2'>
+            <p
+              id={labelId}
+              className='text-sm font-medium'
+            >
+              {t('swipeNormalized.direction')}
+            </p>
+            <SegmentedControl
+              aria-labelledby={labelId}
+              size='sm'
+              value={chosen}
+              options={[
+                ...directions.map(({ id, icon: Icon }) => ({
+                  value: id,
+                  label: (
+                    <span className='inline-flex items-center gap-1.5'>
+                      <Icon
+                        aria-hidden
+                        className='size-4'
+                      />
+                      {t(`swipeNormalized.${id}`)}
+                    </span>
+                  )
+                })),
+                { value: 'custom' as const, label: t('fields.custom') }
+              ]}
+              onValueChange={next => {
+                const preset = directions.find(({ id }) => id === next)
+                if (preset) patchInput({ start: preset.start, end: preset.end }, { customSwipe: false })
+                else patchUiState({ customSwipe: true })
+              }}
+            />
+          </div>
           <NumberField
             field='durationMs'
             label={t('fields.duration')}
@@ -95,7 +100,7 @@ function SwipeNormalizedEditor({
           end={end}
         />
       </div>
-      {custom ? (
+      {chosen === 'custom' ? (
         <div className='grid gap-4 pt-1'>
           {(
             [

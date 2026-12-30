@@ -17,6 +17,13 @@ export const controlSurfaceClassName = 'border border-control-border/70 bg-contr
 
 export const controlHoverClassName = 'hover:border-control-border-strong/60 hover:bg-control-hover'
 
+/**
+ * Anything larger than a mark that a person picks or switches on: a card, a tile, a toggle button. Goes with
+ * `controlSurfaceClassName`. The accent edge is 2px, and at 70% it still reaches 3:1 with every accent.
+ */
+export const chosenSurfaceClassName =
+  'chosen:border-primary/70 chosen:bg-control-chosen chosen:text-foreground chosen:inset-ring chosen:inset-ring-primary/70'
+
 /** A checkbox, radio or switch: small and empty when off, so only a stronger edge shows that it is there. */
 export const markSurfaceClassName =
   'border border-control-edge bg-control text-foreground shadow-none hover:border-foreground-muted hover:bg-control-hover'

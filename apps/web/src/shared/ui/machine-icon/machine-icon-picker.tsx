@@ -4,7 +4,12 @@ import { Radio } from '@base-ui/react/radio'
 import { machineIconKeys, type MachineIconKey } from '@rebroid/core/machines/icons'
 import { useTranslations } from 'next-intl'
 import { RadioGroup } from '@/components/ui/radio-group'
-import { focusRingClassName } from '@/components/ui/surface'
+import {
+  chosenSurfaceClassName,
+  controlHoverClassName,
+  controlSurfaceClassName,
+  focusRingClassName
+} from '@/components/ui/surface'
 import { cn } from '@/lib/utils'
 import { MachineIconGlyph } from './machine-icon'
 
@@ -35,8 +40,10 @@ export const MachineIconPicker = ({
           key={key}
           value={key}
           className={cn(
-            'flex min-w-0 cursor-pointer flex-col items-center gap-1 rounded-control border border-surface-border/60 px-1 py-2 text-xs text-foreground-muted transition-colors hover:bg-control-hover',
-            'data-[checked]:border-primary data-[checked]:bg-primary/10 data-[checked]:text-foreground',
+            controlSurfaceClassName,
+            controlHoverClassName,
+            chosenSurfaceClassName,
+            'flex min-w-0 cursor-pointer flex-col items-center gap-1 rounded-control px-1 py-2 text-xs text-foreground-muted transition-colors',
             'data-[disabled]:pointer-events-none data-[disabled]:opacity-50 touch:min-h-14',
             focusRingClassName
           )}

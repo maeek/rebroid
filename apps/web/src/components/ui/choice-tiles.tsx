@@ -5,7 +5,12 @@ import { Radio } from '@base-ui/react/radio'
 import { RadioGroup } from '@base-ui/react/radio-group'
 import { IconCheck } from '@tabler/icons-react'
 import { Skeleton } from '@/components/ui/skeleton'
-import { controlHoverClassName, focusRingClassName, controlSurfaceClassName } from '@/components/ui/surface'
+import {
+  chosenSurfaceClassName,
+  controlHoverClassName,
+  controlSurfaceClassName,
+  focusRingClassName
+} from '@/components/ui/surface'
 import { cn } from '@/lib/utils'
 
 export type ChoiceTile<Value extends string> = {
@@ -61,10 +66,10 @@ const Tile = <Value extends string>({
       className={cn(
         controlSurfaceClassName,
         controlHoverClassName,
+        chosenSurfaceClassName,
         focusRingClassName,
         'group/tile @container/tile grid min-w-0 cursor-pointer rounded-control text-start motion-safe:transition-[background-color,border-color,box-shadow]',
         preview ? 'content-start gap-1 p-1.5' : 'min-h-16 content-center gap-3 px-3.5 py-3',
-        'data-[checked]:border-primary data-[checked]:bg-primary/10 data-[checked]:inset-ring data-[checked]:inset-ring-primary',
         'data-[disabled]:pointer-events-none data-[disabled]:opacity-50',
         className
       )}

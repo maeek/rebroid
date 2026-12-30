@@ -7,6 +7,8 @@ import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { FormField } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
+import { chosenSurfaceClassName } from '@/components/ui/surface'
+import { cn } from '@/lib/utils'
 
 export function WebhookMethodField({
   value,
@@ -32,7 +34,10 @@ export function WebhookMethodField({
               aria-checked={checked}
               variant='outline'
               disabled={disabled}
-              className='min-w-0 gap-1 px-0 has-[>svg]:px-0 font-mono text-xs text-foreground-muted aria-checked:border-primary/55 aria-checked:bg-primary/12 aria-checked:font-medium aria-checked:text-primary touch:min-h-11'
+              className={cn(
+                chosenSurfaceClassName,
+                'min-w-0 gap-1 px-0 has-[>svg]:px-0 font-mono text-xs text-foreground-muted touch:min-h-11'
+              )}
               onClick={() =>
                 onChange(webhookMethods.filter(item => (item === method ? !checked : value.includes(item))))
               }

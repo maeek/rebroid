@@ -34,10 +34,12 @@ Changes that matter to people running Rebroid. Each release starts with its upgr
 - The form for an API token starts with a preset and asks for each area what the token may do, in place of a list of scopes. Tokens you have keep their scopes.
 - The clean-up tasks for Docker follow the **Clean-up** page. **Full Docker cleanup** no longer removes volumes unless you turn them on there, networks of stopped containers stay, and so do images from the last hour. The option **Dangling images only** of a task is gone: it never had an effect when it was off.
 - A choice between a few options, such as the container profile, looks like a field with a soft accent edge around the chosen option, and no longer like a primary button.
+- Radio cards, icon and screen size tiles, memory nodes, webhook methods and the options of a log show what is chosen in the same way, with an edge that is easy to see in every theme and accent color.
 - **Machines** and the lists of containers, images, networks and volumes open at once. A slow libvirt host no longer holds back the other machines. The pages show what you saw last while the new answer is on its way, and only rows that were never there have placeholders. Lists have a faint line between the rows.
 
 ### Fixed
 
+- Pairing an Android device over Wi-Fi shows whether **QR code** or **Pairing code** is selected.
 - The clipboard steps of workflows work on Android devices without an open live screen. Before, they could report success and do nothing.
 - A step whose answer was lost says that the action may have run, instead of only that it failed.
 - A step that failed for another reason no longer takes the timeout path because its message mentions a timeout.

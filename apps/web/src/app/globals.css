@@ -10,6 +10,8 @@
 /* Touch sizing follows the primary pointer, except on a wide screen with a mouse or trackpad (Samsung DeX, a
    tablet on a keyboard dock): those get desktop sizes. Keep in step with hooks/use-coarse-pointer.ts. */
 @custom-variant touch (@media (pointer: coarse) and (not ((any-pointer: fine) and (width >= 64rem))));
+/* A control that is picked or switched on. Radios, checkboxes and toggle buttons all say so to screen readers. */
+@custom-variant chosen (&:is([aria-checked='true'], [aria-pressed='true']));
 /* Hover-revealed controls: a precise hovering pointer, or a wide screen that also has one. */
 @custom-variant precise-pointer {
   @media (hover: hover) and (pointer: fine), (any-hover: hover) and (any-pointer: fine) and (width >= 64rem) {
@@ -535,6 +537,7 @@
   --color-warning-foreground: hsl(var(--warning-foreground));
   --color-control: hsl(var(--control));
   --color-control-hover: hsl(var(--control-hover));
+  --color-control-chosen: color-mix(in srgb, hsl(var(--primary)) 12%, hsl(var(--control)));
   --color-control-border: hsl(var(--control-border));
   --color-control-border-strong: hsl(var(--control-border-strong));
   --color-control-edge: hsl(var(--control-edge));

@@ -4,7 +4,12 @@ import { Radio } from '@base-ui/react/radio'
 import { RadioGroup } from '@base-ui/react/radio-group'
 import { IconArrowsMaximize } from '@tabler/icons-react'
 import { useTranslations } from 'next-intl'
-import { focusRingClassName } from '@/components/ui/surface'
+import {
+  chosenSurfaceClassName,
+  controlHoverClassName,
+  controlSurfaceClassName,
+  focusRingClassName
+} from '@/components/ui/surface'
 import { cn } from '@/lib/utils'
 import { PanelSection } from '@/shared/ui/console-player/console-panel'
 import { fixedStreamSize, streamSizes, type StreamSize } from './stream-size'
@@ -44,7 +49,10 @@ export const StreamSizeField = ({ value, onChange }: { value: StreamSize; onChan
               key={size}
               value={size}
               className={cn(
-                'group flex min-w-0 cursor-pointer flex-col items-center gap-2 rounded-control border border-control-edge px-1 py-2.5 text-xs text-foreground-muted transition-colors hover:bg-control-hover hover:text-foreground data-[checked]:border-primary data-[checked]:bg-primary/10 data-[checked]:text-foreground',
+                controlSurfaceClassName,
+                controlHoverClassName,
+                chosenSurfaceClassName,
+                'group flex min-w-0 cursor-pointer flex-col items-center gap-2 rounded-control px-1 py-2.5 text-xs text-foreground-muted transition-colors hover:text-foreground',
                 focusRingClassName
               )}
             >

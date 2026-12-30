@@ -127,9 +127,9 @@ export const SegmentedControl = <Value extends string>({
         aria-hidden='true'
         className={cn(
           // A light tint in a softer accent edge, which at 70% still reaches 3:1 with every accent.
-          // The control's own fill below the tint keeps the grey edge from showing through the accent edge.
-          'pointer-events-none invisible absolute top-0 left-0 -z-10 rounded-control bg-control transition-[translate,width,height] duration-200 ease-out-strong motion-reduce:transition-none group-data-[highlight=ready]/segments:visible',
-          'bg-linear-to-r from-primary/12 to-primary/12 inset-ring-2 inset-ring-primary/70'
+          // The fill is opaque, which keeps the grey edge from showing through the accent edge.
+          'pointer-events-none invisible absolute top-0 left-0 -z-10 rounded-control bg-control-chosen transition-[translate,width,height] duration-200 ease-out-strong motion-reduce:transition-none group-data-[highlight=ready]/segments:visible',
+          'inset-ring-2 inset-ring-primary/70'
         )}
       />
       {options.map((option, index) => (
@@ -146,7 +146,7 @@ export const SegmentedControl = <Value extends string>({
             // Two or three short options get cells of the same width.
             options.length <= 3 && (size === 'sm' ? 'min-w-12' : 'min-w-20'),
             // The look of the highlight, until the highlight itself has its place.
-            'group-not-data-[highlight=ready]/segments:data-[checked]:bg-primary/12 group-not-data-[highlight=ready]/segments:data-[checked]:inset-ring-2 group-not-data-[highlight=ready]/segments:data-[checked]:inset-ring-primary/70',
+            'group-not-data-[highlight=ready]/segments:data-[checked]:bg-control-chosen group-not-data-[highlight=ready]/segments:data-[checked]:inset-ring-2 group-not-data-[highlight=ready]/segments:data-[checked]:inset-ring-primary/70',
             filledFocusRingClassName
           )}
         >
