@@ -1,11 +1,14 @@
+import 'server-only'
 import { getOrchestratorBaseUrl } from '@/server/orchestrator/config'
 import { getOrchestratorHealthSummaryAction } from '@/server/orchestrator/diagnostics/actions'
 import { getRequiredServerOrchestratorUiSettings } from '@/server/orchestrator/get-server-ui-settings'
 import { readOrchestratorPage } from '@/server/orchestrator/orchestrator-page-read'
 import { readServiceContainers } from '@/server/orchestrator/platform/service-containers'
 import { defaultOrchestratorUiSettings } from '@/shared/model/settings/orchestrator-ui-settings'
+import type { OrchestratorServiceData } from '@/features/platform/services/infrastructure-service-page'
+import type { PlatformServicesData } from '@/features/platform/services/services-page'
 
-export const loadPlatformServicesPageData = async () => {
+export const loadPlatformServicesPageData = async (): Promise<PlatformServicesData> => {
   const health = await readOrchestratorPage(getOrchestratorHealthSummaryAction)
   const checkedAt = health.ok ? new Date().toISOString() : undefined
   const fallbackSettings = { ...defaultOrchestratorUiSettings, orchestratorApiUrl: getOrchestratorBaseUrl() }
@@ -27,13 +30,11 @@ export const loadPlatformServicesPageData = async () => {
 }
 
 /** The orchestrator's own page does not depend on the connection settings, so it does not read them. */
-export const loadOrchestratorServicePageData = async () => {
+export const loadOrchestratorServicePageData = async (): Promise<OrchestratorServiceData> => {
   const health = await readOrchestratorPage(getOrchestratorHealthSummaryAction)
-  const apiUrl = getOrchestratorBaseUrl()
-  if (!health.ok) return { initialHealth: null, requestId: health.failure.requestId, apiUrl }
+  if (!health.ok) return { initialHealth: null, requestId: health.failure.requestId }
   return {
     initialHealth: health.data,
-    apiUrl,
     pendingContainers: health.data.services.docker?.ok
       ? readServiceContainers(health.data, { settings: defaultOrchestratorUiSettings.services })
       : undefined

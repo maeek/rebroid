@@ -1,11 +1,11 @@
 import { Suspense } from 'react'
-import { getTranslations } from 'next-intl/server'
 import { PlatformOverviewPageClient } from '@/features/platform/components/platform-overview-page-client'
 import { getCurrentUser } from '@/server/auth/authorization'
-import { getOrchestratorPageHealth, readOrchestratorPage } from '@/server/orchestrator/orchestrator-page-read'
-import { PlatformRouteUnavailable } from '@/shared/ui/page/platform-route-unavailable'
+import { readOutage } from '@/server/orchestrator/orchestrator-page-boundary'
+import { streamed } from '@/server/streamed'
 import { loadOverviewAddDevice } from './creation-actions'
 import { OverviewAlertsSlot } from './overview-alerts-slot'
+import { OverviewUnlessAway } from './overview-unless-away'
 
 export const PlatformOverviewPageEntry = async () => {
   const [user, addDevice] = await Promise.all([getCurrentUser(), loadOverviewAddDevice()])
@@ -25,19 +25,6 @@ export const PlatformOverviewPageEntry = async () => {
     />
   )
   if (!user.isPlatformAdmin) return overview
-  const [t, tPages, health] = await Promise.all([
-    getTranslations('platformPages.overview'),
-    getTranslations('shell.navigation.pages'),
-    readOrchestratorPage(getOrchestratorPageHealth)
-  ])
-  if (health.ok && health.data.services.orchestrator.ok) return overview
-
-  return (
-    <PlatformRouteUnavailable
-      title={tPages('administration')}
-      requestId={health.ok ? undefined : health.failure.requestId}
-      description={t('unavailableDescription')}
-      backAction={null}
-    />
-  )
+  // The panels read for themselves. All that is asked here is whether the orchestrator is there at all.
+  return <OverviewUnlessAway outage={await streamed(readOutage())}>{overview}</OverviewUnlessAway>
 }

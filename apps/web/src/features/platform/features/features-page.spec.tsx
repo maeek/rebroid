@@ -98,14 +98,23 @@ describe('FeaturesPage', () => {
     ])
   })
 
-  it('keeps known feature names and descriptions while hiding controls during loading', () => {
+  it('shows the features that the console knows with their switches before the page has read them', () => {
     render(
       <FeatureFlagsProvider manifest={manifest}>
         <FeaturesPageLoading />
       </FeatureFlagsProvider>
     )
     expect(screen.getByText('OCR perception', { exact: true })).toBeVisible()
-    expect(screen.getByText('Extra virtual displays in the device viewer.')).toBeVisible()
+    expect(screen.getAllByRole('switch').length).toBeGreaterThan(0)
+  })
+
+  it('has no controls while no feature is known', () => {
+    render(
+      <FeatureFlagsProvider manifest={null}>
+        <FeaturesPageLoading />
+      </FeatureFlagsProvider>
+    )
+    expect(screen.getByRole('heading', { name: 'Features', level: 1 })).toBeVisible()
     expect(screen.queryByRole('switch')).toBeNull()
     expect(screen.queryByRole('button', { name: 'Filters' })).toBeNull()
     expect(screen.queryByText(/Configuration revision/)).toBeNull()

@@ -4,7 +4,8 @@ import { FeatureFlagsProvider } from '@/shared/model/features/feature-flags-cont
 import { defaultOrchestratorUiSettings } from '@/shared/model/settings/orchestrator-ui-settings'
 import { previewFeature } from '@/shared/testing/preview-features'
 import { renderWithLocale } from '@/test/i18n'
-import { PlatformServicesPage } from './services-page'
+import { WithQueries } from '@/test/with-queries'
+import { PlatformServicesPage, type PlatformServicesData } from './services-page'
 import { servicesPreviewHealth } from './services-preview'
 import type { OrchestratorHealth, ServiceHealth } from '@/shared/contracts/diagnostics'
 import type { FeatureFlagManifest, FeatureFlagState } from '@/shared/contracts/feature-flags'
@@ -31,11 +32,38 @@ const manifest: FeatureFlagManifest = {
   features: [feature('feature.ocr'), feature('feature.firewall')]
 }
 
+const ServicesPage = (data: PlatformServicesData) => (
+  <WithQueries>
+    <PlatformServicesPage source={{ value: data }} />
+  </WithQueries>
+)
+
 describe('PlatformServicesPage', () => {
+  it('lists the services with their links while their state is still read', async () => {
+    let answer: (data: PlatformServicesData) => void = () => {}
+    const pending = new Promise<PlatformServicesData>(resolve => {
+      answer = resolve
+    })
+    render(
+      <FeatureFlagsProvider manifest={manifest}>
+        <WithQueries>
+          <PlatformServicesPage source={{ pending }} />
+        </WithQueries>
+      </FeatureFlagsProvider>
+    )
+    const docker = screen.getByRole('row', { name: 'View details for Docker' })
+    expect(within(docker).getByRole('link', { name: 'Docker' })).toHaveAttribute('href', '/admin/docker')
+    expect(docker).not.toHaveTextContent(/Healthy|Unknown/)
+    expect(screen.queryByRole('alert')).toBeNull()
+
+    answer({ initialHealth: servicesPreviewHealth, initialSettings: defaultOrchestratorUiSettings })
+    expect(await within(docker).findByText('Healthy')).toBeVisible()
+  })
+
   it('shows one page failure instead of unknown rows and editable fallback settings on initial outage', () => {
     render(
       <FeatureFlagsProvider manifest={manifest}>
-        <PlatformServicesPage
+        <ServicesPage
           initialSettings={defaultOrchestratorUiSettings}
           initialHealth={null}
         />
@@ -50,7 +78,7 @@ describe('PlatformServicesPage', () => {
   it('shows all five services with observed health and infrastructure destinations', () => {
     render(
       <FeatureFlagsProvider manifest={manifest}>
-        <PlatformServicesPage
+        <ServicesPage
           initialSettings={defaultOrchestratorUiSettings}
           initialHealth={servicesPreviewHealth}
         />
@@ -69,7 +97,7 @@ describe('PlatformServicesPage', () => {
     const unused = { ok: false, status: 'disabled', message: 'Not checked.' } satisfies ServiceHealth
     render(
       <FeatureFlagsProvider manifest={manifest}>
-        <PlatformServicesPage
+        <ServicesPage
           initialSettings={defaultOrchestratorUiSettings}
           initialHealth={{
             ...servicesPreviewHealth,
@@ -86,7 +114,7 @@ describe('PlatformServicesPage', () => {
     const links = Promise.withResolvers<{ display: { id: string; name: string } }>()
     render(
       <FeatureFlagsProvider manifest={manifest}>
-        <PlatformServicesPage
+        <ServicesPage
           initialSettings={defaultOrchestratorUiSettings}
           initialHealth={servicesPreviewHealth}
           pendingContainers={links.promise}
@@ -114,7 +142,7 @@ describe('PlatformServicesPage', () => {
   it('shows the stream relay only where one is installed', () => {
     const page = (health: OrchestratorHealth) => (
       <FeatureFlagsProvider manifest={manifest}>
-        <PlatformServicesPage
+        <ServicesPage
           initialSettings={defaultOrchestratorUiSettings}
           initialHealth={health}
         />
@@ -144,7 +172,7 @@ describe('PlatformServicesPage', () => {
       }
       return (
         <FeatureFlagsProvider manifest={manifest}>
-          <PlatformServicesPage
+          <ServicesPage
             initialSettings={defaultOrchestratorUiSettings}
             initialHealth={{
               ...servicesPreviewHealth,
@@ -172,7 +200,7 @@ describe('PlatformServicesPage', () => {
   it('opens the service destination when its row is activated', () => {
     render(
       <FeatureFlagsProvider manifest={manifest}>
-        <PlatformServicesPage
+        <ServicesPage
           initialSettings={defaultOrchestratorUiSettings}
           initialHealth={servicesPreviewHealth}
         />
@@ -210,7 +238,7 @@ describe('PlatformServicesPage', () => {
           ]
         }}
       >
-        <PlatformServicesPage
+        <ServicesPage
           initialSettings={defaultOrchestratorUiSettings}
           initialHealth={servicesPreviewHealth}
         />
@@ -229,7 +257,7 @@ describe('PlatformServicesPage', () => {
   it('uses reported disabled status when the feature manifest is unavailable', () => {
     render(
       <FeatureFlagsProvider manifest={null}>
-        <PlatformServicesPage
+        <ServicesPage
           initialSettings={defaultOrchestratorUiSettings}
           initialHealth={servicesPreviewHealth}
         />
@@ -275,7 +303,7 @@ describe('PlatformServicesPage', () => {
     const renderPage = (health: OrchestratorHealth, locale?: 'pl') => {
       const ui = (
         <FeatureFlagsProvider manifest={manifest}>
-          <PlatformServicesPage
+          <ServicesPage
             initialSettings={defaultOrchestratorUiSettings}
             initialHealth={health}
           />

@@ -1,20 +1,10 @@
-import { getTranslations } from 'next-intl/server'
-import { PageLoadFailure } from '@/shared/ui/page/page-load-failure'
+import { requireAdmin } from '@/server/auth/authorization'
+import { readOrchestratorPage } from '@/server/orchestrator/orchestrator-page-read'
+import { readLogLevelSettings } from '@/server/platform/log-level-settings'
+import { streamed } from '@/server/streamed'
 import { LoggingPageClient } from './page-client'
-import { getLoggingPageData } from './page-data.server'
 
 export default async function LoggingPageEntry() {
-  const result = await getLoggingPageData()
-  if (!result.ok) {
-    const t = await getTranslations('platformLogging.page')
-    return (
-      <PageLoadFailure
-        title={t('unavailableTitle')}
-        description={t('unavailableDescription')}
-        requestId={result.failure.requestId}
-        retry
-      />
-    )
-  }
-  return <LoggingPageClient initialSettings={result.data} />
+  await requireAdmin()
+  return <LoggingPageClient source={await streamed(readOrchestratorPage(readLogLevelSettings))} />
 }

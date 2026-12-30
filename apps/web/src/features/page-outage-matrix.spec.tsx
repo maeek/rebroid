@@ -7,8 +7,10 @@ import { TooltipProvider } from '@/components/ui/tooltip'
 import { CreateAppPageEntry } from '@/features/applications/pages/create-app/page-entry'
 import { AutomationTracesPageEntry } from '@/features/automations/pages/automation-traces/page-entry'
 import { RuntimeContainersPageClient } from '@/features/platform/components/runtime-containers-page-client'
+import { FeaturesPageRoute } from '@/features/platform/features/features-page'
 import { FirewallPageEntry } from '@/features/platform/pages/firewall/page-entry'
 import PlatformFeaturesPageEntry from '@/features/platform/pages/platform-features/page-entry'
+import { OverviewUnlessAway } from '@/features/platform/pages/platform-overview/overview-unless-away'
 import { PlatformOverviewPageEntry } from '@/features/platform/pages/platform-overview/page-entry'
 import { RuntimeContainersPageEntry } from '@/features/platform/pages/runtime-containers/page-entry'
 import { CustomRuntimeImageBuilderPageEntry } from '@/features/platform/pages/runtime-image-builder/custom-page-entry'
@@ -96,11 +98,18 @@ vi.mock('@/features/settings/orchestrator/pages/ai-provider-detail/page-data.ser
   getAiProviderDetailPageData: load
 }))
 
+const drawnByTheBrowser = new Set<unknown>([
+  PlatformRouteUnavailable,
+  RuntimeContainersPageClient,
+  OverviewUnlessAway,
+  FeaturesPageRoute
+])
+
 const resolveBoundary = async (entry: ReactNode | Promise<ReactNode>) => {
   let node: ReactNode = await entry
   for (let depth = 0; depth < 5; depth += 1) {
     if (!isValidElement<{ children?: ReactNode }>(node)) throw new Error('Expected a server page element')
-    if (node.type === PlatformRouteUnavailable || node.type === RuntimeContainersPageClient) return node
+    if (drawnByTheBrowser.has(node.type)) return node
     if (node.type === OrchestratorPageBoundary) {
       return OrchestratorPageBoundary(node.props as unknown as Parameters<typeof OrchestratorPageBoundary>[0])
     }
@@ -128,7 +137,11 @@ describe('runtime page outage matrix', () => {
     ['AI provider', () => AiProviderDetailPageEntry({ params: Promise.resolve({ providerId: 'example' }) })],
     ['Runs', () => AutomationTracesPageEntry({ workflowId: 'example' })]
   ] as const)('%s renders one page failure without waiting for its own reads', async (title, entry) => {
-    render(await resolveBoundary(entry()))
+    render(
+      <WithQueries>
+        <FeatureFlagsProvider manifest={null}>{await resolveBoundary(entry())}</FeatureFlagsProvider>
+      </WithQueries>
+    )
     expect(screen.getByRole('heading', { level: 1, name: title })).toBeVisible()
     expect(screen.getAllByRole('alert')).toHaveLength(1)
     expect(screen.getByRole('button', { name: 'Try again' })).toBeEnabled()

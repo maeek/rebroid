@@ -1,25 +1,28 @@
 'use client'
 
-import { useCallback, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { DockerMetricsDashboard } from '@/features/platform/metrics/docker-metrics-dashboard'
 import { DockerOperationLimitsSection } from '@/features/platform/services/docker-operation-limits-section'
 import { InfrastructureServiceLayout } from '@/features/platform/services/infrastructure-service-layout'
 import { useRouterRefresh } from '@/hooks/use-router-refresh'
+import { useStreamed } from '@/hooks/use-streamed'
 import { dockerRuntimeHealth } from '@/shared/model/diagnostics/service-health'
+import { useSeen } from '@/shared/model/seen-pages'
 import { PlatformPageRefreshButton } from '@/shared/ui/actions/platform-page-refresh-button'
 import { DockerHostsSection } from './docker-hosts-section'
 import type { OrchestratorHealth } from '@/shared/contracts/diagnostics'
 import type { DockerHost } from '@/shared/contracts/platform'
+import type { PageRead, Streamed } from '@/shared/model/streamed'
 
 export const DockerOverviewPageClient = ({
-  initialHealth,
-  hosts = [],
-  requestId
+  health,
+  hosts: hostsRead
 }: {
-  initialHealth: OrchestratorHealth | null
-  hosts?: DockerHost[]
-  requestId?: string
+  /** Without it the page still loads. */
+  health?: Streamed<PageRead<OrchestratorHealth>>
+  /** Null when they could not be read. */
+  hosts?: Streamed<DockerHost[] | null>
 }) => {
   const t = useTranslations('platformPages.docker')
   const [refreshKey, setRefreshKey] = useState(0)
@@ -28,7 +31,18 @@ export const DockerOverviewPageClient = ({
   const completeMetricsRefresh = useCallback((succeeded: boolean) => {
     setMetricsRefresh({ pending: false, succeeded })
   }, [])
-  const canReadDiagnostics = initialHealth?.services.orchestrator.ok === true
+  const { data: healthAnswer } = useStreamed(health)
+  const seenHosts = useSeen<DockerHost[]>('docker-overview-hosts', '')
+  const { data: hosts, current: hostsAreCurrent } = useStreamed(hostsRead, seenHosts.seen)
+  const { remember } = seenHosts
+  useEffect(() => {
+    if (hostsAreCurrent && hosts) remember(hosts)
+  }, [hosts, hostsAreCurrent, remember])
+  const loading = !healthAnswer
+  const healthNow = healthAnswer?.ok ? healthAnswer.data : null
+  const reachable = healthNow?.services.orchestrator.ok === true
+  // The metrics and limits have reads of their own, which start before the health is known.
+  const canReadDiagnostics = loading || reachable
   const refresh = () => {
     refreshPage()
     if (canReadDiagnostics) {
@@ -41,19 +55,20 @@ export const DockerOverviewPageClient = ({
       serviceId='docker'
       actions={
         <PlatformPageRefreshButton
-          refreshResult={{ version: initialHealth, succeeded: canReadDiagnostics && metricsRefresh.succeeded }}
+          refreshResult={{ version: healthNow, succeeded: reachable && metricsRefresh.succeeded }}
           isRefreshing={refreshing || (canReadDiagnostics && metricsRefresh.pending)}
           onRefresh={refresh}
         />
       }
-      health={canReadDiagnostics ? dockerRuntimeHealth(initialHealth) : undefined}
+      loading={loading}
+      health={healthNow && reachable ? dockerRuntimeHealth(healthNow) : undefined}
       healthNotice={{
-        requestId,
+        requestId: healthAnswer?.ok === false ? healthAnswer.failure.requestId : undefined,
         description: canReadDiagnostics ? undefined : t('orchestratorUnreachable')
       }}
       diagnostics={
         <>
-          {hosts.length > 1 ? <DockerHostsSection hosts={hosts} /> : null}
+          {hosts && hosts.length > 1 ? <DockerHostsSection hosts={hosts} /> : null}
           {canReadDiagnostics ? (
             <DockerMetricsDashboard
               refreshKey={refreshKey}

@@ -10,6 +10,7 @@ import { Notice } from '@/components/ui/notice'
 import { useAction } from '@/hooks/use-action'
 import { useFailureText } from '@/hooks/use-failure-text'
 import { useImmediateSave } from '@/hooks/use-immediate-save'
+import { useStreamed } from '@/hooks/use-streamed'
 import { toast } from '@/hooks/use-toast'
 import { useValueChange } from '@/hooks/use-value-change'
 import {
@@ -23,6 +24,7 @@ import { useFeatureFlags } from '@/shared/model/features/feature-flags-context'
 import { pagePath } from '@/shared/navigation/path'
 import { PageHeader } from '@/shared/ui/page/page-header'
 import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
+import { PlatformRouteUnavailable } from '@/shared/ui/page/platform-route-unavailable'
 import { ResourceLink } from '@/shared/ui/resource-link'
 import { egressUserHref } from '../egress-user-href'
 import { disablingStopsWork } from './feature-dependencies'
@@ -36,6 +38,7 @@ import type {
   FeatureFlagManifest,
   FeatureFlagState
 } from '@/shared/contracts/feature-flags'
+import type { PageRead, Streamed } from '@/shared/model/streamed'
 
 // How often the page reloads the manifest while a turned-off feature still stops what it ran.
 const teardownPollMs = 3000
@@ -282,12 +285,32 @@ export const FeaturesPage = ({ initialManifest }: { initialManifest: FeatureFlag
   )
 }
 
-export const FeaturesPageLoading = () => {
-  const { manifest } = useFeatureFlags()
+/**
+ * The page of the features. The console knows them already, so the switches work at once: a change names the revision
+ * that it is about, and the orchestrator refuses one that is out of date.
+ */
+export const FeaturesPageRoute = ({
+  source
+}: {
+  /** Without it the page still loads. */
+  source?: Streamed<PageRead<FeatureFlagManifest>>
+}) => {
+  const t = useTranslations('platformPages.features')
+  const { manifest: known } = useFeatureFlags()
+  const { data: read } = useStreamed(source, known ? { ok: true as const, data: known } : undefined)
+  if (read?.ok) return <FeaturesPage initialManifest={read.data} />
+  if (read)
+    return (
+      <PlatformRouteUnavailable
+        page='/admin/system/features'
+        requestId={read.failure.requestId}
+        description={t('unavailableDescription')}
+      />
+    )
   return (
     <FeaturesPageLayout>
       <FeaturesList
-        features={manifest?.features ?? []}
+        features={[]}
         pendingKey={null}
         onUpdate={() => Promise.resolve()}
         loading
@@ -295,3 +318,5 @@ export const FeaturesPageLoading = () => {
     </FeaturesPageLayout>
   )
 }
+
+export const FeaturesPageLoading = () => <FeaturesPageRoute />

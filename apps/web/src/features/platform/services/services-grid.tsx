@@ -23,16 +23,14 @@ import type { DataGridColumnDef } from '@/shared/ui/data-grid/data-grid-features
 import styles from '@/shared/ui/data-grid/data-grid-table.module.css'
 
 const serviceHealthNote = ({ state }: ServiceRow) =>
-  ['healthy', 'disabled'].includes(state.status) ? undefined : state.description
+  !state || ['healthy', 'disabled'].includes(state.status) ? undefined : state.description
 
 export const ServicesGrid = ({
   rows,
-  loadingRowCount,
   disabled = false,
   onActivate
 }: {
   rows: ServiceRow[]
-  loadingRowCount?: number
   disabled?: boolean
   onActivate: (service: ServiceRow) => void
 }) => {
@@ -40,7 +38,6 @@ export const ServicesGrid = ({
   const linkText = useTranslations('sharedUi.serviceLinks')
   const formatters = useFormatters()
   const detailsLabel = t('viewDetails')
-  const loading = loadingRowCount !== undefined
   const columns = useMemo<DataGridColumnDef<ServiceRow>[]>(
     () => [
       {
@@ -96,6 +93,7 @@ export const ServicesGrid = ({
         enableHiding: false,
         meta: { label: t('columns.status'), compactSlot: 'status', skeleton: { kind: 'badge' } },
         cell: ({ row: { original: service } }) => {
+          if (!service.state) return <Skeleton className='h-5.5 w-20 rounded-full' />
           const note = serviceHealthNote(service)
           return (
             <div className='grid justify-items-start gap-1'>
@@ -136,7 +134,14 @@ export const ServicesGrid = ({
               <span className={cn('truncate', styles.settingsOnly)}>{note ?? service.description}</span>
               <span className='block truncate text-foreground-muted'>
                 <span className={cn('text-xs font-medium', styles.settingsOnly)}>{t('connectionPrefix')}</span>
-                {service.endpoint ?? t('notConfigured')}
+                {service.endpoint === undefined ? (
+                  <Skeleton
+                    as='span'
+                    className='inline-block h-4 w-40 max-w-full align-middle'
+                  />
+                ) : (
+                  (service.endpoint ?? t('notConfigured'))
+                )}
               </span>
               {service.timeoutMs !== null || service.containerId ? (
                 <div className={cn('flex min-w-0 items-center gap-3', styles.settingsWideOnly)}>
@@ -183,8 +188,8 @@ export const ServicesGrid = ({
   const { rows: visibleRows, search } = useLocalGridSearch(rows, service => ({
     key: service.id,
     title: service.title,
-    detail: service.state.label + ' · ' + service.description,
-    keywords: `${service.title} ${service.description} ${service.endpoint ?? ''} ${service.state.label} ${service.settingsSummary}`,
+    detail: [service.state?.label, service.description].filter(Boolean).join(' · '),
+    keywords: `${service.title} ${service.description} ${service.endpoint ?? ''} ${service.state?.label ?? ''} ${service.settingsSummary}`,
     href: service.href
   }))
 
@@ -195,7 +200,6 @@ export const ServicesGrid = ({
         scope: 'services',
         placeholder: t('searchPlaceholder')
       }}
-      disabled={loading}
     >
       <DataGrid
         columns={columns}
@@ -237,7 +241,6 @@ export const ServicesGrid = ({
           </>
         )}
         minWidth='61rem'
-        loading={loading ? { rowCount: loadingRowCount } : false}
         emptyState={
           <DataGridEmptyState
             artwork='network'

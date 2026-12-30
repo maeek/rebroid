@@ -3,22 +3,35 @@ import 'server-only'
 import { getCurrentUser } from '@/server/auth/authorization'
 import { getOrchestratorPageHealth, readOrchestratorPage } from './orchestrator-page-read'
 import type { OrchestratorHealth } from '@/shared/contracts/diagnostics'
-import type { PageRead } from '@/shared/model/streamed'
+import type { PageRead, PageReadFailure } from '@/shared/model/streamed'
+
+const outageIn = async (health: Promise<OrchestratorHealth>): Promise<PageReadFailure | null> => {
+  const read = await readOrchestratorPage(() => health)
+  if (!read.ok) return read.failure
+  return read.data.services.orchestrator.ok ? null : { kind: 'unavailable' }
+}
+
+/** Why a page whose parts read for themselves can show none of them, or null while the orchestrator is there. */
+export const readOutage = () => outageIn(getOrchestratorPageHealth())
 
 /** Settles only when the orchestrator is known to be away, so it never holds back a page that has its data. */
 const knownOutage = (health: Promise<OrchestratorHealth>) =>
   new Promise<PageRead<never>>((resolve, reject) => {
-    readOrchestratorPage(() => health).then(result => {
-      if (!result.ok) resolve(result)
-      else if (!result.data.services.orchestrator.ok) resolve({ ok: false, failure: { kind: 'unavailable' } })
+    outageIn(health).then(failure => {
+      if (failure) resolve({ ok: false, failure })
     }, reject)
   })
 
 /**
- * Reads what a page needs and shows one failure while the orchestrator is away. The health is asked at the same time:
- * it answers for a page whose own read would take long to give up, and a page that shows it can wait for it. `load` has
- * to ask the orchestrator itself, because an answer means that it is there.
+ * Reads what a page needs, or answers with the outage as soon as the orchestrator is known to be away: a read of its own
+ * would take long to give up. `load` has to ask the orchestrator itself, because an answer means that it is there.
  */
+export const readUnlessAway = <T,>(load: (health: Promise<OrchestratorHealth>) => Promise<T>): Promise<PageRead<T>> => {
+  const health = getOrchestratorPageHealth()
+  return Promise.race([readOrchestratorPage(() => load(health)), knownOutage(health)])
+}
+
+/** Shows what a page read, or one failure while the orchestrator is away. A page that shows the health can wait for it. */
 export const OrchestratorPageBoundary = async <T,>({
   load,
   children,
@@ -29,8 +42,7 @@ export const OrchestratorPageBoundary = async <T,>({
   fallback: ReactNode | ((requestId?: string, engineUnavailable?: boolean) => ReactNode)
 }) => {
   await getCurrentUser()
-  const health = getOrchestratorPageHealth()
-  const result = await Promise.race([readOrchestratorPage(() => load(health)), knownOutage(health)])
+  const result = await readUnlessAway(load)
   if (result.ok) return children(result.data)
   const { requestId, engineUnavailable } = result.failure
   return typeof fallback === 'function' ? fallback(requestId, engineUnavailable) : fallback

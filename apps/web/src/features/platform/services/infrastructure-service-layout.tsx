@@ -58,7 +58,8 @@ export const InfrastructureServiceLayout = ({
           <ServiceSummarySection
             title={t('service.title')}
             description={t('service.description')}
-            loading={loading}
+            // Only the state of the service waits. Its address is known on the server at once.
+            loading={!apiUrl && loading}
             facts={[
               ...(container ? [serviceContainerField(container, t('service.container'))] : []),
               { label: t('orchestrator.apiUrl'), value: apiUrl, code: true, copyValue: apiUrl }

@@ -1,14 +1,16 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { IconBroadcast, IconCast, IconServer, IconBrandDocker, IconDeviceDesktop } from '@tabler/icons-react'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { Notice } from '@/components/ui/notice'
 import { SystemResources } from '@/features/platform/system/system-resources-page'
 import { useRouterRefresh } from '@/hooks/use-router-refresh'
+import { useStreamed } from '@/hooks/use-streamed'
 import { dockerRuntimeHealth, serviceHealthState } from '@/shared/model/diagnostics/service-health'
 import { useFeatureFlags } from '@/shared/model/features/feature-flags-context'
+import { useSeen } from '@/shared/model/seen-pages'
 import { vmHostHealth, vmHostsUnavailable, type VmHostHealth } from '@/shared/model/virtual-machines/vm-host-health'
 import { pagePath } from '@/shared/navigation/path'
 import { PlatformPageRefreshButton } from '@/shared/ui/actions/platform-page-refresh-button'
@@ -23,6 +25,7 @@ import type { ServiceRow } from './service-row'
 import type { OrchestratorHealth, ServiceContainers } from '@/shared/contracts/diagnostics'
 import type { DisplayServiceHealth } from '@/shared/model/diagnostics/service-health'
 import type { OrchestratorUiSettings } from '@/shared/model/settings/orchestrator-ui-settings'
+import type { Streamed } from '@/shared/model/streamed'
 
 /** The health badge in the active language; the service's own message is shown as received. */
 const translatedHealthState = (
@@ -91,44 +94,54 @@ const streamRelayRows = (services: object | undefined, t: ServicesTranslator): S
   ]
 }
 
-export const PlatformServicesPage = ({
-  initialHealth,
-  checkedAt,
-  initialSettings,
-  pendingContainers,
-  requestId
-}: {
+export type PlatformServicesData = {
   checkedAt?: string
   initialHealth: OrchestratorHealth | null
   initialSettings: OrchestratorUiSettings
   pendingContainers?: Promise<ServiceContainers | null>
   requestId?: string
+}
+
+export const PlatformServicesPage = ({
+  source
+}: {
+  /** Without it the page still loads. */
+  source?: Streamed<PlatformServicesData>
 }) => {
+  const { seen, remember } = useSeen<PlatformServicesData>('services', '')
+  const { data, current } = useStreamed(source, seen)
+  useEffect(() => {
+    if (current && data?.initialHealth?.services.orchestrator.ok) remember({ ...data, pendingContainers: undefined })
+  }, [current, data, remember])
+  const { checkedAt, initialHealth = null, initialSettings, pendingContainers, requestId } = data ?? {}
+  const loading = !data
   const t = useTranslations('platformServices')
   const router = useRouter()
   const { isRefreshing: refreshing, refresh } = useRouterRefresh()
-  const unavailable = initialHealth?.services.orchestrator.ok !== true
-  const [hasLoaded, setHasLoaded] = useState(!unavailable)
-  if (!unavailable && !hasLoaded) setHasLoaded(true)
+  const unavailable = !loading && initialHealth?.services.orchestrator.ok !== true
+  const [hasLoaded, setHasLoaded] = useState(!loading && !unavailable)
+  if (!loading && !unavailable && !hasLoaded) setHasLoaded(true)
   const { getFeature } = useFeatureFlags()
   const containerLinks = useServiceContainerLinks(pendingContainers)
   const { containers } = containerLinks
 
   const serviceRows = useMemo<ServiceRow[]>(() => {
-    const { services } = initialSettings
+    const services = initialSettings?.services
+    const stateOf = (health: DisplayServiceHealth | undefined) =>
+      loading ? undefined : translatedHealthState(health, t)
     const configurableRows: ServiceRow[] = visibleOptionalServiceIds(getFeature, initialHealth?.services).map(id => {
-      const service = services[id]
+      const service = services?.[id]
       const meta = serviceMeta[id]
       return {
         id,
         title: t(`optional.${id}.title`),
         description: t(`optional.${id}.description`),
         Icon: meta.Icon,
-        endpoint: service.endpoint,
+        endpoint: service?.endpoint,
         containerId: containers?.[id]?.id,
-        timeoutMs: service.timeoutMs,
-        settingsSummary: `${serviceDetails(services, id, t)} ${meta.featureKey}`,
-        state: translatedHealthState(initialHealth?.services[id], t),
+        timeoutMs: service?.timeoutMs ?? null,
+        settingsSummary: `${services ? serviceDetails(services, id, t) : ''} ${meta.featureKey}`,
+        state: stateOf(initialHealth?.services[id]),
         href: pagePath(meta.page)
       }
     })
@@ -139,11 +152,11 @@ export const PlatformServicesPage = ({
         title: t('orchestrator.title'),
         description: t('orchestrator.description'),
         Icon: IconServer,
-        endpoint: initialSettings.orchestratorApiUrl,
+        endpoint: initialSettings?.orchestratorApiUrl,
         containerId: containers?.orchestrator?.id,
         timeoutMs: null,
         settingsSummary: t('orchestrator.summary'),
-        state: translatedHealthState(initialHealth?.services.orchestrator, t),
+        state: stateOf(initialHealth?.services.orchestrator),
         href: pagePath('/admin/system/health/orchestrator')
       },
       {
@@ -154,7 +167,7 @@ export const PlatformServicesPage = ({
         endpoint: t('docker.endpoint'),
         timeoutMs: null,
         settingsSummary: t('docker.summary'),
-        state: translatedHealthState(initialHealth ? dockerRuntimeHealth(initialHealth) : undefined, t),
+        state: stateOf(initialHealth ? dockerRuntimeHealth(initialHealth) : undefined),
         href: pagePath('/admin/docker')
       },
       ...configurableRows,
@@ -168,7 +181,7 @@ export const PlatformServicesPage = ({
         containerId: containers?.display?.id,
         timeoutMs: null,
         settingsSummary: t('display.summary'),
-        state: translatedHealthState(initialHealth?.services.display, t),
+        state: stateOf(initialHealth?.services.display),
         href: pagePath('/admin/android/display')
       },
       ...streamRelayRows(initialHealth?.services, t)
@@ -176,7 +189,7 @@ export const PlatformServicesPage = ({
     // The orchestrator does not check what is not in use here, and its page is closed.
     const unused = (['docker', 'display'] as const).filter(id => initialHealth?.services[id]?.status === 'disabled')
     return rows.filter(row => !unused.some(id => id === row.id))
-  }, [getFeature, initialHealth, initialSettings, containers, t])
+  }, [getFeature, initialHealth, initialSettings, containers, loading, t])
 
   if (unavailable && !hasLoaded)
     return (

@@ -32,21 +32,21 @@ const renderLoading = (node: ReactNode) =>
   )
 
 describe('platform destination loading states', () => {
-  it('omits skeleton rows for optional services known to be disabled', () => {
+  it('omits optional services known to be disabled', () => {
     renderLoading(<ServicesInventorySkeleton />)
 
-    expect(screen.getAllByTestId('data-grid-skeleton-row')).toHaveLength(3)
+    expect(screen.getAllByRole('link', { name: 'View details' })).toHaveLength(3)
   })
 
   it.each([
-    ['runtime', PlatformRuntimePageSkeleton, 'Defaults', 'Runtime image', 'AdministrationDefaults'],
-    ['scheduler', ScheduledTasksPageSkeleton, 'Maintenance tasks', 'Task', 'AdministrationMaintenance tasks'],
-    ['backups', BackupsPageSkeleton, 'Backups', 'Backup', 'AdministrationBackups'],
-    ['features', FeaturesPageLoading, 'Features', 'OCR perception', 'AdministrationFeatures'],
-    ['connections', ServicesInventorySkeleton, 'Health', 'Connection', 'AdministrationHealth'],
-    ['providers', AiProvidersPageSkeleton, 'AI providers', 'Providers', 'AdministrationAI providers'],
-    ['casting', CastingPageLoading, 'Display', 'Service', 'AdministrationDisplay'],
-    ['ocr', OcrPageLoading, 'OCR', 'Text recognition', 'AdministrationOCR']
+    ['runtime', PlatformRuntimePageSkeleton, 'Defaults', 'Runtime image', 'AdministrationAndroidDefaults'],
+    ['scheduler', ScheduledTasksPageSkeleton, 'Maintenance tasks', 'Task', 'AdministrationSystemMaintenance tasks'],
+    ['backups', BackupsPageSkeleton, 'Backups', 'Backup', 'AdministrationSystemBackups'],
+    ['features', FeaturesPageLoading, 'Features', 'OCR perception', 'AdministrationSystemFeatures'],
+    ['connections', ServicesInventorySkeleton, 'Health', 'Services', 'AdministrationSystemHealth'],
+    ['providers', AiProvidersPageSkeleton, 'AI providers', 'Providers', 'AdministrationIntegrationsAI providers'],
+    ['casting', CastingPageLoading, 'Display', 'Service', 'AdministrationAndroidDisplay'],
+    ['ocr', OcrPageLoading, 'OCR', 'Text recognition', 'AdministrationIntegrationsOCR']
   ] as const)('renders the %s page chrome', (_, Component, title, content, breadcrumb) => {
     renderLoading(<Component />)
 
@@ -59,7 +59,9 @@ describe('platform destination loading states', () => {
     renderLoading(<OrchestratorServiceSkeleton />)
 
     expect(screen.getByRole('heading', { level: 1, name: 'Orchestrator' })).toBeVisible()
-    expect(screen.getByRole('navigation', { name: 'breadcrumb' })).toHaveTextContent('AdministrationHealthOrchestrator')
+    expect(screen.getByRole('navigation', { name: 'breadcrumb' })).toHaveTextContent(
+      'AdministrationSystemHealthOrchestrator'
+    )
     expect(screen.queryByRole('searchbox', { name: 'Search services' })).toBeNull()
   })
 

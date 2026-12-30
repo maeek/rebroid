@@ -57,7 +57,7 @@ const page = (docker: Partial<FeatureFlagState> = {}) => (
   <FeatureFlagsProvider
     manifest={{ revision: 1, features: [{ ...previewFeature('feature.docker', 'docker'), ...docker }] }}
   >
-    <LoggingPageClient initialSettings={settings} />
+    <LoggingPageClient source={{ value: { ok: true, data: settings } }} />
   </FeatureFlagsProvider>
 )
 
@@ -205,18 +205,15 @@ describe('Logs page', () => {
     expect(screen.getByRole('button', { name: 'Download' })).toBeEnabled()
   })
 
-  it('keeps the controls read-only and reads no logs while loading', () => {
+  it('reads the entries while only the levels wait', async () => {
     render(
       <FeatureFlagsProvider>
-        <LoggingPageClient
-          initialSettings={{ startupLevel: 'info', services: [] }}
-          loading
-        />
+        <LoggingPageClient />
       </FeatureFlagsProvider>
     )
     expect(screen.getByRole('region', { name: 'Log levels' })).toBeVisible()
     expect(within(screen.getByRole('region', { name: 'Log levels' })).queryByRole('radio')).toBeNull()
-    expect(getBff).not.toHaveBeenCalled()
+    expect(await screen.findByText('Device started')).toBeVisible()
   })
 
   it('says that the engine does not answer instead of showing an empty log', async () => {

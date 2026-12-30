@@ -1,8 +1,4 @@
 import { LoggingPageClient } from './page-client'
 
-export const LoggingPageSkeleton = () => (
-  <LoggingPageClient
-    initialSettings={{ startupLevel: 'info', services: [] }}
-    loading
-  />
-)
+/** The page itself: the browser reads the entries, and only the levels wait. */
+export const LoggingPageSkeleton = () => <LoggingPageClient />

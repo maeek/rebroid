@@ -94,16 +94,24 @@ export const InfrastructureServicePreview = ({
   unavailable?: boolean
 }) =>
   serviceId === 'docker' ? (
-    <DockerOverviewPageClient initialHealth={unavailable ? null : servicesPreviewHealth} />
+    <DockerOverviewPageClient
+      health={{
+        value: unavailable ? { ok: false, failure: { kind: 'unavailable' } } : { ok: true, data: servicesPreviewHealth }
+      }}
+    />
   ) : (
     <OrchestratorServicePage
-      initialHealth={unavailable ? null : servicesPreviewHealth}
       apiUrl='http://orchestrator:4100'
-      pendingContainers={
-        !unavailable
-          ? Promise.resolve({ orchestrator: { id: 'preview-orchestrator-container', name: 'rebroid-orchestrator' } })
-          : undefined
-      }
+      source={{
+        value: unavailable
+          ? { initialHealth: null }
+          : {
+              initialHealth: servicesPreviewHealth,
+              pendingContainers: Promise.resolve({
+                orchestrator: { id: 'preview-orchestrator-container', name: 'rebroid-orchestrator' }
+              })
+            }
+      }}
     />
   )
 
@@ -123,8 +131,12 @@ export const ServicesPreview = ({
       <ServicesInventorySkeleton />
     ) : (
       <PlatformServicesPage
-        initialHealth={servicesPreviewHealthFor(unavailable, vmHosts)}
-        initialSettings={defaultOrchestratorUiSettings}
+        source={{
+          value: {
+            initialHealth: servicesPreviewHealthFor(unavailable, vmHosts),
+            initialSettings: defaultOrchestratorUiSettings
+          }
+        }}
       />
     )}
   </FeatureFlagsProvider>

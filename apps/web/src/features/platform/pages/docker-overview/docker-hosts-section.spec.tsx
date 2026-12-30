@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { servicesPreviewHealth } from '@/features/platform/services/services-preview'
 import { FeatureFlagsProvider } from '@/shared/model/features/feature-flags-context'
 import { previewFeature } from '@/shared/testing/preview-features'
+import { WithQueries } from '@/test/with-queries'
 import { DockerOverviewPageClient } from './page-client'
 import type { FeatureFlagManifest } from '@/shared/contracts/feature-flags'
 import type { DockerHost } from '@/shared/contracts/platform'
@@ -37,10 +38,12 @@ const attic = host(atticId, 'Attic', { state: 'unreachable', reason: 'The agent 
 const show = (hosts: DockerHost[], vmsOn = true) =>
   render(
     <FeatureFlagsProvider manifest={virtualMachines(vmsOn)}>
-      <DockerOverviewPageClient
-        initialHealth={servicesPreviewHealth}
-        hosts={hosts}
-      />
+      <WithQueries>
+        <DockerOverviewPageClient
+          health={{ value: { ok: true, data: servicesPreviewHealth } }}
+          hosts={{ value: hosts }}
+        />
+      </WithQueries>
     </FeatureFlagsProvider>
   )
 

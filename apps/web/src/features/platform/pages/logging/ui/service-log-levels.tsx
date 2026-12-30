@@ -134,7 +134,7 @@ export const ServiceLogLevels = ({
         description={t('deploymentSection.description')}
         notice={
           <Notice
-            title={t('deploymentSection.startLevel', { level: labels.level(startupLevel) })}
+            title={t('deploymentSection.startLevel', { level: loading ? '…' : labels.level(startupLevel) })}
             description={t.rich('deploymentSection.override', {
               code: chunks => <code translate='no'>{chunks}</code>
             })}

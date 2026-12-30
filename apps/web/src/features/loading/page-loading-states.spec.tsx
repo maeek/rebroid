@@ -22,7 +22,8 @@ import { FeatureFlagsProvider } from '@/shared/model/features/feature-flags-cont
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }),
   usePathname: () => '/preview',
-  useSearchParams: () => new URLSearchParams()
+  useSearchParams: () => new URLSearchParams(),
+  useParams: () => ({})
 }))
 vi.mock('nextjs-toploader', () => ({ useTopLoader: () => ({ start: vi.fn(), done: vi.fn() }) }))
 
@@ -84,27 +85,23 @@ describe('feature-owned page loading states', () => {
     expect(screen.getByRole('button', { name: action })).toBeDisabled()
   })
 
-  it.each(['docker', 'orchestrator'] as const)(
-    'uses the %s detail geometry without fetching runtime data',
-    serviceId => {
-      const fetch = vi.spyOn(globalThis, 'fetch')
-      renderLoading(serviceId === 'docker' ? <DockerOverviewLoading /> : <OrchestratorServiceSkeleton />)
-      expect(screen.queryByRole('alert')).toBeNull()
-      expect(
-        screen.getByRole('heading', { name: serviceId === 'docker' ? 'Docker' : 'Orchestrator', level: 1 })
-      ).toBeVisible()
-      if (serviceId === 'docker') {
-        expect(screen.queryByRole('spinbutton', { name: 'Concurrent reads' })).toBeNull()
-        expect(screen.getByRole('region', { name: 'Docker activity' })).toBeVisible()
-        expect(screen.getByRole('button', { name: 'Edit limits' })).toBeDisabled()
-      } else {
-        expect(screen.getByRole('heading', { name: 'Service' })).toBeVisible()
-      }
-      expect(screen.queryByRole('searchbox', { name: 'Search services' })).toBeNull()
-      expect(fetch).not.toHaveBeenCalled()
-      fetch.mockRestore()
+  it.each(['docker', 'orchestrator'] as const)('uses the %s detail geometry while its health is read', serviceId => {
+    const fetch = vi.spyOn(globalThis, 'fetch').mockReturnValue(new Promise(() => {}))
+    renderLoading(serviceId === 'docker' ? <DockerOverviewLoading /> : <OrchestratorServiceSkeleton />)
+    expect(screen.queryByRole('alert')).toBeNull()
+    expect(
+      screen.getByRole('heading', { name: serviceId === 'docker' ? 'Docker' : 'Orchestrator', level: 1 })
+    ).toBeVisible()
+    if (serviceId === 'docker') {
+      expect(screen.queryByRole('spinbutton', { name: 'Concurrent reads' })).toBeNull()
+      expect(screen.getByRole('region', { name: 'Docker activity' })).toBeVisible()
+      expect(screen.getByRole('button', { name: 'Edit limits' })).toBeDisabled()
+    } else {
+      expect(screen.getByRole('heading', { name: 'Service' })).toBeVisible()
     }
-  )
+    expect(screen.queryByRole('searchbox', { name: 'Search services' })).toBeNull()
+    fetch.mockRestore()
+  })
 
   it('does not fetch runtime data for the inert app creation form', () => {
     const fetch = vi.spyOn(globalThis, 'fetch')

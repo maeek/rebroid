@@ -8,11 +8,13 @@ export type ServiceRow = {
   title: string
   description: string
   Icon: NavigationIcon
-  endpoint: string | null
+  /** Null where none is set, undefined until it is read. */
+  endpoint: string | null | undefined
   containerId?: string
   timeoutMs: number | null
   settingsSummary: string
-  state: {
+  /** Undefined until it is read. */
+  state?: {
     /** The health status, or `unknown` when it could not be checked. */
     status: string
     label: string

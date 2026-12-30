@@ -5,7 +5,18 @@ import { describe, expect, it } from 'vitest'
 const protectedRoot = resolve(process.cwd(), 'src/app/(protected)')
 
 /** Pages that only send on to another page show nothing of their own. */
-const indexRoutes = ['(standard)/automations', '(standard)/registry']
+const indexRoutes = [
+  '(standard)/automations',
+  '(standard)/registry',
+  // Pages of links, which read nothing.
+  '(standard)/admin/(area)/android',
+  '(standard)/admin/(area)/integrations',
+  '(standard)/admin/(area)/networking',
+  '(standard)/admin/(area)/security',
+  '(standard)/admin/(area)/system',
+  '(standard)/admin/(area)/virtual-machines',
+  '(standard)/admin/(area)/workspaces'
+]
 
 /** Pages that wait behind the loading state of the page above them, because they show the same frame or list. */
 const coveredRoutes = [
@@ -21,6 +32,8 @@ const coveredRoutes = [
   '(standard)/admin/(area)/docker/networks/[hostId]/[id]/(network)/configuration',
   '(standard)/admin/(area)/docker/networks/[hostId]/[id]/(network)/inspect',
   '(standard)/admin/(area)/docker/volumes/[hostId]/[name]/(volume)/inspect',
+  '(standard)/admin/(area)/hosts/[hostId]/(host)/docker',
+  '(standard)/admin/(area)/hosts/[hostId]/(host)/settings',
   '(standard)/admin/(area)/hosts/[hostId]/(host)/settings',
   '(standard)/admin/(area)/system/alerts/(alerts)/destinations',
   '(standard)/admin/(area)/system/alerts/(alerts)/rules',
