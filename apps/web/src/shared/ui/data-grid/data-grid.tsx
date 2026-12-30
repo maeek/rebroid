@@ -36,6 +36,8 @@ declare module '@tanstack/react-table' {
      * tags keep to one line. Render them with `DataGridTime`, `DataGridStatus`, `DataGridTags` and `DataGridId`.
      */
     kind?: 'text' | 'number' | 'bytes' | 'id' | 'time' | 'status' | 'tags'
+    /** False for short text that stays at its size, and leaves the spare width of a wide list to the other columns. */
+    grow?: false
     skeleton?: DataGridCellSkeleton
     rowQuickAction?: (row: Row<TFeatures, TData>) => ReactNode
   }

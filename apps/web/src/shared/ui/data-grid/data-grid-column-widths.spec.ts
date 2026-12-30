@@ -23,6 +23,11 @@ describe('growColumns', () => {
     expect(growColumns(columns, {}, {}, 4000)).toEqual({ name: 500, image: 500 })
   })
 
+  it('keeps a column at its size that does not grow, and gives its share to the others', () => {
+    const short: DataGridColumnDef<Row> = { id: 'host', size: 120, meta: { grow: false } }
+    expect(growColumns([short, ...columns], {}, {}, 952)).toEqual({ name: 400, image: 300 })
+  })
+
   it('leaves a table that does not fit, a chosen width and a hidden column alone', () => {
     expect(growColumns(columns, {}, {}, 400)).toEqual({})
     expect(growColumns(columns, {}, { name: 220 }, 602)).toEqual({ name: 220, image: 250 })

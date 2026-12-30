@@ -28,8 +28,8 @@ describe('host column', () => {
     )
     expect(screen.getAllByRole('columnheader')[0]).toHaveTextContent('Agent')
     const inks = ['local', 'attic'].map(id => {
-      const [name] = within(screen.getByRole('table')).getAllByTitle(`Host ${id}`)
-      return name.style.getPropertyValue('--host-ink')
+      const name = within(screen.getByRole('table')).getByText(`Host ${id}`)
+      return getComputedStyle(name).getPropertyValue('--host-ink')
     })
     expect(inks[0]).not.toBe('')
     expect(inks[1]).not.toBe('')
@@ -44,6 +44,8 @@ describe('host column', () => {
         getRowId={row => row.id}
       />
     )
-    expect(screen.getAllByTitle('Host attic')[0]).toHaveTextContent('Host attic')
+    // The grid's own tooltip has a name that is cut off, so the browser shows no second one.
+    expect(screen.getByText('Host attic')).toBeVisible()
+    expect(screen.queryByTitle('Host attic')).toBeNull()
   })
 })

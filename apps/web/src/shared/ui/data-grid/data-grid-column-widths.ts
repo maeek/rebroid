@@ -33,7 +33,7 @@ export const growColumns = <TData extends RowData>(
   let growing = visible.flatMap(column => {
     const id = columnId(column)
     const fixed = column.meta?.kind ? shortKinds.has(column.meta.kind) : getCompactSlot(column.meta) === 'control'
-    if (fixed || id in sizing || column.enableResizing === false) return []
+    if (fixed || column.meta?.grow === false || id in sizing || column.enableResizing === false) return []
     const size = column.size ?? defaultColumnSize
     return [
       {

@@ -1,9 +1,10 @@
 'use client'
 
-import type { CSSProperties } from 'react'
+import { use, type CSSProperties } from 'react'
 import { cn } from '@/lib/utils'
 import { useHostColor } from '@/shared/model/hosts/host-colors-context'
 import { resourceIcons } from '@/shared/navigation/resource-icons'
+import { DataGridCellContext } from './data-grid/data-grid-cell-hint'
 import { colorInks } from './machine-icon/machine-color'
 
 /**
@@ -21,10 +22,12 @@ export const HostName = ({
 }) => {
   const inks = colorInks(useHostColor(hostId))
   const Icon = resourceIcons.host
+  // A grid has a tooltip of its own for a name that it cuts off.
+  const inGrid = use(DataGridCellContext)
   return (
     <span
       data-slot='host-name'
-      title={name}
+      title={inGrid ? undefined : name}
       className={cn(
         'inline-flex max-w-full min-w-0 items-center gap-1.5 align-bottom',
         inks ? 'text-(--host-ink) dark:text-(--host-ink-dark) oled:text-(--host-ink-dark)' : 'text-foreground-muted',
