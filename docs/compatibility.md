@@ -14,19 +14,31 @@ What Rebroid runs on, and what stays the same between versions.
 | libvirt hosts    | For virtual machines: `linux/amd64` with libvirt 8.0 or later and QEMU 6.2 or later. Hosts with the Rebroid agent also need Docker.                                                                         |
 | Browsers         | Current Chrome, Edge, Firefox and Safari.                                                                                                                                                                   |
 
-Rebroid is tested on Ubuntu 24.04 with Docker Engine. Other distributions that meet these versions should work. If yours does not, open a [bug report](https://github.com/maeek/rebroid/issues/new?template=bug-report.yml) with your distribution, kernel and engine versions.
+Rebroid is tested on Ubuntu 24.04 with Docker Engine.
+Other distributions that meet these versions should work.
+If yours does not, open a [bug report](https://github.com/maeek/rebroid/issues/new?template=bug-report.yml) with your distribution, kernel and engine versions.
 
 ## Versions and upgrades
 
-Rebroid follows [semantic versioning](https://semver.org/). Patch releases (1.0.1) only fix problems, minor releases (1.1.0) add features, and only a major release (2.0.0) may break something listed under [What stays stable](#what-stays-stable). [CHANGELOG.md](../CHANGELOG.md) says what each release changes and what to do when you upgrade.
+Rebroid follows [semantic versioning](https://semver.org/).
+Patch releases (1.0.1) only fix problems, minor releases (1.1.0) add features, and only a major release (2.0.0) may break something listed under [What stays stable](#what-stays-stable).
+[CHANGELOG.md](../CHANGELOG.md) says what each release changes and what to do when you upgrade.
 
-- Upgrades work from v0.7.0 or later, and you can skip releases. Going back needs a backup. See [Updates](deployment.md#updates).
-- Update Rebroid before the agents of your [other hosts](operations.md#update-an-agent). Each release says in its [notes](../CHANGELOG.md), under **Agents**, from which agent version it works and what an older agent cannot do. Rebroid does not refuse an agent for its version. One that is older than that, or newer than Rebroid, is not tested.
-- Only the latest release gets security fixes. See the [security policy](../SECURITY.md).
+- Upgrades work from v0.7.0 or later, and you can skip releases.
+  Going back needs a backup.
+  See [Updates](deployment.md#updates).
+- Update Rebroid before the agents of your [other hosts](operations.md#update-an-agent).
+  Each release says in its [notes](../CHANGELOG.md), under **Agents**, from which agent version it works and what an older agent cannot do.
+  Rebroid does not refuse an agent for its version.
+  One that is older than that, or newer than Rebroid, is not tested.
+- Only the latest release gets security fixes.
+  See the [security policy](../SECURITY.md).
 
 ### Image tags
 
-Images are published as `ghcr.io/maeek/rebroid/<image>:<tag>`. The tag decides what `docker compose pull` downloads. Set it as `REBROID_IMAGE_TAG` in `deploy/.env`, or, with the [quick start](../README.md#quick-start), in place of `latest` in your `compose.yaml`:
+Images are published as `ghcr.io/maeek/rebroid/<image>:<tag>`.
+The tag decides what `docker compose pull` downloads.
+Set it as `REBROID_IMAGE_TAG` in `deploy/.env`, or, with the [quick start](../README.md#quick-start), in place of `latest` in your `compose.yaml`:
 
 | Tag      | Follows                                                           |
 | -------- | ----------------------------------------------------------------- |
@@ -35,16 +47,21 @@ Images are published as `ghcr.io/maeek/rebroid/<image>:<tag>`. The tag decides w
 | `1`      | Minor and patch releases of 1.x.                                  |
 | `latest` | Every release, including new major versions. This is the default. |
 
-Pre-releases such as `v1.3.0-rc.1` only have their own tag. Images are signed. See [Verifying release images](../SECURITY.md#verifying-release-images).
+Pre-releases such as `v1.3.0-rc.1` only have their own tag.
+Images are signed.
+See [Verifying release images](../SECURITY.md#verifying-release-images).
 
 ## What stays stable
 
 Within a major version these keep working, unless the upgrade notes say otherwise:
 
 - **Environment variables** in [Configuration](configuration.md): names, meanings and accepted values.
-- **Compose services and volumes:** the service names in `deploy/compose.yaml` and the volumes that hold your data. A release may add services, volumes or optional settings.
+- **Compose services and volumes:** the service names in `deploy/compose.yaml` and the volumes that hold your data.
+  A release may add services, volumes or optional settings.
 - **Stored data:** a release updates databases, settings, Android profiles and uploaded APKs when it first starts.
-- **Workflows:** saved and exported workflows of earlier releases load and run unchanged. Rebroid now writes format v3 and still reads v2, also through the API. Releases up to v0.8.0 cannot read v3.
+- **Workflows:** saved and exported workflows of earlier releases load and run unchanged.
+  Rebroid now writes format v3 and still reads v2, also through the API.
+  Releases up to v0.8.0 cannot read v3.
 - **Backups:** a release restores backups made by earlier releases, from v0.8.0 on, and refuses those of a newer one.
 - **Requests that start workflows**, through webhooks or the API: the URLs, sign-in and request bodies in the [user guide](user-guide.md).
 
@@ -52,4 +69,6 @@ Not covered: internal APIs between Rebroid's services, the `/api/bff` routes the
 
 ### Renamed or removed settings
 
-A renamed environment variable keeps working under its old name until the next major version. Rebroid logs a warning at startup that names the new one, and the upgrade notes list the change. A removed setting is ignored with a warning until then.
+A renamed environment variable keeps working under its old name until the next major version.
+Rebroid logs a warning at startup that names the new one, and the upgrade notes list the change.
+A removed setting is ignored with a warning until then.

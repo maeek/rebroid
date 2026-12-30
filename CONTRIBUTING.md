@@ -1,6 +1,8 @@
 # Contributing
 
-This guide covers the architecture, local development, checks and releases. To run Rebroid, see the [deployment guide](docs/deployment.md). Repository conventions for coding agents are in [AGENTS.md](AGENTS.md).
+This guide covers the architecture, local development, checks and releases.
+To run Rebroid, see the [deployment guide](docs/deployment.md).
+Repository conventions for coding agents are in [AGENTS.md](AGENTS.md).
 
 ## Architecture
 
@@ -44,154 +46,285 @@ another host: host-agent ──TLS with client certificates, in a WebSocket─�
 
 Five images are published: `app`, `display-sidecar`, `ocr-sidecar`, `egress-adapter` and `host-agent`.
 
-- **`app`** runs the `rebroid` service. [`supervisor.mjs`](deploy/app/supervisor.mjs) starts the orchestrator as root, then web, then nginx, each once the previous one is healthy. Web and nginx's workers run as the unprivileged `rebroid` user. When one of the three exits, the container stops. Before starting them the supervisor applies a restore scheduled from the console (`rebroid-app restore --pending`), and `SIGUSR2` restarts all three in place; `pnpm test:supervisor` covers both. The same image runs `firewall-agent` and `stream-relay`, each with its name as the command.
+- **`app`** runs the `rebroid` service.
+  [`supervisor.mjs`](deploy/app/supervisor.mjs) starts the orchestrator as root, then web, then nginx, each once the previous one is healthy.
+  Web and nginx's workers run as the unprivileged `rebroid` user.
+  When one of the three exits, the container stops.
+  Before starting them the supervisor applies a restore scheduled from the console (`rebroid-app restore --pending`), and `SIGUSR2` restarts all three in place; `pnpm test:supervisor` covers both.
+  The same image runs `firewall-agent` and `stream-relay`, each with its name as the command.
 - **`display-sidecar`** also runs `external-adb`.
-- **`egress-adapter`** is pulled by the orchestrator, with its own release as the tag (`latest` for other builds). It refuses an image whose `com.rebroid.egress-adapter.version` label is not the one it expects. `EGRESS_ADAPTER_IMAGE` names another image.
+- **`egress-adapter`** is pulled by the orchestrator, with its own release as the tag (`latest` for other builds).
+  It refuses an image whose `com.rebroid.egress-adapter.version` label is not the one it expects.
+  `EGRESS_ADAPTER_IMAGE` names another image.
 - **`host-agent`** runs on other hosts.
 - **`gapps-patcher`** is not published: the orchestrator builds this worker from source on first use.
 
-`compose.yaml` lists `egress-adapter` and `host-agent` behind a profile of the same name, so that Bake and the offline export find them and `up` never starts them. The Selkies client comes from the release named in `deploy/app/Dockerfile`, never from a workspace.
+`compose.yaml` lists `egress-adapter` and `host-agent` behind a profile of the same name, so that Bake and the offline export find them and `up` never starts them.
+The Selkies client comes from the release named in `deploy/app/Dockerfile`, never from a workspace.
 
-The three processes of `rebroid` talk over loopback. Other containers reach web only through nginx's internal listener on port 3102, which forwards viewer authorization. Web keeps its data in `/app/web-data`; only root can read the orchestrator's state.
+The three processes of `rebroid` talk over loopback.
+Other containers reach web only through nginx's internal listener on port 3102, which forwards viewer authorization.
+Web keeps its data in `/app/web-data`; only root can read the orchestrator's state.
 
-**Ports.** nginx listens on 3443 for the console, for the screens of container workspaces, below `/w/`, and for host agents, at `/host-agents/connect`. Everything below `/w/` is sent sandboxed (`stream-headers.conf`), so the browser gives it an origin apart from the console's.
+**Ports.** nginx listens on 3443 for the console, for the screens of container workspaces, below `/w/`, and for host agents, at `/host-agents/connect`.
+Everything below `/w/` is sent sandboxed (`stream-headers.conf`), so the browser gives it an origin apart from the console's.
 
-**Requests.** Browsers talk only to the edge. It serves `/_next/static/` from the image, compressed when the image is built. Other ordinary requests go through `web`. These go straight to the owning service after `web` authorized them: viewer media, the live event stream, terminals, virtual machine consoles (`/console/vm/sessions/`), remote desktops (`/console/remote/sessions/`), container screens (`/w/`), backup transfers (`/backups/transfer/`) and volume uploads (`/virtual-machines/transfer/`). For the sessions that stay open, `checkOpenSession` in `apps/web/src/server/auth/open-session.ts` decides whether an account may go on. Web answers 403 only when it may not; anything that could not be read is another status, and the owning service then keeps an open session for up to a minute and opens no new one. Services authenticate to each other with shared secrets that the orchestrator generates.
+**Requests.** Browsers talk only to the edge.
+It serves `/_next/static/` from the image, compressed when the image is built.
+Other ordinary requests go through `web`.
+These go straight to the owning service after `web` authorized them: viewer media, the live event stream, terminals, virtual machine consoles (`/console/vm/sessions/`), remote desktops (`/console/remote/sessions/`), container screens (`/w/`), backup transfers (`/backups/transfer/`) and volume uploads (`/virtual-machines/transfer/`).
+For the sessions that stay open, `checkOpenSession` in `apps/web/src/server/auth/open-session.ts` decides whether an account may go on.
+Web answers 403 only when it may not; anything that could not be read is another status, and the owning service then keeps an open session for up to a minute and opens no new one.
+Services authenticate to each other with shared secrets that the orchestrator generates.
 
 **When to add a service.** Keep one separate only when it needs other privileges or networks: the firewall agent and the stream relay need the host network (the relay none of the agent's privileges), devices can reach `display-sidecar`, and `external-adb` reaches the LAN and USB.
 
-**Optional services.** `firewall-agent`, `stream-relay`, `external-adb`, `ocr-sidecar` and `display-sidecar` can be removed. The first four are connected by one environment variable each on `rebroid`, without a default, so a deployment without the service reports its feature as unsupported. The orchestrator knows the display sidecar by a built-in address; `DISPLAY_SIDECAR_EDGE_HOST` names it for nginx only, which looks the name up for each request and so starts without it. Nothing else may need an optional service at start-up. `pnpm test:compose` checks that the stack still resolves without them.
+**Optional services.** `firewall-agent`, `stream-relay`, `external-adb`, `ocr-sidecar` and `display-sidecar` can be removed.
+The first four are connected by one environment variable each on `rebroid`, without a default, so a deployment without the service reports its feature as unsupported.
+The orchestrator knows the display sidecar by a built-in address; `DISPLAY_SIDECAR_EDGE_HOST` names it for nginx only, which looks the name up for each request and so starts without it.
+Nothing else may need an optional service at start-up.
+`pnpm test:compose` checks that the stack still resolves without them.
 
-**Settings.** `rebroid` reads the optional `deploy/.env` as a whole, so a setting of the orchestrator or web needs no Compose line. Every other service gets only the variables listed under its `environment`: add a new one there, and to [Configuration](docs/configuration.md). The test stack reads the same file.
+**Settings.** `rebroid` reads the optional `deploy/.env` as a whole, so a setting of the orchestrator or web needs no Compose line.
+Every other service gets only the variables listed under its `environment`: add a new one there, and to [Configuration](docs/configuration.md).
+The test stack reads the same file.
 
 ### Shared code
 
-`packages/core` (`@rebroid/core`) holds framework-neutral code shared by the apps, in the groups `access`, `android`, `automation`, `capabilities`, `contracts`, `firewall`, `host-metrics`, `logging`, `machines`, `text` and `virtual-machines`. Import it through public subpaths such as `@rebroid/core/automation/definition`. The `exports` map blocks internal modules, and a group has no entry of its own (`@rebroid/core/capabilities/index`, not `@rebroid/core/capabilities`).
+`packages/core` (`@rebroid/core`) holds framework-neutral code shared by the apps, in the groups `access`, `android`, `automation`, `capabilities`, `contracts`, `firewall`, `host-metrics`, `logging`, `machines`, `text` and `virtual-machines`.
+Import it through public subpaths such as `@rebroid/core/automation/definition`.
+The `exports` map blocks internal modules, and a group has no entry of its own (`@rebroid/core/capabilities/index`, not `@rebroid/core/capabilities`).
 
-Type checks, the web app and the tests of web and the orchestrator read its TypeScript source through the `@rebroid/source` export condition, so they need no package build. The Node services, the tests of the display sidecar and the firewall agent, and the images run its compiled `dist`, which `pnpm build` produces first.
+Type checks, the web app and the tests of web and the orchestrator read its TypeScript source through the `@rebroid/source` export condition, so they need no package build.
+The Node services, the tests of the display sidecar and the firewall agent, and the images run its compiled `dist`, which `pnpm build` produces first.
 
 A **standalone protocol library**, such as a client for an external service's wire protocol, gets its own package:
 
-- It contains no Rebroid concepts: no NestJS, logging, configuration, failure codes or feature flags. It depends on as little as possible and owns its tests.
+- It contains no Rebroid concepts: no NestJS, logging, configuration, failure codes or feature flags.
+  It depends on as little as possible and owns its tests.
 - Its licence follows its upstream when it is derived from upstream files: a package generated from LGPL protocol definitions is LGPL-2.1-or-later.
 - Usually one place consumes it, adapts it to Rebroid and translates its errors.
 
-An **adapter that runs in two apps** is a package as well: `@rebroid/libvirt-adapter`, `@rebroid/engine-adapter` for a container engine, and `@rebroid/agent-protocol`, the connection between the orchestrator and a host agent. None of them knows NestJS or the database, because the host agent runs them too.
+An **adapter that runs in two apps** is a package as well: `@rebroid/libvirt-adapter`, `@rebroid/engine-adapter` for a container engine, and `@rebroid/agent-protocol`, the connection between the orchestrator and a host agent.
+None of them knows NestJS or the database, because the host agent runs them too.
 
 `pnpm packages:check` lists the allowed consumers of each package (`scripts/check-package-boundaries.mjs`), and `pnpm boundaries` the folders that may import them.
 
 Keep a standalone package publishable, even while it stays `private`:
 
-- `build` writes only the library to `dist/`. A `files` list and `publishConfig.exports`, which drops the `@rebroid/source` condition, decide what a tarball holds.
-- A dependency that only one transport or feature needs goes on its own export subpath, as an optional peer dependency that the consuming app installs: `@rebroid/libvirt-rpc/ssh` and `ssh2`, for example. `@rebroid/libvirt-adapter/ssh` follows the same rule, so the agent never loads `ssh2`.
-- `pnpm libvirt-rpc:check` fails if the generated code of `@rebroid/libvirt-rpc` is out of date, or if its tarball ships tests, sources or tooling or keeps workspace-only versions. The first run downloads libvirt's sources. The package supports Node.js 20 and newer, and CI runs its tests on 20, 22 and 24.
+- `build` writes only the library to `dist/`.
+  A `files` list and `publishConfig.exports`, which drops the `@rebroid/source` condition, decide what a tarball holds.
+- A dependency that only one transport or feature needs goes on its own export subpath, as an optional peer dependency that the consuming app installs: `@rebroid/libvirt-rpc/ssh` and `ssh2`, for example.
+  `@rebroid/libvirt-adapter/ssh` follows the same rule, so the agent never loads `ssh2`.
+- `pnpm libvirt-rpc:check` fails if the generated code of `@rebroid/libvirt-rpc` is out of date, or if its tarball ships tests, sources or tooling or keeps workspace-only versions.
+  The first run downloads libvirt's sources.
+  The package supports Node.js 20 and newer, and CI runs its tests on 20, 22 and 24.
 
 ### Egress gateways
 
-An egress gateway routes a device's internet traffic through a VPN container the operator runs; the [operator guide](docs/egress-gateways.md) describes it from the outside. The device keeps its own per-app network, so ADB, the display sidecar and the firewall still reach it at its own IP. Gateway assignment is a firewall policy change and follows the firewall invariants in [AGENTS.md](AGENTS.md#runtime-invariants).
+An egress gateway routes a device's internet traffic through a VPN container the operator runs; the [operator guide](docs/egress-gateways.md) describes it from the outside.
+The device keeps its own per-app network, so ADB, the display sidecar and the firewall still reach it at its own IP.
+Gateway assignment is a firewall policy change and follows the firewall invariants in [AGENTS.md](AGENTS.md#runtime-invariants).
 
-- **Orchestrator `egress-gateways` module** owns gateway records and exports `EGRESS_GATEWAYS`. Its supervisor finds each VPN container by name through Docker events, creates the gateway's egress network (bridge `rbeg<slot>`, IPv6 off), attaches the container at a fixed IP, runs the adapter in the container's network namespace and polls its health to derive the gateway state. A replaced container is reported to web's internal events route for the audit log. Availability needs both feature flags, the `HOST_BRIDGE_NETWORKING` capability and the firewall agent's `egressRouting` health.
-- **Docker module** exposes `DOCKER_EGRESS_NETWORKS` and `DOCKER_EGRESS_ADAPTER`. Per-app networks are created with a pinned subnet whose dynamic range is the upper half, so the device's fixed IP, the first host, is never taken by other attachments.
-- **Network policy** adds the `egress` section of `@rebroid/core/firewall/policy` (gateway IP, egress and source bridges, route table) to a routed device's policy, also for Unrestricted devices, and fails closed when the gateway can't be resolved. A routed device with a fixed IP gets its full policy before its container starts. `AndroidAppsEgressRouteService` changes a route inside the per-app policy gate.
-- **Firewall agent** installs, per routed policy, two ip rules (priorities 15200 and 15201) and a route table in 52000 to 52999 with a default via the gateway and an unreachable fallback, plus an `RB_EG_` chain that drops traffic not leaving through the egress bridge (local destinations excepted) and DNS to anything but the gateway, an INPUT drop for DNS to the host and an IPv6 drop. Rules and routes are tagged with routing protocol 210, and the agent only removes or compares tagged entries, so other tools' entries in those ranges are left alone. A reconcile removes stale routing, commits the iptables rules, then adds routes, so every partial state fails closed; a 30-second check restores routing that something else removed. Hosts that never had routed policies (tracked in the agent's state file) skip the routing and ip6tables reads, and a host without IPv6 has nothing to drop. A missing egress bridge leaves only the unreachable route. The nftables adapter reports routing unsupported on Docker's nftables backend, whose network isolation it can't override.
+- **Orchestrator `egress-gateways` module** owns gateway records and exports `EGRESS_GATEWAYS`.
+  Its supervisor finds each VPN container by name through Docker events, creates the gateway's egress network (bridge `rbeg<slot>`, IPv6 off), attaches the container at a fixed IP, runs the adapter in the container's network namespace and polls its health to derive the gateway state.
+  A replaced container is reported to web's internal events route for the audit log.
+  Availability needs both feature flags, the `HOST_BRIDGE_NETWORKING` capability and the firewall agent's `egressRouting` health.
+- **Docker module** exposes `DOCKER_EGRESS_NETWORKS` and `DOCKER_EGRESS_ADAPTER`.
+  Per-app networks are created with a pinned subnet whose dynamic range is the upper half, so the device's fixed IP, the first host, is never taken by other attachments.
+- **Network policy** adds the `egress` section of `@rebroid/core/firewall/policy` (gateway IP, egress and source bridges, route table) to a routed device's policy, also for Unrestricted devices, and fails closed when the gateway can't be resolved.
+  A routed device with a fixed IP gets its full policy before its container starts.
+  `AndroidAppsEgressRouteService` changes a route inside the per-app policy gate.
+- **Firewall agent** installs, per routed policy, two ip rules (priorities 15200 and 15201) and a route table in 52000 to 52999 with a default via the gateway and an unreachable fallback, plus an `RB_EG_` chain that drops traffic not leaving through the egress bridge (local destinations excepted) and DNS to anything but the gateway, an INPUT drop for DNS to the host and an IPv6 drop.
+  Rules and routes are tagged with routing protocol 210, and the agent only removes or compares tagged entries, so other tools' entries in those ranges are left alone.
+  A reconcile removes stale routing, commits the iptables rules, then adds routes, so every partial state fails closed; a 30-second check restores routing that something else removed.
+  Hosts that never had routed policies (tracked in the agent's state file) skip the routing and ip6tables reads, and a host without IPv6 has nothing to drop.
+  A missing egress bridge leaves only the unreachable route.
+  The nftables adapter reports routing unsupported on Docker's nftables backend, whose network isolation it can't override.
 - **[`apps/egress-adapter`](apps/egress-adapter/README.md)** forwards from the egress network into the tunnel and never into Docker networks, masquerades, clamps the TCP MSS and keeps its rules in place against the VPN's own firewall.
-- **Automations** switch a route for one run with `android.network.setEgressGateway`. A restore record in `automation_run_egress_restores` is written before the switch and applied on finish, cancel and restart recovery; a backup restore applies unapplied records in the staged database.
+- **Automations** switch a route for one run with `android.network.setEgressGateway`.
+  A restore record in `automation_run_egress_restores` is written before the switch and applied on finish, cancel and restart recovery; a backup restore applies unapplied records in the staged database.
 - **Web** has the gateway admin page under Networking, the Internet route section of the device Network tab and the create form, with DTOs in `apps/web/src/shared/contracts/egress-gateways.ts`.
 
 Changes to the adapter's rules, the agent's routing rules, their install and removal order, or the health check need the adapter's [manual verification](apps/egress-adapter/README.md#manual-verification) on a native Linux host.
 
 ### Live updates
 
-A browser tab holds one WebSocket to the orchestrator (`browser-events`, `/api/v1/events/ws`), opened by `LiveEventsProvider` around the whole console. It carries two things:
+A browser tab holds one WebSocket to the orchestrator (`browser-events`, `/api/v1/events/ws`), opened by `LiveEventsProvider` around the whole console.
+It carries two things:
 
-- **Feeds** send the data itself, such as the states of virtual machines. A domain adds its feed to `BROWSER_FEEDS`, and the feed opens and closes with its feature.
-- **Topics** say only that something is to be read again. A module publishes a topic to `CHANGE_BUS` after the change is committed, for everyone or for an owner, and never puts data in it. The browser then reads through `web`, which checks access. Administrators hear every topic; only they hear of something that has no owner.
+- **Feeds** send the data itself, such as the states of virtual machines.
+  A domain adds its feed to `BROWSER_FEEDS`, and the feed opens and closes with its feature.
+- **Topics** say only that something is to be read again.
+  A module publishes a topic to `CHANGE_BUS` after the change is committed, for everyone or for an owner, and never puts data in it.
+  The browser then reads through `web`, which checks access.
+  Administrators hear every topic; only they hear of something that has no owner.
 
-In web, `useLiveQueryOptions` makes a query follow topics and `useTopicChange` calls a function. A query is read at once, then at most every 2 s, and once a minute in case a change was missed. Without a live stream it polls at its own interval. `useRunEventSubscription` follows one workflow run and reads its stored events in order.
+In web, `useLiveQueryOptions` makes a query follow topics and `useTopicChange` calls a function.
+A query is read at once, then at most every 2 s, and once a minute in case a change was missed.
+Without a live stream it polls at its own interval.
+`useRunEventSubscription` follows one workflow run and reads its stored events in order.
 
 What to keep in mind when you change it:
 
 - The orchestrator keeps no replay, so every `ready` frame counts as a change of every topic.
 - An idle system stays silent: don't publish `devices` for viewer activity or for a check that found nothing new.
 - A feed event wins over a list read or an action's answer that was asked for before it (`virtual-machine-cache.ts`).
-- `POST /events/token` makes a single-use token for the scope and feeds `web` grants the account. The browser renews it on the open socket every 45 s; a token for another grant closes the stream, and the browser starts over.
-- `web` calls `POST /events/revoke` when an account's access changes or one of its sessions ends. It works whatever features are on.
-- An account has at most 50 streams and 100 unused tokens. A browser that is too slow to read is closed and tries again later.
+- `POST /events/token` makes a single-use token for the scope and feeds `web` grants the account.
+  The browser renews it on the open socket every 45 s; a token for another grant closes the stream, and the browser starts over.
+- `web` calls `POST /events/revoke` when an account's access changes or one of its sessions ends.
+  It works whatever features are on.
+- An account has at most 50 streams and 100 unused tokens.
+  A browser that is too slow to read is closed and tries again later.
 
 ### Actions of a page
 
-A handler that sends one request runs it through `useAction` (`apps/web/src/hooks/use-action.ts`). It keeps the pending state, ignores a second click, shows the failure as a toast or keeps it for the dialog, and passes a redirect to the sign-in on to Next. The operation throws when it fails, so give it the result of a Server Action through `unwrapActionResult`. Rows whose actions may overlap need more than one hook. Write the state by hand only where the hook does not fit, such as for uploads with progress, optimistic changes that are rolled back, and a button that stays pending while the page changes.
+A handler that sends one request runs it through `useAction` (`apps/web/src/hooks/use-action.ts`).
+It keeps the pending state, ignores a second click, shows the failure as a toast or keeps it for the dialog, and passes a redirect to the sign-in on to Next.
+The operation throws when it fails, so give it the result of a Server Action through `unwrapActionResult`.
+Rows whose actions may overlap need more than one hook.
+Write the state by hand only where the hook does not fit, such as for uploads with progress, optimistic changes that are rolled back, and a button that stays pending while the page changes.
 
 ### Behaviour that pages share
 
-A page says what is its own, and these decide the rest. Extend them before you write the same thing in a page.
+A page says what is its own, and these decide the rest.
+Extend them before you write the same thing in a page.
 
-- **A settings form with a save bar**: `useSavedDraft` (`apps/web/src/shared/ui/settings/use-saved-draft.ts`) keeps what is saved and what the person edits, counts the changes, saves and confirms. When the saved values change elsewhere, the edited fields stay. Editors that also create something, or save through several requests, keep their own state.
-- **A page that could not be read**: give `PageLoadFailure` or `PlatformRouteUnavailable` the `failure` of the read and a title. They choose the text, also for a silent container engine and a feature that was turned off.
-- **Selected rows**: `useRowSelection` takes the rows on screen and answers the selected ones, so a bulk action never reaches a row that a search hides. Rows without an `id` bring the function that the grid gets as `getRowId`, such as `hostResourceKey` for what libvirt has on several hosts.
-- **Rows of an earlier visit**: put `ActionsWait` around everything that shows them. Data grids, machine tiles and machine menus inside wait by themselves; a button of your own asks `useActionsWait`.
-- **What a tab remembers**: `useStreamedPage` and `useStreamedQuery` keep and drop it. `forgetEverythingShown` clears all of it after a refusal or a change of features.
+- **A settings form with a save bar**: `useSavedDraft` (`apps/web/src/shared/ui/settings/use-saved-draft.ts`) keeps what is saved and what the person edits, counts the changes, saves and confirms.
+  When the saved values change elsewhere, the edited fields stay.
+  Editors that also create something, or save through several requests, keep their own state.
+- **A page that could not be read**: give `PageLoadFailure` or `PlatformRouteUnavailable` the `failure` of the read and a title.
+  They choose the text, also for a silent container engine and a feature that was turned off.
+- **Selected rows**: `useRowSelection` takes the rows on screen and answers the selected ones, so a bulk action never reaches a row that a search hides.
+  Rows without an `id` bring the function that the grid gets as `getRowId`, such as `hostResourceKey` for what libvirt has on several hosts.
+- **Rows of an earlier visit**: put `ActionsWait` around everything that shows them.
+  Data grids, machine tiles and machine menus inside wait by themselves; a button of your own asks `useActionsWait`.
+- **What a tab remembers**: `useStreamedPage` and `useStreamedQuery` keep and drop it.
+  `forgetEverythingShown` clears all of it after a refusal or a change of features.
 - **A Server Action called in the browser** answers through `runSafeAction` and never throws: a production build drops the text of a thrown error.
 
 ### Form dialogs
 
-A dialog with one form is a `FormDialog` with a `DialogForm` in it (`apps/web/src/components/ui/form-dialog.tsx`). They hold the title, the failure, Cancel and the submit button, disable the fields and stay open while the request runs, and become a drawer on phones. Keep the fields' state and `useAction` in a component inside the frame: it is mounted only while the dialog shows, so nothing has to be reset. A question without fields is a `ConfirmMutationDialog`. Build on `ResponsiveDialog` for dialogs with several steps, a fixed footer or their own scroll areas.
+A dialog with one form is a `FormDialog` with a `DialogForm` in it (`apps/web/src/components/ui/form-dialog.tsx`).
+They hold the title, the failure, Cancel and the submit button, disable the fields and stay open while the request runs, and become a drawer on phones.
+Keep the fields' state and `useAction` in a component inside the frame: it is mounted only while the dialog shows, so nothing has to be reset.
+A question without fields is a `ConfirmMutationDialog`.
+Build on `ResponsiveDialog` for dialogs with several steps, a fixed footer or their own scroll areas.
 
 ### Bulk actions
 
-A bulk action in `web` is one Server Action that takes the list of items and calls the action for a single item through `runBulk`, so permission, feature check, validation and audit record stay per item. Don't call a single action in a loop: Next runs the Server Actions of a page one after another and renders the page again after each one that revalidates.
+A bulk action in `web` is one Server Action that takes the list of items and calls the action for a single item through `runBulk`, so permission, feature check, validation and audit record stay per item.
+Don't call a single action in a loop: Next runs the Server Actions of a page one after another and renders the page again after each one that revalidates.
 
-`runBulk` works on 6 items at once; pass `concurrency: 1` where the order matters or the backend takes one change at a time. After 20 s it starts no new item and returns the results it has. In the browser, `runBulkAction` sends the rest and shows one message for all of them. Give it `deselect` and `refresh`: it takes what worked out of the selection, and reads the page again only when the Server Action has not done so. Actions that can take minutes for each item, such as running maintenance tasks, stay one request per item.
+`runBulk` works on 6 items at once; pass `concurrency: 1` where the order matters or the backend takes one change at a time.
+After 20 s it starts no new item and returns the results it has.
+In the browser, `runBulkAction` sends the rest and shows one message for all of them.
+Give it `deselect` and `refresh`: it takes what worked out of the selection, and reads the page again only when the Server Action has not done so.
+Actions that can take minutes for each item, such as running maintenance tasks, stay one request per item.
 
 ### Grids
 
-- **Sorting.** A grid that holds all its rows leaves out `onSortingChange` and gives each column an `accessorFn`; `DataGrid` sorts by it, text in natural order. `sorting` is then only the first order. A grid that the server sorts passes `onSortingChange`.
-- **Filters and text in the address.** The main list of a page keeps its filters and its text there, so a reload, Back and a shared link keep them. When all its rows are in the browser, `useAddressFilters` holds the filters and `useAddressGridSearch` the text, as `q`; pages need not read them on the server. A list in a dialog, a second list of a page and a text that may hold a secret, as in logs, stay out of it. A filter chosen while the details of a row are open stays when they close, also with Back. Never pass `window.history.state` on to `replaceState`: Next.js ignores an address that comes with its own marks, and writes the old one back later.
-- **Text search.** `useAddressGridSearch`, and `useLocalGridSearch` for a list outside the address, hold the typed and the applied text and find rows that the text hides. Spread their `search` into the workspace's `search`.
-- **Actions on selected rows.** Describe each once, in `selection.bulkActions` of `DataGridWorkspace`. The selection bar shows them, and so does the menu of a row that is one of several selected. `selection.actions` is for controls that are no plain actions.
-- **Docker resources.** The lists of containers, images, networks and volumes are one `RuntimeInventoryGrid`. A kind brings its columns, filters, actions and notices.
+- **Sorting.** A grid that holds all its rows leaves out `onSortingChange` and gives each column an `accessorFn`; `DataGrid` sorts by it, text in natural order.
+  `sorting` is then only the first order.
+  A grid that the server sorts passes `onSortingChange`.
+- **Filters and text in the address.** The main list of a page keeps its filters and its text there, so a reload, Back and a shared link keep them.
+  When all its rows are in the browser, `useAddressFilters` holds the filters and `useAddressGridSearch` the text, as `q`; pages need not read them on the server.
+  A list in a dialog, a second list of a page and a text that may hold a secret, as in logs, stay out of it.
+  A filter chosen while the details of a row are open stays when they close, also with Back.
+  Never pass `window.history.state` on to `replaceState`: Next.js ignores an address that comes with its own marks, and writes the old one back later.
+- **Columns and filters.** Say each thing once.
+  A text `header` also names the column in cards, row details and menus; `meta.label` is only for another name, or null for none.
+  `dataGridFilters` makes the selects and the chips of the applied filters from one description of each filter.
+  A list that covers several hosts takes its column and filter from `hostColumns` and `hostFilterOf`.
+- **Text search.** `useAddressGridSearch`, and `useLocalGridSearch` for a list outside the address, hold the typed and the applied text and find rows that the text hides.
+  Spread their `search` into the workspace's `search`.
+- **Actions on selected rows.** Describe each once, in `selection.bulkActions` of `DataGridWorkspace`.
+  The selection bar shows them, and so does the menu of a row that is one of several selected.
+  `selection.actions` is for controls that are no plain actions.
+- **Docker resources.** The lists of containers, images, networks and volumes are one `RuntimeInventoryGrid`.
+  A kind brings its columns, filters, actions and notices.
 
 ### Machine menus and selection
 
-What an account can do with a machine is defined once per kind, in `apps/web/src/shared/machine-actions/<kind>`. The menus that show it are in `shared/ui/machine-actions` and know no kind, because nothing in `shared/ui` calls the server. Its hook, such as `useContainerActions`, answers the groups of the menu for one machine and the account's abilities, the action that leads the header of its page, and the dialogs. The page, the tile, the row, the sidebar and the overview all render those groups. Render `dialogs` once for a whole list and outside of the menu, because a menu unmounts when it closes. `useRecentMachineActions` brings the kinds together for the lists of recent machines.
+What an account can do with a machine is defined once per kind, in `apps/web/src/shared/machine-actions/<kind>`.
+The menus that show it are in `shared/ui/machine-actions` and know no kind, because nothing in `shared/ui` calls the server.
+Its hook, such as `useContainerActions`, answers the groups of the menu for one machine and the account's abilities, the action that leads the header of its page, and the dialogs.
+The page, the tile, the row, the sidebar and the overview all render those groups.
+Render `dialogs` once for a whole list and outside of the menu, because a menu unmounts when it closes.
+`useRecentMachineActions` brings the kinds together for the lists of recent machines.
 
-The groups are always open, power, edit and danger; `machineActionGroups` puts them in this order. A new action goes into the hook, never into one of the menus.
+The groups are always open, power, edit and danger; `machineActionGroups` puts them in this order.
+A new action goes into the hook, never into one of the menus.
 
-On Machines, a kind that can be selected answers `selection` in its `InventoryKind`: for each bulk action, the chosen machines it can work for and how to run it. The floating bar puts the kinds together. Machines that an action worked for leave the selection, and the others stay for another try. Virtual machines have no bulk delete, because each asks which of its disks go with it.
+On Machines, a kind that can be selected answers `selection` in its `InventoryKind`: for each bulk action, the chosen machines it can work for and how to run it.
+The floating bar puts the kinds together.
+Machines that an action worked for leave the selection, and the others stay for another try.
+Virtual machines have no bulk delete, because each asks which of its disks go with it.
 
 ### Resource history
 
-Every host measures itself and keeps its own history. The code for it is in `@rebroid/core`: `HostRecorder` in `host-metrics`, and `ContainerRecorder` and the storage in `metric-history`. The orchestrator runs both for its own host, and the host agent for its host.
+Every host measures itself and keeps its own history.
+The code for it is in `@rebroid/core`: `HostRecorder` in `host-metrics`, and `ContainerRecorder` and the storage in `metric-history`.
+The orchestrator runs both for its own host, and the host agent for its host.
 
-- **Reading.** `readHost` reads `/proc`, `/sys` and the sizes of the mounted disks. It returns counters: the recorder works out shares and rates from two readings, and leaves them out after a restart of the host or a gap.
-- **What a container sees.** The kernel files are the host's, except for the network. A reading has network counters only where physical interfaces are visible, as for an agent with the host's network.
-- **Settings.** `MetricSettingsService` keeps what an administrator chose: whether to store anything, how often to measure and for how many days. Until then every host uses its own `METRICS_RETENTION_DAYS`. An agent is told when it connects and when the choice changes, with the whole choice, and saves it in `metric-settings.json`, so that a restart deletes nothing that should be kept.
-- **Storage.** A sample for each measurement, kept as it is until it is too old and averaged only when a graph is read, into 300 points at most. A time without a sample has no point. The orchestrator has the tables in its main database, made by a migration. The agent has `metrics.sqlite` in its state directory, and `openMetricFile` adds columns that an older file lacks. A new column needs both.
-- **Other hosts.** `host-metrics` asks an agent through the operations of its `host` service, listed in `@rebroid/core/host-metrics/agent-operations`. `docker-maintenance/metrics` reaches them through `AGENT_METRICS`. The orchestrator stores nothing of the answers. The containers list shows the last answer and renews it behind the page.
-- **In the console,** `shared/ui/platform/usage-history` draws the graphs. One chart holds two lines at most, in `chart-2` and `chart-4`: that pair stays apart for colour-blind readers in every theme.
+- **Reading.** `readHost` reads `/proc`, `/sys` and the sizes of the mounted disks.
+  It returns counters: the recorder works out shares and rates from two readings, and leaves them out after a restart of the host or a gap.
+- **What a container sees.** The kernel files are the host's, except for the network.
+  A reading has network counters only where physical interfaces are visible, as for an agent with the host's network.
+- **Settings.** `MetricSettingsService` keeps what an administrator chose: whether to store anything, how often to measure and for how many days.
+  Until then every host uses its own `METRICS_RETENTION_DAYS`.
+  An agent is told when it connects and when the choice changes, with the whole choice, and saves it in `metric-settings.json`, so that a restart deletes nothing that should be kept.
+- **Storage.** A sample for each measurement, kept as it is until it is too old and averaged only when a graph is read, into 300 points at most.
+  A time without a sample has no point.
+  The orchestrator has the tables in its main database, made by a migration.
+  The agent has `metrics.sqlite` in its state directory, and `openMetricFile` adds columns that an older file lacks.
+  A new column needs both.
+- **Other hosts.** `host-metrics` asks an agent through the operations of its `host` service, listed in `@rebroid/core/host-metrics/agent-operations`.
+  `docker-maintenance/metrics` reaches them through `AGENT_METRICS`.
+  The orchestrator stores nothing of the answers.
+  The containers list shows the last answer and renews it behind the page.
+- **In the console,** `shared/ui/platform/usage-history` draws the graphs.
+  One chart holds two lines at most, in `chart-2` and `chart-4`: that pair stays apart for colour-blind readers in every theme.
 
 ### Alerts
 
-`alerts` keeps the rules, the open and ended alerts and the destinations. It watches nothing itself: a module adds an `AlertSource` to `ALERT_SOURCES`, and is asked once a minute with the rules that are on. `host-metrics` watches the hosts and `docker-maintenance/alerts` the containers.
+`alerts` keeps the rules, the open and ended alerts and the destinations.
+It watches nothing itself: a module adds an `AlertSource` to `ALERT_SOURCES`, and is asked once a minute with the rules that are on.
+`host-metrics` watches the hosts and `docker-maintenance/alerts` the containers.
 
-- **A look** answers what is wrong and has been for as long as its rule says, from stored measurements or its own record. `endOf` decides about an open alert that was not found again: it recovered, its subject is gone, or it can't be told now, such as while the host is away. A source that fails keeps its alerts open.
-- **Open alerts** are in the database, one for each kind, host and target, so a restart neither repeats nor forgets one. A rule that is turned off ends its alerts without a message.
-- **Sending** is a queue in the same database, written in the transaction that opens or ends the alert. What is due for a destination at once goes as one message.
-- **Destinations** are sealed, as their address is often a secret of its own. Only the host name of the server is answered, and no failure or log names more. Only administrators may set one, so any address is allowed, also in the LAN.
+- **A look** answers what is wrong and has been for as long as its rule says, from stored measurements or its own record.
+  `endOf` decides about an open alert that was not found again: it recovered, its subject is gone, or it can't be told now, such as while the host is away.
+  A source that fails keeps its alerts open.
+- **Open alerts** are in the database, one for each kind, host and target, so a restart neither repeats nor forgets one.
+  A rule that is turned off ends its alerts without a message.
+- **Sending** is a queue in the same database, written in the transaction that opens or ends the alert.
+  What is due for a destination at once goes as one message.
+- **Destinations** are sealed, as their address is often a secret of its own.
+  Only the host name of the server is answered, and no failure or log names more.
+  Only administrators may set one, so any address is allowed, also in the LAN.
 - **A new kind** needs an entry in `contracts/alert-values`, a source, the message in `delivery/alert-text`, and in web the texts in `alerts.json` and `shared/model/alerts/alert-text`.
 
 ### Background jobs
 
-`job-log` keeps what goes on without a page, for the bell of the administrators: the runs of maintenance tasks, clean-ups, image pulls and builds, container updates and backups. A module that does such work injects `JOB_LOG` from `job-log/contracts` and wraps it in `run`, or calls `start` when the end comes from somewhere else. The log never throws and never holds up the work.
+`job-log` keeps what goes on without a page, for the bell of the administrators: the runs of maintenance tasks, clean-ups, image pulls and builds, container updates and backups.
+A module that does such work injects `JOB_LOG` from `job-log/contracts` and wraps it in `run`, or calls `start` when the end comes from somewhere else.
+The log never throws and never holds up the work.
 
-- **Words.** The lines and errors of a job are Rebroid's own. What an engine or a registry said goes in only as its public message.
-- **Storage.** A running job is in memory and is written down when it starts and when it ends. A job that was running when Rebroid stopped ends as failed at the next start. `jobLimits` in core has how many jobs and lines are kept, and for how long.
-- **Who started it** comes from web in the header `x-rebroid-started-by`, read with `@JobStarter()`. It is for display only and grants nothing.
-- **A new kind** needs an entry in `jobKinds`, and in web its name in `shell.json` and its icon and page in `features/shell/notification-center/job-text`. The run of a maintenance action has the type of the action as its kind. An action that logs its own jobs says so with `keepsOwnJobs`.
+- **Words.** The lines and errors of a job are Rebroid's own.
+  What an engine or a registry said goes in only as its public message.
+- **Storage.** A running job is in memory and is written down when it starts and when it ends.
+  A job that was running when Rebroid stopped ends as failed at the next start.
+  `jobLimits` in core has how many jobs and lines are kept, and for how long.
+- **Who started it** comes from web in the header `x-rebroid-started-by`, read with `@JobStarter()`.
+  It is for display only and grants nothing.
+- **A new kind** needs an entry in `jobKinds`, and in web its name in `shell.json` and its icon and page in `features/shell/notification-center/job-text`.
+  The run of a maintenance action has the type of the action as its kind.
+  An action that logs its own jobs says so with `keepsOwnJobs`.
 
 ### Virtual machines
 
-Virtual machines run on libvirt hosts, beside devices and not behind a shared backend interface. A host is `local` (the socket of the machine Rebroid runs on), `agent` (recommended) or `ssh` (not recommended).
+Virtual machines run on libvirt hosts, beside devices and not behind a shared backend interface.
+A host is `local` (the socket of the machine Rebroid runs on), `agent` (recommended) or `ssh` (not recommended).
 
 | Part                       | Owns                                                                                                                                                                                                                  |
 | -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -202,19 +335,35 @@ Virtual machines run on libvirt hosts, beside devices and not behind a shared ba
 | `apps/host-agent`          | The process on another host: configuration, its identity file, and the adapters behind `@rebroid/agent-protocol`.                                                                                                     |
 | `packages/rfb`             | The RFB (VNC) protocol. The console's own security handshake is in the adapter, the pipe to the browser in `console-sessions/vnc`. [Continuous updates](packages/rfb/README.md#continuous-updates) for QEMU are here. |
 
-`libvirt`, `host-agents` and `virtual-machines` are modules of the orchestrator. Below, paths such as `console/` and `inventory/` are in `packages/libvirt-adapter/src`; those that start with `libvirt/` or `virtual-machines/` are in the orchestrator.
+`libvirt`, `host-agents` and `virtual-machines` are modules of the orchestrator.
+Below, paths such as `console/` and `inventory/` are in `packages/libvirt-adapter/src`; those that start with `libvirt/` or `virtual-machines/` are in the orchestrator.
 
-`pnpm boundaries` enforces the direction `virtual-machines` → `libvirt` → `host-agents`. None of the three imports device code, and device code never imports them. Other modules use only the `contracts` and module file of `libvirt` and `host-agents`, and no module reads another's tables. Only `libvirt` loads `@rebroid/libvirt-adapter/ssh`. `/testing` is for specs.
+`pnpm boundaries` enforces the direction `virtual-machines` → `libvirt` → `host-agents`.
+None of the three imports device code, and device code never imports them.
+Other modules use only the `contracts` and module file of `libvirt` and `host-agents`, and no module reads another's tables.
+Only `libvirt` loads `@rebroid/libvirt-adapter/ssh`.
+`/testing` is for specs.
 
-Platform modules such as health and scheduled tasks don't import a kind of machine either. Each domain registers with the ports they own, which [Adding a capability](#adding-a-capability) lists. The one shared concept is the owner's open-machine limit: `open-machine-ledger` sums the counters that `android-apps`, `virtual-machines` and `container-workspaces` register, inside the transaction that admits a machine.
+Platform modules such as health and scheduled tasks don't import a kind of machine either.
+Each domain registers with the ports they own, which [Adding a capability](#adding-a-capability) lists.
+The one shared concept is the owner's open-machine limit: `open-machine-ledger` sums the counters that `android-apps`, `virtual-machines` and `container-workspaces` register, inside the transaction that admits a machine.
 
-`feature.virtual-machines` is off by default and always supported, because hosts are added in the console. For the local host set `LIBVIRT_LOCAL_HOST_ENABLED=true` and mount the host's libvirt socket directory at `LIBVIRT_SOCKET_DIR` (default `/var/run/libvirt`).
+`feature.virtual-machines` is off by default and always supported, because hosts are added in the console.
+For the local host set `LIBVIRT_LOCAL_HOST_ENABLED=true` and mount the host's libvirt socket directory at `LIBVIRT_SOCKET_DIR` (default `/var/run/libvirt`).
 
 #### Hosts and connections
 
-The `libvirt_hosts` table holds the host records. The local host has the fixed id `local` and keeps its record when the configuration turns it off. `LibvirtHostsService` keeps one adapter host per record: `createLocalLibvirt`, `createSshLibvirt` or `createRemoteLibvirt` for an agent. All three have the same ports, state and events, and the same contract suites run on each. Turning the feature off stops every host, and calls then fail with `HostUnavailable`. The host records serve Docker too, so their routes and the Hosts pages are there while either feature is on (`RequiresAnyFeature`, `hostFeatures` in web); only SSH and what libvirt answers need virtual machines. While those are off, web shows the state of a host's agent and engine instead (`host-docker-state.ts`).
+The `libvirt_hosts` table holds the host records.
+The local host has the fixed id `local` and keeps its record when the configuration turns it off.
+`LibvirtHostsService` keeps one adapter host per record: `createLocalLibvirt`, `createSshLibvirt` or `createRemoteLibvirt` for an agent.
+All three have the same ports, state and events, and the same contract suites run on each.
+Turning the feature off stops every host, and calls then fail with `HostUnavailable`.
+The host records serve Docker too, so their routes and the Hosts pages are there while either feature is on (`RequiresAnyFeature`, `hostFeatures` in web); only SSH and what libvirt answers need virtual machines.
+While those are off, web shows the state of a host's agent and engine instead (`host-docker-state.ts`).
 
-libvirtd runs 5 calls per client, then stops reading that connection, and cannot cancel a call. So the calls of a host are spread over lanes (`connection/host-lanes.ts`, which says what each libvirt call may wait for). A call that can wait for QEMU, a guest or storage never shares a connection with one that cannot:
+libvirtd runs 5 calls per client, then stops reading that connection, and cannot cancel a call.
+So the calls of a host are spread over lanes (`connection/host-lanes.ts`, which says what each libvirt call may wait for).
+A call that can wait for QEMU, a guest or storage never shares a connection with one that cannot:
 
 | Lane     | Connections × calls | For                                                                        |
 | -------- | ------------------- | -------------------------------------------------------------------------- |
@@ -227,105 +376,195 @@ libvirtd runs 5 calls per client, then stops reading that connection, and cannot
 | `power`  | 1 × 2               | Turning a machine off by force                                             |
 | uploads  | 2 × 1               | Volume uploads, each on its own connection                                 |
 
-- Except on `events` and `read`, one machine, network or pool has at most one call per lane, so a machine that hangs does not hold up the others. A slot is free when the daemon has answered, not when the caller gave up.
-- Every call goes through `runHostCall`, with a deadline that includes the time in the queue. A call that got no slot in time fails with `Timeout` and the reason `host_busy`, which means that it was not run.
-- Errors are mapped to the closed `LibvirtAdapterError` kinds. The raw detail goes to the log only.
-- A host below libvirt 8.0 or QEMU 6.2 is `unsupported`. Failed hosts retry after 1 s to 30 s.
+- Except on `events` and `read`, one machine, network or pool has at most one call per lane, so a machine that hangs does not hold up the others.
+  A slot is free when the daemon has answered, not when the caller gave up.
+- Every call goes through `runHostCall`, with a deadline that includes the time in the queue.
+  A call that got no slot in time fails with `Timeout` and the reason `host_busy`, which means that it was not run.
+- Errors are mapped to the closed `LibvirtAdapterError` kinds.
+  The raw detail goes to the log only.
+- A host below libvirt 8.0 or QEMU 6.2 is `unsupported`.
+  Failed hosts retry after 1 s to 30 s.
 
 Code in the adapter plugs in through three seams: a `HostTransport` opens one client, `HostConnectionHooks` tell when a host connects and disconnects, and services get `HostCalls` to run a call on a lane or open a connection for a stream.
 
 #### Hosts with an agent
 
-The agent opens a WebSocket to the console's address and speaks TLS inside it, so any proxy on the way may end the outer TLS. In the inner one both ends show a certificate of the orchestrator's own authority. The agent's certificate names the host, and the host's record names the one key it accepts. Over that connection the orchestrator is the HTTP/2 client. One connection carries calls and feeds, one live streams (consoles, Remote Desktop, container logs) and one uploads. The agent names what it serves: `libvirt`, `engine` or both. [ADR-0010](docs/adr/0010-host-agent.md) has the reasons, and `packages/agent-protocol/src/limits.ts` every limit.
+The agent opens a WebSocket to the console's address and speaks TLS inside it, so any proxy on the way may end the outer TLS.
+In the inner one both ends show a certificate of the orchestrator's own authority.
+The agent's certificate names the host, and the host's record names the one key it accepts.
+Over that connection the orchestrator is the HTTP/2 client.
+One connection carries calls and feeds, one live streams (consoles, Remote Desktop, container logs) and one uploads.
+The agent names what it serves: `libvirt`, `engine` or both.
+[ADR-0010](docs/adr/0010-host-agent.md) has the reasons, and `packages/agent-protocol/src/limits.ts` every limit.
 
-- **A new port method** needs a row in `operations/libvirt-operations.ts` (its kind, the schemas of its arguments and result, and its deadline) and its implementation in the adapter. The agent, the protocol and the routing follow by themselves. An agent that does not know an operation answers so, and the call fails with `Unsupported`. Docker has [a table of its own](#docker-hosts).
-- **Never trust an agent about anything but its own host.** The agent checks arguments and the orchestrator checks results, by size before parsing and by shape after. Join data of several hosts by host id, not by UUID alone.
+- **A new port method** needs a row in `operations/libvirt-operations.ts` (its kind, the schemas of its arguments and result, and its deadline) and its implementation in the adapter.
+  The agent, the protocol and the routing follow by themselves.
+  An agent that does not know an operation answers so, and the call fails with `Unsupported`.
+  Docker has [a table of its own](#docker-hosts).
+- **Never trust an agent about anything but its own host.** The agent checks arguments and the orchestrator checks results, by size before parsing and by shape after.
+  Join data of several hosts by host id, not by UUID alone.
 - **Nothing is retried.** A change whose answer was lost ends with `ConnectionLost`; `mayHaveRun` says whether a failed change may have happened.
-- **Calls wait in the orchestrator, not in HTTP/2.** An agent runs 64 streams of a connection at once. Its Node still counts a stream for a moment after it was reset and refuses the one that follows, so `stream-slots.ts` reuses that place only after the agent has answered a ping.
-- **Agents of other versions.** An agent says in `agent.describe` which operations it knows and in which revision. `compatibilityOf` in `host-agents/compatibility` compares that with `agent-support.json`, and `HostDto` has the answer. It informs and never refuses. An agent from before `agent.describe` (v1.0.0) is judged by its version.
-- **`agent-support.json`** names the oldest supported agent and the release that brought each operation. List a new operation under `next`, or a test fails, and say under **Agents** in `CHANGELOG.md` what needs a newer agent. A new optional argument raises the `revision` of its operation, because an older agent refuses the whole call; list it again as `name@2`, and leave the argument out for an agent without it. A new field of a result must be optional.
-- **Change `PROTOCOL_VERSION`** only to change or remove an operation or to add a value to an enum of a result. It refuses every older agent, so keep the older form as long as `oldest` in `agent-support.json` needs it.
+- **Calls wait in the orchestrator, not in HTTP/2.** An agent runs 64 streams of a connection at once.
+  Its Node still counts a stream for a moment after it was reset and refuses the one that follows, so `stream-slots.ts` reuses that place only after the agent has answered a ping.
+- **Agents of other versions.** An agent says in `agent.describe` which operations it knows and in which revision.
+  `compatibilityOf` in `host-agents/compatibility` compares that with `agent-support.json`, and `HostDto` has the answer.
+  It informs and never refuses.
+  An agent from before `agent.describe` (v1.0.0) is judged by its version.
+- **`agent-support.json`** names the oldest supported agent and the release that brought each operation.
+  List a new operation under `next`, or a test fails, and say under **Agents** in `CHANGELOG.md` what needs a newer agent.
+  A new optional argument raises the `revision` of its operation, because an older agent refuses the whole call; list it again as `name@2`, and leave the argument out for an agent without it.
+  A new field of a result must be optional.
+- **Change `PROTOCOL_VERSION`** only to change or remove an operation or to add a value to an enum of a result.
+  It refuses every older agent, so keep the older form as long as `oldest` in `agent-support.json` needs it.
 - **The authority** is made with the first enrolment token, sealed with the orchestrator's keyring, and dropped with the last agent host.
-- **On shutdown** the link closes before the hosts stop. Otherwise the agents would be refused, and wait 30 s instead of trying again within seconds.
+- **On shutdown** the link closes before the hosts stop.
+  Otherwise the agents would be refused, and wait 30 s instead of trying again within seconds.
 
 #### Hosts over SSH
 
-Not recommended; for hosts where no agent can run ([ADR-0006](docs/adr/0006-stored-credentials-sealed-with-orchestrator-keyring.md)). The record adds the address, port, user, pinned host key, public key and the private key sealed with the keyring.
+Not recommended; for hosts where no agent can run ([ADR-0006](docs/adr/0006-stored-credentials-sealed-with-orchestrator-keyring.md)).
+The record adds the address, port, user, pinned host key, public key and the private key sealed with the keyring.
 
-- The first connection pins the host key it is shown, unless the administrator supplied a fingerprint. A later mismatch is `host-key-changed` until an administrator accepts the new key. A new key pair replaces the current one only after the first successful connection with it.
+- The first connection pins the host key it is shown, unless the administrator supplied a fingerprint.
+  A later mismatch is `host-key-changed` until an administrator accepts the new key.
+  A new key pair replaces the current one only after the first successful connection with it.
 - A host has at most 12 SSH connections with one session channel each, and at most 3 of them log in at once, so the default `MaxSessions` and `MaxStartups` of sshd are kept.
 - An SSH host can get an agent: it stays on SSH until the agent's first connection, which makes it an `agent` host and clears its SSH columns in one transaction.
 - A missing keyring is never created again while sealed host keys or the agent authority exist (`workflow-keyring.ts`).
 
 #### Console
 
-A machine's console is QEMU's VNC server on a Unix socket ([ADR-0007](docs/adr/0007-vm-rdp-with-vnc-console.md)). `LibvirtConsoleService` (`console/`) reports its state and opens the stream.
+A machine's console is QEMU's VNC server on a Unix socket ([ADR-0007](docs/adr/0007-vm-rdp-with-vnc-console.md)).
+`LibvirtConsoleService` (`console/`) reports its state and opens the stream.
 
-- **The VNC password never leaves the adapter,** and with an agent never leaves that host. The adapter reads it from the secure XML, does the RFB version and security handshake itself and hands out a stream that is past it. Callers start with ClientInit.
-- **The socket path** comes from the live XML. On the local host and in an agent it must lie under `LIBVIRT_CONSOLE_SOCKET_DIRS`, also after resolving symlinks. That directory is mounted read-only at the same path.
+- **The VNC password never leaves the adapter,** and with an agent never leaves that host.
+  The adapter reads it from the secure XML, does the RFB version and security handshake itself and hands out a stream that is past it.
+  Callers start with ClientInit.
+- **The socket path** comes from the live XML.
+  On the local host and in an agent it must lie under `LIBVIRT_CONSOLE_SOCKET_DIRS`, also after resolving symlinks.
+  That directory is mounted read-only at the same path.
 - **The run is checked** before and after connecting, so a stream never reaches a machine that restarted meanwhile.
-- **Video.** For a viewer that takes H.264, `ScreenEncoder` (`console/screen-encoder.ts`) runs `rebroid-screen-encoder` with a second connection to the same socket, and `withContinuousUpdates` takes its pictures instead of QEMU's. The program is C, in `packages/libvirt-adapter/screen-encoder`; its header comment has the protocol. The Dockerfiles of the app, the agent and the console harness build it in the same stage, so change them together. A process without the program, such as one started with `pnpm dev`, sends QEMU's pictures.
-- **Sound.** `SoundEncoder` (`console/sound-encoder.ts`) runs `rebroid-sound-encoder` in the same way, for a machine with a sound card and a viewer that lists `opusAudio`. It is built in the same stage. In the browser, `console-sound.ts` reads its messages through private methods of noVNC, so check it when you update noVNC.
-- **Over SSH** all consoles of a host share one SSH session and open the socket as a forwarding channel, which the host's sshd may refuse. They have no video or sound.
-- **Setup** (`console/console-setup-xml.ts`) edits the inactive XML: VNC on a socket, a USB tablet and, from libvirt 8.4 and QEMU 6.1, a `qemu-vdagent` channel for the clipboard. It applies at the next start and never restarts a machine.
+- **Video.** For a viewer that takes H.264, `ScreenEncoder` (`console/screen-encoder.ts`) runs `rebroid-screen-encoder` with a second connection to the same socket, and `withContinuousUpdates` takes its pictures instead of QEMU's.
+  The program is C, in `packages/libvirt-adapter/screen-encoder`; its header comment has the protocol.
+  The Dockerfiles of the app, the agent and the console harness build it in the same stage, so change them together.
+  A process without the program, such as one started with `pnpm dev`, sends QEMU's pictures.
+- **Sound.** `SoundEncoder` (`console/sound-encoder.ts`) runs `rebroid-sound-encoder` in the same way, for a machine with a sound card and a viewer that lists `opusAudio`.
+  It is built in the same stage.
+  In the browser, `console-sound.ts` reads its messages through private methods of noVNC, so check it when you update noVNC.
+- **Over SSH** all consoles of a host share one SSH session and open the socket as a forwarding channel, which the host's sshd may refuse.
+  They have no video or sound.
+- **Setup** (`console/console-setup-xml.ts`) edits the inactive XML: VNC on a socket, a USB tablet and, from libvirt 8.4 and QEMU 6.1, a `qemu-vdagent` channel for the clipboard.
+  It applies at the next start and never restarts a machine.
 
-**Sessions.** A browser opens a console in two steps. `POST …/console/sessions` checks the caller, the machine and the limits (`VM_CONSOLE_*`) and stores a single-use session in memory for 60 s, bound to the user, host, machine and run. The WebSocket at `/console/vm/sessions/:id` claims it and asks web who the browser is and what it may do. The bookkeeping that consoles and container screens share is in `console-sessions`, beside the VNC, RDP and SSH code of consoles; `virtual-machines/console/sessions` has the rest.
+**Sessions.** A browser opens a console in two steps.
+`POST …/console/sessions` checks the caller, the machine and the limits (`VM_CONSOLE_*`) and stores a single-use session in memory for 60 s, bound to the user, host, machine and run.
+The WebSocket at `/console/vm/sessions/:id` claims it and asks web who the browser is and what it may do.
+The bookkeeping that consoles and container screens share is in `console-sessions`, beside the VNC, RDP and SSH code of consoles; `virtual-machines/console/sessions` has the rest.
 
-- A refused socket is upgraded and then closed with a reason, because a browser can read a close reason but not an HTTP status. Malformed, unknown, expired and used ids all get the same `denied`.
+- A refused socket is upgraded and then closed with a reason, because a browser can read a close reason but not an HTTP status.
+  Malformed, unknown, expired and used ids all get the same `denied`.
 - `consolePolicyOf` is the one place that says what input passes, from the capabilities `control` and `clipboard` the session holds.
-- Web is asked again every 10 s. A lost capability, session or account closes the console; a web app that does not answer closes it 60 s after its last good answer. Docker terminals follow the same rule through `monitorConsoleSession`, asking every 5 s.
-- A console also closes when its machine stops, starts a new run or changes owner, and when the feature is turned off. The account revocation job of web closes the consoles of an account as its `vm-console` step.
+- Web is asked again every 10 s.
+  A lost capability, session or account closes the console; a web app that does not answer closes it 60 s after its last good answer.
+  Docker terminals follow the same rule through `monitorConsoleSession`, asking every 5 s.
+- A console also closes when its machine stops, starts a new run or changes owner, and when the feature is turned off.
+  The account revocation job of web closes the consoles of an account as its `vm-console` step.
 - The orchestrator stops reading from the machine while the browser is behind, and closes the console only when the browser takes nothing for 30 s.
 
-**Remote Desktop.** A session with `protocol: 'rdp'` uses the same steps, limits and checks. Its protocol code is in `console-sessions/rdp`; `virtual-machines/console/rdp` finds the guest and keeps its certificate. It needs both capabilities, because RDP input can't be filtered here.
+**Remote Desktop.** A session with `protocol: 'rdp'` uses the same steps, limits and checks.
+Its protocol code is in `console-sessions/rdp`; `virtual-machines/console/rdp` finds the guest and keeps its certificate.
+It needs both capabilities, because RDP input can't be filtered here.
 
-- The adapter's `openRdp` dials port 3389 of the guest: only the address an administrator entered, or else up to three found through DHCP leases, the ARP table and the guest agent, and only on the machine's own MACs. The agent dials from its host, an SSH host through a forwarding channel, and the local host through the [stream relay](#container-workspaces).
-- The orchestrator does the TLS handshake with the guest and copies the bytes without reading them, although it could. The browser signs in to the guest itself and never learns its address. The sign-in is encrypted on its own only when the guest chose CredSSP.
-- A saved sign-in of the caller is chosen through `PUT …/console/rdp/sign-in`, for the entered address or for the found one. `rdp_address_changed` refuses a choice for an address that the person did not see. The mint carries the sign-in as for a [remote desktop](#remote-desktops).
-- The guest's certificate is remembered in `virtual_machine_metadata`. After that another one closes the session with `identity_changed` until someone trusts it.
+- The adapter's `openRdp` dials port 3389 of the guest: only the address an administrator entered, or else up to three found through DHCP leases, the ARP table and the guest agent, and only on the machine's own MACs.
+  The agent dials from its host, an SSH host through a forwarding channel, and the local host through the [stream relay](#container-workspaces).
+- The orchestrator does the TLS handshake with the guest and copies the bytes without reading them, although it could.
+  The browser signs in to the guest itself and never learns its address.
+  The sign-in is encrypted on its own only when the guest chose CredSSP.
+- A saved sign-in of the caller is chosen through `PUT …/console/rdp/sign-in`, for the entered address or for the found one.
+  `rdp_address_changed` refuses a choice for an address that the person did not see.
+  The mint carries the sign-in as for a [remote desktop](#remote-desktops).
+- The guest's certificate is remembered in `virtual_machine_metadata`.
+  After that another one closes the session with `identity_changed` until someone trusts it.
 - In web only `rdp-screen.tsx` imports IronRDP, which needs `'wasm-unsafe-eval'` in the content security policy.
 
-**Connections** are the remote desktops linked to a machine ([ADR-0012](docs/adr/0012-remote-desktops.md)). They are a JSON column of `virtual_machine_metadata`, and their sessions run in the same service. One without an address goes through the adapter's `openGuest`, which finds the guest as `openRdp` does and dials the given port from the machine's host. An address that only the guest agent names is used only if the host's ARP table then shows one of the machine's own MACs there. A typed one goes through the relay. Every connection follows a workflow's hold on the input, SSH included.
+**Connections** are the remote desktops linked to a machine ([ADR-0012](docs/adr/0012-remote-desktops.md)).
+They are a JSON column of `virtual_machine_metadata`, and their sessions run in the same service.
+One without an address goes through the adapter's `openGuest`, which finds the guest as `openRdp` does and dials the given port from the machine's host.
+An address that only the guest agent names is used only if the host's ARP table then shows one of the machine's own MACs there.
+A typed one goes through the relay.
+Every connection follows a workflow's hold on the input, SSH included.
 
-**Workflows** drive a machine's screen through `VM_CONSOLE_AUTOMATION` (`virtual-machines/console/automation`). A lease offers screenshots, keys, text, pointer and clipboard over one RFB client per machine, and can block the input of viewers. Releasing it, or an abort, lets go of held keys and buttons before the connection closes. `VM_CONSOLE_MAX_AUTOMATION` limits the machines held this way.
+**Workflows** drive a machine's screen through `VM_CONSOLE_AUTOMATION` (`virtual-machines/console/automation`).
+A lease offers screenshots, keys, text, pointer and clipboard over one RFB client per machine, and can block the input of viewers.
+Releasing it, or an abort, lets go of held keys and buttons before the connection closes.
+`VM_CONSOLE_MAX_AUTOMATION` limits the machines held this way.
 
-**Keyboard layouts** turn text into key strokes for a guest. The tables in `@rebroid/rfb/keyboard` are [generated](packages/rfb/README.md#keyboard-layouts). A machine's layout is a column of `virtual_machine_metadata`; null means `us`.
+**Keyboard layouts** turn text into key strokes for a guest.
+The tables in `@rebroid/rfb/keyboard` are [generated](packages/rfb/README.md#keyboard-layouts).
+A machine's layout is a column of `virtual_machine_metadata`; null means `us`.
 
 #### Inventory
 
 The adapter lists and reads machines, networks, pools and volumes (`inventory/`) and turns libvirt's events into inventory changes (`events/`).
 
-- **Round trips cost latency** on a remote host, so a read sends its calls together (`inventory/read-calls.ts`) and skips lookups by addressing an object by its UUID. `inventory/read-round-trips.spec.ts` holds the number of round trips of each read.
+- **Round trips cost latency** on a remote host, so a read sends its calls together (`inventory/read-calls.ts`) and skips lookups by addressing an object by its UUID.
+  `inventory/read-round-trips.spec.ts` holds the number of round trips of each read.
 - **One machine per statistics call,** because one that hangs would hold up a call for several.
 - **Machine XML is read without libvirt's secure flag,** so console passwords stay out of it.
-- **XML that does not parse** still gives a listed machine, with a `warning`. The parser refuses any document type declaration and keeps comments, order and unknown elements when a document is written back.
+- **XML that does not parse** still gives a listed machine, with a `warning`.
+  The parser refuses any document type declaration and keeps comments, order and unknown elements when a document is written back.
 - **Events keep libvirt's order per host.** A subscription that overflows its buffer closes the event connection, which then behaves like a reconnect.
 
-**Disk images.** libvirt takes the format of a volume from its content, and a guest writes all of the content of a raw disk. Such a disk can therefore pose as a qcow2 image that names a file of the host. Before a volume is cloned or attached in a format other than raw, `assertImageStaysInPools` (`storage/disk-image.ts`) reads the headers of its chain and refuses it (`disk_image_unsafe`) unless every backing file is a volume of a pool. The orchestrator also refuses a disk whose machine uses it as raw while the pool reports another format. Call the check wherever a volume gets a new use. XML that an administrator writes is not checked.
+**Disk images.** libvirt takes the format of a volume from its content, and a guest writes all of the content of a raw disk.
+Such a disk can therefore pose as a qcow2 image that names a file of the host.
+Before a volume is cloned or attached in a format other than raw, `assertImageStaysInPools` (`storage/disk-image.ts`) reads the headers of its chain and refuses it (`disk_image_unsafe`) unless every backing file is a volume of a pool.
+The orchestrator also refuses a disk whose machine uses it as raw while the pool reports another format.
+Call the check wherever a volume gets a new use.
+XML that an administrator writes is not checked.
 
-`InventoryReadModel` (`virtual-machines/inventory`) keeps each host's objects in memory: built after a connect, then read again 250 ms after an object changed. Every read says for each host whether its data is `available` and `stale`. `VirtualMachineFeed` puts the caller's machines on the [live stream](#live-updates).
+`InventoryReadModel` (`virtual-machines/inventory`) keeps each host's objects in memory: built after a connect, then read again 250 ms after an object changed.
+Every read says for each host whether its data is `available` and `stale`.
+`VirtualMachineFeed` puts the caller's machines on the [live stream](#live-updates).
 
-The BFF sends the caller in the header `x-rebroid-vm-user` and, for administrators, `x-rebroid-vm-scope: all`. Anyone else sees only the machines they own: another machine answers `404`, and networks, pools and volumes answer `403 scope_forbidden`. A controller made with `@VirtualMachinesController(path)` is behind the feature.
+The BFF sends the caller in the header `x-rebroid-vm-user` and, for administrators, `x-rebroid-vm-scope: all`.
+Anyone else sees only the machines they own: another machine answers `404`, and networks, pools and volumes answer `403 scope_forbidden`.
+A controller made with `@VirtualMachinesController(path)` is behind the feature.
 
 #### Ownership, limits and changes
 
-**Rebroid's own data** about a machine is a row of `virtual_machine_metadata` per host and libvirt UUID: owner, display name, icon, color, tags, note, console settings and when it was last seen. A machine created in Rebroid belongs to its creator; one created elsewhere has no owner until an administrator assigns one. The task `clean_orphaned_vm_metadata` deletes rows whose machine has been missing for `VM_ORPHAN_GRACE_DAYS` (default 30), and counts only time in which the host was connected. When a host is removed, its rows stay for the same time and only administrators may use them.
+**Rebroid's own data** about a machine is a row of `virtual_machine_metadata` per host and libvirt UUID: owner, display name, icon, color, tags, note, console settings and when it was last seen.
+A machine created in Rebroid belongs to its creator; one created elsewhere has no owner until an administrator assigns one.
+The task `clean_orphaned_vm_metadata` deletes rows whose machine has been missing for `VM_ORPHAN_GRACE_DAYS` (default 30), and counts only time in which the host was connected.
+When a host is removed, its rows stay for the same time and only administrators may use them.
 
-**Open-machine claims.** `virtual_machine_claims` holds a row for every machine that is not shut off. A start takes its claim in the ledger's transaction against the owner's limit, and releases it when libvirt refuses for certain; after a timeout or a lost connection it stays until the machine is observed. Everything else only observes, so a machine started outside Rebroid is claimed even over the limit.
+**Open-machine claims.** `virtual_machine_claims` holds a row for every machine that is not shut off.
+A start takes its claim in the ledger's transaction against the owner's limit, and releases it when libvirt refuses for certain; after a timeout or a lost connection it stays until the machine is observed.
+Everything else only observes, so a machine started outside Rebroid is claimed even over the limit.
 
-**Changes.** `VirtualMachineLifecycleService` is the one way to change a machine. It and every change of a network or pool go through `HostChangeRunner`:
+**Changes.** `VirtualMachineLifecycleService` is the one way to change a machine.
+It and every change of a network or pool go through `HostChangeRunner`:
 
 - A change is admitted work, so a restore refuses new ones and waits for those running.
-- Changes of one object run one at a time. A force off does not wait its turn (`runAtOnce`), since it is meant to end a change that hangs.
-- Work that is already admitted and has to change a second object uses `runAdmitted`. Asking for admission again would block a restore.
+- Changes of one object run one at a time.
+  A force off does not wait its turn (`runAtOnce`), since it is meant to end a change that hangs.
+- Work that is already admitted and has to change a second object uses `runAdmitted`.
+  Asking for admission again would block a restore.
 
-**Activity.** `MachineActivityRecorder` reports each action to web's audit log with its actor: a user, a workflow, a scheduled task or "Outside Rebroid". A libvirt event that no action of Rebroid explains counts as an outside change. Changes made while a host is disconnected are not reported. Reports wait in `virtual_machine_activity_outbox` and are sent in order until web accepts them; delivery is at least once, and web skips what it has stored. Changes of networks, pools, volumes and hosts are recorded by web's Server Actions instead.
+**Activity.** `MachineActivityRecorder` reports each action to web's audit log with its actor: a user, a workflow, a scheduled task or "Outside Rebroid".
+A libvirt event that no action of Rebroid explains counts as an outside change.
+Changes made while a host is disconnected are not reported.
+Reports wait in `virtual_machine_activity_outbox` and are sent in order until web accepts them; delivery is at least once, and web skips what it has stored.
+Changes of networks, pools, volumes and hosts are recorded by web's Server Actions instead.
 
-**Health and metrics.** The domain registers one `libvirt` health entry per host. The metrics are `rebroid_libvirt_*` for calls and lanes, `rebroid_agent_*` for agents and `rebroid_vm_console_*` for consoles.
+**Health and metrics.** The domain registers one `libvirt` health entry per host.
+The metrics are `rebroid_libvirt_*` for calls and lanes, `rebroid_agent_*` for agents and `rebroid_vm_console_*` for consoles.
 
 #### Running and testing against libvirt
 
-**On a Linux machine,** add the test-stack override. It mounts the host's libvirt directories and enables the local host; then turn the feature on in the console. `TEST_LIBVIRT_DIR` and `TEST_LIBVIRT_QEMU_DIR` name other directories. This drives the machine's real libvirt.
+**On a Linux machine,** add the test-stack override.
+It mounts the host's libvirt directories and enables the local host; then turn the feature on in the console.
+`TEST_LIBVIRT_DIR` and `TEST_LIBVIRT_QEMU_DIR` name other directories.
+This drives the machine's real libvirt.
 
 ```bash
 docker compose -f deploy/compose.yaml -f deploy/compose.test.yaml -f deploy/compose.test-libvirt.yaml up -d --build
@@ -333,81 +572,241 @@ docker compose -f deploy/compose.yaml -f deploy/compose.test.yaml -f deploy/comp
 
 For `pnpm dev` on Linux, set `LIBVIRT_LOCAL_HOST_ENABLED=true` in `apps/orchestrator/.env`, and `LIBVIRT_SOCKET_DIR` if libvirt keeps its sockets elsewhere.
 
-**Without libvirt,** tests use `InMemoryLibvirt` from `@rebroid/libvirt-adapter/testing`, with several hosts, scripted outside changes, dropped connections and injected failures. The contract suites run against it, against real daemons and through real agent connections on loopback. `openConsoleWorld` (`virtual-machines/testing/console-world.ts`) adds a fake VNC server per machine, a fake web app and a client that plays the browser.
+**Without libvirt,** tests use `InMemoryLibvirt` from `@rebroid/libvirt-adapter/testing`, with several hosts, scripted outside changes, dropped connections and injected failures.
+The contract suites run against it, against real daemons and through real agent connections on loopback.
+`openConsoleWorld` (`virtual-machines/testing/console-world.ts`) adds a fake VNC server per machine, a fake web app and a client that plays the browser.
 
-**Integration tests** are not part of `pnpm test`; CI runs each in a job of its own. `CONTAINER_ENGINE` picks docker or podman.
+**Integration tests** are not part of `pnpm test`; CI runs each in a job of its own.
+`CONTAINER_ENGINE` picks docker or podman.
 
-- `pnpm test:libvirt-adapter` runs the `*.integration.ts` suites of the adapter against libvirtd in a container, with libvirt's test driver and no KVM. It builds the image of `packages/libvirt-rpc` when it is missing; `--no-build` requires it, and `--remove-image` removes it afterwards. The TCP connection it uses has no authentication and exists only in `testing/`.
-- `pnpm test:console-integration` runs the `*.console-integration.ts` suites against libvirtd, QEMU without KVM, sshd and a tiny guest, built from `packages/libvirt-adapter/integration/console`. `--no-build` requires the daemon image, `--capture-fixtures` rewrites `packages/rfb/fixtures/qemu`, and `CONSOLE_HARNESS_DAEMON_IMAGE` and `CONSOLE_HARNESS_RUNNER_IMAGE` replace the image tags.
+- `pnpm test:libvirt-adapter` runs the `*.integration.ts` suites of the adapter against libvirtd in a container, with libvirt's test driver and no KVM.
+  It builds the image of `packages/libvirt-rpc` when it is missing; `--no-build` requires it, and `--remove-image` removes it afterwards.
+  The TCP connection it uses has no authentication and exists only in `testing/`.
+- `pnpm test:console-integration` runs the `*.console-integration.ts` suites against libvirtd, QEMU without KVM, sshd and a tiny guest, built from `packages/libvirt-adapter/integration/console`.
+  `--no-build` requires the daemon image, `--capture-fixtures` rewrites `packages/rfb/fixtures/qemu`, and `CONSOLE_HARNESS_DAEMON_IMAGE` and `CONSOLE_HARNESS_RUNNER_IMAGE` replace the image tags.
 
 ### Docker hosts
 
-The Docker pages administer the engine Rebroid runs on and, through [host agents](docs/adr/0010-host-agent.md), the engines of other hosts. Devices, container workspaces and images Rebroid builds use only the first.
+The Docker pages administer the engine Rebroid runs on and, through [host agents](docs/adr/0010-host-agent.md), the engines of other hosts.
+Devices, container workspaces and images Rebroid builds use only the first.
 
-- **`packages/engine-adapter`** has the engine's lists, single reads and changes as `EnginePorts`. `local-engine-ports.ts` implements them over one engine, in the agent and in the orchestrator. An agent's engine is reached through the same ports. The orchestrator joins them in `docker/hosts` behind `DOCKER_HOSTS`: `list()` names the hosts with their state, `remote(hostId)` gives one host's ports and its lists from memory.
-- **Lists.** The agent's feed for the engine carries its state (connected with its version, or unreachable) and which lists may have changed, never rows, because all feeds of a host share one limit of bytes per minute. The orchestrator reads a list when someone asks for it and keeps it until a change, for 30 s at most. While its engine is silent the agent asks again every 5 s.
-- **Routes** name the host: `platform/docker/hosts/:hostId/<kind>`, with `local` for Rebroid's own. Each page in web shows one list for all hosts, whose rows are keyed by host and id. The Host column and filter appear once there is more than one host, and one notice names the hosts that don't answer. Sizes of volumes, clean-up, terminals, image builds, metrics and the engine's limits are there for `local` only.
-- **Errors.** A call fails with an `EngineError` whose kind says what went wrong; `engineRejection` turns it into an answer. `timeout` and `connection-lost` mean that a change may have run. The engine's own words go to the log of the process that asked it. The console shows its own text for a plain conflict or failure, so a route whose refusals tell the person what to correct waits for the change with `explainedChange`.
-- **One host behind each seam.** A route asks for the host by id and does not check whether it is Rebroid's own. `DockerHostResourcesService.of(hostId)` in `docker-maintenance/hosts` gives what the Docker pages need of one host, from `OwnDockerHostService` or, through an agent, from `agentDockerHost`. `HostEnginesService.of(hostId)` gives the plain reads that updates, alerts and the resource history use. What only Rebroid's own host can do goes into the first of the two.
-- **What is refused.** Each process hands its ports an `EngineGuard`. The orchestrator's keeps Rebroid from stopping itself and from cutting its services off their networks. The agent's refuses changes to its own container and to everything labelled as managed by a Rebroid. An agent in a container that can't find out its own id changes no containers and networks. A container of a machine other than an Android device can't be changed on the Docker pages while its machine exists. Restart, kill, pause, rename, update, edit, copy, connecting to a network and the terminal of ordinary containers go through `ordinaryContainer()`, which refuses devices, other machines, Rebroid's own services and a container it can't identify. `containerChangeRefusal` in `docker/containers/utils` decides all of this for the orchestrator's own host, start, stop, remove and disconnect included: Rebroid's own services can only be started, which repairs an installation. Environment values of managed containers are hidden before they leave the agent.
-- **Connecting to a network.** `network-connect.ts` in the engine adapter refuses, on every host, networks that Rebroid manages, those of the host or of Docker Swarm, containers without networks of their own, and fixed addresses the network can't give. The check of an address is `fixedAddressProblem` in `@rebroid/core/contracts/docker-values`, which a form can use too.
+- **`packages/engine-adapter`** has the engine's lists, single reads and changes as `EnginePorts`.
+  `local-engine-ports.ts` implements them over one engine, in the agent and in the orchestrator.
+  An agent's engine is reached through the same ports.
+  The orchestrator joins them in `docker/hosts` behind `DOCKER_HOSTS`: `list()` names the hosts with their state, `remote(hostId)` gives one host's ports and its lists from memory.
+- **Lists.** The agent's feed for the engine carries its state (connected with its version, or unreachable) and which lists may have changed, never rows, because all feeds of a host share one limit of bytes per minute.
+  The orchestrator reads a list when someone asks for it and keeps it until a change, for 30 s at most.
+  While its engine is silent the agent asks again every 5 s.
+- **Routes** name the host: `platform/docker/hosts/:hostId/<kind>`, with `local` for Rebroid's own.
+  Each page in web shows one list for all hosts, whose rows are keyed by host and id.
+  The Host column and filter appear once there is more than one host, and one notice names the hosts that don't answer.
+  Sizes of volumes, clean-up, terminals, image builds, metrics and the engine's limits are there for `local` only.
+- **Errors.** A call fails with an `EngineError` whose kind says what went wrong; `engineRejection` turns it into an answer.
+  `timeout` and `connection-lost` mean that a change may have run.
+  The engine's own words go to the log of the process that asked it.
+  The console shows its own text for a plain conflict or failure, so a route whose refusals tell the person what to correct waits for the change with `explainedChange`.
+- **One host behind each seam.** A route asks for the host by id and does not check whether it is Rebroid's own.
+  `DockerHostResourcesService.of(hostId)` in `docker-maintenance/hosts` gives what the Docker pages need of one host, from `OwnDockerHostService` or, through an agent, from `agentDockerHost`.
+  `HostEnginesService.of(hostId)` gives the plain reads that updates, alerts and the resource history use.
+  What only Rebroid's own host can do goes into the first of the two.
+- **What is refused.** Each process hands its ports an `EngineGuard`.
+  The orchestrator's keeps Rebroid from stopping itself and from cutting its services off their networks.
+  The agent's refuses changes to its own container and to everything labelled as managed by a Rebroid.
+  An agent in a container that can't find out its own id changes no containers and networks.
+  A container of a machine other than an Android device can't be changed on the Docker pages while its machine exists.
+  Restart, kill, pause, rename, update, edit, copy, connecting to a network and the terminal of ordinary containers go through `ordinaryContainer()`, which refuses devices, other machines, Rebroid's own services and a container it can't identify.
+  `containerChangeRefusal` in `docker/containers/utils` decides all of this for the orchestrator's own host, start, stop, remove and disconnect included: Rebroid's own services can only be started, which repairs an installation.
+  Environment values of managed containers are hidden before they leave the agent.
+- **Connecting to a network.** `network-connect.ts` in the engine adapter refuses, on every host, networks that Rebroid manages, those of the host or of Docker Swarm, containers without networks of their own, and fixed addresses the network can't give.
+  The check of an address is `fixedAddressProblem` in `@rebroid/core/contracts/docker-values`, which a form can use too.
 - **What containers used.** `docker-maintenance/metrics` measures the running containers of every host every 30 s with `containers.usage` and files them under the name of the container, see [Resource history](#resource-history).
-- **Updates of containers.** `ContainerUpdates` in the engine adapter runs in the process that has the engine, so a lost connection to an agent cannot leave one half done. It creates the new container under another name, stops and renames the old one, and removes that only after the new one stayed up or became healthy; any failure puts the old one back. `container-replacement.ts` builds the new container from the old one's inspect, less what the old image brought, and without a network it was detached from. A restart of that process in between can leave the old container under `<name>-before-<id>`.
-- **Edits of containers** run in `ContainerUpdates` too, with the same phases, progress route and way back. An edit joins no running update or edit of a container and is joined by none. It pulls nothing, so it says nothing about the registry, and it creates the container by the name of its image. When that name belongs to another image by now, it is refused unless the request accepts that. `container-recreation.ts` decides what is refused, `container-changes.ts` applies the changes without the engine, and both also answer `containers.settings`, which a form starts from. A change that is left out, and every option that `settings` does not show, stays as it was.
-- **Copies of containers** only read the original. `container-copy.ts` leaves out what two containers cannot share: fixed addresses, MAC addresses, aliases, the host name, the labels of Compose, networks that Rebroid manages and volumes without a name. The answer names each of them. Named volumes and folders of the host are shared with the original. A copy that cannot be finished is removed again.
-- **Values of variables** in an edit or a copy never reach the audit log, a log line or an error. The engine's own words about a creation may quote them, so `recreationFailure` drops those words.
-- **What registries said.** `ImageRegistryService` in `docker-maintenance/registry` keeps the digest of each image name by host and name, with its time, in memory. The states of images and containers are derived from it in `image-update-state.ts` at every list, so never store one. A container whose name another pulled image has now is `available` without a registry. A pull or an update made in Rebroid counts as an answer, a failed read keeps the last good one, and an answer about an image that has lost the name says nothing about the one that has it now. A registry is asked only when an administrator checks or turned the scheduled check on, by the engine of the host: 4 names at once, 10 s for each and 80 s in all, names in use first, and none whose answer is under 5 minutes old. The answer counts the names it did not reach in `notReached`. A name without a digest of its own repository was built on the host, as were Podman's `localhost/` names, and is never asked about. Docker's containerd store gives built images such a digest too, so there they end as `failed`.
-- **Nothing updates by itself.** The scheduled task `check_image_updates` only asks the registries. A container is stopped and replaced only when a person confirms it.
-- **Pulls** on another host join a running one of the same image and count as failed after 60 s without news. A restore waits only for pulls on Rebroid's own engine.
+- **Updates of containers.** `ContainerUpdates` in the engine adapter runs in the process that has the engine, so a lost connection to an agent cannot leave one half done.
+  It creates the new container under another name, stops and renames the old one, and removes that only after the new one stayed up or became healthy; any failure puts the old one back.
+  `container-replacement.ts` builds the new container from the old one's inspect, less what the old image brought, and without a network it was detached from.
+  A restart of that process in between can leave the old container under `<name>-before-<id>`.
+- **Edits of containers** run in `ContainerUpdates` too, with the same phases, progress route and way back.
+  An edit joins no running update or edit of a container and is joined by none.
+  It pulls nothing, so it says nothing about the registry, and it creates the container by the name of its image.
+  When that name belongs to another image by now, it is refused unless the request accepts that.
+  `container-recreation.ts` decides what is refused, `container-changes.ts` applies the changes without the engine, and both also answer `containers.settings`, which a form starts from.
+  A change that is left out, and every option that `settings` does not show, stays as it was.
+- **Copies of containers** only read the original.
+  `container-copy.ts` leaves out what two containers cannot share: fixed addresses, MAC addresses, aliases, the host name, the labels of Compose, networks that Rebroid manages and volumes without a name.
+  The answer names each of them.
+  Named volumes and folders of the host are shared with the original.
+  A copy that cannot be finished is removed again.
+- **Values of variables** in an edit or a copy never reach the audit log, a log line or an error.
+  The engine's own words about a creation may quote them, so `recreationFailure` drops those words.
+- **What registries said.** `ImageRegistryService` in `docker-maintenance/registry` keeps the digest of each image name by host and name, with its time, in memory.
+  The states of images and containers are derived from it in `image-update-state.ts` at every list, so never store one.
+  A container whose name another pulled image has now is `available` without a registry.
+  A pull or an update made in Rebroid counts as an answer, a failed read keeps the last good one, and an answer about an image that has lost the name says nothing about the one that has it now.
+  A registry is asked only when an administrator checks or turned the scheduled check on, by the engine of the host: 4 names at once, 10 s for each and 80 s in all, names in use first, and none whose answer is under 5 minutes old.
+  The answer counts the names it did not reach in `notReached`.
+  A name without a digest of its own repository was built on the host, as were Podman's `localhost/` names, and is never asked about.
+  Docker's containerd store gives built images such a digest too, so there they end as `failed`.
+- **Nothing updates by itself.** The scheduled task `check_image_updates` only asks the registries.
+  A container is stopped and replaced only when a person confirms it.
+- **Pulls** on another host join a running one of the same image and count as failed after 60 s without news.
+  A restore waits only for pulls on Rebroid's own engine.
 
-To add an engine operation, add the method to `EnginePorts` (`contracts/engine-ports.ts`), implement it in `platform/local-engine-ports.ts` and add its row to `operations/engine-operations.ts`: `read` (30 s), `change` (90 s) or a duplex stream, with the schemas of its arguments and result. A missing row or a schema that doesn't fit the method does not compile. The agent and the remote ports follow by themselves. The patterns in `operations/args.ts` are a security boundary, because dockerode puts ids and names into request paths as they are.
+To add an engine operation, add the method to `EnginePorts` (`contracts/engine-ports.ts`), implement it in `platform/local-engine-ports.ts` and add its row to `operations/engine-operations.ts`: `read` (30 s), `change` (90 s) or a duplex stream, with the schemas of its arguments and result.
+A missing row or a schema that doesn't fit the method does not compile.
+The agent and the remote ports follow by themselves.
+The patterns in `operations/args.ts` are a security boundary, because dockerode puts ids and names into request paths as they are.
 
 ### Container workspaces
 
-A container workspace is a container with one app or a whole desktop that Rebroid streams ([ADR-0009](docs/adr/0009-container-workspaces.md)); the console calls it a container. The `container-workspaces` module of the orchestrator owns it, on the engine Rebroid runs on. `feature.container-workspaces` is off by default, needs Docker and is `stop_active`.
+A container workspace is a container with one app or a whole desktop that Rebroid streams ([ADR-0009](docs/adr/0009-container-workspaces.md)); the console calls it a container.
+The `container-workspaces` module of the orchestrator owns it, on the engine Rebroid runs on.
+`feature.container-workspaces` is off by default, needs Docker and is `stop_active`.
 
-- **Images** are pinned by digest in `catalog/workspace-images.ts`. When you change one, its `selkiesVersion` must be the one of the client in `deploy/app/Dockerfile`. A weekly workflow (`scripts/check-workspace-images.mjs`) compares both with the registry and shows whether there is a newer image. It changes nothing; run the script with `--write` to pin the newest images. A new app needs an entry there, its id in `workspaceImageIds` of `@rebroid/core/contracts/container-workspace-values`, a glyph in web's `workspace-icon.tsx` and a sentence in `containerWorkspaces.json`. An id is stored with each template and workspace, so never rename or remove one.
-- **Templates** are what administrators configure (`WorkspaceTemplatesService`). Web sends the caller's groups in `x-rebroid-workspace-groups`, because only web knows them, and the orchestrator checks the offer at create and at every start. An admitted start copies what the firewall, the limits and the watch need to the workspace's row, before its size is admitted. The environment and the command go from the template straight to the engine and never to the row, a user's view or a log. The environment is sealed with the orchestrator's keyring in `sealedEnvironment`; a template whose environment does not open answers `settings: null` and cannot start. The name and the icon's color are copied only when a container is created, because its owner may change the color. Variables that Rebroid or the image depend on are listed in `isReservedWorkspaceVariable`, which is checked again when the container is created.
-- **Lifecycle.** A create, start, stop or delete is admitted, claimed in the row and answered; the engine work goes on after that, and the page follows it on the live stream, whose events make web read the workspaces again. `WorkspaceWatchService` compares rows and engine every 30 s: it cleans up what a restart interrupted, removes what has no row, and stops a workspace nobody has watched for as long as its own limit says, else its template, else `CONTAINER_WORKSPACE_IDLE_MINUTES`. Web decides who may give a workspace a limit of its own (`container-workspaces:change-idle-limit`). Every start makes a new container with a new master token. The home volume stays when `keepHome` is set on the row. A clean run (`cleanRun`) leaves it alone and uses a temporary one. Without a kept home, or in a clean run, every path that ends a run removes the container and then the volume, before the row is settled as stopped, since nothing tries again after that.
-- **Limits.** `WorkspaceQuotaService` counts workspaces, running ones, CPU and memory per user and the memory of the host. It refuses and never queues. A running workspace also counts as an open machine.
-- **Network.** Each workspace gets a `/28` of `CONTAINER_WORKSPACE_SUBNETS` and a firewall policy with `blockHost`. A guard blocks the subnet until the policy is in place, and a start whose policy fails stops the container. Whether a workspace may run without the firewall is decided for each one: only with `CONTAINER_WORKSPACE_ALLOW_LAN` on, direct internet and no local addresses of its own. Turning the firewall off stops the others.
+- **Images** are pinned by digest in `catalog/workspace-images.ts`.
+  When you change one, its `selkiesVersion` must be the one of the client in `deploy/app/Dockerfile`.
+  A weekly workflow (`scripts/check-workspace-images.mjs`) compares both with the registry and shows whether there is a newer image.
+  It changes nothing; run the script with `--write` to pin the newest images.
+  A new app needs an entry there, its id in `workspaceImageIds` of `@rebroid/core/contracts/container-workspace-values`, a glyph in web's `workspace-icon.tsx` and a sentence in `containerWorkspaces.json`.
+  An id is stored with each template and workspace, so never rename or remove one.
+- **Templates** are what administrators configure (`WorkspaceTemplatesService`).
+  Web sends the caller's groups in `x-rebroid-workspace-groups`, because only web knows them, and the orchestrator checks the offer at create and at every start.
+  An admitted start copies what the firewall, the limits and the watch need to the workspace's row, before its size is admitted.
+  The environment and the command go from the template straight to the engine and never to the row, a user's view or a log.
+  The environment is sealed with the orchestrator's keyring in `sealedEnvironment`; a template whose environment does not open answers `settings: null` and cannot start.
+  The name and the icon's color are copied only when a container is created, because its owner may change the color.
+  Variables that Rebroid or the image depend on are listed in `isReservedWorkspaceVariable`, which is checked again when the container is created.
+- **Lifecycle.** A create, start, stop or delete is admitted, claimed in the row and answered; the engine work goes on after that, and the page follows it on the live stream, whose events make web read the workspaces again.
+  `WorkspaceWatchService` compares rows and engine every 30 s: it cleans up what a restart interrupted, removes what has no row, and stops a workspace nobody has watched for as long as its own limit says, else its template, else `CONTAINER_WORKSPACE_IDLE_MINUTES`.
+  Web decides who may give a workspace a limit of its own (`container-workspaces:change-idle-limit`).
+  Every start makes a new container with a new master token.
+  The home volume stays when `keepHome` is set on the row.
+  A clean run (`cleanRun`) leaves it alone and uses a temporary one.
+  Without a kept home, or in a clean run, every path that ends a run removes the container and then the volume, before the row is settled as stopped, since nothing tries again after that.
+- **Limits.** `WorkspaceQuotaService` counts workspaces, running ones, CPU and memory per user and the memory of the host.
+  It refuses and never queues.
+  A running workspace also counts as an open machine.
+- **Network.** Each workspace gets a `/28` of `CONTAINER_WORKSPACE_SUBNETS` and a firewall policy with `blockHost`.
+  A guard blocks the subnet until the policy is in place, and a start whose policy fails stops the container.
+  Whether a workspace may run without the firewall is decided for each one: only with `CONTAINER_WORKSPACE_ALLOW_LAN` on, direct internet and no local addresses of its own.
+  Turning the firewall off stops the others.
 
-**Streams.** The console asks for a ticket (`POST /api/bff/container-workspaces/[id]/streams`) and hands it to the page of the screen (`deploy/stream-client`), which it shows in a sandboxed frame. The ticket is good for 60 s and one connection, and only its digest is kept. The page sends it as a WebSocket subprotocol, or as a bearer token for `session` and an upload, never in a URL or cookie. The raw routes `/container-workspaces/streams/:id/{socket,session,upload}` admit it and ask web whether the account may have the stream, at the start and while it is open. Web finds the account session by its id, because a sandboxed page sends no cookie. The WebSocket must have the `Origin` of such a page, `null`.
+**Streams.** The console asks for a ticket (`POST /api/bff/container-workspaces/[id]/streams`) and hands it to the page of the screen (`deploy/stream-client`), which it shows in a sandboxed frame.
+The ticket is good for 60 s and one connection, and only its digest is kept.
+The page sends it as a WebSocket subprotocol, or as a bearer token for `session` and an upload, never in a URL or cookie.
+The raw routes `/container-workspaces/streams/:id/{socket,session,upload}` admit it and ask web whether the account may have the stream, at the start and while it is open.
+Web finds the account session by its id, because a sandboxed page sends no cookie.
+The WebSocket must have the `Origin` of such a page, `null`.
 
-The workspace gets another token for each stream, with the role `controller` or `viewer`, and the whole table is written again whenever it changes. That token never reaches the browser. The socket always closes with 4001, since the client treats other codes in its own way, and the page asks `session` for the reason. `SELKIES_ENABLE_SHARING` keeps its default, on: without it a second person with control takes the screen over from the first. Uploads are limited to 64 MiB each and four at once; the client's sliced uploads are refused.
+The workspace gets another token for each stream, with the role `controller` or `viewer`, and the whole table is written again whenever it changes.
+That token never reaches the browser.
+The socket always closes with 4001, since the client treats other codes in its own way, and the page asks `session` for the reason.
+`SELKIES_ENABLE_SHARING` keeps its default, on: without it a second person with control takes the screen over from the first.
+Uploads are limited to 64 MiB each and four at once; the client's sliced uploads are refused.
 
-**Input from programs.** Every container starts with a second token, `SELKIES_COMPUTER_USE_TOKEN`, which turns on Selkies' Computer Use interface for its holder alone; the master token does not open it. `RunScreen` in `workflows/` is the screen, pointer, text and desktop input of a workspace on top of it: pictures come from the screenshot route, and each input is one `WorkspaceInput` of `@rebroid/core/contracts/workspace-input` that the relay translates (`apps/stream-relay/src/workspace-input.ts`), so a failure is never about a part of one. While a run has the screen, its token in the table `holdsInput`, and the mouse and keyboard of people are ignored; `WorkspaceScreenHolds` keeps back what their page sends to change the size of the screen, and sends the last of it on afterwards. A hold counts as watching, and ends when the workspace stops. A container from an earlier release has no such token and takes input after its next start. Selkies loses no input, but an app that is still starting or loading can miss clicks and letters: a workflow should wait for something on the screen first.
+**Input from programs.** Every container starts with a second token, `SELKIES_COMPUTER_USE_TOKEN`, which turns on Selkies' Computer Use interface for its holder alone; the master token does not open it.
+`RunScreen` in `workflows/` is the screen, pointer, text and desktop input of a workspace on top of it: pictures come from the screenshot route, and each input is one `WorkspaceInput` of `@rebroid/core/contracts/workspace-input` that the relay translates (`apps/stream-relay/src/workspace-input.ts`), so a failure is never about a part of one.
+While a run has the screen, its token in the table `holdsInput`, and the mouse and keyboard of people are ignored; `WorkspaceScreenHolds` keeps back what their page sends to change the size of the screen, and sends the last of it on afterwards.
+A hold counts as watching, and ends when the workspace stops.
+A container from an earlier release has no such token and takes input after its next start.
+Selkies loses no input, but an app that is still starting or loading can miss clicks and letters: a workflow should wait for something on the screen first.
 
-**Files and pictures.** Files go through web and need no open screen: `/api/bff/container-workspaces/[id]/files` lists a folder, `files/content` saves a file, always as an attachment, and `files/upload` sends one. The orchestrator does all three, and the picture on the machine's tile (`screenshot`), at Selkies with the master token and through the relay. None of them counts as watching. The previews that lists show of any machine are made in `common/screen-preview.ts`: a WebP whose longest side is 640 pixels for a desktop and 480 for a phone. Never send a list the full picture. `ScreenPreviewCache` gives those of virtual machines and workspaces to everybody who asks within 30 seconds; check access before asking it. Decode and shrink pictures with `sharp`, which works on other threads: the orchestrator's own thread relays every console. Files need the permission to control the screen, and `uploads` and `downloads` of the template set `SELKIES_FILE_TRANSFERS`. An upload holds up to 64 MiB, and a workspace takes four at once. A name that is taken gets a number, except where downloads are off: then the workspace does not list what it has, and the file replaces the old one.
+**Files and pictures.** Files go through web and need no open screen: `/api/bff/container-workspaces/[id]/files` lists a folder, `files/content` saves a file, always as an attachment, and `files/upload` sends one.
+The orchestrator does all three, and the picture on the machine's tile (`screenshot`), at Selkies with the master token and through the relay.
+None of them counts as watching.
+The previews that lists show of any machine are made in `common/screen-preview.ts`: a WebP whose longest side is 640 pixels for a desktop and 480 for a phone.
+Never send a list the full picture.
+`ScreenPreviewCache` gives those of virtual machines and workspaces to everybody who asks within 30 seconds; check access before asking it.
+Decode and shrink pictures with `sharp`, which works on other threads: the orchestrator's own thread relays every console.
+Files need the permission to control the screen, and `uploads` and `downloads` of the template set `SELKIES_FILE_TRANSFERS`.
+An upload holds up to 64 MiB, and a workspace takes four at once.
+A name that is taken gets a number, except where downloads are off: then the workspace does not list what it has, and the file replaces the old one.
 
-Paths are always below the home folder, `/config`, and the console opens `Downloads` in it. `files/workspace-paths.ts` decides how far up a caller may go. The whole home is only for the owner, while downloads are on and the desktop is not locked down (`HARDEN_*`, `DISABLE_OPEN_TOOLS`, `DISABLE_TERMINALS`, `DISABLE_MOUSE_BUTTONS`). Everybody else with control gets `Downloads` alone, and the answer says so in `root`. A container that was started before the home folder was shared serves only `Downloads`. That is read from the environment of the running container, so it changes with its next start.
+Paths are always below the home folder, `/config`, and the console opens `Downloads` in it.
+`files/workspace-paths.ts` decides how far up a caller may go.
+The whole home is only for the owner, while downloads are on and the desktop is not locked down (`HARDEN_*`, `DISABLE_OPEN_TOOLS`, `DISABLE_TERMINALS`, `DISABLE_MOUSE_BUTTONS`).
+Everybody else with control gets `Downloads` alone, and the answer says so in `root`.
+A container that was started before the home folder was shared serves only `Downloads`.
+That is read from the environment of the running container, so it changes with its next start.
 
-**Images.** `OfferedImages` in `catalog/` joins the images of the release (`workspace-images.ts`) with those of the added registries, whose files are stored in `container_workspace_registries` and kept in memory. An image of a registry has the id `<registry>:<image>`. The format of the file is `workspaceRegistryFileSchema` in `@rebroid/core/contracts/workspace-registries`; unknown fields are ignored, so add new ones as optional. The maintenance tasks in `maintenance/` remove images that an earlier release brought, and download the ones that templates offer. Neither reads a registry's file.
+**Images.** `OfferedImages` in `catalog/` joins the images of the release (`workspace-images.ts`) with those of the added registries, whose files are stored in `container_workspace_registries` and kept in memory.
+An image of a registry has the id `<registry>:<image>`.
+The format of the file is `workspaceRegistryFileSchema` in `@rebroid/core/contracts/workspace-registries`; unknown fields are ignored, so add new ones as optional.
+The maintenance tasks in `maintenance/` remove images that an earlier release brought, and download the ones that templates offer.
+Neither reads a registry's file.
 
-Sessions use `console-sessions`: at most 4 for each workspace, 4 for each account and 64 in all, for 12 hours. A browser that takes nothing for 30 s is cut off. An account change runs the revocation step `container-workspace`, and a deleted account's workspaces lose their owner in the step `container-workspaces`. Metrics: `rebroid_workspace_streams_open` and `rebroid_workspace_stream_{mints,opens,closes,bytes,paused_seconds,token_failures}_total`.
+Sessions use `console-sessions`: at most 4 for each workspace, 4 for each account and 64 in all, for 12 hours.
+A browser that takes nothing for 30 s is cut off.
+An account change runs the revocation step `container-workspace`, and a deleted account's workspaces lose their owner in the step `container-workspaces`.
+Metrics: `rebroid_workspace_streams_open` and `rebroid_workspace_stream_{mints,opens,closes,bytes,paused_seconds,token_failures}_total`.
 
-**Stream relay.** `apps/stream-relay` runs unprivileged and read-only in the host's network and listens on a Unix socket. It serves `GET /v1/health`, `PUT /v1/workspaces/tokens`, `POST /v1/workspaces/upload`, `GET /v1/workspaces/{screenshot,files,file}` and the upgrades `/v1/workspaces/stream`, `/v1/guests/rdp` and `/v1/remote/tcp`, behind a shared secret. Its address checks are the only thing between a caller and the host's network. A workspace must be a container address in the configured ranges. A guest must be a unicast address that is neither the host's nor in those ranges, and only port 3389 is dialled. A remote desktop ([ADR-0012](docs/adr/0012-remote-desktops.md)) is the one target that a user chooses freely, name and port included. The relay resolves the name itself, dials only addresses it has checked, and also refuses the networks of the container engine, cloud metadata addresses and IPv6 forms that hold an IPv4 address. These connections have 64 places of their own. Keep the refused ranges and bridge names equal to those in `packages/libvirt-adapter/src/guest`, which agents use. Don't add another such target. The orchestrator's `stream-relay` module is its client. Without `STREAM_RELAY_SOCKET` container screens, remote desktops with a typed address and RDP to local guests are unavailable, and nothing else is.
+**Stream relay.** `apps/stream-relay` runs unprivileged and read-only in the host's network and listens on a Unix socket.
+It serves `GET /v1/health`, `PUT /v1/workspaces/tokens`, `POST /v1/workspaces/upload`, `GET /v1/workspaces/{screenshot,files,file}` and the upgrades `/v1/workspaces/stream`, `/v1/guests/rdp` and `/v1/remote/tcp`, behind a shared secret.
+Its address checks are the only thing between a caller and the host's network.
+A workspace must be a container address in the configured ranges.
+A guest must be a unicast address that is neither the host's nor in those ranges, and only port 3389 is dialled.
+A remote desktop ([ADR-0012](docs/adr/0012-remote-desktops.md)) is the one target that a user chooses freely, name and port included.
+The relay resolves the name itself, dials only addresses it has checked, and also refuses the networks of the container engine, cloud metadata addresses and IPv6 forms that hold an IPv4 address.
+These connections have 64 places of their own.
+Keep the refused ranges and bridge names equal to those in `packages/libvirt-adapter/src/guest`, which agents use.
+Don't add another such target.
+The orchestrator's `stream-relay` module is its client.
+Without `STREAM_RELAY_SOCKET` container screens, remote desktops with a typed address and RDP to local guests are unavailable, and nothing else is.
 
 #### Remote desktops
 
-The `remote-desktops` module of the orchestrator owns the standalone ones: rows of one account, and sessions on the raw route `/console/remote/sessions/:id`. `feature.remote-desktops` is off by default and `stop_active`. Rebroid knows nothing of the computer behind one, so there is no state, no picture and no live event.
+The `remote-desktops` module of the orchestrator owns the standalone ones: rows of one account, and sessions on the raw route `/console/remote/sessions/:id`.
+`feature.remote-desktops` is off by default and `stop_active`.
+Rebroid knows nothing of the computer behind one, so there is no state, no picture and no live event.
 
-- **Protocols.** `serveRdp`, `serveVnc` and `serveSsh` in `console-sessions` sign in and relay, for these and for the connections of virtual machines. The messages of the browser before and beside the stream are in `@rebroid/core/contracts/remote-desktop-values`. An encrypted private key is decrypted in a worker with limits on time and rounds, because the key decides how much work that is.
-- **Saved sign-ins.** `saved-sign-ins` keeps the profiles of an account and which one each account chose for which connection, with the endpoint it was chosen for. A choice counts only while the connection still has that endpoint. The endpoint of an SSH connection includes its start command, which `sign-in-needed` also carries, so the form shows what the sign-in is about to run. A page may be out of date: `useRemoteSignIn` goes by the command of the session, and asks again instead of resending what was typed for another one. The sign-in is read when a session opens, and `serveVnc` and `serveSsh` use it instead of asking. For RDP the answer of the mint carries it. After a refusal the browser mints with `askSignIn` until another one is chosen. The sign-in form can save what is typed: `useRemoteSignIn` does it once the screen opened, through the same endpoints (`connection-access/save-typed-sign-in.ts`), and `guestChecksSignIn` tells it whether an RDP guest checked the sign-in at all.
-- **Files.** `SshFiles` in `console-sessions/ssh` serves the home folder over SFTP on the client of an open terminal, and opens the channel with the first request. The session services find it by session, target and account, so it ends with the terminal. Web audits each download and upload with its path. A linked SSH connection also opens for its files alone (`filesOnly`, `serveSshFiles`): it signs in the same way, and its socket stays open without a terminal. `RemoteFiles` in `shared/ui/remote-screen` holds one, in the frame of the machine's page. RDP needs no server for it: IronRDP's `RdpFileTransferProvider` moves files over the clipboard channel, in the browser. `shared/ui/shared-folder` is the drive of an RDP session: a file system in the page's memory that answers IronRDP's drive requests, in the order they come. It takes the computer's input as untrusted, with limits on bytes, entries and names. `shared/ui/file-browser` is the browser of files for every kind of machine, and shows only what its `FileSource` can do. Android has its own source. `MachineFileBrowser` in `shared/ui/machine-files` makes one from any machine that answers with `@rebroid/core/contracts/machine-files`: SSH sessions and containers.
+- **Protocols.** `serveRdp`, `serveVnc` and `serveSsh` in `console-sessions` sign in and relay, for these and for the connections of virtual machines.
+  The messages of the browser before and beside the stream are in `@rebroid/core/contracts/remote-desktop-values`.
+  An encrypted private key is decrypted in a worker with limits on time and rounds, because the key decides how much work that is.
+- **Saved sign-ins.** `saved-sign-ins` keeps the profiles of an account and which one each account chose for which connection, with the endpoint it was chosen for.
+  A choice counts only while the connection still has that endpoint.
+  The endpoint of an SSH connection includes its start command, which `sign-in-needed` also carries, so the form shows what the sign-in is about to run.
+  A page may be out of date: `useRemoteSignIn` goes by the command of the session, and asks again instead of resending what was typed for another one.
+  The sign-in is read when a session opens, and `serveVnc` and `serveSsh` use it instead of asking.
+  For RDP the answer of the mint carries it.
+  After a refusal the browser mints with `askSignIn` until another one is chosen.
+  The sign-in form can save what is typed: `useRemoteSignIn` does it once the screen opened, through the same endpoints (`connection-access/save-typed-sign-in.ts`), and `guestChecksSignIn` tells it whether an RDP guest checked the sign-in at all.
+- **Files.** `SshFiles` in `console-sessions/ssh` serves the home folder over SFTP on the client of an open terminal, and opens the channel with the first request.
+  The session services find it by session, target and account, so it ends with the terminal.
+  Web audits each download and upload with its path.
+  A linked SSH connection also opens for its files alone (`filesOnly`, `serveSshFiles`): it signs in the same way, and its socket stays open without a terminal.
+  `RemoteFiles` in `shared/ui/remote-screen` holds one, in the frame of the machine's page.
+  RDP needs no server for it: IronRDP's `RdpFileTransferProvider` moves files over the clipboard channel, in the browser.
+  `shared/ui/shared-folder` is the drive of an RDP session: a file system in the page's memory that answers IronRDP's drive requests, in the order they come.
+  It takes the computer's input as untrusted, with limits on bytes, entries and names.
+  `shared/ui/file-browser` is the browser of files for every kind of machine, and shows only what its `FileSource` can do.
+  Android has its own source.
+  `MachineFileBrowser` in `shared/ui/machine-files` makes one from any machine that answers with `@rebroid/core/contracts/machine-files`: SSH sessions and containers.
 - **Identity.** `OfferedIdentities` remembers what a server showed for 10 minutes, so that a person can only trust a certificate or key that was really offered.
-- **Reasons.** `identity_changed` and `sign_in_refused` are never retried by the browser, or it would lock accounts and hide an attack. Nor is `remote_target_not_allowed`. Before a session opens, a closed port, silence and a wrong protocol all end with `remote_target_unreachable`, so that nobody scans ports with it.
-- **Shared with virtual machines.** `RemoteComputers` in `console-sessions` serves a computer behind a remote desktop, for these and for the linked ones of virtual machines: it counts failed attempts for each account and computer, decides what a failed connection says, and keeps the files of open terminals. `startRemoteExchange` has the talk with the browser for each protocol. Who may open a session, and what else ends it, stays with each module.
+- **Reasons.** `identity_changed` and `sign_in_refused` are never retried by the browser, or it would lock accounts and hide an attack.
+  Nor is `remote_target_not_allowed`.
+  Before a session opens, a closed port, silence and a wrong protocol all end with `remote_target_unreachable`, so that nobody scans ports with it.
+- **Shared with virtual machines.** `RemoteComputers` in `console-sessions` serves a computer behind a remote desktop, for these and for the linked ones of virtual machines: it counts failed attempts for each account and computer, decides what a failed connection says, and keeps the files of open terminals.
+  `startRemoteExchange` has the talk with the browser for each protocol.
+  Who may open a session, and what else ends it, stays with each module.
 
 ### Adding a capability
 
-A capability is a part of Rebroid with its own switches and pages, such as Docker or virtual machines. What both apps share about one is in one file in core, from which the flags, setup choices, shutdown items, audit checks and log services are derived. The rest registers with the platform. `container-workspaces` is the most recent example.
+A capability is a part of Rebroid with its own switches and pages, such as Docker or virtual machines.
+What both apps share about one is in one file in core, from which the flags, setup choices, shutdown items, audit checks and log services are derived.
+The rest registers with the platform.
+`container-workspaces` is the most recent example.
 
-1. **Core.** Add `packages/core/src/capabilities/<name>.ts` with `defineCapability` and a line in `index.ts`, after the capabilities it depends on. Its permission ids go to `packages/core/src/access/permissions.ts`, and its requests and answers to `packages/core/src/contracts/<name>.ts`.
-2. **Orchestrator.** Add a module, import it in `app.module.ts` and register what it has from the module's constructor: `RAW_ROUTES`, `BROWSER_FEEDS`, `HEALTH_CONTRIBUTIONS`, `SECURITY_AUDIT_CONTRIBUTIONS`, `SCHEDULED_TASK_ACTIONS` (each action names the feature it is listed under, if it belongs to one, and checks it itself), `ALERT_SOURCES` (see [Alerts](#alerts)), `OPEN_MACHINE_LEDGER`, `NETWORK_POLICY_TARGETS` (its containers get firewall rules), `MANAGED_RUNTIMES` (its containers belong to a machine, and the image cleanup keeps the digests in its `imagesInUse`), `SETUP_STATE` (what people set up, so that no backup is restored over it from the setup screen), `WORKFLOW_TARGETS`, and a shutdown handler for its feature. A machine with a screen makes its own `ConsoleSessions`. Add the module to the rules in `.dependency-cruiser.cjs`.
-3. **Web, shared.** Describe the feature and its setup choice in `shared/capabilities/<name>.ts` and `index.ts`: icon, group, order, message keys, its guide (`docs`) and what it needs from the Compose file (`deployment`, by the names in `shared/model/deployment/compose-parts.ts`). The compiler refuses a feature without a presentation. Then add the groups to `features/platform/features/feature-presentation.spec.ts` and the permissions to `shared/permissions`.
+1. **Core.** Add `packages/core/src/capabilities/<name>.ts` with `defineCapability` and a line in `index.ts`, after the capabilities it depends on.
+   Its permission ids go to `packages/core/src/access/permissions.ts`, and its requests and answers to `packages/core/src/contracts/<name>.ts`.
+2. **Orchestrator.** Add a module, import it in `app.module.ts` and register what it has from the module's constructor: `RAW_ROUTES`, `BROWSER_FEEDS`, `HEALTH_CONTRIBUTIONS`, `SECURITY_AUDIT_CONTRIBUTIONS`, `SCHEDULED_TASK_ACTIONS` (each action names the feature it is listed under, if it belongs to one, and checks it itself), `ALERT_SOURCES` (see [Alerts](#alerts)), `OPEN_MACHINE_LEDGER`, `NETWORK_POLICY_TARGETS` (its containers get firewall rules), `MANAGED_RUNTIMES` (its containers belong to a machine, and the image cleanup keeps the digests in its `imagesInUse`), `SETUP_STATE` (what people set up, so that no backup is restored over it from the setup screen), `WORKFLOW_TARGETS`, and a shutdown handler for its feature.
+   A machine with a screen makes its own `ConsoleSessions`.
+   Add the module to the rules in `.dependency-cruiser.cjs`.
+3. **Web, shared.** Describe the feature and its setup choice in `shared/capabilities/<name>.ts` and `index.ts`: icon, group, order, message keys, its guide (`docs`) and what it needs from the Compose file (`deployment`, by the names in `shared/model/deployment/compose-parts.ts`).
+   The compiler refuses a feature without a presentation.
+   Then add the groups to `features/platform/features/feature-presentation.spec.ts` and the permissions to `shared/permissions`.
 4. **Web, pages.** Add an area in `shared/navigation/areas` and its pages, a search source in `server/search/sources`, and a new search area to `shared/contracts/workspace-search.ts` with its name and icon in `shared/ui/workspace-search`.
-5. **A new kind of machine** also needs a line in `shared/model/machines/machine-kinds.ts`, an inventory in `app/(protected)/(standard)/machines/(inventory)`, its actions in `shared/ui/machine-actions` with a case in `useRecentMachineActions`, and its reads in `server/shortcuts/machines.ts`, so that a shortcut can open it. A new kind of shortcut target also needs a web migration, because `workflow_shortcuts` lists the kinds it accepts. When workflows run on it, it needs the following as well. The compiler finds most of these places, but not the ones that compare with a single kind, so search for `container-workspace` too:
+5. **A new kind of machine** also needs a line in `shared/model/machines/machine-kinds.ts`, an inventory in `app/(protected)/(standard)/machines/(inventory)`, its actions in `shared/ui/machine-actions` with a case in `useRecentMachineActions`, and its reads in `server/shortcuts/machines.ts`, so that a shortcut can open it.
+   A new kind of shortcut target also needs a web migration, because `workflow_shortcuts` lists the kinds it accepts.
+   When workflows run on it, it needs the following as well.
+   The compiler finds most of these places, but not the ones that compare with a single kind, so search for `container-workspace` too:
    - in `packages/core/src/automation`: `targets`, `machine-types`, `stored-target` and `target-capabilities`, and the kinds in `contracts/automation-runs`;
    - in `automations` of the orchestrator: `targetKind` of the run and trigger entities, `runner/automation-target-request`, the event repository, the grid query and the run history, and the texts under `on` of the steps that differ on it;
    - in web: `server/orchestrator/automations` (`target-permissions`, `run-targets`, `target-audit`, `shortcut-execution`), `shared/ui/automation` (`workflow-machine`, `workflow-target-field`), `shared/model/workflows` and the editor's `steps/shared/workflow-machine-type`;
@@ -416,9 +815,20 @@ A capability is a part of Rebroid with its own switches and pages, such as Docke
 
 ### Automations
 
-Workflow runs live in `apps/orchestrator/src/automations`. A target is an Android device, managed or external, a virtual machine, a container workspace or a Docker container that does not belong to Rebroid. [ADR-0011](docs/adr/0011-workflow-targets.md) has the reasons. On a virtual machine a workflow can switch it, read and wait for its state, take, revert to and delete snapshots, and use its screen, mouse, keyboard and clipboard. On a container workspace it can switch it, read and wait for its state, and use its screen, mouse and keyboard. On a Docker container it can only switch it, read and wait for its state, read its log and run a command. A Docker container takes only a run that an administrator starts, by hand or with a shortcut, or that a schedule starts. Webhooks never do. The public API does only when the access rules allow it (`server/persistence/access-rules-repository.ts` in web), and the token has `containers:use`. AI runs are for devices only; single steps can also be tried on a virtual machine.
+Workflow runs live in `apps/orchestrator/src/automations`.
+A target is an Android device, managed or external, a virtual machine, a container workspace or a Docker container that does not belong to Rebroid.
+[ADR-0011](docs/adr/0011-workflow-targets.md) has the reasons.
+On a virtual machine a workflow can switch it, read and wait for its state, take, revert to and delete snapshots, and use its screen, mouse, keyboard and clipboard.
+On a container workspace it can switch it, read and wait for its state, and use its screen, mouse and keyboard.
+On a Docker container it can only switch it, read and wait for its state, read its log and run a command.
+A Docker container takes only a run that an administrator starts, by hand or with a shortcut, or that a schedule starts.
+Webhooks never do.
+The public API does only when the access rules allow it (`server/persistence/access-rules-repository.ts` in web), and the token has `containers:use`.
+AI runs are for devices only; single steps can also be tried on a virtual machine.
 
-The runner finds the provider of the target's kind in `WORKFLOW_TARGETS`, which the `workflow-targets` module owns. Android's is `AndroidWorkflowTargetProvider` in `android-apps/workflows`, the one for virtual machines is `VirtualMachineWorkflowTargetProvider` in `virtual-machines/workflows`, the one for container workspaces is `ContainerWorkspaceWorkflowTargetProvider` in `container-workspaces/workflows`, and the one for Docker containers is `ContainerWorkflowTargetProvider` in `docker-maintenance/workflows`. A provider:
+The runner finds the provider of the target's kind in `WORKFLOW_TARGETS`, which the `workflow-targets` module owns.
+Android's is `AndroidWorkflowTargetProvider` in `android-apps/workflows`, the one for virtual machines is `VirtualMachineWorkflowTargetProvider` in `virtual-machines/workflows`, the one for container workspaces is `ContainerWorkspaceWorkflowTargetProvider` in `container-workspaces/workflows`, and the one for Docker containers is `ContainerWorkflowTargetProvider` in `docker-maintenance/workflows`.
+A provider:
 
 - throws in `admit` when the owner's run cannot have the target, and checks its feature again before it works on one;
 - sets `authorizeBeforeAdmission` when `admit` would tell an account about targets it may not use, so that web is asked first, also before a schedule is saved;
@@ -428,92 +838,225 @@ The runner finds the provider of the target's kind in `WORKFLOW_TARGETS`, which 
 - gives the target up when the account loses it: `holdsDuring` makes waits and logs go through `use` as well, and `confirm` checks once more before the run may succeed;
 - touches in `release` only what this run holds, because after a cancellation the next run may already have the target.
 
-The kinds that Rebroid does not start for a run share two modules in `workflow-targets`. `holdHostedTarget` authorizes the run, checks the machine around each operation and gives it up: a provider only says how to check its machine (`assertHeld`) and how to make its ports (`open`). `waitUntilReached` has the time limit and the pauses of a wait for a state: a provider only says how to look. Android has its own, because it starts devices and has profiles.
+The kinds that Rebroid does not start for a run share two modules in `workflow-targets`.
+`holdHostedTarget` authorizes the run, checks the machine around each operation and gives it up: a provider only says how to check its machine (`assertHeld`) and how to make its ports (`open`).
+`waitUntilReached` has the time limit and the pauses of a wait for a state: a provider only says how to look.
+Android has its own, because it starts devices and has profiles.
 
-What a kind is called and how a table keeps its machines is in core: `targetNouns` in `automation/machine-types` and `automation/stored-target`. Both apps take them from there, also to name a machine in the activity log (`auditedTarget` in web).
+What a kind is called and how a table keeps its machines is in core: `targetNouns` in `automation/machine-types` and `automation/stored-target`.
+Both apps take them from there, also to name a machine in the activity log (`auditedTarget` in web).
 
-**Starting a run** is decided once on each side. In web, everything that starts a workflow or saves something that will, asks `admitStart` (`server/orchestrator/automations/start-admission.ts`): a person, a schedule, a webhook, a shortcut and a token. In the orchestrator, `AutomationRunAdmissionService` checks the features, whether the workflow may run without a person, the inputs, the target and its steps. It stores nothing. The runner stores what it admits and starts it; a webhook delivery stores all its runs in one transaction with the delivery and then has the runner `dispatch` them. Add a rule about starting there, not in a caller.
+**Starting a run** is decided once on each side.
+In web, everything that starts a workflow or saves something that will, asks `admitStart` (`server/orchestrator/automations/start-admission.ts`): a person, a schedule, a webhook, a shortcut and a token.
+In the orchestrator, `AutomationRunAdmissionService` checks the features, whether the workflow may run without a person, the inputs, the target and its steps.
+It stores nothing.
+The runner stores what it admits and starts it; a webhook delivery stores all its runs in one transaction with the delivery and then has the runner `dispatch` them.
+Add a rule about starting there, not in a caller.
 
-**The console of a virtual machine in a run.** `RunConsole` (`virtual-machines/workflows/run-console.ts`) gives a run the screen, pointer, text, desktop input and clipboard ports over one lease of `VM_CONSOLE_AUTOMATION`. The first step that needs the console takes it, always at 1280×800. From then until `release`, `ConsoleAutomationState.blockForRun` keeps the input of viewers out, also while the machine is off and has no connection. A shutdown, start, force off or revert that the run sent itself may end the lease, and the next step takes a new one. When something else ended it, one step fails and says so. When access ended it, viewers may type again at once, because the next step is authorized first. Input whose lease ends midway is `uncertain`. A run with such a step is refused in `prepare` when the console is not set up.
+**The console of a virtual machine in a run.** `RunConsole` (`virtual-machines/workflows/run-console.ts`) gives a run the screen, pointer, text, desktop input and clipboard ports over one lease of `VM_CONSOLE_AUTOMATION`.
+The first step that needs the console takes it, always at 1280×800.
+From then until `release`, `ConsoleAutomationState.blockForRun` keeps the input of viewers out, also while the machine is off and has no connection.
+A shutdown, start, force off or revert that the run sent itself may end the lease, and the next step takes a new one.
+When something else ended it, one step fails and says so.
+When access ended it, viewers may type again at once, because the next step is authorized first.
+Input whose lease ends midway is `uncertain`.
+A run with such a step is refused in `prepare` when the console is not set up.
 
-**A container workspace in a run.** A run acts for the owner of the workspace alone, also for an administrator. It is stored with the constant host `container-workspaces` (`containerWorkspaceHostId`). A start asks web for the account's open-machine limit and its groups, because the template is checked again. Start, stop and restart wait until the workspace is in the new state. The run takes the screen with its first step that needs it, and again after a restart.
+**A container workspace in a run.** A run acts for the owner of the workspace alone, also for an administrator.
+It is stored with the constant host `container-workspaces` (`containerWorkspaceHostId`).
+A start asks web for the account's open-machine limit and its groups, because the template is checked again.
+Start, stop and restart wait until the workspace is in the new state.
+The run takes the screen with its first step that needs it, and again after a restart.
 
-**Text on a screen.** `android.*Text` steps read the UI tree of a device. `screen.*Text` steps (`commands/screen-text-automation-commands.service.ts`) read a picture with OCR, so they work on every target with a `screen`, and are named apart because OCR is less exact. `vision/screen-text.ts` decides what matches and where to click.
+**Text on a screen.** `android.*Text` steps read the UI tree of a device.
+`screen.*Text` steps (`commands/screen-text-automation-commands.service.ts`) read a picture with OCR, so they work on every target with a `screen`, and are named apart because OCR is less exact.
+`vision/screen-text.ts` decides what matches and where to click.
 
-**Machine type.** A definition declares exactly one machine input, always required, with the type `android`, `docker`, `virtual-machine` or `container-workspace` (`@rebroid/core/automation/machine-types`). `machineTypeTargets` names the kind of target of each. The declared type decides where a workflow runs, never its steps. `readStoredAutomationDefinition` and the normalizer turn format v2 into v3 when a definition is read or sent (`definition-upgrade`); stored text is not rewritten, because webhook listeners keep a hash of it and would refuse deliveries until somebody reviews them. Read text and secret inputs through `valueInputs`, so that the machine never counts as a value.
+**Machine type.** A definition declares exactly one machine input, always required, with the type `android`, `docker`, `virtual-machine` or `container-workspace` (`@rebroid/core/automation/machine-types`).
+`machineTypeTargets` names the kind of target of each.
+The declared type decides where a workflow runs, never its steps.
+`readStoredAutomationDefinition` and the normalizer turn format v2 into v3 when a definition is read or sent (`definition-upgrade`); stored text is not rewritten, because webhook listeners keep a hash of it and would refuse deliveries until somebody reviews them.
+Read text and secret inputs through `valueInputs`, so that the machine never counts as a value.
 
-**Schedules.** Each schedule holds its own target in `targetKind`, `targetHostId` and `targetDeviceId`; no kind means a device, as in older rows. Read and compare it through `automation/stored-target` in core, which includes the host. A container is named by its name, under the host `container-engine`, so its schedule goes on after the container is recreated. Profiles and the start policy are for devices only. A tick goes through `enqueue` like a run by hand. Like a webhook delivery, it passes `unattended` to `admit`, so that the provider also refuses a target it cannot reach now and says why. The reason stays on the schedule, and the tick is not repeated. The console reads it as described for run failures below. A schedule whose target is gone can still be renamed, turned off, given another machine and deleted.
+**Schedules.** Each schedule holds its own target in `targetKind`, `targetHostId` and `targetDeviceId`; no kind means a device, as in older rows.
+Read and compare it through `automation/stored-target` in core, which includes the host.
+A container is named by its name, under the host `container-engine`, so its schedule goes on after the container is recreated.
+Profiles and the start policy are for devices only.
+A tick goes through `enqueue` like a run by hand.
+Like a webhook delivery, it passes `unattended` to `admit`, so that the provider also refuses a target it cannot reach now and says why.
+The reason stays on the schedule, and the tick is not repeated.
+The console reads it as described for run failures below.
+A schedule whose target is gone can still be renamed, turned off, given another machine and deleted.
 
-**What a step needs.** Every command names in `needs` the capabilities it uses, and its `execute` gets the ports of those and no others; the compiler checks it. `needs: []` works on every target. `@rebroid/core/automation/target-capabilities` lists what each kind offers, which permission each capability takes on it, which states a workflow can wait for and which kinds are for administrators only. A definition with a step that does not work on its type is refused when it is saved. A run on a target of another type, or whose steps need more than its target has, is refused when it is queued and again before it is prepared, with the names of those steps. A connected device offers less than a managed one, so it has its own column there. Three rules on its values stay in `externalDefinitionIssue`: a package name, no rotation and no ADB shell for AI.
+**What a step needs.** Every command names in `needs` the capabilities it uses, and its `execute` gets the ports of those and no others; the compiler checks it.
+`needs: []` works on every target.
+`@rebroid/core/automation/target-capabilities` lists what each kind offers, which permission each capability takes on it, which states a workflow can wait for and which kinds are for administrators only.
+A definition with a step that does not work on its type is refused when it is saved.
+A run on a target of another type, or whose steps need more than its target has, is refused when it is queued and again before it is prepared, with the names of those steps.
+A connected device offers less than a managed one, so it has its own column there.
+Three rules on its values stay in `externalDefinitionIssue`: a package name, no rotation and no ADB shell for AI.
 
-**Android in the engine.** The runner, persistence, triggers and webhooks know no kind of machine; `pnpm boundaries` keeps Android out of them. Only the commands, request DTOs and egress routes that are Android's own use the contracts of `android-apps`, and `android-apps` never imports the engine.
+**Android in the engine.** The runner, persistence, triggers and webhooks know no kind of machine; `pnpm boundaries` keeps Android out of them.
+Only the commands, request DTOs and egress routes that are Android's own use the contracts of `android-apps`, and `android-apps` never imports the engine.
 
-**In the console,** the Workflows tab of every machine is `shared/ui/automation/machine-runs`, which gets the address of the runs, the control that starts one and what a step is tried on. `shared/ui/automation/workflow-machine.tsx` turns a target into its link and artwork, with one case per kind. A run names its kind in `targetKind`, so do not treat every run that is not external as a device. The run picker reads its machines from `server/orchestrator/automations/run-targets.ts`. The editor shows only steps that work on the workflow's type (`WorkflowMachineTypeContext`), also while that type's feature is off. A step says in its command what it does, and under `on` what is different on a kind of target: its text, and whether it can lose data. Read it with `stepOn` (`@rebroid/core/automation/step-on`), never from `description` alone. The console keeps the translations under `catalog.actionDescription` and, for a kind, such as `catalog.containerActionDescription`; a test compares the English ones with the commands. Containers are read for administrators only; a page waits three seconds for a silent engine, and says that it could not load them. The line of a command becomes its argument list in `shared/model/command-line.ts`. `@rebroid/core/automation/run-failures` holds everything that a run, a schedule or a webhook delivery can say about why it did not start or go on. They store the text, and `runFailureOf` reads the reason back, so that the console can say it in its own language (`sharedUi.runFailure.reason`). When you change a text, keep the old one there for the records that have it.
+**In the console,** the Workflows tab of every machine is `shared/ui/automation/machine-runs`, which gets the address of the runs, the control that starts one and what a step is tried on.
+`shared/ui/automation/workflow-machine.tsx` turns a target into its link and artwork, with one case per kind.
+A run names its kind in `targetKind`, so do not treat every run that is not external as a device.
+The run picker reads its machines from `server/orchestrator/automations/run-targets.ts`.
+The editor shows only steps that work on the workflow's type (`WorkflowMachineTypeContext`), also while that type's feature is off.
+A step says in its command what it does, and under `on` what is different on a kind of target: its text, and whether it can lose data.
+Read it with `stepOn` (`@rebroid/core/automation/step-on`), never from `description` alone.
+The console keeps the translations under `catalog.actionDescription` and, for a kind, such as `catalog.containerActionDescription`; a test compares the English ones with the commands.
+Containers are read for administrators only; a page waits three seconds for a silent engine, and says that it could not load them.
+The line of a command becomes its argument list in `shared/model/command-line.ts`.
+`@rebroid/core/automation/run-failures` holds everything that a run, a schedule or a webhook delivery can say about why it did not start or go on.
+They store the text, and `runFailureOf` reads the reason back, so that the console can say it in its own language (`sharedUi.runFailure.reason`).
+When you change a text, keep the old one there for the records that have it.
 
 Every kind must keep these guarantees:
 
-- **One active run per target.** The run row is the reservation: a partial unique index allows one `queued` or `running` run per target. A virtual machine is its host and UUID together, so the same UUID on two hosts is two targets. A container is its name, and `targetAttachmentId` holds the id the run is bound to. The row and its `run.queued` event commit in one transaction, together with the read of an external device's attachment, and only the caller that wrote the row dispatches it. A second run is refused with 409. A shortcut, API or webhook request that repeats its key starts nothing new and gets the first result.
-- **Authorize before preparing.** Admission checks the features and inputs. Before any device work, the provider has the engine ask web (`POST /api/internal/automations/authorize`) whether the owner may run this definition on this target, and whether it may start or connect it. It asks again after a start. An external device is authorized again before each command that touches it, a virtual machine or a container workspace before every command, so a run that only waits does not keep a machine its account has lost. `web` checks the account's permissions for the steps on that kind of target; who owns a virtual machine or a workspace is checked by its provider, and only its owner's workflows may use it, also when an administrator starts one. A Docker container has no owner, so web asks for an administrator, whatever the steps do, and the provider asks before every step, also one that only decides or waits, and after a command. An API token is let through there only with `containers:use` and while the access rules allow it. On a virtual machine a token needs `virtual-machines:use`, and on a container workspace `container-workspaces:use`, besides the scope of the operation; both are checked again before each command.
-- **Reach containers through `DOCKER_WORKLOAD_CONTAINERS`.** It refuses Rebroid's own containers (`docker/utils/protected-container.ts`) at the turn of each change, after the wait for the engine, and refuses commands in containers that have access to the host. A command is a list of arguments. The engine cannot end one, so a time limit or a cancellation only stops waiting for it. A stop or restart can take minutes, so it frees its place in Docker's mutation queue once it was sent (`freePlace`): devices and a force off go on, while a prune and later changes from workflows wait for its answer. Before each change the account is authorized again at its turn.
+- **One active run per target.** The run row is the reservation: a partial unique index allows one `queued` or `running` run per target.
+  A virtual machine is its host and UUID together, so the same UUID on two hosts is two targets.
+  A container is its name, and `targetAttachmentId` holds the id the run is bound to.
+  The row and its `run.queued` event commit in one transaction, together with the read of an external device's attachment, and only the caller that wrote the row dispatches it.
+  A second run is refused with 409.
+  A shortcut, API or webhook request that repeats its key starts nothing new and gets the first result.
+- **Authorize before preparing.** Admission checks the features and inputs.
+  Before any device work, the provider has the engine ask web (`POST /api/internal/automations/authorize`) whether the owner may run this definition on this target, and whether it may start or connect it.
+  It asks again after a start.
+  An external device is authorized again before each command that touches it, a virtual machine or a container workspace before every command, so a run that only waits does not keep a machine its account has lost.
+  `web` checks the account's permissions for the steps on that kind of target; who owns a virtual machine or a workspace is checked by its provider, and only its owner's workflows may use it, also when an administrator starts one.
+  A Docker container has no owner, so web asks for an administrator, whatever the steps do, and the provider asks before every step, also one that only decides or waits, and after a command.
+  An API token is let through there only with `containers:use` and while the access rules allow it.
+  On a virtual machine a token needs `virtual-machines:use`, and on a container workspace `container-workspaces:use`, besides the scope of the operation; both are checked again before each command.
+- **Reach containers through `DOCKER_WORKLOAD_CONTAINERS`.** It refuses Rebroid's own containers (`docker/utils/protected-container.ts`) at the turn of each change, after the wait for the engine, and refuses commands in containers that have access to the host.
+  A command is a list of arguments.
+  The engine cannot end one, so a time limit or a cancellation only stops waiting for it.
+  A stop or restart can take minutes, so it frees its place in Docker's mutation queue once it was sent (`freePlace`): devices and a force off go on, while a prune and later changes from workflows wait for its answer.
+  Before each change the account is authorized again at its turn.
 - **Say what a step left behind.** When a step's own time limit passes, a port that already sent something rejects with `StepExpiredError`, which says that it may go on.
-- **Change a virtual machine through its own services.** A step uses the lifecycle and snapshot services with their queue, claims, open-machine limit and activity log, and the owner's limit is read right before a start or a revert. A snapshot step reads the machine first, so `beforeSnapshotChange` says when something is sent: a run canceled before that changes nothing. A step always acts as the owner of the machine, so a revert that would change hardware only administrators set is refused, also when an administrator starts the run. A change is never sent twice. When its answer is lost, the step fails as `uncertain` and says that the change may have run.
-- **Bind to the target that was prepared.** The run captures the target's identity (container and start time, or the verified attachment), and each command runs against exactly that identity. A replaced or restarted device fails the run. A virtual machine stays the same target through a restart, because its steps restart it. A container does too, and another one with the same name fails the run.
-- **Order events.** A state change and its event commit together, as do a step result and its event. Each event takes the next sequence number of its run. A run moves from `queued` to `running` and then to one final state, or straight to a final state when it never starts. A final state is never overwritten. Browsers get a change notice and read the stored events after a sequence number, so live view and replay show the same order.
-- **Cancel completely.** Cancelling aborts the run, waits for target work already sent, puts changed egress routes back and only then writes `canceled`. The target stays reserved until that is stored. When this takes more than 20 seconds, the cancel request is answered with the run as it is, and the run ends later.
-- **Never resume after a restart.** On start the orchestrator puts egress routes back and marks every queued or running run as failed. A backup restore does the same.
-- **AI acts on fresh evidence** (`ai/`). An action names the observation it was decided on and is refused when that is out of date. The screen is observed again after each action that can change it, and without a new observation the run ends as blocked. Success must cite evidence seen after the last action. Raw ADB shell access is limited to a read-only list and refused in every run a person didn't start by hand.
+- **Change a virtual machine through its own services.** A step uses the lifecycle and snapshot services with their queue, claims, open-machine limit and activity log, and the owner's limit is read right before a start or a revert.
+  A snapshot step reads the machine first, so `beforeSnapshotChange` says when something is sent: a run canceled before that changes nothing.
+  A step always acts as the owner of the machine, so a revert that would change hardware only administrators set is refused, also when an administrator starts the run.
+  A change is never sent twice.
+  When its answer is lost, the step fails as `uncertain` and says that the change may have run.
+- **Bind to the target that was prepared.** The run captures the target's identity (container and start time, or the verified attachment), and each command runs against exactly that identity.
+  A replaced or restarted device fails the run.
+  A virtual machine stays the same target through a restart, because its steps restart it.
+  A container does too, and another one with the same name fails the run.
+- **Order events.** A state change and its event commit together, as do a step result and its event.
+  Each event takes the next sequence number of its run.
+  A run moves from `queued` to `running` and then to one final state, or straight to a final state when it never starts.
+  A final state is never overwritten.
+  Browsers get a change notice and read the stored events after a sequence number, so live view and replay show the same order.
+- **Cancel completely.** Cancelling aborts the run, waits for target work already sent, puts changed egress routes back and only then writes `canceled`.
+  The target stays reserved until that is stored.
+  When this takes more than 20 seconds, the cancel request is answered with the run as it is, and the run ends later.
+- **Never resume after a restart.** On start the orchestrator puts egress routes back and marks every queued or running run as failed.
+  A backup restore does the same.
+- **AI acts on fresh evidence** (`ai/`).
+  An action names the observation it was decided on and is refused when that is out of date.
+  The screen is observed again after each action that can change it, and without a new observation the run ends as blocked.
+  Success must cite evidence seen after the last action.
+  Raw ADB shell access is limited to a read-only list and refused in every run a person didn't start by hand.
 
-Writes to runs and their events go through one queue, `AUTOMATION_WRITE_QUEUE`. Inside it, call the `...InTransaction` methods; a nested `run` waits for itself.
+Writes to runs and their events go through one queue, `AUTOMATION_WRITE_QUEUE`.
+Inside it, call the `...InTransaction` methods; a nested `run` waits for itself.
 
 ### AI assistants (MCP)
 
-`POST /api/mcp` in `web` lets an AI assistant use machines with an API token. [ADR-0013](docs/adr/0013-mcp-server.md) has the reasons. `server/mcp/handler.ts` is the only file that knows the MCP SDK. `access.ts` lets a request in, `tools.ts` lists the tools and writes the audit entry of each call, and the other files hold the tools.
+`POST /api/mcp` in `web` lets an AI assistant use machines with an API token.
+[ADR-0013](docs/adr/0013-mcp-server.md) has the reasons.
+`server/mcp/handler.ts` is the only file that knows the MCP SDK.
+`access.ts` lets a request in, `tools.ts` lists the tools and writes the audit entry of each call, and the other files hold the tools.
 
-- **A new workflow step needs no tool.** `list_steps` offers it by itself. Give its command `losesData` when what it changes can be gone for good, under `on` when that is so only on some kinds of target. When another feature than the target's does the work, name it as `feature`: MCP leaves the step out while that is off. It also leaves out steps that need `ai` while AI is off.
-- **Seeing a machine.** `look` takes a screenshot and adds the text that OCR reads, without an AI model. The run goes on when OCR does not answer. The assistant does its own seeing.
-- **Runs of a token.** A run holds the token that started it (`apiTokenId`). Without `runs:read` and `runs:cancel`, `get_run` and `cancel_run` reach only the token's own runs of steps.
-- **A run of steps has no stored workflow.** `startSteps` checks the account, the token and the shell rules, and the orchestrator asks web again as for any run. With `endWithPicture` the orchestrator takes a picture after the last step. It leaves it out when the machine is off by then, and the picture never fails the run. The last picture comes from `GET /automations/runs/:runId/picture`, made smaller. Everybody else gets a run without its pictures.
-- **Limits of tokens** are in `shared/model/settings/access-rules.ts`. `assertShellRules` applies them to steps that run a command, in `act` and in workflows. What an administrator can block for assistants is in `assistant-actions.ts` beside it, and `assistant-rules.ts` applies it. A test asks of every new step whether it belongs to one of these actions. Give one that creates or deletes something an action of its own, and consider having it off at first.
+- **A new workflow step needs no tool.** `list_steps` offers it by itself.
+  Give its command `losesData` when what it changes can be gone for good, under `on` when that is so only on some kinds of target.
+  When another feature than the target's does the work, name it as `feature`: MCP leaves the step out while that is off.
+  It also leaves out steps that need `ai` while AI is off.
+- **Seeing a machine.** `look` takes a screenshot and adds the text that OCR reads, without an AI model.
+  The run goes on when OCR does not answer.
+  The assistant does its own seeing.
+- **Runs of a token.** A run holds the token that started it (`apiTokenId`).
+  Without `runs:read` and `runs:cancel`, `get_run` and `cancel_run` reach only the token's own runs of steps.
+- **A run of steps has no stored workflow.** `startSteps` checks the account, the token and the shell rules, and the orchestrator asks web again as for any run.
+  With `endWithPicture` the orchestrator takes a picture after the last step.
+  It leaves it out when the machine is off by then, and the picture never fails the run.
+  The last picture comes from `GET /automations/runs/:runId/picture`, made smaller.
+  Everybody else gets a run without its pictures.
+- **Limits of tokens** are in `shared/model/settings/access-rules.ts`.
+  `assertShellRules` applies them to steps that run a command, in `act` and in workflows.
+  What an administrator can block for assistants is in `assistant-actions.ts` beside it, and `assistant-rules.ts` applies it.
+  A test asks of every new step whether it belongs to one of these actions.
+  Give one that creates or deletes something an action of its own, and consider having it off at first.
 - An answer is cut at 48,000 characters, because clients refuse longer ones.
 
 ### Backup and restore
 
-[Operations](docs/operations.md#backups) describes backups for operators. The orchestrator's `backups` module owns the jobs, the archive and the restore. `web` sends a snapshot of its own database, device icons and MFA key, and prepares its own database during a restore (`apps/web/src/server/persistence/restore/cli.ts`). Neither app opens the other's database.
+[Operations](docs/operations.md#backups) describes backups for operators.
+The orchestrator's `backups` module owns the jobs, the archive and the restore.
+`web` sends a snapshot of its own database, device icons and MFA key, and prepares its own database during a restore (`apps/web/src/server/persistence/restore/cli.ts`).
+Neither app opens the other's database.
 
-- **Backup.** One job runs at a time. Databases are copied online, never as files. Devices that must stop are started again however the job ends. The archive is a zip with a SHA-256 for each entry and `manifest.json` written last; it names device volumes by application and profile, not by Docker volume.
-- **Checks before a restore.** The stager checks the manifest, compatibility and free space, extracts and verifies the files, and prepares copies of both databases: it migrates them, clears what belonged to the old host, such as sessions and external device connections, and marks active runs as failed. Nothing live changes yet.
-- **Restore.** The console closes `INSTANCE_ADMISSION`, waits for admitted work, stops the devices, writes `restore-pending.json` and signals the supervisor, which runs `rebroid-app restore --pending` before it starts any role. The coordinator moves the current state to `pre-restore-<timestamp>` and puts the prepared state in place. Each change is written to `restore-journal.json` before it is made, so a failed or interrupted restore is undone in reverse order.
+- **Backup.** One job runs at a time.
+  Databases are copied online, never as files.
+  Devices that must stop are started again however the job ends.
+  The archive is a zip with a SHA-256 for each entry and `manifest.json` written last; it names device volumes by application and profile, not by Docker volume.
+- **Checks before a restore.** The stager checks the manifest, compatibility and free space, extracts and verifies the files, and prepares copies of both databases: it migrates them, clears what belonged to the old host, such as sessions and external device connections, and marks active runs as failed.
+  Nothing live changes yet.
+- **Restore.** The console closes `INSTANCE_ADMISSION`, waits for admitted work, stops the devices, writes `restore-pending.json` and signals the supervisor, which runs `rebroid-app restore --pending` before it starts any role.
+  The coordinator moves the current state to `pre-restore-<timestamp>` and puts the prepared state in place.
+  Each change is written to `restore-journal.json` before it is made, so a failed or interrupted restore is undone in reverse order.
 
 When you change something a backup holds:
 
-- Keep a reader in `archive/manifest.ts` for every released `formatVersion`. A new shape needs a new version.
-- Add a new state file to `archive/state-items.ts`. The names there are archive paths, so never rename one.
+- Keep a reader in `archive/manifest.ts` for every released `formatVersion`.
+  A new shape needs a new version.
+- Add a new state file to `archive/state-items.ts`.
+  The names there are archive paths, so never rename one.
 - Clear a new table that holds host-local or running state in `staged-preparer.ts` (web) or `orchestrator-staged-preparer.ts`.
-- Name a database column that holds a value sealed with the keyring `sealed*`: `holdsSealedValues` (`database/workflow-keyring.ts`) finds it by that name, so that a missing keyring is never replaced while sealed values exist. Count sealed values kept elsewhere, like the keys of AI providers in the settings file, in `provisionFile`.
+- Name a database column that holds a value sealed with the keyring `sealed*`: `holdsSealedValues` (`database/workflow-keyring.ts`) finds it by that name, so that a missing keyring is never replaced while sealed values exist.
+  Count sealed values kept elsewhere, like the keys of AI providers in the settings file, in `provisionFile`.
 - Admit long work through `INSTANCE_ADMISSION`, or a restore can start in the middle of it.
-- Call `assertRoom` of `HOST_DISK` before new work that fills the server's disk writes any state. Never call it for work that stops, removes, restores or frees something.
+- Call `assertRoom` of `HOST_DISK` before new work that fills the server's disk writes any state.
+  Never call it for work that stops, removes, restores or frees something.
 - Write a new restore step to the journal before it changes anything, and make its undo work when the step never happened.
 
 ### Console design
 
-UI work in `apps/web` follows [`apps/web/DESIGN.md`](apps/web/DESIGN.md) for tokens, components and visual rules, and [`apps/web/PRODUCT.md`](apps/web/PRODUCT.md) for who the console serves and the scenes it must work in. Tokens live in `apps/web/src/app/globals.css` and shared primitives in `apps/web/src/components/ui`. Update `DESIGN.md` when you change a token or a shared component's look. Check UI changes in light, dark and OLED themes, with a non-default accent, and on a phone-width viewport.
+UI work in `apps/web` follows [`apps/web/DESIGN.md`](apps/web/DESIGN.md) for tokens, components and visual rules, and [`apps/web/PRODUCT.md`](apps/web/PRODUCT.md) for who the console serves and the scenes it must work in.
+Tokens live in `apps/web/src/app/globals.css` and shared primitives in `apps/web/src/components/ui`.
+Update `DESIGN.md` when you change a token or a shared component's look.
+Check UI changes in light, dark and OLED themes, with a non-default accent, and on a phone-width viewport.
 
 ### Translations
 
-Messages are JSON files in `apps/web/src/i18n/messages/<locale>/<namespace>.json`. English (`en`) is the typed source; Polish (`pl`) and Simplified Chinese (`zh`) must have the same keys, and `pnpm --filter rebroid-web i18n:check` (part of `lint`) fails when one is missing or extra.
+Messages are JSON files in `apps/web/src/i18n/messages/<locale>/<namespace>.json`.
+English (`en`) is the typed source; Polish (`pl`) and Simplified Chinese (`zh`) must have the same keys, and `pnpm --filter rebroid-web i18n:check` (part of `lint`) fails when one is missing or extra.
 
-- **New namespace.** Use one per feature area, in camelCase. Add the file in every locale and export it from every `index.ts`. Shared text goes in `common` and `errors`.
-- **Keys** say what the text is for, not what it says: `settingsActivity.table.emptyTitle`. Error messages use the error code: `errors.<code>`.
-- **Plurals** use ICU. Polish needs `one`, `few`, `many` and `other`: `{count, plural, one {# urządzenie} few {# urządzenia} many {# urządzeń} other {# urządzenia}}`. Chinese has only `other`.
+- **New namespace.** Use one per feature area, in camelCase.
+  Add the file in every locale and export it from every `index.ts`.
+  Shared text goes in `common` and `errors`.
+- **Keys** say what the text is for, not what it says: `settingsActivity.table.emptyTitle`.
+  Error messages use the error code: `errors.<code>`.
+- **Plurals** use ICU.
+  Polish needs `one`, `few`, `many` and `other`: `{count, plural, one {# urządzenie} few {# urządzenia} many {# urządzeń} other {# urządzenia}}`.
+  Chinese has only `other`.
 - **Whole sentences only.** Don't join fragments; use `t.rich` for a link or emphasis inside a sentence.
-- **Dates and numbers** use the named formats in `i18n/formats.ts` through `useFormatter` or `getFormatter`. CSV exports and file names stay the same in every language.
+- **Dates and numbers** use the named formats in `i18n/formats.ts` through `useFormatter` or `getFormatter`.
+  CSV exports and file names stay the same in every language.
 - **Not translated:** logs, messages from the orchestrator and text that users wrote.
-- **Loading.** The browser gets the messages as one cached script per language (`i18n/client-messages.ts`), not inside each page. Server components read them from the files. A test that renders `ClientMessagesProvider` waits for that script.
-- **Checking.** Tests render in English; use `renderWithLocale(ui, 'pl')` from `@/test/i18n` for Polish. In development, set the cookie `rebroid-locale=en-XA` to see stretched text, in which hard-coded copy stands out.
+- **Loading.** The browser gets the messages as one cached script per language (`i18n/client-messages.ts`), not inside each page.
+  Server components read them from the files.
+  A test that renders `ClientMessagesProvider` waits for that script.
+- **Checking.** Tests render in English; use `renderWithLocale(ui, 'pl')` from `@/test/i18n` for Polish.
+  In development, set the cookie `rebroid-locale=en-XA` to see stretched text, in which hard-coded copy stands out.
 
 ## Local development
 
-You need Node.js 26 with pnpm through Corepack, which Node.js no longer bundles. The display sidecar's WebRTC bridge needs Go, and running real Android containers needs a native Linux host with a rootful engine and binder support. UI and API work runs on macOS too.
+You need Node.js 26 with pnpm through Corepack, which Node.js no longer bundles.
+The display sidecar's WebRTC bridge needs Go, and running real Android containers needs a native Linux host with a rootful engine and binder support.
+UI and API work runs on macOS too.
 
 ```bash
 npm install --global corepack
@@ -534,10 +1077,16 @@ cp -n apps/stream-relay/.env.example apps/stream-relay/.env
 Then edit them:
 
 - In `apps/web/.env.local`, set random values for `NEXTAUTH_SECRET` and `MFA_ENCRYPTION_KEY` (at least 32 characters) and choose an `INITIAL_ADMIN_PASSWORD`.
-- Use one random value for `ORCHESTRATOR_SHARED_SECRET` in the web and orchestrator files, one for `FIREWALL_AGENT_SHARED_SECRET` in the orchestrator and firewall agent files, and one for `STREAM_RELAY_SHARED_SECRET` in the orchestrator and stream relay files. Replace every `change-me`.
-- Point the orchestrator at your engine with `DOCKER_SOCKET_PATH` or `DOCKER_HOST`. `dev.sh` also checks common socket locations.
+- Use one random value for `ORCHESTRATOR_SHARED_SECRET` in the web and orchestrator files, one for `FIREWALL_AGENT_SHARED_SECRET` in the orchestrator and firewall agent files, and one for `STREAM_RELAY_SHARED_SECRET` in the orchestrator and stream relay files.
+  Replace every `change-me`.
+- Point the orchestrator at your engine with `DOCKER_SOCKET_PATH` or `DOCKER_HOST`.
+  `dev.sh` also checks common socket locations.
 
-`pnpm dev` starts web and the orchestrator, which cover most work. It first builds the packages the orchestrator runs compiled; web compiles them from source. `pnpm dev:all` also starts the display sidecar, for device viewers and the external broker. The sidecar builds once and runs without a watcher, so restart it after changing it. To run a service on its own, start it in its own terminal:
+`pnpm dev` starts web and the orchestrator, which cover most work.
+It first builds the packages the orchestrator runs compiled; web compiles them from source.
+`pnpm dev:all` also starts the display sidecar, for device viewers and the external broker.
+The sidecar builds once and runs without a watcher, so restart it after changing it.
+To run a service on its own, start it in its own terminal:
 
 ```bash
 ./apps/orchestrator/dev.sh
@@ -553,17 +1102,35 @@ Then edit them:
 | Firewall agent  | `/tmp/rebroid-firewall/agent.sock` |
 | Stream relay    | `/tmp/rebroid-stream/relay.sock`   |
 
-The firewall agent, the stream relay, OCR and the external broker are optional, as in production. Without `FIREWALL_AGENT_SOCKET` in `apps/orchestrator/.env`, the firewall feature is unavailable. To work on network policy, start the agent on Linux with `./apps/firewall-agent/dev.sh` and uncomment `FIREWALL_AGENT_SOCKET` in `apps/orchestrator/.env`; the dev launcher keeps `FIREWALL_POLICY_BOOTSTRAP=false`. The stream relay starts with `./apps/stream-relay/dev.sh`, and `STREAM_RELAY_SOCKET` in the same file connects it. For OCR, see the [OCR sidecar guide](apps/ocr-sidecar/README.md); for streaming, the [display sidecar guide](apps/display-sidecar/README.md).
+The firewall agent, the stream relay, OCR and the external broker are optional, as in production.
+Without `FIREWALL_AGENT_SOCKET` in `apps/orchestrator/.env`, the firewall feature is unavailable.
+To work on network policy, start the agent on Linux with `./apps/firewall-agent/dev.sh` and uncomment `FIREWALL_AGENT_SOCKET` in `apps/orchestrator/.env`; the dev launcher keeps `FIREWALL_POLICY_BOOTSTRAP=false`.
+The stream relay starts with `./apps/stream-relay/dev.sh`, and `STREAM_RELAY_SOCKET` in the same file connects it.
+For OCR, see the [OCR sidecar guide](apps/ocr-sidecar/README.md); for streaming, the [display sidecar guide](apps/display-sidecar/README.md).
 
-**Streams without the edge.** `next dev` proxies the WebSocket paths the edge hands to the orchestrator (`apps/web/src/lib/dev-edge-rewrites.cjs`), so the live stream, machine consoles and container terminals reach it. Consoles and terminals have not been tried in a browser this way yet. The orchestrator compares the `Origin` of a console or a container terminal with the host the browser opened. The edge keeps that host in `Host`; Next's proxy puts it in `x-forwarded-host`, which the orchestrator reads only when `NODE_ENV` is `development`. A console also needs a libvirt host the orchestrator reaches, which on macOS is a remote one over an agent or SSH, and Remote Desktop to machines of the local host needs the stream relay. A terminal needs a running container. Container screens need the test stack, because `next dev` does not serve `/w/`. Add a path there when the edge gains one. A path left unrouted never answers the upgrade, and Firefox, which connects one WebSocket per host at a time, then holds every other socket behind it, hot reload's included, so pages stop becoming interactive.
+**Streams without the edge.** `next dev` proxies the WebSocket paths the edge hands to the orchestrator (`apps/web/src/lib/dev-edge-rewrites.cjs`), so the live stream, machine consoles and container terminals reach it.
+Consoles and terminals have not been tried in a browser this way yet.
+The orchestrator compares the `Origin` of a console or a container terminal with the host the browser opened.
+The edge keeps that host in `Host`; Next's proxy puts it in `x-forwarded-host`, which the orchestrator reads only when `NODE_ENV` is `development`.
+A console also needs a libvirt host the orchestrator reaches, which on macOS is a remote one over an agent or SSH, and Remote Desktop to machines of the local host needs the stream relay.
+A terminal needs a running container.
+Container screens need the test stack, because `next dev` does not serve `/w/`.
+Add a path there when the edge gains one.
+A path left unrouted never answers the upgrade, and Firefox, which connects one WebSocket per host at a time, then holds every other socket behind it, hot reload's included, so pages stop becoming interactive.
 
-**Dev server memory.** `apps/web/dev.sh` caps the server's heap at 4 GB and starts it without Node source maps. Set `DEV_MAX_OLD_SPACE_MB` to raise the cap, or `DEV_SOURCE_MAPS=true` for source-mapped server stack traces at the cost of several GB.
+**Dev server memory.** `apps/web/dev.sh` caps the server's heap at 4 GB and starts it without Node source maps.
+Set `DEV_MAX_OLD_SPACE_MB` to raise the cap, or `DEV_SOURCE_MAPS=true` for source-mapped server stack traces at the cost of several GB.
 
 **LAN testing.** In `apps/web/.env.local`, set `DEV_HOST=0.0.0.0`, add your LAN IP to `NEXT_ALLOWED_DEV_ORIGINS`, and set `DEV_HTTPS_KEY` and `DEV_HTTPS_CERT` to a certificate that covers the LAN IP, `localhost` and `127.0.0.1`.
 
-**External devices.** In `apps/orchestrator/.env`, set `EXTERNAL_ADB_BROKER_URL=http://127.0.0.1:8001`, `WEB_INTERNAL_URL=https://127.0.0.1:3000` and a new `EXTERNAL_ADB_BROKER_SECRET` of at least 32 characters; put the same secret in `apps/web/.env.local`. `pnpm dev:all` then also starts a local broker; `pnpm dev:external-adb` starts only the broker. Enable **External devices** in the console. Wireless pairing needs Android SDK Platform Tools 37 or later on the host.
+**External devices.** In `apps/orchestrator/.env`, set `EXTERNAL_ADB_BROKER_URL=http://127.0.0.1:8001`, `WEB_INTERNAL_URL=https://127.0.0.1:3000` and a new `EXTERNAL_ADB_BROKER_SECRET` of at least 32 characters; put the same secret in `apps/web/.env.local`.
+`pnpm dev:all` then also starts a local broker; `pnpm dev:external-adb` starts only the broker.
+Enable **External devices** in the console.
+Wireless pairing needs Android SDK Platform Tools 37 or later on the host.
 
-**Full stack.** To test the containers, run the test stack alongside your source tree. It builds the images and uses separate volumes and ports (`https://localhost:3001`). To test egress gateways with your own adapter, build it with `docker compose -f deploy/compose.yaml --profile egress-adapter build egress-adapter` first:
+**Full stack.** To test the containers, run the test stack alongside your source tree.
+It builds the images and uses separate volumes and ports (`https://localhost:3001`).
+To test egress gateways with your own adapter, build it with `docker compose -f deploy/compose.yaml --profile egress-adapter build egress-adapter` first:
 
 ```bash
 docker compose -f deploy/compose.yaml -f deploy/compose.test.yaml up -d --build
@@ -573,25 +1140,39 @@ Do not run it on the same host as an active production stack: both manage the sa
 
 ### Database changes
 
-Every schema change in either app needs its own new migration, including a change to a table added since the last release. Never edit a committed migration or web migration step, including the initial schemas: development, test and release-candidate databases may already have applied it, and the runner does not apply an edited migration again. Fix a committed migration with a new one that also works on databases that applied either version. `pnpm migrations:check`, part of `pnpm check:static`, fails when an orchestrator migration from the latest release tag was edited or removed, or when the web schema changed since that tag without a new `webSchemaVersion`.
+Every schema change in either app needs its own new migration, including a change to a table added since the last release.
+Never edit a committed migration or web migration step, including the initial schemas: development, test and release-candidate databases may already have applied it, and the runner does not apply an edited migration again.
+Fix a committed migration with a new one that also works on databases that applied either version.
+`pnpm migrations:check`, part of `pnpm check:static`, fails when an orchestrator migration from the latest release tag was edited or removed, or when the web schema changed since that tag without a new `webSchemaVersion`.
 
-- **Orchestrator:** add a TypeORM migration class to `apps/orchestrator/src/database/migrations/`, named `<timestamp>-<slug>.ts` with a timestamp after the last one, and append it to `orchestratorMigrations` in `index.ts`. Give a column an explicit `type` unless its TypeScript type is `string`, `number` or `boolean` itself: a type from another file is unknown to a file compiled alone. Backups record the applied migration names, so a restore can check them.
-- **Web:** add a step to the ordered runner in `apps/web/src/server/persistence/migrations/`. The runner tracks the schema version in the database's `user_version`.
+- **Orchestrator:** add a TypeORM migration class to `apps/orchestrator/src/database/migrations/`, named `<timestamp>-<slug>.ts` with a timestamp after the last one, and append it to `orchestratorMigrations` in `index.ts`.
+  Give a column an explicit `type` unless its TypeScript type is `string`, `number` or `boolean` itself: a type from another file is unknown to a file compiled alone.
+  Backups record the applied migration names, so a restore can check them.
+- **Web:** add a step to the ordered runner in `apps/web/src/server/persistence/migrations/`.
+  The runner tracks the schema version in the database's `user_version`.
 
-Each release commits one database fixture per app, generated with that release's schema and representative rows, under `apps/orchestrator/test/fixtures/releases/<version>/` and `apps/web/test/fixtures/releases/<version>/`. The oldest is v0.7.0. The tests migrate every committed fixture to the current schema, so a change that breaks them would also break upgrading or restoring an older database. Before you tag a release, add rows for any new tables to each app's generator, then run both generators and commit the databases:
+Each release commits one database fixture per app, generated with that release's schema and representative rows, under `apps/orchestrator/test/fixtures/releases/<version>/` and `apps/web/test/fixtures/releases/<version>/`.
+The oldest is v0.7.0.
+The tests migrate every committed fixture to the current schema, so a change that breaks them would also break upgrading or restoring an older database.
+Before you tag a release, add rows for any new tables to each app's generator, then run both generators and commit the databases:
 
 ```bash
 pnpm --filter rebroid-orchestrator fixture:generate <version>
 node apps/web/test/fixtures/releases/generate-web-fixture.ts <version>
 ```
 
-If the schema still changes before the tag, delete the new release's two databases and generate them again. Once a release is tagged, its fixtures are never regenerated. Every value in them is a test value: the generators read no environment variables, and sealed values use a keyring of their own. `.gitattributes` keeps `*.sqlite` binary.
+If the schema still changes before the tag, delete the new release's two databases and generate them again.
+Once a release is tagged, its fixtures are never regenerated.
+Every value in them is a test value: the generators read no environment variables, and sealed values use a keyring of their own.
+`.gitattributes` keeps `*.sqlite` binary.
 
-To start again with empty local state, use `pnpm reset:orchestrator-state` or `pnpm reset:all-state` (dry run first, then add `-- --execute`). See [Stored state](docs/operations.md#stored-state).
+To start again with empty local state, use `pnpm reset:orchestrator-state` or `pnpm reset:all-state` (dry run first, then add `-- --execute`).
+See [Stored state](docs/operations.md#stored-state).
 
 ## Checks
 
-While you work, check only what you changed. The full web and orchestrator suites take a few minutes each:
+While you work, check only what you changed.
+The full web and orchestrator suites take a few minutes each:
 
 ```bash
 pnpm --filter rebroid-web exec vitest related --run src/features/auth/components/login-card.tsx
@@ -600,7 +1181,12 @@ pnpm --filter @rebroid/libvirt-adapter test src/tuning
 pnpm --filter rebroid-web exec oxlint src/features/auth/components/login-card.tsx
 ```
 
-`vitest related` runs the tests that import the files you name. Lint is [oxlint](https://oxc.rs/docs/guide/usage/linter): the Node apps and packages extend [`oxlint.base.json`](oxlint.base.json) (the ESLint and typescript-eslint recommended rules) or [`oxlint.strict.json`](oxlint.strict.json), web has a complete config of its own, so a rule added to a shared file does not reach it, and [`lint/rebroid-plugin.mjs`](lint/rebroid-plugin.mjs) holds Rebroid's own rules. Web, the display sidecar, the firewall agent, the host agent, the stream relay and `packages/agent-protocol` lint with type information. Web's needs the route types that its type check generates, so Turbo runs that first; before a direct lint in a fresh checkout, run `pnpm --filter rebroid-web typecheck` once. Prettier owns formatting, `pnpm typecheck` owns import resolution and knip owns unused dependencies, so lint does not repeat them. One orchestrator spec starts the built host agent; `turbo run test` builds it first, and a direct run needs `pnpm turbo run build --filter=rebroid-host-agent` once.
+`vitest related` runs the tests that import the files you name.
+Lint is [oxlint](https://oxc.rs/docs/guide/usage/linter): the Node apps and packages extend [`oxlint.base.json`](oxlint.base.json) (the ESLint and typescript-eslint recommended rules) or [`oxlint.strict.json`](oxlint.strict.json), web has a complete config of its own, so a rule added to a shared file does not reach it, and [`lint/rebroid-plugin.mjs`](lint/rebroid-plugin.mjs) holds Rebroid's own rules.
+Web, the display sidecar, the firewall agent, the host agent, the stream relay and `packages/agent-protocol` lint with type information.
+Web's needs the route types that its type check generates, so Turbo runs that first; before a direct lint in a fresh checkout, run `pnpm --filter rebroid-web typecheck` once.
+Prettier owns formatting, `pnpm typecheck` owns import resolution and knip owns unused dependencies, so lint does not repeat them.
+One orchestrator spec starts the built host agent; `turbo run test` builds it first, and a direct run needs `pnpm turbo run build --filter=rebroid-host-agent` once.
 
 Then run the owning workspace's tests, and the full gate for shared or cross-app changes:
 
@@ -615,15 +1201,23 @@ pnpm test:stream-client
 pnpm check
 ```
 
-`pnpm check` runs formatting, lint, type checks, tests, API contract drift, the libvirt-rpc package, dependency boundaries, package rules, dead code detection, released migrations and production builds. `pnpm check:static` runs everything except the tests and builds.
+`pnpm check` runs formatting, lint, type checks, tests, API contract drift, the libvirt-rpc package, dependency boundaries, package rules, dead code detection, released migrations, the layout of the Markdown files and production builds.
+`pnpm check:static` runs everything except the tests and builds.
 
-Web test files share workers instead of each getting a fresh one, which makes the suite about six times faster; `apps/web/src/test/shared-worker-setup.ts` gives each file fresh modules, globals and document, so stub globals with `vi.stubGlobal` rather than assigning them. The orchestrator's Jest compiles each file alone (`tsconfig.spec.json`) and checks no types, which `pnpm typecheck` does; a TypeScript program in every worker made the suite outgrow its time in CI. `pnpm test` skips coverage; `pnpm test:coverage`, which `pnpm check` and CI run, measures web coverage against its thresholds. `next build` skips its own type check because `pnpm typecheck` runs first.
+Web test files share workers instead of each getting a fresh one, which makes the suite about six times faster; `apps/web/src/test/shared-worker-setup.ts` gives each file fresh modules, globals and document, so stub globals with `vi.stubGlobal` rather than assigning them.
+The orchestrator's Jest compiles each file alone (`tsconfig.spec.json`) and checks no types, which `pnpm typecheck` does; a TypeScript program in every worker made the suite outgrow its time in CI.
+`pnpm test` skips coverage; `pnpm test:coverage`, which `pnpm check` and CI run, measures web coverage against its thresholds.
+`next build` skips its own type check because `pnpm typecheck` runs first.
 
-Turbo runs at most three tasks at once (`concurrency` in `turbo.json`): type checks, type-aware lint and the test suites each take a few GB. CI runs the same steps as parallel jobs, and its `check` job passes only when all of them do.
+Turbo runs at most three tasks at once (`concurrency` in `turbo.json`): type checks, type-aware lint and the test suites each take a few GB.
+CI runs the same steps as parallel jobs, and its `check` job passes only when all of them do.
 
-`pnpm test:backend-services` runs the OCR tests, Compose wiring checks, the tests of the release scripts (`pnpm test:release`) and the supervisor, the page of a container screen (`pnpm test:stream-client`), the Google Play worker fixture, the egress adapter script and the volume archive helper check (`pnpm test:volume-archive-helper`, which runs the orchestrator's backup and restore helper commands against throwaway volumes); CI runs it as a separate job. It needs the [OCR test dependencies](apps/ocr-sidecar/README.md#development) and a Compose version that supports `volume.subpath` and `!override`. `CONTAINER_ENGINE` selects the engine binary for these and the reset scripts, and `OCR_TEST_PYTHON` the Python interpreter.
+`pnpm test:backend-services` runs the OCR tests, Compose wiring checks, the tests of the release scripts (`pnpm test:release`) and the supervisor, the page of a container screen (`pnpm test:stream-client`), the Google Play worker fixture, the egress adapter script and the volume archive helper check (`pnpm test:volume-archive-helper`, which runs the orchestrator's backup and restore helper commands against throwaway volumes); CI runs it as a separate job.
+It needs the [OCR test dependencies](apps/ocr-sidecar/README.md#development) and a Compose version that supports `volume.subpath` and `!override`.
+`CONTAINER_ENGINE` selects the engine binary for these and the reset scripts, and `OCR_TEST_PYTHON` the Python interpreter.
 
-The web end-to-end suite runs Playwright against a production server on port 3001. The skeleton contract route it tests is compiled only into builds made with `ENABLE_SKELETON_CONTRACT_ROUTE=1`, so build that way first, and do not reuse the build for a release:
+The web end-to-end suite runs Playwright against a production server on port 3001.
+The skeleton contract route it tests is compiled only into builds made with `ENABLE_SKELETON_CONTRACT_ROUTE=1`, so build that way first, and do not reuse the build for a release:
 
 ```bash
 ENABLE_SKELETON_CONTRACT_ROUTE=1 pnpm --filter rebroid-web build
@@ -633,45 +1227,95 @@ pnpm --filter rebroid-web test:e2e
 
 Playwright starts `next start` itself, or reuses a server already listening on port 3001 outside CI.
 
-The [browser tests workflow](.github/workflows/browser-tests.yml) builds the web console that way once and runs the suite in three shards on GitHub. It starts only by hand, for the branch you choose in the Actions tab or with `gh workflow run browser-tests.yml --ref <branch>`. A shard with failures uploads the Playwright report with its traces. The workflow is not part of Checks, so its result blocks neither a merge nor a release. To make it required, move its jobs to `checks.yml` and add them to what `check` needs.
+The [browser tests workflow](.github/workflows/browser-tests.yml) builds the web console that way once and runs the suite in three shards on GitHub.
+It starts only by hand, for the branch you choose in the Actions tab or with `gh workflow run browser-tests.yml --ref <branch>`.
+A shard with failures uploads the Playwright report with its traces.
+The workflow is not part of Checks, so its result blocks neither a merge nor a release.
+To make it required, move its jobs to `checks.yml` and add them to what `check` needs.
 
-Changes to ADB or scrcpy startup and cleanup ordering need a [manual ReDroid run](apps/display-sidecar/README.md#protected-scrcpy-lifecycle). Changes to the Google Play builder need `pnpm test:gapps-patcher` and a manual build of each affected Android version. Changes to the pipes of consoles and container screens or to the agent link need the [stream load run](apps/orchestrator/README.md#stream-load). Changes to egress routing need `pnpm test:egress-adapter`, the firewall agent tests and the [egress manual verification](apps/egress-adapter/README.md#manual-verification). Changes to the networks or sysctls of `rebroid` or `display-sidecar` need `pnpm test:device-isolation` on a Linux host with a rootful engine: it checks that one device cannot reach another through a container on both networks.
+Changes to ADB or scrcpy startup and cleanup ordering need a [manual ReDroid run](apps/display-sidecar/README.md#protected-scrcpy-lifecycle).
+Changes to the Google Play builder need `pnpm test:gapps-patcher` and a manual build of each affected Android version.
+Changes to the pipes of consoles and container screens or to the agent link need the [stream load run](apps/orchestrator/README.md#stream-load).
+Changes to egress routing need `pnpm test:egress-adapter`, the firewall agent tests and the [egress manual verification](apps/egress-adapter/README.md#manual-verification).
+Changes to the networks or sysctls of `rebroid` or `display-sidecar` need `pnpm test:device-isolation` on a Linux host with a rootful engine: it checks that one device cannot reach another through a container on both networks.
 
 ### Google Play builders
 
-The [builder registry](apps/orchestrator/src/container-images/gapps/registry.ts) maps every supported Android version to exactly one builder. Each builder declares its source and an ordered array of labelled operations. The orchestrator sends a description of that array to the web app and saves it when a job is queued. A job executes only the registered code. Jobs created before workflow snapshots retain the original step list in the viewer.
+The [builder registry](apps/orchestrator/src/container-images/gapps/registry.ts) maps every supported Android version to exactly one builder.
+Each builder declares its source and an ordered array of labelled operations.
+The orchestrator sends a description of that array to the web app and saves it when a job is queued.
+A job executes only the registered code.
+Jobs created before workflow snapshots retain the original step list in the viewer.
 
-1. Add a builder alongside [MindTheGapps](apps/orchestrator/src/container-images/gapps/mind-the-gapps.ts) or extend an existing builder's versions. Register it and update the supported Android versions in core if necessary. Keep step IDs unique and use lowercase letters and underscores. The runner owns `queued`, `complete`, cancellation and cleanup.
-2. Compose [operations](apps/orchestrator/src/container-images/gapps/operations.ts) in the order the source needs. Mark the package acquisition step cacheable. Validate the package and base before patching, and finish with image validation. Use a new builder ID if a queued plan would become incompatible. Change the cache suffix whenever the same source revision could produce different bytes.
-3. For a new worker recipe, update the Docker worker contract, allowlist its handler in `apps/gapps-patcher/run.sh`, copy any new source files in both Dockerfiles and bump the worker version in the Dockerfile, orchestrator and tests. Keep downloads inside the unprivileged worker. Never bundle APKs or patched images.
-4. For Android-Generic updates, review the upstream revision, APK package names, SDK levels and native ABIs with `aapt2 dump badging`. Verify signing certificates with `apksigner verify --print-certs` against the previous trusted set. Review permission XML and init files. Update the [file hashes](apps/gapps-patcher/android16.py), then verify the assembled ZIP and record its SHA-256 and component versions in [the builder](apps/orchestrator/src/container-images/gapps/android-generic.ts).
-5. Run the checks and manual builds above. On a fresh profile verify Play Store updates, Google sign-in, a Maps view, and persistence after a restart. Confirm cache hits show the correct step. A successful image build alone cannot verify Google account access.
+1. Add a builder alongside [MindTheGapps](apps/orchestrator/src/container-images/gapps/mind-the-gapps.ts) or extend an existing builder's versions.
+   Register it and update the supported Android versions in core if necessary.
+   Keep step IDs unique and use lowercase letters and underscores.
+   The runner owns `queued`, `complete`, cancellation and cleanup.
+2. Compose [operations](apps/orchestrator/src/container-images/gapps/operations.ts) in the order the source needs.
+   Mark the package acquisition step cacheable.
+   Validate the package and base before patching, and finish with image validation.
+   Use a new builder ID if a queued plan would become incompatible.
+   Change the cache suffix whenever the same source revision could produce different bytes.
+3. For a new worker recipe, update the Docker worker contract, allowlist its handler in `apps/gapps-patcher/run.sh`, copy any new source files in both Dockerfiles and bump the worker version in the Dockerfile, orchestrator and tests.
+   Keep downloads inside the unprivileged worker.
+   Never bundle APKs or patched images.
+4. For Android-Generic updates, review the upstream revision, APK package names, SDK levels and native ABIs with `aapt2 dump badging`.
+   Verify signing certificates with `apksigner verify --print-certs` against the previous trusted set.
+   Review permission XML and init files.
+   Update the [file hashes](apps/gapps-patcher/android16.py), then verify the assembled ZIP and record its SHA-256 and component versions in [the builder](apps/orchestrator/src/container-images/gapps/android-generic.ts).
+5. Run the checks and manual builds above.
+   On a fresh profile verify Play Store updates, Google sign-in, a Maps view, and persistence after a restart.
+   Confirm cache hits show the correct step.
+   A successful image build alone cannot verify Google account access.
 
 ### API contracts
 
-`apps/orchestrator/openapi.json` and `packages/display-sidecar-contracts` hold each service's OpenAPI document. After changing an API, regenerate its document. An `openapi-document.spec.ts` in each app builds it from the code, without a running server:
+`apps/orchestrator/openapi.json` and `packages/display-sidecar-contracts` hold each service's OpenAPI document.
+After changing an API, regenerate its document.
+An `openapi-document.spec.ts` in each app builds it from the code, without a running server:
 
 ```bash
 pnpm openapi:generate --contract=orchestrator --fetch
 pnpm openapi:generate --contract=display-sidecar --fetch
 ```
 
-Commit the updated `openapi.json`, and the `src/schema.ts` that is generated from the display sidecar's. The tests of each app compare its document with the committed one, and `pnpm openapi:check` compares `schema.ts` with the sidecar's.
+Commit the updated `openapi.json`, and the `src/schema.ts` that is generated from the display sidecar's.
+The tests of each app compare its document with the committed one, and `pnpm openapi:check` compares `schema.ts` with the sidecar's.
 
-The orchestrator describes requests and answers with zod schemas, one per request, answer or live event: one file per domain in `@rebroid/core/contracts`, and `@rebroid/core/virtual-machines` for virtual machines and libvirt hosts. The orchestrator validates a body with `@Body({ schema })`, names an answer with `@ApiOkResponse({ standardSchema })` and makes the document from the same schemas (`zodToOpenApi` in core). It does not check its own answers; their type does. A schema that no route takes or answers, such as a live event, reaches the document through `@ApiExtraModels(...extraModelsOf(schema))`. Web parses its action input and the answers with the schemas, and `shared/contracts` names their types. The orchestrator's dev server runs the compiled core, so after a change run `pnpm --filter @rebroid/core build` and restart it. A body or query without a schema is not validated at all; `platform/openapi-document.spec.ts` refuses one unless its handler is listed there as checking the body itself.
+The orchestrator describes requests and answers with zod schemas, one per request, answer or live event: one file per domain in `@rebroid/core/contracts`, and `@rebroid/core/virtual-machines` for virtual machines and libvirt hosts.
+The orchestrator validates a body with `@Body({ schema })`, names an answer with `@ApiOkResponse({ standardSchema })` and makes the document from the same schemas (`zodToOpenApi` in core).
+It does not check its own answers; their type does.
+A schema that no route takes or answers, such as a live event, reaches the document through `@ApiExtraModels(...extraModelsOf(schema))`.
+Web parses its action input and the answers with the schemas, and `shared/contracts` names their types.
+The orchestrator's dev server runs the compiled core, so after a change run `pnpm --filter @rebroid/core build` and restart it.
+A body or query without a schema is not validated at all; `platform/openapi-document.spec.ts` refuses one unless its handler is listed there as checking the body itself.
 
-The display sidecar describes its own requests and answers in the same way, in the `*.schemas.ts` of each module. It has no validation pipe: a schema only documents the body unless the handler parses it, because an older orchestrator may still send what a newer schema would refuse.
+The display sidecar describes its own requests and answers in the same way, in the `*.schemas.ts` of each module.
+It has no validation pipe: a schema only documents the body unless the handler parses it, because an older orchestrator may still send what a newer schema would refuse.
 
-- `@rebroid/core/contracts` has the helpers, the account ids, the fields and answers that several domains share (`fields`, `shared-answers`) and the settings that browser forms check with (`settings-forms`). A `request` refuses unknown fields, and so must every object in it. A `named` answer drops them and has no limits, because a machine made outside Rebroid may exceed them. Where a newer libvirt or agent may send a value nobody knows yet, `openEnum` lists the known ones in the document and lets a reader take any. A shape that goes both ways is one function that is called with `answerSide` and `requestSide`, which gives the request its own `...InputDto` id. Two schemas never share an id. The schema of a query is a `z.strictObject` without an id, because behind a reference the document would not list its parameters.
-- Put limits on the fields. `.extend(schema.shape)` drops the rules of a whole object without an error, so those stay in the service or in web's action.
-- Trim text before checking its length. A field takes `null` or may be left out only where the document says so.
-- The browser does not check live events. It ignores a kind it does not know, so a new kind is safe to add.
-- Browser code imports the types with `import type`. The files it may load are `settings-forms`, `alert-values`, `backup-files`, `container-workspace-values`, `docker-values`, `machine-file-values`, `metric-values`, `remote-desktop-values` and `error-codes` in `contracts` and `limits` in `virtual-machines`. `pnpm boundaries` keeps the schemas and helpers out of it.
-- The agent protocol keeps its own schemas, in `operations` of `packages/libvirt-adapter` and `packages/engine-adapter`. They limit what an untrusted agent may answer and leave refusals to the adapter, so do not replace them with these.
+- `@rebroid/core/contracts` has the helpers, the account ids, the fields and answers that several domains share (`fields`, `shared-answers`) and the settings that browser forms check with (`settings-forms`).
+  A `request` refuses unknown fields, and so must every object in it.
+  A `named` answer drops them and has no limits, because a machine made outside Rebroid may exceed them.
+  Where a newer libvirt or agent may send a value nobody knows yet, `openEnum` lists the known ones in the document and lets a reader take any.
+  A shape that goes both ways is one function that is called with `answerSide` and `requestSide`, which gives the request its own `...InputDto` id.
+  Two schemas never share an id.
+  The schema of a query is a `z.strictObject` without an id, because behind a reference the document would not list its parameters.
+- Put limits on the fields.
+  `.extend(schema.shape)` drops the rules of a whole object without an error, so those stay in the service or in web's action.
+- Trim text before checking its length.
+  A field takes `null` or may be left out only where the document says so.
+- The browser does not check live events.
+  It ignores a kind it does not know, so a new kind is safe to add.
+- Browser code imports the types with `import type`.
+  The files it may load are `settings-forms`, `alert-values`, `backup-files`, `container-workspace-values`, `docker-values`, `machine-file-values`, `metric-values`, `remote-desktop-values` and `error-codes` in `contracts` and `limits` in `virtual-machines`.
+  `pnpm boundaries` keeps the schemas and helpers out of it.
+- The agent protocol keeps its own schemas, in `operations` of `packages/libvirt-adapter` and `packages/engine-adapter`.
+  They limit what an untrusted agent may answer and leave refusals to the adapter, so do not replace them with these.
 
 ### Dependencies
 
-Manage dependencies from the root workspace with the shared catalog in `pnpm-workspace.yaml` and the single lockfile; keep `catalog:` and `workspace:` references. Deferred major upgrades are listed in [`.github/dependabot.yml`](.github/dependabot.yml):
+Manage dependencies from the root workspace with the shared catalog in `pnpm-workspace.yaml` and the single lockfile; keep `catalog:` and `workspace:` references.
+Deferred major upgrades are listed in [`.github/dependabot.yml`](.github/dependabot.yml):
 
 | Area              | Coordination required                                                           |
 | ----------------- | ------------------------------------------------------------------------------- |
@@ -682,16 +1326,24 @@ Manage dependencies from the root workspace with the shared catalog in `pnpm-wor
 | `cron`            | Keep the major version that `@nestjs/schedule` pins.                            |
 | Python            | Keep 3.13 until PaddlePaddle publishes wheels for a later version.              |
 
-Dependabot does not track scrcpy. The [scrcpy update workflow](.github/workflows/scrcpy-update.yml) looks for a new stable release every week, or on demand for a given version. It builds the display sidecar with that release, runs [`scrcpy-smoke.mjs`](apps/display-sidecar/scripts/scrcpy-smoke.mjs) against ReDroid 13 and 16, and opens a `deps/scrcpy-v<version>` pull request only if both pass. The pull request lists upstream protocol changes and still needs the [manual ReDroid verification](apps/display-sidecar/README.md#manual-verification) before merging. Opening it requires **Allow GitHub Actions to create and approve pull requests** in the repository's Actions settings. To update by hand, run `node apps/display-sidecar/scripts/scrcpy-release.mjs apply <version> <sha256>`.
+Dependabot does not track scrcpy.
+The [scrcpy update workflow](.github/workflows/scrcpy-update.yml) looks for a new stable release every week, or on demand for a given version.
+It builds the display sidecar with that release, runs [`scrcpy-smoke.mjs`](apps/display-sidecar/scripts/scrcpy-smoke.mjs) against ReDroid 13 and 16, and opens a `deps/scrcpy-v<version>` pull request only if both pass.
+The pull request lists upstream protocol changes and still needs the [manual ReDroid verification](apps/display-sidecar/README.md#manual-verification) before merging.
+Opening it requires **Allow GitHub Actions to create and approve pull requests** in the repository's Actions settings.
+To update by hand, run `node apps/display-sidecar/scripts/scrcpy-release.mjs apply <version> <sha256>`.
 
 Nor does it track these two, which have weekly workflows of their own:
 
-- **libvirt.** The [libvirt update workflow](.github/workflows/libvirt-update.yml) tests a new stable release with `@rebroid/libvirt-rpc` and opens a pull request if it passes. See the [package's guide](packages/libvirt-rpc/README.md).
-- **Images of apps and desktops.** The [workspace images workflow](.github/workflows/workspace-images.yml) compares the pinned images with their registry and changes nothing. See [Container workspaces](#container-workspaces) for pinning newer ones.
+- **libvirt.** The [libvirt update workflow](.github/workflows/libvirt-update.yml) tests a new stable release with `@rebroid/libvirt-rpc` and opens a pull request if it passes.
+  See the [package's guide](packages/libvirt-rpc/README.md).
+- **Images of apps and desktops.** The [workspace images workflow](.github/workflows/workspace-images.yml) compares the pinned images with their registry and changes nothing.
+  See [Container workspaces](#container-workspaces) for pinning newer ones.
 
 ### Known vulnerabilities
 
-[OSV-Scanner](https://google.github.io/osv-scanner/) compares the lockfiles (`pnpm-lock.yaml`, `go.mod` and the requirements files) and the packages in the images with the OSV database. It runs in CI only and sends package names and versions to osv.dev.
+[OSV-Scanner](https://google.github.io/osv-scanner/) compares the lockfiles (`pnpm-lock.yaml`, `go.mod` and the requirements files) and the packages in the images with the OSV database.
+It runs in CI only and sends package names and versions to osv.dev.
 
 | When                              | What it scans                                                      | Where the result is                   |
 | --------------------------------- | ------------------------------------------------------------------ | ------------------------------------- |
@@ -699,64 +1351,106 @@ Nor does it track these two, which have weekly workflows of their own:
 | Checks on `main` and on a tag     | The lockfiles, and the `app` and `display-sidecar` images it built | Summary of the `release-images` job   |
 | Every week, or by hand            | The lockfiles and the five published images                        | Summary of the run, and code scanning |
 
-Nothing fails on a finding yet, because the first reports have not been triaged. The policy once they are:
+Nothing fails on a finding yet, because the first reports have not been triaged.
+The policy once they are:
 
-- A pull request fails on every vulnerability it brings in. One published later does not block unrelated work.
+- A pull request fails on every vulnerability it brings in.
+  One published later does not block unrelated work.
 - A release fails on high and critical ones (a CVSS score of 7 or more, or a malicious package) that have a fixed version.
-- An exception is an entry in [`osv-scanner.toml`](osv-scanner.toml) with a reason and an `effectiveUntil` at most 90 days away. Renewing it takes a new pull request.
+- An exception is an entry in [`osv-scanner.toml`](osv-scanner.toml) with a reason and an `effectiveUntil` at most 90 days away.
+  Renewing it takes a new pull request.
 
 To turn it on:
 
 1. Triage what the weekly run lists: update, or add an exception.
-2. In [`vulnerabilities.yml`](.github/workflows/vulnerabilities.yml) set `FAIL_ON` of the `compare` job to `any`. To also require the job, remove the `paths` filter first, or it never reports on other pull requests.
-3. In the `release-images` job of [`checks.yml`](.github/workflows/checks.yml) set `FAIL_ON` to `${{ github.ref_type == 'tag' && 'fixable-high' || 'none' }}` and remove `continue-on-error` from the report step. The publish workflow waits for Checks, so nothing is published then. It does not cover the system packages of the other three images, which that job builds without loading.
+2. In [`vulnerabilities.yml`](.github/workflows/vulnerabilities.yml) set `FAIL_ON` of the `compare` job to `any`.
+   To also require the job, remove the `paths` filter first, or it never reports on other pull requests.
+3. In the `release-images` job of [`checks.yml`](.github/workflows/checks.yml) set `FAIL_ON` to `${{ github.ref_type == 'tag' && 'fixable-high' || 'none' }}` and remove `continue-on-error` from the report step.
+   The publish workflow waits for Checks, so nothing is published then.
+   It does not cover the system packages of the other three images, which that job builds without loading.
 
-Dependabot does not track the scanner. To update it, change the version and the digest of its Linux binary in [`osv-scan`](.github/actions/osv-scan/action.yml). No scan covers what the images download outside a lockfile: scrcpy, the Selkies client and the Android build tools.
+Dependabot does not track the scanner.
+To update it, change the version and the digest of its Linux binary in [`osv-scan`](.github/actions/osv-scan/action.yml).
+No scan covers what the images download outside a lockfile: scrcpy, the Selkies client and the Android build tools.
 
 ## Releases
 
-Versions follow [semantic versioning](https://semver.org/) over the surfaces [Compatibility](docs/compatibility.md) lists as stable: a release that breaks one of them is a new major version. Pre-release tags such as `v1.1.0-rc.1` work too.
+Versions follow [semantic versioning](https://semver.org/) over the surfaces [Compatibility](docs/compatibility.md) lists as stable: a release that breaks one of them is a new major version.
+Pre-release tags such as `v1.1.0-rc.1` work too.
 
-When you rename an environment variable, read the old name as a fallback for the rest of the major version, log one startup warning that names the new variable, keep both in `.env.example` comments and [Configuration](docs/configuration.md) until removal, and add an upgrade note. Remove the old name only in the next major version. Treat Compose service and volume names, workflow definition formats and the backup format the same way: [Compatibility](docs/compatibility.md#what-stays-stable) is the list operators rely on.
+When you rename an environment variable, read the old name as a fallback for the rest of the major version, log one startup warning that names the new variable, keep both in `.env.example` comments and [Configuration](docs/configuration.md) until removal, and add an upgrade note.
+Remove the old name only in the next major version.
+Treat Compose service and volume names, workflow definition formats and the backup format the same way: [Compatibility](docs/compatibility.md#what-stays-stable) is the list operators rely on.
 
 ### Release checklist
 
 Steps 2 to 5 go into the branch, so that nothing but the tag is left after the merge.
 
-1. For a large release, or one that adds an image, first tag a pre-release such as `v1.1.0-rc.1` on the branch. That publishes its images without moving `latest`. Make the package of a new image [public](#publish-workflow), or nobody can pull it, and do step 9 with the pre-release.
-2. Rename `## Unreleased` in [CHANGELOG.md](CHANGELOG.md) to `## v<version> - <date>` and add a new empty `## Unreleased` above it. Upgrade notes come first, after a short summary if the release is large: anything an operator must change, back up or check, renamed or retired variables, and the minimum version to upgrade from. A pre-release without its own section uses Unreleased. An **Agents** section says from which agent version the release works and what older ones cannot do. For a release that is not a pre-release, rename `next` in [`agent-support.json`](apps/orchestrator/src/host-agents/compatibility/agent-support.json) to the version, if it is there. The publish workflow fails without either.
-3. Generate and commit the release's [database fixtures](#database-changes). Add rows for new tables to the generators first.
+1. For a large release, or one that adds an image, first tag a pre-release such as `v1.1.0-rc.1` on the branch.
+   That publishes its images without moving `latest`.
+   Make the package of a new image [public](#publish-workflow), or nobody can pull it, and do step 9 with the pre-release.
+2. Rename `## Unreleased` in [CHANGELOG.md](CHANGELOG.md) to `## v<version> - <date>` and add a new empty `## Unreleased` above it.
+   Upgrade notes come first, after a short summary if the release is large: anything an operator must change, back up or check, renamed or retired variables, and the minimum version to upgrade from.
+   A pre-release without its own section uses Unreleased.
+   An **Agents** section says from which agent version the release works and what older ones cannot do.
+   For a release that is not a pre-release, rename `next` in [`agent-support.json`](apps/orchestrator/src/host-agents/compatibility/agent-support.json) to the version, if it is there.
+   The publish workflow fails without either.
+3. Generate and commit the release's [database fixtures](#database-changes).
+   Add rows for new tables to the generators first.
 4. If the release raises the minimum version to upgrade from, update [Updates](docs/deployment.md#updates) and [Compatibility](docs/compatibility.md).
 5. Put the new version in the examples that name a release: find them with `git grep -F v<previous version>` in `README.md`, `SECURITY.md`, `docs/`, `deploy/` and `.github/ISSUE_TEMPLATE/`, and leave sentences about what an older release did.
-6. Merge to `main` and make sure Checks pass there, including the release image build, the stack test and the upgrade test. Start the [browser tests](#checks) by hand and look at their result. The quick start in `README.md` runs `latest`, so when it needs something new, it fails between the merge and the release: tag as soon as Checks have passed.
-7. Tag the commit and push the tag. The date in the changelog should be this day.
+6. Merge to `main` and make sure Checks pass there, including the release image build, the stack test and the upgrade test.
+   Start the [browser tests](#checks) by hand and look at their result.
+   The quick start in `README.md` runs `latest`, so when it needs something new, it fails between the merge and the release: tag as soon as Checks have passed.
+7. Tag the commit and push the tag.
+   The date in the changelog should be this day.
 
    ```bash
    git tag -a v1.0.0 -m 'Rebroid v1.0.0'
    git push origin refs/tags/v1.0.0
    ```
 
-8. Watch the [publish workflow](.github/workflows/publish-images.yml). Afterwards make the package of an image that was published for the first time public, and check that the GitHub Release has the right notes and that the images verify, as [SECURITY.md](SECURITY.md#verifying-release-images) shows.
-9. Install the release on a test host from an existing installation of the previous release, and check that it upgrades and keeps its devices, workflows and backups. The [upgrade test](#upgrade-test) covers only an installation without them.
+8. Watch the [publish workflow](.github/workflows/publish-images.yml).
+   Afterwards make the package of an image that was published for the first time public, and check that the GitHub Release has the right notes and that the images verify, as [SECURITY.md](SECURITY.md#verifying-release-images) shows.
+9. Install the release on a test host from an existing installation of the previous release, and check that it upgrades and keeps its devices, workflows and backups.
+   The [upgrade test](#upgrade-test) covers only an installation without them.
 
 ### Publish workflow
 
-The publish workflow first fails when `CHANGELOG.md` has no notes for the tag (`scripts/release-metadata.mjs`). It then builds the five `linux/amd64` images (`app`, `display-sidecar`, `ocr-sidecar`, `egress-adapter`, `host-agent`) with [Bake](deploy/docker-bake.hcl), each with an SBOM and full build provenance, pushes them to `ghcr.io/maeek/rebroid/`, signs them by digest with keyless cosign, and creates the GitHub Release from the tag's changelog section.
+The publish workflow first fails when `CHANGELOG.md` has no notes for the tag (`scripts/release-metadata.mjs`).
+It then builds the five `linux/amd64` images (`app`, `display-sidecar`, `ocr-sidecar`, `egress-adapter`, `host-agent`) with [Bake](deploy/docker-bake.hcl), each with an SBOM and full build provenance, pushes them to `ghcr.io/maeek/rebroid/`, signs them by digest with keyless cosign, and creates the GitHub Release from the tag's changelog section.
 
-Besides the version tag, a stable release moves the floating tags it is newest in: `1.2` for its minor line, `1` for its major line and `latest` overall. A backport such as v1.1.5 after v1.2.0 moves only `1.1`, and the GitHub Release is not marked latest. Pre-releases move none.
+Besides the version tag, a stable release moves the floating tags it is newest in: `1.2` for its minor line, `1` for its major line and `latest` overall.
+A backport such as v1.1.5 after v1.2.0 moves only `1.1`, and the GitHub Release is not marked latest.
+Pre-releases move none.
 
-Checks builds the same five images without pushing them on every pull request, push to `main` and release tag, starts the stack from them, runs the [upgrade test](#upgrade-test), and the publish job waits for it. Both use the GitHub Actions layer cache through `REBROID_BUILD_CACHE`: pull requests only read it, other Checks runs save every stage's layers, and the publish job reuses the layers Checks built for the tag. Checks also carries the web build's Turbopack cache across runs.
+Checks builds the same five images without pushing them on every pull request, push to `main` and release tag, starts the stack from them, runs the [upgrade test](#upgrade-test), and the publish job waits for it.
+Both use the GitHub Actions layer cache through `REBROID_BUILD_CACHE`: pull requests only read it, other Checks runs save every stage's layers, and the publish job reuses the layers Checks built for the tag.
+Checks also carries the web build's Turbopack cache across runs.
 
-The Bake matrix is the one image list: `deploy/save-docker-images.sh` builds the same images with local tags through `deploy/image-builds.mjs`, which reads each build from Compose, so it works with Docker or Podman, and `pnpm test:compose` checks it against Compose. After the first publish of an image, make its package public in its GitHub settings.
+The Bake matrix is the one image list: `deploy/save-docker-images.sh` builds the same images with local tags through `deploy/image-builds.mjs`, which reads each build from Compose, so it works with Docker or Podman, and `pnpm test:compose` checks it against Compose.
+After the first publish of an image, make its package public in its GitHub settings.
 
 ### Upgrade test
 
-[`scripts/release-upgrade.mjs`](scripts/release-upgrade.mjs) upgrades a real installation from the last release. It starts the published images of the newest stable release before the commit, or of the one before it when those cannot be pulled, with that release's `compose.yaml`, signs in with the generated password and changes settings. Then it stops them and starts the images built from the checkout on the same volumes. It passes when every service is healthy, `admin` can sign in, the old session still works and the settings are unchanged. Migrations of a filled database are covered by the [release fixtures](#database-changes) instead.
+[`scripts/release-upgrade.mjs`](scripts/release-upgrade.mjs) upgrades a real installation from the last release.
+It starts the published images of the newest stable release before the commit, or of the one before it when those cannot be pulled, with that release's `compose.yaml`, signs in with the generated password and changes settings.
+Then it stops them and starts the images built from the checkout on the same volumes.
+It passes when every service is healthy, `admin` can sign in, the old session still works and the settings are unchanged.
+Migrations of a filled database are covered by the [release fixtures](#database-changes) instead.
 
-Checks runs it in the `release-images` job, and a failure fails that job. `pnpm test:release-upgrade --dry-run` prints the commands without running any. To run it yourself, build the images with the `latest` tag first. It uses the names and ports of a normal installation, so it refuses to run on an engine that holds anything of Rebroid. It removes its own containers, networks and volumes afterwards.
+Checks runs it in the `release-images` job, and a failure fails that job.
+`pnpm test:release-upgrade --dry-run` prints the commands without running any.
+To run it yourself, build the images with the `latest` tag first.
+It uses the names and ports of a normal installation, so it refuses to run on an engine that holds anything of Rebroid.
+It removes its own containers, networks and volumes afterwards.
 
 ## Pull requests and issues
 
-Describe the problem and the resulting behaviour, and list the checks you ran. The [pull request template](.github/pull_request_template.md) asks about what is easy to miss: security, deployment, databases, API contracts, the agent protocol, both languages, and what must be tried by hand. Say which machines and hosts you tried a change on, because most tests use stand-ins for devices, guests, remote computers and other hosts. Keep changes focused and never commit secrets, local state or private APKs.
+Describe the problem and the resulting behaviour, and list the checks you ran.
+The [pull request template](.github/pull_request_template.md) asks about what is easy to miss: security, deployment, databases, API contracts, the agent protocol, both languages, and what must be tried by hand.
+Say which machines and hosts you tried a change on, because most tests use stand-ins for devices, guests, remote computers and other hosts.
+Keep changes focused and never commit secrets, local state or private APKs.
 
-Use GitHub issues for reproducible bugs and scoped feature requests. Report vulnerabilities privately through the [security policy](SECURITY.md).
+Use GitHub issues for reproducible bugs and scoped feature requests.
+Report vulnerabilities privately through the [security policy](SECURITY.md).

@@ -1,6 +1,8 @@
 # Console XML fixtures
 
-Hand-written, like `inventory/fixtures`: none was captured from a live libvirt host. They follow libvirt's schema (`domaincommon.rng` of libvirt 12.10) and its documentation. Replace them with `virsh dumpxml` captures (live, and with `--inactive`) when a Linux KVM host is available (ticket 14 of the console spec).
+Hand-written, like `inventory/fixtures`: none was captured from a live libvirt host.
+They follow libvirt's schema (`domaincommon.rng` of libvirt 12.10) and its documentation.
+Replace them with `virsh dumpxml` captures (live, and with `--inactive`) when a Linux KVM host is available (ticket 14 of the console spec).
 
 - `vnc-socket-live.xml`: a running machine set up for the console: VNC on a generated socket (path in the `socket` attribute and the `<listen>` element), `force-shared`, a USB tablet and a connected `qemu-vdagent` channel.
 - `vnc-socket-inactive.xml`: the same machine's inactive definition, where the socket has no path yet.

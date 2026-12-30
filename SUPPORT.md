@@ -1,11 +1,13 @@
 # Support
 
-Rebroid is maintained by volunteers. There is no paid support or guaranteed response time.
+Rebroid is maintained by volunteers.
+There is no paid support or guaranteed response time.
 
 ## Before asking
 
 - Read the [documentation](README.md#documentation), especially [Troubleshooting](docs/operations.md#troubleshooting).
-- Check that you run a [supported setup](docs/compatibility.md#supported-hosts) and the latest release. See [CHANGELOG.md](CHANGELOG.md) for upgrade notes.
+- Check that you run a [supported setup](docs/compatibility.md#supported-hosts) and the latest release.
+  See [CHANGELOG.md](CHANGELOG.md) for upgrade notes.
 - Search [existing issues](https://github.com/maeek/rebroid/issues?q=is%3Aissue), open and closed.
 
 ## Asking for help

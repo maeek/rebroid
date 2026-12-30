@@ -1,6 +1,8 @@
 # @rebroid/libvirt-rpc
 
-A TypeScript client for libvirt's RPC protocol. It contains no Rebroid concepts and is licensed LGPL-2.1-or-later, like libvirt. It runs on Node.js 20 or newer.
+A TypeScript client for libvirt's RPC protocol.
+It contains no Rebroid concepts and is licensed LGPL-2.1-or-later, like libvirt.
+It runs on Node.js 20 or newer.
 
 ## Usage
 
@@ -21,62 +23,97 @@ client.closed; // resolves with the ConnectionClosedError that ended the connect
 await client.close();
 ```
 
-`connect(duplex, options)` runs the same handshake over any connected `Duplex`. The handshake follows libvirt's remote driver: `AUTH_LIST`, `AUTH_POLKIT` when offered, the keepalive feature probe, `CONNECT_OPEN` and `CONNECT_GET_LIB_VERSION`. SASL is not implemented; a daemon that offers only SASL fails with `AuthenticationNotSupportedError`.
+`connect(duplex, options)` runs the same handshake over any connected `Duplex`.
+The handshake follows libvirt's remote driver: `AUTH_LIST`, `AUTH_POLKIT` when offered, the keepalive feature probe, `CONNECT_OPEN` and `CONNECT_GET_LIB_VERSION`.
+SASL is not implemented; a daemon that offers only SASL fails with `AuthenticationNotSupportedError`.
 
 Transports:
 
 - `connectUnix(path, options)` opens a local daemon socket, such as `/run/libvirt/libvirt-sock`.
 - `connectSsh(target, options)` connects over [SSH](#ssh), as `qemu+ssh://` does.
 
-Every connect function takes `options.timeout` (20 s by default, `Infinity` for none) and `options.signal`. They cover the whole attempt, from the transport's connect through the libvirt handshake. A timeout rejects with a `ConnectionClosedError` whose cause is a `TimeoutError`; an abort rejects with the signal's reason. Both close the transport. Neither limits the connection afterwards.
+Every connect function takes `options.timeout` (20 s by default, `Infinity` for none) and `options.signal`.
+They cover the whole attempt, from the transport's connect through the libvirt handshake.
+A timeout rejects with a `ConnectionClosedError` whose cause is a `TimeoutError`; an abort rejects with the signal's reason.
+Both close the transport.
+Neither limits the connection afterwards.
 
 Protocol limits callers must plan for:
 
-- **Abort only stops waiting.** libvirt has no call cancellation. An aborted call still runs on the daemon and counts against its limit per client, and its late reply is dropped. `callsAnswered(signal)` resolves once every call started with that signal was answered or its connection closed. Reconcile state afterwards.
-- **The daemon limits concurrent calls per client** (`max_client_requests`, default 5). Keep slow calls off a connection that also carries events.
-- **Streams have no flow control of their own.** A download pauses its whole connection while the reader is behind, so read streams are refused on a connection with pending calls, open streams or event subscriptions unless the call passes `allowSharedConnection: true`. Open a long download on a connection of its own, with `keepalive: false`: the daemon then never pings it and does not drop a download whose reader pauses for long.
+- **Abort only stops waiting.** libvirt has no call cancellation.
+  An aborted call still runs on the daemon and counts against its limit per client, and its late reply is dropped.
+  `callsAnswered(signal)` resolves once every call started with that signal was answered or its connection closed.
+  Reconcile state afterwards.
+- **The daemon limits concurrent calls per client** (`max_client_requests`, default 5).
+  Keep slow calls off a connection that also carries events.
+- **Streams have no flow control of their own.** A download pauses its whole connection while the reader is behind, so read streams are refused on a connection with pending calls, open streams or event subscriptions unless the call passes `allowSharedConnection: true`.
+  Open a long download on a connection of its own, with `keepalive: false`: the daemon then never pings it and does not drop a download whose reader pauses for long.
 
 ## SSH
 
-`@rebroid/libvirt-rpc/ssh` is an entry point of its own that uses the `ssh2` library, an optional peer dependency: install it to use this entry point. The main entry never loads it. `SshHostKeyMismatchError` and `SshAuthenticationError` are exported from both entries.
+`@rebroid/libvirt-rpc/ssh` is an entry point of its own that uses the `ssh2` library, an optional peer dependency: install it to use this entry point.
+The main entry never loads it.
+`SshHostKeyMismatchError` and `SshAuthenticationError` are exported from both entries.
 
 **`connectSsh({ host, port, username, privateKey, passphrase, hostKey, socketPath }, options)`** runs `virt-ssh-helper <uri>` on the host (`-r` when read-only) or, without it, `nc -U <socketPath>` (default `/var/run/libvirt/libvirt-sock`, or `libvirt-sock-ro` when read-only).
 
-- Only the given key is used; nothing is read from `~/.ssh` or an SSH agent. A rejected key fails with `SshAuthenticationError`.
-- `hostKey` is required and pins the server's key, as a `SHA256:...` fingerprint or an OpenSSH public key line. There is no way to skip the check: a different key fails with `SshHostKeyMismatchError` before authentication, and its `fingerprint` is the presented key's, for an operator to confirm. A public key line limits the handshake to that key's algorithm; a fingerprint names none, so a server presenting another key type costs one extra connection per type before the match.
-- Nagle's algorithm is off, because `ssh2` writes a packet in pieces, which would otherwise wait out the server's delayed ACK on every call. `zlib@openssh.com` compression is offered, which libvirt's XML replies take well.
-- Keepalive probes (30 s, 3 misses) end a connection whose host vanished. Other SSH failures and a remote command that exits fail with `ConnectionClosedError`, whose message carries the exit status and the end of the command's stderr.
+- Only the given key is used; nothing is read from `~/.ssh` or an SSH agent.
+  A rejected key fails with `SshAuthenticationError`.
+- `hostKey` is required and pins the server's key, as a `SHA256:...` fingerprint or an OpenSSH public key line.
+  There is no way to skip the check: a different key fails with `SshHostKeyMismatchError` before authentication, and its `fingerprint` is the presented key's, for an operator to confirm.
+  A public key line limits the handshake to that key's algorithm; a fingerprint names none, so a server presenting another key type costs one extra connection per type before the match.
+- Nagle's algorithm is off, because `ssh2` writes a packet in pieces, which would otherwise wait out the server's delayed ACK on every call.
+  `zlib@openssh.com` compression is offered, which libvirt's XML replies take well.
+- Keepalive probes (30 s, 3 misses) end a connection whose host vanished.
+  Other SSH failures and a remote command that exits fail with `ConnectionClosedError`, whose message carries the exit status and the end of the command's stderr.
 - Closing the client closes the SSH connection, and losing it ends the client.
 
 **`openSshSession({ host, port, username, privateKey, passphrase, hostKey }, { timeout, signal })`** opens an SSH session that runs no command, with the same host key pinning, keepalive and errors.
 
-- `session.openStreamLocal(socketPath, signal?)` opens a `direct-streamlocal@openssh.com` channel to a Unix socket on the host, and `session.openTcp(host, port, signal?)` a `direct-tcpip` channel to a TCP port as the host sees it. Each resolves to a `Duplex` once the server has confirmed the channel, so writes can start at once and keep their order. The `Duplex` ends when the peer closes the channel or the session ends; destroying it closes the channel.
-- A refusal rejects with `SshChannelRefusedError`, whose `reason` is the SSH reason code: 1 administratively prohibited, 2 connect failed, 3 unknown channel type, 4 resource shortage. When forwarding is not allowed, OpenSSH answers 2 for a Unix socket, as it does for one it cannot connect to, and 1 for TCP. The server's own text is dropped.
-- Losing the session rejects an opening channel with `ConnectionClosedError`. An aborted `signal` rejects an opening channel with its reason and destroys an open one.
+- `session.openStreamLocal(socketPath, signal?)` opens a `direct-streamlocal@openssh.com` channel to a Unix socket on the host, and `session.openTcp(host, port, signal?)` a `direct-tcpip` channel to a TCP port as the host sees it.
+  Each resolves to a `Duplex` once the server has confirmed the channel, so writes can start at once and keep their order.
+  The `Duplex` ends when the peer closes the channel or the session ends; destroying it closes the channel.
+- A refusal rejects with `SshChannelRefusedError`, whose `reason` is the SSH reason code: 1 administratively prohibited, 2 connect failed, 3 unknown channel type, 4 resource shortage.
+  When forwarding is not allowed, OpenSSH answers 2 for a Unix socket, as it does for one it cannot connect to, and 1 for TCP.
+  The server's own text is dropped.
+- Losing the session rejects an opening channel with `ConnectionClosedError`.
+  An aborted `signal` rejects an opening channel with its reason and destroys an open one.
 - `session.closed` resolves when the SSH connection has ended, however it ended, and `session.close()` closes every channel and the connection.
 
 The host's OpenSSH must allow the channel, and the user needs permission to connect to the socket itself:
 
 - `sshd_config` must not set `AllowStreamLocalForwarding no` (it defaults to `yes`) or `DisableForwarding yes`.
-- The key's `authorized_keys` options need `port-forwarding` when they include `restrict`. `restrict` alone turns off all forwarding, and `port-forwarding` turns TCP and Unix-socket forwarding back on together.
-- A `permitopen` entry restricts Unix-socket channels too. A forced `command` does not affect forwarding channels.
+- The key's `authorized_keys` options need `port-forwarding` when they include `restrict`.
+  `restrict` alone turns off all forwarding, and `port-forwarding` turns TCP and Unix-socket forwarding back on together.
+- A `permitopen` entry restricts Unix-socket channels too.
+  A forced `command` does not affect forwarding channels.
 
 ## Procedures
 
-The client has one method per procedure in `scripts/allowlist.txt`, named after the procedure (`REMOTE_PROC_DOMAIN_GET_XML_DESC` is `domainGetXmlDesc`) and taking libvirt's own arguments. Each method's comment names the public libvirt function and the release that introduced it; `remoteProcedures.<method>.since` holds the same version for gating a call on `client.libVersion`. A generated method says only that the protocol has the call: the driver and the host decide whether it works.
+The client has one method per procedure in `scripts/allowlist.txt`, named after the procedure (`REMOTE_PROC_DOMAIN_GET_XML_DESC` is `domainGetXmlDesc`) and taking libvirt's own arguments.
+Each method's comment names the public libvirt function and the release that introduced it; `remoteProcedures.<method>.since` holds the same version for gating a call on `client.libVersion`.
+A generated method says only that the protocol has the call: the driver and the host decide whether it works.
 
-For hardware discovery, call `connectListAllNodeDevices` and `nodeDeviceGetXmlDesc`. To change a single device, use `domainAttachDeviceFlags`, `domainUpdateDeviceFlags`, `domainDetachDeviceFlags` or `domainDetachDeviceAlias`. Choose the live or persistent configuration with `DomainDeviceModifyFlags` where supported. The generated API also covers vCPU and emulator affinity, memory statistics, I/O threads, disk information and resizing. Check host and guest support before changing live hardware.
+For hardware discovery, call `connectListAllNodeDevices` and `nodeDeviceGetXmlDesc`.
+To change a single device, use `domainAttachDeviceFlags`, `domainUpdateDeviceFlags`, `domainDetachDeviceFlags` or `domainDetachDeviceAlias`.
+Choose the live or persistent configuration with `DomainDeviceModifyFlags` where supported.
+The generated API also covers vCPU and emulator affinity, memory statistics, I/O threads, disk information and resizing.
+Check host and guest support before changing live hardware.
 
-`scripts/allowlist.txt` groups every other procedure by purpose. Most calls that read guest information, such as `domainGetGuestInfo`, need the guest agent and fail with `ErrorNumber.ERR_AGENT_UNRESPONSIVE` or `ERR_ARGUMENT_UNSUPPORTED` without it. An agent call waits for the guest, so bound it with `domainAgentSetResponseTimeout`.
+`scripts/allowlist.txt` groups every other procedure by purpose.
+Most calls that read guest information, such as `domainGetGuestInfo`, need the guest agent and fail with `ErrorNumber.ERR_AGENT_UNRESPONSIVE` or `ERR_ARGUMENT_UNSUPPORTED` without it.
+An agent call waits for the guest, so bound it with `domainAgentSetResponseTimeout`.
 
 Where the wire contract differs from the public function, the method's comment says how:
 
-- **Count first.** `domainGetBlockIoTune`, `domainGetInterfaceParameters`, `domainGetMemoryParameters` and `domainGetNumaParameters` take two calls: `nparams: 0` returns the count, and a second call with that count returns the parameters. `domainGetSchedulerParametersFlags` takes its count from `domainGetSchedulerType`.
+- **Count first.** `domainGetBlockIoTune`, `domainGetInterfaceParameters`, `domainGetMemoryParameters` and `domainGetNumaParameters` take two calls: `nparams: 0` returns the count, and a second call with that count returns the parameters.
+  `domainGetSchedulerParametersFlags` takes its count from `domainGetSchedulerType`.
 - **Listings** take `needResults`: 0 returns only the count in `ret`.
 - **CPU maps** (`nodeGetCpuMap`, `domainGetVcpus`, the pinning calls) are bitmaps with host CPU N at bit N, least significant bit first.
 - **Migration** through `domainMigratePerform3Params` alone is peer-to-peer: the source daemon connects to the destination itself, and the call returns when the migration ends.
 
-Calls that run for the length of a job (migration, `domainFsfreeze` on a busy guest, a synchronous `domainBlockJobAbort`) hold one of the daemon's per-client call slots until they return. Run them on a connection of their own.
+Calls that run for the length of a job (migration, `domainFsfreeze` on a busy guest, a synchronous `domainBlockJobAbort`) hold one of the daemon's per-client call slots until they return.
+Run them on a connection of their own.
 
 ## Streams
 
@@ -92,17 +129,26 @@ const { stream } = await client.storageVolUpload({
 await pipeline(createReadStream(isoPath), stream); // resolves after the daemon confirms the finish
 ```
 
-- Uploads send chunks of at most 256 KiB and respect `write()` backpressure. `end()` completes after the daemon confirms the finish.
-- Downloads end after the daemon's EOF and the finish handshake. While the `Readable` buffer is full, the connection stops reading the socket.
-- The console carries data both ways and is allowed on a shared connection. Its output is buffered until read; more than 4 MiB unread destroys the stream with a `StreamOverflowError` and aborts it on the daemon. It ends both ways after `end()` or when the guest side hangs up.
-- `destroy()` aborts the stream on the daemon. A daemon-side failure destroys the stream with a `LibvirtError`, and connection loss with the connection's `ConnectionClosedError`.
-- While a download's reader is behind, the client suspends its own keepalive check on that connection, since the daemon's answers cannot arrive while the socket is paused, and keeps sending pings so the daemon sees a live client and does not drop the connection (`keepalive_interval` × `keepalive_count`, 30 s by default). `client.close()` waits only about two seconds for the daemon to answer `CONNECT_CLOSE` before it releases the transport.
+- Uploads send chunks of at most 256 KiB and respect `write()` backpressure.
+  `end()` completes after the daemon confirms the finish.
+- Downloads end after the daemon's EOF and the finish handshake.
+  While the `Readable` buffer is full, the connection stops reading the socket.
+- The console carries data both ways and is allowed on a shared connection.
+  Its output is buffered until read; more than 4 MiB unread destroys the stream with a `StreamOverflowError` and aborts it on the daemon.
+  It ends both ways after `end()` or when the guest side hangs up.
+- `destroy()` aborts the stream on the daemon.
+  A daemon-side failure destroys the stream with a `LibvirtError`, and connection loss with the connection's `ConnectionClosedError`.
+- While a download's reader is behind, the client suspends its own keepalive check on that connection, since the daemon's answers cannot arrive while the socket is paused, and keeps sending pings so the daemon sees a live client and does not drop the connection (`keepalive_interval` × `keepalive_count`, 30 s by default).
+  `client.close()` waits only about two seconds for the daemon to answer `CONNECT_CLOSE` before it releases the transport.
 
-Errors: `LibvirtError` carries every `remote_error` field (`code` is an `ErrorNumber`, `domain` an `ErrorDomain`); `UnknownProcedureError` marks a procedure an older daemon does not know. When the connection ends, every pending call and `closed` get one `ConnectionClosedError` whose `reason` is `socket-closed`, `keepalive-timeout`, `protocol-violation` (with a `ProtocolError` cause) or `local-close`.
+Errors: `LibvirtError` carries every `remote_error` field (`code` is an `ErrorNumber`, `domain` an `ErrorDomain`); `UnknownProcedureError` marks a procedure an older daemon does not know.
+When the connection ends, every pending call and `closed` get one `ConnectionClosedError` whose `reason` is `socket-closed`, `keepalive-timeout`, `protocol-violation` (with a `ProtocolError` cause) or `local-close`.
 
 ## Diagnostics
 
-`logger` receives protocol-level diagnostics (`{ level, message }`), such as dropped late replies and protocol violations. `trace: true` also logs every packet's header at `debug`: direction, program, procedure, type, serial, status and length. Tracing is off by default and never logs payloads, so stream data and call arguments stay out of logs.
+`logger` receives protocol-level diagnostics (`{ level, message }`), such as dropped late replies and protocol violations.
+`trace: true` also logs every packet's header at `debug`: direction, program, procedure, type, serial, status and length.
+Tracing is off by default and never logs payloads, so stream data and call arguments stay out of logs.
 
 ## Events
 
@@ -116,23 +162,40 @@ for await (const { dom, event, detail } of events) {
 }
 ```
 
-`domainEvents`, `networkEvents`, `storagePoolEvents` and `nodeDeviceEvents` resolve once the daemon has registered the callback, so nothing sent after that is missed; events wait in the subscription until `next()`. The optional `dom`, `net`, `pool` or `dev` filter limits events to one object; a node device is matched by name, the others by UUID. Subscriptions on one connection with the same event ID and filter share one daemon callback; the last one to end deregisters it. Leaving the loop, calling `return()` or aborting `signal` ends a subscription. Each buffers up to `bufferSize` events (default 1000); one more ends it with `EventOverflowError` after the buffered events, so subscribe again and reconcile. Connection loss ends every subscription with the connection's `ConnectionClosedError`; re-registering after a reconnect is the caller's job. Events for procedures or callbacks the client does not know are ignored. Subscribers share event objects: do not mutate them.
+`domainEvents`, `networkEvents`, `storagePoolEvents` and `nodeDeviceEvents` resolve once the daemon has registered the callback, so nothing sent after that is missed; events wait in the subscription until `next()`.
+The optional `dom`, `net`, `pool` or `dev` filter limits events to one object; a node device is matched by name, the others by UUID.
+Subscriptions on one connection with the same event ID and filter share one daemon callback; the last one to end deregisters it.
+Leaving the loop, calling `return()` or aborting `signal` ends a subscription.
+Each buffers up to `bufferSize` events (default 1000); one more ends it with `EventOverflowError` after the buffered events, so subscribe again and reconcile.
+Connection loss ends every subscription with the connection's `ConnectionClosedError`; re-registering after a reconnect is the caller's job.
+Events for procedures or callbacks the client does not know are ignored.
+Subscribers share event objects: do not mutate them.
 
-The event ID types list what each family supports. For domains (`SupportedDomainEventID`) that is `LIFECYCLE`, `REBOOT`, `WATCHDOG`, `IO_ERROR_REASON`, `CONTROL_ERROR`, `DISK_CHANGE`, `TRAY_CHANGE`, `PMWAKEUP`, `PMSUSPEND`, `PMSUSPEND_DISK`, `BALLOON_CHANGE`, `DEVICE_ADDED`, `DEVICE_REMOVED`, `DEVICE_REMOVAL_FAILED`, `BLOCK_JOB_2`, `BLOCK_THRESHOLD`, `TUNABLE`, `AGENT_LIFECYCLE`, `MIGRATION_ITERATION`, `JOB_COMPLETED`, `METADATA_CHANGE`, `MEMORY_FAILURE`, `MEMORY_DEVICE_SIZE_CHANGE` and `NIC_MAC_CHANGE`. Any other ID rejects with a `RangeError`. An event has the fields of libvirt's message without the callback ID; the three power management events also carry `reason`.
+The event ID types list what each family supports.
+For domains (`SupportedDomainEventID`) that is `LIFECYCLE`, `REBOOT`, `WATCHDOG`, `IO_ERROR_REASON`, `CONTROL_ERROR`, `DISK_CHANGE`, `TRAY_CHANGE`, `PMWAKEUP`, `PMSUSPEND`, `PMSUSPEND_DISK`, `BALLOON_CHANGE`, `DEVICE_ADDED`, `DEVICE_REMOVED`, `DEVICE_REMOVAL_FAILED`, `BLOCK_JOB_2`, `BLOCK_THRESHOLD`, `TUNABLE`, `AGENT_LIFECYCLE`, `MIGRATION_ITERATION`, `JOB_COMPLETED`, `METADATA_CHANGE`, `MEMORY_FAILURE`, `MEMORY_DEVICE_SIZE_CHANGE` and `NIC_MAC_CHANGE`.
+Any other ID rejects with a `RangeError`.
+An event has the fields of libvirt's message without the callback ID; the three power management events also carry `reason`.
 
-Each subscription keeps the daemon's order, but separate subscriptions are read independently, so events that arrive together come out of them interleaved. `eventSequence(event)` returns an event's arrival position on its connection, counted across all subscriptions; sort by it to restore the daemon's order.
+Each subscription keeps the daemon's order, but separate subscriptions are read independently, so events that arrive together come out of them interleaved.
+`eventSequence(event)` returns an event's arrival position on its connection, counted across all subscriptions; sort by it to restore the daemon's order.
 
 ## Package layout
 
-- `pnpm build` empties `dist/` and compiles only the library into it (`tsconfig.build.json`). Specs, `src/testing/` and `src/integration/` stay out.
-- The tests, the fixture recorder and the integration suite compile to `test-dist/` (`tsconfig.json`). `pnpm test`, `record` and `test:integration` compile them first.
-- The `@rebroid/source` export condition points the workspace at `src/` for type checks and Jest. `publishConfig.exports` drops it, so a packed or published copy resolves only `dist/`.
-- `pnpm pack:check` builds, packs the package as `pnpm publish` would, and fails if the tarball ships specs, test helpers, sources, fixtures or scripts, misses an export target, or keeps a `workspace:` or `catalog:` version. The root `pnpm libvirt-rpc:check` runs it.
+- `pnpm build` empties `dist/` and compiles only the library into it (`tsconfig.build.json`).
+  Specs, `src/testing/` and `src/integration/` stay out.
+- The tests, the fixture recorder and the integration suite compile to `test-dist/` (`tsconfig.json`).
+  `pnpm test`, `record` and `test:integration` compile them first.
+- The `@rebroid/source` export condition points the workspace at `src/` for type checks and Jest.
+  `publishConfig.exports` drops it, so a packed or published copy resolves only `dist/`.
+- `pnpm pack:check` builds, packs the package as `pnpm publish` would, and fails if the tarball ships specs, test helpers, sources, fixtures or scripts, misses an export target, or keeps a `workspace:` or `catalog:` version.
+  The root `pnpm libvirt-rpc:check` runs it.
 - The package stays `private` until a publishing policy is approved; `pnpm packages:check` enforces it.
 
 ## Fixtures
 
-Connection tests replay sessions from `fixtures/*.fixture` against the client over a fake `Duplex` (`src/testing/fixture-replay.ts`). Each line is `tx <hex>` (a frame the client must write; serials may differ), `rx <hex>` (bytes the daemon sends), `@ <label>` (pause until the test resumes) or `close` (the daemon hangs up); `#` starts a comment. Recorded fixtures say so in their first line; the others are hand-built.
+Connection tests replay sessions from `fixtures/*.fixture` against the client over a fake `Duplex` (`src/testing/fixture-replay.ts`).
+Each line is `tx <hex>` (a frame the client must write; serials may differ), `rx <hex>` (bytes the daemon sends), `@ <label>` (pause until the test resumes) or `close` (the daemon hangs up); `#` starts a comment.
+Recorded fixtures say so in their first line; the others are hand-built.
 
 To record a scenario from a daemon (scenarios are listed in `src/testing/record-fixture.ts`):
 
@@ -140,44 +203,56 @@ To record a scenario from a daemon (scenarios are listed in `src/testing/record-
 pnpm --filter @rebroid/libvirt-rpc record <socket> <scenario> [output]
 ```
 
-Most scenarios open `test:///default`; the stream scenarios open `qemu:///session` and need a started directory pool `rpc` with a raw volume `disk.img` (for example `virsh pool-define-as rpc dir --target <dir>`, `pool-start rpc`, `vol-create-as rpc disk.img 4096`). The recorder writes `fixtures/<scenario>.fixture` by default. A Homebrew session daemon works: start `libvirtd` with every `XDG_*_HOME` and `XDG_RUNTIME_DIR` pointed at a scratch directory and use `$XDG_RUNTIME_DIR/libvirt/libvirt-sock`.
+Most scenarios open `test:///default`; the stream scenarios open `qemu:///session` and need a started directory pool `rpc` with a raw volume `disk.img` (for example `virsh pool-define-as rpc dir --target <dir>`, `pool-start rpc`, `vol-create-as rpc disk.img 4096`).
+The recorder writes `fixtures/<scenario>.fixture` by default.
+A Homebrew session daemon works: start `libvirtd` with every `XDG_*_HOME` and `XDG_RUNTIME_DIR` pointed at a scratch directory and use `$XDG_RUNTIME_DIR/libvirt/libvirt-sock`.
 
 The recorder also takes `tcp://<host>:<port>` for a daemon with `listen_tcp` and no authentication, such as the integration image below, and `--uri <uri>` to replace the scenario's URI (the image has no QEMU driver, so record stream scenarios there with `--uri storage:///system`).
 
 ## Daemon integration suite
 
-`src/integration/*.integration.ts` drives the public client against a real libvirtd in a container. It is not part of `pnpm test`:
+`src/integration/*.integration.ts` drives the public client against a real libvirtd in a container.
+It is not part of `pnpm test`:
 
 ```sh
 pnpm --filter @rebroid/libvirt-rpc test:integration                  # CONTAINER_ENGINE=podman on hosts without docker
 pnpm --filter @rebroid/libvirt-rpc test:integration --remove-image
 ```
 
-`scripts/integration.mts` builds `integration/Dockerfile` from the release in `libvirt-release.json` (the tarball's SHA-256 is checked inside the build) as `localhost/rebroid/libvirt-rpc-daemon:<version>`, then runs the compiled suite. The image has the test driver, the storage driver with directory pools, the remote driver and `virsh`, and needs no KVM. Each suite file starts its own container, publishes libvirtd's TCP listener (no authentication) on 127.0.0.1 and removes the container afterwards. The image is kept for the next run unless `--remove-image` is passed. CI runs the suite in the `libvirt-rpc-integration` job.
+`scripts/integration.mts` builds `integration/Dockerfile` from the release in `libvirt-release.json` (the tarball's SHA-256 is checked inside the build) as `localhost/rebroid/libvirt-rpc-daemon:<version>`, then runs the compiled suite.
+The image has the test driver, the storage driver with directory pools, the remote driver and `virsh`, and needs no KVM.
+Each suite file starts its own container, publishes libvirtd's TCP listener (no authentication) on 127.0.0.1 and removes the container afterwards.
+The image is kept for the next run unless `--remove-image` is passed.
+CI runs the suite in the `libvirt-rpc-integration` job.
 
 ## Generated code
 
-`src/generated/` is generated from libvirt's protocol definitions (`remote_protocol.x`, `virnetprotocol.x`, `virkeepaliveprotocol.x`) and API description (`libvirt-api.xml`). libvirt's files are not committed. `libvirt-release.json` pins the release tarball by version, URL and SHA-256.
+`src/generated/` is generated from libvirt's protocol definitions (`remote_protocol.x`, `virnetprotocol.x`, `virkeepaliveprotocol.x`) and API description (`libvirt-api.xml`). libvirt's files are not committed.
+`libvirt-release.json` pins the release tarball by version, URL and SHA-256.
 
 ```sh
 pnpm --filter @rebroid/libvirt-rpc generate         # write src/generated/
 pnpm --filter @rebroid/libvirt-rpc generate:check   # fail if src/generated/ is out of date
 ```
 
-The script downloads the tarball once, verifies its checksum and keeps it, the extracted sources and the built `libvirt-api.xml` in the git-ignored `.cache/`. It needs `tar` with xz support and `python3`, which runs libvirt's own `scripts/apibuild.py` because release tarballs do not ship `libvirt-api.xml`.
+The script downloads the tarball once, verifies its checksum and keeps it, the extracted sources and the built `libvirt-api.xml` in the git-ignored `.cache/`.
+It needs `tar` with xz support and `python3`, which runs libvirt's own `scripts/apibuild.py` because release tarballs do not ship `libvirt-api.xml`.
 
-- **Add a procedure**: add its `REMOTE_PROC_*` name to `scripts/allowlist.txt` and regenerate. The generator fails on names the protocol does not define and on procedures whose introducing libvirt version it cannot find; the allowlist header explains the `since=` override.
+- **Add a procedure**: add its `REMOTE_PROC_*` name to `scripts/allowlist.txt` and regenerate.
+  The generator fails on names the protocol does not define and on procedures whose introducing libvirt version it cannot find; the allowlist header explains the `since=` override.
 - **Update libvirt**: see [Updating libvirt](#updating-libvirt).
 
 ## Updating libvirt
 
-The [libvirt update workflow](../../.github/workflows/libvirt-update.yml) runs weekly and on demand (Actions, "libvirt update", with an optional version and a dry-run switch). It:
+The [libvirt update workflow](../../.github/workflows/libvirt-update.yml) runs weekly and on demand (Actions, "libvirt update", with an optional version and a dry-run switch).
+It:
 
 1. finds the newest stable release on <https://download.libvirt.org/> (release candidates are skipped) and stops if it is not newer than the pin or a branch or pull request for it exists;
 2. downloads the tarball and its `.asc` and verifies the signature with `gpg` against `libvirt-signing-keys.asc` in a throwaway `GNUPGHOME`; the signing key's fingerprint must also be listed in `LIBVIRT_SIGNING_KEYS` in `scripts/libvirt-update.mts`;
 3. pins the release, then fails for manual review if any allowlisted procedure or the message envelope encodes differently from the previous release (procedure numbers, stream kind, argument, result and message types with their bounds);
 4. regenerates `src/generated/`, runs the typecheck and package tests, builds the daemon image from the new release and runs the integration suite;
-5. on the default branch, unless it is a dry run, pushes `deps/libvirt-v<version>` and opens a pull request, then starts the checks on it. Nothing merges automatically.
+5. on the default branch, unless it is a dry run, pushes `deps/libvirt-v<version>` and opens a pull request, then starts the checks on it.
+   Nothing merges automatically.
 
 The same steps run locally:
 
@@ -190,8 +265,13 @@ pnpm --filter @rebroid/libvirt-rpc test
 pnpm --filter @rebroid/libvirt-rpc test:integration
 ```
 
-Save the old `libvirt-release.json` before `bump` to compare encodings. When the encoding check fails, read the `.x` diff between the two releases for the listed procedures and decide whether the client or its callers need changes before pinning the release by hand.
+Save the old `libvirt-release.json` before `bump` to compare encodings.
+When the encoding check fails, read the `.x` diff between the two releases for the listed procedures and decide whether the client or its callers need changes before pinning the release by hand.
 
-**Signing key.** libvirt releases are signed by Jiří Denemark's key, fingerprint `453B 6531 0595 5628 5547 1199 CA68 BE80 1008 4C9C`. `libvirt-signing-keys.asc` is <https://download.libvirt.org/gpg_key.asc> as fetched on 2026-12-16; the fingerprint matches the one published under "Signing keys" on <https://libvirt.org/downloads.html>. The key expires on 2027-09-04, after which verification fails. When libvirt extends or replaces the key, fetch it again from both places, check the fingerprint on the downloads page, replace the file and update `LIBVIRT_SIGNING_KEYS`.
+**Signing key.** libvirt releases are signed by Jiří Denemark's key, fingerprint `453B 6531 0595 5628 5547 1199 CA68 BE80 1008 4C9C`.
+`libvirt-signing-keys.asc` is <https://download.libvirt.org/gpg_key.asc> as fetched on 2026-12-16; the fingerprint matches the one published under "Signing keys" on <https://libvirt.org/downloads.html>.
+The key expires on 2027-09-04, after which verification fails.
+When libvirt extends or replaces the key, fetch it again from both places, check the fingerprint on the downloads page, replace the file and update `LIBVIRT_SIGNING_KEYS`.
 
-**CI caches.** The checks cache `.cache/` keyed by `libvirt-release.json`, and build the daemon image with a GitHub Actions layer cache whose build arguments come from the pin. `test:integration --no-build` runs the suite against an image already built under the expected tag.
+**CI caches.** The checks cache `.cache/` keyed by `libvirt-release.json`, and build the daemon image with a GitHub Actions layer cache whose build arguments come from the pin.
+`test:integration --no-build` runs the suite against an image already built under the expected tag.

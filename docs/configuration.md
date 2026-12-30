@@ -1,6 +1,9 @@
 # Configuration
 
-Rebroid runs without configuration. It generates its secrets, the TLS certificate and the first administrator password on first start, and most settings are in the console under **Administration**. This page lists the environment variables for the rest. Most installs need only `REBROID_IMAGE_TAG`, `REBROID_TLS_HOSTS` and `TZ`.
+Rebroid runs without configuration.
+It generates its secrets, the TLS certificate and the first administrator password on first start, and most settings are in the console under **Administration**.
+This page lists the environment variables for the rest.
+Most installs need only `REBROID_IMAGE_TAG`, `REBROID_TLS_HOSTS` and `TZ`.
 
 ## Setting variables
 
@@ -11,16 +14,25 @@ cp .env.example .env    # once
 docker compose up -d
 ```
 
-All variables go in this file, whichever service uses them. The `rebroid` service reads the whole file. The other services get only the variables in their sections below, so passwords and keys in `.env` stay in `rebroid`.
+All variables go in this file, whichever service uses them.
+The `rebroid` service reads the whole file.
+The other services get only the variables in their sections below, so passwords and keys in `.env` stay in `rebroid`.
 
-The small Compose files of the [quick start](../README.md#quick-start) are different: they give `.env` only to `rebroid`. Change ports, image tags and the engine socket in `compose.yaml` itself, and write the variables of another service under `environment` of that service. If you set `CONTAINER_WORKSPACE_SUBNETS`, give `stream-relay` the same value as `WORKSPACE_SUBNETS`.
+The small Compose files of the [quick start](../README.md#quick-start) are different: they give `.env` only to `rebroid`.
+Change ports, image tags and the engine socket in `compose.yaml` itself, and write the variables of another service under `environment` of that service.
+If you set `CONTAINER_WORKSPACE_SUBNETS`, give `stream-relay` the same value as `WORKSPACE_SUBNETS`.
 
-For other changes, such as joining a proxy's network or removing a published port, create `deploy/compose.override.yaml`. Compose loads it automatically unless `COMPOSE_FILE` is set; then add it to that list.
+For other changes, such as joining a proxy's network or removing a published port, create `deploy/compose.override.yaml`.
+Compose loads it automatically unless `COMPOSE_FILE` is set; then add it to that list.
 
 In the tables:
 
-- **UI** marks a setting that is also in the console. The variable gives only its first value, and a saved value wins. The console saves these settings together, for the first time when you choose what Rebroid runs, so set the variables before that. `REBROID_LOG_LEVEL`, `EXTERNAL_ADB_TCP_ENDPOINTS` and the `DOCKER_*` limits apply until you save that setting itself.
-- Ranges are inclusive. A service does not start when a number is out of range.
+- **UI** marks a setting that is also in the console.
+  The variable gives only its first value, and a saved value wins.
+  The console saves these settings together, for the first time when you choose what Rebroid runs, so set the variables before that.
+  `REBROID_LOG_LEVEL`, `EXTERNAL_ADB_TCP_ENDPOINTS` and the `DOCKER_*` limits apply until you save that setting itself.
+- Ranges are inclusive.
+  A service does not start when a number is out of range.
 
 ## Compose and host
 
@@ -40,7 +52,8 @@ Compose uses these for images, ports, files and the log level.
 | `EXTERNAL_ADB_USB_GID`             | `1000`                                                   | Numeric group ID                 | With `compose.usb.yaml`: group that can read and write the USB devices of Android phones.                                                                                                                                                                                                                                 |
 | `EXTERNAL_ADB_USB_SOURCE`          | `/dev/bus/usb`                                           | Host path                        | With `compose.usb.yaml`: host USB device directory.                                                                                                                                                                                                                                                                       |
 
-The image archive and reset scripts read `CONTAINER_ENGINE` from your shell: `docker`, `podman` or a path to either. By default they use `docker`, or `podman` when Docker is missing.
+The image archive and reset scripts read `CONTAINER_ENGINE` from your shell: `docker`, `podman` or a path to either.
+By default they use `docker`, or `podman` when Docker is missing.
 
 ## `rebroid`
 
@@ -84,7 +97,8 @@ The orchestrator, the web console and nginx.
 
 ### Virtual machines
 
-The `LIBVIRT_*` variables are for [the libvirt of the Rebroid host](deployment.md#use-the-libvirt-of-the-rebroid-host). The `VM_CONSOLE_*` limits count **Console**, **RDP** and the connections of a machine together.
+The `LIBVIRT_*` variables are for [the libvirt of the Rebroid host](deployment.md#use-the-libvirt-of-the-rebroid-host).
+The `VM_CONSOLE_*` limits count **Console**, **RDP** and the connections of a machine together.
 
 | Variable                      | Default                                                              | Values                                           | Description                                                                                                           |
 | ----------------------------- | -------------------------------------------------------------------- | ------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------- |
@@ -127,7 +141,8 @@ Limits of [containers](user-guide.md#containers), which run on the machine Rebro
 | `DOCKER_SLOW_REQUEST_WARNING_MS`        | `5000`    | `1` to `300000`   | **UI.** Log a warning for engine requests slower than this.             |
 | `DOCKER_STOPPING_STALE_TIMEOUT_SECONDS` | `60`      | `1` to `86400`    | How long a device may stay in stopping before it is considered stuck.   |
 
-Device networks have no IPv6 and come from the engine's default address pools. If the pools hand out subnets smaller than /29, devices cannot use an [egress gateway](egress-gateways.md).
+Device networks have no IPv6 and come from the engine's default address pools.
+If the pools hand out subnets smaller than /29, devices cannot use an [egress gateway](egress-gateways.md).
 
 ### Disk space
 
@@ -135,13 +150,19 @@ Device networks have no IPv6 and come from the engine's default address pools. I
 | ----------------------- | -------------------------------------------- | -------------- | --------------------------------------------------------------------------------------------- |
 | `HOST_DISK_MIN_FREE_GB` | the smaller of 10 GB and 5% of the disk size | `0` to `10000` | **UI.** Free space in GB that new work needs on the disk of Rebroid's data. `0` turns it off. |
 
-With less free space, Rebroid refuses to create, start, restart or recreate Android devices and containers, to pull and build images on its own host, to upload APKs and to make a backup on the same disk. It never refuses to stop, delete, clean up or restore, and running machines go on. **Administration → System → Health** and the overview warn below twice this value. Under **Administration → System → Storage** you can change it, and what you save there replaces the variable. Virtual machines are not covered.
+With less free space, Rebroid refuses to create, start, restart or recreate Android devices and containers, to pull and build images on its own host, to upload APKs and to make a backup on the same disk.
+It never refuses to stop, delete, clean up or restore, and running machines go on.
+**Administration → System → Health** and the overview warn below twice this value.
+Under **Administration → System → Storage** you can change it, and what you save there replaces the variable.
+Virtual machines are not covered.
 
-Rebroid measures the disk of its `orchestrator-data` volume, which is normally the engine's own. When the engine keeps its data on another disk, mount an empty folder of that disk read-only at `/var/lib/docker` in `rebroid` to have both measured.
+Rebroid measures the disk of its `orchestrator-data` volume, which is normally the engine's own.
+When the engine keeps its data on another disk, mount an empty folder of that disk read-only at `/var/lib/docker` in `rebroid` to have both measured.
 
 ### Where data is kept
 
-**Administration → System → Storage** shows where Rebroid keeps its files on the server, how much space they take and how full the disk is. It also adds up the volumes of devices, workspaces and other containers.
+**Administration → System → Storage** shows where Rebroid keeps its files on the server, how much space they take and how full the disk is.
+It also adds up the volumes of devices, workspaces and other containers.
 
 | What                                                   | Volume                 | Folder in `rebroid`     |
 | ------------------------------------------------------ | ---------------------- | ----------------------- |
@@ -156,8 +177,10 @@ Disks of virtual machines stay on their hosts, under **Administration → Virtua
 
 APKs and backups take the most space, and you can move both to another disk:
 
-1. Stop Rebroid with `docker compose down`. Do not add `-v`, which deletes the volumes.
-2. Copy the files. The name of the volume begins with the name of the Compose project, and the page shows it as part of the path:
+1. Stop Rebroid with `docker compose down`.
+   Do not add `-v`, which deletes the volumes.
+2. Copy the files.
+   The name of the volume begins with the name of the Compose project, and the page shows it as part of the path:
 
    ```bash
    sudo cp -a /var/lib/docker/volumes/rebroid_orchestrator-uploads/_data/. /srv/rebroid-uploads/
@@ -172,9 +195,11 @@ APKs and backups take the most space, and you can move both to another disk:
          - /srv/rebroid-uploads:/app/uploads
    ```
 
-4. Start Rebroid with `docker compose up -d` and check the new path on the page. Then you can remove the old volume.
+4. Start Rebroid with `docker compose up -d` and check the new path on the page.
+   Then you can remove the old volume.
 
-The data of devices and containers is in the folder of the container engine, together with its images. To move it, change `data-root` as the [Docker documentation](https://docs.docker.com/engine/daemon/#daemon-data-directory) describes.
+The data of devices and containers is in the folder of the container engine, together with its images.
+To move it, change `data-root` as the [Docker documentation](https://docs.docker.com/engine/daemon/#daemon-data-directory) describes.
 
 ### Resource history
 
@@ -182,13 +207,15 @@ The data of devices and containers is in the folder of the container engine, tog
 | ------------------------ | ------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------ |
 | `METRICS_RETENTION_DAYS` | `7`     | `1` to `90` | Days that the measurements of Rebroid's own host and its containers are kept for, until an administrator saves **System → Metrics**. |
 
-The host and every running container are measured every 30 seconds, and every measurement is kept until it is too old. The history is in Rebroid's database, so [backups](operations.md#backups) include it: about 4 MB for the host and 2 MB for each container at the default.
+The host and every running container are measured every 30 seconds, and every measurement is kept until it is too old.
+The history is in Rebroid's database, so [backups](operations.md#backups) include it: about 4 MB for the host and 2 MB for each container at the default.
 
 Every other host keeps its own history, with [the agent's own setting](#host-agent).
 
 ### Network policy
 
-Applies to devices set to **Approved destinations only** or **Internet only**, which need `firewall-agent`. [Containers](#containers) have rules of their own.
+Applies to devices set to **Approved destinations only** or **Internet only**, which need `firewall-agent`.
+[Containers](#containers) have rules of their own.
 
 | Variable                                    | Default             | Values                                                                        | Description                                                                |
 | ------------------------------------------- | ------------------- | ----------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
@@ -218,7 +245,8 @@ How Rebroid uses `ocr-sidecar`.
 
 ### Optional services
 
-`compose.yaml` itself sets one variable for each [optional service](deployment.md#components). Delete the variable together with the service.
+`compose.yaml` itself sets one variable for each [optional service](deployment.md#components).
+Delete the variable together with the service.
 
 | Variable                    | Service           | Value in `compose.yaml`            |
 | --------------------------- | ----------------- | ---------------------------------- |
@@ -240,7 +268,8 @@ Reads `REBROID_LOG_LEVEL` and `CONTAINER_WORKSPACE_SUBNETS`.
 
 ## `host-agent`
 
-The agent runs on [another host](deployment.md#add-a-host-with-an-agent) and does not read `deploy/.env`. Set its variables where you start it: as `-e` options of `docker run`, or under `environment` in its Compose file.
+The agent runs on [another host](deployment.md#add-a-host-with-an-agent) and does not read `deploy/.env`.
+Set its variables where you start it: as `-e` options of `docker run`, or under `environment` in its Compose file.
 
 | Variable                      | Default                  | Values                                           | Description                                                                                                                             |
 | ----------------------------- | ------------------------ | ------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------- |
@@ -255,7 +284,8 @@ The agent runs on [another host](deployment.md#add-a-host-with-an-agent) and doe
 
 ## `display-sidecar` and `external-adb`
 
-`display-sidecar` streams virtual devices. `external-adb` runs the same image for phones and VMs, so these apply to both.
+`display-sidecar` streams virtual devices.
+`external-adb` runs the same image for phones and VMs, so these apply to both.
 
 | Variable                               | Default                          | Values                                         | Description                                                                                                                                                                     |
 | -------------------------------------- | -------------------------------- | ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -266,7 +296,8 @@ The agent runs on [another host](deployment.md#add-a-host-with-an-agent) and doe
 | `DISPLAY_SESSION_MAX_LIFETIME_SECONDS` | no limit                         | `1` to `604800`                                | Ends every viewer session after this time, even in use.                                                                                                                         |
 | `SCRCPY_VIDEO_ENCODER`                 | Android's default                | Encoder name, such as `c2.android.avc.encoder` | Video encoder to request, for devices whose default encoder is broken.                                                                                                          |
 
-Only `external-adb` reads these. It also reads `EXTERNAL_ADB_TCP_ENDPOINTS` from [Devices](#devices).
+Only `external-adb` reads these.
+It also reads `EXTERNAL_ADB_TCP_ENDPOINTS` from [Devices](#devices).
 
 | Variable                        | Default | Values                                         | Description                                                                                                                                       |
 | ------------------------------- | ------- | ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -288,17 +319,25 @@ Also reads `REBROID_LOG_LEVEL` and, from [OCR](#ocr), `OCR_LANGUAGE`, `OCR_MIN_C
 
 ## Default language
 
-Not a variable: set it under **Administration → Security → Account policy → Default language**. It applies to new accounts and to pages such as sign-in. Existing accounts keep their language.
+Not a variable: set it under **Administration → Security → Account policy → Default language**.
+It applies to new accounts and to pages such as sign-in.
+Existing accounts keep their language.
 
 ## Generated secrets
 
-Do not set these yourself. On first start Rebroid writes the secrets its services share to the `shared-secrets` volume, the [keyring](#keyring) to `orchestrator-keys`, and the session secret and MFA key of the console to `web-data`. Back these volumes up together, or use Rebroid's [backups](operations.md#backups). To replace keys, see [Keyring](operations.md#keyring) and [External ADB key rotation](operations.md#external-adb-key-rotation).
+Do not set these yourself.
+On first start Rebroid writes the secrets its services share to the `shared-secrets` volume, the [keyring](#keyring) to `orchestrator-keys`, and the session secret and MFA key of the console to `web-data`.
+Back these volumes up together, or use Rebroid's [backups](operations.md#backups).
+To replace keys, see [Keyring](operations.md#keyring) and [External ADB key rotation](operations.md#external-adb-key-rotation).
 
 ### Keyring
 
-The keyring encrypts secret workflow inputs, webhook URLs, the keys for virtual machine hosts, the API keys of AI providers, the addresses that [alerts](operations.md#alerts) are sent to, the environment variables of [workspaces](user-guide.md#workspaces) and the sign-ins saved for [remote desktops](user-guide.md#remote-desktops). Rebroid creates it at `/app/workflow-secrets/input-keys`.
+The keyring encrypts secret workflow inputs, webhook URLs, the keys for virtual machine hosts, the API keys of AI providers, the addresses that [alerts](operations.md#alerts) are sent to, the environment variables of [workspaces](user-guide.md#workspaces) and the sign-ins saved for [remote desktops](user-guide.md#remote-desktops).
+Rebroid creates it at `/app/workflow-secrets/input-keys`.
 
-To use a file of your own, write one or more keys of 64 hex digits to it, separated by commas. If Rebroid already has data, start with the keys from its current file. Mount yours in `deploy/compose.override.yaml`:
+To use a file of your own, write one or more keys of 64 hex digits to it, separated by commas.
+If Rebroid already has data, start with the keys from its current file.
+Mount yours in `deploy/compose.override.yaml`:
 
 ```yaml
 services:
@@ -315,4 +354,5 @@ WORKFLOW_INPUT_ENCRYPTION_KEYS_FILE=/run/rebroid-keyring
 
 A [restore](operations.md#restore-a-backup) never changes your file.
 
-The keys are read only from a file. Rebroid does not start while `WORKFLOW_INPUT_ENCRYPTION_KEYS` is set.
+The keys are read only from a file.
+Rebroid does not start while `WORKFLOW_INPUT_ENCRYPTION_KEYS` is set.

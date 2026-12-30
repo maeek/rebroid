@@ -16,13 +16,19 @@
 
 </div>
 
-Rebroid is a self-hosted console for machines of every kind. Start an Android phone, a Windows VM or a throwaway Firefox on your server, use it from any browser, also on your phone, and automate it with workflows or AI. It also manages your libvirt and Docker hosts and connects your real phones. Rebroid is free and open source.
+Rebroid is a self-hosted console for machines of every kind.
+Start an Android phone, a Windows VM or a throwaway Firefox on your server, use it from any browser, also on your phone, and automate it with workflows or AI.
+It also manages your libvirt and Docker hosts and connects your real phones.
+Rebroid is free and open source.
 
 ## Why Rebroid?
 
-It began with one annoyance: everything wants its own app on your phone. Rebroid ran those apps in Android containers on a server and streamed them to the browser, so the phone could stay clean.
+It began with one annoyance: everything wants its own app on your phone.
+Rebroid ran those apps in Android containers on a server and streamed them to the browser, so the phone could stay clean.
 
-Then the same window turned out to be useful for everything else. If you can tap through an Android app on the go, why not open the console of a VM that won't boot, start a desktop you left at home, or run the workflow you would otherwise need a laptop for? So Rebroid grew into one door to your own infrastructure that works as well from a phone as from a desk, without a cloud account in between.
+Then the same window turned out to be useful for everything else.
+If you can tap through an Android app on the go, why not open the console of a VM that won't boot, start a desktop you left at home, or run the workflow you would otherwise need a laptop for?
+So Rebroid grew into one door to your own infrastructure that works as well from a phone as from a desk, without a cloud account in between.
 
 ## What you can open
 
@@ -38,9 +44,13 @@ Android, virtual machines and Docker are separate: turn on what you need and lea
 
 ## Features
 
-- **One console for all of it.** Previews of your desktops, a mini-player that follows you between pages, clipboard, sound, files and your own keyboard layout. It installs as an app on your phone.
-- **Workflows.** Automate Android devices, virtual machines and Docker containers in a visual or YAML editor: tap, type, read text on the screen, take snapshots, run commands. Start them by hand, on a schedule, from a webhook or through the API.
-- **AI, if you want it.** Describe a task and an agent does it on an Android device, or let it draft a workflow for you to review. Works with OpenAI, Ollama and any OpenAI-compatible server. Off by default.
+- **One console for all of it.** Previews of your desktops, a mini-player that follows you between pages, clipboard, sound, files and your own keyboard layout.
+  It installs as an app on your phone.
+- **Workflows.** Automate Android devices, virtual machines and Docker containers in a visual or YAML editor: tap, type, read text on the screen, take snapshots, run commands.
+  Start them by hand, on a schedule, from a webhook or through the API.
+- **AI, if you want it.** Describe a task and an agent does it on an Android device, or let it draft a workflow for you to review.
+  Works with OpenAI, Ollama and any OpenAI-compatible server.
+  Off by default.
 - **Virtual machine management.** Templates, hardware, snapshots, disk backups, networks and storage of as many libvirt hosts as you connect.
 - **Docker management.** Containers, images, networks and volumes of this server and others.
 - **Made to be shared.** Users, groups and permissions, MFA, an audit log, limits per account, and backups of the whole installation.
@@ -67,7 +77,10 @@ Android, virtual machines and Docker are separate: turn on what you need and lea
 
 ## Quick start
 
-You need Linux on x86-64, [Docker Engine](https://docs.docker.com/engine/install/) running as root, and Docker Compose 2.30 or later. Android also needs binder support in the kernel: [check your host](docs/deployment.md#redroid-host-checks). Virtual machines need libvirt 8.0 and QEMU 6.2 or later. Docker Desktop and rootless Docker do not work.
+You need Linux on x86-64, [Docker Engine](https://docs.docker.com/engine/install/) running as root, and Docker Compose 2.30 or later.
+Android also needs binder support in the kernel: [check your host](docs/deployment.md#redroid-host-checks).
+Virtual machines need libvirt 8.0 and QEMU 6.2 or later.
+Docker Desktop and rootless Docker do not work.
 
 **1.** Save this as `compose.yaml` in a new folder named `rebroid`:
 
@@ -166,28 +179,35 @@ docker compose up -d --wait
 docker compose exec rebroid cat /app/web-data/initial-admin-password
 ```
 
-**3.** Open [https://localhost:3443](https://localhost:3443), accept the self-signed certificate and sign in as `admin`. To open Rebroid from another computer or your phone, first add the address of the server to a file named `.env` next to `compose.yaml`, run `docker compose up -d` again and open `https://<that address>:3443`:
+**3.** Open [https://localhost:3443](https://localhost:3443), accept the self-signed certificate and sign in as `admin`.
+To open Rebroid from another computer or your phone, first add the address of the server to a file named `.env` next to `compose.yaml`, run `docker compose up -d` again and open `https://<that address>:3443`:
 
 ```bash
 REBROID_TLS_HOSTS=192.168.1.10
 ```
 
-**4.** Choose what you want to use, then add your first machine with **New machine** in the sidebar. **Containers** and **Remote desktops** are off at first: turn them on under **Administration → System → Features**. For containers, also [add a workspace](docs/user-guide.md#workspaces) that people can start.
+**4.** Choose what you want to use, then add your first machine with **New machine** in the sidebar.
+**Containers** and **Remote desktops** are off at first: turn them on under **Administration → System → Features**.
+For containers, also [add a workspace](docs/user-guide.md#workspaces) that people can start.
 
 > [!IMPORTANT]
 > Rebroid controls Docker and libvirt on this server, so a Rebroid administrator can do anything root can. Change the first password, and read [Reverse proxy](docs/deployment.md#reverse-proxy) before you open it to the internet.
 
-To connect real phones or read text on screens in workflows, add what **Administration → System → Features** shows for them, or use the complete stack, [`deploy/compose.yaml`](deploy/compose.yaml). It adds two services and keeps your data when you put it in the same folder. [Components](docs/deployment.md#components) says what each service does and how to leave one out.
+To connect real phones or read text on screens in workflows, add what **Administration → System → Features** shows for them, or use the complete stack, [`deploy/compose.yaml`](deploy/compose.yaml).
+It adds two services and keeps your data when you put it in the same folder.
+[Components](docs/deployment.md#components) says what each service does and how to leave one out.
 
 ## Add another server
 
-Rebroid can manage the virtual machines and Docker of other servers. A small agent runs there and connects to Rebroid, so the server opens no port and can be behind NAT.
+Rebroid can manage the virtual machines and Docker of other servers.
+A small agent runs there and connects to Rebroid, so the server opens no port and can be behind NAT.
 
 1. Open **Administration → Agents** and choose **Add agent**.
 2. Enter the address where that server reaches Rebroid, and select **Docker** if you want to manage its containers too.
 3. Copy the command or the Compose file that Rebroid shows, and run it on the server within an hour.
 
-The Compose file looks like this. The token is made for one server and works once:
+The Compose file looks like this.
+The token is made for one server and works once:
 
 ```yaml
 services:
@@ -217,7 +237,9 @@ volumes:
   rebroid-host-agent:
 ```
 
-The server appears in Rebroid when its agent connects. An agent has root access to its server through libvirt and Docker, so treat its key like a root password. See [Add a host with an agent](docs/deployment.md#add-a-host-with-an-agent) for SELinux, Podman and servers without internet, and [Operations](docs/operations.md#virtual-machine-hosts) for updating agents.
+The server appears in Rebroid when its agent connects.
+An agent has root access to its server through libvirt and Docker, so treat its key like a root password.
+See [Add a host with an agent](docs/deployment.md#add-a-host-with-an-agent) for SELinux, Podman and servers without internet, and [Operations](docs/operations.md#virtual-machine-hosts) for updating agents.
 
 ## Next steps
 
@@ -236,7 +258,9 @@ The server appears in Rebroid when its agent connects. An agent has root access 
 
 ## Project status
 
-Android devices and their workflows are the oldest and most used part. Virtual machines, containers, remote desktops and Docker on other hosts are new, and the guides say where something has had little testing on real machines yet. Reports about what works for you and what does not are very welcome.
+Android devices and their workflows are the oldest and most used part.
+Virtual machines, containers, remote desktops and Docker on other hosts are new, and the guides say where something has had little testing on real machines yet.
+Reports about what works for you and what does not are very welcome.
 
 ## FAQ
 
@@ -245,7 +269,8 @@ Android devices and their workflows are the oldest and most used part. Virtual m
 
 <br>
 
-No, only on Linux. You can use Rebroid from any computer or phone with a browser.
+No, only on Linux.
+You can use Rebroid from any computer or phone with a browser.
 
 </details>
 
@@ -254,7 +279,9 @@ No, only on Linux. You can use Rebroid from any computer or phone with a browser
 
 <br>
 
-Most often the kernel has no binder support: run the [host checks](docs/deployment.md#redroid-host-checks). Then look at the device's **Diagnostics** tab. More in [Troubleshooting](docs/operations.md#troubleshooting).
+Most often the kernel has no binder support: run the [host checks](docs/deployment.md#redroid-host-checks).
+Then look at the device's **Diagnostics** tab.
+More in [Troubleshooting](docs/operations.md#troubleshooting).
 
 </details>
 
@@ -263,7 +290,9 @@ Most often the kernel has no binder support: run the [host checks](docs/deployme
 
 <br>
 
-Android runs in [ReDroid](https://github.com/remote-android/redroid-doc) containers. By default they start without `--privileged`, but with far-reaching rights that still include `SYS_ADMIN`. The [container profile](docs/deployment.md#android-container-profiles) decides which.
+Android runs in [ReDroid](https://github.com/remote-android/redroid-doc) containers.
+By default they start without `--privileged`, but with far-reaching rights that still include `SYS_ADMIN`.
+The [container profile](docs/deployment.md#android-container-profiles) decides which.
 
 </details>
 
@@ -272,7 +301,10 @@ Android runs in [ReDroid](https://github.com/remote-android/redroid-doc) contain
 
 <br>
 
-Rebroid is tested with ReDroid images of Android 13 to 16. You can build an image with Google Play from the console. Google sign-in and Play Integrity are not guaranteed, so banking apps and similar may refuse to run. See [Google Play images](docs/operations.md#google-play-images).
+Rebroid is tested with ReDroid images of Android 13 to 16.
+You can build an image with Google Play from the console.
+Google sign-in and Play Integrity are not guaranteed, so banking apps and similar may refuse to run.
+See [Google Play images](docs/operations.md#google-play-images).
 
 </details>
 
@@ -290,7 +322,8 @@ No. Android renders in software by default and can [use a GPU](docs/deployment.m
 
 <br>
 
-Without a direct connection, video goes through HTTPS. Opening a UDP port for [WebRTC](docs/deployment.md#webrtc-media) usually makes it smoother.
+Without a direct connection, video goes through HTTPS.
+Opening a UDP port for [WebRTC](docs/deployment.md#webrtc-media) usually makes it smoother.
 
 </details>
 
@@ -299,7 +332,9 @@ Without a direct connection, video goes through HTTPS. Opening a UDP port for [W
 
 <br>
 
-AI is off by default. When you turn it on, screenshots and screen text go only to the provider you set up, which can be a local server such as Ollama. See [AI providers](docs/operations.md#ai-providers).
+AI is off by default.
+When you turn it on, screenshots and screen text go only to the provider you set up, which can be a local server such as Ollama.
+See [AI providers](docs/operations.md#ai-providers).
 
 </details>
 
@@ -322,8 +357,10 @@ AI is off by default. When you turn it on, screenshots and screen text go only t
 - **Security problems:** report them privately, see [SECURITY.md](SECURITY.md)
 - **Code:** [CONTRIBUTING.md](CONTRIBUTING.md) covers the architecture, local development and checks
 
-Rebroid is built on [ReDroid](https://github.com/remote-android/redroid-doc), [scrcpy](https://github.com/Genymobile/scrcpy), [libvirt](https://libvirt.org), [Selkies](https://github.com/selkies-project/selkies) and [PaddleOCR](https://github.com/PaddlePaddle/PaddleOCR). See the [third-party notices](THIRD_PARTY_NOTICES.md).
+Rebroid is built on [ReDroid](https://github.com/remote-android/redroid-doc), [scrcpy](https://github.com/Genymobile/scrcpy), [libvirt](https://libvirt.org), [Selkies](https://github.com/selkies-project/selkies) and [PaddleOCR](https://github.com/PaddlePaddle/PaddleOCR).
+See the [third-party notices](THIRD_PARTY_NOTICES.md).
 
 ## License
 
-[GNU Affero General Public License v3.0 or later](LICENSE). If you run a modified version as a service for others, you must offer them its source.
+[GNU Affero General Public License v3.0 or later](LICENSE).
+If you run a modified version as a service for others, you must offer them its source.

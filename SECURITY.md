@@ -2,13 +2,17 @@
 
 Do not report suspected vulnerabilities in a public issue, discussion, log excerpt, or pull request.
 
-Use [GitHub's private vulnerability reporting form](https://github.com/maeek/rebroid/security/advisories/new). Include the affected version or commit, how Rebroid is deployed, the kind of machine or host it is about, steps to reproduce, the impact and any mitigation you suggest. Remove passwords, tokens, keys, enrolment commands, private APKs, container data and personal information from the report.
+Use [GitHub's private vulnerability reporting form](https://github.com/maeek/rebroid/security/advisories/new).
+Include the affected version or commit, how Rebroid is deployed, the kind of machine or host it is about, steps to reproduce, the impact and any mitigation you suggest.
+Remove passwords, tokens, keys, enrolment commands, private APKs, container data and personal information from the report.
 
-The maintainers acknowledge a complete report, investigate it privately, coordinate a fix and its disclosure, and credit you if you ask for it. There is no guaranteed response time.
+The maintainers acknowledge a complete report, investigate it privately, coordinate a fix and its disclosure, and credit you if you ask for it.
+There is no guaranteed response time.
 
 ## Supported versions
 
-Security fixes go into the latest release. Update to it to get them; fixes are not backported to older releases.
+Security fixes go into the latest release.
+Update to it to get them; fixes are not backported to older releases.
 
 | Version         | Supported |
 | --------------- | --------- |
@@ -18,11 +22,14 @@ Security fixes go into the latest release. Update to it to get them; fixes are n
 
 The dependencies on `main` and the published images of the latest release are compared with the [OSV database](https://osv.dev) every week.
 
-The images of apps and desktops that [workspaces](docs/user-guide.md#workspaces) start come from others and are not part of this comparison. Rebroid pins the ones it offers to an exact version, so newer ones arrive only with a Rebroid release. Images that an administrator enters, or adds with an [image registry](docs/user-guide.md#image-registries), are theirs to check and update.
+The images of apps and desktops that [workspaces](docs/user-guide.md#workspaces) start come from others and are not part of this comparison.
+Rebroid pins the ones it offers to an exact version, so newer ones arrive only with a Rebroid release.
+Images that an administrator enters, or adds with an [image registry](docs/user-guide.md#image-registries), are theirs to check and update.
 
 ## What access to Rebroid gives
 
-These follow from how Rebroid works and are not vulnerabilities by themselves. A way to get further than this is one, so please report it.
+These follow from how Rebroid works and are not vulnerabilities by themselves.
+A way to get further than this is one, so please report it.
 
 | Someone has                                      | They can                                                                                                                                                                                                                      |
 | ------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -34,7 +41,10 @@ These follow from how Rebroid works and are not vulnerabilities by themselves. A
 
 ## Other hosts
 
-Control of a host's libvirt or Docker equals root on that host, whether Rebroid reaches it through an agent or, for libvirt, over SSH. Agents connect to Rebroid with TLS 1.3, and both sides show a certificate. An agent offers a fixed list of operations and never passes on the Docker or libvirt socket. This is what someone gains from each part:
+Control of a host's libvirt or Docker equals root on that host, whether Rebroid reaches it through an agent or, for libvirt, over SSH.
+Agents connect to Rebroid with TLS 1.3, and both sides show a certificate.
+An agent offers a fixed list of operations and never passes on the Docker or libvirt socket.
+This is what someone gains from each part:
 
 | Someone has                                          | They can                                                                                                        | What to do                                                                                         |
 | ---------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
@@ -47,16 +57,21 @@ Control of a host's libvirt or Docker equals root on that host, whether Rebroid 
 
 ## Stored secrets
 
-The [keyring](docs/operations.md#keyring) encrypts the keys for other hosts, secret workflow inputs, webhook URLs, the API keys of AI providers, the environment variables of workspaces and the sign-ins saved for remote desktops. It is a file of its own, in another volume than the database.
+The [keyring](docs/operations.md#keyring) encrypts the keys for other hosts, secret workflow inputs, webhook URLs, the API keys of AI providers, the environment variables of workspaces and the sign-ins saved for remote desktops.
+It is a file of its own, in another volume than the database.
 
-- A backup holds the database and the keyring. Without a passphrase, whoever has the file can read all of these.
-- A saved sign-in is used only by the account that saved it, and only at the address it was chosen for. With VNC and SSH it stays on the server. With RDP the browser signs in, so its owner's browser receives it.
+- A backup holds the database and the keyring.
+  Without a passphrase, whoever has the file can read all of these.
+- A saved sign-in is used only by the account that saved it, and only at the address it was chosen for.
+  With VNC and SSH it stays on the server.
+  With RDP the browser signs in, so its owner's browser receives it.
 - A sign-in that is typed and not saved is not stored.
 - VNC to a remote desktop is not encrypted between the server and that computer.
 
 ## Verifying release images
 
-Release images from v0.8.0 on are signed with [cosign](https://docs.sigstore.dev/cosign/) by the publish workflow and carry an SBOM and build provenance. To check an image before running it:
+Release images from v0.8.0 on are signed with [cosign](https://docs.sigstore.dev/cosign/) by the publish workflow and carry an SBOM and build provenance.
+To check an image before running it:
 
 ```bash
 cosign verify ghcr.io/maeek/rebroid/app:v1.0.0 \
@@ -64,7 +79,8 @@ cosign verify ghcr.io/maeek/rebroid/app:v1.0.0 \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com
 ```
 
-Repeat it for `display-sidecar`, `ocr-sidecar`, `egress-adapter` and, from v1.0.0 on, `host-agent`. To read the SBOM or provenance:
+Repeat it for `display-sidecar`, `ocr-sidecar`, `egress-adapter` and, from v1.0.0 on, `host-agent`.
+To read the SBOM or provenance:
 
 ```bash
 docker buildx imagetools inspect ghcr.io/maeek/rebroid/app:v1.0.0 --format '{{ json .SBOM }}'

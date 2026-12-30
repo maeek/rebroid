@@ -1,10 +1,13 @@
 # OCR sidecar
 
-Reads text on device screens for workflows and the AI agent, with FastAPI and PaddleOCR. It is optional. [Configuration](../../docs/configuration.md#ocr-sidecar) lists its settings, which [`config.py`](ocr_sidecar/config.py) parses.
+Reads text on device screens for workflows and the AI agent, with FastAPI and PaddleOCR.
+It is optional.
+[Configuration](../../docs/configuration.md#ocr-sidecar) lists its settings, which [`config.py`](ocr_sidecar/config.py) parses.
 
 ## Development
 
-Use a Python 3.13 environment and run from `apps/ocr-sidecar`. The unit tests neither load nor download Paddle:
+Use a Python 3.13 environment and run from `apps/ocr-sidecar`.
+The unit tests neither load nor download Paddle:
 
 ```bash
 python3 -m pip install -r requirements-test.txt
@@ -19,11 +22,13 @@ python3 -m pip check
 python3 -m uvicorn main:app --host 127.0.0.1 --port 8100
 ```
 
-Once it is ready, send a known image to `/ocr/screenshot` and check the language, the selected preprocessing pass and the detections. The unit tests do not replace this check.
+Once it is ready, send a known image to `/ocr/screenshot` and check the language, the selected preprocessing pass and the detections.
+The unit tests do not replace this check.
 
 To use it with `pnpm dev`, set `OCR_SIDECAR_BASE_URL=http://127.0.0.1:8100` in `apps/orchestrator/.env`.
 
-- **`install_runtime.py`** installs a metadata-only `opencv-contrib-python` package that depends on the pinned headless build. PaddleX looks for that name, but only the headless build provides `cv2`, so the image needs no GUI libraries.
+- **`install_runtime.py`** installs a metadata-only `opencv-contrib-python` package that depends on the pinned headless build.
+  PaddleX looks for that name, but only the headless build provides `cv2`, so the image needs no GUI libraries.
 - **Models** download to `PADDLE_PDX_CACHE_HOME` (`/app/cache/paddlex` in the image), from Hugging Face first and other PaddleX model hosts as fallbacks.
 
 Build the image from the repository root:
