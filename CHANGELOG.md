@@ -59,6 +59,7 @@ Changes that matter to people running Rebroid. Each release starts with its upgr
 - Pages say that Docker or Podman did not answer, or that a feature was turned off, where they blamed the orchestrator.
 - When an AI provider cannot be added, changed or checked, the message says why.
 - Ctrl-click and selecting text in a list no longer leave the page.
+- **Refresh** turns until everything has been read again and then shows a tick on every page. Some, such as **Agents** and the list of all virtual machines, showed no tick, and others showed it too early.
 - Settings that somebody else changes appear in an open form, and what you edited there stays.
 - Enabling, disabling and deleting the selected AI providers no longer reaches providers that the search hides.
 - The terminal of a container stays open while the web app restarts or is slow to answer, as other consoles do. It closed at once and said that access was revoked. Without an answer for a minute it still closes.
