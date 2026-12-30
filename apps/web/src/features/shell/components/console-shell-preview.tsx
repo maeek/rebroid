@@ -8,6 +8,7 @@ import { FeatureFlagsProvider } from '@/shared/model/features/feature-flags-cont
 import { recentAppsQueryName } from '@/shared/model/recent-apps/recent-apps'
 import { usagePreviewFeatures } from '@/shared/testing/preview-features'
 import { PageHeader } from '@/shared/ui/page/page-header'
+import { NotificationPanel } from '../notification-center/center-panel'
 import { ProtectedShell } from './protected-shell'
 import type { FeatureFlagManifest } from '@/shared/contracts/feature-flags'
 import type { RecentApp } from '@/shared/contracts/recent-app'
@@ -71,6 +72,7 @@ export const ConsoleShellPreview = ({
             />
           )}
         </ProtectedShell>
+        <NotificationPanel withJobs={user.isPlatformAdmin} />
       </FeatureFlagsProvider>
     </QueryClientProvider>
   )
