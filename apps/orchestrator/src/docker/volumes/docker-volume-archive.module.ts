@@ -1,4 +1,6 @@
 import { Module } from '@nestjs/common';
+import { DockerContainerLifecycleService } from '../containers/services/docker-container-lifecycle.service';
+import { DockerRebroidIdentityService } from '../containers/services/docker-rebroid-identity.service';
 import { DockerEngineModule } from '../engine/docker-engine.module';
 import { DockerResourcesModule } from '../resources/docker-resources.module';
 import { DOCKER_VOLUME_ARCHIVE } from '../contracts/docker-volume-archive.port';
@@ -9,6 +11,8 @@ import { DockerVolumeArchiveService } from './services/docker-volume-archive.ser
 @Module({
   imports: [DockerEngineModule, DockerResourcesModule],
   providers: [
+    DockerContainerLifecycleService,
+    DockerRebroidIdentityService,
     DockerHelperImageService,
     DockerVolumeArchiveService,
     {

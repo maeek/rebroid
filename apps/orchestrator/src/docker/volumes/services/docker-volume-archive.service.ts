@@ -4,6 +4,7 @@ import { randomUUID } from 'node:crypto';
 import type { Duplex, Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { RequestRejectedError } from '../../../common/errors/request-rejected.error';
+import { DockerRebroidIdentityService } from '../../containers/services/docker-rebroid-identity.service';
 import { DockerEngineService } from '../../engine/services/docker-engine.service';
 import { dockerResource } from '../../engine/utils/docker-mutation-queue';
 import {
@@ -61,6 +62,7 @@ export class DockerVolumeArchiveService implements DockerVolumeArchivePort {
     private readonly helperImages: DockerHelperImageService,
     @Inject(DOCKER_RESOURCE_RUNTIME)
     private readonly resources: DockerResourceRuntimePort,
+    private readonly rebroid: DockerRebroidIdentityService,
   ) {}
 
   async helperAvailable() {
@@ -205,6 +207,10 @@ export class DockerVolumeArchiveService implements DockerVolumeArchivePort {
     return containers.map(
       ({ Id, Names }) => Names?.[0]?.replace(/^\//, '') ?? Id,
     );
+  }
+
+  runningContainersSharing(path: string) {
+    return this.rebroid.runningContainersSharing(path);
   }
 
   async createDeviceVolume(request: {

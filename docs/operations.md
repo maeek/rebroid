@@ -348,6 +348,9 @@ virsh -c qemu:///system net-define networks/<name>.xml
 virsh -c qemu:///system define machines/<name>.xml
 ```
 
+Most hosts already have a network named `default`, and then `net-define` refuses the file of yours.
+Keep the one of the new host, or remove it first with `net-destroy default` and `net-undefine default` if yours had other settings.
+
 Passwords of consoles are not in the files, so set them again.
 **Skipped** in the list counts the hosts that did not give all their definitions, because they were away or have an older agent.
 The [details of the backup](#notifications-and-background-jobs) in the bell name them.

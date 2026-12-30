@@ -48,6 +48,11 @@ export interface DockerVolumeArchivePort {
   volumeExists(name: string): Promise<boolean>;
   /** Names of running device runtime containers under this resource prefix; they hold their volumes in use. */
   runningDeviceRuntimes(): Promise<string[]>;
+  /**
+   * Names of the other running containers that mount what Rebroid's own has at
+   * this path. Empty where Rebroid runs in no container.
+   */
+  runningContainersSharing(path: string): Promise<string[]>;
   /** Creates a device volume with the same labels device starts use. */
   createDeviceVolume(request: {
     applicationId: string;

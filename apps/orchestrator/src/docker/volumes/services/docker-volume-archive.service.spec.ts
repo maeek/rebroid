@@ -2,6 +2,8 @@ import { ConfigService } from '@nestjs/config';
 import type Dockerode from 'dockerode';
 import { Duplex, Readable } from 'node:stream';
 import { text } from 'node:stream/consumers';
+import { DockerContainerLifecycleService } from '../../containers/services/docker-container-lifecycle.service';
+import { DockerRebroidIdentityService } from '../../containers/services/docker-rebroid-identity.service';
 import { DockerEngineService } from '../../engine/services/docker-engine.service';
 import { dockerResource } from '../../engine/utils/docker-mutation-queue';
 import type { DockerResourceRuntimePort } from '../../contracts/docker-resource-runtime.port';
@@ -156,6 +158,11 @@ function fixture({
     engine,
     images,
     resources as unknown as DockerResourceRuntimePort,
+    new DockerRebroidIdentityService(
+      engine,
+      new DockerContainerLifecycleService(engine),
+      config,
+    ),
   );
   return {
     service,

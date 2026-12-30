@@ -123,6 +123,7 @@ export const openFakeEngine = async () => {
         Labels: container.Config.Labels,
         State: container.State.Status,
         HostConfig: { NetworkMode: container.HostConfig.NetworkMode },
+        Mounts: container.Mounts,
       }));
   };
   const server = createServer((request, response) => {

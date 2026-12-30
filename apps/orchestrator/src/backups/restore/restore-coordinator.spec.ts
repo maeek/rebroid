@@ -125,6 +125,9 @@ class FakeVolumes implements DockerVolumeArchivePort {
   runningDeviceRuntimes() {
     return Promise.resolve([]);
   }
+  runningContainersSharing() {
+    return Promise.resolve([]);
+  }
   async createDeviceVolume(request: {
     applicationId: string;
     volumeName: string;
@@ -527,14 +530,15 @@ describe('RestoreCoordinator', () => {
 
   it('knows the saved files of restored containers, and names machines without any', async () => {
     const home = 'restored-workspace-home-kept';
-    volumes.volumes.set(home, {
-      labels: {
-        'com.rebroid.managed': 'true',
-        'com.rebroid.component': 'volume',
-        'com.rebroid.resource-prefix': PREFIX,
-      },
-      content: 'saved files',
-    });
+    for (const name of [home, `${PREFIX}-workspace-temp-temporary`])
+      volumes.volumes.set(name, {
+        labels: {
+          'com.rebroid.managed': 'true',
+          'com.rebroid.component': 'volume',
+          'com.rebroid.resource-prefix': PREFIX,
+        },
+        content: 'saved files',
+      });
     volumes.volumes.delete(SIGNAL_DEFAULT);
     volumes.volumes.delete(SIGNAL_WORK);
     await schedule({});
@@ -543,6 +547,7 @@ describe('RestoreCoordinator', () => {
     record.orchestrator.workspaces.push(
       { id: 'kept', name: 'Kept', homeVolume: home },
       { id: 'lost', name: 'Lost', homeVolume: 'restored-workspace-home-lost' },
+      { id: 'temporary', name: 'Temporary', homeVolume: null },
     );
     await writeRestoreStaging(record);
 

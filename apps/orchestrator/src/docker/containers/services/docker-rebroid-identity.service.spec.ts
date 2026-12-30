@@ -94,4 +94,58 @@ describe('finding the container that Rebroid runs in', () => {
       OperationDeadlineExceededError,
     );
   });
+
+  describe('the running containers that share a mount with it', () => {
+    const sharing = (path: string) =>
+      new DockerRebroidIdentityService(
+        world.engine,
+        new DockerContainerLifecycleService(world.engine),
+        world.config,
+      ).runningContainersSharing(path);
+
+    const volume = (Name: string) => ({
+      Type: 'volume' as const,
+      Name,
+      Destination: `/app/${Name}`,
+    });
+    const folder = (Source: string) => ({
+      Type: 'bind' as const,
+      Source,
+      Destination: '/app/data',
+    });
+
+    beforeEach(() => {
+      surroundings(true, mountInfo);
+    });
+
+    it('are those with the same volume, without itself', async () => {
+      const mounts = [volume('data'), volume('backups')];
+      world.put({ id, name: 'restore', mounts });
+      world.put({ name: 'rebroid', mounts });
+      world.put({ name: 'reader', mounts: [volume('backups')] });
+
+      await expect(sharing('/app/data/database.sqlite')).resolves.toEqual([
+        'rebroid',
+      ]);
+    });
+
+    it('are those with the same folder of the host', async () => {
+      world.put({ id, name: 'restore', mounts: [folder('/srv/rebroid')] });
+      world.put({ name: 'rebroid', mounts: [folder('/srv/rebroid')] });
+      world.put({ name: 'other', mounts: [folder('/srv/other')] });
+
+      await expect(sharing('/app/data/database.sqlite')).resolves.toEqual([
+        'rebroid',
+      ]);
+    });
+
+    it('are none without a mount at the path, or outside of a container', async () => {
+      world.put({ id, name: 'restore', mounts: [volume('data')] });
+      world.put({ name: 'rebroid', mounts: [volume('data')] });
+      await expect(sharing('/app/database/file')).resolves.toEqual([]);
+
+      surroundings(false);
+      await expect(sharing('/app/data/file')).resolves.toEqual([]);
+    });
+  });
 });

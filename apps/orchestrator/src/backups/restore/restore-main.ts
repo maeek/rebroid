@@ -4,7 +4,7 @@
 //   restore --pending
 // Both first roll back a restore that was interrupted half-way and stop
 // there; run the restore again afterwards.
-// --file refuses while the orchestrator answers or device runtimes run,
+// --file refuses while Rebroid or device runtimes run,
 // unless --force is passed. --pending runs from the supervisor before any
 // role starts, after the restart stopped every device.
 // A passphrase-protected backup takes its passphrase from the file, or from
@@ -33,7 +33,7 @@ import {
   type RestoreResult,
 } from './restore-files';
 import { restoreJournalExists } from './restore-journal';
-import { restoreLayoutFromConfig } from './restore-layout';
+import { restoreLayoutFromConfig, type RestoreLayout } from './restore-layout';
 import {
   orchestratorAnswers,
   refuseRunningStack,
@@ -165,7 +165,7 @@ const exitCodeFor = (result: RestoreResult) =>
 async function withCoordinator<T>(
   operation: (
     coordinator: RestoreCoordinator,
-    backupsDir: string,
+    layout: RestoreLayout,
     volumes: DockerVolumeArchivePort,
   ) => Promise<T>,
 ) {
@@ -181,7 +181,7 @@ async function withCoordinator<T>(
       layout,
       log,
     });
-    return await operation(coordinator, layout.backupsDir, volumes);
+    return await operation(coordinator, layout, volumes);
   } finally {
     await app.close();
   }
@@ -250,12 +250,14 @@ async function run(argv: string[]): Promise<number> {
   }
 
   const result = await withCoordinator(
-    async (coordinator, backupsDir, volumes) => {
+    async (coordinator, { backupsDir, orchestrator }, volumes) => {
       if (command.force)
         log('--force: not checking whether Rebroid is running.');
       else
         await refuseRunningStack({
           runningDeviceRuntimes: () => volumes.runningDeviceRuntimes(),
+          containersOnDatabases: () =>
+            volumes.runningContainersSharing(orchestrator.databasePath),
           orchestratorAnswers: () =>
             orchestratorAnswers(
               `http://127.0.0.1:${process.env.PORT?.trim() || '4100'}/health/live`,

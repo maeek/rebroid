@@ -13,6 +13,7 @@ import type { ApplicationProfileMode } from '../../android-apps/contracts/applic
 import { getErrorMessage } from '../../common/error-message';
 import { BUILD_FILES_DIRECTORY } from '../../container-images/contracts/build-file-backup-source.port';
 import { writeHashedUpload } from '../../common/write-hashed-upload';
+import { workspaceResourceNames } from '../../container-workspaces/contracts/workspace-resource-naming';
 import type { DockerVolumeArchivePort } from '../../docker/contracts/docker-volume-archive.port';
 import { BackupArchiveReader } from '../archive/backup-archive-reader';
 import type { BackupManifest } from '../archive/manifest';
@@ -676,7 +677,11 @@ export class RestoreCoordinator {
       ...devices.flatMap(({ volumes }) =>
         volumes.map(({ volumeName }) => volumeName),
       ),
-      ...workspaces.flatMap(({ homeVolume }) => homeVolume ?? []),
+      ...workspaces.flatMap(({ id, homeVolume }) => [
+        ...(homeVolume ? [homeVolume] : []),
+        // Rebroid removes this one itself when it finds the container stopped.
+        workspaceResourceNames(this.layout.resourcePrefix, id).temporaryHome,
+      ]),
       ...restored.map(({ volumeName }) => volumeName),
     ]);
     try {

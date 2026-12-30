@@ -3,6 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import { ownContainerIdFromMounts } from '@rebroid/engine-adapter';
 import type Dockerode from 'dockerode';
 import { existsSync, readFileSync } from 'node:fs';
+import { relative } from 'node:path';
 import type { DockerOperationOptions } from '../../contracts/docker-operation-options';
 import { DockerEngineService } from '../../engine/services/docker-engine.service';
 import {
@@ -22,6 +23,11 @@ export const ownSurroundings = {
       return '';
     }
   },
+};
+
+const holds = (folder: string, path: string) => {
+  const inside = relative(folder, path);
+  return inside !== '..' && !inside.startsWith('../');
 };
 
 /** Finds Rebroid's own container, which most of its others are recognised by. */
@@ -54,6 +60,32 @@ export class DockerRebroidIdentityService {
   /** What is mounted in Rebroid's own container, or null where `read` answers null or it runs in none. */
   async ownMounts(options: DockerOperationOptions) {
     return (await this.ownContainer(options))?.Mounts ?? null;
+  }
+
+  /**
+   * Names of the other running containers that mount what Rebroid's own has at
+   * this path. Empty where it runs in none.
+   */
+  async runningContainersSharing(path: string): Promise<string[]> {
+    const own = await this.ownContainer({});
+    const [mount] = (own?.Mounts ?? [])
+      .filter(({ Destination }) => holds(Destination, path))
+      .sort((a, b) => b.Destination.length - a.Destination.length);
+    if (!own || !mount) return [];
+    const containers = await this.engine.read(
+      (signal) => this.engine.docker.listContainers({ abortSignal: signal }),
+      'List running containers',
+    );
+    // A list names a volume but not where it is, and a folder has no name.
+    return containers
+      .filter(
+        ({ Id, Mounts }) =>
+          Id !== own.Id &&
+          Mounts.some(({ Name, Source }) =>
+            mount.Name ? Name === mount.Name : Source === mount.Source,
+          ),
+      )
+      .map(({ Id, Names }) => Names?.[0]?.replace(/^\//, '') ?? Id);
   }
 
   // A container's id and mounts cannot change, so a success is kept. A failure is not.
