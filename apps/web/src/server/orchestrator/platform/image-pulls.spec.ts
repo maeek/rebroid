@@ -29,16 +29,17 @@ describe('startImagePull', () => {
   it('says which image has the name until the pull is over', async () => {
     client.getPlatformImage.mockResolvedValue(details(['nginx:latest'], 1))
     client.startPlatformImagePull.mockResolvedValue({ ...job, phase: 'queued' })
-    await expect(startImagePull('local', 'docker.io/nginx:latest')).resolves.toMatchObject({
+    await expect(startImagePull('local', 'docker.io/nginx:latest', 'admin')).resolves.toMatchObject({
       id: jobId,
       replacesId: 'sha256:old'
     })
+    expect(client.startPlatformImagePull).toHaveBeenCalledWith('local', 'docker.io/nginx:latest', 'admin')
   })
 
   it.each([404, 503])('pulls also when the current image answers with %s', async status => {
     client.getPlatformImage.mockRejectedValue(new OrchestratorRequestError('No answer', status))
     client.startPlatformImagePull.mockResolvedValue({ ...job, phase: 'queued' })
-    const pull = await startImagePull('local', 'docker.io/nginx:latest')
+    const pull = await startImagePull('local', 'docker.io/nginx:latest', 'admin')
     expect(pull.replacesId).toBeUndefined()
   })
 })
