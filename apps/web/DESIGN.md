@@ -479,6 +479,8 @@ An action that cannot run now is disabled with its reason (`disabledReason`), or
   Nothing in it asks for more than a glance: tabs, forms and terminals stay on the page.
   The arrow keys take the panel along, Escape and Back close it, and the address names the row.
   Every list whose rows have a page of details does this.
+  A list whose rows have no page, such as the APKs, shows the same panel without **Open full page**.
+  Where there is no room for the panel, its details open over the list: in a drawer from the bottom below 64rem, otherwise from the right.
 - **While loading,** a column whose cells start with an icon tile says so with `tile` in its `skeleton`, so nothing moves when the rows arrive.
   The tile takes its size from `rowIcon`, with a 12px gap.
 

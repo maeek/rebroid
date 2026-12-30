@@ -148,6 +148,18 @@ it('finds APKs only while Android is on', async () => {
   expect(mocks.apks).not.toHaveBeenCalled()
 })
 
+it.each([
+  [false, '/registry/apks/upload'],
+  [true, '/registry/apks/sha256%3Aabc']
+])('links an APK to the row of the list that the account sees (reviewer %s)', async (reviews, href) => {
+  mocks.user.mockResolvedValue({
+    ownerUserId: 'operator',
+    permissions: { 'applications:create': true, 'apks:review': reviews }
+  })
+  mocks.apks.mockResolvedValue([{ id: 'upload', originalName: 'scanner.apk', displayName: 'Scanner', sha256: 'abc' }])
+  expect((await search('q=scan&exclude=Devices')).items.map(item => item.href)).toEqual([href])
+})
+
 it('marks the result partial when feature flags cannot load and rethrows lost sessions', async () => {
   mocks.features.mockResolvedValue(null)
   await expect(search('q=scan&refine=1')).resolves.toMatchObject({ partial: true })

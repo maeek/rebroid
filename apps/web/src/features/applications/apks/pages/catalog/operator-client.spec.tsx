@@ -3,12 +3,16 @@ import { afterEach, expect, it, vi } from 'vitest'
 import { Toaster } from '@/components/ui/toaster'
 import { uploadApkWithProgress } from '@/features/applications/apks/upload'
 import { getBff } from '@/lib/http/bff'
+import { stubViewport } from '@/shared/testing/viewport'
 import { OperatorApksClient } from './operator-client'
 
-vi.mock('next/navigation', async () => ({
-  usePathname: () => window.location.pathname,
-  useSearchParams: (await import('@/shared/testing/address-search-params')).useAddressSearchParams
-}))
+vi.mock('next/navigation', async () => {
+  const address = await import('@/shared/testing/address-search-params')
+  return {
+    usePathname: address.useAddressPathname,
+    useSearchParams: address.useAddressSearchParams
+  }
+})
 vi.mock('@/features/applications/apks/upload', () => ({ uploadApkWithProgress: vi.fn() }))
 vi.mock('@/lib/http/bff', () => ({ getBff: vi.fn(), sendBff: vi.fn() }))
 
@@ -27,7 +31,10 @@ const published = {
   updatedAt: ''
 }
 
-afterEach(() => window.history.replaceState(null, '', '/'))
+afterEach(() => {
+  vi.unstubAllGlobals()
+  window.history.replaceState(null, '', '/')
+})
 
 it('retains the page-wide drag overlay across child elements and privately uploads valid files in a mixed drop', async () => {
   vi.mocked(getBff).mockResolvedValue([published])
@@ -266,4 +273,25 @@ it.each([true, false])('offers in the menu of a row what the details offer (crea
   expect(links.map(link => link.getAttribute('href'))).toEqual(canCreate ? ['/machines/new/android?apk=apk-1'] : [])
   fireEvent.click(menu.getByRole('menuitem', { name: 'View details' }))
   expect(window.location.pathname).toBe('/registry/apks/apk-1')
+})
+
+it('shows an APK beside the list where there is room, with the way to a device', () => {
+  stubViewport('roomy')
+  window.history.replaceState(null, '', '/registry/apks')
+  render(
+    <OperatorApksClient
+      entries={[published]}
+      canCreate
+    />
+  )
+  fireEvent.click(screen.getAllByRole('row')[1])
+  expect(window.location.pathname).toBe('/registry/apks/apk-1')
+  expect(screen.queryByRole('dialog')).toBeNull()
+  const panel = within(screen.getByRole('complementary', { name: 'Details of Stockroom' }))
+  expect(within(panel.getByRole('region', { name: 'File details' })).getByText(published.sha256)).toBeVisible()
+  expect(panel.getByRole('link', { name: 'Create device with this APK' })).toHaveAttribute(
+    'href',
+    '/machines/new/android?apk=apk-1'
+  )
+  expect(panel.queryByRole('button', { name: 'Open row actions' })).toBeNull()
 })

@@ -111,7 +111,7 @@ export type DataGridProps<TData extends RowData> = {
   rowContextMenu?: (row: DataGridRow<TData>) => ReactNode
   rowQuickAction?: (row: DataGridRow<TData>) => ReactNode
   rowActivation?: DataGridRowActivation<TData>
-  /** Large screens show a row beside the list first. The title of the row links to its page. */
+  /** Large screens show a row beside the list first. The title of the row links to its page, if it has one. */
   rowDetails?: DataGridRowDetails<TData>
   virtualized?: { label: string; resetKey?: string; fillPage?: boolean }
   focusRow?: DataGridRowFocus
@@ -312,7 +312,7 @@ export function DataGrid<TData extends RowData>({
           row={detailsRow}
           details={{ ...rowDetails, state: details }}
           quickAction={rowQuickAction?.(detailsRow)}
-          menu={rowContextMenu?.(detailsRow)}
+          menu={rowDetails.menu ? rowDetails.menu(detailsRow.original) : rowContextMenu?.(detailsRow)}
           onClose={closeDetails}
         />
       ) : null}

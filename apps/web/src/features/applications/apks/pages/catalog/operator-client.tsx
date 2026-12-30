@@ -4,28 +4,24 @@ import { useState } from 'react'
 import { IconListDetails, IconPlus } from '@tabler/icons-react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
-import { Button } from '@/components/ui/button'
 import { ContextMenuItem } from '@/components/ui/context-menu'
 import { Notice } from '@/components/ui/notice'
-import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from '@/components/ui/sheet'
-import { useDialogPayload } from '@/hooks/use-dialog-payload'
 import { useFailureText } from '@/hooks/use-failure-text'
 import { useRefreshAction } from '@/hooks/use-refresh-action'
 import { getBff } from '@/lib/http/bff'
-import { afterClosingBackEntry } from '@/lib/navigation/back-layers'
-import { useFormatters } from '@/lib/use-formatters'
 import { apkSearchArtwork } from '@/shared/contracts/workspace-search'
 import { pagePath, withQuery } from '@/shared/navigation/path'
 import { PlatformPageRefreshButton } from '@/shared/ui/actions/platform-page-refresh-button'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
 import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
 import { useAddressFilters, useAddressText } from '@/shared/ui/data-grid/use-address-filters'
-import { DetailFields } from '@/shared/ui/detail-fields'
 import { ApkListEmptyState } from '../apk-list-empty-state'
 import { ApkLibraryFilter } from '../library/ui/library-filter'
+import { ApkDetailsDrawer } from '../registry/apk-details-drawer'
 import { RegistryApksFrame } from '../registry/registry-apks-frame'
 import { useInspectedApk } from '../registry/use-inspected-apk'
 import { useApkUploadControls } from './apk-upload-controls'
+import { CatalogApkDetails } from './catalog-details'
 import { useCatalogColumns } from './operator-columns'
 import type { ApkChoice } from '@/shared/contracts/apk-library'
 
@@ -49,7 +45,6 @@ export function OperatorApksClient({
   const t = useTranslations('applications.apks.catalog')
   const tAudience = useTranslations('applications.apks.audience')
   const failureText = useFailureText()
-  const formatters = useFormatters()
   const columns = useCatalogColumns()
   const scopes: Record<Scope, string> = {
     all: t('allApks'),
@@ -61,10 +56,10 @@ export function OperatorApksClient({
   const { scope } = filters
   const { search } = useAddressText()
   const [error, setError] = useState<string>()
-  const { inspectedId: selectedId, inspect } = useInspectedApk()
+  const { inspectedId: selectedId, panel, open, close } = useInspectedApk()
   const selected = rows.find(row => row.id === selectedId)
-  const { payload, onOpenChangeComplete } = useDialogPayload(selected ?? null)
-  const details = payload ?? selected
+  // Where the details are not beside the list, they cover it.
+  const covering = panel ? undefined : selected
   const { refreshing, refresh } = useRefreshAction(async () => {
     try {
       setRows(await getBff<ApkChoice[]>('/api/bff/apks'))
@@ -76,7 +71,7 @@ export function OperatorApksClient({
   const upload = useApkUploadControls({
     canUpload,
     canPublish,
-    disabled: loading || refreshing || Boolean(selected),
+    disabled: loading || refreshing || Boolean(covering),
     refresh
   })
   const mayUpload = upload.mayUpload
@@ -168,11 +163,31 @@ export function OperatorApksClient({
           data={filtered}
           getRowId={getRowId}
           loading={loading}
-          virtualized={{ fillPage: true, label: t('title'), resetKey: JSON.stringify([scope, search.applied]) }}
-          rowActivation={{ getLabel: row => t('view', { name: row.originalName }), onActivate: row => inspect(row.id) }}
+          virtualized={{
+            fillPage: true,
+            label: t('title'),
+            resetKey: JSON.stringify([scope, search.applied])
+          }}
+          rowActivation={{
+            getLabel: row => t('view', { name: row.originalName }),
+            onActivate: row => open(row.id)
+          }}
+          rowDetails={{
+            state: panel,
+            getLabel: row => row.displayName ?? row.originalName,
+            // The details have the one action themselves.
+            menu: () => null,
+            render: row => (
+              <CatalogApkDetails
+                apk={row}
+                canCreate={canCreate}
+                besideList
+              />
+            )
+          }}
           rowContextMenu={({ original: apk }) => (
             <>
-              <ContextMenuItem onSelect={() => inspect(apk.id)}>
+              <ContextMenuItem onSelect={() => open(apk.id)}>
                 <IconListDetails className='size-4' />
                 {t('viewDetails')}
               </ContextMenuItem>
@@ -196,50 +211,19 @@ export function OperatorApksClient({
           }
         />
       </DataGridWorkspace>
-      <Sheet
-        open={Boolean(selected)}
-        onOpenChange={open => {
-          if (!open) afterClosingBackEntry(() => inspect(null))
-        }}
-        onOpenChangeComplete={onOpenChangeComplete}
+      <ApkDetailsDrawer
+        apk={covering ?? null}
+        onClose={close}
+        title={row => row.displayName ?? row.originalName}
+        summary={row => (row.isShared ? t('details.sharedDescription') : t('details.privateDescription'))}
       >
-        <SheetContent className='flex h-dvh w-full flex-col gap-5 overflow-y-auto sm:max-w-lg'>
-          {details && (
-            <>
-              <SheetHeader>
-                <SheetTitle
-                  className='break-words pr-8'
-                  translate='no'
-                >
-                  {details.displayName ?? details.originalName}
-                </SheetTitle>
-                <SheetDescription>
-                  {details.isShared ? t('details.sharedDescription') : t('details.privateDescription')}
-                </SheetDescription>
-              </SheetHeader>
-              <DetailFields
-                title={t('details.title')}
-                fields={[
-                  { label: t('details.filename'), value: details.originalName, fullWidth: true },
-                  { label: t('details.package'), value: details.packageName, code: true, fullWidth: true },
-                  { label: t('details.size'), value: formatters.bytes(details.sizeBytes) },
-                  { label: 'SHA-256', value: details.sha256, copyValue: details.sha256, code: true, fullWidth: true }
-                ]}
-              />
-              {canCreate && (
-                <Button
-                  asChild
-                  className='self-start'
-                >
-                  <Link href={withQuery(pagePath('/machines/new/android'), { apk: details.id })}>
-                    {t('createWithApk')}
-                  </Link>
-                </Button>
-              )}
-            </>
-          )}
-        </SheetContent>
-      </Sheet>
+        {row => (
+          <CatalogApkDetails
+            apk={row}
+            canCreate={canCreate}
+          />
+        )}
+      </ApkDetailsDrawer>
       {upload.layers}
     </RegistryApksFrame>
   )

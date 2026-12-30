@@ -4,7 +4,7 @@ import { useCallback, useLayoutEffect, useMemo, useRef, useState, useTransition 
 import { useSearchParams } from 'next/navigation'
 import { useValueChange } from '@/hooks/use-value-change'
 import { dataGridAllFilterValue } from './data-grid-filter-select'
-import { backFromDetails, detailsMark } from './use-grid-details'
+import { atDetails, atDetailsList, detailsMark } from './use-grid-details'
 
 type AddressValues = Readonly<Record<string, string>>
 
@@ -48,18 +48,18 @@ const useAddressValues = (names: readonly string[], { local = false }: { local?:
   useLayoutEffect(() => {
     if (state.changed && !local) startWriting(() => writeAddress(state.values))
   }, [local, state])
-  const seen = useRef({ query, writing })
+  const seen = useRef({ query, writing, details: false })
   // Back, or a link to this page. The address itself is asked, which may be ahead of what Next.js gives back. The end of
   // a write counts too: a link that was followed meanwhile can leave the query as it was before.
   useLayoutEffect(() => {
     const before = seen.current
     if (local || (before.query === query && before.writing === writing)) return
-    seen.current = { query, writing }
+    seen.current = { query, writing, details: atDetails() }
     if (writing) return
     const values = readParams(names, window.location.search)
     if (sameValues(values, state.values)) return
     // Closing the details of a row does not take back what was chosen while they were open.
-    if (backFromDetails(before.query)) setState({ values: state.values, changed: true })
+    if (before.details && atDetailsList()) setState({ values: state.values, changed: true })
     else setState({ values, changed: false })
   }, [local, names, query, state, writing])
   return [state.values, setValues] as const

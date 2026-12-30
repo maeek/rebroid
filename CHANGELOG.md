@@ -67,6 +67,7 @@ This version works with agents from v1.0.0. Until you [update them](docs/operati
 - What concerns a whole page, such as an agent that is offline or a list that could not be read, is said at its top, mostly with **Try again**. Words about one field or row are plain text beside it, so far fewer boxes interrupt a page.
 - The clipboard over RDP works with the usual shortcuts in every browser, for text and pictures. In Firefox and Safari you had to choose **Send clipboard to the guest** first.
 - **Set up console** also adds a missing clipboard to a virtual machine, or turns it on. The console says in plain words why there is no clipboard and what to do.
+- The details of an APK open beside the list, which stays in use, as in the lists of Docker and virtual machines. On phones and in narrow windows they come from the bottom. A file that cannot be deleted says why.
 
 ### Fixed
 
@@ -90,6 +91,7 @@ This version works with agents from v1.0.0. Until you [update them](docs/operati
 - **Shut down machine**, **Force off machine** and **Restart machine** say what happened to a container: that it was already off, or that it is off or restarted, instead of only that it was asked.
 - The next run of a maintenance task is never in the past. A date that Rebroid missed while it was off stayed until the task ran again.
 - A step that failed for another reason no longer takes the timeout path because its message mentions a timeout.
+- For accounts that review APKs, a link to an APK from the search or from the page of a device opens that APK, and no longer only the list.
 
 ## v1.0.0 - 2026-12-28
 

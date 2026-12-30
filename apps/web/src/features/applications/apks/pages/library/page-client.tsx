@@ -9,7 +9,6 @@ import { useFailureText } from '@/hooks/use-failure-text'
 import { useRefreshAction } from '@/hooks/use-refresh-action'
 import { toast } from '@/hooks/use-toast'
 import { getBff, sendBff } from '@/lib/http/bff'
-import { afterClosingBackEntry } from '@/lib/navigation/back-layers'
 import { useFormatters } from '@/lib/use-formatters'
 import { apkSearchArtwork } from '@/shared/contracts/workspace-search'
 import { isApplicationId } from '@/shared/model/application-id'
@@ -24,6 +23,7 @@ import { RegistryApksFrame } from '../registry/registry-apks-frame'
 import { useInspectedApk } from '../registry/use-inspected-apk'
 import {
   availableBlockScopes,
+  entryActions,
   entryLabel,
   filterLibraryEntries,
   getActionExclusion,
@@ -34,6 +34,7 @@ import { useExclusionText } from './model/use-exclusion-text'
 import { ApkLibraryActionDialog, type PendingLibraryAction } from './ui/library-action-dialog'
 import { ApkLibraryBulkActions } from './ui/library-bulk-actions'
 import { useApkLibraryColumns } from './ui/library-columns'
+import { ApkLibraryDetails } from './ui/library-details'
 import { ApkLibraryFilter } from './ui/library-filter'
 import { ApkLibraryInspector } from './ui/library-inspector'
 import { ApkLibraryRowMenu } from './ui/library-row-menu'
@@ -82,8 +83,11 @@ export const ApkLibraryPageClient = ({
   const query = search.applied.trim()
   const linkedAppId = params.get('app')
   const hasLinkedApp = isApplicationId(linkedAppId)
-  const { inspectedId, inspect } = useInspectedApk()
   const [data, setData] = useState(initialData)
+  const linkedEntry = hasLinkedApp
+    ? data.entries.find(entry => entry.apps.some(app => app.id === linkedAppId))
+    : undefined
+  const { inspectedId, panel, open: openEntry, close: closeEntry } = useInspectedApk(linkedEntry?.id)
   const [action, setAction] = useState<PendingLibraryAction | null>(null)
   const [scope, setScope] = useState<ApkBlockScope>('sha256')
   const [reason, setReason] = useState('')
@@ -92,10 +96,8 @@ export const ApkLibraryPageClient = ({
   const filtered = filterLibraryEntries(data.entries, query, status, usage)
   const { selectedIds, selected, setSelectedIds, deselect, clearSelection } = useRowSelection(filtered)
   const canManage = data.canBlock || data.canDelete
-  const inspectedEntry = data.entries.find(entry => {
-    if (inspectedId) return entry.id === inspectedId
-    return hasLinkedApp && entry.apps.some(app => app.id === linkedAppId)
-  })
+  // Where the details are not beside the list, they cover it.
+  const coveringEntry = panel ? undefined : data.entries.find(entry => entry.id === inspectedId)
 
   const { refreshing, refresh } = useRefreshAction(async () => {
     try {
@@ -110,22 +112,12 @@ export const ApkLibraryPageClient = ({
   const upload = useApkUploadControls({
     canUpload,
     canPublish,
-    disabled: loading || working || refreshing || Boolean(inspectedEntry),
+    disabled: loading || working || refreshing || Boolean(coveringEntry),
     refresh
   })
   const busy = loading || working || refreshing || upload.pending
 
-  const closeInspector = () => {
-    const updated = new URLSearchParams(window.location.search)
-    updated.delete('app')
-    afterClosingBackEntry(() => inspect(null, updated))
-  }
-
-  const inspectEntry = (entry: ApkLibraryEntry) => {
-    const updated = new URLSearchParams(window.location.search)
-    updated.delete('app')
-    inspect(entry.id, updated)
-  }
+  const inspectEntry = (entry: ApkLibraryEntry) => openEntry(entry.id)
 
   const openAction = (next: ApkLibraryAction, entries: ApkLibraryEntry[]) => {
     if (busy || readError || !entries.length) return
@@ -183,10 +175,15 @@ export const ApkLibraryPageClient = ({
             variant: 'warning'
           })
         }
-        if (action.action === 'delete' && inspectedId && changedIds.has(inspectedId)) closeInspector()
+        if (action.action === 'delete' && inspectedId && changedIds.has(inspectedId)) closeEntry()
       },
       { fallback: t('actionFailed') }
     )
+  }
+
+  const abilities = {
+    canBlock: data.canBlock && !readError,
+    canDelete: data.canDelete && !readError
   }
 
   return (
@@ -254,8 +251,7 @@ export const ApkLibraryPageClient = ({
           actions: canManage ? (
             <ApkLibraryBulkActions
               selected={selected}
-              canBlock={data.canBlock && !readError}
-              canDelete={data.canDelete && !readError}
+              {...abilities}
               disabled={busy}
               onAction={next => openAction(next, selected)}
               clear={clearSelection}
@@ -302,12 +298,31 @@ export const ApkLibraryPageClient = ({
             getLabel: entry => t('review', { name: entryLabel(entry) }),
             onActivate: inspectEntry
           }}
+          rowDetails={{
+            state: panel,
+            getLabel: entryLabel,
+            menu: entry =>
+              entryActions(entry, abilities).any ? (
+                <ApkLibraryRowMenu
+                  entry={entry}
+                  selected={[]}
+                  {...abilities}
+                  disabled={busy}
+                  onAction={openAction}
+                />
+              ) : null,
+            render: entry => (
+              <ApkLibraryDetails
+                entry={entry}
+                besideList
+              />
+            )
+          }}
           rowContextMenu={({ original: entry }) => (
             <ApkLibraryRowMenu
               entry={entry}
               selected={selectedIds.has(entry.id) ? selected : []}
-              canBlock={data.canBlock && !readError}
-              canDelete={data.canDelete && !readError}
+              {...abilities}
               disabled={busy}
               onInspect={inspectEntry}
               onAction={openAction}
@@ -323,10 +338,10 @@ export const ApkLibraryPageClient = ({
         />
       </DataGridWorkspace>
       <ApkLibraryInspector
-        entry={action ? null : (inspectedEntry ?? null)}
-        close={closeInspector}
-        canBlock={data.canBlock && !busy && !readError}
-        canDelete={data.canDelete && !busy && !readError}
+        entry={action ? null : (coveringEntry ?? null)}
+        close={closeEntry}
+        {...abilities}
+        disabled={busy}
         onAction={openAction}
       />
       {upload.layers}

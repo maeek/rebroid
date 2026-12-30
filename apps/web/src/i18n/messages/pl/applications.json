@@ -113,7 +113,7 @@
         "summary": "{status} · {size}",
         "fileRemoved": "Plik usunięty",
         "fileDetails": "Szczegóły pliku",
-        "usedBy": "Używany przez",
+        "devices": "Urządzenia",
         "noDevices": "Brak urządzeń",
         "filename": "Nazwa pliku",
         "packageName": "Nazwa pakietu",
@@ -145,7 +145,8 @@
         "activeBlocks": "Aktywne blokady",
         "block": "Zablokuj plik APK",
         "unblock": "Odblokuj plik APK",
-        "delete": "Usuń plik"
+        "delete": "Usuń plik",
+        "deleteUnavailable": "Nie można usunąć: {reason}"
       }
     },
     "catalog": {

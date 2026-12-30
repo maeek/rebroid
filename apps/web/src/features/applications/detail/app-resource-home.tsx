@@ -169,6 +169,8 @@ export const AppConfigurationSummary = ({
 }) => {
   const t = useTranslations('applications.detail.summary')
   const format = useFormatters()
+  // The list of a reviewer has files and not uploads, so the link names the device that uses the file.
+  const reviewHref = app && canReviewApks ? withQuery(pagePath('/registry/apks'), { app: app.id }) : undefined
   return (
     <Section
       surface='plain'
@@ -185,17 +187,15 @@ export const AppConfigurationSummary = ({
               app?.uploadedApkId && app.apkOriginalName ? (
                 <span className='grid justify-items-start gap-1'>
                   {allowApkBrowsing ? (
-                    <ResourceLink href={pagePath('/registry/apks/[id]', { id: app.uploadedApkId })}>
+                    <ResourceLink href={reviewHref ?? pagePath('/registry/apks/[id]', { id: app.uploadedApkId })}>
                       {app.apkOriginalName}
                     </ResourceLink>
                   ) : (
                     app.apkOriginalName
                   )}
-                  {canReviewApks && (
-                    <ResourceLink href={withQuery(pagePath('/registry/apks'), { app: app.id })}>
-                      {t('reviewApk')}
-                    </ResourceLink>
-                  )}
+                  {reviewHref && !allowApkBrowsing ? (
+                    <ResourceLink href={reviewHref}>{t('reviewApk')}</ResourceLink>
+                  ) : null}
                 </span>
               ) : (
                 (app?.apkOriginalName ?? t('noApk'))

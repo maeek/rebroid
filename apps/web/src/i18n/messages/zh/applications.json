@@ -113,7 +113,7 @@
         "summary": "{status} · {size}",
         "fileRemoved": "文件已移除",
         "fileDetails": "文件详情",
-        "usedBy": "使用者",
+        "devices": "设备",
         "noDevices": "无设备",
         "filename": "文件名",
         "packageName": "包名",
@@ -145,7 +145,8 @@
         "activeBlocks": "生效的屏蔽",
         "block": "屏蔽 APK",
         "unblock": "取消屏蔽 APK",
-        "delete": "删除文件"
+        "delete": "删除文件",
+        "deleteUnavailable": "无法删除：{reason}"
       }
     },
     "catalog": {

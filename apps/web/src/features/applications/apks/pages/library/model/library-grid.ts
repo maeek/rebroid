@@ -60,3 +60,17 @@ export const getActionExclusion = (
 
 export const availableBlockScopes = (entries: ApkLibraryEntry[], action: 'block' | 'unblock'): ApkBlockScope[] =>
   (['sha256', 'package'] as const).filter(scope => entries.some(entry => !getActionExclusion(entry, action, scope)))
+
+/** What an account may do with one entry. A file that is in use keeps its Delete, with the reason why it is off. */
+export const entryActions = (
+  entry: ApkLibraryEntry,
+  { canBlock, canDelete }: { canBlock: boolean; canDelete: boolean }
+) => {
+  const deleteExclusion = getActionExclusion(entry, 'delete', 'sha256')
+  const offered = {
+    block: canBlock && availableBlockScopes([entry], 'block').length > 0,
+    unblock: canBlock && entry.rules.length > 0,
+    delete: canDelete && deleteExclusion?.id !== 'fileRemoved'
+  }
+  return { ...offered, deleteExclusion, any: offered.block || offered.unblock || offered.delete }
+}

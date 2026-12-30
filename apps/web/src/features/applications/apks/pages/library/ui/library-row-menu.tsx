@@ -3,7 +3,7 @@
 import { IconBan, IconListDetails, IconLockOpen, IconTrash } from '@tabler/icons-react'
 import { useTranslations } from 'next-intl'
 import { ContextMenuItem, ContextMenuSeparator } from '@/components/ui/context-menu'
-import { availableBlockScopes, getActionExclusion } from '../model/library-grid'
+import { availableBlockScopes, entryActions, getActionExclusion } from '../model/library-grid'
 import { useExclusionText } from '../model/use-exclusion-text'
 import type { ApkLibraryAction, ApkLibraryEntry } from '@/shared/contracts/apk-library'
 
@@ -28,7 +28,8 @@ export const ApkLibraryRowMenu = ({
   canBlock: boolean
   canDelete: boolean
   disabled: boolean
-  onInspect: (entry: ApkLibraryEntry) => void
+  /** Left out where the details are open already. */
+  onInspect?: (entry: ApkLibraryEntry) => void
   onAction: (action: ApkLibraryAction, entries: ApkLibraryEntry[]) => void
 }) => {
   const t = useTranslations('applications.apks.library.rowMenu')
@@ -40,9 +41,8 @@ export const ApkLibraryRowMenu = ({
     ...(canDelete ? (['delete'] as const) : [])
   ].filter(action => canRun(bulk, action))
   const icons = { block: IconBan, unblock: IconLockOpen, delete: IconTrash } as const
-  const blockable = canBlock && canRun([entry], 'block')
-  const deleteExclusion = getActionExclusion(entry, 'delete', 'sha256')
-  const deletable = canDelete && deleteExclusion?.id !== 'fileRemoved'
+  const offered = entryActions(entry, { canBlock, canDelete })
+  const { deleteExclusion } = offered
 
   return (
     <>
@@ -61,11 +61,13 @@ export const ApkLibraryRowMenu = ({
         )
       })}
       {bulkActions.length ? <ContextMenuSeparator /> : null}
-      <ContextMenuItem onSelect={() => onInspect(entry)}>
-        <IconListDetails className='size-4' />
-        {t('details')}
-      </ContextMenuItem>
-      {canBlock && entry.rules.length ? (
+      {onInspect ? (
+        <ContextMenuItem onSelect={() => onInspect(entry)}>
+          <IconListDetails className='size-4' />
+          {t('details')}
+        </ContextMenuItem>
+      ) : null}
+      {offered.unblock ? (
         <ContextMenuItem
           disabled={disabled}
           onSelect={() => onAction('unblock', [entry])}
@@ -74,8 +76,8 @@ export const ApkLibraryRowMenu = ({
           {tInspector('unblock')}
         </ContextMenuItem>
       ) : null}
-      {blockable || deletable ? <ContextMenuSeparator /> : null}
-      {blockable ? (
+      {(onInspect || offered.unblock) && (offered.block || offered.delete) ? <ContextMenuSeparator /> : null}
+      {offered.block ? (
         <ContextMenuItem
           variant='danger'
           disabled={disabled}
@@ -85,7 +87,7 @@ export const ApkLibraryRowMenu = ({
           {tInspector('block')}
         </ContextMenuItem>
       ) : null}
-      {deletable ? (
+      {offered.delete ? (
         <ContextMenuItem
           variant='danger'
           disabled={disabled}

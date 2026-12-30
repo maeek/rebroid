@@ -42,4 +42,7 @@ export const useAddressSearchParams = () => {
   return useMemo(() => new URLSearchParams(search), [search])
 }
 
+/** `usePathname` in the same way, for a list that names its open row there. */
+export const useAddressPathname = () => useSyncExternalStore(subscribe, () => window.location.pathname)
+
 export const openAddress = (address = '/') => window.history.replaceState(null, '', address)

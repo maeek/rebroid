@@ -19,12 +19,15 @@ import type { DataGridRow } from './data-grid-features'
 import type { GridDetailsState } from './use-grid-details'
 import type { Route } from 'next'
 
-/** Shows a row beside its list on a large screen, instead of opening its page. */
+/** Shows a row beside its list on a large screen, instead of opening its page or a drawer over the list. */
 export type DataGridRowDetails<TData extends RowData> = {
-  /** From `useGridDetails`. Undefined where rows open their page. */
+  /** From `useGridDetails`. Undefined where there is no room for the panel. */
   state: GridDetailsState | undefined
   getLabel: (row: TData) => string
-  getHref: (row: TData) => Route
+  /** The page of the row, for a list whose rows have one. */
+  getHref?: (row: TData) => Route
+  /** The actions in the panel, where they are not those of the row in the list. */
+  menu?: (row: TData) => ReactNode
   /** What the columns do not say, below the facts that they do. */
   render?: (row: TData) => ReactNode
 }
@@ -98,6 +101,13 @@ export const DataGridDetails = <TData extends RowData>({
   const label = details.getLabel(item)
   const cells = row.getAllCells()
   const title = cells.find(cell => getCompactSlot(cell.column.columnDef.meta) === 'title')
+  const href = details.getHref?.(item)
+  const actions = (
+    <>
+      {quickAction}
+      {menu ? <DetailsMenu>{menu}</DetailsMenu> : null}
+    </>
+  )
   const facts = cells.filter(cell => cell !== title && getColumnLabel(cell.column.columnDef))
 
   useSidePanel(onClose)
@@ -130,10 +140,11 @@ export const DataGridDetails = <TData extends RowData>({
       className='fixed inset-y-2 right-2 z-30 flex w-(--grid-details-width) flex-col rounded-panel bg-surface-navigation text-foreground transition-opacity duration-150 ease-out outline-none focus-visible:ring-2 focus-visible:ring-ring starting:opacity-0 motion-reduce:transition-none'
     >
       <DataGridDetailsResize panelRef={panelRef} />
-      <div className='flex items-start gap-3 p-4 pb-3'>
-        <div className={cn('min-w-0 flex-1 text-base', styles.full)}>
+      <div className='flex items-start gap-1 p-4 pb-3'>
+        <div className={cn('me-2 min-w-0 flex-1 text-base', styles.full)}>
           {title ? flexRender(title.column.columnDef.cell, title.getContext()) : label}
         </div>
+        {href ? null : actions}
         <RowActionButton
           label={t('details.close')}
           onClick={onClose}
@@ -141,20 +152,21 @@ export const DataGridDetails = <TData extends RowData>({
           <IconX className='size-4' />
         </RowActionButton>
       </div>
-      <div className='flex items-center gap-1 px-4 pb-3'>
-        <Button
-          asChild
-          variant='secondary'
-          className='me-auto'
-        >
-          <Link href={details.getHref(item)}>
-            {t('details.openPage')}
-            <IconArrowUpRight className='size-4' />
-          </Link>
-        </Button>
-        {quickAction}
-        {menu ? <DetailsMenu>{menu}</DetailsMenu> : null}
-      </div>
+      {href ? (
+        <div className='flex items-center gap-1 px-4 pb-3'>
+          <Button
+            asChild
+            variant='secondary'
+            className='me-auto'
+          >
+            <Link href={href}>
+              {t('details.openPage')}
+              <IconArrowUpRight className='size-4' />
+            </Link>
+          </Button>
+          {actions}
+        </div>
+      ) : null}
       <div
         key={row.id}
         className='scrollbar-thin grid min-h-0 flex-1 content-start gap-6 overflow-y-auto overscroll-contain px-4 pt-1 pb-6'

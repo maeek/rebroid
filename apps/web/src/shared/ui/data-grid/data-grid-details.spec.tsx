@@ -4,6 +4,7 @@ import { ContextMenuItem } from '@/components/ui/context-menu'
 import { openAddress } from '@/shared/testing/address-search-params'
 import { DataGrid } from './data-grid'
 import { useGridDetails, keepOpenDetails } from './use-grid-details'
+import type { DataGridRowDetails } from './data-grid-details'
 import type { DataGridColumnDef } from './data-grid-features'
 import type { Route } from 'next'
 
@@ -34,7 +35,10 @@ const columns: DataGridColumnDef<Thing>[] = [
   }
 ]
 
-const List = ({ data = things }: { data?: Thing[] }) => {
+const List = ({
+  data = things,
+  ...details
+}: { data?: Thing[] } & Partial<Pick<DataGridRowDetails<Thing>, 'getHref' | 'menu'>>) => {
   const state = useGridDetails()
   return (
     <DataGrid
@@ -47,7 +51,8 @@ const List = ({ data = things }: { data?: Thing[] }) => {
         state,
         getLabel: thing => thing.name,
         getHref: thing => `/things/${thing.id}` as Route,
-        render: thing => <p>More about {thing.name}</p>
+        render: thing => <p>More about {thing.name}</p>,
+        ...details
       }}
       rowContextMenu={row => <ContextMenuItem>Remove {row.original.name}</ContextMenuItem>}
     />
@@ -86,6 +91,24 @@ describe('the details of a row beside its list', () => {
 
     fireEvent.click(within(panel()!).getByRole('button', { name: 'Open row actions' }))
     expect(await screen.findByRole('menuitem', { name: 'Remove Beta' })).toBeVisible()
+  })
+
+  it('has no link where rows have no page, and a menu of its own where a list says so', async () => {
+    const { rerender } = render(
+      <List
+        getHref={undefined}
+        menu={thing => <ContextMenuItem>Block {thing.name}</ContextMenuItem>}
+      />
+    )
+    fireEvent.click(within(row('Beta')).getByText('2 GB'))
+    expect(within(panel()!).queryByRole('link', { name: 'Open full page' })).toBeNull()
+    fireEvent.click(within(panel()!).getByRole('button', { name: 'Open row actions' }))
+    expect(await screen.findByRole('menuitem', { name: 'Block Beta' })).toBeVisible()
+    expect(screen.queryByRole('menuitem', { name: 'Remove Beta' })).toBeNull()
+
+    rerender(<List menu={() => null} />)
+    const details = within(screen.getByRole('complementary', { hidden: true }))
+    expect(details.queryByRole('button', { name: 'Open row actions', hidden: true })).toBeNull()
   })
 
   it('opens from the empty part of a row, and follows the arrow keys', async () => {

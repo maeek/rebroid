@@ -113,7 +113,7 @@
         "summary": "{status} · {size}",
         "fileRemoved": "File removed",
         "fileDetails": "File details",
-        "usedBy": "Used by",
+        "devices": "Devices",
         "noDevices": "No devices",
         "filename": "Filename",
         "packageName": "Package name",
@@ -145,7 +145,8 @@
         "activeBlocks": "Active blocks",
         "block": "Block APK",
         "unblock": "Unblock APK",
-        "delete": "Delete file"
+        "delete": "Delete file",
+        "deleteUnavailable": "Cannot be deleted: {reason}"
       }
     },
     "catalog": {

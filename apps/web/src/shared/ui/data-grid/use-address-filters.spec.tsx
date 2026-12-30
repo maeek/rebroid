@@ -1,6 +1,6 @@
 import { act, renderHook, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { openAddress } from '@/shared/testing/address-search-params'
+import { openAddress, useAddressPathname } from '@/shared/testing/address-search-params'
 import { useAddressFilters, useAddressText } from './use-address-filters'
 import { useGridDetails } from './use-grid-details'
 
@@ -81,6 +81,28 @@ describe('the filters of a list in the address', () => {
     // A link to the page is another step, and starts anew.
     act(() => window.history.pushState(null, '', '/things'))
     expect(result.current.list.filters.status).toBe('all')
+    vi.unstubAllGlobals()
+  })
+
+  it('stay as chosen when Back closes details that have a path of their own', async () => {
+    vi.stubGlobal('matchMedia', () => ({
+      matches: true,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn()
+    }))
+    const hrefFor = (id: string | null) => `/things${id ? `/${id}` : ''}${window.location.search}`
+    const { result } = renderHook(() => {
+      const openId = useAddressPathname().split('/')[2] ?? null
+      return { details: useGridDetails({ openId, hrefFor }), list: useAddressFilters(choices) }
+    })
+    act(() => result.current.details?.open('a'))
+    act(() => result.current.list.setFilters({ status: 'active' }))
+    expect(window.location.pathname + search()).toBe('/things/a?status=active')
+
+    act(() => window.history.back())
+    await waitFor(() => expect(window.location.pathname + search()).toBe('/things?status=active'))
+    expect(result.current.details?.openId).toBeNull()
+    expect(result.current.list.filters.status).toBe('active')
     vi.unstubAllGlobals()
   })
 
