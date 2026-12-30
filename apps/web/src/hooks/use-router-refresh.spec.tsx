@@ -20,3 +20,12 @@ it('shapes the refresh for the page refresh button', () => {
   act(() => result.current.onRefresh())
   expect(refresh).toHaveBeenCalled()
 })
+
+it('refreshes until the last read of the page has answered, and has failed without one', () => {
+  const { result, rerender } = renderHook(({ version, reading }) => useInventoryRefresh(version, reading), {
+    initialProps: { version: {} as object | undefined, reading: true }
+  })
+  expect(result.current.isRefreshing).toBe(true)
+  rerender({ version: undefined, reading: false })
+  expect(result.current).toMatchObject({ isRefreshing: false, refreshResult: { succeeded: false } })
+})

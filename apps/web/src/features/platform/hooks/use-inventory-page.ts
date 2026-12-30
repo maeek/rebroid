@@ -44,16 +44,12 @@ export const useInventoryPage = <TGrid extends DockerHostsRead>(
     dockerListName(resource),
     JSON.stringify(address)
   )
-  const refresh = useInventoryRefresh(data?.grid)
+  const refresh = useInventoryRefresh(data?.grid, source !== undefined && !current)
   const list: InventoryList<TGrid, InventoryGridQuery> = {
     grid: data?.grid ?? placeholder,
     gridQuery: data?.gridQuery ?? address,
     loading: !data,
     outdated
   }
-  return {
-    list,
-    failure,
-    refresh: { ...refresh, isRefreshing: refresh.isRefreshing || (source !== undefined && !current) }
-  }
+  return { list, failure, refresh }
 }

@@ -31,7 +31,7 @@ export const DockerOverviewPageClient = ({
   const completeMetricsRefresh = useCallback((succeeded: boolean) => {
     setMetricsRefresh({ pending: false, succeeded })
   }, [])
-  const { data: healthAnswer } = useStreamed(health)
+  const { data: healthAnswer, current: healthIsCurrent } = useStreamed(health)
   const seenHosts = useSeen<DockerHost[]>('docker-overview-hosts', '')
   const { data: hosts, current: hostsAreCurrent } = useStreamed(hostsRead, seenHosts.seen)
   const { remember, forget } = seenHosts
@@ -58,7 +58,7 @@ export const DockerOverviewPageClient = ({
       actions={
         <PlatformPageRefreshButton
           refreshResult={{ version: healthNow, succeeded: reachable && metricsRefresh.succeeded }}
-          isRefreshing={refreshing || (canReadDiagnostics && metricsRefresh.pending)}
+          isRefreshing={refreshing || !healthIsCurrent || (canReadDiagnostics && metricsRefresh.pending)}
           onRefresh={refresh}
         />
       }

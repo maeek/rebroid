@@ -1,4 +1,5 @@
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { useState } from 'react'
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { FeatureFlagsProvider } from '@/shared/model/features/feature-flags-context'
 import { defaultOrchestratorUiSettings } from '@/shared/model/settings/orchestrator-ui-settings'
@@ -9,6 +10,7 @@ import { PlatformServicesPage, type PlatformServicesData } from './services-page
 import { servicesPreviewHealth } from './services-preview'
 import type { OrchestratorHealth, ServiceHealth } from '@/shared/contracts/diagnostics'
 import type { FeatureFlagManifest, FeatureFlagState } from '@/shared/contracts/feature-flags'
+import type { Streamed } from '@/shared/model/streamed'
 
 const navigation = vi.hoisted(() => ({
   push: vi.fn(),
@@ -59,6 +61,30 @@ describe('PlatformServicesPage', () => {
 
     answer({ initialHealth: servicesPreviewHealth, initialSettings: defaultOrchestratorUiSettings })
     expect(await within(docker).findByText('Healthy')).toBeVisible()
+  })
+
+  it('confirms a refresh when the state of the services has been read again', async () => {
+    const data = { initialHealth: servicesPreviewHealth, initialSettings: defaultOrchestratorUiSettings }
+    const { promise, resolve } = Promise.withResolvers<PlatformServicesData>()
+    const Page = () => {
+      const [source, setSource] = useState<Streamed<PlatformServicesData>>({ value: data })
+      navigation.refresh.mockImplementation(() => setSource({ pending: promise }))
+      return <PlatformServicesPage source={source} />
+    }
+    render(
+      <FeatureFlagsProvider manifest={manifest}>
+        <WithQueries>
+          <Page />
+        </WithQueries>
+      </FeatureFlagsProvider>
+    )
+    const refresh = screen.getByRole('button', { name: 'Refresh' })
+    fireEvent.click(refresh)
+    expect(refresh).toHaveAttribute('aria-busy', 'true')
+    expect(screen.queryByText('Updated')).toBeNull()
+    await act(async () => resolve(structuredClone(data)))
+    expect(refresh).not.toHaveAttribute('aria-busy')
+    expect(screen.getByText('Updated')).toBeInTheDocument()
   })
 
   it('shows one page failure instead of unknown rows and editable fallback settings on initial outage', () => {

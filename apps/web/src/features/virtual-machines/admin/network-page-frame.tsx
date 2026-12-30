@@ -17,10 +17,10 @@ export const NetworkPageFrame = ({
 }: Partial<Pick<NetworkPageData, 'host' | 'network'>> & { parts?: NetworkPageParts; requestId?: string }) => {
   const view = useRouteSection(networkViews)
   useSectionRefresh(view)
-  const { data: xml } = useStreamed(parts?.xml)
-  const { data: machines } = useStreamed(parts?.machines)
-  const { data: config } = useStreamed(parts?.config)
-  const { data: leases } = useStreamed(parts?.leases)
+  const { data: xml, current: xmlRead } = useStreamed(parts?.xml)
+  const { data: machines, current: machinesRead } = useStreamed(parts?.machines)
+  const { data: config, current: configRead } = useStreamed(parts?.config)
+  const { data: leases, current: leasesRead } = useStreamed(parts?.leases)
   const data = useMemo(
     () => host && { host, network, xml, machines, config, leases },
     [config, host, leases, machines, network, xml]
@@ -28,6 +28,7 @@ export const NetworkPageFrame = ({
   return (
     <NetworkPageClient
       data={data}
+      reading={parts && !(xmlRead && machinesRead && configRead && leasesRead)}
       requestId={requestId}
       view={view}
     />

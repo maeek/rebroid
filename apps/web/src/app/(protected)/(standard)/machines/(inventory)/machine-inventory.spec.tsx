@@ -1,16 +1,17 @@
 // @vitest-environment jsdom
-import type { ComponentProps, ReactNode } from 'react'
+import { useState, type ComponentProps, type ReactNode } from 'react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import '@testing-library/jest-dom/vitest'
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { sendBff } from '@/lib/http/bff'
 import { actionOk } from '@/shared/actions/action-result'
 import { WorkspaceSearchContext, type RegisteredScope } from '@/shared/ui/workspace-search/search-context'
 import { withIntl } from '@/test/intl-provider'
-import { MachineInventory } from './machine-inventory'
+import { MachineInventory, type InventoryAccount } from './machine-inventory'
 import { MachineInventoryPreview } from './machine-inventory-preview'
+import type { VirtualMachineInventory } from '@/shared/model/machines/virtual-machine-inventory'
 
 const navigation = vi.hoisted(() => ({ refresh: vi.fn(), params: new URLSearchParams() }))
 const machineActions = vi.hoisted(() => ({
@@ -426,4 +427,36 @@ it('shows the machines of the last visit at once, and lets nobody change them un
   const menu = within(await screen.findByRole('menu'))
   expect(menu.getByRole('menuitem', { name: 'Open' })).not.toHaveAttribute('aria-disabled', 'true')
   expect(menu.getByRole('menuitem', { name: 'Select' })).toHaveAttribute('aria-disabled', 'true')
+})
+
+it.each(['at once', 'later'])('confirms a refresh whose machines come %s, once all of them are there', async when => {
+  type Sources = ComponentProps<typeof MachineInventory>['sources']
+  const answer = Promise.withResolvers<VirtualMachineInventory>()
+  const page = MachineInventoryPreview({ virtualMachines: 'ready' })
+  const { account, sources } = page.props as { account: InventoryAccount; sources: NonNullable<Sources> }
+  const Harness = () => {
+    const [shown, setShown] = useState(sources)
+    navigation.refresh.mockImplementation(() =>
+      setShown({
+        ...MachineInventoryPreview({ virtualMachines: 'ready' }).props.sources,
+        ...(when === 'later' && { virtualMachines: { pending: answer.promise } })
+      })
+    )
+    return (
+      <MachineInventory
+        account={account}
+        sources={shown}
+      />
+    )
+  }
+  show(<Harness />)
+  const refresh = screen.getByRole('button', { name: 'Refresh devices' })
+  fireEvent.click(refresh)
+  if (when === 'later') {
+    expect(refresh).toHaveAttribute('aria-busy', 'true')
+    expect(screen.queryByText('Updated')).toBeNull()
+    await act(async () => answer.resolve((sources.virtualMachines as { value: VirtualMachineInventory }).value))
+  }
+  expect(refresh).not.toHaveAttribute('aria-busy')
+  expect(screen.getByText('Updated')).toBeInTheDocument()
 })

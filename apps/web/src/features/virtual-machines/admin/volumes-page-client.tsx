@@ -205,6 +205,7 @@ const PoolDangerZone = ({ pool, hostName, outdated }: { pool: Pool; hostName: st
 /** One storage pool: its state, capacity and settings on Overview, and its volumes on their own tab. */
 export const VolumesPageClient = ({
   data,
+  reading,
   outdated = false,
   poolUuid,
   view = 'overview',
@@ -212,6 +213,8 @@ export const VolumesPageClient = ({
   requestId
 }: {
   data?: VolumesPageData
+  /** A part of the page has not been read yet, or not again. */
+  reading?: boolean
   /** The pool is from the list that led here: it shows, and what changes it waits for the server. */
   outdated?: boolean
   poolUuid?: string
@@ -222,7 +225,7 @@ export const VolumesPageClient = ({
   const t = useTranslations('virtualMachines.admin.volumes.page')
   const tPool = useTranslations('virtualMachines.admin.pools.grid')
   const failed = !loading && !data
-  const refresh = useInventoryRefresh(data)
+  const refresh = useInventoryRefresh(data, reading)
   const pool = data?.pool ?? null
   // A host that is away has no pool to show, so its volumes are unknown and nothing reads them.
   const volumes = data && !pool ? null : data?.volumes.volumes

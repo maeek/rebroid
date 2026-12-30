@@ -210,7 +210,7 @@ export const PlatformServicesPage = ({
       breadcrumbRefresh={
         <PlatformPageRefreshButton
           refreshResult={{ version: initialHealth, succeeded: !unavailable }}
-          isRefreshing={refreshing}
+          isRefreshing={refreshing || !current}
           onRefresh={refresh}
         />
       }

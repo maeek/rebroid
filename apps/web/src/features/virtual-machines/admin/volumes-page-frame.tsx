@@ -29,8 +29,8 @@ export const VolumesPageFrame = ({
 }) => {
   const view = useRouteSection<'volumes'>(['volumes'])
   useSectionRefresh(view)
-  const { data: read } = useStreamed(parts?.volumes)
-  const { data: users } = useStreamed(parts?.users)
+  const { data: read, current: volumesRead } = useStreamed(parts?.volumes)
+  const { data: users, current: usersRead } = useStreamed(parts?.users)
   const data = useMemo<VolumesPageData | undefined>(
     () =>
       host && {
@@ -45,6 +45,7 @@ export const VolumesPageFrame = ({
   return (
     <VolumesPageClient
       data={data}
+      reading={parts && !(volumesRead && usersRead)}
       poolUuid={poolUuid}
       requestId={requestId}
       view={view}

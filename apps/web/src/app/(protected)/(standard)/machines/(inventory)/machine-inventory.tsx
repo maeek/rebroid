@@ -142,7 +142,10 @@ export function MachineInventory({
         }}
         refreshResult={{
           version: managed.data,
-          succeeded: !managed.data?.orchestratorError && !external.data?.error
+          succeeded:
+            !managed.data?.orchestratorError &&
+            !external.data?.error &&
+            [virtualMachines, containerWorkspaces, remoteDesktops].every(read => read.data?.status !== 'unavailable')
         }}
         reading={reads.some(read => !read.current)}
       />

@@ -1,6 +1,6 @@
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { previewNetworkPage, previewNetworkReads, previewPoolReads, previewVolumes } from './inventory-preview'
 import { networksPage, networkPage, networkViews } from './network-model'
@@ -11,12 +11,12 @@ import { NetworksPageLoading } from './networks-page-loading'
 import { StoragePoolsPageLoading } from './storage-pools-page-loading'
 import { VolumesPageFrame, VolumesPageLoading } from './volumes-page-frame'
 
-const address = vi.hoisted(() => ({ path: '/', params: {} as Record<string, string> }))
+const address = vi.hoisted(() => ({ path: '/', params: {} as Record<string, string>, refresh: vi.fn() }))
 vi.mock('next/navigation', () => ({
   unstable_rethrow: vi.fn(),
   useParams: () => address.params,
   usePathname: () => address.path,
-  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }),
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: address.refresh }),
   useSearchParams: () => new URLSearchParams()
 }))
 vi.mock('@/server/orchestrator/virtual-machines/actions/network-actions', () => ({
@@ -36,6 +36,7 @@ let client: QueryClient
 beforeEach(() => {
   client = new QueryClient()
   address.params = {}
+  address.refresh.mockReset()
 })
 const show = (page: ReactNode) => render(<QueryClientProvider client={client}>{page}</QueryClientProvider>)
 const at = (page: string, params: Record<string, string>) => {
@@ -61,6 +62,60 @@ describe('the lists of networks and of storage before the hosts have answered', 
     show(<NetworksPageClient source={{ pending: never() }} />)
     expect(link('isolated-lab')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /^Add/ })).toBeDisabled()
+  })
+})
+
+describe('Refresh', () => {
+  /** Shows the first page, and the second one once Refresh asks for it. */
+  const refreshed = (first: ReactNode, second: ReactNode) => {
+    const Page = () => {
+      const [again, setAgain] = useState(false)
+      address.refresh.mockImplementation(() => setAgain(true))
+      return again ? second : first
+    }
+    show(<Page />)
+    const button = screen.getByRole('button', { name: 'Refresh' })
+    fireEvent.click(button)
+    return button
+  }
+  const expectConfirmedAfter = async (button: HTMLElement, answer: () => void) => {
+    expect(button).toHaveAttribute('aria-busy', 'true')
+    expect(screen.queryByText('Updated')).toBeNull()
+    await act(async () => answer())
+    expect(button).not.toHaveAttribute('aria-busy')
+    expect(screen.getByText('Updated')).toBeInTheDocument()
+  }
+
+  it('of a list is confirmed when the hosts have answered, and not when the page has started', async () => {
+    const answer = { ok: true as const, data: structuredClone(previewNetworkReads) }
+    const { promise, resolve } = Promise.withResolvers<typeof answer>()
+    const button = refreshed(
+      <NetworksPageClient source={{ value: { ok: true, data: previewNetworkReads } }} />,
+      <NetworksPageClient source={{ pending: promise }} />
+    )
+    await expectConfirmedAfter(button, () => resolve(answer))
+    expect(address.refresh).toHaveBeenCalledOnce()
+  })
+
+  it('of a network is confirmed when the last part of its page has been read', async () => {
+    at(networkPage, { hostId: network.hostId, networkUuid: network.uuid })
+    const { promise, resolve } = Promise.withResolvers<null>()
+    const parts = {
+      xml: { value: previewNetworkPage.xml! },
+      machines: { value: null },
+      config: { value: previewNetworkPage.config! },
+      leases: { value: previewNetworkPage.leases! }
+    }
+    const page = (again?: object) => (
+      <NetworkPageFrame
+        host={{ ...previewNetworkPage.host }}
+        network={network}
+        parts={{ ...parts, ...again }}
+      />
+    )
+    const button = refreshed(page(), page({ machines: { pending: promise } }))
+    await expectConfirmedAfter(button, () => resolve(null))
+    expect(address.refresh).toHaveBeenCalledOnce()
   })
 })
 

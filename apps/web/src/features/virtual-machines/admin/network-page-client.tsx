@@ -473,16 +473,19 @@ const factsOf = (xml: NetworkPageData['xml']) => {
 const Content = ({
   data,
   view,
+  reading,
   outdated = false
 }: {
   data: NetworkPageData
   view: NetworkView
+  /** A part of the page has not been read yet, or not again. */
+  reading?: boolean
   /** The network is from the list that led here: it shows, and what changes it waits for the server. */
   outdated?: boolean
 }) => {
   const t = useTranslations('virtualMachines.admin.networks')
   const tGrid = useTranslations('virtualMachines.admin.networks.grid')
-  const refresh = useInventoryRefresh(data)
+  const refresh = useInventoryRefresh(data, reading)
   const retry: NoticeRetry = { onRetry: refresh.onRefresh, pending: refresh.isRefreshing }
   const actions = useNetworkActions()
   const [confirmingStop, setConfirmingStop] = useState(false)
@@ -712,11 +715,14 @@ const NetworkLoading = () => {
 export const NetworkPageClient = ({
   data,
   view = 'overview',
+  reading,
   loading = false,
   requestId
 }: {
   data?: NetworkPageData
   view?: NetworkView
+  /** A part of the page has not been read yet, or not again. */
+  reading?: boolean
   loading?: boolean
   /** Set when the read failed; the page shows the failure instead of the network. */
   requestId?: string
@@ -727,6 +733,7 @@ export const NetworkPageClient = ({
       <Content
         data={data}
         view={view}
+        reading={reading}
       />
     )
   if (loading) return <NetworkLoading />

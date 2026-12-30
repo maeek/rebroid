@@ -22,7 +22,7 @@ export const OrchestratorServicePage = ({
   /** Without it the page still loads. */
   source?: Streamed<OrchestratorServiceData>
 }) => {
-  const { data } = useStreamed(source)
+  const { data, current } = useStreamed(source)
   const { initialHealth = null, pendingContainers, requestId } = data ?? {}
   const containerLinks = useServiceContainerLinks(pendingContainers)
   const { isRefreshing: refreshing, refresh } = useRouterRefresh()
@@ -45,7 +45,7 @@ export const OrchestratorServicePage = ({
       actions={
         <PlatformPageRefreshButton
           refreshResult={{ version: initialHealth, succeeded: health?.ok === true }}
-          isRefreshing={refreshing}
+          isRefreshing={refreshing || !current}
           disabled={loading}
           onRefresh={refresh}
         />

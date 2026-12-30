@@ -43,10 +43,10 @@ export const HostInventoryPage = <List extends { host: HostReadStatus }>({
     initialHost: string
   }) => ReactNode
 }) => {
-  const { data, outdated, failure } = useStreamedPage(source, page, '')
+  const { data, current, outdated, failure } = useStreamedPage(source, page, '')
   const reads: Reads<List> = data ?? none
   const loading = !data && !failure
-  const refresh = useInventoryRefresh(reads)
+  const refresh = useInventoryRefresh(data, !current)
   const [adding, setAdding] = useState(false)
   const hostFilter = useHostFilter(reads)
   return (

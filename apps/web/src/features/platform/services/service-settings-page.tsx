@@ -85,9 +85,11 @@ export const ServiceSettingsPage = <Id extends ServiceId>({
   const parsed = schema.safeParse(requestOf(settings))
   const { data: health, current: healthKnown } = useStreamed(healthSource)
   const { data: container, current: containerKnown } = useStreamed(containerSource)
+  const healthReading = healthSource !== undefined && !healthKnown
+  const containerReading = containerSource !== undefined && !containerKnown
   // The answer of the read before stays while a refresh asks again.
-  const healthLoading = !unavailable && healthSource !== undefined && !healthKnown && !health
-  const containerLoading = containerSource !== undefined && !containerKnown && !container
+  const healthLoading = !unavailable && healthReading && !health
+  const containerLoading = containerReading && !container
   const serviceContainer = settings.endpoint === initialSettings?.endpoint ? container : undefined
   const errors = parsed.success || disabled ? undefined : z.flattenError(parsed.error).fieldErrors
 
@@ -115,7 +117,7 @@ export const ServiceSettingsPage = <Id extends ServiceId>({
           <PlatformPageRefreshButton
             refreshResult={{ version: initialSettings, succeeded: !unavailable }}
             disabled={loading || form.pending}
-            isRefreshing={refreshing}
+            isRefreshing={refreshing || healthReading || containerReading}
             onRefresh={refresh}
           />
         }
