@@ -1,4 +1,3 @@
-import type { ConfigService } from '@nestjs/config';
 import { DockerErrorClassifier } from '@rebroid/engine-adapter';
 import { markEngineUnavailable } from '@rebroid/engine-adapter/contracts';
 import { DockerEngineService } from '../../engine/services/docker-engine.service';
@@ -22,15 +21,12 @@ const createService = (removeImage: () => Promise<unknown>) => {
     },
     read: (operation: () => Promise<unknown>) => operation(),
     mutate: (operation: () => Promise<unknown>) => operation(),
+    finishBeforeExit: () => {},
   }) as unknown as DockerEngineService;
 
   return new DockerPlatformImagesService(
     engine,
-    createLocalEnginePorts(
-      engine,
-      {} as DockerInventoryService,
-      {} as ConfigService,
-    ),
+    createLocalEnginePorts(engine, {} as DockerInventoryService),
     {} as DockerImageRuntimeMetadataService,
   );
 };
@@ -72,6 +68,7 @@ describe('DockerPlatformImagesService', () => {
         },
         read: jest.fn((operation: () => Promise<unknown>) => operation()),
         readForPage: (read: () => Promise<unknown>) => read(),
+        finishBeforeExit: () => {},
       };
       const metadata = {
         enrichPlatformImage: jest.fn(async (image: unknown) => image),
@@ -81,7 +78,6 @@ describe('DockerPlatformImagesService', () => {
         createLocalEnginePorts(
           engine as never,
           new DockerInventoryService(engine as never),
-          {} as never,
         ),
         metadata as never,
       );

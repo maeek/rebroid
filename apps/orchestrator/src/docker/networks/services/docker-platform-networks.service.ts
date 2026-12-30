@@ -23,7 +23,7 @@ export class DockerPlatformNetworksService implements DockerPlatformNetworksPort
     @Inject(DOCKER_PLATFORM_CONTAINERS)
     private readonly containers: Pick<
       DockerPlatformContainersPort,
-      'ordinaryContainer'
+      'ordinaryContainer' | 'detachableContainer'
     >,
   ) {}
 
@@ -39,12 +39,13 @@ export class DockerPlatformNetworksService implements DockerPlatformNetworksPort
   }
 
   /**
-   * Detaches one container from one network. Rebroid's device and egress
-   * networks and its own services are refused: their owners wire them.
+   * Detaches one container from one network. The policy of containers refuses
+   * Rebroid's own services, and the ports refuse its device and egress networks.
    */
   async detachPlatformNetworkContainer(networkId: string, containerId: string) {
+    const id = await this.containers.detachableContainer(containerId);
     const detached = await fromLocalEngine(
-      this.ports.networks.detach(localRef(networkId), containerId),
+      this.ports.networks.detach(localRef(networkId), id),
     );
     return { ...detached, detached: true };
   }

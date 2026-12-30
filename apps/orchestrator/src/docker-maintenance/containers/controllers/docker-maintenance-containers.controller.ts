@@ -1,6 +1,5 @@
 import {
   Body,
-  Inject,
   Controller,
   Delete,
   Get,
@@ -34,21 +33,13 @@ import {
 } from '@rebroid/core/contracts/docker';
 import { z } from 'zod';
 import {
-  DOCKER_PLATFORM_CONTAINERS,
-  type DockerPlatformContainersPort,
-  type PlatformContainerAction,
-} from '../../../docker/contracts/docker-platform-containers.port';
-import {
   parsePlatformLogTail,
   parsePlatformLogWindow,
 } from '../utils/platform-log-query';
-import { DockerMaintenanceContainerQueryService } from '../services/docker-maintenance-container-query.service';
 import { ContainerMetricsService } from '../../metrics/container-metrics.service';
 import { DockerContainerUpdateService } from '../services/docker-container-update.service';
-import { DockerMaintenanceContainerCommandService } from '../services/docker-maintenance-container-command.service';
-import { DockerHostIdPipe, isLocalHost } from '../../hosts/docker-host-id';
-import { RemoteDockerCommandService } from '../../hosts/remote-docker-command.service';
-import { RemoteDockerQueryService } from '../../hosts/remote-docker-query.service';
+import { DockerHostIdPipe } from '../../hosts/docker-host-id';
+import { DockerHostResourcesService } from '../../hosts/docker-host-resources.service';
 import { RequiresFeature } from '../../../feature-flags/feature-flags.guard';
 
 @ApiTags('platform-docker')
@@ -56,12 +47,7 @@ import { RequiresFeature } from '../../../feature-flags/feature-flags.guard';
 @Controller('platform/docker/hosts/:hostId/containers')
 export class DockerMaintenanceContainersController {
   constructor(
-    @Inject(DOCKER_PLATFORM_CONTAINERS)
-    private readonly containers: DockerPlatformContainersPort,
-    private readonly queries: DockerMaintenanceContainerQueryService,
-    private readonly commands: DockerMaintenanceContainerCommandService,
-    private readonly remoteQueries: RemoteDockerQueryService,
-    private readonly remoteCommands: RemoteDockerCommandService,
+    private readonly hosts: DockerHostResourcesService,
     private readonly updates: DockerContainerUpdateService,
     private readonly metrics: ContainerMetricsService,
   ) {}
@@ -73,12 +59,7 @@ export class DockerMaintenanceContainersController {
     @Param('hostId', DockerHostIdPipe) hostId: string,
   ): Promise<DockerContainerRow[]> {
     const list = async () =>
-      this.updates.withUpdates(
-        hostId,
-        isLocalHost(hostId)
-          ? await this.queries.listContainers()
-          : await this.remoteQueries.listContainers(hostId),
-      );
+      this.updates.withUpdates(hostId, await this.containersOf(hostId).list());
     return this.metrics.withUsage(hostId, list());
   }
 
@@ -89,9 +70,7 @@ export class DockerMaintenanceContainersController {
     @Param('hostId', DockerHostIdPipe) hostId: string,
     @Param('id') id: string,
   ) {
-    return isLocalHost(hostId)
-      ? this.queries.getContainer(id)
-      : this.remoteQueries.getContainer(hostId, id);
+    return this.containersOf(hostId).get(id);
   }
 
   @Get(':id/summary')
@@ -103,9 +82,7 @@ export class DockerMaintenanceContainersController {
     @Param('hostId', DockerHostIdPipe) hostId: string,
     @Param('id') id: string,
   ): Promise<DockerContainerSummary> {
-    if (!isLocalHost(hostId))
-      return this.remoteQueries.getContainerSummary(hostId, id);
-    return this.queries.getContainerSummary(id);
+    return this.containersOf(hostId).summary(id);
   }
 
   @Get(':id/logs')
@@ -121,9 +98,7 @@ export class DockerMaintenanceContainersController {
   ): Promise<DockerContainerLog> {
     const lines = parsePlatformLogTail(tail);
     const window = parsePlatformLogWindow(sinceSeconds);
-    if (!isLocalHost(hostId))
-      return this.remoteQueries.getContainerLogs(hostId, id, lines, window);
-    return this.containers.getPlatformContainerLogs(id, lines, window);
+    return this.containersOf(hostId).logs(id, lines, window);
   }
 
   @Get(':id/stats')
@@ -133,9 +108,7 @@ export class DockerMaintenanceContainersController {
     @Param('hostId', DockerHostIdPipe) hostId: string,
     @Param('id') id: string,
   ): Promise<DockerContainerStats> {
-    if (!isLocalHost(hostId))
-      return this.remoteQueries.getContainerStats(hostId, id);
-    return this.containers.getPlatformContainerStats(id);
+    return this.containersOf(hostId).stats(id);
   }
 
   @Get(':id/processes')
@@ -145,9 +118,7 @@ export class DockerMaintenanceContainersController {
     @Param('hostId', DockerHostIdPipe) hostId: string,
     @Param('id') id: string,
   ): Promise<DockerContainerProcesses> {
-    if (!isLocalHost(hostId))
-      return this.remoteQueries.getContainerProcesses(hostId, id);
-    return this.containers.getPlatformContainerProcesses(id);
+    return this.containersOf(hostId).processes(id);
   }
 
   @Post(':id/start')
@@ -160,9 +131,7 @@ export class DockerMaintenanceContainersController {
     @Param('hostId', DockerHostIdPipe) hostId: string,
     @Param('id') id: string,
   ): Promise<DockerContainerStart> {
-    if (!isLocalHost(hostId))
-      return this.remoteCommands.startContainer(hostId, id);
-    return this.commands.start(id);
+    return this.containersOf(hostId).start(id);
   }
 
   @Post(':id/stop')
@@ -172,9 +141,7 @@ export class DockerMaintenanceContainersController {
     @Param('hostId', DockerHostIdPipe) hostId: string,
     @Param('id') id: string,
   ): Promise<DockerContainerStop> {
-    if (!isLocalHost(hostId))
-      return this.remoteCommands.stopContainer(hostId, id);
-    return this.commands.stop(id);
+    return this.containersOf(hostId).stop(id);
   }
 
   @Post(':id/restart')
@@ -186,7 +153,7 @@ export class DockerMaintenanceContainersController {
     @Param('hostId', DockerHostIdPipe) hostId: string,
     @Param('id') id: string,
   ): Promise<DockerContainerChange> {
-    return this.change(hostId, id, 'restart');
+    return this.containersOf(hostId).change(id, 'restart');
   }
 
   @Post(':id/kill')
@@ -198,7 +165,7 @@ export class DockerMaintenanceContainersController {
     @Param('hostId', DockerHostIdPipe) hostId: string,
     @Param('id') id: string,
   ): Promise<DockerContainerChange> {
-    return this.change(hostId, id, 'kill');
+    return this.containersOf(hostId).change(id, 'kill');
   }
 
   @Post(':id/pause')
@@ -210,7 +177,7 @@ export class DockerMaintenanceContainersController {
     @Param('hostId', DockerHostIdPipe) hostId: string,
     @Param('id') id: string,
   ): Promise<DockerContainerChange> {
-    return this.change(hostId, id, 'pause');
+    return this.containersOf(hostId).change(id, 'pause');
   }
 
   @Post(':id/unpause')
@@ -222,7 +189,7 @@ export class DockerMaintenanceContainersController {
     @Param('hostId', DockerHostIdPipe) hostId: string,
     @Param('id') id: string,
   ): Promise<DockerContainerChange> {
-    return this.change(hostId, id, 'unpause');
+    return this.containersOf(hostId).change(id, 'unpause');
   }
 
   @Post(':id/rename')
@@ -234,9 +201,7 @@ export class DockerMaintenanceContainersController {
     @Body({ schema: renameDockerContainerSchema })
     { name }: RenameDockerContainer,
   ): Promise<DockerContainerChange> {
-    return isLocalHost(hostId)
-      ? this.commands.rename(id, name)
-      : this.remoteCommands.renameContainer(hostId, id, name);
+    return this.containersOf(hostId).rename(id, name);
   }
 
   @Delete(':id')
@@ -247,14 +212,10 @@ export class DockerMaintenanceContainersController {
     @Param('id') id: string,
     @Query('force') force?: string,
   ): Promise<DockerRemoval> {
-    return isLocalHost(hostId)
-      ? this.commands.remove(id, force === 'true')
-      : this.remoteCommands.removeContainer(hostId, id, force === 'true');
+    return this.containersOf(hostId).remove(id, force === 'true');
   }
 
-  private change(hostId: string, id: string, action: PlatformContainerAction) {
-    if (!isLocalHost(hostId))
-      return this.remoteCommands.changeContainer(hostId, id, action);
-    return this.commands.change(id, action);
+  private containersOf(hostId: string) {
+    return this.hosts.of(hostId).containers;
   }
 }

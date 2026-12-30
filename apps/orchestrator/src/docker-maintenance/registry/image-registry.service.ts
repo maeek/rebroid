@@ -1,20 +1,11 @@
-import { Inject, Injectable, type OnModuleDestroy } from '@nestjs/common';
+import { Injectable, type OnModuleDestroy } from '@nestjs/common';
 import {
   EngineError,
   isPinnedReference,
 } from '@rebroid/engine-adapter/contracts';
 import pLimit, { type LimitFunction } from 'p-limit';
 import { abortable } from '../../common/abortable';
-import {
-  DOCKER_HOSTS,
-  type DockerHostsPort,
-} from '../../docker/contracts/docker-hosts.port';
-import {
-  DOCKER_PLATFORM_IMAGES,
-  type DockerPlatformImagesPort,
-} from '../../docker/contracts/docker-platform-images.port';
-import { isLocalHost } from '../hosts/docker-host-id';
-import { remoteRead } from '../hosts/remote-answers';
+import { HostEnginesService } from '../hosts/host-engines.service';
 import { normalizeImageReference } from '../../docker/contracts/image-reference-match';
 import {
   bareId,
@@ -68,11 +59,7 @@ export class ImageRegistryService implements OnModuleDestroy {
   private readonly registries = new Map<string, HostRegistry>();
   private readonly stopping = new AbortController();
 
-  constructor(
-    @Inject(DOCKER_PLATFORM_IMAGES)
-    private readonly images: DockerPlatformImagesPort,
-    @Inject(DOCKER_HOSTS) private readonly hosts: DockerHostsPort,
-  ) {}
+  constructor(private readonly engines: HostEnginesService) {}
 
   onModuleDestroy() {
     this.stopping.abort();
@@ -138,7 +125,7 @@ export class ImageRegistryService implements OnModuleDestroy {
     if (isPinnedReference(reference)) return;
     try {
       const { Id, RepoDigests } = (await abortable(
-        this.inspect(hostId, reference),
+        this.engines.of(hostId).inspectImage(reference),
         AbortSignal.any([
           this.stopping.signal,
           AbortSignal.timeout(noteTimeoutMs),
@@ -172,25 +159,6 @@ export class ImageRegistryService implements OnModuleDestroy {
     };
     this.registries.set(hostId, registry);
     return registry;
-  }
-
-  private async inspect(hostId: string, id: string): Promise<unknown> {
-    const { inspect } = isLocalHost(hostId)
-      ? await this.images.getPlatformImageDetails(id)
-      : await remoteRead(
-          this.hosts.remote(hostId).ports.images.inspect({ hostId, id }),
-        );
-    return inspect;
-  }
-
-  private readDigest(hostId: string, reference: string, signal: AbortSignal) {
-    return isLocalHost(hostId)
-      ? this.images.readRegistryDigest(reference, signal)
-      : remoteRead(
-          this.hosts
-            .remote(hostId)
-            .ports.images.registryDigest(hostId, reference, signal),
-        );
   }
 
   /** Uses an answer that is still new, or joins a read that another check started. */
@@ -227,11 +195,12 @@ export class ImageRegistryService implements OnModuleDestroy {
     signal: AbortSignal,
   ): Promise<Outcome> {
     try {
-      const digest = await this.readDigest(
-        hostId,
-        question.reference,
-        AbortSignal.any([signal, AbortSignal.timeout(readTimeoutMs)]),
-      );
+      const digest = await this.engines
+        .of(hostId)
+        .registryDigest(
+          question.reference,
+          AbortSignal.any([signal, AbortSignal.timeout(readTimeoutMs)]),
+        );
       this.remember(registry, name, {
         answer: {
           digests: [digest],

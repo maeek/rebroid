@@ -1,12 +1,4 @@
-import {
-  Inject,
-  Controller,
-  Delete,
-  Get,
-  Param,
-  Post,
-  Query,
-} from '@nestjs/common';
+import { Controller, Delete, Get, Param, Post, Query } from '@nestjs/common';
 import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 import {
   dockerImageDetailsSchema,
@@ -14,40 +6,23 @@ import {
   dockerRemovalSchema,
   imageUpdateCheckSchema,
   type DockerImageDetails,
-  type DockerImageUpdateState,
   type DockerInventoryImage,
   type DockerRemoval,
   type ImageUpdateCheck,
 } from '@rebroid/core/contracts/docker';
 import { z } from 'zod';
-import {
-  DOCKER_PLATFORM_IMAGES,
-  type DockerPlatformImagesPort,
-} from '../../../docker/contracts/docker-platform-images.port';
 import { DockerImageUpdateService } from '../services/docker-image-update.service';
-import {
-  DockerMaintenanceImageQueryService,
-  type PlatformInventoryImage,
-  type PlatformInventoryImageDetails,
-} from '../services/docker-maintenance-image-query.service';
-import { DockerHostIdPipe, isLocalHost } from '../../hosts/docker-host-id';
-import { RemoteDockerCommandService } from '../../hosts/remote-docker-command.service';
-import { RemoteDockerQueryService } from '../../hosts/remote-docker-query.service';
+import { DockerHostIdPipe } from '../../hosts/docker-host-id';
+import { DockerHostResourcesService } from '../../hosts/docker-host-resources.service';
 import { RequiresFeature } from '../../../feature-flags/feature-flags.guard';
-
-type OwnImage = PlatformInventoryImage & DockerImageUpdateState;
 
 @ApiTags('platform-docker')
 @RequiresFeature('feature.docker')
 @Controller('platform/docker/hosts/:hostId/images')
 export class DockerMaintenanceImagesController {
   constructor(
-    @Inject(DOCKER_PLATFORM_IMAGES)
-    private readonly images: DockerPlatformImagesPort,
-    private readonly inventory: DockerMaintenanceImageQueryService,
+    private readonly hosts: DockerHostResourcesService,
     private readonly updates: DockerImageUpdateService,
-    private readonly remoteQueries: RemoteDockerQueryService,
-    private readonly remoteCommands: RemoteDockerCommandService,
   ) {}
 
   @Get()
@@ -58,12 +33,10 @@ export class DockerMaintenanceImagesController {
   @ApiOkResponse({ standardSchema: z.array(dockerInventoryImageSchema) })
   async listImages(
     @Param('hostId', DockerHostIdPipe) hostId: string,
-  ): Promise<(DockerInventoryImage | OwnImage)[]> {
+  ): Promise<DockerInventoryImage[]> {
     return this.updates.withUpdates(
       hostId,
-      isLocalHost(hostId)
-        ? await this.inventory.listImages()
-        : await this.remoteQueries.listImages(hostId),
+      await this.hosts.of(hostId).images.list(),
     );
   }
 
@@ -87,16 +60,10 @@ export class DockerMaintenanceImagesController {
   async getImage(
     @Param('hostId', DockerHostIdPipe) hostId: string,
     @Param('id') id: string,
-  ): Promise<
-    | DockerImageDetails
-    | (Omit<PlatformInventoryImageDetails, 'image'> & {
-        image: DockerInventoryImage | OwnImage;
-      })
-  > {
-    const reference = decodeURIComponent(id);
-    const details = isLocalHost(hostId)
-      ? await this.inventory.getImage(reference)
-      : await this.remoteQueries.getImage(hostId, reference);
+  ): Promise<DockerImageDetails> {
+    const details = await this.hosts
+      .of(hostId)
+      .images.get(decodeURIComponent(id));
     const [image] = this.updates.withUpdates(hostId, [details.image]);
     return { ...details, image };
   }
@@ -109,9 +76,8 @@ export class DockerMaintenanceImagesController {
     @Param('id') id: string,
     @Query('force') force?: string,
   ): Promise<DockerRemoval> {
-    const image = decodeURIComponent(id);
-    if (!isLocalHost(hostId))
-      return this.remoteCommands.removeImage(hostId, image, force === 'true');
-    return this.images.removePlatformImage(image, force === 'true');
+    return this.hosts
+      .of(hostId)
+      .images.remove(decodeURIComponent(id), force === 'true');
   }
 }

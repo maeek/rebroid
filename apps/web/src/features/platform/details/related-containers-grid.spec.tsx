@@ -1,6 +1,6 @@
+import { IconPlugConnectedX } from '@tabler/icons-react'
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
-import { ContextMenuItem } from '@/components/ui/context-menu'
 import { RelatedContainersGrid } from './related-containers-grid'
 import type { PlatformContainer } from '@/shared/contracts/platform'
 
@@ -118,7 +118,7 @@ describe('related container references', () => {
     fireEvent.contextMenu(screen.getAllByRole('row')[1])
     const menu = await screen.findByRole('menu')
     expect(within(menu).getByRole('menuitem', { name: 'Logs' })).toBeVisible()
-    for (const name of ['Terminal', 'Restart', 'Pause', 'Force off', 'Rename'])
+    for (const name of ['Terminal', 'Restart', 'Stop', 'Pause', 'Force off', 'Rename', 'Remove'])
       expect(within(menu).queryByRole('menuitem', { name: new RegExp(name) })).toBeNull()
   })
 
@@ -128,7 +128,7 @@ describe('related container references', () => {
         hostId='local'
         containers={[container]}
         relation='image'
-        rowMenuItems={() => <ContextMenuItem>Detach</ContextMenuItem>}
+        rowActions={() => [{ id: 'detach', label: 'Detach', icon: IconPlugConnectedX, onSelect: vi.fn() }]}
       />
     )
     fireEvent.contextMenu(screen.getAllByRole('row')[1])

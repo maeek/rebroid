@@ -14,13 +14,15 @@ import {
 } from '@rebroid/core/contracts/docker';
 import { RequiresFeature } from '../../../feature-flags/feature-flags.guard';
 import { DockerHostIdPipe } from '../../hosts/docker-host-id';
-import { DockerContainerEditService } from '../services/docker-container-edit.service';
+import { explainedChange } from '../../../docker/contracts/docker-hosts.port';
+import { DockerHostResourcesService } from '../../hosts/docker-host-resources.service';
 
+/** Edits and copies of ordinary containers. A request holds the values of variables, so it is never logged. */
 @ApiTags('platform-docker')
 @RequiresFeature('feature.docker')
 @Controller('platform/docker/hosts/:hostId')
 export class DockerContainerEditsController {
-  constructor(private readonly edits: DockerContainerEditService) {}
+  constructor(private readonly hosts: DockerHostResourcesService) {}
 
   @Get('containers/:id/settings')
   @ApiOperation({
@@ -32,7 +34,7 @@ export class DockerContainerEditsController {
     @Param('hostId', DockerHostIdPipe) hostId: string,
     @Param('id') id: string,
   ): Promise<ContainerSettings> {
-    return this.edits.settings(hostId, id);
+    return explainedChange(this.containersOf(hostId).settings(id));
   }
 
   @Post('container-edits')
@@ -43,9 +45,12 @@ export class DockerContainerEditsController {
   @ApiOkResponse({ standardSchema: startedContainerUpdateSchema })
   startEdit(
     @Param('hostId', DockerHostIdPipe) hostId: string,
-    @Body({ schema: startContainerEditSchema }) edit: StartContainerEdit,
+    @Body({ schema: startContainerEditSchema })
+    { containerId, ...edit }: StartContainerEdit,
   ): Promise<StartedContainerUpdate> {
-    return this.edits.start(hostId, edit);
+    return explainedChange(
+      this.containersOf(hostId).startEdit(containerId, edit),
+    );
   }
 
   @Post('containers/:id/copies')
@@ -58,6 +63,10 @@ export class DockerContainerEditsController {
     @Param('id') id: string,
     @Body({ schema: copyContainerSchema }) copy: CopyContainer,
   ): Promise<ContainerCopy> {
-    return this.edits.copy(hostId, id, copy);
+    return explainedChange(this.containersOf(hostId).copy(id, copy));
+  }
+
+  private containersOf(hostId: string) {
+    return this.hosts.of(hostId).containers;
   }
 }

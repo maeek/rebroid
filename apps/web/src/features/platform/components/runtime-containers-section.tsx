@@ -15,24 +15,18 @@ import { Notice } from '@/components/ui/notice'
 import { RowActionButton } from '@/components/ui/row-actions'
 import { Visible } from '@/components/ui/visible'
 import { containerResourceHref } from '@/shared/model/container-resource-href'
-import { isContainerRunning } from '@/shared/model/platform/container-state'
 import { containerProject } from '@/shared/model/platform/container-status'
 import { dockerRowId, withHostName } from '@/shared/model/platform/docker-host'
 import { shortImageReference } from '@/shared/model/runtime-image/image-display-name'
-import { DuplicateContainerDialog } from '../details/container-edit/duplicate-container-dialog'
-import { ContainerActionDialog } from '../details/runtime-container-detail/container-action-dialog'
-import { RenameContainerDialog } from '../details/runtime-container-detail/rename-container-dialog'
+import { ContainerActionDialogs } from '../details/runtime-container-detail/container-action-dialogs'
+import { containerChanges } from '../details/runtime-container-detail/container-detail-utils'
 import { useContainerUpdates } from '../hooks/use-container-updates'
 import { useRuntimeContainerActions } from '../hooks/use-runtime-container-actions'
 import { useRuntimeInventory } from '../hooks/use-runtime-inventory'
 import { ContainerUpdatesContext } from './container-update-status'
 import { RuntimeContainerDetails } from './runtime-container-details'
 import { ContainerMenu } from './runtime-container-menu'
-import {
-  buildContainersGridHref,
-  canStartPlatformContainer,
-  selectVisibleOrphanedContainerIds
-} from './runtime-containers-section-model'
+import { buildContainersGridHref, selectVisibleOrphanedContainerIds } from './runtime-containers-section-model'
 import { createContainerColumns } from './runtime-containers-table-parts'
 import { RuntimeContainerFilters } from './runtime-grid-filter-controls'
 import { RuntimeImagePullList } from './runtime-image-pull-list'
@@ -124,26 +118,23 @@ export const RuntimeContainersSection = (
   const updates = useContainerUpdates(refresh)
   const { phases } = updates
   const pulls = useRuntimeImagePulls(refresh)
+  const actions = useRuntimeContainerActions({
+    selectedContainers,
+    deselectItems,
+    refresh,
+    startUpdates: updates.start
+  })
   const {
-    pendingAction,
     askContainerAction,
-    dismissContainerAction,
-    forceRemove,
-    setForceRemove,
     pendingBulkAction,
     setPendingBulkAction,
     busyId,
-    runContainerAction,
     runInstantAction,
-    renaming,
     renameContainer,
-    closeRename,
-    duplicating,
     duplicateContainer,
-    closeDuplicate,
     bulkTargets,
     runBulkContainerAction
-  } = useRuntimeContainerActions({ selectedContainers, deselectItems, refresh, startUpdates: updates.start })
+  } = actions
   const bulkText = bulkConfirmations[pendingBulkAction === 'start' ? 'remove' : (pendingBulkAction ?? 'remove')]
   const pendingBulkCount = pendingBulkAction ? bulkTargets[pendingBulkAction].length : 0
 
@@ -232,7 +223,8 @@ export const RuntimeContainersSection = (
         rowQuickAction={row => {
           const rowId = dockerRowId(row.original)
           const rowBusy = busyId === rowId || busyId === 'bulk' || phases.has(rowId)
-          if (isContainerRunning(row.original)) {
+          const { start, stop } = containerChanges(row.original)
+          if (stop) {
             return (
               <RowActionButton
                 label={t('containers.stopContainer')}
@@ -243,7 +235,7 @@ export const RuntimeContainersSection = (
               </RowActionButton>
             )
           }
-          if (canStartPlatformContainer(row.original)) {
+          if (start) {
             return (
               <RowActionButton
                 label={t('containers.startContainer')}
@@ -289,32 +281,9 @@ export const RuntimeContainersSection = (
         />
       </RuntimeInventoryGrid>
 
-      <ContainerActionDialog
-        action={pendingAction?.type ?? null}
-        name={
-          pendingAction
-            ? withHostName(
-                grid,
-                pendingAction.container,
-                pendingAction.container.names[0] ?? pendingAction.container.shortId
-              )
-            : ''
-        }
-        pending={Boolean(pendingAction && busyId === dockerRowId(pendingAction.container))}
-        forceRemove={forceRemove}
-        onForceRemoveChange={setForceRemove}
-        onConfirm={() => void runContainerAction()}
-        onClose={dismissContainerAction}
-      />
-      <RenameContainerDialog
-        target={renaming}
-        onClose={closeRename}
-        onRenamed={refresh}
-      />
-      <DuplicateContainerDialog
-        target={duplicating}
-        onClose={closeDuplicate}
-        onCreated={refresh}
+      <ContainerActionDialogs
+        actions={actions}
+        nameOf={container => withHostName(grid, container, container.names[0] ?? container.shortId)}
       />
       <ConfirmMutationDialog
         open={Boolean(pendingBulkAction)}

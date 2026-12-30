@@ -83,7 +83,11 @@ vi.mock('@/server/orchestrator/platform/container-actions', () => ({
   removePlatformContainerAction: vi.fn(),
   restartPlatformContainerAction: vi.fn(),
   stopPlatformContainerAction: vi.fn(),
-  startPlatformContainerAction: vi.fn()
+  startPlatformContainerAction: vi.fn(),
+  startPlatformContainersAction: vi.fn(),
+  removePlatformContainersAction: vi.fn(),
+  restartPlatformContainersAction: vi.fn(),
+  stopPlatformContainersAction: vi.fn()
 }))
 vi.mock('@/server/orchestrator/platform/network-actions', () => ({
   detachPlatformNetworkContainerAction: vi.fn()
@@ -104,14 +108,19 @@ describe('container resource details', () => {
     vi.mocked(getBff).mockReset()
     vi.mocked(getBff).mockReturnValue(new Promise(() => {}))
   })
-  const page = (view: ContainerResourceView = 'overview', hostId = 'local', hostName: string | null = null) => {
+  const page = (
+    view: ContainerResourceView = 'overview',
+    hostId = 'local',
+    hostName: string | null = null,
+    shown: PlatformContainerDetails = details
+  ) => {
     route.pathname = containerResourceHref({ hostId, id: 'container-id' }, view)
     return render(
       <QueryClientProvider client={new QueryClient()}>
         <RuntimeContainerDetail
           hostId={hostId}
           hostName={{ value: hostName }}
-          details={details}
+          details={shown}
           canOpenTerminal={hostId === 'local'}
         />
       </QueryClientProvider>
@@ -322,6 +331,14 @@ describe('container resource details', () => {
     page()
     expect(screen.queryByRole('button', { name: 'Start' })).toBeNull()
     expect(screen.getByRole('button', { name: 'Stop' })).toBeDisabled()
+  })
+
+  it('offers neither Stop nor Remove for one of Rebroid’s own services', () => {
+    const service = { ...details.container, state: 'running', managed: false, applicationId: null, component: null }
+    const access = { ownService: true, hostAccess: null }
+    page('overview', 'local', null, { ...details, container: service, access })
+    expect(screen.queryByRole('button', { name: 'Stop' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'More container actions' })).toBeNull()
   })
 
   it('sends a stopped device container to its device to start it', () => {

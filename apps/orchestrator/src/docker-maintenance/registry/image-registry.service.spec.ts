@@ -2,11 +2,8 @@ import {
   EngineError,
   LOCAL_ENGINE_HOST,
 } from '@rebroid/engine-adapter/contracts';
-import {
-  engineRejection,
-  type DockerHostsPort,
-} from '../../docker/contracts/docker-hosts.port';
-import type { DockerPlatformImagesPort } from '../../docker/contracts/docker-platform-images.port';
+import { engineRejection } from '../../docker/contracts/docker-hosts.port';
+import { hostEnginesOver } from '../hosts/testing/host-engines';
 import { ImageRegistryService } from './image-registry.service';
 import type { NamedImage, RegistryQuestion } from './image-update-state';
 
@@ -30,24 +27,26 @@ const setup = () => {
     }),
   );
   const service = new ImageRegistryService(
-    {
-      readRegistryDigest: readDigest,
-      getPlatformImageDetails: inspect,
-    } as unknown as DockerPlatformImagesPort,
-    {
-      remote: () => ({
-        ports: {
-          images: {
-            inspect,
-            registryDigest: (
-              _host: string,
-              reference: string,
-              signal: AbortSignal,
-            ) => readDigest(reference, signal),
+    hostEnginesOver({
+      images: {
+        readRegistryDigest: readDigest,
+        getPlatformImageDetails: inspect,
+      },
+      hosts: {
+        remote: () => ({
+          ports: {
+            images: {
+              inspect,
+              registryDigest: (
+                _host: string,
+                reference: string,
+                signal: AbortSignal,
+              ) => readDigest(reference, signal),
+            },
           },
-        },
-      }),
-    } as unknown as DockerHostsPort,
+        }),
+      },
+    }),
   );
   const asked = () => readDigest.mock.calls.map(([reference]) => reference);
   return { service, readDigest, inspect, asked };

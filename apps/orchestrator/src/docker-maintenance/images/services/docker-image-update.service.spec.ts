@@ -1,7 +1,6 @@
 import { LOCAL_ENGINE_HOST } from '@rebroid/engine-adapter/contracts';
 import type { DockerHostsPort } from '../../../docker/contracts/docker-hosts.port';
-import type { DockerPlatformContainersPort } from '../../../docker/contracts/docker-platform-containers.port';
-import type { DockerPlatformImagesPort } from '../../../docker/contracts/docker-platform-images.port';
+import { hostEnginesOver } from '../../hosts/testing/host-engines';
 import { ImageRegistryService } from '../../registry/image-registry.service';
 import type { NamedImage } from '../../registry/image-update-state';
 import { DockerImageUpdateService } from './docker-image-update.service';
@@ -29,7 +28,7 @@ const setup = (
   const imagesPort = {
     listPlatformImages: () => Promise.resolve(images),
     readRegistryDigest: readDigest,
-  } as unknown as DockerPlatformImagesPort;
+  };
   const hosts = {
     list: () => Promise.resolve(hostList),
     remote: () => ({
@@ -45,13 +44,15 @@ const setup = (
       },
     }),
   } as unknown as DockerHostsPort;
-  const service = new DockerImageUpdateService(
-    imagesPort,
-    {
-      listPlatformContainers: () => Promise.resolve(containers),
-    } as unknown as DockerPlatformContainersPort,
+  const engines = hostEnginesOver({
+    containers: { listPlatformContainers: () => Promise.resolve(containers) },
+    images: imagesPort,
     hosts,
-    new ImageRegistryService(imagesPort, hosts),
+  });
+  const service = new DockerImageUpdateService(
+    hosts,
+    engines,
+    new ImageRegistryService(engines),
   );
   const asked = () => readDigest.mock.calls.map(([reference]) => reference);
   return { service, asked };

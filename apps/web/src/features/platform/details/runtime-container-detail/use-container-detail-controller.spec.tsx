@@ -19,8 +19,12 @@ vi.mock('./perform-container-action', () => ({
   performInstantContainerAction: vi.fn()
 }))
 vi.mock('@/server/orchestrator/platform/container-actions', () => ({
+  removePlatformContainersAction: vi.fn(),
   renamePlatformContainerAction: vi.fn(),
-  startPlatformContainerUpdatesAction: vi.fn()
+  restartPlatformContainersAction: vi.fn(),
+  startPlatformContainersAction: vi.fn(),
+  startPlatformContainerUpdatesAction: vi.fn(),
+  stopPlatformContainersAction: vi.fn()
 }))
 
 beforeEach(() => {
@@ -55,4 +59,19 @@ it('stays on its page when another container has been replaced', async () => {
   expect(await finishJobOf('db')).toBeUndefined()
   expect(router.replace).not.toHaveBeenCalled()
   expect(router.refresh).toHaveBeenCalled()
+})
+
+it('leaves for the list once the container is removed, and stays after any other action', async () => {
+  const container = { id: 'web', shortId: 'web', names: ['web'], state: 'exited' } as unknown as PlatformContainer
+  const { result } = renderHook(() => useContainerDetailController('local', container), { wrapper: WithQueries })
+  const confirm = async (action: 'stop' | 'remove') => {
+    act(() => result.current.handlers.onAction(action))
+    await act(() => result.current.actions.runContainerAction())
+  }
+  await confirm('stop')
+  expect(router.refresh).toHaveBeenCalledOnce()
+  expect(router.push).not.toHaveBeenCalled()
+  await confirm('remove')
+  expect(router.push).toHaveBeenCalledExactlyOnceWith('/admin/docker/containers')
+  expect(router.refresh).toHaveBeenCalledOnce()
 })

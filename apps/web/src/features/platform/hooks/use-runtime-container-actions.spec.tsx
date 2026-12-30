@@ -133,7 +133,7 @@ it('restarts only the running containers that Docker alone looks after', async (
   const containers = [
     { hostId: 'local', id: 'web', state: 'running', applicationId: null, managed: false },
     { hostId: 'local', id: 'stopped', state: 'exited', applicationId: null, managed: false },
-    { hostId: 'local', id: 'device', state: 'running', applicationId: 'app', managed: true }
+    { hostId: 'local', id: 'device', state: 'running', applicationId: 'app', managed: true, labels: {} }
   ] as ContainerRow[]
   vi.mocked(restartPlatformContainersAction).mockResolvedValue(actionOk([actionOk({ id: 'web', changed: true })]))
   const { result } = renderHook(() =>

@@ -41,6 +41,10 @@ import {
   type ManagedRuntimeOwner,
 } from '../../contracts/managed-runtimes.port';
 import { androidKind, platformKind } from '../../contracts/resource-labels';
+import {
+  containerChangeRefusal,
+  type ContainerChange,
+} from '../utils/container-change-policy';
 
 const maxPlatformLogLines = 1_000;
 const maxPlatformLogBytes = 2 * 1024 * 1024;
@@ -225,19 +229,7 @@ export class DockerPlatformContainersService implements DockerPlatformContainers
   }
 
   async startPlatformContainer(containerId: string) {
-    const target = await this.resolvePlatformChangeTarget(containerId);
-    if (target.kind === androidKind) {
-      throw new RequestRejectedError(
-        'conflict',
-        'Start device containers from their device so startup checks and policy apply.',
-      );
-    }
-    if (target.kind !== null) {
-      throw new RequestRejectedError(
-        'conflict',
-        'Rebroid manages this container, so it cannot be started here.',
-      );
-    }
+    const target = await this.changeTarget(containerId, 'start');
     await fromLocalEngine(this.ports.containers.start(localRef(target.id)));
     return { id: containerId, started: true };
   }
@@ -295,31 +287,19 @@ export class DockerPlatformContainersService implements DockerPlatformContainers
 
   /** The full id of a container that is neither a machine's nor Rebroid's own. */
   async ordinaryContainer(containerId: string) {
-    const target = await this.resolvePlatformChangeTarget(containerId);
-    if (target.kind === androidKind)
-      throw new RequestRejectedError(
-        'conflict',
-        'This container belongs to a device. Change the device instead.',
-      );
-    const access = await this.access.read(target.id);
-    if (!access)
-      throw new RequestRejectedError(
-        'conflict',
-        'Rebroid cannot tell which containers are its own, so it changes none.',
-      );
-    if (access.ownService || target.kind !== null)
-      throw new RequestRejectedError(
-        'conflict',
-        'This container is part of Rebroid, so it cannot be changed here.',
-      );
-    return target.id;
+    return (await this.changeTarget(containerId, 'change')).id;
+  }
+
+  /** The full id of a container that may leave a network. */
+  async detachableContainer(containerId: string) {
+    return (await this.changeTarget(containerId, 'detach')).id;
   }
 
   async stopPlatformContainer(
     containerId: string,
     admit: AdmitPlatformContainerChange,
   ) {
-    const target = await this.resolvePlatformChangeTarget(containerId);
+    const target = await this.changeTarget(containerId, 'stop');
     await admit(this.admittedTarget(target), () =>
       this.untilGone(this.ports.containers.stop(localRef(target.id))),
     );
@@ -331,7 +311,7 @@ export class DockerPlatformContainersService implements DockerPlatformContainers
     force: boolean,
     admit: AdmitPlatformContainerChange,
   ) {
-    const target = await this.resolvePlatformChangeTarget(containerId);
+    const target = await this.changeTarget(containerId, 'remove');
     await admit(this.admittedTarget(target), () =>
       this.untilGone(
         this.ports.containers.remove(localRef(target.id), { force }),
@@ -340,22 +320,17 @@ export class DockerPlatformContainersService implements DockerPlatformContainers
     return { id: containerId, removed: true };
   }
 
-  /**
-   * Finds the container a change is for. One of a machine of another kind than
-   * Android is changed through that machine, for as long as it exists.
-   */
-  private async resolvePlatformChangeTarget(containerId: string) {
+  /** Finds the container a change is for, or refuses what the policy refuses. */
+  private async changeTarget(containerId: string, change: ContainerChange) {
     const target = await fromLocalEngine(
       this.ports.containers.changeTarget(localRef(containerId)),
     );
-    if (target.refusal !== null)
-      throw new RequestRejectedError('conflict', target.refusal);
-    if (target.kind !== androidKind && (await this.hasMachine(target))) {
-      throw new RequestRejectedError(
-        'conflict',
-        'This container belongs to a machine in Rebroid. Start, stop or remove the machine instead.',
-      );
-    }
+    const refusal = await containerChangeRefusal(change, {
+      target,
+      hasMachine: () => this.hasMachine(target),
+      access: () => this.access.read(target.id),
+    });
+    if (refusal !== null) throw new RequestRejectedError('conflict', refusal);
     return target;
   }
 

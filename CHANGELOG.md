@@ -52,6 +52,7 @@ Changes that matter to people running Rebroid. Each release starts with its upgr
 - The terminal of a container stays open while the web app restarts or is slow to answer, as other consoles do. It closed at once and said that access was revoked. Without an answer for a minute it still closes.
 - A remote desktop linked to a virtual machine allows ten failed sign-ins at one computer in five minutes, as every other remote desktop does.
 - Uploading a backup says what went wrong in the language of the console.
+- Rebroid's own services can no longer be stopped or removed on the Docker pages, which could end Rebroid itself. Use the deployment's Compose file. Starting one still works.
 - The screen of an Android device stays open while the web app restarts or is slow to answer. Without an answer for a minute it closes.
 - A machine opens at the top of its page. The page no longer jumps down to its last section and back while its screen loads, and no longer starts where the list was scrolled to.
 - Pairing an Android device over Wi-Fi shows whether **QR code** or **Pairing code** is selected.

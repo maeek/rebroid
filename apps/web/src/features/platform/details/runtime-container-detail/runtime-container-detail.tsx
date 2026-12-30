@@ -13,16 +13,11 @@ import { isContainerRunning } from '@/shared/model/platform/container-state'
 import { resourceMachineHref } from '@/shared/model/platform/resource-machine'
 import { useMarkIdentity } from '@/shared/ui/document-identity'
 import { ContainerJobNotice } from '../container-edit/container-job-notice'
-import { DuplicateContainerDialog } from '../container-edit/duplicate-container-dialog'
 import { readContainerInspect } from '../inspect/docker-inspect'
 import { DockerInspectView } from '../inspect/docker-inspect-view'
-import { ContainerActionDialog } from './container-action-dialog'
+import { ContainerActionDialogs } from './container-action-dialogs'
 import { ContainerConfigurationSection } from './container-configuration-section'
-import {
-  ContainerDetailProvider,
-  useContainerDetailContext,
-  useContainerDetailControllerContext
-} from './container-detail-context'
+import { ContainerDetailProvider, useContainerDetailControllerContext } from './container-detail-context'
 import { ContainerDetailLayout } from './container-detail-layout'
 import { ContainerLogsSection } from './container-logs-section'
 import { ContainerNetworksSection } from './container-networks-section'
@@ -31,7 +26,6 @@ import { ContainerProcessesSection } from './container-processes-section'
 import { ContainerResourceHeader } from './container-resource-header'
 import { ContainerStorageSection } from './container-storage-section'
 import { ContainerUsageSection } from './container-usage-section'
-import { RenameContainerDialog } from './rename-container-dialog'
 import { ContainerTerminalSection } from './terminal/container-terminal-section'
 import type { FirewallPolicyApplication } from '@/shared/contracts/application'
 import type { PlatformContainerDetails, PlatformNetworkDetails } from '@/shared/contracts/platform'
@@ -78,43 +72,8 @@ const JobNotice = () => {
 }
 
 const DetailDialogs = () => {
-  const { container } = useContainerDetailContext()
-  const {
-    pendingAction,
-    isActing,
-    forceRemove,
-    setForceRemove,
-    setPendingAction,
-    runAction,
-    renaming,
-    closeRename,
-    duplicating,
-    closeDuplicate,
-    refresh
-  } = useContainerDetailControllerContext()
-  return (
-    <>
-      <ContainerActionDialog
-        action={pendingAction}
-        name={container.names[0] ?? container.shortId}
-        pending={isActing}
-        forceRemove={forceRemove}
-        onForceRemoveChange={setForceRemove}
-        onConfirm={() => void runAction()}
-        onClose={() => setPendingAction(null)}
-      />
-      <RenameContainerDialog
-        target={renaming}
-        onClose={closeRename}
-        onRenamed={refresh}
-      />
-      <DuplicateContainerDialog
-        target={duplicating}
-        onClose={closeDuplicate}
-        onCreated={refresh}
-      />
-    </>
-  )
+  const { actions } = useContainerDetailControllerContext()
+  return <ContainerActionDialogs actions={actions} />
 }
 
 const noNetworks: PlatformNetworkDetails[] = []

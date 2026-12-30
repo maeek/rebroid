@@ -1,4 +1,6 @@
 import {
+  containerCopySchema,
+  containerSettingsSchema,
   dockerContainerDetailsSchema,
   dockerContainerSummarySchema,
   dockerImageDetailsSchema,
@@ -12,8 +14,9 @@ import {
 import { EngineError } from '@rebroid/engine-adapter/contracts';
 import { fakeId, guardedRefusal } from '@rebroid/engine-adapter/testing';
 import { z } from 'zod';
-import { RemoteDockerCommandService } from './remote-docker-command.service';
-import { RemoteDockerQueryService } from './remote-docker-query.service';
+import { explainedChange } from '../../docker/contracts/docker-hosts.port';
+import { agentDockerHost } from './agent-docker-host';
+import type { DockerHostResources } from './docker-host-resources';
 import {
   farHostId,
   localDeviceId,
@@ -24,8 +27,7 @@ const setup = () => {
   const world = openRemoteHost();
   return {
     ...world,
-    queries: new RemoteDockerQueryService(world.hosts),
-    commands: new RemoteDockerCommandService(world.hosts),
+    host: agentDockerHost(world.hosts, farHostId),
   };
 };
 
@@ -45,10 +47,10 @@ const anywhere = { ipv4Address: null, ipv6Address: null, aliases: [] };
 const lost =
   'The host did not answer, so the change may have been made. Refresh to see the current state.';
 
-describe(RemoteDockerQueryService.name, () => {
+describe('what a host behind an agent shows', () => {
   it('lists containers as labelled, without the machine a label names', async () => {
-    const { queries } = setup();
-    const containers = await queries.listContainers(farHostId);
+    const { host } = setup();
+    const containers = await host.containers.list();
     expectShape(z.array(dockerListedContainerSchema), containers);
     expect(containers.map(({ names }) => names[0])).toEqual([
       'db',
@@ -73,8 +75,8 @@ describe(RemoteDockerQueryService.name, () => {
   });
 
   it('joins a container with the image and networks of its own host', async () => {
-    const { queries } = setup();
-    const details = await queries.getContainer(farHostId, 'db');
+    const { host } = setup();
+    const details = await host.containers.get('db');
     expectShape(dockerContainerDetailsSchema, details);
     expect(details).toMatchObject({
       container: { id: fakeId('db'), networks: ['lab'], applicationId: null },
@@ -86,13 +88,13 @@ describe(RemoteDockerQueryService.name, () => {
       },
       relatedNetworks: [{ name: 'lab' }],
     });
-    const web = await queries.getContainer(farHostId, 'web');
+    const web = await host.containers.get('web');
     expect(web).toMatchObject({ relatedImage: null, relatedNetworks: [] });
   });
 
   it('reads the summary of a container', async () => {
-    const { queries } = setup();
-    const summary = await queries.getContainerSummary(farHostId, 'device');
+    const { host } = setup();
+    const summary = await host.containers.summary('device');
     expectShape(dockerContainerSummarySchema, summary);
     expect(summary).toMatchObject({
       container: { names: ['device'], managed: true, applicationId: null },
@@ -101,8 +103,8 @@ describe(RemoteDockerQueryService.name, () => {
   });
 
   it('names no device and no Android of an image', async () => {
-    const { queries } = setup();
-    const images = await queries.listImages(farHostId);
+    const { host } = setup();
+    const images = await host.images.list();
     expectShape(z.array(listedImageSchema), images);
     for (const image of images)
       expect(image).toMatchObject({
@@ -110,7 +112,7 @@ describe(RemoteDockerQueryService.name, () => {
         runtimeMetadata: null,
         runtimeMetadataSource: null,
       });
-    const details = await queries.getImage(farHostId, 'postgres:17');
+    const details = await host.images.get('postgres:17');
     expectShape(
       dockerImageDetailsSchema.extend({ image: listedImageSchema }),
       details,
@@ -121,10 +123,10 @@ describe(RemoteDockerQueryService.name, () => {
   });
 
   it('joins a network with the containers on it', async () => {
-    const { queries } = setup();
-    const networks = await queries.listNetworks(farHostId);
+    const { host } = setup();
+    const networks = await host.networks.list();
     expectShape(z.array(dockerNetworkSchema), networks);
-    const details = await queries.getNetwork(farHostId, 'lab');
+    const details = await host.networks.get('lab');
     expectShape(dockerNetworkDetailsSchema, details);
     expect(
       details.relatedContainers.map(({ names, applicationId }) => [
@@ -139,8 +141,8 @@ describe(RemoteDockerQueryService.name, () => {
   });
 
   it('has no sizes and no machines of volumes', async () => {
-    const { queries } = setup();
-    const volumes = await queries.listVolumes(farHostId);
+    const { host } = setup();
+    const volumes = await host.volumes.list();
     expectShape(z.array(dockerVolumeSchema), volumes);
     expect(volumes.find(({ name }) => name === 'device-data')).toMatchObject({
       managed: true,
@@ -154,7 +156,7 @@ describe(RemoteDockerQueryService.name, () => {
         failure: null,
       },
     });
-    const details = await queries.getVolume(farHostId, 'device-data');
+    const details = await host.volumes.get('device-data');
     expectShape(dockerVolumeDetailsSchema, details);
     expect(details.relatedContainers).toEqual([
       expect.objectContaining({ names: ['device'], applicationId: null }),
@@ -165,14 +167,14 @@ describe(RemoteDockerQueryService.name, () => {
     const tooLarge = new EngineError('too-large', 'Too much.');
 
     it('reads up to 1,000 lines and 2 MiB, 500 lines when nobody says', async () => {
-      const { queries, readRemoteLogs } = setup();
-      const log = await queries.getContainerLogs(farHostId, 'db');
+      const { host, readRemoteLogs } = setup();
+      const log = await host.containers.logs('db');
       expect(log).toEqual({
         source: 'container',
         collectedAt: expect.any(String),
         entries: [{ stream: 'stdout', timestamp: null, text: 'Ready.' }],
       });
-      await queries.getContainerLogs(farHostId, 'db', 5_000, 60);
+      await host.containers.logs('db', 5_000, 60);
       expect(readRemoteLogs.mock.calls).toEqual([
         [
           { hostId: farHostId, id: 'db' },
@@ -188,92 +190,95 @@ describe(RemoteDockerQueryService.name, () => {
     });
 
     it('falls back to 20 lines once', async () => {
-      const { queries, readRemoteLogs } = setup();
+      const { host, readRemoteLogs } = setup();
       readRemoteLogs.mockRejectedValueOnce(tooLarge);
-      await queries.getContainerLogs(farHostId, 'db', 100);
+      await host.containers.logs('db', 100);
       expect(readRemoteLogs.mock.calls.map(([, { tail }]) => tail)).toEqual([
         100, 20,
       ]);
 
       readRemoteLogs.mockClear().mockRejectedValue(tooLarge);
-      await expect(
-        queries.getContainerLogs(farHostId, 'db', 100),
-      ).rejects.toMatchObject({ rejection: 'too_large', message: 'Too much.' });
+      await expect(host.containers.logs('db', 100)).rejects.toMatchObject({
+        rejection: 'too_large',
+        message: 'Too much.',
+      });
       expect(readRemoteLogs).toHaveBeenCalledTimes(2);
     });
 
     it('does not read again after another failure or for so few lines', async () => {
-      const { queries, readRemoteLogs } = setup();
+      const { host, readRemoteLogs } = setup();
       readRemoteLogs.mockRejectedValue(new EngineError('timeout'));
-      await expect(
-        queries.getContainerLogs(farHostId, 'db'),
-      ).rejects.toMatchObject({ rejection: 'unavailable' });
+      await expect(host.containers.logs('db')).rejects.toMatchObject({
+        rejection: 'unavailable',
+      });
       readRemoteLogs.mockRejectedValue(tooLarge);
-      await expect(
-        queries.getContainerLogs(farHostId, 'db', 20),
-      ).rejects.toMatchObject({ rejection: 'too_large' });
+      await expect(host.containers.logs('db', 20)).rejects.toMatchObject({
+        rejection: 'too_large',
+      });
       expect(readRemoteLogs).toHaveBeenCalledTimes(2);
     });
   });
 
   it('says what went wrong with a read', async () => {
-    const { queries, engine } = setup();
+    const { host, hosts, engine } = setup();
     engine.fail(
       'containers.list',
       new EngineError('connection-lost', undefined, {
         cause: new Error('secret of the engine'),
       }),
     );
-    await expect(queries.listContainers(farHostId)).rejects.toMatchObject({
+    await expect(host.containers.list()).rejects.toMatchObject({
       rejection: 'unavailable',
       message: 'The connection to the container engine was lost.',
     });
+    await expect(host.containers.summary('gone')).rejects.toMatchObject({
+      rejection: 'not_found',
+    });
     await expect(
-      queries.getContainerSummary(farHostId, 'gone'),
-    ).rejects.toMatchObject({ rejection: 'not_found' });
-    await expect(queries.listImages('unknown')).rejects.toMatchObject({
+      agentDockerHost(hosts, 'unknown').images.list(),
+    ).rejects.toMatchObject({
       rejection: 'not_found',
       message: 'There is no Docker host with this id.',
     });
   });
 });
 
-describe(RemoteDockerCommandService.name, () => {
+describe('what is changed on a host behind an agent', () => {
   it('changes the resources of the host and answers like the local one', async () => {
-    const { commands, state } = setup();
-    await expect(commands.startContainer(farHostId, 'web')).resolves.toEqual({
+    const { host, state } = setup();
+    await expect(host.containers.start('web')).resolves.toEqual({
       id: 'web',
       started: true,
     });
-    await expect(commands.stopContainer(farHostId, 'web')).resolves.toEqual({
+    await expect(host.containers.stop('web')).resolves.toEqual({
       id: 'web',
       stopped: true,
     });
-    await expect(
-      commands.removeContainer(farHostId, 'web', false),
-    ).resolves.toEqual({ id: 'web', removed: true });
-    await expect(
-      commands.detachContainer(farHostId, 'lab', 'db'),
-    ).resolves.toEqual({
+    await expect(host.containers.remove('web', false)).resolves.toEqual({
+      id: 'web',
+      removed: true,
+    });
+    await expect(host.networks.detach('lab', 'db')).resolves.toEqual({
       networkId: fakeId('network lab'),
       containerId: fakeId('db'),
       detached: true,
     });
-    await expect(
-      commands.connectContainer(farHostId, 'lab', 'db', anywhere),
-    ).resolves.toEqual({
-      networkId: fakeId('network lab'),
-      containerId: fakeId('db'),
-      connected: true,
-    });
-    await expect(commands.removeNetwork(farHostId, 'empty')).resolves.toEqual({
+    await expect(host.networks.connect('lab', 'db', anywhere)).resolves.toEqual(
+      {
+        networkId: fakeId('network lab'),
+        containerId: fakeId('db'),
+        connected: true,
+      },
+    );
+    await expect(host.networks.remove('empty')).resolves.toEqual({
       id: 'empty',
       removed: true,
     });
-    await expect(
-      commands.removeImage(farHostId, 'postgres:17', true),
-    ).resolves.toEqual({ id: 'postgres:17', removed: true });
-    await expect(commands.removeVolume(farHostId, 'old')).resolves.toEqual({
+    await expect(host.images.remove('postgres:17', true)).resolves.toEqual({
+      id: 'postgres:17',
+      removed: true,
+    });
+    await expect(host.volumes.remove('old')).resolves.toEqual({
       id: 'old',
       removed: true,
     });
@@ -284,43 +289,36 @@ describe(RemoteDockerCommandService.name, () => {
   const changes = [
     [
       'containers.start',
-      (commands: RemoteDockerCommandService) =>
-        commands.startContainer(farHostId, 'web'),
+      (host: DockerHostResources) => host.containers.start('web'),
     ],
     [
       'containers.stop',
-      (commands: RemoteDockerCommandService) =>
-        commands.stopContainer(farHostId, 'db'),
+      (host: DockerHostResources) => host.containers.stop('db'),
     ],
     [
       'containers.remove',
-      (commands: RemoteDockerCommandService) =>
-        commands.removeContainer(farHostId, 'db', true),
+      (host: DockerHostResources) => host.containers.remove('db', true),
     ],
     [
       'images.remove',
-      (commands: RemoteDockerCommandService) =>
-        commands.removeImage(farHostId, 'nginx:1', false),
+      (host: DockerHostResources) => host.images.remove('nginx:1', false),
     ],
     [
       'networks.detach',
-      (commands: RemoteDockerCommandService) =>
-        commands.detachContainer(farHostId, 'lab', 'db'),
+      (host: DockerHostResources) => host.networks.detach('lab', 'db'),
     ],
     [
       'networks.connect',
-      (commands: RemoteDockerCommandService) =>
-        commands.connectContainer(farHostId, 'empty', 'db', anywhere),
+      (host: DockerHostResources) =>
+        host.networks.connect('empty', 'db', anywhere),
     ],
     [
       'networks.remove',
-      (commands: RemoteDockerCommandService) =>
-        commands.removeNetwork(farHostId, 'empty'),
+      (host: DockerHostResources) => host.networks.remove('empty'),
     ],
     [
       'volumes.remove',
-      (commands: RemoteDockerCommandService) =>
-        commands.removeVolume(farHostId, 'old'),
+      (host: DockerHostResources) => host.volumes.remove('old'),
     ],
   ] as const;
 
@@ -328,9 +326,9 @@ describe(RemoteDockerCommandService.name, () => {
     'sends %s once and says that it may have run when the answer is lost',
     async (method, change) => {
       for (const kind of ['connection-lost', 'timeout'] as const) {
-        const { commands, engine, callsOf } = setup();
+        const { host, engine, callsOf } = setup();
         engine.fail(method, new EngineError(kind));
-        await expect(change(commands)).rejects.toMatchObject({
+        await expect(change(host)).rejects.toMatchObject({
           rejection: 'unavailable',
           message: lost,
         });
@@ -340,10 +338,10 @@ describe(RemoteDockerCommandService.name, () => {
   );
 
   it('says that an agent is too old for a change', async () => {
-    const { commands, engine } = setup();
+    const { host, engine } = setup();
     engine.fail('networks.connect', new EngineError('unsupported'));
     await expect(
-      commands.connectContainer(farHostId, 'empty', 'db', anywhere),
+      host.networks.connect('empty', 'db', anywhere),
     ).rejects.toMatchObject({
       rejection: 'unavailable',
       message: 'The agent of this host is too old for this. Update it first.',
@@ -351,23 +349,83 @@ describe(RemoteDockerCommandService.name, () => {
   });
 
   it('passes on what refused a change, and what was never sent', async () => {
-    const { commands, engine } = setup();
-    await expect(
-      commands.stopContainer(farHostId, 'guarded'),
-    ).rejects.toMatchObject({ rejection: 'conflict', message: guardedRefusal });
+    const { host, engine } = setup();
+    await expect(host.containers.stop('guarded')).rejects.toMatchObject({
+      rejection: 'conflict',
+      message: guardedRefusal,
+    });
     engine.fail('containers.stop', new EngineError('unavailable'));
-    await expect(commands.stopContainer(farHostId, 'db')).rejects.toMatchObject(
-      {
-        rejection: 'unavailable',
-        code: 'container_engine_unavailable',
-        message: 'The container engine is unavailable.',
-      },
-    );
+    await expect(host.containers.stop('db')).rejects.toMatchObject({
+      rejection: 'unavailable',
+      code: 'container_engine_unavailable',
+      message: 'The container engine is unavailable.',
+    });
   });
 
   it('knows no machine behind a container', async () => {
-    const { commands, engine } = setup();
-    await commands.stopContainer(farHostId, 'device');
+    const { host, engine } = setup();
+    await host.containers.stop('device');
     expect(JSON.stringify(engine.calls)).not.toContain(localDeviceId);
+  });
+
+  describe('edits and copies', () => {
+    const edit = {
+      changes: { env: { set: { TZ: 'UTC' }, remove: [] } },
+      acceptNewImage: false,
+    };
+    const copy = {
+      changes: { ports: [] },
+      acceptNewImage: false,
+      name: 'db-2',
+      start: true,
+    };
+
+    it('asks the agent, in the shapes of the contract', async () => {
+      const { host, state } = setup();
+      const settings = await host.containers.settings('db');
+      expectShape(containerSettingsSchema, settings);
+      expect(settings.values).toMatchObject({ name: 'db', env: [] });
+
+      const copied = await host.containers.copy('db', copy);
+      expectShape(containerCopySchema, copied);
+      expect(state.container('db-2').Id).toBe(copied.id);
+
+      await host.containers.startEdit('db', edit);
+      expect(state.container('db').Id).not.toBe(fakeId('db'));
+      expect(state.container('db').Config.Env).toEqual(['TZ=UTC']);
+    });
+
+    it('shows why something was refused', async () => {
+      const { host } = setup();
+      await expect(
+        explainedChange(host.containers.copy('db', { ...copy, name: 'web' })),
+      ).rejects.toMatchObject({
+        code: 'docker_change_failed',
+        message: 'Another container already has this name.',
+      });
+    });
+
+    it('says that a lost change may have been made, and sends it once', async () => {
+      const { host, engine, callsOf } = setup();
+      for (const [method, change] of [
+        ['containers.startEdit', () => host.containers.startEdit('db', edit)],
+        ['containers.copy', () => host.containers.copy('db', copy)],
+        ['containers.startUpdate', () => host.containers.startUpdate('db')],
+      ] as const) {
+        engine.fail(method, new EngineError('connection-lost'));
+        await expect(change()).rejects.toMatchObject({
+          rejection: 'unavailable',
+          message: lost,
+        });
+        expect(callsOf(method)).toBe(1);
+      }
+    });
+
+    it('knows no host that was removed', async () => {
+      const { hosts } = setup();
+      await expect(
+        agentDockerHost(hosts, 'unknown').containers.settings('db'),
+      ).rejects.toMatchObject({ rejection: 'not_found' });
+    });
   });
 });

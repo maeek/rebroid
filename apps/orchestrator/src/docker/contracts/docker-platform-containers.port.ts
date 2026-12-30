@@ -67,6 +67,8 @@ export interface DockerPlatformContainersPort {
    * machine or of Rebroid itself.
    */
   ordinaryContainer(containerId: string): Promise<string>;
+  /** The full id of a container that may leave a network. Refuses Rebroid's own services. */
+  detachableContainer(containerId: string): Promise<string>;
   changePlatformContainer(
     containerId: string,
     action: PlatformContainerAction,

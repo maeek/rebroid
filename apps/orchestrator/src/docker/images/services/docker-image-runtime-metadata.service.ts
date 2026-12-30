@@ -5,7 +5,7 @@ import {
   resolveRuntimeImageMetadata,
   type RuntimeImageMetadata,
 } from '@rebroid/core/android/redroid-runtime';
-import { PlatformImage } from '../../docker.types';
+import type { PlatformImage } from '@rebroid/engine-adapter/contracts';
 import { ContainerImageRuntimeMetadata } from '../entities/container-image-runtime-metadata.entity';
 import type {
   DockerImageRuntimeMetadataPort,
@@ -82,7 +82,11 @@ export class DockerImageRuntimeMetadataService implements DockerImageRuntimeMeta
     });
     return {
       ...image,
-      runtimeMetadata: resolved.metadata,
+      runtimeMetadata: resolved.metadata && {
+        ...resolved.metadata,
+        androidVersion: resolved.metadata.androidVersion ?? null,
+        architecture: resolved.metadata.architecture ?? null,
+      },
       runtimeMetadataSource: resolved.source,
     };
   }

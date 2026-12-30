@@ -14,11 +14,10 @@ import { dockerRowId } from '@/shared/model/platform/docker-host'
 import { needsRefreshAfterBulk, runBulkAction } from '@/shared/ui/data-grid/run-bulk-action'
 import {
   canRestartInBulkAction,
-  canStartPlatformContainer,
   canUpdateInBulkAction,
-  shouldStopContainerInBulkAction,
   type ContainerBulkActionType
 } from '../components/runtime-containers-section-model'
+import { containerChanges } from '../details/runtime-container-detail/container-detail-utils'
 import {
   performContainerAction,
   performInstantContainerAction
@@ -43,10 +42,10 @@ interface BulkContainerAction {
 type AnsweredBulkAction = Exclude<ContainerBulkActionType, 'update'>
 
 const bulkContainerActions: Record<AnsweredBulkAction, BulkContainerAction> = {
-  start: { perform: startPlatformContainersAction, eligible: canStartPlatformContainer },
-  stop: { perform: stopPlatformContainersAction, eligible: shouldStopContainerInBulkAction },
+  start: { perform: startPlatformContainersAction, eligible: container => containerChanges(container).start },
+  stop: { perform: stopPlatformContainersAction, eligible: container => containerChanges(container).stop },
   restart: { perform: restartPlatformContainersAction, eligible: canRestartInBulkAction },
-  remove: { perform: removePlatformContainersAction, eligible: () => true }
+  remove: { perform: removePlatformContainersAction, eligible: container => containerChanges(container).remove }
 }
 
 const bulkContainerTitleKeys = {
@@ -77,12 +76,15 @@ export const useRuntimeContainerActions = <Row extends ContainerRow>({
   selectedContainers,
   deselectItems,
   refresh,
+  onRemoved = refresh,
   startUpdates
 }: {
   selectedContainers: Row[]
   /** Takes the row ids that `dockerRowId` makes. */
   deselectItems: (rowIds: ReadonlySet<string>) => void
   refresh: () => void
+  /** After the one container of a page is gone. A list refreshes. */
+  onRemoved?: () => void
   /** Reports its own failures. */
   startUpdates: (targets: ContainerUpdateTarget[]) => Promise<void>
 }) => {
@@ -118,7 +120,8 @@ export const useRuntimeContainerActions = <Row extends ContainerRow>({
         variant: 'success'
       })
       setPendingAction(null)
-      refresh()
+      if (type === 'remove') onRemoved()
+      else refresh()
     } catch (caughtError) {
       toast({
         title: tActions(`${type}.errorTitle`),

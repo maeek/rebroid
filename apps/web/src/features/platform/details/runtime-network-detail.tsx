@@ -8,7 +8,6 @@ import { useTranslations } from 'next-intl'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
-import { ContextMenuItem } from '@/components/ui/context-menu'
 import { Skeleton } from '@/components/ui/skeleton'
 import { PlatformLabelsSection } from '@/features/platform/details/platform-labels-section'
 import { RelatedContainersGrid } from '@/features/platform/details/related-containers-grid'
@@ -278,21 +277,20 @@ const NetworkContainers = ({
             containers={relatedContainers}
             relation='application'
             addresses={addresses}
-            rowMenuItems={container => (
-              <ContextMenuItem
-                onSelect={() =>
+            rowActions={container => [
+              {
+                id: 'detach',
+                label: t('network.detach'),
+                icon: IconPlugConnectedX,
+                onSelect: () =>
                   setDetachTarget({
                     hostId,
                     network,
                     container,
                     remainingOnNetwork: Math.max(network.containers.length - 1, 0)
                   })
-                }
-              >
-                <IconPlugConnectedX className='size-4' />
-                {t('network.detach')}
-              </ContextMenuItem>
-            )}
+              }
+            ]}
           />
         ) : (
           <p className='text-sm text-foreground-muted'>{t('network.noContainers')}</p>

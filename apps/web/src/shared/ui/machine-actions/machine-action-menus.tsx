@@ -80,38 +80,43 @@ const Groups = ({
   ))
 }
 
+/** The entries alone, for a list that opens the menu of its rows itself. */
+export const MachineContextMenuItems = ({ groups, onNavigate }: Omit<MenuProps, 'name'>) => (
+  <Groups
+    groups={groups}
+    separator={<ContextMenuSeparator />}
+  >
+    {(action, danger) =>
+      action.href ? (
+        <ContextMenuItem
+          asChild
+          disabled={action.disabled}
+        >
+          <ActionLink
+            action={action}
+            href={action.href}
+            onNavigate={onNavigate}
+          />
+        </ContextMenuItem>
+      ) : (
+        <ContextMenuItem
+          variant={danger ? 'danger' : 'default'}
+          disabled={action.disabled}
+          onSelect={action.onSelect}
+        >
+          <Label action={action} />
+        </ContextMenuItem>
+      )
+    }
+  </Groups>
+)
+
 /** What a right click or a long press on a machine opens. Goes into a `ContextMenu` beside its trigger. */
-export const MachineContextMenu = ({ name, groups, onNavigate }: MenuProps) => {
+export const MachineContextMenu = ({ name, ...menu }: MenuProps) => {
   const t = useTranslations('sharedUi.machineActions')
   return (
     <ContextMenuContent aria-label={t('actionsFor', { name })}>
-      <Groups
-        groups={groups}
-        separator={<ContextMenuSeparator />}
-      >
-        {(action, danger) =>
-          action.href ? (
-            <ContextMenuItem
-              asChild
-              disabled={action.disabled}
-            >
-              <ActionLink
-                action={action}
-                href={action.href}
-                onNavigate={onNavigate}
-              />
-            </ContextMenuItem>
-          ) : (
-            <ContextMenuItem
-              variant={danger ? 'danger' : 'default'}
-              disabled={action.disabled}
-              onSelect={action.onSelect}
-            >
-              <Label action={action} />
-            </ContextMenuItem>
-          )
-        }
-      </Groups>
+      <MachineContextMenuItems {...menu} />
     </ContextMenuContent>
   )
 }

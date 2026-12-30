@@ -17,13 +17,8 @@ import {
   containerSubject,
 } from '@rebroid/core/metric-history/container-recorder';
 import { maxGapSecondsOf } from '@rebroid/core/metric-history/history-window';
-import type { PlatformContainer } from '@rebroid/engine-adapter/contracts';
 import { DataSource } from 'typeorm';
 import { getErrorMessage } from '../../common/error-message';
-import {
-  DOCKER_HOSTS,
-  type DockerHostsPort,
-} from '../../docker/contracts/docker-hosts.port';
 import {
   DOCKER_PLATFORM_CONTAINERS,
   type DockerPlatformContainersPort,
@@ -39,6 +34,7 @@ import {
   type MetricSettingsPort,
 } from '../../host-metrics/contracts/metric-settings.port';
 import { isLocalHost } from '../hosts/docker-host-id';
+import { HostEnginesService } from '../hosts/host-engines.service';
 
 interface AskedHost {
   askedAt: number;
@@ -62,8 +58,8 @@ export class ContainerMetricsService
     @Inject(METRIC_SETTINGS) private readonly settings: MetricSettingsPort,
     features: FeatureFlagsService,
     @Inject(DOCKER_PLATFORM_CONTAINERS)
-    private readonly containers: DockerPlatformContainersPort,
-    @Inject(DOCKER_HOSTS) private readonly hosts: DockerHostsPort,
+    containers: DockerPlatformContainersPort,
+    private readonly engines: HostEnginesService,
     @Inject(AGENT_METRICS) private readonly agents: AgentMetricsPort,
   ) {
     // Old samples are still dropped while Docker is off.
@@ -112,19 +108,13 @@ export class ContainerMetricsService
     containerId: string,
     range: MetricRange,
   ): Promise<ContainerMetrics> {
-    const container = (await this.listOf(hostId)).find(
+    const container = (await this.engines.of(hostId).containers()).find(
       ({ id }) => id === containerId || id.startsWith(containerId),
     );
     const name = container ? containerSubject(container) : containerId;
     return isLocalHost(hostId)
       ? this.ownHost.metrics(name, range)
       : this.agents.containerMetrics(hostId, name, range);
-  }
-
-  private listOf(hostId: string): Promise<PlatformContainer[]> {
-    return isLocalHost(hostId)
-      ? this.containers.listPlatformContainers()
-      : this.hosts.remote(hostId).inventory.listContainers();
   }
 
   /**

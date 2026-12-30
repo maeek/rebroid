@@ -1,13 +1,12 @@
-import type { DockerContainerAccess } from '@rebroid/core/contracts/docker';
+import type {
+  DockerContainerAccess,
+  DockerImage,
+} from '@rebroid/core/contracts/docker';
 import {
   GuestCommandFailedException,
   type GuestCommandResult,
 } from '../device-runtime/contracts/device-guest-shell.port';
 import type { RedroidContainerProfile } from '../config/redroid-container-profile';
-import type {
-  RuntimeImageMetadata,
-  RuntimeImageMetadataSource,
-} from '@rebroid/core/android/redroid-runtime';
 import type {
   ContainerLogEntry,
   ContainerResourceUsage,
@@ -67,8 +66,8 @@ export interface PlatformContainerLog {
 }
 
 export interface PlatformImage extends EngineImage {
-  runtimeMetadata?: RuntimeImageMetadata | null;
-  runtimeMetadataSource?: RuntimeImageMetadataSource | null;
+  runtimeMetadata: DockerImage['runtimeMetadata'];
+  runtimeMetadataSource: DockerImage['runtimeMetadataSource'];
 }
 
 /** A container beside an image, network or volume. An answer passes it on, so it has no kind. */
@@ -76,25 +75,25 @@ export type RelatedContainer = Omit<PlatformContainer, 'kind'>;
 
 export interface PlatformImageDetails {
   image: PlatformImage;
-  inspect: unknown;
+  inspect: Record<string, unknown>;
   relatedContainers: RelatedContainer[];
 }
 
 export interface PlatformVolumeDetails {
   volume: PlatformVolume;
-  inspect: unknown;
+  inspect: Record<string, unknown>;
   relatedContainers: RelatedContainer[];
 }
 
 export interface PlatformNetworkDetails {
   network: PlatformNetwork;
-  inspect: unknown;
+  inspect: Record<string, unknown>;
   relatedContainers: RelatedContainer[];
 }
 
 export interface PlatformContainerDetails {
   container: PlatformContainer;
-  inspect: unknown;
+  inspect: Record<string, unknown>;
   relatedImage: PlatformImage | null;
   relatedNetworks: PlatformNetwork[];
   access: DockerContainerAccess | null;

@@ -1,4 +1,3 @@
-import type { ConfigService } from '@nestjs/config';
 import {
   isRequestRejection,
   RequestRejectedError,
@@ -22,12 +21,14 @@ const setup = ({
   attached = true,
   disconnect = jest.fn(() => Promise.resolve()),
   networkInspect,
+  detachableContainer = async () => containerId,
 }: {
   networkLabels?: Record<string, string>;
   containerLabels?: Record<string, string>;
   attached?: boolean;
   disconnect?: jest.Mock;
   networkInspect?: jest.Mock;
+  detachableContainer?: (id: string) => Promise<string>;
 } = {}) => {
   const errors = new DockerErrorClassifier();
   const network = {
@@ -73,20 +74,14 @@ const setup = ({
     isDockerNotFound: (error: unknown) => errors.isDockerNotFound(error),
     isDockerConflict: (error: unknown) => errors.isDockerConflict(error),
     isDockerForbidden: (error: unknown) => errors.isDockerForbidden(error),
+    finishBeforeExit: () => {},
     isContainerAlreadyDisconnectedFromNetwork: (error: unknown) =>
       errors.isContainerAlreadyDisconnectedFromNetwork(error),
   } as unknown as DockerEngineService;
-  const config = {
-    get: jest.fn((key: string) =>
-      key === 'app.displaySidecar.containerName'
-        ? 'rebroid-display-sidecar'
-        : undefined,
-    ),
-  } as unknown as ConfigService;
   const service = new DockerPlatformNetworksService(
     engine,
-    createLocalEnginePorts(engine, {} as DockerInventoryService, config),
-    { ordinaryContainer: jest.fn() },
+    createLocalEnginePorts(engine, {} as DockerInventoryService),
+    { ordinaryContainer: jest.fn(), detachableContainer },
   );
   return { service, engine, network };
 };
@@ -123,6 +118,17 @@ describe('DockerPlatformNetworksService.detachPlatformNetworkContainer', () => {
         ],
       },
     );
+  });
+
+  it('leaves a service of Rebroid on its networks', async () => {
+    const refusal = new RequestRejectedError('conflict', 'Part of Rebroid.');
+    const { service, network } = setup({
+      detachableContainer: () => Promise.reject(refusal),
+    });
+    await expect(
+      service.detachPlatformNetworkContainer(networkId, 'rebroid-relay'),
+    ).rejects.toBe(refusal);
+    expect(network.disconnect).not.toHaveBeenCalled();
   });
 
   it('refuses a device container without touching Docker', async () => {
@@ -208,6 +214,7 @@ describe('DockerPlatformNetworksService.removePlatformNetwork', () => {
     const { ports } = fakeEnginePorts();
     return new DockerPlatformNetworksService({} as DockerEngineService, ports, {
       ordinaryContainer: jest.fn(),
+      detachableContainer: jest.fn(),
     });
   };
 
@@ -239,7 +246,7 @@ describe('DockerPlatformNetworksService.connectPlatformNetworkContainer', () => 
     const service = new DockerPlatformNetworksService(
       {} as DockerEngineService,
       ports,
-      { ordinaryContainer },
+      { ordinaryContainer, detachableContainer: jest.fn() },
     );
     return { service, calls };
   };

@@ -1,5 +1,4 @@
 import { Module } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
 import { localEnginePorts, type EngineGuard } from '@rebroid/engine-adapter';
 import {
   LOCAL_ENGINE_HOST,
@@ -21,16 +20,10 @@ export const localRef = (id: string): EngineRef => ({
   id,
 });
 
-type GuardedEngine = Pick<
-  DockerEngineService,
-  'orchestratorHostname' | 'resourcePrefix'
->;
-
-/** Keeps Rebroid from cutting itself and its services off. */
-export const localEngineGuard = (
-  { orchestratorHostname, resourcePrefix }: GuardedEngine,
-  config: Pick<ConfigService, 'get'>,
-): EngineGuard => ({
+/** Keeps Rebroid from stopping itself and from taking its networks apart. */
+export const localEngineGuard = ({
+  orchestratorHostname,
+}: Pick<DockerEngineService, 'orchestratorHostname'>): EngineGuard => ({
   container: ({ Id, Config }) =>
     Id.startsWith(orchestratorHostname) ||
     Config?.Hostname === orchestratorHostname
@@ -43,22 +36,7 @@ export const localEngineGuard = (
         driver: network.Driver,
         labels: network.Labels ?? {},
       },
-      {
-        id: container.Id,
-        name: container.Name?.replace(/^\//, '') || container.Id,
-        hostname: container.Config?.Hostname || null,
-        image: container.Config?.Image ?? container.Image,
-        labels: container.Config?.Labels ?? {},
-      },
-      {
-        orchestratorHostname,
-        displaySidecar: {
-          id: config.get<string>('app.displaySidecar.containerId'),
-          name:
-            config.get<string>('app.displaySidecar.containerName') ??
-            `${resourcePrefix}-display-sidecar`,
-        },
-      },
+      { labels: container.Config?.Labels ?? {} },
     ),
   // The labels alone refuse nothing here: the platform services ask the owners.
   labelled: () => null,
@@ -67,13 +45,12 @@ export const localEngineGuard = (
 export const createLocalEnginePorts = (
   engine: DockerEngineService,
   inventory: DockerInventoryService,
-  config: ConfigService,
 ): EnginePorts =>
   localEnginePorts({
     hostId: LOCAL_ENGINE_HOST,
     engine,
     inventory,
-    guard: localEngineGuard(engine, config),
+    guard: localEngineGuard(engine),
     retryRemoval: true,
   });
 
@@ -82,7 +59,7 @@ export const createLocalEnginePorts = (
   providers: [
     {
       provide: LOCAL_ENGINE_PORTS,
-      inject: [DockerEngineService, DockerInventoryService, ConfigService],
+      inject: [DockerEngineService, DockerInventoryService],
       useFactory: createLocalEnginePorts,
     },
   ],

@@ -1,253 +1,158 @@
 'use client'
 
-import type { ReactNode } from 'react'
-import {
-  IconBolt,
-  IconCircleArrowUp,
-  IconCopyPlus,
-  IconCursorText,
-  IconDots,
-  IconPencil,
-  IconPlayerPauseFilled,
-  IconPlayerPlayFilled,
-  IconPlayerStopFilled,
-  IconRefresh,
-  IconTrash
-} from '@tabler/icons-react'
+import type { ComponentProps, ReactNode } from 'react'
+import { IconDots, IconPlayerPlayFilled, IconPlayerStopFilled, IconRefresh } from '@tabler/icons-react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger
-} from '@/components/ui/dropdown-menu'
 import { Skeleton } from '@/components/ui/skeleton'
-import { canStartPlatformContainer } from '@/features/platform/components/runtime-containers-section-model'
 import { ContainerStateBadge } from '@/features/platform/components/runtime-containers-table-parts'
 import {
-  containerEditHref,
-  containerResourcePage,
-  type ContainerResourceView
-} from '@/shared/model/container-resource-href'
+  splitHeadingActions,
+  useContainerActionGroups,
+  type ContainerActionHandlers
+} from '@/features/platform/components/use-container-action-groups'
+import { containerResourcePage, type ContainerResourceView } from '@/shared/model/container-resource-href'
 import { isContainerRunning } from '@/shared/model/platform/container-state'
-import { isWorkspaceResource, resourceMachineHref } from '@/shared/model/platform/resource-machine'
-import { resourceIcons } from '@/shared/navigation/resource-icons'
 import { HostName } from '@/shared/ui/host-name'
+import { MachineActionsMenu } from '@/shared/ui/machine-actions/machine-action-menus'
 import { PageHeader } from '@/shared/ui/page/page-header'
 import { PageTitleSkeleton } from '@/shared/ui/page/page-title-skeleton'
 import { ResourceTile } from '@/shared/ui/resource-tile/resource-tile'
 import { useContainerDetailContext, useContainerDetailControllerContext } from './container-detail-context'
-import { containerChanges, type ContainerInstantAction, type ContainerPendingAction } from './container-detail-utils'
+import { containerChanges } from './container-detail-utils'
 import { useUptime } from './use-uptime'
 import type { PlatformContainerDetails } from '@/shared/contracts/platform'
 
 type Container = PlatformContainerDetails['container']
 
-const ContainerPowerAction = ({
+const ContainerActions = ({
   container,
-  resumable,
+  ownService,
   busy,
-  onAction,
-  onInstantAction
+  handlers
 }: {
-  container?: Container
-  resumable: boolean
+  container: Container & { hostId: string }
+  ownService: boolean
   busy: boolean
-  onAction?: (action: ContainerPendingAction) => void
-  onInstantAction?: (action: ContainerInstantAction) => void
+  handlers: ContainerActionHandlers
 }) => {
   const t = useTranslations('platformDetails.container.header')
-  const tCommon = useTranslations('common.actions')
-  const running = isContainerRunning(container)
-  const instantAction = resumable ? 'unpause' : 'start'
-  if (resumable || (container && canStartPlatformContainer(container))) {
-    return (
-      <Button
-        type='button'
-        variant='secondary'
-        disabled={!onInstantAction || busy}
-        onClick={() => onInstantAction?.(instantAction)}
-      >
-        <IconPlayerPlayFilled className='size-4' />
-        {resumable ? t('resume') : tCommon('start')}
-      </Button>
-    )
-  }
-  if (!running && container?.applicationId) {
-    const MachineIcon = resourceIcons[isWorkspaceResource(container.labels) ? 'workspace' : 'androidDevice']
-    return (
-      <Button
-        asChild
-        variant='secondary'
-      >
-        <Link href={resourceMachineHref(container.labels, container.applicationId)}>
-          <MachineIcon className='size-4' />
-          {t('startFromDevice')}
-        </Link>
-      </Button>
-    )
-  }
+  const groupsFor = useContainerActionGroups()
+  const row = { ...container, ownService }
+  const { buttons, menu } = splitHeadingActions(groupsFor(row, { busy, page: true, ...handlers }))
+  const power = buttons.some(({ id }) => id !== 'restart')
+
+  return (
+    <div className='flex flex-wrap items-center gap-2'>
+      {buttons.map(({ id, icon: Icon, label, href, disabled, onSelect }) =>
+        href ? (
+          <Button
+            key={id}
+            asChild
+            variant='secondary'
+          >
+            <Link href={href}>
+              <Icon className='size-4' />
+              {label}
+            </Link>
+          </Button>
+        ) : (
+          <Button
+            key={id}
+            type='button'
+            variant='secondary'
+            disabled={disabled}
+            onClick={onSelect}
+          >
+            <Icon className='size-4' />
+            {label}
+          </Button>
+        )
+      )}
+      {/* One that Docker can neither start nor stop now, such as while it is removed. */}
+      {power || ownService ? null : <DisabledStop />}
+      <MachineActionsMenu
+        name={container.names[0] ?? container.shortId}
+        groups={menu}
+        trigger={<MoreButton label={t('moreActions')} />}
+      />
+    </div>
+  )
+}
+
+const DisabledStop = () => {
+  const t = useTranslations('common.actions')
   return (
     <Button
       type='button'
       variant='secondary'
-      disabled={!onAction || !running || busy}
-      onClick={() => onAction?.('stop')}
+      disabled
     >
       <IconPlayerStopFilled className='size-4' />
-      {tCommon('stop')}
+      {t('stop')}
     </Button>
   )
 }
 
-const ContainerActions = ({
-  container,
-  hostId,
-  ownService = false,
-  busy = false,
-  onAction,
-  onInstantAction,
-  onRename,
-  onDuplicate
-}: {
-  container?: Container
-  hostId?: string
-  ownService?: boolean
-  busy?: boolean
-  onAction?: (action: ContainerPendingAction) => void
-  onInstantAction?: (action: ContainerInstantAction) => void
-  onRename?: () => void
-  onDuplicate?: () => void
-}) => {
+const MoreButton = ({ label, ...props }: { label: string } & ComponentProps<typeof Button>) => (
+  <Button
+    type='button'
+    variant='secondary'
+    size='icon-md'
+    aria-label={label}
+    className='aria-expanded:bg-control-border aria-expanded:hover:bg-control-border'
+    {...props}
+  >
+    <IconDots
+      aria-hidden
+      className='size-4'
+    />
+  </Button>
+)
+
+/** Before the container is read: what an earlier visit knew of it, with nothing to choose yet. */
+const WaitingActions = ({ container }: { container?: Container }) => {
   const t = useTranslations('platformDetails.container.header')
   const tCommon = useTranslations('common.actions')
-  const changes = container ? containerChanges({ ...container, ownService }) : null
-  const restart = changes?.restart
-
+  const changes = container ? containerChanges(container) : null
   return (
     <div className='flex flex-wrap items-center gap-2'>
-      {restart ? (
+      {changes?.restart ? (
         <Button
           type='button'
           variant='secondary'
-          disabled={!onAction || busy}
-          onClick={() => onAction?.(restart)}
+          disabled
         >
           <IconRefresh className='size-4' />
           {tCommon('restart')}
         </Button>
       ) : null}
-      <ContainerPowerAction
-        container={container}
-        resumable={changes?.unpause ?? false}
-        busy={busy}
-        onAction={onAction}
-        onInstantAction={onInstantAction}
-      />
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button
-            type='button'
-            variant='secondary'
-            size='icon-md'
-            disabled={!onAction}
-            aria-label={t('moreActions')}
-            className='aria-expanded:bg-control-border aria-expanded:hover:bg-control-border'
-          >
-            <IconDots
-              aria-hidden
-              className='size-4'
-            />
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent
-          align='end'
-          className='min-w-44'
+      {changes?.start || changes?.unpause ? (
+        <Button
+          type='button'
+          variant='secondary'
+          disabled
         >
-          {changes?.pause ? (
-            <DropdownMenuItem
-              className='gap-2'
-              disabled={busy}
-              onSelect={() => onInstantAction?.('pause')}
-            >
-              <IconPlayerPauseFilled className='size-4' />
-              {t('pause')}
-            </DropdownMenuItem>
-          ) : null}
-          {changes?.update ? (
-            <DropdownMenuItem
-              className='gap-2'
-              disabled={busy}
-              onSelect={() => onAction?.('update')}
-            >
-              <IconCircleArrowUp className='size-4' />
-              {t('update')}
-            </DropdownMenuItem>
-          ) : null}
-          {changes?.edit && container && hostId ? (
-            <DropdownMenuItem
-              asChild
-              className='gap-2'
-              disabled={busy}
-            >
-              <Link href={containerEditHref({ hostId, id: container.id })}>
-                <IconPencil className='size-4' />
-                {t('edit')}
-              </Link>
-            </DropdownMenuItem>
-          ) : null}
-          {changes?.duplicate ? (
-            <DropdownMenuItem
-              className='gap-2'
-              disabled={busy}
-              onSelect={onDuplicate}
-            >
-              <IconCopyPlus className='size-4' />
-              {t('duplicate')}
-            </DropdownMenuItem>
-          ) : null}
-          {changes?.rename ? (
-            <DropdownMenuItem
-              className='gap-2'
-              disabled={busy}
-              onSelect={onRename}
-            >
-              <IconCursorText className='size-4' />
-              {t('rename')}
-            </DropdownMenuItem>
-          ) : null}
-          {changes?.pause || changes?.rename ? <DropdownMenuSeparator /> : null}
-          {changes?.kill ? (
-            <DropdownMenuItem
-              className='gap-2 text-danger'
-              disabled={busy}
-              onSelect={() => onAction?.('kill')}
-            >
-              <IconBolt className='size-4' />
-              {t('kill')}
-            </DropdownMenuItem>
-          ) : null}
-          <DropdownMenuItem
-            className='gap-2 text-danger'
-            onSelect={() => onAction?.('remove')}
-          >
-            <IconTrash className='size-4' />
-            {tCommon('remove')}
-          </DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
+          <IconPlayerPlayFilled className='size-4' />
+          {changes.unpause ? t('resume') : tCommon('start')}
+        </Button>
+      ) : (
+        <DisabledStop />
+      )}
+      <MoreButton
+        label={t('moreActions')}
+        disabled
+      />
     </div>
   )
 }
 
 export const ContainerResourceHeader = ({ view }: { view: ContainerResourceView }) => {
   const { container, access, hostId, hostName, startedAt } = useContainerDetailContext()
-  const { setPendingAction, runInstantAction, rename, renameTo, duplicate, isActing, job } =
-    useContainerDetailControllerContext()
+  const { actions, handlers, renameTo, job } = useContainerDetailControllerContext()
+  const ownService = access?.ownService ?? false
   return (
     <ContainerResourceHeading
       view={view}
@@ -255,17 +160,13 @@ export const ContainerResourceHeader = ({ view }: { view: ContainerResourceView 
       hostId={hostId}
       hostName={hostName}
       startedAt={startedAt}
-      onRename={access?.ownService ? undefined : renameTo}
+      onRename={ownService ? undefined : renameTo}
       actions={
         <ContainerActions
-          container={container}
-          hostId={hostId}
-          ownService={access?.ownService}
-          busy={isActing || job !== undefined}
-          onAction={setPendingAction}
-          onInstantAction={action => void runInstantAction(action)}
-          onRename={rename}
-          onDuplicate={duplicate}
+          container={{ ...container, hostId }}
+          ownService={ownService}
+          busy={actions.busyId !== null || job !== undefined}
+          handlers={handlers}
         />
       }
     />
@@ -324,14 +225,7 @@ export const ContainerResourceHeading = ({
           {uptime ? <span>{`· ${t('container.header.uptime', { uptime })}`}</span> : null}
         </span>
       }
-      actions={
-        actions ?? (
-          <ContainerActions
-            container={container}
-            ownService={Boolean(container?.ownService)}
-          />
-        )
-      }
+      actions={actions ?? <WaitingActions container={container} />}
     />
   )
 }

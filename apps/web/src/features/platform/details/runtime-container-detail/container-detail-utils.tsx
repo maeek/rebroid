@@ -16,6 +16,8 @@ type ContainerIdentity = {
   applicationId: string | null
   managed: boolean
   labels: Record<string, string>
+  /** The machine it belonged to is gone. */
+  orphaned?: boolean
   ownService?: boolean
   update?: PlatformContainer['update']
 }
@@ -53,8 +55,17 @@ export const canRestartThroughDevice = (container: Omit<ContainerIdentity, 'mana
 export const isOrdinaryContainer = (container: Pick<ContainerIdentity, 'managed' | 'applicationId' | 'ownService'>) =>
   !container.managed && !container.applicationId && !container.ownService
 
-/** What the state and the owner of a container leave possible, besides Start, Stop and Remove. */
+/**
+ * Whether the container may only be started here, as the orchestrator decides too (`container-change-policy.ts`): one of
+ * Rebroid's own services, or one of a workspace, which is stopped and removed as a machine. What a helper of Rebroid
+ * left behind has its labels and can go.
+ */
+const isKept = ({ ownService, managed, labels, applicationId, orphaned }: ContainerIdentity) =>
+  managed ? isWorkspaceResource(labels) && Boolean(applicationId) && !orphaned : Boolean(ownService)
+
+/** What the state and the owner of a container leave possible. */
 export const containerChanges = (container: ContainerIdentity) => {
+  const kept = isKept(container)
   const ordinary = isOrdinaryContainer(container)
   const running = isContainerRunning(container)
   // What replaces the container waits until one that is paused or keeps failing has settled.
@@ -63,6 +74,10 @@ export const containerChanges = (container: ContainerIdentity) => {
   if (ordinary && running) restart = 'restart'
   else if (canRestartThroughDevice(container)) restart = 'restartDevice'
   return {
+    /** Docker starts only what was created or has ended. A machine starts from its own page. */
+    start: ['created', 'exited'].includes(container.state) && !container.applicationId,
+    stop: running && !kept,
+    remove: !kept,
     restart,
     pause: ordinary && running,
     unpause: ordinary && container.state === 'paused',

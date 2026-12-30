@@ -475,7 +475,7 @@ Pulling an image again does not change the containers that run the old one. Rebr
 
 **Duplicate** makes a second container with the same settings and a name of its own. The original keeps its ports, so choose others for the copy or let Docker choose. Both use the same named volumes and host folders, which can damage the data of a program that expects to be alone, such as a database. Afterwards you see what the copy did not take over, such as a fixed address.
 
-Edit, duplicate, update, restart, pause, rename and force off are for containers that do not belong to a machine of Rebroid: restart a device or a workspace on its own page. Rebroid's own services cannot be changed here.
+Edit, duplicate, update, restart, pause, rename and force off are for containers that do not belong to a machine of Rebroid: restart a device or a workspace on its own page. Rebroid's own services can only be started here. Use the deployment's Compose file to stop, change or remove them.
 
 ### Clean up Docker
 

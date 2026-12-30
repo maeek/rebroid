@@ -8,15 +8,13 @@ import {
   resourceLabels,
   type EngineContainerUpdate,
 } from '@rebroid/engine-adapter/contracts';
-import type { DockerContainerAccessPort } from '../../../docker/contracts/docker-container-access.port';
 import {
   engineRejection,
   type DockerHostsPort,
 } from '../../../docker/contracts/docker-hosts.port';
-import type { DockerPlatformContainersPort } from '../../../docker/contracts/docker-platform-containers.port';
-import type { DockerPlatformImagesPort } from '../../../docker/contracts/docker-platform-images.port';
-import type { HostDiskPort } from '../../../host-disk/contracts/host-disk.port';
-import type { InstanceAdmissionPort } from '../../../instance-admission/contracts/instance-admission.port';
+import { DockerHostResourcesService } from '../../hosts/docker-host-resources.service';
+import { hostEnginesOver } from '../../hosts/testing/host-engines';
+import { openOwnHost } from '../../hosts/testing/own-docker-host';
 import { ImageRegistryService } from '../../registry/image-registry.service';
 import type { NamedImage } from '../../registry/image-update-state';
 import { DockerContainerUpdateService } from './docker-container-update.service';
@@ -91,6 +89,7 @@ const setup = (
     listPlatformContainers: jest.fn(() => Promise.resolve(rows)),
     getPlatformContainerDetails: inspect,
     startPlatformContainerUpdate: jest.fn(() => Promise.resolve({ id: 'job' })),
+    startPlatformContainerEdit: jest.fn(() => Promise.resolve({ id: 'job' })),
     getPlatformContainerUpdate: jest.fn(() => Promise.resolve(update)),
   };
   const ports = {
@@ -106,35 +105,25 @@ const setup = (
       ),
     },
   };
-  const admission = {
-    admit: jest.fn((_work: string, operation: () => Promise<unknown>) =>
-      operation(),
-    ),
-    track: jest.fn(),
-  };
-  const disk = { assertRoom: jest.fn(() => Promise.resolve()) };
   const listImages = jest.fn(() => Promise.resolve(images));
   const imagesPort = {
     listPlatformImages: listImages,
     readRegistryDigest: digestFor,
     getPlatformImageDetails: inspectImage,
-  } as unknown as DockerPlatformImagesPort;
+  };
   const hosts = {
     remote: () => ({
       ports,
       inventory: { listContainers: () => Promise.resolve(rows), listImages },
     }),
   } as unknown as DockerHostsPort;
+  const { host: own, admission, disk } = openOwnHost(containers);
+  const resources = new DockerHostResourcesService(own, hosts);
+  const engines = hostEnginesOver({ containers, images: imagesPort, hosts });
   const service = new DockerContainerUpdateService(
-    containers as unknown as DockerPlatformContainersPort,
-    imagesPort,
-    {
-      markOwnServices: (all: unknown) => Promise.resolve(all),
-    } as unknown as DockerContainerAccessPort,
-    hosts,
-    admission as unknown as InstanceAdmissionPort,
-    disk as unknown as HostDiskPort,
-    new ImageRegistryService(imagesPort, hosts),
+    resources,
+    engines,
+    new ImageRegistryService(engines),
   );
   const list = (hostId: string = local, listed: Partial<Row>[] = rows) =>
     service.withUpdates(hostId, listed as unknown as DockerListedContainer[]);
@@ -142,6 +131,7 @@ const setup = (
     (await list(hostId)).find((one) => one.id === id)?.update;
   return {
     service,
+    own,
     digestFor,
     containers,
     ports,
@@ -322,11 +312,11 @@ describe(DockerContainerUpdateService.name, () => {
 
   it('learns nothing about the registry from an edit', async () => {
     const edited = row('new', 'web:1', { imageId: 'image of new' });
-    const { service, admission, stateOf } = setup([edited], {
+    const { service, own, admission, stateOf } = setup([edited], {
       'web:1': 'sha256:new',
     });
     await service.check(local);
-    service.trackUntilEnded('job');
+    await own.containers.startEdit('a', { changes: {}, acceptNewImage: false });
     expect(admission.track).toHaveBeenCalledTimes(1);
     await expect(service.progress(local, 'job')).resolves.toMatchObject({
       phase: 'updated',

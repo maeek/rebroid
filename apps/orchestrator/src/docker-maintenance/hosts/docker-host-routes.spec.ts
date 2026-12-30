@@ -16,10 +16,8 @@ import { HOST_DISK } from '../../host-disk/contracts/host-disk.port';
 import { INSTANCE_ADMISSION } from '../../instance-admission/contracts/instance-admission.port';
 import { DockerContainerEditsController } from '../containers/controllers/docker-container-edits.controller';
 import { DockerContainerUpdatesController } from '../containers/controllers/docker-container-updates.controller';
-import { DockerContainerEditService } from '../containers/services/docker-container-edit.service';
 import { DockerContainerUpdateService } from '../containers/services/docker-container-update.service';
 import { DockerMaintenanceContainersController } from '../containers/controllers/docker-maintenance-containers.controller';
-import { DockerMaintenanceContainerCommandService } from '../containers/services/docker-maintenance-container-command.service';
 import { DockerMaintenanceContainerQueryService } from '../containers/services/docker-maintenance-container-query.service';
 import { ContainerMetricsService } from '../metrics/container-metrics.service';
 import { DockerMaintenanceImagesController } from '../images/controllers/docker-maintenance-images.controller';
@@ -30,8 +28,9 @@ import { DockerMaintenanceVolumesController } from '../volumes/controllers/docke
 import { DockerMaintenanceVolumeQueryService } from '../volumes/services/docker-maintenance-volume-query.service';
 import { ImageRegistryService } from '../registry/image-registry.service';
 import { DockerHostsController } from './docker-hosts.controller';
-import { RemoteDockerCommandService } from './remote-docker-command.service';
-import { RemoteDockerQueryService } from './remote-docker-query.service';
+import { DockerHostResourcesService } from './docker-host-resources.service';
+import { HostEnginesService } from './host-engines.service';
+import { OwnDockerHostService } from './own-docker-host.service';
 import {
   farHostId,
   localDeviceId,
@@ -80,6 +79,7 @@ const openRoutes = async () => {
     ),
     listPlatformContainers: jest.fn(async () => []),
     ordinaryContainer: jest.fn(async (id: string) => id),
+    detachableContainer: jest.fn(async (id: string) => id),
     getPlatformContainerDetails: jest.fn(async (id: string) => ({
       container: { id, names: [id] },
       inspect: { Config: { Image: 'postgres:17' }, HostConfig: {} },
@@ -133,11 +133,10 @@ const openRoutes = async () => {
       DockerMaintenanceVolumesController,
     ],
     providers: [
-      RemoteDockerQueryService,
-      RemoteDockerCommandService,
-      DockerMaintenanceContainerCommandService,
+      DockerHostResourcesService,
+      HostEnginesService,
+      OwnDockerHostService,
       DockerContainerUpdateService,
-      DockerContainerEditService,
       DockerImageUpdateService,
       ImageRegistryService,
       {

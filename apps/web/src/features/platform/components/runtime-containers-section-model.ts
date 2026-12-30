@@ -19,12 +19,6 @@ export const buildContainersGridHref = ({ gridQuery, patch }: ContainersGridHref
     patch
   })
 
-/** Docker starts only created or exited containers; device runtimes start from their device. */
-export const canStartPlatformContainer = (container: { state: string; applicationId: string | null }) =>
-  (container.state === 'created' || container.state === 'exited') && !container.applicationId
-
-export const shouldStopContainerInBulkAction = (container: PlatformContainer) => isContainerRunning(container)
-
 /** A device restarts through its own lifecycle, so a selection restarts only what Docker alone looks after. */
 export const canRestartInBulkAction = (container: PlatformContainer) =>
   isContainerRunning(container) && isOrdinaryContainer(container)

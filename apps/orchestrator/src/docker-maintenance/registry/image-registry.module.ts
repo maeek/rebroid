@@ -1,9 +1,9 @@
 import { Module } from '@nestjs/common';
-import { DockerModule } from '../../docker/docker.module';
+import { HostEnginesModule } from '../hosts/host-engines.module';
 import { ImageRegistryService } from './image-registry.service';
 
 @Module({
-  imports: [DockerModule],
+  imports: [HostEnginesModule],
   providers: [ImageRegistryService],
   exports: [ImageRegistryService],
 })

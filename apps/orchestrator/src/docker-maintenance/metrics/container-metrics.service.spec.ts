@@ -1,9 +1,9 @@
 import type { RunningContainerUsage } from '@rebroid/engine-adapter/contracts';
 import type { SerializedSqliteDataSource } from '../../database/serialized-sqlite-data-source';
-import type { DockerHostsPort } from '../../docker/contracts/docker-hosts.port';
 import type { DockerPlatformContainersPort } from '../../docker/contracts/docker-platform-containers.port';
 import type { FeatureFlagsService } from '../../feature-flags/feature-flags.service';
 import { openMetricDatabase } from '../../host-metrics/testing';
+import { hostEnginesOver } from '../hosts/testing/host-engines';
 import { ContainerMetricsService } from './container-metrics.service';
 
 const remote = '6b3f0d2a-4c1e-4f7a-9a51-0c2d7e1f8a01';
@@ -34,6 +34,11 @@ describe('ContainerMetricsService', () => {
     measureOwn.mockResolvedValue([usage]);
     listRemote.mockResolvedValue([{ id: 'far-away', names: ['web'] }]);
     db = await openMetricDatabase();
+    const containers = {
+      listPlatformContainers: () =>
+        Promise.resolve([{ id: 'one', names: ['web'] }]),
+      measurePlatformContainers: measureOwn,
+    };
     service = new ContainerMetricsService(
       db,
       {
@@ -44,14 +49,13 @@ describe('ContainerMetricsService', () => {
         }),
       },
       { isEnabled } as unknown as FeatureFlagsService,
-      {
-        listPlatformContainers: () =>
-          Promise.resolve([{ id: 'one', names: ['web'] }]),
-        measurePlatformContainers: measureOwn,
-      } as unknown as DockerPlatformContainersPort,
-      {
-        remote: () => ({ inventory: { listContainers: listRemote } }),
-      } as unknown as DockerHostsPort,
+      containers as unknown as DockerPlatformContainersPort,
+      hostEnginesOver({
+        containers,
+        hosts: {
+          remote: () => ({ inventory: { listContainers: listRemote } }),
+        },
+      }),
       { containerUsage, containerMetrics },
     );
   });

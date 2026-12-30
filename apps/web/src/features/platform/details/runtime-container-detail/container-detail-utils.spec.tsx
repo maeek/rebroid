@@ -58,6 +58,9 @@ describe('orchestrator container detail utilities', () => {
   it('offers every change on a container that Docker alone looks after, as its state allows', () => {
     const web = { state: 'running', component: null, applicationId: null, managed: false, labels: {} }
     expect(containerChanges(web)).toEqual({
+      start: false,
+      stop: true,
+      remove: true,
       restart: 'restart',
       pause: true,
       unpause: false,
@@ -77,6 +80,25 @@ describe('orchestrator container detail utilities', () => {
     expect(containerChanges({ ...web, state: 'exited' })).toMatchObject({ restart: null, kill: false, rename: true })
   })
 
+  it('starts only what was created or has ended, and leaves machines to their own page', () => {
+    const web = { state: 'exited', component: null, applicationId: null, managed: false, labels: {} }
+    const starts = (changes: object) => containerChanges({ ...web, ...changes }).start
+    expect([starts({}), starts({ state: 'created' }), starts({ ownService: true })]).toEqual([true, true, true])
+    for (const changes of [{ state: 'running' }, { state: 'dead' }, { applicationId: 'app-1', managed: true }])
+      expect(starts(changes)).toBe(false)
+  })
+
+  it('stops and removes what a machine or a helper left behind, but no workspace that exists', () => {
+    const labels = { 'com.rebroid.kind': 'container-workspace' }
+    const workspace = { state: 'running', component: null, applicationId: 'w-1', managed: true, labels }
+    expect(containerChanges(workspace)).toMatchObject({ stop: false, remove: false })
+    for (const left of [
+      { ...workspace, orphaned: true },
+      { ...workspace, applicationId: null, labels: {}, ownService: true }
+    ])
+      expect(containerChanges(left)).toMatchObject({ stop: true, remove: true })
+  })
+
   it('changes nothing about Rebroid’s own services', () => {
     const service = {
       state: 'running',
@@ -87,6 +109,9 @@ describe('orchestrator container detail utilities', () => {
       ownService: true
     }
     const nothing = {
+      start: false,
+      stop: false,
+      remove: false,
       restart: null,
       pause: false,
       unpause: false,
@@ -115,6 +140,9 @@ describe('orchestrator container detail utilities', () => {
   it('leaves the containers of machines to their own lifecycle', () => {
     const device = { state: 'running', component: 'runtime', applicationId: 'device-id', managed: true, labels: {} }
     const refused = {
+      start: false,
+      stop: true,
+      remove: true,
       pause: false,
       unpause: false,
       kill: false,

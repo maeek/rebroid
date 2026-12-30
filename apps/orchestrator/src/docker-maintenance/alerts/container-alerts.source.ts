@@ -14,13 +14,9 @@ import {
   DOCKER_HOSTS,
   type DockerHostsPort,
 } from '../../docker/contracts/docker-hosts.port';
-import {
-  DOCKER_PLATFORM_CONTAINERS,
-  type DockerPlatformContainersPort,
-} from '../../docker/contracts/docker-platform-containers.port';
 import { DOCKER_FEATURE } from '../../feature-flags/feature-flag.registry';
 import { FeatureFlagsService } from '../../feature-flags/feature-flags.service';
-import { isLocalHost } from '../hosts/docker-host-id';
+import { HostEnginesService } from '../hosts/host-engines.service';
 
 /** A container that was seen restarting twice within this time does not come up. */
 const loopMs = 5 * 60_000;
@@ -105,8 +101,7 @@ export class ContainerAlertsSource implements AlertSource {
   constructor(
     @Inject(ALERT_SOURCES) sources: AlertSource[],
     private readonly features: FeatureFlagsService,
-    @Inject(DOCKER_PLATFORM_CONTAINERS)
-    private readonly containers: DockerPlatformContainersPort,
+    private readonly engines: HostEnginesService,
     @Inject(DOCKER_HOSTS) private readonly hosts: DockerHostsPort,
   ) {
     sources.push(this);
@@ -138,9 +133,7 @@ export class ContainerAlertsSource implements AlertSource {
   private async look(hostId: string, now: number) {
     let rows: Containers[];
     try {
-      rows = isLocalHost(hostId)
-        ? await this.containers.listPlatformContainers()
-        : await this.hosts.remote(hostId).inventory.listContainers();
+      rows = await this.engines.of(hostId).containers();
     } catch {
       return null;
     }

@@ -8,16 +8,7 @@ import {
   DOCKER_HOSTS,
   type DockerHostsPort,
 } from '../../../docker/contracts/docker-hosts.port';
-import {
-  DOCKER_PLATFORM_CONTAINERS,
-  type DockerPlatformContainersPort,
-} from '../../../docker/contracts/docker-platform-containers.port';
-import {
-  DOCKER_PLATFORM_IMAGES,
-  type DockerPlatformImagesPort,
-} from '../../../docker/contracts/docker-platform-images.port';
-import { isLocalHost } from '../../hosts/docker-host-id';
-import { remoteRead } from '../../hosts/remote-answers';
+import { HostEnginesService } from '../../hosts/host-engines.service';
 import {
   ImageRegistryService,
   isUnsupported,
@@ -34,11 +25,8 @@ export class DockerImageUpdateService {
   private readonly checks = new Map<string, Promise<ImageUpdateCheck>>();
 
   constructor(
-    @Inject(DOCKER_PLATFORM_IMAGES)
-    private readonly images: DockerPlatformImagesPort,
-    @Inject(DOCKER_PLATFORM_CONTAINERS)
-    private readonly containers: DockerPlatformContainersPort,
     @Inject(DOCKER_HOSTS) private readonly hosts: DockerHostsPort,
+    private readonly engines: HostEnginesService,
     private readonly registry: ImageRegistryService,
   ) {}
 
@@ -110,20 +98,11 @@ export class DockerImageUpdateService {
   }
 
   private async read(hostId: string) {
-    const inventory = isLocalHost(hostId)
-      ? null
-      : this.hosts.remote(hostId).inventory;
-    const [images, containers] = await Promise.all(
-      inventory
-        ? [
-            remoteRead(inventory.listImages()),
-            remoteRead(inventory.listContainers()),
-          ]
-        : [
-            this.images.listPlatformImages(),
-            this.containers.listPlatformContainers(),
-          ],
-    );
+    const engine = this.engines.of(hostId);
+    const [images, containers] = await Promise.all([
+      engine.images(),
+      engine.containers(),
+    ]);
     return {
       images,
       usedIds: new Set(containers.map(({ imageId }) => imageId)),

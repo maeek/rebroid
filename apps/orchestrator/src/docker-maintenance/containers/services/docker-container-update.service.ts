@@ -1,4 +1,4 @@
-import { Inject, Injectable, type OnModuleDestroy } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import type {
   ContainerUpdate,
   ContainerUpdateCheck,
@@ -9,44 +9,22 @@ import type {
 } from '@rebroid/core/contracts/docker';
 import {
   isPinnedReference,
-  managedOwnerOf,
   taggedReference,
   type PlatformContainer,
 } from '@rebroid/engine-adapter/contracts';
-import { setTimeout as delay } from 'node:timers/promises';
 import pLimit from 'p-limit';
 import { abortable } from '../../../common/abortable';
+import { DockerHostResourcesService } from '../../hosts/docker-host-resources.service';
 import {
-  DOCKER_CONTAINER_ACCESS,
-  type DockerContainerAccessPort,
-} from '../../../docker/contracts/docker-container-access.port';
-import {
-  DOCKER_HOSTS,
-  type DockerHostsPort,
-} from '../../../docker/contracts/docker-hosts.port';
-import {
-  DOCKER_PLATFORM_CONTAINERS,
-  type DockerPlatformContainersPort,
-} from '../../../docker/contracts/docker-platform-containers.port';
-import {
-  DOCKER_PLATFORM_IMAGES,
-  type DockerPlatformImagesPort,
-} from '../../../docker/contracts/docker-platform-images.port';
-import {
-  HOST_DISK,
-  type HostDiskPort,
-} from '../../../host-disk/contracts/host-disk.port';
-import {
-  INSTANCE_ADMISSION,
-  type InstanceAdmissionPort,
-} from '../../../instance-admission/contracts/instance-admission.port';
-import { isLocalHost } from '../../hosts/docker-host-id';
-import { remoteChange, remoteRead } from '../../hosts/remote-answers';
+  canBeUpdated,
+  HostEnginesService,
+  type HostEngine,
+} from '../../hosts/host-engines.service';
+import { hasEnded } from '../../hosts/own-docker-host.service';
 import { ImageRegistryService } from '../../registry/image-registry.service';
 import {
   containerUpdateOf,
   HostImages,
-  type NamedImage,
   type RegistryQuestion,
 } from '../../registry/image-update-state';
 
@@ -54,14 +32,6 @@ import {
 const lookupsAtOnce = 3;
 /** A list waits no longer than this for the states, and comes without them. */
 const listPatienceMs = 2_000;
-const pollMs = 1_000;
-
-/** Where the containers of one host and their images are read. */
-interface UpdateSource {
-  containers(): Promise<PlatformContainer[]>;
-  images(): Promise<readonly NamedImage[]>;
-  inspect(containerId: string): Promise<unknown>;
-}
 
 const nothingKnown: DockerImageUpdateState = {
   update: null,
@@ -69,22 +39,12 @@ const nothingKnown: DockerImageUpdateState = {
   updateCheckedAt: null,
 };
 
-const hasEnded = ({ phase }: Pick<ContainerUpdate, 'phase'>) =>
-  ['updated', 'unchanged', 'restored', 'failed'].includes(phase);
-
-/** Machines and Rebroid's own services are updated in other ways. */
-const canBeUpdated = ({
-  labels,
-  ownService,
-}: Pick<DockerListedContainer, 'labels' | 'ownService'>) =>
-  !ownService && managedOwnerOf(labels) === null;
-
 /**
  * Finds containers whose image has a newer version, on the host or in its
  * registry, and updates them.
  */
 @Injectable()
-export class DockerContainerUpdateService implements OnModuleDestroy {
+export class DockerContainerUpdateService {
   /**
    * The image names of containers by id, for each host, where a list shows only
    * the id of an image whose name another has taken. They never change.
@@ -94,25 +54,12 @@ export class DockerContainerUpdateService implements OnModuleDestroy {
   /** The jobs that pull. Their end says what the registry has. */
   private readonly pulling = new Set<string>();
   private readonly limitLookups = pLimit(lookupsAtOnce);
-  private readonly stopping = new AbortController();
 
   constructor(
-    @Inject(DOCKER_PLATFORM_CONTAINERS)
-    private readonly containers: DockerPlatformContainersPort,
-    @Inject(DOCKER_PLATFORM_IMAGES)
-    private readonly images: DockerPlatformImagesPort,
-    @Inject(DOCKER_CONTAINER_ACCESS)
-    private readonly access: DockerContainerAccessPort,
-    @Inject(DOCKER_HOSTS) private readonly hosts: DockerHostsPort,
-    @Inject(INSTANCE_ADMISSION)
-    private readonly admission: InstanceAdmissionPort,
-    @Inject(HOST_DISK) private readonly disk: HostDiskPort,
+    private readonly hosts: DockerHostResourcesService,
+    private readonly engines: HostEnginesService,
     private readonly registry: ImageRegistryService,
   ) {}
-
-  onModuleDestroy() {
-    this.stopping.abort();
-  }
 
   /** Adds what is known to all the containers of a host. */
   async withUpdates(
@@ -142,42 +89,16 @@ export class DockerContainerUpdateService implements OnModuleDestroy {
     hostId: string,
     containerId: string,
   ): Promise<StartedContainerUpdate> {
-    if (!isLocalHost(hostId)) {
-      const { ports } = this.hosts.remote(hostId);
-      const started = await remoteChange(
-        ports.containers.startUpdate({ hostId, id: containerId }),
-      );
-      this.pulling.add(started.id);
-      return started;
-    }
-    return this.admission.admit('upload', async () => {
-      await this.disk.assertRoom();
-      const { id } =
-        await this.containers.startPlatformContainerUpdate(containerId);
-      this.pulling.add(id);
-      this.trackUntilEnded(id);
-      return { id };
-    });
-  }
-
-  /** Makes a restore wait for an update or edit on Rebroid's own host, so that it does not stop it halfway. */
-  trackUntilEnded(id: string) {
-    this.admission.track(
-      'upload',
-      `container update ${id}`,
-      this.untilEnded(id),
-    );
+    const started = await this.hosts
+      .of(hostId)
+      .containers.startUpdate(containerId);
+    this.pulling.add(started.id);
+    return started;
   }
 
   /** Of an update or an edit. Only an update says what the registry has. */
   async progress(hostId: string, id: string): Promise<ContainerUpdate> {
-    const update = isLocalHost(hostId)
-      ? await this.containers.getPlatformContainerUpdate(id)
-      : await remoteRead(
-          this.hosts
-            .remote(hostId)
-            .ports.containers.updateProgress({ hostId, id }),
-        );
+    const update = await this.hosts.of(hostId).containers.updateProgress(id);
     if (
       hasEnded(update) &&
       this.pulling.delete(id) &&
@@ -185,40 +106,6 @@ export class DockerContainerUpdateService implements OnModuleDestroy {
     )
       await this.registry.notePull(hostId, update.image);
     return update;
-  }
-
-  private async untilEnded(id: string) {
-    const { signal } = this.stopping;
-    try {
-      while (!hasEnded(await this.containers.getPlatformContainerUpdate(id)))
-        await delay(pollMs, undefined, { signal });
-    } catch {
-      // Rebroid stops, or the update is long over.
-    }
-  }
-
-  private sourceOf(hostId: string): UpdateSource {
-    if (!isLocalHost(hostId)) {
-      const { ports, inventory } = this.hosts.remote(hostId);
-      return {
-        containers: async () =>
-          (await remoteRead(inventory.listContainers())).filter(
-            ({ kind }) => kind === null,
-          ),
-        images: () => remoteRead(inventory.listImages()),
-        inspect: async (id) =>
-          (await remoteRead(ports.containers.inspect({ hostId, id }))).inspect,
-      };
-    }
-    return {
-      containers: async () => {
-        const rows = await this.containers.listPlatformContainers();
-        return (await this.access.markOwnServices(rows)).filter(canBeUpdated);
-      },
-      images: () => this.images.listPlatformImages(),
-      inspect: async (id) =>
-        (await this.containers.getPlatformContainerDetails(id)).inspect,
-    };
   }
 
   /** What is known without a registry. A host that is slow costs a list its states, not its rows. */
@@ -229,14 +116,14 @@ export class DockerContainerUpdateService implements OnModuleDestroy {
     if (containers.length === 0) return new Map();
     const patience = AbortSignal.timeout(listPatienceMs);
     try {
-      const source = this.sourceOf(hostId);
-      const images = new HostImages(await abortable(source.images(), patience));
+      const engine = this.engines.of(hostId);
+      const images = new HostImages(await abortable(engine.images(), patience));
       const recordOf = this.registry.recordsOf(hostId);
       return new Map(
         await Promise.all(
           containers.map(async (container) => {
             const reference = await abortable(
-              this.referenceOf(hostId, container, source),
+              this.referenceOf(hostId, container, engine),
               patience,
             ).catch(() => null);
             return [
@@ -254,10 +141,10 @@ export class DockerContainerUpdateService implements OnModuleDestroy {
   }
 
   private async runCheck(hostId: string): Promise<ContainerUpdateCheck> {
-    const source = this.sourceOf(hostId);
+    const engine = this.engines.of(hostId);
     const [containers, rows] = await Promise.all([
-      source.containers(),
-      source.images(),
+      engine.updatableContainers(),
+      engine.images(),
     ]);
     const images = new HostImages(rows);
     const questions = await Promise.all(
@@ -265,7 +152,7 @@ export class DockerContainerUpdateService implements OnModuleDestroy {
         const reference = await this.referenceOf(
           hostId,
           container,
-          source,
+          engine,
         ).catch(() => null);
         return reference === null
           ? null
@@ -289,22 +176,22 @@ export class DockerContainerUpdateService implements OnModuleDestroy {
   private async referenceOf(
     hostId: string,
     { id, image }: Pick<PlatformContainer, 'id' | 'image'>,
-    source: UpdateSource,
+    engine: HostEngine,
   ) {
     const name =
       isPinnedReference(image) && !image.includes('@')
-        ? await this.nameOf(hostId, id, source)
+        ? await this.nameOf(hostId, id, engine)
         : image;
     return isPinnedReference(name) ? null : taggedReference(name);
   }
 
-  private nameOf(hostId: string, id: string, source: UpdateSource) {
+  private nameOf(hostId: string, id: string, engine: HostEngine) {
     const names = this.names.get(hostId) ?? new Map<string, Promise<string>>();
     this.names.set(hostId, names);
     const known = names.get(id);
     if (known) return known;
     const name = this.limitLookups(async () => {
-      const { Config } = (await source.inspect(id)) as {
+      const { Config } = (await engine.inspectContainer(id)) as {
         Config: { Image: string };
       };
       return Config.Image;

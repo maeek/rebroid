@@ -1,7 +1,7 @@
 import type { AlertLimits } from '../../alerts/contracts/alert-sources.port';
 import type { DockerHostsPort } from '../../docker/contracts/docker-hosts.port';
-import type { DockerPlatformContainersPort } from '../../docker/contracts/docker-platform-containers.port';
 import type { FeatureFlagsService } from '../../feature-flags/feature-flags.service';
+import { hostEnginesOver } from '../hosts/testing/host-engines';
 import { ContainerAlertsSource } from './container-alerts.source';
 
 const limits: AlertLimits = new Map([
@@ -25,16 +25,18 @@ describe('ContainerAlertsSource', () => {
       { id: 'local', name: 'This host', isLocal: true, state: 'connected' },
       { id: 'nas', name: 'nas', isLocal: false, state: 'connected' },
     ];
+    const port = {
+      list: () => Promise.resolve(hosts),
+      remote: () => ({ inventory: { listContainers: listRemote } }),
+    };
     source = new ContainerAlertsSource(
       [],
       { isEnabled } as unknown as FeatureFlagsService,
-      {
-        listPlatformContainers: listOwn,
-      } as unknown as DockerPlatformContainersPort,
-      {
-        list: () => Promise.resolve(hosts),
-        remote: () => ({ inventory: { listContainers: listRemote } }),
-      } as unknown as DockerHostsPort,
+      hostEnginesOver({
+        containers: { listPlatformContainers: listOwn },
+        hosts: port,
+      }),
+      port as unknown as DockerHostsPort,
     );
   });
 

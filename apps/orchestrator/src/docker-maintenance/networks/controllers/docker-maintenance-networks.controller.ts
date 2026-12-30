@@ -1,12 +1,4 @@
-import {
-  Body,
-  Controller,
-  Delete,
-  Get,
-  Inject,
-  Param,
-  Post,
-} from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, Post } from '@nestjs/common';
 import {
   ApiCreatedResponse,
   ApiOkResponse,
@@ -27,32 +19,16 @@ import {
   type DockerRemoval,
 } from '@rebroid/core/contracts/docker';
 import { z } from 'zod';
-import {
-  DOCKER_CONTAINER_ACCESS,
-  type DockerContainerAccessPort,
-} from '../../../docker/contracts/docker-container-access.port';
 import { explainedChange } from '../../../docker/contracts/docker-hosts.port';
-import {
-  DOCKER_PLATFORM_NETWORKS,
-  type DockerPlatformNetworksPort,
-} from '../../../docker/contracts/docker-platform-networks.port';
-import { DockerHostIdPipe, isLocalHost } from '../../hosts/docker-host-id';
-import { RemoteDockerCommandService } from '../../hosts/remote-docker-command.service';
-import { RemoteDockerQueryService } from '../../hosts/remote-docker-query.service';
+import { DockerHostIdPipe } from '../../hosts/docker-host-id';
+import { DockerHostResourcesService } from '../../hosts/docker-host-resources.service';
 import { RequiresFeature } from '../../../feature-flags/feature-flags.guard';
 
 @ApiTags('platform-docker')
 @RequiresFeature('feature.docker')
 @Controller('platform/docker/hosts/:hostId/networks')
 export class DockerMaintenanceNetworksController {
-  constructor(
-    @Inject(DOCKER_PLATFORM_NETWORKS)
-    private readonly networks: DockerPlatformNetworksPort,
-    @Inject(DOCKER_CONTAINER_ACCESS)
-    private readonly access: DockerContainerAccessPort,
-    private readonly remoteQueries: RemoteDockerQueryService,
-    private readonly remoteCommands: RemoteDockerCommandService,
-  ) {}
+  constructor(private readonly hosts: DockerHostResourcesService) {}
 
   @Get()
   @ApiOperation({ summary: 'List Docker networks visible to the platform.' })
@@ -60,25 +36,17 @@ export class DockerMaintenanceNetworksController {
   listNetworks(
     @Param('hostId', DockerHostIdPipe) hostId: string,
   ): Promise<DockerNetwork[]> {
-    if (!isLocalHost(hostId)) return this.remoteQueries.listNetworks(hostId);
-    return this.networks.listPlatformNetworks();
+    return this.networksOf(hostId).list();
   }
 
   @Get(':id')
   @ApiOperation({ summary: 'Read Docker network details and relationships.' })
   @ApiOkResponse({ standardSchema: dockerNetworkDetailsSchema })
-  async getNetwork(
+  getNetwork(
     @Param('hostId', DockerHostIdPipe) hostId: string,
     @Param('id') id: string,
   ) {
-    if (!isLocalHost(hostId)) return this.remoteQueries.getNetwork(hostId, id);
-    const details = await this.networks.getPlatformNetworkDetails(id);
-    return {
-      ...details,
-      relatedContainers: await this.access.markOwnServices(
-        details.relatedContainers,
-      ),
-    };
+    return this.networksOf(hostId).get(id);
   }
 
   @Post(':id/containers')
@@ -104,18 +72,7 @@ export class DockerMaintenanceNetworksController {
       aliases,
     };
     return explainedChange(
-      isLocalHost(hostId)
-        ? this.networks.connectPlatformNetworkContainer(
-            id,
-            containerId,
-            connection,
-          )
-        : this.remoteCommands.connectContainer(
-            hostId,
-            id,
-            containerId,
-            connection,
-          ),
+      this.networksOf(hostId).connect(id, containerId, connection),
     );
   }
 
@@ -130,9 +87,7 @@ export class DockerMaintenanceNetworksController {
     @Param('id') id: string,
     @Param('containerId') containerId: string,
   ): Promise<DockerNetworkDetach> {
-    if (!isLocalHost(hostId))
-      return this.remoteCommands.detachContainer(hostId, id, containerId);
-    return this.networks.detachPlatformNetworkContainer(id, containerId);
+    return this.networksOf(hostId).detach(id, containerId);
   }
 
   @Delete(':id')
@@ -142,8 +97,10 @@ export class DockerMaintenanceNetworksController {
     @Param('hostId', DockerHostIdPipe) hostId: string,
     @Param('id') id: string,
   ): Promise<DockerRemoval> {
-    if (!isLocalHost(hostId))
-      return this.remoteCommands.removeNetwork(hostId, id);
-    return this.networks.removePlatformNetwork(id);
+    return this.networksOf(hostId).remove(id);
+  }
+
+  private networksOf(hostId: string) {
+    return this.hosts.of(hostId).networks;
   }
 }

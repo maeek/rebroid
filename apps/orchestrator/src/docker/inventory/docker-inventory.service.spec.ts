@@ -108,7 +108,7 @@ function fixture() {
       }),
     ),
   };
-  const ports = createLocalEnginePorts(engine, inventory, {} as ConfigService);
+  const ports = createLocalEnginePorts(engine, inventory);
   const containers = new DockerPlatformContainersService(
     engine,
     ports,

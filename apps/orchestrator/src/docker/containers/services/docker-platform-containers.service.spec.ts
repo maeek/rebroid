@@ -306,6 +306,36 @@ describe('a change of an ordinary container', () => {
   });
 });
 
+it.each(['stop', 'remove'] as const)(
+  'refuses to %s a service of Rebroid before anything is admitted',
+  async (action) => {
+    const { docker, changes } = createService({}, [], {
+      ownService: true,
+      hostAccess: null,
+    });
+    const admit = jest.fn();
+    await expect(
+      action === 'stop'
+        ? docker.stopPlatformContainer('alias', admit)
+        : docker.removePlatformContainer('alias', true, admit),
+    ).rejects.toMatchObject({
+      rejection: 'conflict',
+      message: expect.stringMatching(/Rebroid's own services/),
+    });
+    expect(admit).not.toHaveBeenCalled();
+    expect(changes()).toEqual([]);
+  },
+);
+
+it('starts a service of Rebroid that is off', async () => {
+  const { docker, changes } = createService({}, [], {
+    ownService: true,
+    hostAccess: null,
+  });
+  await docker.startPlatformContainer('alias');
+  expect(changes()).toEqual([['containers.start', fakeId('alias')]]);
+});
+
 describe('a container of another kind of machine', () => {
   const change = (
     docker: DockerPlatformContainersService,

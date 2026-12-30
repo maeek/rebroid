@@ -3,6 +3,7 @@ import {
   LOCAL_ENGINE_HOST,
   isEngineUnavailable,
   type EnginePorts,
+  type PlatformImage as EngineImage,
 } from '@rebroid/engine-adapter/contracts';
 import { RequestRejectedError } from '../../../common/errors/request-rejected.error';
 import { DockerEngineService } from '../../engine/services/docker-engine.service';
@@ -45,10 +46,7 @@ export class DockerPlatformImagesService implements DockerPlatformImagesPort {
     return { images, containers, managedImageIds };
   }
 
-  private withManagedStatus(
-    image: PlatformImage,
-    managedImageIds: Set<string>,
-  ) {
+  private withManagedStatus(image: EngineImage, managedImageIds: Set<string>) {
     return {
       ...image,
       managed: image.managed || managedImageIds.has(image.id),

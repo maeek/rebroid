@@ -33,14 +33,8 @@ import {
   DOCKER_VOLUME_SIZES,
   type DockerVolumeSizesPort,
 } from '../../../docker/contracts/docker-volume-sizes.port';
-import { DockerMaintenanceVolumeQueryService } from '../services/docker-maintenance-volume-query.service';
-import {
-  DockerHostIdPipe,
-  isLocalHost,
-  requireLocalHost,
-} from '../../hosts/docker-host-id';
-import { RemoteDockerCommandService } from '../../hosts/remote-docker-command.service';
-import { RemoteDockerQueryService } from '../../hosts/remote-docker-query.service';
+import { DockerHostIdPipe, requireLocalHost } from '../../hosts/docker-host-id';
+import { DockerHostResourcesService } from '../../hosts/docker-host-resources.service';
 import { RequiresFeature } from '../../../feature-flags/feature-flags.guard';
 
 @ApiTags('platform-docker')
@@ -48,11 +42,9 @@ import { RequiresFeature } from '../../../feature-flags/feature-flags.guard';
 @Controller('platform/docker/hosts/:hostId/volumes')
 export class DockerMaintenanceVolumesController {
   constructor(
-    private readonly volumes: DockerMaintenanceVolumeQueryService,
+    private readonly hosts: DockerHostResourcesService,
     @Inject(DOCKER_VOLUME_SIZES)
     private readonly sizes: DockerVolumeSizesPort,
-    private readonly remoteQueries: RemoteDockerQueryService,
-    private readonly remoteCommands: RemoteDockerCommandService,
   ) {}
 
   @Get()
@@ -64,8 +56,7 @@ export class DockerMaintenanceVolumesController {
   listVolumes(
     @Param('hostId', DockerHostIdPipe) hostId: string,
   ): Promise<DockerVolume[]> {
-    if (!isLocalHost(hostId)) return this.remoteQueries.listVolumes(hostId);
-    return this.volumes.listVolumes();
+    return this.hosts.of(hostId).volumes.list();
   }
 
   @Post('sizes/refresh')
@@ -105,12 +96,11 @@ export class DockerMaintenanceVolumesController {
       'Read a Docker volume with its inspect output, last measured size and the containers that mount it.',
   })
   @ApiOkResponse({ standardSchema: dockerVolumeDetailsSchema })
-  async getVolume(
+  getVolume(
     @Param('hostId', DockerHostIdPipe) hostId: string,
     @Param('name') name: string,
   ) {
-    if (!isLocalHost(hostId)) return this.remoteQueries.getVolume(hostId, name);
-    return this.volumes.getVolume(name);
+    return this.hosts.of(hostId).volumes.get(name);
   }
 
   @Delete(':name')
@@ -123,8 +113,6 @@ export class DockerMaintenanceVolumesController {
     @Param('hostId', DockerHostIdPipe) hostId: string,
     @Param('name') name: string,
   ): Promise<DockerRemoval> {
-    if (!isLocalHost(hostId))
-      return this.remoteCommands.removeVolume(hostId, name);
-    return this.volumes.removeVolume(name);
+    return this.hosts.of(hostId).volumes.remove(name);
   }
 }

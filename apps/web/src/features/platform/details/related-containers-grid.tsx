@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo, type ReactNode } from 'react'
+import { useMemo } from 'react'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { ApplicationReference } from '@/features/platform/components/application-reference'
@@ -21,11 +21,10 @@ import { useLocalGridSearch } from '@/shared/ui/data-grid/use-local-grid-search'
 import { ResourceLink } from '@/shared/ui/resource-link'
 import { ResourceNameCell } from '@/shared/ui/resource-tile/resource-tile'
 import { ImageReference } from '@/shared/ui/runtime-image/image-reference'
-import { DuplicateContainerDialog } from './container-edit/duplicate-container-dialog'
-import { ContainerActionDialog } from './runtime-container-detail/container-action-dialog'
-import { RenameContainerDialog } from './runtime-container-detail/rename-container-dialog'
+import { ContainerActionDialogs } from './runtime-container-detail/container-action-dialogs'
 import type { PlatformContainer } from '@/shared/contracts/platform'
 import type { DataGridColumnDef } from '@/shared/ui/data-grid/data-grid-features'
+import type { MachineAction } from '@/shared/ui/machine-actions/machine-action'
 import styles from '@/shared/ui/data-grid/data-grid-table.module.css'
 
 const noop = () => undefined
@@ -38,7 +37,7 @@ export const RelatedContainersGrid = ({
   relation,
   addresses,
   loading = false,
-  rowMenuItems
+  rowActions
 }: {
   /** The Docker host of all the containers. */
   hostId: string
@@ -48,7 +47,7 @@ export const RelatedContainersGrid = ({
   addresses?: Record<string, RelatedContainerAddress>
   loading?: boolean
   /** What this list adds to the menu of a container, such as Detach. */
-  rowMenuItems?: (container: PlatformContainer) => ReactNode
+  rowActions?: (container: PlatformContainer) => readonly MachineAction[]
 }) => {
   const t = useTranslations('platformDetails.relatedContainers')
   const router = useRouter()
@@ -211,31 +210,12 @@ export const RelatedContainersGrid = ({
               onRename={() => actions.renameContainer(container)}
               onDuplicate={() => actions.duplicateContainer(container)}
               onAction={action => actions.askContainerAction(action, container)}
-            >
-              {rowMenuItems?.(row.original)}
-            </ContainerMenu>
+              extra={rowActions?.(row.original)}
+            />
           )
         }}
       />
-      <ContainerActionDialog
-        action={actions.pendingAction?.type ?? null}
-        name={actions.pendingAction?.container.names[0] ?? actions.pendingAction?.container.shortId ?? ''}
-        pending={Boolean(actions.pendingAction && actions.busyId === dockerRowId(actions.pendingAction.container))}
-        forceRemove={actions.forceRemove}
-        onForceRemoveChange={actions.setForceRemove}
-        onConfirm={() => void actions.runContainerAction()}
-        onClose={actions.dismissContainerAction}
-      />
-      <RenameContainerDialog
-        target={actions.renaming}
-        onClose={actions.closeRename}
-        onRenamed={actions.refresh}
-      />
-      <DuplicateContainerDialog
-        target={actions.duplicating}
-        onClose={actions.closeDuplicate}
-        onCreated={actions.refresh}
-      />
+      <ContainerActionDialogs actions={actions} />
     </DataGridWorkspace>
   )
 }
