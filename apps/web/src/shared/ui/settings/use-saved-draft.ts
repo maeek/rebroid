@@ -51,12 +51,13 @@ export const useSavedDraft = <Saved, Draft extends object>({
   const { run, pending, pendingKey, failure, clearFailure } = useAction<'save' | 'replace'>()
   const feedback = useSaveFeedback(JSON.stringify(form.draft))
 
-  useValueChange([JSON.stringify(source)], () =>
+  /** Takes over what was saved in another way and keeps the fields that the person edited. */
+  const follow = (saved: Saved) =>
     setForm(current => {
-      const baseline = toDraft(source)
-      return { saved: source, baseline, draft: rebase(current.draft, current.baseline, baseline) }
+      const baseline = toDraft(saved)
+      return { saved, baseline, draft: rebase(current.draft, current.baseline, baseline) }
     })
-  )
+  useValueChange([JSON.stringify(source)], () => follow(source))
 
   const accept = (saved: Saved) => {
     const draft = toDraft(saved)
@@ -92,6 +93,8 @@ export const useSavedDraft = <Saved, Draft extends object>({
     ),
     save,
     discard,
+    /** For a part of the page that saves by itself, such as a dialog. */
+    rebase: follow,
     /** Runs another action that changes what is saved, such as restoring the defaults. It drops the edits. */
     replace: (operation: () => Promise<Saved>, options: { failed: string }) =>
       run(async () => accept(await operation()), { key: 'replace', ...options }),

@@ -21,6 +21,7 @@ import {
   validatePermittedWorkflowYaml
 } from './action-helpers'
 import { aiModelSelection, automationId, workflowRevision, workflowSecretChanges, workflowYaml } from './action-input'
+import { assertAssistantMay } from './assistant-rules'
 import { orchestratorAutomationsClient } from './client'
 import { openWorkflowDraft } from './workflow-draft'
 import type { AutomationRunEvent, DraftAutomationYamlInput, SaveAutomationInput } from '@/shared/contracts/automation'
@@ -165,6 +166,7 @@ export const saveAutomationAction = async (workflowId: string | null, input: Sav
         fieldMessages: { yaml: 'Enter workflow YAML of up to 250,000 characters.' }
       })
       const user = await requireAutomationUser('automations:manage')
+      assertAssistantMay(user.scopes, 'saveWorkflows')
       const validation = await validatePermittedWorkflowYaml(user, yaml)
       if (!validation.valid || !validation.definition) {
         const message = validation.errors[0] ?? 'Automation YAML is invalid.'
@@ -193,6 +195,7 @@ export const deleteAutomationAction = async (workflowId: string) =>
     async () => {
       const { id } = parseActionInput(workflowTarget, { id: workflowId })
       const user = await requireAutomationUser('automations:manage')
+      assertAssistantMay(user.scopes, 'saveWorkflows')
       const automation = await orchestratorAutomationsClient.remove(user.ownerUserId, id)
       revalidatePath(pagePath('/automations/workflows'))
       recordAutomationAudit(user.ownerUserId, 'automation.delete', automation.id, automation.name)

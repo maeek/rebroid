@@ -205,11 +205,54 @@
       "on": "Włączony. Asystentów łączy się na stronie <link>MCP</link>.",
       "off": "Wyłączony. Włącz „Asystenci AI (MCP)” na stronie <link>Funkcje</link>."
     },
-    "machines": {
-      "title": "Maszyny",
-      "description": "Tokeny mają dostęp do urządzeń, maszyn wirtualnych oraz aplikacji i pulpitów swojego właściciela.",
-      "dockerContainers": "Inne kontenery Dockera",
-      "dockerContainersHint": "Pozwala tokenom administratorów używać kontenerów, których nie utworzył Rebroid. Taki token musi też mieć dostęp do kontenerów Dockera. Własne kontenery Rebroid są zawsze niedostępne."
+    "actions": {
+      "title": "Dozwolone działania",
+      "description": "Najwięcej, co może zrobić asystent, niezależnie od uprawnień tokenu. Podgląd ekranu, klikanie, pisanie i czekanie zawsze należą do używania maszyny. Żaden asystent nie może utworzyć ani usunąć maszyny ani zmienić ustawień Rebroid.",
+      "groups": {
+        "machines": "Maszyny",
+        "android": "Urządzenia z Androidem",
+        "automation": "Przepływy pracy i AI"
+      },
+      "startMachines": {
+        "name": "Uruchamianie",
+        "description": "Także wznawianie wstrzymanej maszyny."
+      },
+      "stopMachines": {
+        "name": "Zatrzymywanie i restart",
+        "description": "Także wymuszone wyłączenie, reset i wstrzymanie."
+      },
+      "takeSnapshots": {
+        "name": "Tworzenie migawek",
+        "description": "Maszyn wirtualnych."
+      },
+      "restoreSnapshots": {
+        "name": "Przywracanie i usuwanie migawek",
+        "description": "Powrót usuwa późniejsze zmiany."
+      },
+      "changeApps": {
+        "name": "Instalowanie i usuwanie aplikacji",
+        "description": "Także czyszczenie danych aplikacji."
+      },
+      "useFiles": {
+        "name": "Odczyt i zmiana plików",
+        "description": "Także ich usuwanie."
+      },
+      "changeNetwork": {
+        "name": "Zmiana dostępu do sieci",
+        "description": "Ograniczenia, dozwolone adresy i bramy."
+      },
+      "runWorkflows": {
+        "name": "Uruchamianie przepływów pracy",
+        "description": "Także planowanie zapisanych przepływów."
+      },
+      "saveWorkflows": {
+        "name": "Zapisywanie i usuwanie przepływów",
+        "description": "Należących do właściciela tokenu."
+      },
+      "useAiProviders": {
+        "name": "Używanie dostawców AI",
+        "description": "Kroki, które wywołują model, co może kosztować."
+      }
     },
     "shell": {
       "title": "Polecenia powłoki asystentów AI",
@@ -222,14 +265,39 @@
       },
       "hints": {
         "off": "Żaden asystent nie może uruchomić polecenia powłoki.",
-        "listed": "Tylko polecenia, które zaczynają się od wiersza z tych list.",
+        "listed": "Tylko polecenia, które zaczynają się od jednego z poniższych.",
         "any": "Każde polecenie, które może uruchomić właściciel tokenu, także usuwające dane."
       },
       "androidCommands": "Na urządzeniach z Androidem",
-      "androidCommandsHint": "Jeden początek polecenia w wierszu. „pm list” pozwala na „pm list packages”. Potoki, cudzysłowy i inna składnia powłoki są zawsze odrzucane.",
+      "androidCommandsHint": "Wpisz polecenie, aby sprawdzić, czy jest dozwolone, albo je dodać.",
       "containerCommands": "W kontenerach",
-      "containerCommandsHint": "Jeden program w wierszu, z pierwszymi argumentami, jeśli dozwolone są tylko niektóre.",
-      "invalid": "Podaj najwyżej 100 wierszy po maksymalnie 200 znaków, bez składni powłoki."
+      "containerCommandsHint": "Wpisz program z argumentami, aby sprawdzić, czy jest dozwolony, albo go dodać.",
+      "invalid": "Użyj najwyżej {max, number} znaków, bez potoków, cudzysłowów i innej składni powłoki.",
+      "command": "Polecenie",
+      "add": "Dodaj",
+      "edit": "Edytuj",
+      "editList": "Edytuj polecenia: {list}",
+      "remove": "Usuń {command}",
+      "restoreDefaults": "Przywróć domyślne",
+      "save": "Zapisz polecenia",
+      "saving": "Zapisywanie…",
+      "saveFailed": "Nie udało się zapisać poleceń",
+      "more": "i jeszcze {count, number}",
+      "empty": "Lista jest pusta, więc żadne polecenie nie jest dozwolone.",
+      "dialogDescription": "Asystent może uruchomić polecenie, które zaczyna się od jednego z tych, z dowolnym dalszym ciągiem.",
+      "androidCommandsTitle": "Polecenia na urządzeniach z Androidem",
+      "containerCommandsTitle": "Polecenia w kontenerach",
+      "androidCommandsExample": "pm list packages",
+      "containerCommandsExample": "cat /etc/os-release",
+      "alreadyAllowed": "Już dozwolone przez „{command}”.",
+      "willAllow": "Jeszcze niedozwolone. Dodanie pozwoli na wszystko, co zaczyna się od „{command}”.",
+      "full": "Lista jest pełna. Mieści {max, number} poleceń."
+    },
+    "machines": {
+      "title": "Maszyny",
+      "description": "Tokeny mają dostęp do urządzeń, maszyn wirtualnych oraz aplikacji i pulpitów swojego właściciela.",
+      "dockerContainers": "Inne kontenery Dockera",
+      "dockerContainersHint": "Pozwala tokenom administratorów używać kontenerów, których nie utworzył Rebroid. Taki token musi też mieć dostęp do kontenerów Dockera. Własne kontenery Rebroid są zawsze niedostępne."
     }
   },
   "mcp": {

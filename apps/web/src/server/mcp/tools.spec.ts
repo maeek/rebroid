@@ -281,6 +281,31 @@ describe('the tools of an assistant', () => {
       expect((await exec(['ls', '/data'], shell)).isError).toBeUndefined()
     })
 
+    it('keeps what the administrator blocks out of steps, tools and workflows', async () => {
+      const scopes: ApiTokenScope[] = [...assistant, 'runs:start', 'workflows:write']
+      const names = () => toolsFor(actorFor(scopes).actor).map(({ name }) => name)
+      const forceOff = { target, step: { uses: 'machine.forceOff', with: {} } }
+      expect(names()).toEqual(expect.arrayContaining(['run_workflow', 'save_workflow']))
+      writeAccessRules({
+        ...defaultAccessRules,
+        assistantActions: {
+          ...defaultAccessRules.assistantActions,
+          stopMachines: false,
+          runWorkflows: false,
+          saveWorkflows: false
+        }
+      })
+      const steps = (await call('list_steps', { type: 'virtual-machine' })).words
+      expect(steps).not.toContain('machine.forceOff')
+      expect(steps).toContain('machine.start')
+      expect((await call('act_irreversibly', forceOff)).words).toContain('does not let AI assistants stop')
+      expect(names()).not.toContain('run_workflow')
+      expect(names()).not.toContain('save_workflow')
+      // A client can still know the tool from before.
+      expect((await call('run_workflow', { workflowId, target, key: 'k' }, scopes)).words).toContain('run or schedule')
+      expect(api.changes).toEqual([])
+    })
+
     it('tells a token only of the tools it can use', () => {
       const names = (scopes: ApiTokenScope[]) => toolsFor(actorFor(scopes).actor).map(({ name }) => name)
       expect(names(assistant)).not.toContain('run_workflow')

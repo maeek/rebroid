@@ -12,6 +12,7 @@ import { getCurrentUserContext } from '@/server/orchestrator/current-user'
 import { allPermissionIds, hasPermission, type PermissionId } from '@/shared/permissions/permissions'
 import { targetPermissions } from '@/shared/permissions/workflows'
 import { requireFeature } from '../features'
+import { assertAssistantStep } from './assistant-rules'
 import { orchestratorAutomationsClient } from './client'
 import { assertShellRules } from './shell-rules'
 import {
@@ -133,6 +134,7 @@ export const assertDefinitionPermissions = async (
   visitAutomationSteps(definition.spec.steps, step => {
     if (!('uses' in step)) return
     assertCommandPermissions(step.uses)
+    assertAssistantStep(user.scopes, step)
     assertShellRules(user.scopes, step)
     // A command's own permissions do not tell that one of its steps names an AI model.
     if (stepUsesAi(step)) assertAutomationPermission(user, 'automations:run-ai')

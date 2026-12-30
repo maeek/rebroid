@@ -414,6 +414,7 @@ An assistant such as Claude Code can see and use your machines, and make and run
 - Steps that can lose data, such as forcing a machine off, stopping a container or uninstalling an app, have a tool of their own, `act_irreversibly`. Let your assistant ask you before it uses that one and `run_workflow`.
 - Text on a screen can try to give the assistant orders. Do not leave it alone with a machine that is signed in to something important.
 - Shell commands need **Control and shell** in the token. Which ones may run is set for all assistants under **Administration → Integrations → API access**. At first only a short list of commands that read is allowed.
+- On the same page an administrator decides what assistants may do at most: start or stop machines, use snapshots, change apps, files and network access, run and save workflows, and use AI providers. Everything there is allowed at first. A blocked action is refused in workflows that the assistant starts too. No assistant can create or delete a machine.
 - What each assistant did is in the audit log, without the text it typed.
 
 An assistant that runs on its vendor's servers, such as Claude on the web, can only connect when your Rebroid is reachable from the internet.

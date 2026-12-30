@@ -41,6 +41,7 @@ export const runWorkflow = defineTool({
   description:
     'Runs a saved workflow on a machine and waits up to 25 seconds for its end. A workflow can have steps that lose data. Send the same `key` again when you got no answer: the workflow then runs only once.',
   scope: 'runs:start',
+  action: 'runWorkflows',
   input: z.strictObject({
     workflowId: z.uuid(),
     target: machineField,
@@ -71,6 +72,7 @@ export const saveWorkflow = defineTool({
   description:
     'Checks workflow YAML and saves it, so that it can run again without you. Read a saved workflow with list_workflows for the format. With `workflowId` it replaces that workflow.',
   scope: 'workflows:write',
+  action: 'saveWorkflows',
   input: z.strictObject({
     yaml: z.string().min(1).max(250_000),
     workflowId: z.uuid().optional().describe('The workflow to replace. Leave it out for a new one.')

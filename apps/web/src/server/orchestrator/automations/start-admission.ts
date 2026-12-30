@@ -16,6 +16,7 @@ import {
   type ProfileChoice,
   type requireAutomationUser
 } from './action-helpers'
+import { assertAssistantMay } from './assistant-rules'
 import { orchestratorAutomationsClient } from './client'
 import { assertMayUseKind } from './target-permissions'
 import type { AutomationDefinition } from '@rebroid/core/automation/definition'
@@ -121,7 +122,10 @@ const admitDevice = async (
   { by, stored }: Pick<StartRequest, 'by' | 'stored'>
 ) => {
   const startsDevice = choice.startPolicy === 'start-if-needed'
-  if (startsDevice) assertAutomationPermission(user, 'applications:start')
+  if (startsDevice) {
+    assertAutomationPermission(user, 'applications:start')
+    assertAssistantMay(user.scopes, 'startMachines')
+  }
   assertRunProfilePermission(user, choice)
   const connected = await findConnectedDevice(user, id).catch((error: unknown) => {
     if (stored && isLostDevice(error)) return undefined
@@ -155,6 +159,7 @@ const admitMachine = async (
  * Answers with the workflow and with the connection to bind the run to.
  */
 export const admitStart = async (user: Account, request: StartRequest) => {
+  assertAssistantMay(user.scopes, 'runWorkflows')
   const machine = await admitMachine(user, request)
   const workflow = await orchestratorAutomationsClient.get(user.ownerUserId, request.workflowId)
   // A plan cannot run once its workflow is for another type, but it can still be renamed or turned off.

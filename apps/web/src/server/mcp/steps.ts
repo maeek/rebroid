@@ -3,6 +3,7 @@ import 'server-only'
 import { z } from 'zod'
 import { PublicActionError } from '@/server/errors/public-action-error'
 import { assertAutomationPermission, listCommandsFor } from '@/server/orchestrator/automations/action-helpers'
+import { assistantMayUseStep } from '@/server/orchestrator/automations/assistant-rules'
 import { mayUseShellStep } from '@/server/orchestrator/automations/shell-rules'
 import { assertMayUseKind, kindOf } from '@/server/orchestrator/automations/target-permissions'
 import { loadFeatureFlags } from '@/server/orchestrator/features'
@@ -26,7 +27,7 @@ export const readSteps = async (actor: ApiTokenActor, type: WorkflowTargetOffer)
   const [steps, features] = await Promise.all([listCommandsFor(actor, type), loadFeatureFlags()])
   return (
     steps
-      .filter(({ uses }) => mayUseShellStep(actor.scopes, uses))
+      .filter(({ uses }) => assistantMayUseStep(actor.scopes, uses) && mayUseShellStep(actor.scopes, uses))
       .filter(({ feature }) => !feature || isFeatureEffective(features, feature))
       // These also work without a model, but what they add for an assistant is the model: it sees and reads by itself.
       .filter(({ needs }) => !needs.includes('ai') || isFeatureEffective(features, 'feature.ai'))

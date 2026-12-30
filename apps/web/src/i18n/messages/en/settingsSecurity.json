@@ -205,11 +205,54 @@
       "on": "On. People connect their assistants on the <link>MCP</link> page.",
       "off": "Off. Turn on “AI assistants (MCP)” under <link>Features</link>."
     },
-    "machines": {
-      "title": "Machines",
-      "description": "Tokens reach the devices, virtual machines, and apps and desktops of their owner.",
-      "dockerContainers": "Other Docker containers",
-      "dockerContainersHint": "Lets tokens of administrators use containers that Rebroid did not create. Such a token needs access to Docker containers too. Rebroid’s own containers are always refused."
+    "actions": {
+      "title": "Allowed actions",
+      "description": "The most that any assistant may do, whatever its token allows. Looking, clicking, typing and waiting are always part of using a machine. No assistant can create or delete a machine, or change the settings of Rebroid.",
+      "groups": {
+        "machines": "Machines",
+        "android": "Android devices",
+        "automation": "Workflows and AI"
+      },
+      "startMachines": {
+        "name": "Start",
+        "description": "Also resume a paused machine."
+      },
+      "stopMachines": {
+        "name": "Stop and restart",
+        "description": "Also force off, reset and pause."
+      },
+      "takeSnapshots": {
+        "name": "Take snapshots",
+        "description": "Of virtual machines."
+      },
+      "restoreSnapshots": {
+        "name": "Restore and delete snapshots",
+        "description": "Going back loses what came after."
+      },
+      "changeApps": {
+        "name": "Install and remove apps",
+        "description": "Also clear the data of an app."
+      },
+      "useFiles": {
+        "name": "Read and change files",
+        "description": "Also delete them."
+      },
+      "changeNetwork": {
+        "name": "Change network access",
+        "description": "Restrictions, allowed addresses and gateways."
+      },
+      "runWorkflows": {
+        "name": "Run saved workflows",
+        "description": "Also schedule them."
+      },
+      "saveWorkflows": {
+        "name": "Save and delete workflows",
+        "description": "Those of the token’s owner."
+      },
+      "useAiProviders": {
+        "name": "Use AI providers",
+        "description": "Steps that call a model, which can cost money."
+      }
     },
     "shell": {
       "title": "Shell commands of AI assistants",
@@ -222,14 +265,39 @@
       },
       "hints": {
         "off": "No assistant can run a shell command.",
-        "listed": "Only commands that begin with a line of these lists.",
+        "listed": "Only commands that begin with one of those below.",
         "any": "Any command the owner of the token may run, also one that deletes data."
       },
       "androidCommands": "On Android devices",
-      "androidCommandsHint": "One beginning in each line. “pm list” allows “pm list packages”. Pipes, quotes and other shell syntax are always refused.",
+      "androidCommandsHint": "Type a command to see whether it is allowed, or to add it.",
       "containerCommands": "In containers",
-      "containerCommandsHint": "One program in each line, with its first arguments when only some are fine.",
-      "invalid": "Use at most 100 lines of up to 200 characters, without shell syntax."
+      "containerCommandsHint": "Type a program with its arguments to see whether it is allowed, or to add it.",
+      "invalid": "Use up to {max, number} characters, without pipes, quotes or other shell syntax.",
+      "command": "Command",
+      "add": "Add",
+      "edit": "Edit",
+      "editList": "Edit commands: {list}",
+      "remove": "Remove {command}",
+      "restoreDefaults": "Restore defaults",
+      "save": "Save commands",
+      "saving": "Saving…",
+      "saveFailed": "Could not save the commands",
+      "more": "+{count, number} more",
+      "empty": "Nothing is listed, so no command may run.",
+      "dialogDescription": "An assistant may run a command that begins with one of these, with anything after it.",
+      "androidCommandsTitle": "Commands on Android devices",
+      "containerCommandsTitle": "Commands in containers",
+      "androidCommandsExample": "pm list packages",
+      "containerCommandsExample": "cat /etc/os-release",
+      "alreadyAllowed": "Already allowed by “{command}”.",
+      "willAllow": "Not allowed yet. Adding it allows everything that begins with “{command}”.",
+      "full": "The list is full. It holds {max, number} commands."
+    },
+    "machines": {
+      "title": "Machines",
+      "description": "Tokens reach the devices, virtual machines, and apps and desktops of their owner.",
+      "dockerContainers": "Other Docker containers",
+      "dockerContainersHint": "Lets tokens of administrators use containers that Rebroid did not create. Such a token needs access to Docker containers too. Rebroid’s own containers are always refused."
     }
   },
   "mcp": {

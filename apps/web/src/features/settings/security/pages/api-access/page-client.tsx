@@ -1,30 +1,34 @@
 'use client'
 
-import { useState } from 'react'
 import { useTranslations } from 'next-intl'
-import { FieldChangesProvider } from '@/components/ui/field-changes'
+import { countFieldChanges, FieldChangesProvider } from '@/components/ui/field-changes'
 import { SegmentedControl, SegmentedControlPlaceholder } from '@/components/ui/segmented-control'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Switch } from '@/components/ui/switch'
-import { Textarea } from '@/components/ui/textarea'
 import { saveAccessRulesAction } from '@/server/users/actions/access-rules-actions'
 import { unwrapActionResult } from '@/shared/actions/action-result'
-import {
-  accessRulesSchema,
-  commandLines,
-  defaultAccessRules,
-  shellRules,
-  type AccessRules
-} from '@/shared/model/settings/access-rules'
+import { defaultAccessRules, shellRules, type AccessRules } from '@/shared/model/settings/access-rules'
 import { pagePath } from '@/shared/navigation/path'
 import { CompactPageHeader } from '@/shared/ui/page/page-header'
 import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
 import { ResourceLink } from '@/shared/ui/resource-link'
-import { SettingsField, SettingsItem, SettingsSection, SettingsSections } from '@/shared/ui/settings/settings-layout'
+import {
+  SettingsBlock,
+  SettingsField,
+  SettingsItem,
+  SettingsSection,
+  SettingsSections
+} from '@/shared/ui/settings/settings-layout'
 import { UnsavedChanges } from '@/shared/ui/settings/unsaved-changes'
 import { useSavedDraft } from '@/shared/ui/settings/use-saved-draft'
+import { AssistantActionsFields } from './assistant-actions-fields'
+import { CommandListField, type CommandListName } from './command-list-field'
 
-type CommandList = 'androidCommands' | 'containerCommands'
+/** Each action counts as a change of its own. */
+const countChanges = (
+  { assistantActions, ...draft }: AccessRules,
+  { assistantActions: allowed, ...saved }: AccessRules
+) => countFieldChanges(draft, saved) + countFieldChanges(assistantActions, allowed)
 
 export const ApiAccessPageClient = ({
   initialRules,
@@ -40,49 +44,26 @@ export const ApiAccessPageClient = ({
   const form = useSavedDraft({
     saved: initialRules,
     toDraft: rules => rules,
-    save: async draft => {
-      const saved = unwrapActionResult(await saveAccessRulesAction(draft))
-      setTyped({})
-      return saved
-    },
+    save: async draft => unwrapActionResult(await saveAccessRulesAction(draft)),
+    countChanges,
     failed: t('saveFailed'),
     loading
   })
   const { draft: rules, change } = form
-  // The text as typed: a list drops empty lines, which would take the line break from under the cursor.
-  const [typed, setTyped] = useState<Partial<Record<CommandList, string>>>({})
-
   const shellOptions = shellRules.map(value => ({ value, label: t(`shell.options.${value}`) }))
 
-  const commandList = (list: CommandList) => {
-    const valid = accessRulesSchema.shape[list].safeParse(rules[list]).success
-    return (
-      <SettingsField
-        label={t(`shell.${list}`)}
-        field={list}
-        description={t(`shell.${list}Hint`)}
-        error={valid ? undefined : t('shell.invalid')}
-        wide
-      >
-        {loading ? (
-          <Skeleton className='h-40 w-full' />
-        ) : (
-          <Textarea
-            rows={8}
-            spellCheck={false}
-            autoCapitalize='none'
-            autoCorrect='off'
-            className='w-full font-mono'
-            value={typed[list] ?? rules[list].join('\n')}
-            onChange={({ target }) => {
-              setTyped(current => ({ ...current, [list]: target.value }))
-              change({ [list]: commandLines(target.value) })
-            }}
-          />
-        )}
-      </SettingsField>
-    )
-  }
+  const commandList = (list: CommandListName) => (
+    <CommandListField
+      list={list}
+      commands={form.saved[list]}
+      loading={loading}
+      // Only this list: what else was changed on the page waits for its own Save.
+      onSave={async commands => {
+        const saved = unwrapActionResult(await saveAccessRulesAction({ ...form.saved, [list]: commands }))
+        form.rebase(saved)
+      }}
+    />
+  )
 
   return (
     <FieldChangesProvider {...form.fieldChanges}>
@@ -115,26 +96,19 @@ export const ApiAccessPageClient = ({
                         })
                   }
                 />
-              </SettingsSection>
-
-              <SettingsSection
-                title={t('machines.title')}
-                description={t('machines.description')}
-              >
-                <SettingsField
-                  label={t('machines.dockerContainers')}
-                  field='dockerContainers'
-                  description={t('machines.dockerContainersHint')}
-                >
-                  {loading ? (
-                    <Skeleton className='h-6 w-10 rounded-full' />
-                  ) : (
-                    <Switch
-                      checked={rules.dockerContainers}
-                      onCheckedChange={dockerContainers => change({ dockerContainers })}
-                    />
-                  )}
-                </SettingsField>
+                <SettingsBlock className='grid gap-4'>
+                  <div className='grid gap-1'>
+                    <p className='text-sm leading-5 font-medium touch:text-base/6'>{t('actions.title')}</p>
+                    <p className='text-xs leading-relaxed text-foreground-muted touch:text-sm/5'>
+                      {t('actions.description')}
+                    </p>
+                  </div>
+                  <AssistantActionsFields
+                    allowed={rules.assistantActions}
+                    loading={loading}
+                    onChange={assistantActions => change({ assistantActions })}
+                  />
+                </SettingsBlock>
               </SettingsSection>
 
               <SettingsSection
@@ -164,15 +138,29 @@ export const ApiAccessPageClient = ({
                   </>
                 ) : null}
               </SettingsSection>
+
+              <SettingsSection
+                title={t('machines.title')}
+                description={t('machines.description')}
+              >
+                <SettingsField
+                  label={t('machines.dockerContainers')}
+                  field='dockerContainers'
+                  description={t('machines.dockerContainersHint')}
+                >
+                  {loading ? (
+                    <Skeleton className='h-6 w-10 rounded-full' />
+                  ) : (
+                    <Switch
+                      checked={rules.dockerContainers}
+                      onCheckedChange={dockerContainers => change({ dockerContainers })}
+                    />
+                  )}
+                </SettingsField>
+              </SettingsSection>
             </SettingsSections>
           </fieldset>
-          <UnsavedChanges
-            {...form.bar}
-            onDiscard={() => {
-              form.discard()
-              setTyped({})
-            }}
-          />
+          <UnsavedChanges {...form.bar} />
         </PageContent>
       </StandardPage>
     </FieldChangesProvider>

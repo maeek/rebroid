@@ -23,7 +23,9 @@ An AI that a person already uses, such as Claude Code, works with their Android 
 - for Docker containers `containers:use`, an administrator as its owner, and the installation's setting, which is off at first. Rebroid's own containers are refused under every setting;
 - for shell steps `machines:shell` and the installation's rules: no command, listed ones or all. At first only a short list of commands that read. A listed command may hold no shell syntax on Android.
 
-The rules for shell commands follow the token into the workflows it saves and starts, since it could otherwise write its way around them.
+**An administrator can block kinds of action for every assistant,** such as stopping machines, going back to a snapshot or saving workflows. They are named by what they do, not by tool, because `act` runs nearly every step. Looking, clicking and typing cannot be blocked: without them there is nothing left to use. They are allowed at first, since each token was given control on purpose and what loses data has its own tool. No step creates or deletes a machine.
+
+These rules and those for shell commands follow the token into the workflows it saves and starts, since it could otherwise write its way around them. They hold for the steps and workflows of a token with `machines:control`, also over the public API. Its other scopes, such as the one for changing Android devices, are not part of them.
 
 **An administrator turns it on.** The feature `feature.mcp` is off at first. Requests with an `Origin` or a cookie are refused, because no web page has business there.
 

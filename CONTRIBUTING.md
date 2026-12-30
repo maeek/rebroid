@@ -460,7 +460,7 @@ Writes to runs and their events go through one queue, `AUTOMATION_WRITE_QUEUE`. 
 - **Seeing a machine.** `look` takes a screenshot and adds the text that OCR reads, without an AI model. The run goes on when OCR does not answer. The assistant does its own seeing.
 - **Runs of a token.** A run holds the token that started it (`apiTokenId`). Without `runs:read` and `runs:cancel`, `get_run` and `cancel_run` reach only the token's own runs of steps.
 - **A run of steps has no stored workflow.** `startSteps` checks the account, the token and the shell rules, and the orchestrator asks web again as for any run. With `endWithPicture` the orchestrator takes a picture after the last step. It leaves it out when the machine is off by then, and the picture never fails the run. The last picture comes from `GET /automations/runs/:runId/picture`, made smaller. Everybody else gets a run without its pictures.
-- **Limits of tokens** are in `shared/model/settings/access-rules.ts`. `assertShellRules` applies them to steps that run a command, in `act` and in workflows.
+- **Limits of tokens** are in `shared/model/settings/access-rules.ts`. `assertShellRules` applies them to steps that run a command, in `act` and in workflows. What an administrator can block for assistants is in `assistant-actions.ts` beside it, and `assistant-rules.ts` applies it. A test asks of every new step whether it belongs to one of these actions. Give one that creates or deletes something an action of its own, and consider having it off at first.
 - An answer is cut at 48,000 characters, because clients refuse longer ones.
 
 ### Backup and restore
