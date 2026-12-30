@@ -6,6 +6,7 @@ import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { Section } from '@/components/ui/section'
 import { virtualMachineConnectionsHref } from '@/shared/model/machines/virtual-machine-links'
+import { hostResourceKey } from '@/shared/model/virtual-machines/host-resource-key'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
 import { hostColumn } from '@/shared/ui/data-grid/host-column'
 import type { ConnectableMachine } from '@/shared/contracts/virtual-machines'
@@ -70,7 +71,7 @@ export const OwnMachines = ({ machines }: { machines: ConnectableMachine[] }) =>
       <DataGrid
         columns={columns}
         data={machines}
-        getRowId={machine => `${machine.hostId}/${machine.uuid}`}
+        getRowId={hostResourceKey}
       />
     </Section>
   )

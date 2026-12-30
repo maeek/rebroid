@@ -8,8 +8,7 @@ import { Notice } from '@/components/ui/notice'
 import { useFailureText } from '@/hooks/use-failure-text'
 import { toast } from '@/hooks/use-toast'
 import { removeVolumesAction } from '@/server/orchestrator/virtual-machines/actions/storage-pool-actions'
-import { bulkFailure, summarizeBulkResults } from '@/shared/actions/bulk-action-results'
-import { runBulkItems } from '@/shared/ui/data-grid/run-bulk-action'
+import { runBulkAction } from '@/shared/ui/data-grid/run-bulk-action'
 
 /** The pool a volume lives in, as far as the actions need. */
 export type VolumePool = { hostId: string; uuid: string; name: string; path: string | null; state?: string }
@@ -32,11 +31,15 @@ const useVolumeDelete = (pool: VolumePool) => {
     if (names.length === 0 || pending) return []
     setPending(true)
     try {
-      const results = await runBulkItems(names, part => removeVolumesAction(pool.hostId, pool.uuid, part))
       const count = names.length
-      toast(summarizeBulkResults(failureText, results, t('done', { count }), t('failed', { count })))
+      const { succeeded } = await runBulkAction(
+        failureText,
+        names,
+        part => removeVolumesAction(pool.hostId, pool.uuid, part),
+        { rowId: name => name, successTitle: t('done', { count }), failureTitle: t('failed', { count }) }
+      )
       router.refresh()
-      return names.filter((_, index) => !bulkFailure(results[index]))
+      return succeeded
     } finally {
       setPending(false)
     }

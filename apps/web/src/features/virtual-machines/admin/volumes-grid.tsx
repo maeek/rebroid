@@ -28,6 +28,8 @@ export type VolumeRow = VirtualMachineVolumeList['volumes'][number]
 const formatParam = 'format'
 const anyFormat = 'all'
 const noVolumes: readonly VolumeRow[] = []
+/** Unique in the storage that the page shows. */
+const volumeId = ({ name }: VolumeRow) => name
 const nameOrder = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' })
 
 /** The `?format=` filter, kept in the address without a navigation. */
@@ -79,9 +81,7 @@ export const VolumesGrid = ({
     volume => ({ key: volume.name, title: volume.name, detail: volume.format ?? '' }),
     { initialText: initialSearch }
   )
-  const rowIds = useMemo(() => rows.map(volume => ({ id: volume.name })), [rows])
-  const { selectedIds, setSelectedIds, deselect } = useRowSelection(rowIds)
-  const selected = useMemo(() => rows.filter(volume => selectedIds.has(volume.name)), [rows, selectedIds])
+  const { selectedIds, selected, setSelectedIds, deselect } = useRowSelection(rows, volumeId)
   const [deleting, setDeleting] = useState<readonly string[] | null>(null)
   const copyPath = useCopyVolumePath(pool ?? { path: null })
   const canCopy = pool?.path != null
@@ -204,7 +204,7 @@ export const VolumesGrid = ({
           data={rows}
           fillPage
           focusRow={focusRow}
-          getRowId={volume => volume.name}
+          getRowId={volumeId}
           sorting={[{ id: 'name', desc: false }]}
           minWidth='40rem'
           selection={

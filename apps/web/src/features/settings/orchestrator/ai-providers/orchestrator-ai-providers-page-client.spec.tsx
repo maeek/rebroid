@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, expect, it, vi } from 'vitest'
 import { toast } from '@/hooks/use-toast'
 import {
@@ -7,6 +7,7 @@ import {
 } from '@/server/orchestrator/settings/actions'
 import { actionError, actionOk } from '@/shared/actions/action-result'
 import { QueryClientWrapper } from '@/shared/testing/query-client-wrapper'
+import { WorkspaceSearchContext, type RegisteredScope } from '@/shared/ui/workspace-search/search-context'
 import { OrchestratorAiProvidersPageClient } from './orchestrator-ai-providers-page-client'
 import { createProviderDraft } from './provider-form-model'
 
@@ -37,14 +38,22 @@ const checkbox = (name: string) =>
   within(screen.getByRole('row', { name: new RegExp(name) })).getByRole('checkbox', { name: 'Select row' })
 
 const renderSelected = () => {
+  const scopes: RegisteredScope[] = []
+  const register = (scope: RegisteredScope) => {
+    scopes.push(scope)
+    return () => undefined
+  }
   render(
-    <OrchestratorAiProvidersPageClient
-      initialProviders={providers}
-      initialSettings={{ aiContextualSuggestionsEnabled: true } as never}
-    />,
+    <WorkspaceSearchContext value={{ register, open: vi.fn(), gridReaders: new Map() }}>
+      <OrchestratorAiProvidersPageClient
+        initialProviders={providers}
+        initialSettings={{ aiContextualSuggestionsEnabled: true } as never}
+      />
+    </WorkspaceSearchContext>,
     { wrapper: QueryClientWrapper }
   )
   for (const { label } of providers) fireEvent.click(checkbox(label))
+  return { search: (text: string) => act(() => scopes[0].read().apply?.(text)) }
 }
 
 beforeEach(() => vi.clearAllMocks())
@@ -83,4 +92,16 @@ it('deletes the selected providers in one request and leaves the refresh to the 
   expect(screen.queryByText('Bravo')).toBeNull()
   expect(deleteAutomationAiProvidersAction).toHaveBeenCalledExactlyOnceWith(['alpha', 'bravo'])
   expect(refresh).not.toHaveBeenCalled()
+})
+
+it('leaves out a selected provider that the search hides', async () => {
+  vi.mocked(setAutomationAiProvidersEnabledAction).mockResolvedValue(
+    actionOk([actionOk({ ...providers[0], enabled: false })])
+  )
+  const { search } = renderSelected()
+  search('Alpha')
+  await waitFor(() => expect(screen.queryByText('Bravo')).toBeNull())
+  fireEvent.click(screen.getByRole('button', { name: 'Disable selected' }))
+
+  await waitFor(() => expect(setAutomationAiProvidersEnabledAction).toHaveBeenCalledExactlyOnceWith(['alpha'], false))
 })

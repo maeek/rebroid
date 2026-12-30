@@ -214,8 +214,7 @@ export const TemplatesGrid = ({
     ]
   }, [accessText, t])
 
-  const { selectedIds, setSelectedIds, deselect } = useRowSelection(rows)
-  const selected = rows.filter(({ id }) => selectedIds.has(id))
+  const { selectedIds, selected, setSelectedIds, deselect } = useRowSelection(rows)
   const changing = offerSwitch.bulkRunning || offerSwitch.pendingId !== null
   const offerable = (enabled: boolean) =>
     selected.filter(template => template.enabled !== enabled && canOffer(template))

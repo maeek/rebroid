@@ -22,8 +22,7 @@ import { unwrapActionResult } from '@/shared/actions/action-result'
 import { saveAiUiSettings } from '@/shared/model/settings/use-orchestrator-ui-settings'
 import { pagePath } from '@/shared/navigation/path'
 import { PlatformPageRefreshButton } from '@/shared/ui/actions/platform-page-refresh-button'
-import { needsRefreshAfterBulk, runBulkAction } from '@/shared/ui/data-grid/run-bulk-action'
-import { useRowSelection } from '@/shared/ui/data-grid/use-row-selection'
+import { runBulkAction } from '@/shared/ui/data-grid/run-bulk-action'
 import { SettingsField } from '@/shared/ui/settings/settings-layout'
 import { AiProvidersPageLayout } from './ai-providers-page-layout'
 import { ProviderDialog } from './provider-dialog'
@@ -44,11 +43,6 @@ export const OrchestratorAiProvidersPageClient = ({
   const t = useTranslations('settingsOrchestrator.ai')
   const router = useRouter()
   const [providers, setProviders] = useState(initialProviders)
-  const {
-    selectedIds: selectedProviderIds,
-    setSelectedIds: setSelectedProviderIds,
-    deselect: deselectProviders
-  } = useRowSelection(providers)
   const [settings, setSettings] = useState(initialSettings)
   const [editingProvider, setEditingProvider] = useState<ProviderFormState | null>(null)
   const [creationError, setCreationError] = useState<string | null>(null)
@@ -108,14 +102,16 @@ export const OrchestratorAiProvidersPageClient = ({
     }
   }
 
-  const selectedProviders = providers.filter(provider => selectedProviderIds.has(provider.id))
-
-  const setProvidersEnabled = async (targets: AutomationAiProvider[], enabled: boolean) => {
+  const setProvidersEnabled = async (
+    targets: AutomationAiProvider[],
+    enabled: boolean,
+    deselect: (ids: ReadonlySet<string>) => void
+  ) => {
     if (targets.length === 0) return
 
     setBusyId('bulk')
     try {
-      const { results, values, succeededIds } = await runBulkAction(
+      const { values } = await runBulkAction(
         failureText,
         targets,
         items =>
@@ -125,12 +121,12 @@ export const OrchestratorAiProvidersPageClient = ({
           ),
         {
           successTitle: t(enabled ? 'bulk.enabled' : 'bulk.disabled', { count: targets.length }),
-          failureTitle: t('bulk.updateFailed')
+          failureTitle: t('bulk.updateFailed'),
+          deselect,
+          refresh
         }
       )
       setProviders(current => current.map(provider => values.get(provider.id) ?? provider))
-      deselectProviders(succeededIds)
-      if (needsRefreshAfterBulk(results)) refresh()
     } finally {
       setBusyId(null)
     }
@@ -141,19 +137,18 @@ export const OrchestratorAiProvidersPageClient = ({
     setBusyId(pendingDeleteProviders.length === 1 ? pendingDeleteProviders[0].id : 'bulk')
     try {
       const single = pendingDeleteProviders.length === 1
-      const { results, succeededIds: deletedIds } = await runBulkAction(
+      const { succeededIds: deletedIds } = await runBulkAction(
         failureText,
         pendingDeleteProviders,
         items => deleteAutomationAiProvidersAction(items.map(provider => provider.id)),
         {
           successTitle: single ? t('bulk.deletedOne') : t('bulk.deletedMany'),
-          failureTitle: single ? t('bulk.deleteFailedOne') : t('bulk.deleteFailedMany')
+          failureTitle: single ? t('bulk.deleteFailedOne') : t('bulk.deleteFailedMany'),
+          refresh
         }
       )
       setProviders(current => current.filter(provider => !deletedIds.has(provider.id)))
-      deselectProviders(deletedIds)
       if (!single || deletedIds.size) setPendingDeleteProviders([])
-      if (needsRefreshAfterBulk(results)) refresh()
     } finally {
       setBusyId(null)
     }
@@ -200,14 +195,9 @@ export const OrchestratorAiProvidersPageClient = ({
             providers={providers}
             billingIssues={billingIssues}
             busyId={busyId}
-            selectedIds={selectedProviderIds}
-            onSelectedIdsChange={setSelectedProviderIds}
-            onEnableSelected={() => void setProvidersEnabled(selectedProviders, true)}
-            onDisableSelected={() => void setProvidersEnabled(selectedProviders, false)}
-            onDeleteSelected={() => setPendingDeleteProviders(selectedProviders)}
             onEdit={openEditDialog}
-            onSetEnabled={(provider, enabled) => void setProvidersEnabled([provider], enabled)}
-            onDelete={provider => setPendingDeleteProviders([provider])}
+            onSetEnabled={(targets, enabled, deselect) => void setProvidersEnabled(targets, enabled, deselect)}
+            onDelete={setPendingDeleteProviders}
           />
         }
         suggestions={

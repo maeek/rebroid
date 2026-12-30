@@ -18,6 +18,7 @@ import { virtualMachineFullPageHref, virtualMachineHref } from '@/shared/model/m
 import { ownerName } from '@/shared/model/machines/virtual-machine-owners'
 import { isVirtualMachineOff, isVirtualMachineRunning } from '@/shared/model/machines/virtual-machine-power-actions'
 import { virtualMachineState, type VirtualMachineState } from '@/shared/model/machines/virtual-machine-state'
+import { hostResourceKey } from '@/shared/model/virtual-machines/host-resource-key'
 import { virtualMachineAbilities } from '@/shared/permissions/virtual-machines'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
 import { DataGridEmpty } from '@/shared/ui/data-grid/data-grid-cells'
@@ -130,7 +131,7 @@ export const RawMachinesGrid = ({
   )
   const filtered = useMemo(() => filterRawMachines(machines, filters), [machines, filters])
   const { rows, focusRow, search } = useLocalGridSearch(filtered, machine => ({
-    key: `${machine.hostId}/${machine.uuid}`,
+    key: hostResourceKey(machine),
     title: machineTitle(machine),
     detail: machine.name,
     keywords: [
@@ -158,12 +159,8 @@ export const RawMachinesGrid = ({
     return machine.state === 'unknown' ? t('menu.stateUnknown') : null
   }
 
-  const rowId = (machine: VirtualMachineSummary) => `${machine.hostId}/${machine.uuid}`
   // Select from the rows on screen: a machine hidden by search or filters leaves the selection.
-  const { selectedIds, setSelectedIds, deselect } = useRowSelection(
-    useMemo(() => ordered.map(machine => ({ id: rowId(machine) })), [ordered])
-  )
-  const selected = ordered.filter(machine => selectedIds.has(rowId(machine)))
+  const { selectedIds, selected, setSelectedIds, deselect } = useRowSelection(ordered, hostResourceKey)
   const startable = selected.filter(machine => onCurrentHost(machine) && isVirtualMachineOff(machine.state))
   const shutdownable = selected.filter(machine => onCurrentHost(machine) && isVirtualMachineRunning(machine.state))
   const { run, pending: bulkRunning } = useAction()
@@ -172,7 +169,7 @@ export const RawMachinesGrid = ({
     if (targets.length === 0) return
     await run(async () => {
       const done = await runner.runMany(targets, action)
-      deselect(new Set(done.map(rowId)))
+      deselect(new Set(done.map(hostResourceKey)))
     })
   }
   const bulkName = tGrid('bulkName', { count: confirmingBulk?.length ?? 0 })
@@ -465,7 +462,7 @@ export const RawMachinesGrid = ({
           data={ordered}
           fillPage
           focusRow={focusRow}
-          getRowId={machine => `${machine.hostId}/${machine.uuid}`}
+          getRowId={hostResourceKey}
           rowDetails={{
             state: details,
             getLabel: machine => machine.name,

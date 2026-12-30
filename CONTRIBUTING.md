@@ -128,6 +128,7 @@ A page says what is its own, and these decide the rest. Extend them before you w
 
 - **A settings form with a save bar**: `useSavedDraft` (`apps/web/src/shared/ui/settings/use-saved-draft.ts`) keeps what is saved and what the person edits, counts the changes, saves and confirms. When the saved values change elsewhere, the edited fields stay. Editors that also create something, or save through several requests, keep their own state.
 - **A page that could not be read**: give `PageLoadFailure` or `PlatformRouteUnavailable` the `failure` of the read and a title. They choose the text, also for a silent container engine and a feature that was turned off.
+- **Selected rows**: `useRowSelection` takes the rows on screen and answers the selected ones, so a bulk action never reaches a row that a search hides. Rows without an `id` bring the function that the grid gets as `getRowId`, such as `hostResourceKey` for what libvirt has on several hosts.
 - **Rows of an earlier visit**: put `ActionsWait` around everything that shows them. Data grids, machine tiles and machine menus inside wait by themselves; a button of your own asks `useActionsWait`.
 - **What a tab remembers**: `useStreamedPage` and `useStreamedQuery` keep and drop it. `forgetEverythingShown` clears all of it after a refusal or a change of features.
 - **A Server Action called in the browser** answers through `runSafeAction` and never throws: a production build drops the text of a thrown error.
@@ -140,7 +141,7 @@ A dialog with one form is a `FormDialog` with a `DialogForm` in it (`apps/web/sr
 
 A bulk action in `web` is one Server Action that takes the list of items and calls the action for a single item through `runBulk`, so permission, feature check, validation and audit record stay per item. Don't call a single action in a loop: Next runs the Server Actions of a page one after another and renders the page again after each one that revalidates.
 
-`runBulk` works on 6 items at once; pass `concurrency: 1` where the order matters or the backend takes one change at a time. After 20 s it starts no new item and returns the results it has. In the browser, `runBulkAction` sends the rest and shows one message for all of them. Actions that can take minutes for each item, such as running maintenance tasks, stay one request per item.
+`runBulk` works on 6 items at once; pass `concurrency: 1` where the order matters or the backend takes one change at a time. After 20 s it starts no new item and returns the results it has. In the browser, `runBulkAction` sends the rest and shows one message for all of them. Give it `deselect` and `refresh`: it takes what worked out of the selection, and reads the page again only when the Server Action has not done so. Actions that can take minutes for each item, such as running maintenance tasks, stay one request per item.
 
 ### Grids
 

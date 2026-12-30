@@ -8,6 +8,9 @@ export type FileSortDirection = 'asc' | 'desc'
 
 export type FileBrowserTranslator = ReturnType<typeof useTranslations<'sharedUi.fileBrowser'>>
 
+/** Names an entry among those of its place. */
+export const fileEntryId = (entry: FileEntry) => entry.path
+
 /** The query of one folder of a source. */
 export const fileFolderKey = ({ queryKey }: Pick<FileSource, 'queryKey'>, folder: string) => [...queryKey, folder]
 

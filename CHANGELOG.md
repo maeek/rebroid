@@ -49,6 +49,7 @@ Changes that matter to people running Rebroid. Each release starts with its upgr
 - When an AI provider cannot be added, changed or checked, the message says why.
 - Ctrl-click and selecting text in a list no longer leave the page.
 - Settings that somebody else changes appear in an open form, and what you edited there stays.
+- Enabling, disabling and deleting the selected AI providers no longer reaches providers that the search hides.
 - The terminal of a container stays open while the web app restarts or is slow to answer, as other consoles do. It closed at once and said that access was revoked. Without an answer for a minute it still closes.
 - A remote desktop linked to a virtual machine allows ten failed sign-ins at one computer in five minutes, as every other remote desktop does.
 - Uploading a backup says what went wrong in the language of the console.

@@ -294,7 +294,7 @@ export const HostsGrid = ({
   }))
 
   const selection = useRowSelection(rows)
-  const selected = useMemo(() => rows.filter(host => selection.selectedIds.has(host.id)), [rows, selection.selectedIds])
+  const { selected } = selection
   const actions = useHostActions({ selected, deselect: selection.deselect })
 
   const actionLabel = (host: VirtualMachineHost, action: HostAction) => {

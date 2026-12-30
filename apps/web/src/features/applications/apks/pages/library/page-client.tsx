@@ -93,8 +93,7 @@ export const ApkLibraryPageClient = ({
   const [readError, setReadError] = useState<string>()
   const [result, setResult] = useState<{ message: string; details: string[] }>()
   const filtered = filterLibraryEntries(data.entries, query, status, usage)
-  const { selectedIds, setSelectedIds, deselect, clearSelection } = useRowSelection(filtered)
-  const selected = filtered.filter(entry => selectedIds.has(entry.id))
+  const { selectedIds, selected, setSelectedIds, deselect, clearSelection } = useRowSelection(filtered)
   const canManage = data.canBlock || data.canDelete
   const inspectedEntry = data.entries.find(entry => {
     if (inspectedId) return entry.id === inspectedId

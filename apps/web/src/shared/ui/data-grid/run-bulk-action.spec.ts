@@ -122,3 +122,22 @@ it('shows one toast for all requests and returns the values of the items that su
     description: '3 succeeded, 1 failed. It changed or is in use. Refresh and try again. In use.'
   })
 })
+
+it('deselects what worked, by the ids of the grid, and refreshes only when the server has not', async () => {
+  const deselect = vi.fn()
+  const refresh = vi.fn()
+  const files = [{ path: '/a' }, { path: '/b' }]
+  const ending = { ...titles, deselect, refresh, rowId: ({ path }: { path: string }) => path }
+  const first = await runBulkAction(
+    failureText(),
+    files,
+    () => Promise.resolve(actionOk([actionOk('A'), refused])),
+    ending
+  )
+  expect(first.succeeded).toEqual([files[0]])
+  expect(deselect).toHaveBeenCalledExactlyOnceWith(new Set(['/a']))
+  expect(refresh).not.toHaveBeenCalled()
+
+  await runBulkAction(failureText(), files, () => Promise.reject(new Error('offline')), ending)
+  expect(refresh).toHaveBeenCalledOnce()
+})

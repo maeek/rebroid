@@ -24,11 +24,6 @@ export const filterFirewallApplications = (applications: FirewallPolicyApplicati
   return applications.filter(application => firewallSearchText(application).toLowerCase().includes(query))
 }
 
-export const selectedFirewallApplicationsFromIds = (
-  applications: FirewallPolicyApplication[],
-  selectedIds: Set<string>
-) => applications.filter(application => selectedIds.has(application.id))
-
 export const mergeFirewallApplications = (
   applications: FirewallPolicyApplication[],
   updatedApplications: FirewallPolicyApplication[]

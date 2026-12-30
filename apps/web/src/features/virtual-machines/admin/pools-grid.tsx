@@ -13,6 +13,7 @@ import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { ContextMenuItem, ContextMenuSeparator } from '@/components/ui/context-menu'
 import { Section } from '@/components/ui/section'
+import { hostResourceKey } from '@/shared/model/virtual-machines/host-resource-key'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
 import { DataGridEmpty } from '@/shared/ui/data-grid/data-grid-cells'
 import { DataGridEmptyState } from '@/shared/ui/data-grid/data-grid-empty-state'
@@ -50,8 +51,6 @@ import type { DataGridColumnDef } from '@/shared/ui/data-grid/data-grid-features
 
 export type PoolRow = VirtualMachineStoragePoolList['pools'][number]
 
-const poolKey = (pool: Pick<PoolRow, 'hostId' | 'uuid'>) => `${pool.hostId}/${pool.uuid}`
-
 const changeIcons = {
   activate: IconPlayerPlayFilled,
   deactivate: IconPlayerStopFilled,
@@ -86,28 +85,26 @@ export const StoragePoolsGrid = ({
     [pools, host]
   )
   const { rows, focusRow, search } = useLocalGridSearch(filtered, pool => ({
-    key: `${pool.hostId}/${pool.uuid}`,
+    key: hostResourceKey(pool),
     title: pool.name,
     detail: hostNameOf(reads, pool.hostId),
     keywords: [pool.name, hostNameOf(reads, pool.hostId), pool.type, pool.path].filter(Boolean).join(' ')
   }))
-  const rowIds = useMemo(() => rows.map(pool => ({ id: poolKey(pool) })), [rows])
-  const { selectedIds, setSelectedIds, deselect } = useRowSelection(rowIds)
-  const selected = useMemo(() => rows.filter(pool => selectedIds.has(poolKey(pool))), [rows, selectedIds])
+  const { selectedIds, selected, setSelectedIds, deselect } = useRowSelection(rows, hostResourceKey)
   const { change, pending } = usePoolActions()
   const [deactivating, setDeactivating] = useState<readonly PoolRow[] | null>(null)
   const [removing, setRemoving] = useState<PoolRow | null>(null)
   // The storage stays while its dialog closes.
   const [upload, setUpload] = useState<{ pool: PoolRow; open: boolean } | null>(null)
   const applicable = (list: readonly PoolRow[], kind: PoolChange) => list.filter(pool => poolChangeApplies(pool, kind))
-  const deselectChanged = (changed: readonly PoolTarget[]) => deselect(new Set(changed.map(poolKey)))
+  const deselectChanged = (changed: readonly PoolTarget[]) => deselect(new Set(changed.map(hostResourceKey)))
   const run = (list: readonly PoolRow[], kind: PoolChange) => {
     if (kind === 'deactivate') setDeactivating(applicable(list, kind))
     else void change(list, kind).then(deselectChanged)
   }
 
   const setAutostart = async (target: Pick<PoolRow, 'hostId' | 'uuid'>, enabled: boolean) => {
-    const pool = pools.find(item => poolKey(item) === poolKey(target))
+    const pool = pools.find(item => hostResourceKey(item) === hostResourceKey(target))
     if (pool) await change([pool], enabled ? 'autostartOn' : 'autostartOff')
   }
 
@@ -255,7 +252,7 @@ export const StoragePoolsGrid = ({
             data={rows}
             fillPage
             focusRow={focusRow}
-            getRowId={poolKey}
+            getRowId={hostResourceKey}
             rowDetails={{ state: details, getLabel: pool => pool.name, getHref: poolHref }}
             sorting={[{ id: 'name', desc: false }]}
             minWidth='64rem'
@@ -333,7 +330,7 @@ export const StoragePoolsGrid = ({
       />
       {upload ? (
         <UploadVolumeDialog
-          key={poolKey(upload.pool)}
+          key={hostResourceKey(upload.pool)}
           pool={upload.pool}
           open={upload.open}
           onOpenChange={open => setUpload({ ...upload, open })}

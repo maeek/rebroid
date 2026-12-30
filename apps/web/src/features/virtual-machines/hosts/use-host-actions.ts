@@ -35,14 +35,14 @@ export const useHostActions = ({
     if (targets.length === 0) return
     await work.run(
       async () => {
-        const { succeededIds } = await runBulkAction(
+        await runBulkAction(
           failureText,
           targets,
           part => {
             const ids = part.map(host => host.id)
             return action === 'reconnect' ? reconnectHostsAction(ids) : setHostsEnabledAction(ids, action === 'enable')
           },
-          { successTitle: t(`${action}.done`), failureTitle: t(`${action}.failed`) },
+          { successTitle: t(`${action}.done`), failureTitle: t(`${action}.failed`), deselect },
           result => {
             if ('ok' in result && result.ok) {
               queryClient.setQueryData<VirtualMachineHost[]>(virtualMachineHostsQueryKey, current =>
@@ -51,7 +51,6 @@ export const useHostActions = ({
             }
           }
         )
-        deselect(succeededIds)
         void queryClient.invalidateQueries({ queryKey: virtualMachineHostsQueryKey })
       },
       { key: new Set(targets.map(host => host.id)) }

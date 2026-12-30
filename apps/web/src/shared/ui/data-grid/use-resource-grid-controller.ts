@@ -49,10 +49,9 @@ export const useResourceGridController = <TItem extends { id: string }, TQuery e
       else router.replace(next, { scroll: false })
     }
   })
-  const { selectedIds, setSelectedIds, deselect } = useRowSelection(items)
+  const { selectedIds, selected: selectedItems, setSelectedIds, deselect } = useRowSelection(items)
   const sorting = useMemo(() => parseSort(query.sort), [query.sort, parseSort])
 
-  const selectedItems = items.filter(item => selectedIds.has(item.id))
   const pushGridParams = (patch: Partial<TQuery>) => submit(current => ({ ...current, ...patch }))
   const onSortingChange: OnChangeFn<SortingState> = updater => {
     submit(current => ({

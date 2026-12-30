@@ -1,5 +1,6 @@
 import { act, renderHook } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
+import { hostResourceKey } from '@/shared/model/virtual-machines/host-resource-key'
 import { useRowSelection } from './use-row-selection'
 
 const rows = (...ids: string[]) => ids.map(id => ({ id }))
@@ -57,5 +58,25 @@ describe('useRowSelection', () => {
 
     act(() => result.current.clearSelection())
     expect(result.current.selectedIds.size).toBe(0)
+  })
+
+  it('answers the selected rows that are listed, in their order', () => {
+    const { result, rerender } = renderHook(({ items }) => useRowSelection(items), {
+      initialProps: { items: rows('a', 'b', 'c') }
+    })
+    act(() => result.current.setSelectedIds(new Set(['c', 'a'])))
+    expect(result.current.selected).toEqual(rows('a', 'c'))
+    rerender({ items: rows('c') })
+    expect(result.current.selected).toEqual(rows('c'))
+  })
+
+  it('names rows without an id as the grid does', () => {
+    const items = [
+      { hostId: 'one', uuid: 'x' },
+      { hostId: 'two', uuid: 'x' }
+    ]
+    const { result } = renderHook(() => useRowSelection(items, hostResourceKey))
+    act(() => result.current.setSelectedIds(new Set(['two/x'])))
+    expect(result.current.selected).toEqual([items[1]])
   })
 })

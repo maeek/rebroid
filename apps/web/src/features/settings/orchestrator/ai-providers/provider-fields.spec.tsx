@@ -34,12 +34,7 @@ describe('AI provider fields', () => {
             providers={[provider]}
             billingIssues={issues}
             busyId={null}
-            selectedIds={new Set()}
-            onSelectedIdsChange={vi.fn()}
             onSetEnabled={vi.fn()}
-            onEnableSelected={vi.fn()}
-            onDisableSelected={vi.fn()}
-            onDeleteSelected={vi.fn()}
             onEdit={vi.fn()}
             onDelete={vi.fn()}
           />

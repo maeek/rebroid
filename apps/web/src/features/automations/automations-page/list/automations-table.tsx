@@ -21,7 +21,7 @@ import { DataGrid } from '@/shared/ui/data-grid/data-grid'
 import { DataGridTags, DataGridTime } from '@/shared/ui/data-grid/data-grid-cells'
 import { DataGridEmptyState } from '@/shared/ui/data-grid/data-grid-empty-state'
 import { DataGridPagination } from '@/shared/ui/data-grid/data-grid-pagination'
-import { needsRefreshAfterBulk, runBulkAction } from '@/shared/ui/data-grid/run-bulk-action'
+import { runBulkAction } from '@/shared/ui/data-grid/run-bulk-action'
 import { useResourceGridController } from '@/shared/ui/data-grid/use-resource-grid-controller'
 import { ResourceLink } from '@/shared/ui/resource-link'
 import { ResourceNameCell } from '@/shared/ui/resource-tile/resource-tile'
@@ -104,19 +104,14 @@ export function AutomationsTable({
 
   const deleteMany = (items: AutomationGridRow[]) =>
     run(async () => {
-      const { results, succeededIds: deletedIds } = await runBulkAction(
-        failureText,
-        items,
-        targets => deleteAutomationsAction(targets.map(item => item.id)),
-        {
-          successTitle: t('deleted', { count: items.length }),
-          failureTitle: t('deleteFailed')
-        }
-      )
-      grid.deselectItems(deletedIds)
+      await runBulkAction(failureText, items, targets => deleteAutomationsAction(targets.map(item => item.id)), {
+        successTitle: t('deleted', { count: items.length }),
+        failureTitle: t('deleteFailed'),
+        deselect: grid.deselectItems,
+        refresh: router.refresh
+      })
       setPendingDelete(null)
       setBulkDeleteOpen(false)
-      if (needsRefreshAfterBulk(results)) router.refresh()
     })
 
   const [type, ...otherTypes] = machineTypes

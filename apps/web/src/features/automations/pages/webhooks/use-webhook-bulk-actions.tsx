@@ -8,7 +8,7 @@ import { useAction } from '@/hooks/use-action'
 import { useFailureText } from '@/hooks/use-failure-text'
 import { useValueChange } from '@/hooks/use-value-change'
 import { deleteWebhooksAction, setWebhooksEnabledAction } from '@/server/orchestrator/automations/webhook-actions'
-import { needsRefreshAfterBulk, runBulkAction } from '@/shared/ui/data-grid/run-bulk-action'
+import { runBulkAction } from '@/shared/ui/data-grid/run-bulk-action'
 import { useRowSelection } from '@/shared/ui/data-grid/use-row-selection'
 import type { ActionResult } from '@/shared/actions/action-result'
 import type { WebhookEndpointSummary } from '@/shared/contracts/webhooks'
@@ -29,10 +29,9 @@ export function useWebhookBulkActions(rows: readonly WebhookEndpointSummary[], e
   const format = useFormatter()
   const failureText = useFailureText()
   const router = useRouter()
-  const { selectedIds, setSelectedIds, deselect } = useRowSelection(rows)
+  const { selectedIds, selected, setSelectedIds, deselect } = useRowSelection(rows)
   const { run, pendingKey: pending = null } = useAction<WebhookBulkPending>()
   const [confirmation, setConfirmation] = useState<WebhookBulkConfirmation | null>(null)
-  const selected = rows.filter(endpoint => selectedIds.has(endpoint.id))
   // Rows offer Enable only while workflows are enabled, and only for disabled webhooks; Disable only for enabled ones.
   const enableTargets = enabled ? selected.filter(endpoint => !endpoint.enabled) : []
   const disableTargets = selected.filter(endpoint => endpoint.enabled)
@@ -51,17 +50,16 @@ export function useWebhookBulkActions(rows: readonly WebhookEndpointSummary[], e
     if (targets.length === 0) return
     await run(
       async () => {
-        const { results, succeededIds } = await runBulkAction(
-          failureText,
-          targets,
-          items => action(items.map(endpoint => endpoint.id)),
-          titles
-        )
-        // Keep only the webhooks that failed selected; the rest already have the requested state.
-        const failed = new Set(targets.filter(endpoint => !succeededIds.has(endpoint.id)).map(endpoint => endpoint.id))
-        deselect(new Set(selected.map(endpoint => endpoint.id).filter(id => !failed.has(id))))
+        await runBulkAction(failureText, targets, items => action(items.map(endpoint => endpoint.id)), {
+          ...titles,
+          // Keep only the webhooks that failed selected; the rest already have the requested state.
+          deselect: succeededIds =>
+            deselect(
+              new Set(selected.filter(item => succeededIds.has(item.id) || !targets.includes(item)).map(({ id }) => id))
+            ),
+          refresh: router.refresh
+        })
         setConfirmation(null)
-        if (needsRefreshAfterBulk(results)) router.refresh()
       },
       { key: kind }
     )

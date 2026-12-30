@@ -13,9 +13,9 @@ import {
   stopVirtualMachineNetworksAction
 } from '@/server/orchestrator/virtual-machines/actions/network-actions'
 import { ActionResultError, isActionFailure } from '@/shared/actions/action-result'
-import { bulkFailure, summarizeBulkResults } from '@/shared/actions/bulk-action-results'
-import { runBulkItems } from '@/shared/ui/data-grid/run-bulk-action'
-import { networkKey } from './network-model'
+import { bulkFailure } from '@/shared/actions/bulk-action-results'
+import { hostResourceKey } from '@/shared/model/virtual-machines/host-resource-key'
+import { runBulkAction, runBulkItems } from '@/shared/ui/data-grid/run-bulk-action'
 import type { VirtualMachineNetwork, VirtualMachineNetworkAction } from '@/shared/contracts/virtual-machines'
 
 const requests = {
@@ -52,18 +52,24 @@ export const useNetworkActions = () => {
   const change = useCallback(
     (networks: readonly VirtualMachineNetwork[], action: keyof typeof requests, refresh?: boolean) =>
       track(
-        networks.map(networkKey),
+        networks.map(hostResourceKey),
         async () => {
-          const results = await runBulkItems<{ hostId: string; uuid: string }, unknown>(
-            networks.map(({ hostId, uuid }) => ({ hostId, uuid })),
-            requests[action]
-          )
-          const failures = results.map(bulkFailure)
-          if (networks.length !== 1)
-            toast(summarizeBulkResults(failure, results, t(`bulkDone.${action}`), t(`bulkFailed.${action}`)))
-          else if (failures[0]) failure.toast(t(`failure.${action}`), failures[0].error)
+          const send = (part: readonly VirtualMachineNetwork[]) =>
+            requests[action](part.map(({ hostId, uuid }) => ({ hostId, uuid })))
+          if (networks.length !== 1) {
+            const { succeeded } = await runBulkAction<VirtualMachineNetwork, unknown>(failure, networks, send, {
+              rowId: hostResourceKey,
+              successTitle: t(`bulkDone.${action}`),
+              failureTitle: t(`bulkFailed.${action}`)
+            })
+            return succeeded
+          }
+          // One network has its name in the message and the full reason of a failure.
+          const [result] = await runBulkItems<VirtualMachineNetwork, unknown>(networks, send)
+          const failed = bulkFailure(result)
+          if (failed) failure.toast(t(`failure.${action}`), failed.error)
           else toast({ title: t(`done.${action}`, { name: networks[0].name }), variant: 'success' })
-          return networks.filter((_, index) => !failures[index])
+          return failed ? [] : [...networks]
         },
         refresh
       ),
@@ -83,7 +89,7 @@ export const useNetworkActions = () => {
       remove: (networks: readonly VirtualMachineNetwork[], { refresh }: { refresh?: boolean } = {}) =>
         change(networks, 'remove', refresh),
       setAutostart: (network: VirtualMachineNetwork, enabled: boolean) =>
-        track([networkKey(network)], async () => {
+        track([hostResourceKey(network)], async () => {
           const result = await setVirtualMachineNetworkAutostartAction(network.hostId, network.uuid, enabled)
           if (isActionFailure(result)) failure.toast(t('failure.autostart'), new ActionResultError(result.error))
           else

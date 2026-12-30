@@ -121,8 +121,8 @@ export const AccountSessionsSection = ({
     keywords: sessionLabel(t, session)
   }))
   // Select from the rows on screen: a session hidden by search leaves the selection and is never signed out with it.
-  const { selectedIds, setSelectedIds, deselect } = useRowSelection(visibleSessions)
-  const selectedSessions = visibleSessions.filter(session => !session.current && selectedIds.has(session.id))
+  const { selectedIds, selected, setSelectedIds, deselect } = useRowSelection(visibleSessions)
+  const selectedSessions = selected.filter(session => !session.current)
   const confirmSelected = () =>
     setTarget(
       selectedSessions.length === 1
@@ -132,7 +132,7 @@ export const AccountSessionsSection = ({
 
   const revokeSelected = async (targets: AccountSession[]) => {
     await run(async () => {
-      const { succeededIds } = await runBulkAction(
+      await runBulkAction(
         failureText,
         targets,
         items =>
@@ -140,9 +140,8 @@ export const AccountSessionsSection = ({
             items.map(session => session.id),
             userId ?? undefined
           ),
-        { successTitle: t('signedOut', { count: targets.length }), failureTitle: t('someFailed') }
+        { successTitle: t('signedOut', { count: targets.length }), failureTitle: t('someFailed'), deselect }
       )
-      deselect(succeededIds)
       setTarget(null)
       router.refresh()
     })

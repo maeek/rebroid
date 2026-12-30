@@ -5,8 +5,8 @@ import { useTranslations } from 'next-intl'
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
 import { Notice } from '@/components/ui/notice'
 import { readNetworksAttachedMachinesAction } from '@/server/orchestrator/virtual-machines/actions/network-actions'
+import { hostResourceKey } from '@/shared/model/virtual-machines/host-resource-key'
 import { runBulkItems } from '@/shared/ui/data-grid/run-bulk-action'
-import { networkKey } from './network-model'
 import type { VirtualMachineNetwork } from '@/shared/contracts/virtual-machines'
 
 /** Machine names per network key; `null` for a network whose attached machines could not be read. */
@@ -28,7 +28,7 @@ const useAttachedMachines = (networks: readonly VirtualMachineNetwork[] | null, 
         const names = results.map(result => ('ok' in result && result.ok ? result.data : null))
         setRead({
           for: networks,
-          attached: new Map(networks.map((network, index) => [networkKey(network), names[index]]))
+          attached: new Map(networks.map((network, index) => [hostResourceKey(network), names[index]]))
         })
       },
       // Only a redirect rejects, and it is already leaving the page.
@@ -71,11 +71,11 @@ export const DeleteNetworksDialog = ({
   const names =
     knownAttached !== undefined
       ? (knownAttached ?? [])
-      : (networks?.flatMap(network => attached.get(networkKey(network)) ?? []) ?? [])
+      : (networks?.flatMap(network => attached.get(hostResourceKey(network)) ?? []) ?? [])
   const unreadable =
     knownAttached !== undefined
       ? knownAttached === null
-      : loaded && (networks?.some(network => attached.get(networkKey(network)) === null) ?? false)
+      : loaded && (networks?.some(network => attached.get(hostResourceKey(network)) === null) ?? false)
 
   return (
     <ConfirmMutationDialog

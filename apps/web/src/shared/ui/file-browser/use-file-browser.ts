@@ -8,7 +8,13 @@ import { toast } from '@/hooks/use-toast'
 import { useValueChange } from '@/hooks/use-value-change'
 import { runBulkAction } from '@/shared/ui/data-grid/run-bulk-action'
 import { useRowSelection } from '@/shared/ui/data-grid/use-row-selection'
-import { fileFolderKey, filterAndSortFiles, type FileSort, type FileSortDirection } from './file-browser-model'
+import {
+  fileEntryId,
+  fileFolderKey,
+  filterAndSortFiles,
+  type FileSort,
+  type FileSortDirection
+} from './file-browser-model'
 import type { FileEntry, FileFolder, FileSource } from './file-source'
 
 /** The open folder of a source and what can be done with its entries. Give the component a `key` of the source. */
@@ -52,13 +58,12 @@ export const useFileBrowser = (source: FileSource) => {
     [folder, searchQuery, sort, sortDirection, locale, source.hiddenLast]
   )
   // Only listed entries stay selected, so a search never hides an entry that a bulk action would still delete.
-  const selectionRows = useMemo(() => files.map(entry => ({ id: entry.path })), [files])
   const {
     selectedIds: selectedPaths,
     setSelectedIds: setSelectedPaths,
     deselect,
     clearSelection
-  } = useRowSelection(selectionRows)
+  } = useRowSelection(files, fileEntryId)
 
   const navigateTo = useCallback(
     (path: string) => {
@@ -161,18 +166,14 @@ export const useFileBrowser = (source: FileSource) => {
     async (entries: readonly FileEntry[]) => {
       const { removeMany } = source
       if (!removeMany) return new Set<string>()
-      const { succeededIds } = await runBulkAction(
-        failureText,
-        entries.map(entry => ({ id: entry.path })),
-        items => removeMany(items.map(item => item.id)),
-        {
-          successTitle: t('deleted', { count: entries.length }),
-          failureTitle: t('bulkDeleteFailed')
-        }
-      )
+      const { succeededIds } = await runBulkAction(failureText, entries, items => removeMany(items.map(fileEntryId)), {
+        successTitle: t('deleted', { count: entries.length }),
+        failureTitle: t('bulkDeleteFailed'),
+        rowId: fileEntryId,
+        deselect
+      })
       updateParentCache(currentPath, current => current.filter(candidate => !succeededIds.has(candidate.path)))
       setSelectedFile(current => (current && succeededIds.has(current.path) ? null : current))
-      deselect(succeededIds)
       readAllAgain()
       return succeededIds
     },

@@ -31,8 +31,7 @@ import {
   firewallSearchText,
   firewallPolicyEnforcement,
   filterFirewallApplications,
-  mergeFirewallApplications,
-  selectedFirewallApplicationsFromIds
+  mergeFirewallApplications
 } from '../model/firewall-settings-model'
 import { useFirewallPolicyColumns } from '../ui/firewall-policy-columns'
 import type { BulkItemResult } from '@/shared/actions/bulk-action-results'
@@ -102,8 +101,7 @@ export const FirewallSettings = ({
     keywords: firewallSearchText(application),
     href: appResourceHref(application.id, 'network')
   }))
-  const { selectedIds, setSelectedIds } = useRowSelection(rows)
-  const selectedApplications = selectedFirewallApplicationsFromIds(rows, selectedIds)
+  const { selectedIds, selected: selectedApplications, setSelectedIds } = useRowSelection(rows)
   const syncLabel = t('sync.selected', { count: selectedApplications.length })
 
   const refreshPage = () => startRefresh(() => router.refresh())

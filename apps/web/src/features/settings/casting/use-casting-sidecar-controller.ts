@@ -77,8 +77,7 @@ export const useCastingSidecarController = ({
       keywords: sessionSearchText(session, app)
     }
   })
-  const { selectedIds, setSelectedIds, deselect } = useRowSelection(visibleSessions)
-  const selectedSessions = visibleSessions.filter(session => selectedIds.has(session.id))
+  const { selectedIds, selected: selectedSessions, setSelectedIds, deselect } = useRowSelection(visibleSessions)
 
   const listSessions = useCallback(
     () => (provider === 'external' ? listDisplaySidecarSessionsAction(provider) : listDisplaySidecarSessionsAction()),

@@ -4,14 +4,14 @@ import { useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { useFailureText } from '@/hooks/use-failure-text'
-import { useSaveFeedback } from '@/hooks/use-save-feedback'
+import { useImmediateSave } from '@/hooks/use-immediate-save'
 import { useStreamedQuery } from '@/hooks/use-streamed-query'
 import { getBff } from '@/lib/http/bff'
 import {
   offerWorkspaceTemplateAction,
   offerWorkspaceTemplatesAction
 } from '@/server/orchestrator/container-workspaces/template-actions'
-import { ActionResultError } from '@/shared/actions/action-result'
+import { unwrapActionResult } from '@/shared/actions/action-result'
 import { useLiveQueryOptions } from '@/shared/model/live/use-live-query-options'
 import { containerWorkspacesBffPath, workspaceTemplatesQueryKey } from '@/shared/model/machines/container-workspace'
 import { runBulkAction } from '@/shared/ui/data-grid/run-bulk-action'
@@ -38,25 +38,22 @@ export const useOfferSwitch = () => {
   const t = useTranslations('workspaceTemplates')
   const failureText = useFailureText()
   const queryClient = useQueryClient()
-  const [pendingId, setPendingId] = useState<string | null>(null)
-  const [savedId, setSavedId] = useState<string | null>(null)
+  const { pendingId, savedId, save } = useImmediateSave()
   const [bulkRunning, setBulkRunning] = useState(false)
-  const feedback = useSaveFeedback(savedId)
 
   const offer = async ({ id, name }: WorkspaceTemplate, enabled: boolean) => {
-    if (pendingId !== null || bulkRunning) return
-    setPendingId(id)
+    if (bulkRunning) return
     try {
-      const result = await offerWorkspaceTemplateAction(id, enabled)
-      if (!result.ok) throw new ActionResultError(result.error)
-      setSavedId(id)
-      feedback.confirmSaved(id)
+      await save(id, async () => {
+        try {
+          unwrapActionResult(await offerWorkspaceTemplateAction(id, enabled))
+        } finally {
+          // After a refusal too: the template may be gone.
+          await queryClient.invalidateQueries({ queryKey: workspaceTemplatesQueryKey })
+        }
+      })
     } catch (error) {
       failureText.toast(t('offerFailed', { name }), error)
-    } finally {
-      // After a refusal too: the template may be gone.
-      await queryClient.invalidateQueries({ queryKey: workspaceTemplatesQueryKey })
-      setPendingId(null)
     }
   }
 
@@ -85,5 +82,5 @@ export const useOfferSwitch = () => {
     }
   }
 
-  return { offer, offerAll, bulkRunning, pendingId, savedId: feedback.saved ? savedId : null }
+  return { offer, offerAll, bulkRunning, pendingId, savedId }
 }

@@ -8,6 +8,7 @@ import { DataGrid } from '@/shared/ui/data-grid/data-grid'
 import { DataGridEmptyState } from '@/shared/ui/data-grid/data-grid-empty-state'
 import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
 import { useLocalGridSearch } from '@/shared/ui/data-grid/use-local-grid-search'
+import { useRowSelection } from '@/shared/ui/data-grid/use-row-selection'
 import { ResourceLink } from '@/shared/ui/resource-link'
 import { ResourceNameCell } from '@/shared/ui/resource-tile/resource-tile'
 import { ProviderBillingIssueBadge } from './provider-billing-issue'
@@ -21,11 +22,6 @@ export const ProvidersGrid = ({
   providers,
   billingIssues,
   busyId,
-  selectedIds,
-  onSelectedIdsChange,
-  onEnableSelected,
-  onDisableSelected,
-  onDeleteSelected,
   onEdit,
   onSetEnabled,
   onDelete,
@@ -35,14 +31,13 @@ export const ProvidersGrid = ({
   providers: AutomationAiProvider[]
   billingIssues?: ReadonlyMap<string, OpenAiBillingIssue>
   busyId: string | null
-  selectedIds: Set<string>
-  onSelectedIdsChange: (selectedIds: Set<string>) => void
-  onEnableSelected: () => void
-  onDisableSelected: () => void
-  onDeleteSelected: () => void
   onEdit: (provider: AutomationAiProvider) => void
-  onSetEnabled: (provider: AutomationAiProvider, enabled: boolean) => void
-  onDelete: (provider: AutomationAiProvider) => void
+  onSetEnabled: (
+    providers: AutomationAiProvider[],
+    enabled: boolean,
+    deselect: (ids: ReadonlySet<string>) => void
+  ) => void
+  onDelete: (providers: AutomationAiProvider[]) => void
 }) => {
   const t = useTranslations('settingsOrchestrator.ai.providers')
   const aiLabels = useAiModelLabels()
@@ -130,6 +125,8 @@ export const ProvidersGrid = ({
     href: pagePath('/admin/integrations/ai-providers/[providerId]', { providerId: provider.id })
   }))
 
+  const { selectedIds, selected, setSelectedIds, deselect } = useRowSelection(visibleProviders)
+
   return (
     <DataGridWorkspace
       sectionTitle={t('title')}
@@ -139,32 +136,32 @@ export const ProvidersGrid = ({
         placeholder: t('search')
       }}
       selection={{
-        count: selectedIds.size,
+        count: selected.length,
         bulkActions: [
           {
             id: 'enable',
             icon: IconToggleRight,
             label: t('enableSelected'),
-            menuLabel: t('enableSelectedCount', { count: selectedIds.size }),
+            menuLabel: t('enableSelectedCount', { count: selected.length }),
             disabled: busyId === 'bulk',
-            onSelect: onEnableSelected
+            onSelect: () => onSetEnabled(selected, true, deselect)
           },
           {
             id: 'disable',
             icon: IconToggleLeft,
             label: t('disableSelected'),
-            menuLabel: t('disableSelectedCount', { count: selectedIds.size }),
+            menuLabel: t('disableSelectedCount', { count: selected.length }),
             disabled: busyId === 'bulk',
-            onSelect: onDisableSelected
+            onSelect: () => onSetEnabled(selected, false, deselect)
           },
           {
             id: 'delete',
             icon: IconTrash,
             label: t('deleteSelected'),
-            menuLabel: t('deleteSelectedCount', { count: selectedIds.size }),
+            menuLabel: t('deleteSelectedCount', { count: selected.length }),
             tone: 'danger',
             disabled: busyId === 'bulk',
-            onSelect: onDeleteSelected
+            onSelect: () => onDelete(selected)
           }
         ]
       }}
@@ -175,7 +172,7 @@ export const ProvidersGrid = ({
         data={visibleProviders}
         virtualized={{ fillPage: true, label: t('gridLabel'), resetKey: search.applied }}
         getRowId={provider => provider.id}
-        selection={{ selectedIds, onSelectedIdsChange }}
+        selection={{ selectedIds, onSelectedIdsChange: setSelectedIds }}
         minWidth='58rem'
         loading={loading ? { rowCount: 5 } : false}
         emptyState={
@@ -196,7 +193,7 @@ export const ProvidersGrid = ({
               </ContextMenuItem>
               <ContextMenuItem
                 disabled={busyId !== null}
-                onSelect={() => onSetEnabled(provider, !provider.enabled)}
+                onSelect={() => onSetEnabled([provider], !provider.enabled, deselect)}
               >
                 {provider.enabled ? <IconToggleLeft className='size-4' /> : <IconToggleRight className='size-4' />}
                 {provider.enabled ? t('disable') : t('enable')}
@@ -205,7 +202,7 @@ export const ProvidersGrid = ({
               <ContextMenuItem
                 variant='danger'
                 disabled={busyId === provider.id}
-                onSelect={() => onDelete(provider)}
+                onSelect={() => onDelete([provider])}
               >
                 <IconTrash className='size-4' />
                 {t('delete')}

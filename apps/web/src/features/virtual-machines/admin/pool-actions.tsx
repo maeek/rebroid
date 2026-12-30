@@ -13,8 +13,8 @@ import {
   setStoragePoolsAutostartAction
 } from '@/server/orchestrator/virtual-machines/actions/storage-pool-actions'
 import { unwrapActionResult } from '@/shared/actions/action-result'
-import { bulkFailure, summarizeBulkResults } from '@/shared/actions/bulk-action-results'
-import { runBulkItems } from '@/shared/ui/data-grid/run-bulk-action'
+import { hostResourceKey } from '@/shared/model/virtual-machines/host-resource-key'
+import { runBulkAction } from '@/shared/ui/data-grid/run-bulk-action'
 
 /** What the actions need of a pool. */
 export type PoolTarget = { hostId: string; uuid: string; name: string; state: string; autostart: boolean }
@@ -28,7 +28,8 @@ export const poolChangeApplies = (pool: Pick<PoolTarget, 'state' | 'autostart'>,
   return change === 'autostartOn' ? !pool.autostart : pool.autostart
 }
 
-const requestChange = (pools: { hostId: string; poolUuid: string }[], change: PoolChange) => {
+const requestChange = (targets: readonly PoolTarget[], change: PoolChange) => {
+  const pools = targets.map(({ hostId, uuid }) => ({ hostId, poolUuid: uuid }))
   if (change === 'activate') return activateStoragePoolsAction(pools)
   if (change === 'deactivate') return deactivateStoragePoolsAction(pools)
   return setStoragePoolsAutostartAction(pools, change === 'autostartOn')
@@ -47,21 +48,14 @@ export const usePoolActions = () => {
     if (targets.length === 0 || pending) return []
     setPending(true)
     try {
-      const results = await runBulkItems(
-        targets.map(pool => ({ hostId: pool.hostId, poolUuid: pool.uuid })),
-        part => requestChange(part, kind)
-      )
       const count = targets.length
-      toast(
-        summarizeBulkResults(
-          failureText,
-          results,
-          t(`toasts.${kind}` as 'toasts.activate', { count }),
-          t(`toasts.${kind}Failed` as 'toasts.activateFailed', { count })
-        )
-      )
+      const { succeeded } = await runBulkAction(failureText, targets, part => requestChange(part, kind), {
+        rowId: hostResourceKey,
+        successTitle: t(`toasts.${kind}` as 'toasts.activate', { count }),
+        failureTitle: t(`toasts.${kind}Failed` as 'toasts.activateFailed', { count })
+      })
       router.refresh()
-      return targets.filter((_, index) => !bulkFailure(results[index]))
+      return succeeded
     } finally {
       setPending(false)
     }

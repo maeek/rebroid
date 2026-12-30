@@ -16,7 +16,7 @@ import { isBuiltInGroup } from '@/shared/permissions/effective-access'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
 import { DataGridEmptyState } from '@/shared/ui/data-grid/data-grid-empty-state'
 import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
-import { needsRefreshAfterBulk, runBulkAction } from '@/shared/ui/data-grid/run-bulk-action'
+import { runBulkAction } from '@/shared/ui/data-grid/run-bulk-action'
 import { useGridDetails } from '@/shared/ui/data-grid/use-grid-details'
 import { useLocalGridSearch } from '@/shared/ui/data-grid/use-local-grid-search'
 import { useRowSelection } from '@/shared/ui/data-grid/use-row-selection'
@@ -32,7 +32,7 @@ export const GroupsSection = ({
 }: {
   loading?: boolean
   groups: UserGroup[]
-  onGroupsDeleted: (groupIds: Set<string>) => void
+  onGroupsDeleted: (groupIds: ReadonlySet<string>) => void
 }) => {
   const t = useTranslations('settingsUsers.groupList')
   const details = useGridDetails()
@@ -78,19 +78,19 @@ export const GroupsSection = ({
   const deleteGroups = async (targets: UserGroup[]) => {
     if (targets.length === 0) return
     await run(async () => {
-      const { results, succeededIds: deletedIds } = await runBulkAction(
+      const { succeededIds: deletedIds } = await runBulkAction(
         failureText,
         targets,
         items => deleteUserGroupsAction(items.map(group => group.id)),
         {
           successTitle: t('deleted'),
-          failureTitle: t('deleteFailed')
+          failureTitle: t('deleteFailed'),
+          deselect,
+          refresh: router.refresh
         }
       )
       onGroupsDeleted(deletedIds)
-      deselect(deletedIds)
       setPendingDeleteGroups([])
-      if (needsRefreshAfterBulk(results)) router.refresh()
     })
   }
 

@@ -3,8 +3,7 @@ import {
   firewallPolicyEnforcement,
   firewallAccessLabel,
   filterFirewallApplications,
-  mergeFirewallApplications,
-  selectedFirewallApplicationsFromIds
+  mergeFirewallApplications
 } from './firewall-settings-model'
 import type { AndroidApplication } from '@/shared/contracts/application'
 
@@ -46,13 +45,6 @@ describe('firewall settings model', () => {
     expect(filterFirewallApplications(applications, '10.0.0.0')).toEqual([applications[0]])
     expect(filterFirewallApplications(applications, 'needs attention')).toEqual([applications[1]])
     expect(filterFirewallApplications(applications, 'stopped')).toEqual([applications[1]])
-  })
-
-  it('resolves the selected applications that are still visible', () => {
-    const applications = [app('a'), app('c')]
-    const selectedIds = new Set(['a', 'b', 'c'])
-
-    expect(selectedFirewallApplicationsFromIds(applications, selectedIds)).toEqual(applications)
   })
 
   it('merges updated applications', () => {

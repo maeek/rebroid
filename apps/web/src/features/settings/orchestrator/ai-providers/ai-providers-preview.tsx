@@ -49,7 +49,6 @@ export const AiProvidersPreview = ({ view }: { view: 'list' | 'provider' }) => {
   const [savedProvider, setSavedProvider] = useState(initialProvider)
   const dirty = JSON.stringify(normalizeProviderForm(provider)) !== JSON.stringify(normalizeProviderForm(savedProvider))
   const [creating, setCreating] = useState<AutomationAiProvider | null>(null)
-  const [selected, setSelected] = useState<Set<string>>(new Set())
   const [suggestions, setSuggestions] = useState(true)
   const updateModels = (models: AutomationAiProvider['models']) =>
     setProvider(current => ({ ...current, models: normalizeModelDefaults(models) }))
@@ -62,11 +61,6 @@ export const AiProvidersPreview = ({ view }: { view: 'list' | 'provider' }) => {
             <ProvidersGrid
               providers={[provider]}
               busyId={null}
-              selectedIds={selected}
-              onSelectedIdsChange={setSelected}
-              onEnableSelected={noop}
-              onDisableSelected={noop}
-              onDeleteSelected={noop}
               onEdit={noop}
               onSetEnabled={noop}
               onDelete={noop}

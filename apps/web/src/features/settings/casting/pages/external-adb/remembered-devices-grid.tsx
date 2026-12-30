@@ -60,11 +60,9 @@ export const RememberedDevicesGrid = ({
     keywords: `${device.name} ${ownerName(ownerNames, device)} ${transportLabel[device.transport]}`
   }))
   // Select from the rows on screen: a device hidden by search leaves the selection and is never forgotten with it.
-  const { selectedIds, setSelectedIds, deselect } = useRowSelection(rows)
+  const { selectedIds, selected: selectedRows, setSelectedIds, deselect } = useRowSelection(rows)
   // By name, as the dialog lists them.
-  const selected = rows
-    .filter(device => selectedIds.has(device.id))
-    .toSorted((left, right) => left.name.localeCompare(right.name))
+  const selected = selectedRows.toSorted((left, right) => left.name.localeCompare(right.name))
   const unavailable = initialDevices === null && !loading
 
   const columns = useMemo<DataGridColumnDef<ExternalDevice>[]>(

@@ -26,14 +26,13 @@ import { DataGridEmpty } from '@/shared/ui/data-grid/data-grid-cells'
 import { DataGridEmptyState } from '@/shared/ui/data-grid/data-grid-empty-state'
 import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
 import { StateView } from '@/shared/ui/state-view'
-import { fileEntryDetail, type FileSort, type FileSortDirection } from './file-browser-model'
+import { fileEntryDetail, fileEntryId, type FileSort, type FileSortDirection } from './file-browser-model'
 import type { FileEntry } from './file-source'
 import type { RefreshResult } from '@/hooks/use-refresh-confirmation'
 import type { DataGridColumnDef } from '@/shared/ui/data-grid/data-grid-features'
 
 const sortFields: FileSort[] = ['name', 'size', 'modified']
 const sortDirectionArrow = { asc: ' ↑', desc: ' ↓' } satisfies Record<FileSortDirection, string>
-const getRowId = (entry: FileEntry) => entry.path
 const fileEntrySelector = '[data-file-entry]'
 
 /** The folder's entries and their load state. */
@@ -298,7 +297,7 @@ export const FileBrowserList = ({
           data={files}
           virtualized={{ label: t('entriesLabel'), resetKey: searchQuery }}
           focusRow={focusRow}
-          getRowId={getRowId}
+          getRowId={fileEntryId}
           loading={loading}
           selection={bulkSelection}
           sorting={sorting}

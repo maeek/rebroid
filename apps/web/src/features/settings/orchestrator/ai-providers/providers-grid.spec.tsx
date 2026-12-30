@@ -17,26 +17,20 @@ const provider = (id: string, label: string): AutomationAiProvider => ({
 
 const providers = [provider('alpha', 'Alpha'), provider('bravo', 'Bravo'), provider('charlie', 'Charlie')]
 
-const renderGrid = (selectedIds: Set<string>, busyId: string | null = null) => {
-  const handlers = {
-    onEnableSelected: vi.fn(),
-    onDisableSelected: vi.fn(),
-    onDeleteSelected: vi.fn(),
-    onSetEnabled: vi.fn(),
-    onDelete: vi.fn()
-  }
+const renderGrid = (selected: string[], busyId: string | null = null) => {
+  const handlers = { onSetEnabled: vi.fn(), onDelete: vi.fn() }
   render(
     <QueryClientProvider client={new QueryClient()}>
       <ProvidersGrid
         providers={providers}
         busyId={busyId}
-        selectedIds={selectedIds}
-        onSelectedIdsChange={vi.fn()}
         onEdit={vi.fn()}
         {...handlers}
       />
     </QueryClientProvider>
   )
+  for (const label of selected)
+    fireEvent.click(within(screen.getByRole('row', { name: new RegExp(label) })).getByRole('checkbox'))
   return handlers
 }
 
@@ -51,50 +45,51 @@ const openRowMenu = async (label: string) => {
 
 describe('ProvidersGrid row context menu', () => {
   it('offers bulk actions for a selected row in a multi-row selection', async () => {
-    const handlers = renderGrid(new Set(['alpha', 'bravo']))
+    const handlers = renderGrid(['Alpha', 'Bravo'])
+    const selected = providers.slice(0, 2)
     const menu = await openRowMenu('Alpha')
 
     fireEvent.click(within(menu).getByRole('menuitem', { name: 'Enable selected (2)' }))
-    expect(handlers.onEnableSelected).toHaveBeenCalledTimes(1)
+    expect(handlers.onSetEnabled).toHaveBeenLastCalledWith(selected, true, expect.any(Function))
 
     fireEvent.click(within(await openRowMenu('Bravo')).getByRole('menuitem', { name: 'Disable selected (2)' }))
-    expect(handlers.onDisableSelected).toHaveBeenCalledTimes(1)
+    expect(handlers.onSetEnabled).toHaveBeenLastCalledWith(selected, false, expect.any(Function))
 
     fireEvent.click(within(await openRowMenu('Alpha')).getByRole('menuitem', { name: 'Delete selected (2)' }))
-    expect(handlers.onDeleteSelected).toHaveBeenCalledTimes(1)
-    expect(handlers.onDelete).not.toHaveBeenCalled()
+    expect(handlers.onDelete).toHaveBeenCalledExactlyOnceWith(selected)
   })
 
   it('hides bulk actions outside a multi-row selection', async () => {
-    renderGrid(new Set(['alpha', 'bravo']))
-    let menu = await openRowMenu('Charlie')
-    expect(within(menu).queryByRole('menuitem', { name: /selected/ })).toBeNull()
-    expect(within(menu).getByRole('menuitem', { name: 'Delete' })).toBeVisible()
+    renderGrid(['Alpha', 'Bravo'])
+    let menu = await openRowMenu('Alpha')
+    expect(within(menu).getByRole('menuitem', { name: 'Delete selected (2)' })).toBeVisible()
     fireEvent.keyDown(menu, { key: 'Escape' })
 
-    menu = await openRowMenu('Alpha')
-    expect(within(menu).getByRole('menuitem', { name: 'Delete selected (2)' })).toBeVisible()
+    // Its menu selects a row in place of the others.
+    menu = await openRowMenu('Charlie')
+    expect(within(menu).queryByRole('menuitem', { name: /selected/ })).toBeNull()
+    expect(within(menu).getByRole('menuitem', { name: 'Delete' })).toBeVisible()
   })
 
   it('turns one provider on or off', async () => {
-    const handlers = renderGrid(new Set())
+    const handlers = renderGrid([])
     const [alpha] = providers
     fireEvent.click(
       within(await openRowMenu('Alpha')).getByRole('menuitem', { name: alpha.enabled ? 'Disable' : 'Enable' })
     )
-    expect(handlers.onSetEnabled).toHaveBeenCalledExactlyOnceWith(alpha, !alpha.enabled)
+    expect(handlers.onSetEnabled).toHaveBeenCalledExactlyOnceWith([alpha], !alpha.enabled, expect.any(Function))
   })
 
   it('hides bulk actions for a single selected row', async () => {
-    renderGrid(new Set(['alpha']))
+    renderGrid(['Alpha'])
     expect(within(await openRowMenu('Alpha')).queryByRole('menuitem', { name: /selected/ })).toBeNull()
   })
 
   it('disables bulk actions while a bulk change is running', async () => {
-    const handlers = renderGrid(new Set(['alpha', 'bravo']), 'bulk')
+    const handlers = renderGrid(['Alpha', 'Bravo'], 'bulk')
     const deleteSelected = within(await openRowMenu('Alpha')).getByRole('menuitem', { name: 'Delete selected (2)' })
     expect(deleteSelected).toHaveAttribute('data-disabled')
     fireEvent.click(deleteSelected)
-    expect(handlers.onDeleteSelected).not.toHaveBeenCalled()
+    expect(handlers.onDelete).not.toHaveBeenCalled()
   })
 })

@@ -15,6 +15,7 @@ import { useTranslations } from 'next-intl'
 import { ContextMenuItem, ContextMenuSeparator } from '@/components/ui/context-menu'
 import { RowActionButton } from '@/components/ui/row-actions'
 import { Section } from '@/components/ui/section'
+import { hostResourceKey } from '@/shared/model/virtual-machines/host-resource-key'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
 import { DataGridEmpty, DataGridTags } from '@/shared/ui/data-grid/data-grid-cells'
 import { DataGridEmptyState } from '@/shared/ui/data-grid/data-grid-empty-state'
@@ -34,7 +35,6 @@ import {
   networkBulkTargets,
   networkDhcpRanges,
   networkHref,
-  networkKey,
   networkPowerAction,
   networkRangeAddress,
   networkStateTone,
@@ -85,7 +85,7 @@ export const NetworksGrid = ({
     [networks, host]
   )
   const { rows, focusRow, search } = useLocalGridSearch(filtered, network => ({
-    key: `${network.hostId}/${network.uuid}`,
+    key: hostResourceKey(network),
     title: network.name,
     detail: hostNameOf(reads, network.hostId),
     keywords: [
@@ -98,14 +98,11 @@ export const NetworksGrid = ({
       .filter(Boolean)
       .join(' ')
   }))
-  const selection = useRowSelection(useMemo(() => rows.map(network => ({ id: networkKey(network) })), [rows]))
-  const selected = useMemo(
-    () => rows.filter(network => selection.selectedIds.has(networkKey(network))),
-    [rows, selection.selectedIds]
-  )
+  const selection = useRowSelection(rows, hostResourceKey)
+  const { selected } = selection
   const bulk = networkBulkTargets(selected)
   const working = actions.busy.size > 0
-  const deselectChanged = (changed: readonly NetworkRow[]) => selection.deselect(new Set(changed.map(networkKey)))
+  const deselectChanged = (changed: readonly NetworkRow[]) => selection.deselect(new Set(changed.map(hostResourceKey)))
   const start = (targets: readonly NetworkRow[]) => void actions.run(targets, 'start').then(deselectChanged)
   const confirmStop = () => {
     if (!pendingStop) return
@@ -116,7 +113,7 @@ export const NetworksGrid = ({
   }
 
   const setAutostart = async (target: Pick<NetworkRow, 'hostId' | 'uuid'>, enabled: boolean) => {
-    const network = networks.find(item => networkKey(item) === networkKey(target))
+    const network = networks.find(item => hostResourceKey(item) === hostResourceKey(target))
     if (network) await actions.setAutostart(network, enabled)
   }
 
@@ -290,7 +287,7 @@ export const NetworksGrid = ({
               data={rows}
               fillPage
               focusRow={focusRow}
-              getRowId={network => `${network.hostId}/${network.uuid}`}
+              getRowId={hostResourceKey}
               rowDetails={{ state: details, getLabel: network => network.name, getHref: networkHref }}
               sorting={[{ id: 'name', desc: false }]}
               minWidth='62rem'

@@ -23,6 +23,7 @@ import {
 import { actionError, ActionResultError, type ActionResult } from '@/shared/actions/action-result'
 import { bulkFailure, summarizeBulkResults } from '@/shared/actions/bulk-action-results'
 import { isVirtualMachineOff } from '@/shared/model/machines/virtual-machine-power-actions'
+import { hostResourceKey } from '@/shared/model/virtual-machines/host-resource-key'
 import { virtualMachineListQueryKey } from '@/shared/model/virtual-machines/query-keys'
 import {
   applyActionResponse,
@@ -68,8 +69,6 @@ const bulkActions = { start: startVirtualMachinesAction, shutdown: shutdownVirtu
 /** Force off has a slot of its own: it is the way out of an action that hangs. */
 type RequestSlot = 'request' | 'force-off'
 const slotOf = (request: VirtualMachineRequest): RequestSlot => (request === 'force-off' ? 'force-off' : 'request')
-
-const keyOf = ({ hostId, uuid }: VirtualMachineTarget) => `${hostId}/${uuid}`
 
 const isTarget = (target: VirtualMachineTarget) => (machine: VirtualMachineTarget) =>
   machine.hostId === target.hostId && machine.uuid === target.uuid
@@ -118,7 +117,7 @@ export const useVirtualMachineActionRunner = () => {
 
   const beginShutdown = useCallback(
     (target: VirtualMachineTarget) => {
-      const key = keyOf(target)
+      const key = hostResourceKey(target)
       clearTimeout(timers.current.get(key))
       pendingShutdowns.current.set(key, target)
       timers.current.set(
@@ -164,7 +163,7 @@ export const useVirtualMachineActionRunner = () => {
       onSuccess: (data: T, since: number) => void,
       { quiet = false }: { quiet?: boolean } = {}
     ) => {
-      const key = keyOf(target)
+      const key = hostResourceKey(target)
       const slot = slotOf(request)
       // The controls disable while a request runs; a caller that skips them does not start an overlapping one.
       if (requests.current['force-off'].has(key) || (slot === 'request' && requests.current.request.has(key)))
@@ -217,13 +216,13 @@ export const useVirtualMachineActionRunner = () => {
 
   return useMemo(() => {
     const pending = (target: VirtualMachineTarget): VirtualMachineRequest | undefined =>
-      forcingOff.has(keyOf(target)) ? 'force-off' : busy.get(keyOf(target))
+      forcingOff.has(hostResourceKey(target)) ? 'force-off' : busy.get(hostResourceKey(target))
     const applyLifecycle =
       (target: VirtualMachineTarget, action: VirtualMachineLifecycleAction) =>
       (response: VirtualMachineActionResponse, since: number) => {
         const machine = applyResponse(response, since) ?? response.machine
         if (action === 'shutdown' && !isVirtualMachineOff(machine.state)) beginShutdown(target)
-        else endShutdown(keyOf(target))
+        else endShutdown(hostResourceKey(target))
       }
     return {
       /** Runs a lifecycle action. A shutdown that libvirt accepts stays in flight until the machine stops. */
@@ -329,9 +328,9 @@ export const useVirtualMachineActionRunner = () => {
       blocks: (target: VirtualMachineTarget, action: VirtualMachineLifecycleAction) =>
         action === 'force-off' ? pending(target) === 'force-off' : pending(target) !== undefined,
       /** Whether a shutdown the machine accepted has yet to finish. */
-      shutdownInFlight: (target: VirtualMachineTarget) => shuttingDown.has(keyOf(target)),
+      shutdownInFlight: (target: VirtualMachineTarget) => shuttingDown.has(hostResourceKey(target)),
       /** Whether an accepted shutdown ran out `shutdownInFlightTimeoutMs` without the machine stopping. */
-      shutdownExpired: (target: VirtualMachineTarget) => expired.has(keyOf(target))
+      shutdownExpired: (target: VirtualMachineTarget) => expired.has(hostResourceKey(target))
     }
   }, [
     applyResponse,

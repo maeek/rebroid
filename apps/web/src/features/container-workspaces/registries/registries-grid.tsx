@@ -63,8 +63,8 @@ export const RegistriesGrid = ({
     detail: source,
     keywords: `${name} ${source}`
   }))
-  const { selectedIds, setSelectedIds, deselect } = useRowSelection(rows)
-  const selected = rows.flatMap(({ id, registry }) => (registry && selectedIds.has(id) ? [registry] : []))
+  const { selectedIds, selected: selectedRows, setSelectedIds, deselect } = useRowSelection(rows)
+  const selected = selectedRows.flatMap(({ registry }) => registry ?? [])
   const busy = busyIds.size > 0
   const refreshLabel = t('bulk.refresh', { count: selected.length })
   const deleteLabel = t('bulk.delete', { count: selected.length })

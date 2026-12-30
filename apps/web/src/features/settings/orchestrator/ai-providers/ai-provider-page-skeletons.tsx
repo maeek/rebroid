@@ -42,11 +42,6 @@ export const AiProvidersPageSkeleton = () => {
           providers={[]}
           loading
           busyId={null}
-          selectedIds={new Set()}
-          onSelectedIdsChange={noop}
-          onEnableSelected={noop}
-          onDisableSelected={noop}
-          onDeleteSelected={noop}
           onEdit={noop}
           onSetEnabled={noop}
           onDelete={noop}

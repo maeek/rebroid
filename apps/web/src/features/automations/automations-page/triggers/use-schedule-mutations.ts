@@ -16,7 +16,7 @@ import {
   updateAutomationTriggerAction
 } from '@/server/orchestrator/automations/automation-trigger-actions'
 import { type ActionResult, unwrapActionResult } from '@/shared/actions/action-result'
-import { needsRefreshAfterBulk, runBulkAction } from '@/shared/ui/data-grid/run-bulk-action'
+import { runBulkAction } from '@/shared/ui/data-grid/run-bulk-action'
 import type { AutomationRun, AutomationTrigger } from '@/shared/contracts/automation'
 
 /** Drops run receipts once the listed schedule shows that run or a newer one. */
@@ -136,15 +136,12 @@ export function useScheduleMutations({
     mutationPendingRef.current = true
     setBulkPending(pending)
     try {
-      const { results, succeededIds, values } = await runBulkAction(
-        failureText,
-        targets,
-        items => action(items.map(trigger => trigger.id)),
-        titles
-      )
-      deselectItems(succeededIds)
+      const { values } = await runBulkAction(failureText, targets, items => action(items.map(trigger => trigger.id)), {
+        ...titles,
+        deselect: deselectItems,
+        refresh: router.refresh
+      })
       if (pending === 'delete') setBulkDeleteOpen(false)
-      if (needsRefreshAfterBulk(results)) router.refresh()
       return values
     } finally {
       mutationPendingRef.current = false
