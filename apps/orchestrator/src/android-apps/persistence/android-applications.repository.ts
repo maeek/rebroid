@@ -189,6 +189,19 @@ export class AndroidApplicationsRepository
     );
   }
 
+  /** Notes that something other than a viewer uses the running device. */
+  noteUse(id: string, ownerUserId: string, at: Date) {
+    return this.applications.update(
+      {
+        id,
+        ownerUserId,
+        status: AndroidApplicationStatus.Running,
+        lastScrcpyActivityAt: Or(IsNull(), LessThan(at)),
+      },
+      { lastScrcpyActivityAt: at },
+    );
+  }
+
   updateViewerNetworkPolicyState(
     runtime: ViewerRuntime &
       Pick<

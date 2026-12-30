@@ -1,6 +1,7 @@
 import type { FeatureFlagsService } from '../../feature-flags/feature-flags.service';
 import type { ExternalAndroidDevicesService } from '../external/devices/external-android-devices.service';
 import { WorkflowTargets } from '../../workflow-targets/workflow-targets';
+import { AndroidDevicesInRuns } from '../workflows/android-devices-in-runs';
 import { AndroidWorkflowTargetProvider } from '../workflows/android-workflow-target.provider';
 import { AndroidTargetPreparationService } from '../workflows/android-target-preparation.service';
 
@@ -13,6 +14,9 @@ export const androidWorkflowTargets = (
   external: Pick<ExternalAndroidDevicesService, 'readOwnedAttachmentId'> = {
     readOwnedAttachmentId: async () => null,
   },
+  inRuns = new AndroidDevicesInRuns({
+    noteUse: async () => undefined,
+  } as never),
 ) => {
   const targets = new WorkflowTargets();
   new AndroidWorkflowTargetProvider(
@@ -21,6 +25,7 @@ export const androidWorkflowTargets = (
     new AndroidTargetPreparationService(apps as never, features as never),
     features as never,
     external as never,
+    inRuns,
   );
   return targets;
 };

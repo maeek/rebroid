@@ -26,6 +26,7 @@ import {
   type WorkflowTargetsPort,
 } from '../../workflow-targets/contracts/workflow-targets.port';
 import { ExternalAndroidDevicesService } from '../external/devices/external-android-devices.service';
+import { AndroidDevicesInRuns } from './android-devices-in-runs';
 import { androidWorkflowTarget } from './android-workflow-target';
 import {
   AndroidTargetPreparationService,
@@ -70,6 +71,7 @@ export class AndroidWorkflowTargetProvider implements WorkflowTargetProvider<Dev
     private readonly devices: AndroidTargetPreparationService,
     private readonly features: FeatureFlagsService,
     private readonly external: ExternalAndroidDevicesService,
+    private readonly inRuns: AndroidDevicesInRuns,
   ) {
     registry.register(this);
   }
@@ -89,7 +91,30 @@ export class AndroidWorkflowTargetProvider implements WorkflowTargetProvider<Dev
     };
   }
 
-  async prepare({
+  async prepare(request: PrepareTarget<DeviceTarget>): Promise<PreparedTarget> {
+    const letGo = await this.inRuns.hold(
+      request.target.id,
+      request.ownerUserId,
+    );
+    try {
+      const prepared = await this.prepareDevice(request);
+      return {
+        ...prepared,
+        release: async () => {
+          try {
+            await prepared.release?.();
+          } finally {
+            await letGo();
+          }
+        },
+      };
+    } catch (error) {
+      await letGo();
+      throw error;
+    }
+  }
+
+  private async prepareDevice({
     onPhase,
     ...request
   }: PrepareTarget<DeviceTarget>): Promise<PreparedTarget> {

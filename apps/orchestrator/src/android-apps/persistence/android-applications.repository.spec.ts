@@ -398,6 +398,27 @@ describe('Android application runtime observations', () => {
     ).resolves.toMatchObject({ affected: 0 });
   });
 
+  it('notes the use of a running device by its owner alone', async () => {
+    const app = await makeApp();
+    await apps.update(app.id, { ownerUserId: 'owner' });
+    const at = new Date('2026-01-01T00:00:03Z');
+
+    await expect(
+      repository.noteUse(app.id, 'somebody', at),
+    ).resolves.toMatchObject({ affected: 0 });
+    await expect(
+      repository.noteUse(app.id, 'owner', at),
+    ).resolves.toMatchObject({ affected: 1 });
+    await expect(apps.findOneByOrFail({ id: app.id })).resolves.toMatchObject({
+      lastScrcpyActivityAt: at,
+    });
+
+    await apps.update(app.id, { status: AndroidApplicationStatus.Stopped });
+    await expect(
+      repository.noteUse(app.id, 'owner', new Date(at.getTime() + 1)),
+    ).resolves.toMatchObject({ affected: 0 });
+  });
+
   it('rejects a stale stop observation after the same container starts again', async () => {
     const app = await makeApp();
     const lastStartedAt = new Date('2026-01-01T00:01:00Z');

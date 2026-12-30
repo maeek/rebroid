@@ -6,6 +6,7 @@ import type {
   DeviceTarget,
   TargetPreparationPhase,
 } from '../../workflow-targets/contracts/workflow-targets.port';
+import { AndroidDevicesInRuns } from './android-devices-in-runs';
 import { androidWorkflowTargets } from '../testing/android-workflow-targets';
 
 const definition = { spec: { steps: [] } } as unknown as AutomationDefinition;
@@ -29,11 +30,19 @@ const external = {
 const createWorld = (apps: object) => {
   const phases: TargetPreparationPhase[] = [];
   const authorize = jest.fn().mockResolvedValue({ canUseInternet: true });
-  const provider = androidWorkflowTargets({
-    captureAutomationTarget: (app: object) =>
-      Promise.resolve({ ...app, containerStartedAt: '2026-12-22T10:00:00Z' }),
-    ...apps,
-  }).providerOf('device');
+  const inRuns = new AndroidDevicesInRuns({
+    noteUse: async () => undefined,
+  } as never);
+  const provider = androidWorkflowTargets(
+    {
+      captureAutomationTarget: (app: object) =>
+        Promise.resolve({ ...app, containerStartedAt: '2026-12-22T10:00:00Z' }),
+      ...apps,
+    },
+    undefined,
+    undefined,
+    inRuns,
+  ).providerOf('device');
   const prepare = (target: Omit<DeviceTarget, 'kind'>) =>
     provider.prepare({
       workflowName: 'Workflow',
@@ -54,7 +63,7 @@ const createWorld = (apps: object) => {
         return Promise.resolve();
       },
     });
-  return { prepare, authorize, phases };
+  return { prepare, authorize, phases, inRuns };
 };
 
 describe('AndroidWorkflowTargetProvider', () => {
@@ -69,6 +78,24 @@ describe('AndroidWorkflowTargetProvider', () => {
     await expect(provider.find!(target, 'somebody')).rejects.toThrow(
       'Device "phone-1" was not found.',
     );
+  });
+
+  it('holds a device from its preparation until the run gives it back', async () => {
+    const { prepare, inRuns } = createWorld({
+      get: jest.fn().mockResolvedValue(managed),
+    });
+    const target = await prepare({ id: 'device-1' });
+    expect(inRuns.has('device-1')).toBe(true);
+    await target.release?.();
+    expect(inRuns.has('device-1')).toBe(false);
+  });
+
+  it('lets go of a device that could not be prepared', async () => {
+    const { prepare, inRuns } = createWorld({
+      get: jest.fn().mockRejectedValue(new Error('gone')),
+    });
+    await expect(prepare({ id: 'device-1' })).rejects.toThrow('gone');
+    expect(inRuns.has('device-1')).toBe(false);
   });
 
   it('describes each phase of starting a managed device', async () => {

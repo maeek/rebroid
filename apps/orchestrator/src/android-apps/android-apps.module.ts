@@ -28,6 +28,7 @@ import { SetupStateModule } from '../setup-state/setup-state.module';
 import { SettingsModule } from '../settings/settings.module';
 import { FeatureFlagsModule } from '../feature-flags/feature-flags.module';
 import { WorkflowTargetsModule } from '../workflow-targets/workflow-targets.module';
+import { AndroidDevicesInRuns } from './workflows/android-devices-in-runs';
 import { AndroidTargetPreparationService } from './workflows/android-target-preparation.service';
 import { AndroidWorkflowTargetProvider } from './workflows/android-workflow-target.provider';
 import { AndroidAppsPersistenceModule } from './persistence/android-apps-persistence.module';
@@ -67,6 +68,7 @@ const androidAppsAutomationProvider = {
     AndroidFeatureShutdownService,
     AndroidFeatureSupportService,
     AndroidSecurityAuditContribution,
+    AndroidDevicesInRuns,
     AndroidTargetPreparationService,
     AndroidWorkflowTargetProvider,
   ],

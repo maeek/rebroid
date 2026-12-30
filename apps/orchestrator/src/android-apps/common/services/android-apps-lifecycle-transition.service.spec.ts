@@ -438,7 +438,9 @@ describe('committed application changes', () => {
       new InstanceAdmissionService(),
       new FakeHostDisk(),
     );
-    const sweep = new InactivityService(queries, lifecycle);
+    const sweep = new InactivityService(queries, lifecycle, {
+      has: () => false,
+    } as never);
 
     await sweep.stopInactiveApplications();
     expect(docker.stopContainer).not.toHaveBeenCalled();

@@ -10,6 +10,7 @@ it('continues the inactivity sweep when a candidate fails to stop', async () => 
       findInactiveRunningApplications: () => Promise.resolve(candidates),
     } as never,
     { stopIfInactive } as never,
+    { has: () => false } as never,
   );
   await sweep.stopInactiveApplications();
   expect(stopIfInactive.mock.calls.map(([candidate]) => candidate)).toEqual(
