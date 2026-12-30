@@ -362,6 +362,10 @@ The phone illustration on device tiles (`shared/ui/device-frame`). It draws phys
 
 The monitor-on-stand illustration on virtual machine tiles (`shared/ui/desktop-frame`). Like the phone frame it draws hardware, so it is dark in every theme. What its screen shows before a picture takes the machine's own color (`tint`), dimmed while the machine is off. It uses plain boxes with container units only, with no Chromium-only CSS, so it renders the same in Firefox. It is the second deliberate exception to the token and radius rules. A running machine's screen is lit and shows its operating system; when the state changes, the light comes up or goes down. Opening a machine grows the tile's monitor into the console of its page (`ScreenMorph`), in browsers with view transitions. Its status chip follows the phone frame's, with an extra muted tone for stale states.
 
+### Kind pictures
+
+The pictures of the kinds of machine and of Docker (`shared/ui/kind-artwork`), on the cards that choose a kind and on the first setup. Like the frames they draw hardware or windows in fixed graphite, and the accent marks the one thing in use. Where a picture stands on something to pick, it is grey and dimmed until that is picked. They scale with their box in container units, and phones that lack the room show the icon of the kind instead.
+
 ### Console player
 
 The screen of a virtual machine, a remote desktop and a container (`shared/ui/console-player`). Its blocked, connecting and closed states stand on the screen stage, with the words and actions of the standard `StateView` and no icon. On its page it has the shape of a desktop (16:9) and is never taller than the window leaves below the heading, so nobody has to size it. In fullscreen it has the whole display, and the toolbar becomes the floating toolbar. A machine that was just started stays on the stage until its first picture, with a button to look sooner. The `mini` variant shows the screen only, with one line above it while a workflow pauses the input.

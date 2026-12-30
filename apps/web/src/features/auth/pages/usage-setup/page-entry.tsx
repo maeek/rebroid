@@ -13,7 +13,7 @@ export const UsageSetupPageEntry = async () => {
   if (setup.status === 'done') redirect(pagePath('/machines'))
 
   return (
-    <AuthPage>
+    <AuthPage wide>
       <UsageSetupPageClient
         setup={setup}
         displayName={user.name || user.username}
@@ -23,7 +23,7 @@ export const UsageSetupPageEntry = async () => {
 }
 
 export const UsageSetupPageLoadingEntry = () => (
-  <AuthPage>
+  <AuthPage wide>
     <UsageSetupPageClient loading />
   </AuthPage>
 )
