@@ -61,6 +61,9 @@ COPY packages/rfb /workspace/packages/rfb
 COPY apps/web ./
 RUN --mount=type=cache,target=/workspace/apps/web/.next/cache \
   pnpm build
+# nginx serves these files and sends the compressed copy.
+RUN find .next/static -type f \( -name '*.js' -o -name '*.css' -o -name '*.ttf' -o -name '*.svg' -o -name '*.wasm' \) \
+  -exec gzip -9 -k {} +
 
 FROM base AS firewall-agent-build
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml tsconfig.base.json ./

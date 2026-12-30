@@ -153,13 +153,15 @@ Apply it with `docker compose up -d` and forward to `https://rebroid:3443`.
 Your proxy must:
 
 - Connect to Rebroid over HTTPS. If it verifies the certificate, trust the exported [certificate](#trust-the-certificate) and verify the name `localhost` or a name in `REBROID_TLS_HOSTS`.
-- Pass on the browser's `Host` and `Origin` headers, path and query.
+- Pass on the browser's `Host`, `Origin` and `Accept-Encoding` headers, path and query.
 - Allow WebSockets and long-lived connections.
-- Not buffer, cache or compress responses.
+- Not buffer, cache or compress responses. Rebroid compresses them itself when the browser's `Accept-Encoding` arrives. Without it, pages are about three times as large.
 - Accept request bodies up to 513 MiB for APK uploads, and of any size under `/backups/transfer/` and `/virtual-machines/transfer/`, for backups and virtual disks. On nginx with HTTP/2, also set `client_body_buffer_size 4m;`. Its default of 16 KB slows uploads to about 1 MB/s on connections with high latency, such as a VPN.
 - Keep the site out of CDN caches, and query strings out of access logs, because some hold short-lived tokens.
 
 Agents of [other hosts](#virtual-machine-hosts) connect through the proxy too, with a WebSocket at `/host-agents/connect`. Several proxies in a row work. If the proxy asks for a sign-in of its own, exempt that path. To let only your hosts connect, limit the path to their addresses. The screens of [containers](#containers), under `/w/`, need the same exemption: they send no cookies, and Rebroid admits each with a ticket.
+
+For the fastest pages, turn on HTTP/2 for browsers and keep connections to Rebroid open between requests. The nginx example does both, and Caddy does by default.
 
 ### Client addresses
 
@@ -188,7 +190,7 @@ rebroid.example.com {
 }
 ```
 
-**Nginx Proxy Manager:** add the name to the proxy host, set the scheme to `https`, the forward hostname to `rebroid` and the port to `3443`, and turn on **Websockets Support**. If HTTP/2 is on, add `client_body_buffer_size 4m;` under **Advanced > Custom Nginx Configuration**.
+**Nginx Proxy Manager:** add the name to the proxy host, set the scheme to `https`, the forward hostname to `rebroid` and the port to `3443`, and turn on **Websockets Support** and **HTTP/2 Support**. For HTTP/2, add `client_body_buffer_size 4m;` under **Advanced > Custom Nginx Configuration**.
 
 ### WebRTC media
 

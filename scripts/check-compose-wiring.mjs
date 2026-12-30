@@ -941,6 +941,23 @@ assert.match(
   /for state_dir in \/app\/data \/app\/uploads \/app\/workflow-secrets; do/,
 );
 assert.match(edgeFile("nginx.conf.template"), /server 127\.0\.0\.1:3101;/);
+// nginx serves the console's built files from where the image puts them.
+assert.match(
+  appDockerfile,
+  /^WORKDIR \/opt\/rebroid$[\s\S]*^COPY --from=web-build \/workspace\/apps\/web\/\.next\/static \.\/web\/apps\/web\/\.next\/static$/m,
+);
+assert.match(
+  edgeFile("nginx.conf.template"),
+  /location \^~ \/_next\/static\/ \{\n\s+alias \/opt\/rebroid\/web\/apps\/web\/\.next\/static\/;/,
+);
+// Without the browser's Accept-Encoding, Rebroid would answer uncompressed.
+assert.match(
+  readFileSync(
+    new URL("../deploy/examples/nginx-reverse-proxy.conf", import.meta.url),
+    "utf8",
+  ),
+  /\n  location \/ \{\n    proxy_pass (?:(?!Accept-Encoding)[\s\S])*$/,
+);
 // Web and the orchestrator listen on loopback only; other containers reach
 // web through nginx's internal listener, which forwards viewer authorization.
 assert.match(supervisor, /ORCHESTRATOR_BIND_HOST \|\|= '127\.0\.0\.1'/);

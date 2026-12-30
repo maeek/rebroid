@@ -9,6 +9,7 @@ Changes that matter to people running Rebroid. Each release starts with its upgr
 - Workflow steps on Android now fail when their command failed, also in saved workflows. This concerns **Run ADB shell command** with an exit code other than 0, **Launch app** for an app that is missing or does not start, **List installed apps**, **Open Android Settings** and the clipboard steps. Before, the run went on as if they had worked. To keep that, set the failure outcome of the step to continue (`onFailure: continue`). The setting `requireSuccess` of **Launch package** has no effect any more.
 - **Tap text** now ends as a timeout when the text never appears, as **Wait for text** does. A step that has only `onFailure` behaves as before.
 - A run keeps at most 256 KiB of each text that a step returns, and no contents of pulled files. Later steps of the same run still get all of it.
+- If your nginx reverse proxy is based on `deploy/examples/nginx-reverse-proxy.conf`, compare it with the new version. The old one made browsers load every page uncompressed, about three times as large. At least remove `proxy_set_header Accept-Encoding "";` from `location /`. The new one also turns on HTTP/2 and keeps connections to Rebroid open.
 
 ### Added
 
