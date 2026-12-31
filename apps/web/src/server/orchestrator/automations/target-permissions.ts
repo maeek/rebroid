@@ -1,4 +1,5 @@
 import { machineTypeIssue, machineTypeTargets, targetNouns } from '@rebroid/core/automation/machine-types'
+import { stepRefusalFailure, type StepRefusal } from '@rebroid/core/automation/run-failures'
 import {
   administratorOnlyTargets,
   offersAll,
@@ -7,7 +8,6 @@ import {
   type WorkflowTargetKind,
   type WorkflowTargetOffer
 } from '@rebroid/core/automation/target-capabilities'
-import { stepRefusalFailure, type StepRefusal } from '@rebroid/core/automation/run-failures'
 import { machineTypeOf } from '@rebroid/core/automation/workflow-inputs'
 import 'server-only'
 import { PublicActionError } from '@/server/errors/public-action-error'

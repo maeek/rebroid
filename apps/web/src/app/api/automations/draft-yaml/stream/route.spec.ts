@@ -37,12 +37,14 @@ it('drafts for the requested type with the steps the account may run there', asy
     permissions: {
       'automations:manage': true,
       'automations:run-ai': true,
+      'applications:control-viewer': true,
       'virtual-machines:view': true,
       'virtual-machines:start': true
     }
   })
   vi.mocked(orchestratorAutomationsClient.listCommands, { partial: true, deep: true }).mockResolvedValue([
     command('android.tap', ['android']),
+    command('android.pullFile', ['files']),
     command('machine.start', ['start']),
     command('machine.forceOff', ['stop']),
     command('debug.log', [])
