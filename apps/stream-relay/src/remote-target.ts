@@ -43,7 +43,8 @@ interface RemoteDialOptions {
  * Connects to a host that a user chose. The addresses are checked and then
  * dialled themselves, so a name that changes its answer gains nothing. It fails
  * with `target_refused` when no address is allowed and with
- * `target_unreachable` when none connected, and never says more.
+ * `target_unreachable` when none connected. The problem beside it says why,
+ * and names no address.
  */
 export const dialRemote = async (
   host: string,
@@ -52,23 +53,31 @@ export const dialRemote = async (
   { targets, lookUp, dial }: RemoteDialOptions,
 ): Promise<{ address: string; socket: Socket }> => {
   if (!isRemoteDesktopHost(host)) throw new RelayError("target_refused");
-  const allowed = (await addressesOf(host, lookUp)).filter((address) =>
-    targets.allowsRemote(address),
-  );
+  let failure = new RelayError("target_refused", "name_unknown");
+  const allowed: string[] = [];
+  for (const address of await addressesOf(host, lookUp)) {
+    const problem = targets.refusalOf(address);
+    if (problem) failure = new RelayError("target_refused", problem);
+    else allowed.push(address);
+  }
   const within = AbortSignal.any([
     signal,
     AbortSignal.timeout(DIAL_DEADLINE_MS),
   ]);
-  let failure = new RelayError("target_refused");
   for (const address of allowed.slice(0, MAX_DIALLED)) {
-    if (within.aborted) break;
+    if (within.aborted) {
+      failure = new RelayError("target_unreachable", "timed_out");
+      break;
+    }
     try {
       return { address, socket: await dial(address, port, within) };
     } catch (error) {
       if (!(error instanceof RelayError)) throw error;
       // Dialling can still find out that an address is the host's own.
-      if (error.code !== "target_refused")
-        failure = new RelayError("target_unreachable");
+      failure =
+        error.code === "target_refused"
+          ? error
+          : new RelayError("target_unreachable", error.problem);
     }
   }
   throw failure;

@@ -19,7 +19,7 @@ import {
 } from '@rebroid/libvirt-adapter/contracts';
 import { randomUUID } from 'node:crypto';
 import type { Duplex } from 'node:stream';
-import { ConsoleFailure } from '../../../console-sessions/console-failure';
+import { remoteFailureOf } from '../../../console-sessions/remote-failure';
 import {
   OfferedIdentities,
   ServerIdentity,
@@ -357,10 +357,7 @@ export class MachineConnectionsService {
       return stream;
     } catch (error) {
       if (!(error instanceof StreamRelayError)) throw guestFailureOf(error);
-      if (error.code === 'target_refused') {
-        throw new ConsoleFailure('remote_target_not_allowed');
-      }
-      throw error.code === 'busy' ? new ConsoleFailure('limit') : error;
+      throw remoteFailureOf(error) ?? error;
     }
   }
 

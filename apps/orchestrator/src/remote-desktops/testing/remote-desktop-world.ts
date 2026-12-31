@@ -129,7 +129,10 @@ class RemoteViewer {
 /** The computers behind the relay, by `host:port`: what answers there, or why nothing does. */
 class FakeRelay {
   installed = true;
-  readonly computers = new Map<string, (() => Duplex) | StreamRelayErrorCode>();
+  readonly computers = new Map<
+    string,
+    (() => Duplex) | StreamRelayErrorCode | StreamRelayError
+  >();
   /** Every address it was asked for. */
   readonly dialled: string[] = [];
 
@@ -138,6 +141,7 @@ class FakeRelay {
     this.dialled.push(address);
     const computer = this.computers.get(address) ?? 'target_unreachable';
     if (typeof computer === 'string') throw new StreamRelayError(computer);
+    if (computer instanceof StreamRelayError) throw computer;
     return computer();
   }
 }

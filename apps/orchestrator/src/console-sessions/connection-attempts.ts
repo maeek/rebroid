@@ -15,12 +15,10 @@ export const attemptLimits = {
 } as const;
 
 /** The reasons that tell something about the computer: whether it answers, and whether a password is right. */
-const failures: ReadonlySet<ConsoleCloseReason> = new Set([
-  'remote_target_not_allowed',
-  'remote_target_unreachable',
-  'console_auth_unsupported',
-  'sign_in_refused',
-]);
+const tellsAboutComputer = (reason: ConsoleCloseReason) =>
+  reason.startsWith('remote_') ||
+  reason === 'console_auth_unsupported' ||
+  reason === 'sign_in_refused';
 
 /** Counts what happened under each key in the last minutes. */
 class RecentCounts {
@@ -48,8 +46,10 @@ class RecentCounts {
 }
 
 /** By address, so that saving the same one again does not start anew. */
-const computerKeyOf = (userId: string, { host, port }: AttemptedComputer) =>
-  JSON.stringify([userId, host.toLowerCase(), port]);
+export const computerKeyOf = (
+  userId: string,
+  { host, port }: AttemptedComputer,
+) => JSON.stringify([userId, host.toLowerCase(), port]);
 
 /**
  * How often accounts connect, so that remote desktops are neither a port
@@ -82,6 +82,7 @@ export class ConnectionAttempts {
     endpoint: AttemptedComputer,
     reason: ConsoleCloseReason,
   ) {
-    if (failures.has(reason)) this.failed.add(computerKeyOf(userId, endpoint));
+    if (tellsAboutComputer(reason))
+      this.failed.add(computerKeyOf(userId, endpoint));
   }
 }

@@ -15,6 +15,8 @@ import {
   type CreateRemoteDesktopSession,
   createRemoteDesktopSessionSchema,
   type RemoteDesktop,
+  type RemoteDesktopAttempts,
+  type RemoteDesktopCheck,
   type RemoteDesktopIdentity,
   type RemoteDesktops,
   type RemoteDesktopSession,
@@ -106,6 +108,33 @@ export class RemoteDesktopsController {
     { fingerprint }: TrustRemoteDesktop,
   ): Promise<RemoteDesktopIdentity> {
     return this.desktops.trust(caller, id, fingerprint);
+  }
+
+  /**
+   * What became of the caller’s last connections to this computer, since
+   * Rebroid started.
+   */
+  @Get(':id/attempts')
+  attempts(
+    @CallerParam() caller: Caller,
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<RemoteDesktopAttempts> {
+    return this.sessions.attemptsOf(caller, id);
+  }
+
+  /**
+   * Connects to the computer up to where a sign-in would start, and says how far
+   * that got. It trusts no certificate or host key. It counts as a session: 429
+   * `rate_limited` after too many in 5 minutes. 503 `remote_desktop_unavailable`
+   * without the stream relay.
+   */
+  @Post(':id/check')
+  @HttpCode(200)
+  check(
+    @CallerParam() caller: Caller,
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<RemoteDesktopCheck> {
+    return this.sessions.check(caller, id);
   }
 
   /**

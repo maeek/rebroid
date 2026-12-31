@@ -38,6 +38,9 @@ export interface OpenedSignIn {
   domain: string;
   password?: string;
   privateKey?: string;
+  /** The OpenSSH certificate of the key. */
+  certificate?: string;
+  /** Without it, the person is asked for that of an encrypted key. */
   passphrase?: string;
 }
 

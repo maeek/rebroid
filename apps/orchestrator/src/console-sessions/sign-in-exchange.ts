@@ -45,12 +45,18 @@ export type KnownSignIn = () => Promise<SignIn | null>;
 
 /** Whether it has what the server asks for. */
 const answers = (
-  { username, password, privateKey }: SignIn,
+  { username, password, privateKey, passphrase }: SignIn,
   fields: SignInFields,
-) =>
-  fields === 'password'
-    ? Boolean(password)
-    : Boolean(username) && Boolean(password || privateKey);
+) => {
+  switch (fields) {
+    case 'passphrase':
+      return Boolean(passphrase);
+    case 'password':
+      return Boolean(password);
+    case 'username-password':
+      return Boolean(username) && Boolean(password || privateKey);
+  }
+};
 
 interface Waiting {
   type: 'sign-in' | 'answers';
@@ -82,6 +88,10 @@ export class SignInExchange {
    * anything else would make the browser send them again by itself.
    */
   failsAs: ConsoleCloseReason = 'upstream_failed';
+  /** The last sign-in was the known one and nobody typed it. */
+  isKnownSignIn = false;
+  /** Called with the ways to sign in that an SSH server offers. */
+  onMethods: (methods: readonly string[]) => void = () => undefined;
   private readonly problem = new AbortController();
   private timer: NodeJS.Timeout | undefined;
   private waiting: Waiting | null = null;
@@ -113,9 +123,13 @@ export class SignInExchange {
     const { early, known } = this;
     this.early = null;
     this.known = null;
+    this.isKnownSignIn = false;
     if (early) return early;
     const signIn = known && (await abortable(known(), this.signal));
-    if (signIn && answers(signIn, fields)) return signIn;
+    if (signIn && answers(signIn, fields)) {
+      this.isKnownSignIn = true;
+      return signIn;
+    }
     return this.ask(
       { type: 'sign-in-needed', fields, problem, command },
       'sign-in',

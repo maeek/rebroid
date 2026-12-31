@@ -1,3 +1,4 @@
+import type { RemoteDesktopProblem } from '@rebroid/core/contracts/remote-desktop-values';
 import type { WorkspaceInput } from '@rebroid/core/contracts/workspace-input';
 import type { Duplex, Readable } from 'node:stream';
 import type { WebSocket } from 'ws';
@@ -24,12 +25,16 @@ export type StreamRelayErrorCode =
 
 /** Names neither an address nor a token. */
 export class StreamRelayError extends Error {
+  /** What else the relay knows about a computer that it did not connect to. */
+  readonly problem?: RemoteDesktopProblem;
+
   constructor(
     readonly code: StreamRelayErrorCode,
-    options?: ErrorOptions,
+    options?: ErrorOptions & { problem?: RemoteDesktopProblem },
   ) {
-    super(`The stream relay failed: ${code}.`, options);
+    super(`The stream relay failed: ${options?.problem ?? code}.`, options);
     this.name = 'StreamRelayError';
+    this.problem = options?.problem;
   }
 }
 
@@ -84,7 +89,7 @@ export interface StreamRelayPort {
    * A connection to `port` (1 to 65535) of `host`, a name or a literal IP
    * address that a user chose. The relay looks the name up and checks every
    * address: `target_refused` when none is allowed or the name is unknown,
-   * `target_unreachable` when none connected.
+   * `target_unreachable` when none connected. The `problem` says which.
    */
   openRemote(host: string, port: number, signal?: AbortSignal): Promise<Duplex>;
   /** Replaces all session tokens the workspace accepts. */

@@ -57,7 +57,9 @@ export class SavedSignInsController {
 
   /**
    * Saves a sign-in for the caller. 400 `saved_sign_in_key_invalid` or
-   * `saved_sign_in_key_passphrase` for a private key that cannot be used; 409
+   * `saved_sign_in_key_passphrase` for a private key that cannot be used, and
+   * `saved_sign_in_certificate_invalid` or `saved_sign_in_certificate_expired`
+   * for its certificate; 409
    * `saved_sign_in_limit_reached` at 50 for one account; 503
    * `saved_sign_in_unavailable` without the keyring that seals it.
    */

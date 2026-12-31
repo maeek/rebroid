@@ -8,6 +8,7 @@ import type {
 } from '@rebroid/core/contracts/saved-sign-ins';
 import type { DataSource } from 'typeorm';
 import { serveControllers } from '../feature-flags/testing/serve-controllers';
+import { certificateOf } from '../console-sessions/ssh/testing/certificate-of';
 import { generatePrivateKey } from '../console-sessions/ssh/testing/generate-private-key';
 import { setWorkflowKeyring } from '../database/workflow-keyring';
 import { FeatureDisabledException } from '../feature-flags/feature-flags.service';
@@ -106,6 +107,8 @@ describe('saved sign-ins', () => {
       username: 'ada',
       domain: '',
       secret: 'password',
+      asksPassphrase: false,
+      certificate: null,
       createdAt: expect.any(String) as string,
       updatedAt: expect.any(String) as string,
     });
@@ -204,15 +207,53 @@ describe('saved sign-ins', () => {
       secret: { type: 'key', privateKey, passphrase },
     });
     expect((await save(keyed(key))).secret).toBe('key');
-    expect((await save(keyed(encrypted, 'open'))).secret).toBe('key');
+    expect(await save(keyed(encrypted, 'open'))).toMatchObject({
+      secret: 'key',
+      asksPassphrase: false,
+    });
+    expect(await save(keyed(encrypted))).toMatchObject({
+      secret: 'key',
+      asksPassphrase: true,
+    });
     expect(await refusal(ask('POST', '', keyed('no key')))).toEqual([
       400,
       'saved_sign_in_key_invalid',
     ]);
-    expect(await refusal(ask('POST', '', keyed(encrypted)))).toEqual([
+    expect(await refusal(ask('POST', '', keyed(encrypted, 'wrong')))).toEqual([
       400,
       'saved_sign_in_key_passphrase',
     ]);
+  });
+
+  it('keeps the certificate of a private key, and says until when it is valid', async () => {
+    const privateKey = generatePrivateKey();
+    const validUntil = new Date('2099-01-01T00:00:00.000Z');
+    const keyed = (certificate: string) => ({
+      name: 'Key',
+      username: 'ada',
+      secret: { type: 'key', privateKey, certificate },
+    });
+    const certificate = certificateOf(privateKey, { validUntil });
+    const saved = await save(keyed(certificate));
+    expect(saved.certificate).toEqual({ validUntil: validUntil.toISOString() });
+    await service.use('alice', pc, saved.id);
+    expect(await service.open('alice', pc)).toMatchObject({ certificate });
+
+    for (const [refused, code] of [
+      ['no certificate', 'saved_sign_in_certificate_invalid'],
+      [
+        certificateOf(generatePrivateKey()),
+        'saved_sign_in_certificate_invalid',
+      ],
+      [
+        certificateOf(privateKey, { validUntil: new Date(0) }),
+        'saved_sign_in_certificate_expired',
+      ],
+    ])
+      expect(await refusal(ask('POST', '', keyed(refused)))).toEqual([
+        400,
+        code,
+      ]);
   });
 
   it('stores no secret without the keyring, and asks when it does not open one', async () => {

@@ -9,6 +9,8 @@ import {
   Put,
 } from '@nestjs/common';
 import {
+  type RemoteDesktopAttempts,
+  type RemoteDesktopCheck,
   type RemoteDesktopIdentity,
   type RemoteDesktopSession,
   type TrustRemoteDesktop,
@@ -122,6 +124,36 @@ export class MachineConnectionsController {
     { fingerprint }: TrustRemoteDesktop,
   ): Promise<RemoteDesktopIdentity> {
     return this.connections.trust(caller, ref, id, fingerprint);
+  }
+
+  /**
+   * What became of the caller’s last connections to this computer, since
+   * Rebroid started.
+   */
+  @Get(':id/attempts')
+  @RequiresLinkedDesktops()
+  attempts(
+    @CallerParam() caller: Caller,
+    @MachineRefParam() ref: MachineRef,
+    @Param('id', ParseUUIDPipe) id: string,
+  ): RemoteDesktopAttempts {
+    return this.sessions.attemptsOf(caller, ref, id);
+  }
+
+  /**
+   * Connects to the computer up to where a sign-in would start, and says how far
+   * that got. It trusts no certificate or host key, and is refused as a session
+   * is, except for a workflow.
+   */
+  @Post(':id/check')
+  @HttpCode(200)
+  @RequiresLinkedDesktops()
+  check(
+    @CallerParam() caller: Caller,
+    @MachineRefParam() ref: MachineRef,
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<RemoteDesktopCheck> {
+    return this.sessions.checkConnection(caller, ref, id);
   }
 
   /**

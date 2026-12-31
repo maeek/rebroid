@@ -20,6 +20,11 @@ const secretSchema = z.discriminatedUnion("type", [
   z.strictObject({
     type: z.literal("key"),
     privateKey: z.string().min(1).max(remoteDesktopLimits.privateKey),
+    certificate: z
+      .string()
+      .min(1)
+      .max(remoteDesktopLimits.certificate)
+      .optional(),
     passphrase: z.string().max(remoteDesktopLimits.password).optional(),
   }),
 ]);
@@ -33,7 +38,7 @@ export const saveSignInSchema = request("SaveSignInDto", {
   }),
   secret: secretSchema.optional().meta({
     description:
-      "The password, or the private key for SSH. It is never answered. Leave it out of a change to keep the saved one.",
+      "The password, or the private key for SSH with its OpenSSH certificate. An encrypted key without its passphrase is asked for it at every connection. It is never answered. Leave it out of a change to keep the saved one.",
   }),
 });
 export type SaveSignIn = z.output<typeof saveSignInSchema>;
@@ -46,6 +51,17 @@ export const savedSignInSchema = named("SavedSignInDto", {
   secret: openEnum(signInSecretTypes).meta({
     description: "What is saved beside the user name.",
   }),
+  asksPassphrase: z.boolean().meta({
+    description:
+      "The private key is encrypted and its passphrase is not saved, so every connection asks for it.",
+  }),
+  certificate: named("SavedSignInCertificateDto", {
+    validUntil: isoDateTimeField.nullable().meta({
+      description: "Null when it does not expire.",
+    }),
+  })
+    .nullable()
+    .meta({ description: "The OpenSSH certificate of the private key." }),
   createdAt: isoDateTimeField,
   updatedAt: isoDateTimeField,
 });

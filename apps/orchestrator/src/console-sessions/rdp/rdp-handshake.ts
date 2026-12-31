@@ -152,6 +152,20 @@ const assertNegotiated = (confirm: Buffer) => {
   }
 };
 
+/** Sends a client's first message and reads the answer. */
+const askToConnect = async (
+  stream: Duplex,
+  x224: Buffer,
+  signal: AbortSignal,
+): Promise<Buffer> => {
+  // A connection that fails is seen by who reads it.
+  stream.on('error', () => undefined);
+  stream.write(x224);
+  const confirm = await readTpkt(stream, signal);
+  assertNegotiated(confirm);
+  return confirm;
+};
+
 // ---- TLS ----
 
 const openTls = async (
@@ -247,11 +261,7 @@ export const performRdpHandshake = async ({
     }
     otherwise = rdCleanPathErrors.unreachable;
     stream = await openGuest(within);
-    // A connection that fails is seen by who reads it.
-    stream.on('error', () => undefined);
-    stream.write(x224);
-    const confirm = await readTpkt(stream, within);
-    assertNegotiated(confirm);
+    const confirm = await askToConnect(stream, x224, within);
     otherwise = rdCleanPathErrors.tls;
     guest = await openTls(stream, within);
     const chain = chainOf(guest);
@@ -274,5 +284,38 @@ export const performRdpHandshake = async ({
     throw failureOf(error, otherwise);
   } finally {
     clearTimeout(timer);
+  }
+};
+
+// ---- a look at the server ----
+
+/** What a client sends first that takes TLS, CredSSP and CredSSP with early authorization. */
+const connectionRequest = Buffer.from(
+  '030000130ee00000000000010008000b000000',
+  'hex',
+);
+
+/**
+ * Connects to an RDP server up to its certificate, where a sign-in would
+ * start. Takes over the stream and closes it.
+ */
+export const lookAtRdpServer = async (
+  stream: Duplex,
+  signal: AbortSignal,
+): Promise<{ fingerprint: string; name: string | null }> => {
+  let guest: TLSSocket | undefined;
+  try {
+    await askToConnect(stream, connectionRequest, signal);
+    guest = await openTls(stream, signal);
+    const [certificate] = chainOf(guest);
+    if (!certificate) throw new RdpHandshakeError(rdCleanPathErrors.tls);
+    return {
+      fingerprint: fingerprintOf(certificate),
+      // Windows puts the name of the computer there.
+      name: /^CN=(.+)$/m.exec(certificate.subject)?.[1] ?? null,
+    };
+  } finally {
+    guest?.destroy();
+    stream.destroy();
   }
 };

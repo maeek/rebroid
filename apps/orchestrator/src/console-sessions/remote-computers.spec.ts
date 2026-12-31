@@ -66,6 +66,26 @@ describe(RemoteComputers.name, () => {
     expect(computers.allows('ada', computer)).toBe(true);
   });
 
+  it('remembers what became of the last connections of an account', async () => {
+    const { computers, serve } = setup();
+    await serve(async ({ onMethods }) => {
+      onMethods?.(['publickey', 'not a name\n']);
+      return 'sign_in_refused';
+    });
+    // Whoever closed it knows why.
+    await serve(async () => 'closed');
+    await serve(async ({ onEstablished }) => {
+      onEstablished();
+      return 'upstream_failed';
+    });
+    const at = expect.any(String) as string;
+    expect(computers.recentAttempts('ada', computer)).toEqual([
+      { at, problem: null, methods: null },
+      { at, problem: 'sign_in_refused', methods: ['publickey'] },
+    ]);
+    expect(computers.recentAttempts('bob', computer)).toEqual([]);
+  });
+
   it('gives the files of an open terminal to its own account only', async () => {
     const { computers, serve } = setup();
     const files = {} as SshFiles;

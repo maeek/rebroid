@@ -221,24 +221,26 @@ test("looks a remote host's name up once and dials its addresses", async (t) => 
   assert.deepEqual(relay.dialled, ["192.168.1.40:22"]);
 });
 
-test("refuses remote hosts before it connects, all in the same way", async (t) => {
+test("refuses remote hosts before it connects, and says why", async (t) => {
   const relay = await startRelay(t, {
     lookUp: async (name) => {
       if (name === "unknown") throw new Error("ENOTFOUND");
       return ["127.0.0.1", "::1"];
     },
   });
-  const refusal = { status: 403, body: { code: "target_refused" } };
-  for (const host of [
-    "",
-    "http://pc",
-    "unknown",
-    "localhost",
-    "192.168.122.1",
-    "172.17.0.2",
-    WORKSPACE,
-  ])
-    assert.deepEqual((await relay.openRemote(host, 22)).refusal, refusal);
+  for (const [host, problem] of [
+    ["", undefined],
+    ["http://pc", undefined],
+    ["unknown", "name_unknown"],
+    ["localhost", "own_address"],
+    ["192.168.122.1", "own_address"],
+    ["172.17.0.2", "container_address"],
+    [WORKSPACE, "container_address"],
+  ] as const)
+    assert.deepEqual((await relay.openRemote(host, 22)).refusal, {
+      status: 403,
+      body: { code: "target_refused", ...(problem && { problem }) },
+    });
   assert.deepEqual(relay.dialled, []);
 });
 

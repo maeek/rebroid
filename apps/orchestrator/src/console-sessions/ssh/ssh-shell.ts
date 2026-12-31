@@ -4,6 +4,7 @@ import type { TerminalBackend } from '../../common/terminal/terminal-stream';
 import { ConsoleFailure } from '../console-failure';
 import type { ServerIdentity } from '../server-identity';
 import type { SignInExchange } from '../sign-in-exchange';
+import { useCertificates } from './ssh-certificate';
 import {
   algorithmsOf,
   familyOfKey,
@@ -110,18 +111,38 @@ type Start<T> = (
   started: (error: Error | undefined, value: T) => void,
 ) => void;
 
+/** What an SSH server tells before anybody signs in. */
+export interface SshServerView {
+  /** Its own name for itself, such as `OpenSSH_9.6p1`. */
+  software: string | null;
+  /** Null until both ends agreed. */
+  algorithms: { keyExchange: string; hostKey: string; cipher: string } | null;
+}
+
 interface AttemptOptions<T> {
   stream: Duplex;
   families: readonly HostKeyFamily[];
-  exchange: SignInExchange;
-  identity: ServerIdentity;
+  exchange: Pick<SignInExchange, 'failsAs' | 'signal'>;
+  identity: Pick<ServerIdentity, 'accepts' | 'pin'>;
   pinned: string | null;
-  /** The person who signs in is told what it runs. */
-  command?: string;
+  /** Makes the steps of the sign-in. `fail` ends the connection. */
+  signInWith: (
+    fail: (error: unknown) => void,
+  ) => Pick<SshSignIn, 'forget' | 'next'>;
+  onServer?: (server: SshServerView) => void;
   start: Start<T>;
   /** The server has the trusted key. */
   onTrusted: () => void;
 }
+
+const failureOf = (error: Error & { level?: string }): Error => {
+  if (error.level === 'client-authentication') {
+    return new ConsoleFailure('sign_in_refused');
+  }
+  return error.level === 'handshake' && error.message.includes('no matching')
+    ? new ConsoleFailure('remote_no_common_algorithm')
+    : error;
+};
 
 /** Signs in on a connection and starts what it is for. On failure nothing of it stays open. */
 const connect = <T>({
@@ -130,7 +151,8 @@ const connect = <T>({
   exchange,
   identity,
   pinned,
-  command,
+  signInWith,
+  onServer = () => undefined,
   start,
   onTrusted,
 }: AttemptOptions<T>): Promise<{ client: Client; started: T }> =>
@@ -153,15 +175,26 @@ const connect = <T>({
       reject(error as Error);
     };
     const onAbort = () => fail(signal.reason);
-    const signIn = new SshSignIn(exchange, fail, command);
+    const signIn = signInWith(fail);
+    const tellServer = (algorithms: SshServerView['algorithms']) => {
+      // ssh2 keeps it to itself.
+      const { _remoteVer: software } = client as unknown as {
+        _remoteVer?: string;
+      };
+      onServer({ software: software ?? null, algorithms });
+    };
 
+    client.on('handshake', ({ kex, serverHostKey, cs }) =>
+      tellServer({
+        keyExchange: kex,
+        hostKey: serverHostKey,
+        cipher: cs.cipher,
+      }),
+    );
     // It stays for good: ssh2 may still report the end of a connection that nobody waits for.
     client.on('error', (error: Error & { level?: string }) => {
-      fail(
-        error.level === 'client-authentication'
-          ? new ConsoleFailure('sign_in_refused')
-          : error,
-      );
+      if (error.level === 'handshake') tellServer(null);
+      fail(failureOf(error));
       // After it ssh2 only closes its own half.
       stream.destroy();
     });
@@ -183,7 +216,7 @@ const connect = <T>({
       try {
         start(client, (error, started) => {
           if (error) {
-            fail(error);
+            fail(new ConsoleFailure('remote_session_refused'));
             return;
           }
           if (settled) return;
@@ -222,6 +255,7 @@ const connect = <T>({
         const fingerprint = hostKeyFingerprint(key);
         // A connection renews its keys, and the server must stay the same.
         const expected = shown?.fingerprint ?? pinned;
+        if (!shown) tellServer(null);
         shown = { fingerprint, family: familyOfKey(key) };
         if (expected === null || expected === fingerprint) return true;
         fail(new HostKeyMismatch(fingerprint, shown.family));
@@ -250,6 +284,7 @@ const connect = <T>({
     });
     client.setNoDelay(true);
     guardChannels(client);
+    useCertificates(client);
     stream.on('data', () => endWhenOverfull(stream));
   });
 
@@ -269,9 +304,9 @@ const closeConnection = (client: Client, stream: Duplex): Promise<void> =>
   });
 
 /**
- * Connects to an SSH server for a browser: checks and pins the server's key,
- * then signs in with what the person types, then starts what it is for. It
- * offers the server nothing: no forwarding, no agent and no files of its own.
+ * Connects to an SSH server: checks and pins the server's key, then signs in,
+ * then starts what it is for. It offers the server nothing: no forwarding, no
+ * agent and no files of its own.
  *
  * Fails with a `ConsoleFailure`, or with an error that `exchange.reasonOf`
  * knows the reason of. Nothing stays open then.
@@ -280,9 +315,13 @@ const openSsh = async <T>({
   open,
   exchange,
   identity,
-  command,
+  signInWith,
+  onServer,
   start,
-}: SshConnectOptions & Pick<AttemptOptions<T>, 'command' | 'start'>): Promise<{
+}: Pick<SshConnectOptions, 'open'> &
+  Pick<AttemptOptions<T>, 'exchange' | 'onServer' | 'signInWith' | 'start'> & {
+    identity: Pick<ServerIdentity, 'accepts' | 'pin' | 'view'>;
+  }): Promise<{
   client: Client;
   stream: Duplex;
   started: T;
@@ -305,7 +344,8 @@ const openSsh = async <T>({
         exchange,
         identity,
         pinned,
-        command,
+        signInWith,
+        onServer,
         start,
         onTrusted: () => {
           isTrusted = true;
@@ -329,6 +369,47 @@ const openSsh = async <T>({
   }
 };
 
+// ---- a look at the server ----
+
+/** The server has the trusted key, or none is trusted yet, and nobody signs in. */
+class OnlyLooked extends Error {}
+
+/**
+ * Connects to an SSH server as a session does, and leaves before the sign-in.
+ * It pins nothing. `onServer` is also called when it fails, with what is known
+ * by then. Fails with a `ConsoleFailure` when it is known why.
+ */
+export const lookAtSshServer = async ({
+  open,
+  signal,
+  identity,
+  onServer,
+}: Pick<SshConnectOptions, 'open'> & {
+  signal: AbortSignal;
+  identity: Pick<ServerIdentity, 'accepts' | 'view'>;
+  onServer: (server: SshServerView) => void;
+}): Promise<void> => {
+  try {
+    await openSsh<never>({
+      open,
+      exchange: { signal, failsAs: 'upstream_failed' },
+      identity: {
+        view: () => identity.view(),
+        accepts: (fingerprint) => identity.accepts(fingerprint),
+        pin: async () => true,
+      },
+      signInWith: () => ({
+        next: () => Promise.reject(new OnlyLooked()),
+        forget: () => undefined,
+      }),
+      onServer,
+      start: () => undefined,
+    });
+  } catch (error) {
+    if (!(error instanceof OnlyLooked)) throw error;
+  }
+};
+
 // ---- the files alone ----
 
 /** Signs in and opens no terminal, for an account that needs its files only. */
@@ -337,6 +418,7 @@ export const openSshFiles = async (
 ): Promise<SshFilesConnection> => {
   const { client, stream } = await openSsh<null>({
     ...options,
+    signInWith: (fail) => new SshSignIn(options.exchange, fail),
     start: (_client, started) => started(undefined, null),
   });
   return {
@@ -362,6 +444,7 @@ export const openSshShell = async (
     started: channel,
   } = await openSsh<ClientChannel>({
     ...options,
+    signInWith: (fail) => new SshSignIn(exchange, fail, command),
     start: (signedIn, started) => {
       const terminal = {
         term: 'xterm-256color',

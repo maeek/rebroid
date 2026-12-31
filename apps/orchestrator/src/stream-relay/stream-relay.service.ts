@@ -3,6 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import type { IncomingMessage, OutgoingHttpHeaders } from 'node:http';
 import type { Duplex, Readable } from 'node:stream';
 import { streamRelaySecretHeader } from '@rebroid/core/access/headers';
+import { remoteDesktopProblems } from '@rebroid/core/contracts/remote-desktop-values';
 import type { WorkspaceInput } from '@rebroid/core/contracts/workspace-input';
 import { WebSocket } from 'ws';
 import { z } from 'zod';
@@ -43,6 +44,7 @@ const refusalSchema = z.object({
     'upstream_refused',
     'not_found',
   ]),
+  problem: z.enum(remoteDesktopProblems).optional().catch(undefined),
 });
 
 const listingSchema = z.object({
@@ -331,7 +333,8 @@ export class StreamRelayService implements StreamRelayPort {
 
   private refusalOf({ status, text }: RelayAnswer) {
     try {
-      return new StreamRelayError(parseJsonBody(text, refusalSchema).code);
+      const { code, problem } = parseJsonBody(text, refusalSchema);
+      return new StreamRelayError(code, { problem });
     } catch {
       // Without a code, the relay did not get as far as the target.
       this.logger.warn(`The stream relay answered a request with ${status}.`);

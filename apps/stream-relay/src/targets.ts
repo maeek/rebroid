@@ -1,5 +1,6 @@
-import { BlockList, isIPv4, isIPv6 } from "node:net";
+import { BlockList, isIP, isIPv4, isIPv6 } from "node:net";
 import { networkInterfaces } from "node:os";
+import type { RemoteDesktopProblem } from "@rebroid/core/contracts/remote-desktop-values";
 import { normalizeIpv4Cidr } from "@rebroid/core/firewall/policy";
 import { containerNetworks } from "./container-bridges";
 import { RelayError } from "./relay-error";
@@ -32,6 +33,9 @@ const neverIpv6 = subnetList("ipv6", [
   { network: "fe80::", prefix: 10 },
   { network: "ff00::", prefix: 8 },
 ]);
+
+const loopback = subnetList("ipv4", [{ network: "127.0.0.0", prefix: 8 }]);
+loopback.addAddress("::1", "ipv6");
 
 /** Metadata services of clouds that are not at a link-local address. */
 const neverRemoteIpv4 = subnetList("ipv4", [
@@ -95,14 +99,21 @@ export class RelayTargets {
   }
 
   /**
-   * Whether a port that a user chose may be opened at `address`: a guest's
-   * rules, and no cloud metadata, address in disguise or container of the engine.
+   * Why no port that a user chose may be opened at `address`, or null when one
+   * may: a guest's rules, and no cloud metadata, address in disguise or
+   * container of the engine.
    */
-  allowsRemote(address: string): boolean {
-    if (!this.allowsGuest(address)) return false;
-    const never = isIPv4(address) ? neverRemoteIpv4 : neverRemoteIpv6;
+  refusalOf(address: string): RemoteDesktopProblem | null {
+    if (isIP(address) === 0) return "reserved_address";
     const family = familyOf(address);
-    return !never.check(address, family) && !this.isContainer(address);
+    if (this.isHost(address) || loopback.check(address, family))
+      return "own_address";
+    if (this.workspaces.check(address, family) || this.isContainer(address))
+      return "container_address";
+    const never = isIPv4(address) ? neverRemoteIpv4 : neverRemoteIpv6;
+    return never.check(address, family) || !this.allowsGuest(address)
+      ? "reserved_address"
+      : null;
   }
 
   /** A container workspace: an address of a workspace block that a container can hold. */

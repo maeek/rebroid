@@ -9,6 +9,7 @@ import {
 import { keyboardLayouts } from "../virtual-machines/limits";
 import {
   isRemoteDesktopHost,
+  remoteDesktopCheckSteps,
   remoteDesktopEffects,
   remoteDesktopLimits,
   remoteDesktopProtocols,
@@ -256,6 +257,67 @@ export type RevokedRemoteDesktopSessions = z.output<
   typeof revokedRemoteDesktopSessionsSchema
 >;
 
+// ---------- diagnostics ----------
+
+/** A connection that the caller tried to open. */
+const attemptSchema = named("RemoteDesktopAttemptDto", {
+  at: isoDateTimeField,
+  problem: z.string().nullable().meta({
+    description:
+      "Why it did not open, as the close reason of the session. Null when it opened.",
+  }),
+  methods: z.array(z.string()).nullable().meta({
+    description:
+      "SSH: the ways to sign in that the server offered. Null when it did not get that far.",
+  }),
+});
+export type RemoteDesktopAttempt = z.output<typeof attemptSchema>;
+
+export const remoteDesktopAttemptsSchema = named("RemoteDesktopAttemptsDto", {
+  attempts: z.array(attemptSchema).meta({
+    description:
+      "The caller's last ten attempts since Rebroid started, the newest first.",
+  }),
+});
+export type RemoteDesktopAttempts = z.output<
+  typeof remoteDesktopAttemptsSchema
+>;
+
+/** What a check found out about a computer. It never signs in. */
+export const remoteDesktopCheckSchema = named("RemoteDesktopCheckDto", {
+  checkedAt: isoDateTimeField,
+  problem: z.string().nullable().meta({
+    description:
+      "What is wrong, as the close reason that a session would have. Null when the computer is ready for a sign-in.",
+  }),
+  steps: z.array(
+    named("RemoteDesktopCheckStepDto", {
+      step: openEnum(remoteDesktopCheckSteps),
+      state: openEnum(["passed", "failed", "skipped"]),
+    }),
+  ),
+  connectMs: z.number().nullable().meta({
+    description:
+      "How long the connection to the port took, with the lookup of the name.",
+  }),
+  server: z.string().nullable().meta({
+    description:
+      "What the server calls itself, such as `OpenSSH_9.6p1` or `RFB 003.008`. The computer chose the text.",
+  }),
+  algorithms: named("RemoteDesktopAlgorithmsDto", {
+    keyExchange: z.string(),
+    hostKey: z.string(),
+    cipher: z.string(),
+  })
+    .nullable()
+    .meta({ description: "SSH: what both ends agreed on." }),
+  fingerprint: z.string().nullable().meta({
+    description:
+      "The certificate or host key that the computer showed. A check trusts none.",
+  }),
+});
+export type RemoteDesktopCheck = z.output<typeof remoteDesktopCheckSchema>;
+
 /** What web answers the orchestrator about the account of a session, asked when it opens and while it is open. */
 export const remoteDesktopAccessSchema = z.object({
   userId: z.string(),
@@ -272,6 +334,7 @@ export const remoteDesktopClientMessageSchema = z.discriminatedUnion("type", [
     username: z.string().max(remoteDesktopLimits.username).optional(),
     password: z.string().max(remoteDesktopLimits.password).optional(),
     privateKey: z.string().max(remoteDesktopLimits.privateKey).optional(),
+    certificate: z.string().max(remoteDesktopLimits.certificate).optional(),
     passphrase: z.string().max(remoteDesktopLimits.password).optional(),
   }),
   z.strictObject({

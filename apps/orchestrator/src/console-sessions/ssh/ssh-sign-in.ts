@@ -4,8 +4,8 @@ import {
   type RemoteDesktopKeyProblem,
 } from '@rebroid/core/contracts/remote-desktop-values';
 import { ConsoleFailure } from '../console-failure';
-import type { SignInExchange } from '../sign-in-exchange';
-import { readPrivateKey } from './private-key';
+import type { SignIn, SignInExchange } from '../sign-in-exchange';
+import { readSigningKey } from './private-key';
 
 /** How often a server may ask in one sign-in. */
 const maxQuestions = 10;
@@ -49,6 +49,7 @@ export class SshSignIn {
       // Tells which methods there are. A server without a sign-in lets in at once.
       return { type: 'none', username: this.username };
     }
+    if (this.tried.size === 0) this.exchange.onMethods(left);
     const method = methods.find(
       (candidate) =>
         left.includes(candidate) &&
@@ -73,15 +74,24 @@ export class SshSignIn {
   private async ask() {
     const { signal } = this.exchange;
     let problem: RemoteDesktopKeyProblem | undefined;
+    /** The saved sign-in, while only the passphrase of its key is missing. */
+    let locked: SignIn | null = null;
     for (let keys = 0; keys < maxKeys; keys += 1) {
-      const { username, password, privateKey, passphrase } =
-        await this.exchange.askSignIn('username-password', {
-          problem,
-          command: this.command,
-        });
+      const typed = await this.exchange.askSignIn(
+        locked ? 'passphrase' : 'username-password',
+        { problem, command: this.command },
+      );
+      const signIn: SignIn = locked
+        ? { ...locked, passphrase: typed.passphrase }
+        : typed;
+      const { username, password, privateKey, certificate, passphrase } =
+        signIn;
       if (!username) throw refused();
       const key = privateKey
-        ? await readPrivateKey(privateKey, passphrase, { signal })
+        ? await readSigningKey(
+            { privateKey, certificate, passphrase },
+            { signal },
+          )
         : null;
       if (typeof key !== 'string') {
         this.username = username;
@@ -90,6 +100,10 @@ export class SshSignIn {
         return;
       }
       problem = key;
+      if (key !== 'passphrase' || !this.exchange.isKnownSignIn) continue;
+      locked = signIn;
+      // Nobody typed a wrong one yet.
+      problem = undefined;
     }
     throw refused();
   }

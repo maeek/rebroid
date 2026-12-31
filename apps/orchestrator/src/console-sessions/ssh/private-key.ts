@@ -9,6 +9,11 @@ import {
   decryptKey,
   type DecryptionOptions,
 } from './key-decryption';
+import {
+  isExpired,
+  readSshCertificate,
+  setCertificate,
+} from './ssh-certificate';
 
 /** The longest numbers of an RSA key, in bytes: a modulus of 16384 bits, and the exponent that OpenSSL takes for one. Signing with longer ones holds up this thread. */
 const rsaBytes = { n: 2_048, e: 8, d: 2_048, p: 1_024, q: 1_024 };
@@ -58,6 +63,22 @@ const isCheapRsa = (pem: string): boolean => {
 const encryptedHeader =
   /^(?:Proc-Type: 4,ENCRYPTED|Encryption: (?!none\b).+)\r?$/m;
 
+/** The bcrypt rounds of an OpenSSH key, 0 for any other. Throws for one that is cut short. */
+const roundsOf = (key: string): number => {
+  const container = openSshKey.exec(key);
+  return container ? bcryptRoundsOf(Buffer.from(container[1], 'base64')) : 0;
+};
+
+/** Whether a private key opens only with a passphrase. */
+export const isEncryptedKey = (text: string): boolean => {
+  const key = text.trim();
+  try {
+    return roundsOf(key) > 0 || encryptedHeader.test(key);
+  } catch {
+    return false;
+  }
+};
+
 /**
  * Reads the private key a person chose, or says what is wrong with it. A key
  * that is made to take long is refused: using it happens on the one thread
@@ -71,10 +92,7 @@ export const readPrivateKey = async (
   let key = text.trim();
   if (key.length > remoteDesktopLimits.privateKey) return 'key';
   try {
-    const container = openSshKey.exec(key);
-    const rounds = container
-      ? bcryptRoundsOf(Buffer.from(container[1], 'base64'))
-      : 0;
+    const rounds = roundsOf(key);
     if (rounds > decryptionLimits.bcryptRounds) return 'key';
     const isEncrypted = rounds > 0 || encryptedHeader.test(key);
     if (isEncrypted && !passphrase) return 'passphrase';
@@ -95,4 +113,26 @@ export const readPrivateKey = async (
     options.signal.throwIfAborted();
     return 'key';
   }
+};
+
+/** What signs in to an SSH server: a private key, and what a certificate authority signed for it. */
+export interface KeyMaterial {
+  privateKey: string;
+  certificate?: string;
+  passphrase?: string;
+}
+
+/** As `readPrivateKey`, with the certificate that the key signs in with from now on. */
+export const readSigningKey = async (
+  { privateKey, certificate, passphrase }: KeyMaterial,
+  options: DecryptionOptions,
+): Promise<ParsedKey | RemoteDesktopKeyProblem> => {
+  const read = certificate ? readSshCertificate(certificate) : null;
+  if (certificate && !read) return 'certificate';
+  if (read && isExpired(read)) return 'certificate-expired';
+  const key = await readPrivateKey(privateKey, passphrase, options);
+  if (typeof key === 'string' || !read) return key;
+  if (!read.publicKey.equals(key.getPublicSSH())) return 'certificate';
+  setCertificate(key, read);
+  return key;
 };

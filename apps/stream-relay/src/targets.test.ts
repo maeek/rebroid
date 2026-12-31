@@ -45,7 +45,7 @@ for (const [kind, address] of [
 ]) {
   test(`refuses ${kind} as a guest and as a remote host`, () => {
     assert.throws(() => targets.guest(address), refused);
-    assert.equal(targets.allowsRemote(address), false);
+    assert.notEqual(targets.refusalOf(address), null);
   });
 }
 
@@ -73,7 +73,7 @@ for (const [kind, address] of [
 ]) {
   test(`refuses ${kind} as a remote host only`, () => {
     assert.equal(targets.guest(address), address);
-    assert.equal(targets.allowsRemote(address), false);
+    assert.notEqual(targets.refusalOf(address), null);
   });
 }
 
@@ -98,3 +98,22 @@ test("allows an address of a workspace block", () => {
   assert.equal(targets.workspace("10.213.4.18"), "10.213.4.18");
   assert.equal(targets.workspace("10.213.255.242"), "10.213.255.242");
 });
+
+for (const [address, problem] of [
+  ["192.168.1.2", "own_address"],
+  ["2001:db8::1", "own_address"],
+  ["127.0.0.53", "own_address"],
+  ["::1", "own_address"],
+  // The gateway of a container network is the host.
+  ["172.17.0.1", "own_address"],
+  ["172.17.0.2", "container_address"],
+  ["10.213.4.18", "container_address"],
+  ["169.254.169.254", "reserved_address"],
+  ["100.100.100.200", "reserved_address"],
+  ["192.168.1.50", null],
+  ["fd00:1::9", null],
+] as const) {
+  test(`says why ${address} is refused as a remote host: ${problem}`, () => {
+    assert.equal(targets.refusalOf(address), problem);
+  });
+}

@@ -15,6 +15,8 @@ import { randomUUID } from 'node:crypto';
 import type { RemoteDesktopProtocol } from '@rebroid/core/contracts/remote-desktop-values';
 import {
   readRemoteDesktopOptions,
+  type RemoteDesktopAttempts,
+  type RemoteDesktopCheck,
   type RemoteDesktopSession,
 } from '@rebroid/core/contracts/remote-desktops';
 import type { CreateMachineConnectionSession } from '@rebroid/core/virtual-machines/connections';
@@ -68,7 +70,10 @@ import {
   type RemoteExchange,
   startRemoteExchange,
 } from '../../../console-sessions/remote-exchange';
-import { tooManyConnections } from '../connections/connection-errors';
+import {
+  tooManyConnections,
+  typedAddressUnavailable,
+} from '../connections/connection-errors';
 import {
   MachineConnectionsService,
   signInConnectionOf,
@@ -548,6 +553,50 @@ export class ConsoleSessionService
       this.computers.started(caller.userId);
       return { session, signIn: browserSignInOf(signIn) };
     });
+  }
+
+  /** The caller's last connections to a remote desktop linked to this machine. */
+  attemptsOf(
+    caller: Caller,
+    ref: MachineRef,
+    connectionId: string,
+  ): RemoteDesktopAttempts {
+    const connection = this.connections.get(caller, ref, connectionId);
+    return {
+      attempts: this.computers.recentAttempts(
+        caller.userId,
+        attemptedComputerOf(ref, connection),
+      ),
+    };
+  }
+
+  /** Finds out how far a session on a remote desktop linked to this machine would get. */
+  async checkConnection(
+    caller: Caller,
+    ref: MachineRef,
+    connectionId: string,
+    signal?: AbortSignal,
+  ): Promise<RemoteDesktopCheck> {
+    const connection = this.connections.get(caller, ref, connectionId);
+    const { protocol, host } = connection;
+    const { runId } = await this.requireRun(ref, protocol, signal);
+    await this.connections.assertReachable(ref, connection, signal);
+    if (host === null && !(await this.rdp.findsAddress(caller, ref, signal))) {
+      this.refuseUnknownAddress(protocol);
+    }
+    const computer = attemptedComputerOf(ref, connection);
+    if (!this.computers.allows(caller.userId, computer))
+      throw tooManyConnections();
+    try {
+      return await this.computers.check(caller.userId, computer, {
+        protocol,
+        host,
+        open: (within) => this.connections.open(ref, runId, connection, within),
+        identity: this.connections.identityOf(ref, connection),
+      });
+    } catch (error) {
+      throw isRelayDown(error) ? typedAddressUnavailable() : error;
+    }
   }
 
   /** The run the machine is in. Refuses one that is off. */

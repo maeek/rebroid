@@ -47,7 +47,7 @@ test("reads eight answers at most", async () => {
   ];
   await assert.rejects(
     dialRemote("pc", 22, signal, { targets, lookUp, dial }),
-    { code: "target_refused" },
+    { code: "target_refused", problem: "own_address" },
   );
   assert.deepEqual(dialled, []);
 });
@@ -73,7 +73,10 @@ test("gives up on a name after three seconds", async () => {
     dial,
   });
   vi.advanceTimersByTime(3_000);
-  await assert.rejects(dialled, { code: "target_refused" });
+  await assert.rejects(dialled, {
+    code: "target_refused",
+    problem: "name_unknown",
+  });
 });
 
 test("connects to nothing for a caller that has left", async () => {

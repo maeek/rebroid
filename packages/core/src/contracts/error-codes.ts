@@ -207,6 +207,8 @@ const userDesktopErrorCodes = [
   "saved_sign_in_missing",
   "saved_sign_in_key_invalid",
   "saved_sign_in_key_passphrase",
+  "saved_sign_in_certificate_invalid",
+  "saved_sign_in_certificate_expired",
   "saved_sign_in_unavailable",
   "machine_connection_limit_reached",
   "machine_connection_duplicate",

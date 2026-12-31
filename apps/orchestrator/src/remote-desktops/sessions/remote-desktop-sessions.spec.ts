@@ -1,13 +1,19 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { Logger } from '@nestjs/common';
-import type { RemoteDesktopSession } from '@rebroid/core/contracts/remote-desktops';
-import { duplexPair } from 'node:stream';
+import type {
+  RemoteDesktopAttempts,
+  RemoteDesktopCheck,
+  RemoteDesktopSession,
+} from '@rebroid/core/contracts/remote-desktops';
+import { type Duplex, duplexPair } from 'node:stream';
 import {
   FakeSshServer,
   passwordOnly,
   testHostKey,
 } from '../../console-sessions/ssh/testing/fake-ssh-server';
+import { generatePrivateKey } from '../../console-sessions/ssh/testing/generate-private-key';
 import { FakeSftpFiles } from '../../console-sessions/ssh/testing/fake-sftp-files';
+import { StreamRelayError } from '../../stream-relay/contracts/stream-relay.port';
 import { useTestKeyring } from '../../saved-sign-ins/testing/sign-in-keyring';
 import {
   browserHeaders,
@@ -35,6 +41,13 @@ afterEach(async () => {
   Logger.overrideLogger(false);
 });
 
+/** Something else that listens on the port. */
+const serveHttp = () => {
+  const [ours, theirs] = duplexPair();
+  theirs.on('error', () => undefined);
+  theirs.end('HTTP/1.1 400 Bad Request\r\n\r\n');
+  return ours;
+};
 const serveSshAt = (address: string, key = hostKey) => {
   const server = new FakeSshServer([key], passwordOnly('secret'));
   world.relay.computers.set(address, () => server.connect());
@@ -88,6 +101,31 @@ describe('a saved sign-in', () => {
     expect(await signInOf(rdp.id, callers.admin)).toBeNull();
     expect(await signInOf(ssh.id)).toBeNull();
     expect(JSON.stringify(logged)).not.toContain('secret');
+  });
+
+  it('with an encrypted key asks for its passphrase and nothing else', async () => {
+    const privateKey = generatePrivateKey('open');
+    const server = new FakeSshServer([hostKey], (context) => {
+      if (context.method === 'publickey') context.accept();
+      else context.reject(['publickey']);
+    });
+    world.relay.computers.set('pc.test:22', () => server.connect());
+    const { id: signInId } = await world.signIns.create('alice', {
+      name: 'Mine',
+      username: 'ada',
+      domain: '',
+      secret: { type: 'key', privateKey },
+    });
+    const viewer = await world.open((await world.save({ signInId })).id);
+    await viewer.hears('sign-in-needed');
+    viewer.say({ type: 'sign-in', passphrase: 'wrong' });
+    await until(() => viewer.messages.length === 2);
+    viewer.say({ type: 'sign-in', passphrase: 'open' });
+    await viewer.hears('ready');
+    expect(viewer.messages.slice(0, 2)).toEqual([
+      { type: 'sign-in-needed', fields: 'passphrase' },
+      { type: 'sign-in-needed', fields: 'passphrase', problem: 'passphrase' },
+    ]);
   });
 
   it('that is refused ends the session as any other', async () => {
@@ -304,18 +342,148 @@ describe('a computer that cannot be used', () => {
     });
   });
 
-  it('does not tell a closed port from a port with another protocol', async () => {
+  it('tells why there is no connection', async () => {
     const { id } = await world.save({ protocol: 'vnc', port: 5900 });
-    const unreachable = { code: 1011, reason: 'remote_target_unreachable' };
-    await expect((await world.open(id)).closed).resolves.toEqual(unreachable);
-
-    world.relay.computers.set('pc.test:5900', () => {
-      const [ours, theirs] = duplexPair();
-      theirs.on('error', () => undefined);
-      theirs.end('HTTP/1.1 400 Bad Request\r\n\r\n');
-      return ours;
+    world.relay.computers.set(
+      'pc.test:5900',
+      new StreamRelayError('target_unreachable', {
+        problem: 'connection_refused',
+      }),
+    );
+    await expect((await world.open(id)).closed).resolves.toEqual({
+      code: 1011,
+      reason: 'remote_connection_refused',
     });
-    await expect((await world.open(id)).closed).resolves.toEqual(unreachable);
+
+    world.relay.computers.set('pc.test:5900', serveHttp);
+    await expect((await world.open(id)).closed).resolves.toEqual({
+      code: 1011,
+      reason: 'remote_handshake_failed',
+    });
+  });
+});
+
+describe('the diagnostics of a remote desktop', () => {
+  const check = async (id: string, caller = callers.alice) => {
+    const response = await world.ask('POST', `/${id}/check`, undefined, caller);
+    if (response.statusCode !== 200) throw new Error(response.body);
+    const { steps, ...answer } = response.json<RemoteDesktopCheck>();
+    return { ...answer, steps: steps.map(({ state }) => state) };
+  };
+  // The name, the address, the port, the protocol and the identity.
+  const passed = ['passed', 'passed', 'passed', 'passed', 'skipped'];
+
+  it('find an SSH server without a sign-in, and trust no key', async () => {
+    const server = serveSshAt('pc.test:22');
+    const { id } = await world.save();
+    expect(await check(id)).toMatchObject({
+      problem: null,
+      steps: passed,
+      connectMs: expect.any(Number) as number,
+      server: expect.stringContaining('ssh2js') as string,
+      algorithms: { hostKey: 'ssh-ed25519' },
+      fingerprint: hostKey.fingerprint,
+    });
+    expect(server.methods).toEqual([]);
+    expect((await world.read(id)).identity.pinned).toBeNull();
+  });
+
+  it('compare the key with the trusted one, and offer another', async () => {
+    serveSshAt('pc.test:22');
+    const { id } = await world.save();
+    await openShell(id);
+    expect((await check(id)).steps).toEqual(Array(5).fill('passed'));
+
+    const other = testHostKey();
+    serveSshAt('pc.test:22', other);
+    expect(await check(id)).toMatchObject({
+      problem: 'identity_changed',
+      steps: ['passed', 'passed', 'passed', 'passed', 'failed'],
+      fingerprint: other.fingerprint,
+    });
+    expect((await world.read(id)).identity).toEqual({
+      pinned: hostKey.fingerprint,
+      offered: other.fingerprint,
+    });
+  });
+
+  it('say which step failed', async () => {
+    const { id } = await world.save();
+    const failsWith = async (computer: StreamRelayError | (() => Duplex)) => {
+      world.relay.computers.set('pc.test:22', computer);
+      const { problem, steps } = await check(id);
+      return [problem, ...steps];
+    };
+    expect(
+      await failsWith(
+        new StreamRelayError('target_refused', { problem: 'name_unknown' }),
+      ),
+    ).toEqual([
+      'remote_name_unknown',
+      'failed',
+      'skipped',
+      'skipped',
+      'skipped',
+      'skipped',
+    ]);
+    expect(
+      await failsWith(
+        new StreamRelayError('target_refused', { problem: 'own_address' }),
+      ),
+    ).toEqual([
+      'remote_own_address',
+      'passed',
+      'failed',
+      'skipped',
+      'skipped',
+      'skipped',
+    ]);
+    expect(await failsWith(serveHttp)).toEqual([
+      'remote_handshake_failed',
+      'passed',
+      'passed',
+      'passed',
+      'failed',
+      'skipped',
+    ]);
+  });
+
+  it('count as sessions, and are for whoever may see the entry', async () => {
+    const { id } = await world.save();
+    for (let time = 0; time < attemptLimits.failures; time += 1)
+      await check(id);
+    expect(await codeOf(world.ask('POST', `/${id}/check`))).toEqual([
+      429,
+      'rate_limited',
+    ]);
+    expect(await codeOf(world.mint(id))).toEqual([429, 'rate_limited']);
+    for (const [method, path] of [
+      ['POST', 'check'],
+      ['GET', 'attempts'],
+    ] as const)
+      expect(
+        await codeOf(
+          world.ask(method, `/${id}/${path}`, undefined, callers.bob),
+        ),
+      ).toEqual([404, 'not_found']);
+  });
+
+  it('list the last attempts with what the server lets in', async () => {
+    serveSshAt('pc.test:22');
+    const { id } = await world.save();
+    const viewer = await world.open(id);
+    await viewer.signIn('wrong');
+    await viewer.closed;
+    const { attempts } = (
+      await world.ask('GET', `/${id}/attempts`)
+    ).json<RemoteDesktopAttempts>();
+    expect(attempts).toEqual([
+      {
+        at: expect.any(String) as string,
+        problem: 'sign_in_refused',
+        methods: ['password'],
+      },
+    ]);
   });
 });
 

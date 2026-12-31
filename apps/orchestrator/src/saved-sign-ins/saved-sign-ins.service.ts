@@ -7,7 +7,11 @@ import type {
   SignInSecret,
 } from '@rebroid/core/contracts/saved-sign-ins';
 import { randomUUID } from 'node:crypto';
-import { readPrivateKey } from '../console-sessions/ssh/private-key';
+import {
+  isEncryptedKey,
+  readSigningKey,
+} from '../console-sessions/ssh/private-key';
+import { readSshCertificate } from '../console-sessions/ssh/ssh-certificate';
 import {
   type OpenedSignIn,
   type SavedSignInsPort,
@@ -27,12 +31,32 @@ import { openSignInSecret, sealSignInSecret } from './sign-in-secret';
 /** Longer than a key that is made to take long is given. */
 const readKeyMs = 30_000;
 
+/** What the account is told about a saved key, which it cannot see again. */
+const keyViewOf = ({
+  id,
+  secretType,
+  sealedSecret,
+}: SavedSignIn): Pick<SavedSignInView, 'asksPassphrase' | 'certificate'> => {
+  const secret =
+    secretType === 'key' ? openSignInSecret(id, sealedSecret) : null;
+  const certificate =
+    secret?.certificate && readSshCertificate(secret.certificate);
+  return {
+    asksPassphrase:
+      !secret?.passphrase && isEncryptedKey(secret?.privateKey ?? ''),
+    certificate: certificate
+      ? { validUntil: certificate.validUntil?.toISOString() ?? null }
+      : null,
+  };
+};
+
 const viewOf = (row: SavedSignIn): SavedSignInView => ({
   id: row.id,
   name: row.name,
   username: row.username,
   domain: row.domain,
   secret: row.secretType,
+  ...keyViewOf(row),
   createdAt: row.createdAt.toISOString(),
   updatedAt: row.updatedAt.toISOString(),
 });
@@ -94,12 +118,14 @@ export class SavedSignInsService implements SavedSignInsPort {
     secret: SignInSecret,
   ): Promise<Pick<SavedSignIn, 'sealedSecret' | 'secretType'>> {
     if (secret.type === 'key') {
-      const key = await readPrivateKey(
-        secret.privateKey,
-        secret.passphrase || undefined,
+      const { passphrase } = secret;
+      const key = await readSigningKey(
+        { ...secret, passphrase: passphrase || undefined },
         { signal: AbortSignal.timeout(readKeyMs) },
       );
-      if (typeof key === 'string') throw signInKeyRefused(key);
+      // Without one it is asked for at every connection.
+      const isAskedLater = key === 'passphrase' && !passphrase;
+      if (typeof key === 'string' && !isAskedLater) throw signInKeyRefused(key);
     }
     return {
       secretType: secret.type,

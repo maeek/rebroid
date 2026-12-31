@@ -10,6 +10,8 @@ import {
 import {
   type CreateRemoteDesktopSession,
   readRemoteDesktopOptions,
+  type RemoteDesktopAttempts,
+  type RemoteDesktopCheck,
   type RemoteDesktopSession as RemoteDesktopSessionView,
 } from '@rebroid/core/contracts/remote-desktops';
 import { randomUUID } from 'node:crypto';
@@ -19,7 +21,6 @@ import {
   closeConsoleSocket,
   type ConsoleCloseReason,
 } from '../../console-sessions/console-close-reasons';
-import { ConsoleFailure } from '../../console-sessions/console-failure';
 import {
   type AdmittedConsole,
   ConsoleSessions,
@@ -31,6 +32,7 @@ import {
   type RemoteExchange,
   startRemoteExchange,
 } from '../../console-sessions/remote-exchange';
+import { remoteFailureOf } from '../../console-sessions/remote-failure';
 import type { RefusedSession } from '../../console-sessions/session-websocket';
 import type { SshFiles } from '../../console-sessions/ssh/ssh-files';
 import { consolePolicyOf } from '../../console-sessions/vnc/console-session-policy';
@@ -76,13 +78,9 @@ const limits = {
   lifetimeMs: 12 * 3_600_000,
 };
 
-/** What a failed connection tells the browser. Nothing says more about the computer than that it did not answer. */
-const failureOf = (error: unknown): unknown => {
-  const code = error instanceof StreamRelayError ? error.code : null;
-  if (code === 'target_refused')
-    return new ConsoleFailure('remote_target_not_allowed');
-  return code === 'busy' ? new ConsoleFailure('limit') : error;
-};
+/** What a failed connection tells the browser: why, and never which address a name has. */
+const failureOf = (error: unknown): unknown =>
+  (error instanceof StreamRelayError ? remoteFailureOf(error) : null) ?? error;
 
 /**
  * The sessions of remote desktops: a mint for each, the admission of the
@@ -195,6 +193,49 @@ export class RemoteDesktopSessionsService
     });
   }
 
+  // ---- diagnostics ----
+
+  /** The caller's last connections to the computer of a remote desktop. */
+  async attemptsOf(
+    caller: Caller,
+    desktopId: string,
+  ): Promise<RemoteDesktopAttempts> {
+    const row = await this.rows.findVisible(caller, desktopId);
+    if (!row) throw remoteDesktopNotFound();
+    return { attempts: this.computers.recentAttempts(caller.userId, row) };
+  }
+
+  /** Finds out how far a session would get. */
+  async check(caller: Caller, desktopId: string): Promise<RemoteDesktopCheck> {
+    const { userId } = caller;
+    const row = await this.rows.findVisible(caller, desktopId);
+    if (!row) throw remoteDesktopNotFound();
+    if (!this.relay.installed) throw remoteDesktopUnavailable();
+    if (!this.computers.allows(userId, row)) throw tooManyAttempts();
+    try {
+      return await this.computers.check(userId, row, {
+        protocol: row.protocol,
+        host: row.host,
+        open: (within) => this.openComputer(row, within),
+        identity: this.identities.of(row),
+      });
+    } catch (error) {
+      throw isRelayDown(error) ? remoteDesktopUnavailable() : error;
+    }
+  }
+
+  /** Connects through the relay. Fails with a `ConsoleFailure` when it is known why. */
+  private async openComputer(
+    { host, port }: RemoteDesktop,
+    signal: AbortSignal,
+  ) {
+    try {
+      return await this.relay.openRemote(host, port, signal);
+    } catch (error) {
+      throw failureOf(error);
+    }
+  }
+
   // ---- the browser's connection ----
 
   /** Admits a browser to a session, or says why not. */
@@ -277,13 +318,7 @@ export class RemoteDesktopSessionsService
     const settings = readRemoteDesktopOptions(row.options);
     const isInteractive = !settings.viewOnly;
     return this.computers.serve(session, row, exchange, {
-      open: async (within) => {
-        try {
-          return await this.relay.openRemote(row.host, row.port, within);
-        } catch (error) {
-          throw failureOf(error);
-        }
-      },
+      open: (within) => this.openComputer(row, within),
       identity: this.identities.of(row),
       settings,
       signIn: () => this.signIns.open(session.userId, row),

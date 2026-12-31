@@ -14,6 +14,7 @@ const context = (signInId: string) => ['saved-sign-in', signInId, 'secret'];
 const storedSchema = z.object({
   password: z.string().optional(),
   privateKey: z.string().optional(),
+  certificate: z.string().optional(),
   passphrase: z.string().optional(),
 });
 type PlainSecret = z.output<typeof storedSchema>;
@@ -27,6 +28,7 @@ const plainOf = (secret: SignInSecret): PlainSecret | null => {
     case 'key':
       return {
         privateKey: secret.privateKey,
+        certificate: secret.certificate,
         passphrase: secret.passphrase || undefined,
       };
   }

@@ -28,10 +28,21 @@ const consoleCloseReasons = [
   'identity_changed',
   /** The server did not take the sign-in. Never retried by itself: it could lock the account. */
   'sign_in_refused',
-  /** Rebroid connects to no address of this name, or never to this address. A retry changes nothing. */
+  /** Rebroid never connects to this address, and nothing says why. A retry changes nothing. */
   'remote_target_not_allowed',
-  /** The computer did not answer, or not in the protocol it was asked in. Which of them is not told. */
+  /** There is no connection to the computer, and nothing says why. */
   'remote_target_unreachable',
+  // What `RemoteDesktopProblem` says about it.
+  'remote_name_unknown',
+  'remote_own_address',
+  'remote_container_address',
+  'remote_reserved_address',
+  'remote_connection_refused',
+  'remote_no_route',
+  'remote_timed_out',
+  'remote_handshake_failed',
+  'remote_no_common_algorithm',
+  'remote_session_refused',
   /** The browser sent something the console protocol does not allow. */
   'protocol_error',
   /** The browser took nothing of what the machine sent for too long. */
@@ -59,6 +70,16 @@ const closeCodes: Readonly<Record<ConsoleCloseReason, number>> = {
   sign_in_refused: 1008,
   remote_target_not_allowed: 1008,
   remote_target_unreachable: 1011,
+  remote_name_unknown: 1011,
+  remote_own_address: 1008,
+  remote_container_address: 1008,
+  remote_reserved_address: 1008,
+  remote_connection_refused: 1011,
+  remote_no_route: 1011,
+  remote_timed_out: 1011,
+  remote_handshake_failed: 1011,
+  remote_no_common_algorithm: 1011,
+  remote_session_refused: 1011,
   protocol_error: 1011,
   slow_client: 1013,
   limit: 1013,

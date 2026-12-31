@@ -40,15 +40,26 @@ export const signInKeyringUnavailable = () =>
     ),
   );
 
+const keyRefusals: Readonly<
+  Record<RemoteDesktopKeyProblem, ReturnType<typeof errorBody>>
+> = {
+  passphrase: errorBody(
+    'saved_sign_in_key_passphrase',
+    'The passphrase does not open the private key.',
+  ),
+  key: errorBody(
+    'saved_sign_in_key_invalid',
+    'The file is no private key that Rebroid can use.',
+  ),
+  certificate: errorBody(
+    'saved_sign_in_certificate_invalid',
+    'The certificate is no OpenSSH user certificate of this private key.',
+  ),
+  'certificate-expired': errorBody(
+    'saved_sign_in_certificate_expired',
+    'The certificate has expired.',
+  ),
+};
+
 export const signInKeyRefused = (problem: RemoteDesktopKeyProblem) =>
-  new BadRequestException(
-    problem === 'passphrase'
-      ? errorBody(
-          'saved_sign_in_key_passphrase',
-          'The passphrase is missing or does not open the private key.',
-        )
-      : errorBody(
-          'saved_sign_in_key_invalid',
-          'The file is no private key that Rebroid can use.',
-        ),
-  );
+  new BadRequestException(keyRefusals[problem]);

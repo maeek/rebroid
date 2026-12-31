@@ -27,6 +27,8 @@ export interface ServeRemoteOptions
   signIn: KnownSignIn;
   /** The files of a computer reached over SSH. */
   onFiles: (files: SshFiles) => void;
+  /** The ways to sign in that an SSH server offers. */
+  onMethods?: (methods: readonly string[]) => void;
 }
 
 /** What the browser and Rebroid say to each other before a screen or a terminal opens. */
@@ -78,12 +80,14 @@ export const startRemoteExchange = (
       filesOnly,
       signIn,
       onFiles,
+      onMethods,
       onDrained,
       policy,
       onPolicyChange,
       ...serving
     }) => {
       exchange.offer(signIn);
+      if (onMethods) exchange.onMethods = onMethods;
       const session = { ...serving, exchange, signal, socket };
       if (protocol === 'ssh') {
         const serve = filesOnly ? serveSshFiles : serveSsh;
