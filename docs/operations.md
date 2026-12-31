@@ -184,11 +184,20 @@ If RDP is the slow one, see [RDP](deployment.md#rdp): it depends on the guest.
 
 ### A remote desktop does not connect
 
-- **The computer did not answer**: check that it is on, that its RDP, VNC or SSH server runs, and that its firewall allows the port from the Rebroid server, not from your browser.
-- **Rebroid cannot connect to this address**: the name does not resolve on the Rebroid server, or the address belongs to the server itself, its containers or a special range.
+Open the **Diagnostics** tab of the remote desktop and choose **Run check**.
+It shows at which step the connection fails:
+
+- **Look up the host name**: the Rebroid server cannot resolve the name.
+- **Check that Rebroid is allowed to connect**: the address belongs to the Rebroid server itself, its containers or a special range, which are always refused.
+- **Connect to the port**: check that the computer is on, that its RDP, VNC or SSH server runs, and that its firewall allows the port from the Rebroid server, not from your browser.
+- **Get an answer over** the protocol: something else listens on this port, or an SSH server offers only encryption that Rebroid does not support.
+
+If the check passes and the connection still does not open:
+
 - **It showed another certificate or host key**: this is normal after the computer was installed again.
   Compare the two fingerprints before you choose **Trust and connect**.
 - **The sign-in was refused**: Rebroid does not try again by itself, so that the account is not locked.
+  For SSH, **Your last attempts** on the same tab shows the ways to sign in that the server accepts.
   For VNC, the server may need encryption or a user account, which is not supported yet.
 
 ### No internet through an egress gateway

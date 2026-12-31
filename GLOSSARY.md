@@ -74,7 +74,7 @@ One that is linked to a **Virtual machine** is another way to see that machine, 
 _Avoid_: Remote Desktop for the RDP server in a guest (say RDP), external desktop
 
 **Sign-in**:
-A user name with a password or a private key that a user saved for **Remote desktops**, sealed with the orchestrator keyring (ADR-0012).
+A user name with a password, or with a private key and its certificate, that a user saved for **Remote desktops**, sealed with the orchestrator keyring (ADR-0012).
 It belongs to that user, and several remote desktops can use the same one.
 _Avoid_: Credentials, identity (that is the certificate or host key of the computer), profile
 

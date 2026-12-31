@@ -64,6 +64,9 @@ This version works with agents from v1.0.0. Until you [update them](docs/operati
 - **Export definition** in the menu of a virtual machine, for its domain XML.
 - **Fit to window** below the live screen of an Android device gives Android the size of your window while it streams, so a narrow window shows apps as on a phone and a wide one as on a tablet. It also works on virtual displays, DeX and the second display of a phone. The device keeps the size it is configured with, returns to it when nobody uses this any more, and runs workflows at it.
 - **Desktop mode** for the second display of phones with Android 17 or later, under **Streaming settings**: the Android desktop with apps in windows. It is off until you turn it on.
+- A **Diagnostics** tab for remote desktops, and the same for the connections of a virtual machine. It connects without signing in and shows at which step that fails: the host name, the address, the port, the protocol or the host key. It also lists your last ten attempts and, for SSH, the ways to sign in that the server accepts.
+- SSH sign-ins can have an OpenSSH certificate beside the private key, for servers that trust a certificate authority.
+- A private key with a passphrase can be saved without the passphrase. Rebroid then asks for it each time you connect.
 
 ### Changed
 
@@ -103,6 +106,8 @@ This version works with agents from v1.0.0. Until you [update them](docs/operati
 - **Administration** no longer ends its recent machines with a large **New machine** tile, which could end up alone in a row. It still shows while there are no recent machines, and **+** beside **Machines** in the sidebar adds one at any time.
 - Android screens are streamed with scrcpy 5.2.
 - Rebroid looks for new releases and newer images only after the first setup is finished, where you can turn both off.
+- A remote desktop that does not connect says why, such as an unknown host name, a closed port, no route or an address that Rebroid never connects to. Before, it said only that Rebroid could not connect or that the computer did not answer.
+- **New remote desktop** and the connections of a virtual machine have the same form. **Link to machine** beside the address adds the connection to a virtual machine you own, instead of the list of machines under the form.
 
 ### Fixed
 

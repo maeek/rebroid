@@ -29,8 +29,13 @@ It comes in two forms:
   An address that only the guest's agent names counts once the host sees the machine there on its own network, because an agent can name any.
   So nobody can make another host connect to an address of their choice.
   A host reached over SSH offers only typed ones: Rebroid can't tell there that a guest claims an address of the host itself.
-- **One answer for a refused address and one for a silent one.** The page doesn't say whether a port was closed or filtered.
-  Attempts are limited for each account.
+- **The page says why a connection fails:** the name is unknown, the address is one of those that are always refused, nothing listens on the port, there is no route, nothing answered, or something else answered.
+  It never says which address a name led to.
+  Attempts are limited for each account, and a check counts as one.
+  (Amended 2026-12-31: before, there was one answer for a refused address and one for a silent one, so that nobody could scan ports with it.
+  Nobody could find out what was wrong with their own computer either.
+  Whoever may add a remote desktop could learn already whether a computer answers, and the limits keep a scan slow.)
+- **A check connects up to where a sign-in would start.** It sends no sign-in, trusts no certificate or host key, and only a click starts it.
 - **Sessions** are those of the other consoles: single use, bound to the account's sign-in, checked again while open and ended when access is taken away.
   A linked one also ends with the machine's run, and a workflow that blocks input closes it, SSH included.
 - **Files** belong to an open session.
@@ -55,6 +60,10 @@ They are never in the request that makes the session, so the web process doesn't
 **Saved ones** belong to one account and are sealed with the orchestrator keyring (ADR-0006).
 An account chooses one of its own for each connection, so several can share one, and a connection that several people use has a different one for each of them.
 Nobody else can use, see or change it, administrators included.
+
+A private key can come with its OpenSSH certificate, for servers that trust a certificate authority instead of single keys (added 2026-12-31).
+A key that is protected with a passphrase can be saved without it, which the form recommends.
+Rebroid then asks for the passphrase each time, over the session's WebSocket like everything else that is typed, and keeps it for that connection only.
 
 - It is used only at the protocol, address and port that it was chosen for, and with SSH only for the command.
   Otherwise whoever may change a connection could point it at a computer of their own and collect everybody's passwords, or have a command run as somebody else.

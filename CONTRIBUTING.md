@@ -789,6 +789,7 @@ Rebroid knows nothing of the computer behind one, so there is no state, no pictu
 - **Protocols.** `serveRdp`, `serveVnc` and `serveSsh` in `console-sessions` sign in and relay, for these and for the connections of virtual machines.
   The messages of the browser before and beside the stream are in `@rebroid/core/contracts/remote-desktop-values`.
   An encrypted private key is decrypted in a worker with limits on time and rounds, because the key decides how much work that is.
+  ssh2 cannot sign in with an OpenSSH certificate, so `ssh/ssh-certificate.ts` reads one and signs with its key.
 - **Saved sign-ins.** `saved-sign-ins` keeps the profiles of an account and which one each account chose for which connection, with the endpoint it was chosen for.
   A choice counts only while the connection still has that endpoint.
   The endpoint of an SSH connection includes its start command, which `sign-in-needed` also carries, so the form shows what the sign-in is about to run.
@@ -810,8 +811,15 @@ Rebroid knows nothing of the computer behind one, so there is no state, no pictu
   `MachineFileBrowser` in `shared/ui/machine-files` makes one from any machine that answers with `@rebroid/core/contracts/machine-files`: SSH sessions and containers.
 - **Identity.** `OfferedIdentities` remembers what a server showed for 10 minutes, so that a person can only trust a certificate or key that was really offered.
 - **Reasons.** `identity_changed` and `sign_in_refused` are never retried by the browser, or it would lock accounts and hide an attack.
-  Nor is `remote_target_not_allowed`.
-  Before a session opens, a closed port, silence and a wrong protocol all end with `remote_target_unreachable`, so that nobody scans ports with it.
+  Nor are the reasons that another attempt cannot change, such as `remote_own_address`: `unavailableClosures` in web lists them.
+  The relay names the problem (`RemoteDesktopProblem` in core) and never the address, and the session closes with `remote_<problem>`.
+  `remote_target_not_allowed` and `remote_target_unreachable` are for when nobody can say more.
+- **Diagnostics.** `checkRemoteComputer` goes as far as a sign-in would start, with the code that sessions use, and says at which step it stopped.
+  It counts as an attempt.
+  `RecentAttempts` keeps the last ten of each account and computer in memory only, with the ways to sign in that an SSH server offered.
+  Web shows both with `shared/ui/connection-diagnostics`.
+- **The form** in `shared/ui/remote-desktop-form` is one for standalone and linked ones.
+  A `MachineLink` holds what a virtual machine changes about it, such as an address that its host finds.
 - **Shared with virtual machines.** `RemoteComputers` in `console-sessions` serves a computer behind a remote desktop, for these and for the linked ones of virtual machines: it counts failed attempts for each account and computer, decides what a failed connection says, and keeps the files of open terminals.
   `startRemoteExchange` has the talk with the browser for each protocol.
   Who may open a session, and what else ends it, stays with each module.

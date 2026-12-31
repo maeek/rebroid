@@ -235,6 +235,8 @@ Choose **Add** under **Connections** on the **Console** tab, and pick a protocol
 Leave the address empty to use the one the machine's host finds, or enter one.
 Typing an address also needs the permission **Remote desktops: Add and change**.
 Hosts connected over SSH always need an address.
+You can also start from **New machine → Remote desktop** and choose **Link to machine**.
+**Diagnostics** in the row of a connection shows why it does not open.
 
 A connection belongs to the machine.
 Whoever may control its console and use its clipboard can use it.
@@ -506,10 +508,12 @@ It appears on **Machines** for you and for administrators.
 
 - **Address.** A host name or an IP address that the Rebroid server can reach, also on its local network.
   Some are always refused, such as the server itself and its containers.
-- **Sign-in.** Choose **Ask each time**, or **New sign-in** to save one.
+- **Sign-in.** Choose **Ask each time**, or save a new one: for SSH **New password** or **New key or certificate**, otherwise **New sign-in**.
   You can also turn on **Save this sign-in** when you are asked while connecting: it is saved once the computer accepts it.
   Answers to further questions, such as a one-time code, are never saved.
-  SSH takes a password or a private key, also one with a passphrase.
+  SSH takes a password or a private key.
+  If the server trusts a certificate authority, add the certificate of the key too, which is usually the file that ends in `-cert.pub`.
+  If the key has a passphrase, leave it out when you save the sign-in: Rebroid then asks for it each time you connect.
   You can use a saved sign-in for several computers, and change or delete it under **Account → Security**.
   It is stored encrypted with the [keyring](configuration.md#keyring), and no other account can use or see it.
   After the protocol, the address, the port or the SSH command changes, choose it again.
@@ -535,8 +539,12 @@ It appears on **Machines** for you and for administrators.
   The clipboard is shared by itself only after you turn on **Sync clipboards** under **Clipboard**.
 - **Keys.** In a terminal, **Ctrl+Shift+Esc** moves the keyboard back to the toolbar.
 
-To see a virtual machine that Rebroid manages another way, add a [connection](#more-ways-to-connect) to it instead.
-The page of a new remote desktop lists the machines you own.
+If it does not connect, open the **Diagnostics** tab.
+**Run check** connects without signing in, and shows at which step the connection fails and why.
+Below it are your last attempts and, for SSH, the ways to sign in that the server accepts.
+
+If the computer is a virtual machine that Rebroid manages and you own, choose **Link to machine** beside the address.
+It then becomes a [connection](#more-ways-to-connect) of that machine instead of a remote desktop of its own.
 Remote desktops do not count toward the limit of open machines.
 
 ## Registry
