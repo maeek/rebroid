@@ -27,6 +27,8 @@ It comes in two forms:
   The relay opens that port only, and only at an address that other computers know the server by: not at loopback, nor at its address in a network of containers.
   It is for SSH only, because the VNC consoles of virtual machines listen on the server too, and whoever reached them there would pass by the access to the machine.
   It applies to everyone who may use remote desktops and not only to administrators, because the server asks for an account of its own, as every other computer does.
+  Rebroid's SSH client asks for no forwarding and refuses every channel that a server opens, so nothing tunnels back through it.
+  What a shell on the server can reach is up to the server's administrator: Rebroid can't restrict it.
 - **The stream relay connects** (ADR-0009), never the orchestrator.
   The orchestrator is on the networks of Android devices and of Rebroid's services, and Docker's DNS gives it their names.
   The relay is on the host's network, holds no secret and can do nothing else.

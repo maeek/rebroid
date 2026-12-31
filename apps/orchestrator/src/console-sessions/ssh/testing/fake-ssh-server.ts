@@ -2,6 +2,7 @@ import type { Socket } from 'node:net';
 import { type Duplex, duplexPair } from 'node:stream';
 import {
   type AuthContext,
+  type Connection,
   type PseudoTtyInfo,
   Server,
   type ServerChannel,
@@ -98,6 +99,8 @@ export class FakeSshServer {
   typed = '';
   /** The last connection's. */
   protocol: ClientProtocol | null = null;
+  /** The last connection, on which the server can open channels to the client. */
+  client: Connection | null = null;
   /** Lets every client in before it tried any method. */
   letsInUnasked = false;
   /** Called with every connection's, before a client signs in. */
@@ -112,6 +115,7 @@ export class FakeSshServer {
           _protocol: ClientProtocol;
         };
         this.protocol = protocol;
+        this.client = client;
         this.onProtocol(protocol);
         const { serviceAccept } = protocol;
         protocol.serviceAccept = (name) => {

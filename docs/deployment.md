@@ -633,6 +633,10 @@ It is off at first.
   `localhost` and addresses of container networks stay refused, and so does every other port of the host.
 - It applies to everyone who can use remote desktops.
   They still sign in with an account of the host, so use strong passwords or only keys there.
+- Rebroid forwards no ports over SSH, in either direction.
+  Whoever has a shell on the host can still start tunnels and connect to Rebroid's internal networks from there, as with any SSH client.
+  Give accounts only to people you trust with that.
+  Never put such an account in the `docker`, `libvirt`, `lxd` or `sudo` group unless it should control the whole host.
 - Turning it off stops new connections, and open sessions stay open.
 
 ## Containers

@@ -60,6 +60,42 @@ describe('an SSH server that breaks the protocol', () => {
   const signedInServer = () =>
     new FakeSshServer([hostKey], passwordOnly('secret'));
 
+  it('opens no tunnel back to Rebroid', async () => {
+    const server = signedInServer();
+    const { socket, ended, signIn } = start(server);
+    await signIn();
+    await until(() => socket.texts.some((text) => text.includes('ready')));
+    const { client } = server;
+    if (!client) throw new Error('It must be connected.');
+    // Nobody asked it to forward anything, as `ssh -R`, `-X` and `-A` do.
+    const tunnels: [string, (done: (error?: Error) => void) => unknown][] = [
+      ['a port', (done) => client.forwardOut('', 0, '127.0.0.1', 22, done)],
+      [
+        'a named port',
+        (done) => client.forwardOut('127.0.0.1', 3000, '127.0.0.1', 22, done),
+      ],
+      [
+        'a socket',
+        (done) =>
+          client.openssh_forwardOutStreamLocal('/var/run/docker.sock', done),
+      ],
+      ['X11', (done) => client.x11('127.0.0.1', 6000, done)],
+    ];
+    for (const [kind, open] of tunnels) {
+      const error = await new Promise<Error | undefined>((resolve) => {
+        open(resolve);
+      });
+      expect(error, kind).toMatchObject({
+        message: expect.stringContaining('open failure'),
+      });
+    }
+
+    // The terminal goes on.
+    server.shell?.exit(0);
+    server.shell?.end();
+    await expect(ended).resolves.toBe('closed');
+  });
+
   it('that takes no input ends the session instead of filling the memory', async () => {
     // How long the shell may take to close.
     shortenTimers(1_000, 20);
