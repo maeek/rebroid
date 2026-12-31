@@ -1,3 +1,4 @@
+import { it, expect } from 'vitest';
 import type { MachineRef } from '@rebroid/libvirt-adapter/contracts';
 import {
   FakeDaemon,

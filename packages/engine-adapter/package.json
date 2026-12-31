@@ -25,7 +25,6 @@
     "build": "tsc -p tsconfig.build.json",
     "format:check": "prettier --check \"src/**/*.ts\"",
     "lint": "oxlint src",
-    "test": "node --experimental-vm-modules node_modules/jest/bin/jest.js",
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {
@@ -36,13 +35,9 @@
   },
   "devDependencies": {
     "@types/dockerode": "catalog:",
-    "@types/jest": "^30.0.0",
     "@types/node": "catalog:",
-    "jest": "^30.5.2",
     "oxlint": "catalog:",
     "prettier": "catalog:",
-    "ts-jest": "^29.4.16",
-    "ts-node": "catalog:",
     "typescript": "catalog:"
   }
 }

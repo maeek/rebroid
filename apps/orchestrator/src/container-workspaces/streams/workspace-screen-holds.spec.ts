@@ -1,3 +1,4 @@
+import { it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { Logger } from '@nestjs/common';
 import { StreamRelayError } from '../../stream-relay/contracts/stream-relay.port';
 import { alice } from '../testing/workspace-world';
@@ -23,7 +24,7 @@ const hold = async () => {
 };
 /** Streams of a workspace open one after another, with a pause. */
 const pause = async () => {
-  await jest.advanceTimersByTimeAsync(1_000);
+  await vi.advanceTimersByTimeAsync(1_000);
   await w.flush();
 };
 const holders = () =>
@@ -33,9 +34,7 @@ const holders = () =>
 
 beforeEach(async () => {
   Logger.overrideLogger(false);
-  jest.useFakeTimers({
-    doNotFake: ['nextTick', 'setImmediate', 'queueMicrotask'],
-  });
+  vi.useFakeTimers();
   w = await openStreamWorld();
   id = await w.start();
   address = (await w.workspaces.rows.find(id))!.address;
@@ -43,9 +42,8 @@ beforeEach(async () => {
 });
 afterEach(async () => {
   const closing = w.close();
-  await jest.advanceTimersByTimeAsync(200);
+  await vi.advanceTimersByTimeAsync(200);
   await closing;
-  jest.useRealTimers();
 });
 
 it('keeps the size of the screen until it is given back, for open and new streams', async () => {

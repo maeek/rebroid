@@ -1,3 +1,4 @@
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { orchestratorSecretHeader } from '@rebroid/core/access/headers';
@@ -43,7 +44,7 @@ interface WebEndpoint {
 }
 
 const installWeb = (web: WebEndpoint) =>
-  jest.spyOn(globalThis, 'fetch').mockImplementation((input, init) => {
+  vi.spyOn(globalThis, 'fetch').mockImplementation((input, init) => {
     const url = new URL(String(input));
     expect(url.pathname).toBe(activityEndpointPath);
     const failure = web.failures.shift();
@@ -69,7 +70,7 @@ describe('virtual machine activity reporting', () => {
 
   /** Lets events, writes and the debounce of the read model settle. */
   const settle = async (ms = 400) => {
-    await jest.advanceTimersByTimeAsync(ms);
+    await vi.advanceTimersByTimeAsync(ms);
     await world.flush();
   };
 
@@ -83,9 +84,7 @@ describe('virtual machine activity reporting', () => {
     }));
 
   const start = async (offline = false) => {
-    jest.useFakeTimers({
-      doNotFake: ['nextTick', 'setImmediate', 'queueMicrotask'],
-    });
+    vi.useFakeTimers();
     web = { received: [], failures: [], retentionDays: 30 };
     installWeb(web);
     fake = new InMemoryLibvirt([
@@ -117,8 +116,6 @@ describe('virtual machine activity reporting', () => {
     recorder.onModuleDestroy();
     sender.onModuleDestroy();
     await world.close();
-    jest.useRealTimers();
-    jest.restoreAllMocks();
   });
 
   const act = (
@@ -319,13 +316,12 @@ describe('virtual machine activity reporting', () => {
 
     it('does not hold up what happens elsewhere or what Rebroid does', async () => {
       const getMachine = fake.inventoryPort.getMachine.bind(fake);
-      jest
-        .spyOn(fake.inventoryPort, 'getMachine')
-        .mockImplementation((ref, signal) =>
+      vi.spyOn(fake.inventoryPort, 'getMachine').mockImplementation(
+        (ref, signal) =>
           ref.uuid.startsWith('unknown')
             ? new Promise(() => undefined)
             : getMachine(ref, signal),
-        );
+      );
       flood(4, (index) => `unknown-${index}`);
       fake.startMachine('b', seedB.machines[1].uuid);
       await act('start', machines.db);
@@ -345,9 +341,9 @@ describe('virtual machine activity reporting', () => {
     });
 
     it('is recorded up to a limit, and again a minute later', async () => {
-      const warn = jest.spyOn(Logger.prototype, 'warn').mockReturnValue();
+      const warn = vi.spyOn(Logger.prototype, 'warn').mockReturnValue();
       sender.onModuleDestroy();
-      const add = jest.spyOn(outbox, 'add').mockResolvedValue();
+      const add = vi.spyOn(outbox, 'add').mockResolvedValue();
       flood(1_500, () => machines.web.uuid);
       await settle();
       expect(add).toHaveBeenCalledTimes(1_000);

@@ -1,3 +1,4 @@
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 import type { ConfigService } from '@nestjs/config';
 import type { MetricSettings } from '@rebroid/core/contracts/metrics';
 import type { AgentMetricsService } from './agent-metrics.service';
@@ -10,8 +11,8 @@ const chosen: MetricSettings = {
 };
 
 describe('MetricSettingsService', () => {
-  const configure = jest.fn();
-  const updateMetricSettings = jest.fn();
+  const configure = vi.fn();
+  const updateMetricSettings = vi.fn();
   let service: MetricSettingsService;
   let changed: (settings: MetricSettings | undefined) => void;
   const start = async (saved?: MetricSettings) => {
@@ -31,7 +32,7 @@ describe('MetricSettingsService', () => {
   };
 
   beforeEach(() => {
-    jest.resetAllMocks();
+    vi.resetAllMocks();
     configure.mockResolvedValue(undefined);
   });
 
@@ -64,7 +65,7 @@ describe('MetricSettingsService', () => {
       changed(next);
       return Promise.resolve();
     });
-    const answer = jest.fn();
+    const answer = vi.fn();
     const saving = service.update(chosen).then(answer);
     await new Promise(setImmediate);
     expect(answer).not.toHaveBeenCalled();

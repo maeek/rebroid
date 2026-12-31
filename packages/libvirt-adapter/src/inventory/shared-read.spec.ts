@@ -1,3 +1,4 @@
+import { describe, it, expect, vi } from 'vitest';
 import { SharedRead } from './shared-read';
 
 const deferred = <T>() => {
@@ -13,7 +14,7 @@ const deferred = <T>() => {
 describe('SharedRead', () => {
   it('answers concurrent readers of one key with one read', async () => {
     const gate = deferred<number>();
-    const read = jest.fn(() => gate.promise);
+    const read = vi.fn(() => gate.promise);
     const shared = new SharedRead<string, number>(1_000, read);
 
     const readers = [shared.get('a'), shared.get('a'), shared.get('a')];
@@ -26,7 +27,7 @@ describe('SharedRead', () => {
   it('keeps a value for its time only, per key', async () => {
     let now = 0;
     let next = 0;
-    const read = jest.fn(async () => (next += 1));
+    const read = vi.fn(async () => (next += 1));
     const shared = new SharedRead<string, number>(1_000, read, () => now);
 
     expect(await shared.get('a')).toBe(1);
@@ -52,8 +53,8 @@ describe('SharedRead', () => {
   });
 
   it('does not keep a failure', async () => {
-    const read = jest
-      .fn<Promise<number>, [string]>()
+    const read = vi
+      .fn<(key: string) => Promise<number>>()
       .mockRejectedValueOnce(new Error('down'))
       .mockResolvedValueOnce(4);
     const shared = new SharedRead<string, number>(1_000, read, () => 0);

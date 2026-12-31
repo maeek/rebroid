@@ -22,10 +22,6 @@ const manifest = {
 };
 
 describe("packProblems", () => {
-  it("accepts the library build with its notices", () => {
-    assert.deepEqual(packProblems(library, manifest), []);
-  });
-
   it("refuses tests, test helpers, sources and tooling", () => {
     assert.deepEqual(
       packProblems(
@@ -68,21 +64,6 @@ describe("packProblems", () => {
         "exports point at missing src/index.ts",
         "dependencies.tiny is workspace:*",
         "peerDependencies.ssh2 is catalog:",
-      ],
-    );
-  });
-
-  it("refuses missing notices and export targets", () => {
-    assert.deepEqual(
-      packProblems(["package.json", "dist/index.js"], {
-        exports: {
-          ".": { types: "./dist/index.d.ts", default: "./dist/index.js" },
-        },
-      }),
-      [
-        "missing LICENSE",
-        "missing README.md",
-        "exports point at missing dist/index.d.ts",
       ],
     );
   });

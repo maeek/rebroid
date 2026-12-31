@@ -1,3 +1,4 @@
+import { describe, it, expect } from 'vitest';
 import { planTyping } from './console-type-text';
 
 const typed = (...of: Parameters<typeof planTyping>) =>

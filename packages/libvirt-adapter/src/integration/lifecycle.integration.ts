@@ -1,5 +1,6 @@
 // Lifecycle calls against a real libvirtd container (test:///default over TCP).
 // Run with `pnpm test:libvirt-adapter`; it is not part of `pnpm test`.
+import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { describeLifecycleContract } from '../testing/lifecycle-contract';
 import { startTestDaemon, type TestDaemon } from '../testing/test-daemon';
 import { startTestHosts, type TestHosts } from '../testing/test-hosts';

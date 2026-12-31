@@ -1,3 +1,4 @@
+import { it, expect, vi } from 'vitest';
 import type { EntityManager } from 'typeorm';
 import type { FeatureFlagsService } from '../../../feature-flags/feature-flags.service';
 import {
@@ -56,9 +57,9 @@ it('counts open devices once per owner across every managed status and stage', a
         }
       }
 
-      const queries = jest.spyOn(manager, 'query');
+      const queries = vi.spyOn(manager, 'query');
       await assertOpenDeviceSlot(manager, enforced, 'owner');
-      const isEnabled = jest.fn().mockReturnValue(false);
+      const isEnabled = vi.fn().mockReturnValue(false);
       await assertOpenDeviceSlot(manager, { isEnabled }, 'owner', 0);
       expect(isEnabled).toHaveBeenCalledWith('feature.resource-quota');
       expect(queries).not.toHaveBeenCalled();

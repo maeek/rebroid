@@ -1,3 +1,4 @@
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import type { NestFastifyApplication } from '@nestjs/platform-fastify';
 import { serveControllers } from '../../feature-flags/testing/serve-controllers';
 import { MachineTuningService } from '../tuning/machine-tuning.service';
@@ -13,7 +14,7 @@ const inbound = { average: 1000, peak: 0, burst: 0 };
 
 describe('machine tuning routes', () => {
   let server: NestFastifyApplication;
-  const update = jest.fn();
+  const update = vi.fn();
 
   beforeEach(async () => {
     update.mockReset().mockResolvedValue({});

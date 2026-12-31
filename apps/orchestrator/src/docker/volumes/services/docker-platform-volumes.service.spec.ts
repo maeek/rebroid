@@ -1,3 +1,4 @@
+import { describe, it, expect, vi } from 'vitest';
 import { fakeEnginePorts, fakeId } from '@rebroid/engine-adapter/testing';
 import { RequestRejectedError } from '../../../common/errors/request-rejected.error';
 import { DockerPlatformVolumesService } from './docker-platform-volumes.service';
@@ -14,20 +15,20 @@ function fixture({
 } = {}) {
   const steps: string[] = [];
   const volume = {
-    remove: jest.fn(async () => {
+    remove: vi.fn(async () => {
       steps.push('remove');
       await remove();
     }),
   };
-  const released = jest.fn(() => {
+  const released = vi.fn(() => {
     steps.push('released');
     return Promise.resolve();
   });
   const engine = {
     resourcePrefix: 'rebroid',
-    docker: { getVolume: jest.fn(() => volume) },
+    docker: { getVolume: vi.fn(() => volume) },
     volumeHolds: { released },
-    mutate: jest.fn(async (operation: () => Promise<unknown>) => {
+    mutate: vi.fn(async (operation: () => Promise<unknown>) => {
       steps.push('lock');
       try {
         return await operation();
@@ -42,11 +43,11 @@ function fixture({
     errorMessage: (error: Error) => error.message,
   };
   const sizes = {
-    isMeasuring: jest.fn(() => {
+    isMeasuring: vi.fn(() => {
       steps.push('isMeasuring');
       return measuring;
     }),
-    forgetVolume: jest.fn(() => {
+    forgetVolume: vi.fn(() => {
       steps.push('forget');
       return Promise.resolve();
     }),

@@ -1,3 +1,4 @@
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import {
   DomainBlockCommitFlags,
   DomainBlockJobAbortFlags,
@@ -71,41 +72,41 @@ describe('LibvirtMachineStorageService', () => {
   let dom: NonnullDomain;
   let jobFound = 1;
   const client = {
-    domainLookupByUuid: jest.fn(async () => ({ dom })),
-    domainGetXmlDesc: jest.fn(async () => ({ xml: domainXml })),
-    domainGetBlockInfo: jest.fn(async () => ({
+    domainLookupByUuid: vi.fn(async () => ({ dom })),
+    domainGetXmlDesc: vi.fn(async () => ({ xml: domainXml })),
+    domainGetBlockInfo: vi.fn(async () => ({
       capacity: 20n * GIB,
       allocation: 3n * GIB,
       physical: 4n * GIB,
     })),
-    domainGetBlockJobInfo: jest.fn(async () => ({
+    domainGetBlockJobInfo: vi.fn(async () => ({
       found: jobFound,
       type: DomainBlockJobType.ACTIVE_COMMIT,
       bandwidth: 0n,
       cur: 10n,
       end: 20n,
     })),
-    domainBlockResize: jest.fn(async () => undefined),
-    domainIsPersistent: jest.fn(async () => ({ persistent: 1 })),
-    domainUpdateDeviceFlags: jest.fn(
+    domainBlockResize: vi.fn(async () => undefined),
+    domainIsPersistent: vi.fn(async () => ({ persistent: 1 })),
+    domainUpdateDeviceFlags: vi.fn(
       async (_request: { xml: string; flags: number }) => undefined,
     ),
-    domainAttachDeviceFlags: jest.fn(
+    domainAttachDeviceFlags: vi.fn(
       async (_request: { xml: string; flags: number }) => undefined,
     ),
-    storagePoolLookupByUuid: jest.fn(async () => ({
+    storagePoolLookupByUuid: vi.fn(async () => ({
       pool: { name: 'iso', uuid: new Uint8Array(16) },
     })),
-    storageVolLookupByName: jest.fn(async () => ({
+    storageVolLookupByName: vi.fn(async () => ({
       vol: { pool: 'iso', name: 'virtio-win.iso', key: '/iso/virtio-win.iso' },
     })),
-    domainBlockPull: jest.fn(async () => undefined),
-    domainBlockRebase: jest.fn(async () => undefined),
-    domainBlockCommit: jest.fn(async () => undefined),
-    domainBlockCopy: jest.fn(async () => undefined),
-    domainBlockJobAbort: jest.fn(async () => undefined),
-    domainBlockJobSetSpeed: jest.fn(async () => undefined),
-    domainGetJobStats: jest.fn(async () => ({
+    domainBlockPull: vi.fn(async () => undefined),
+    domainBlockRebase: vi.fn(async () => undefined),
+    domainBlockCommit: vi.fn(async () => undefined),
+    domainBlockCopy: vi.fn(async () => undefined),
+    domainBlockJobAbort: vi.fn(async () => undefined),
+    domainBlockJobSetSpeed: vi.fn(async () => undefined),
+    domainGetJobStats: vi.fn(async () => ({
       type: DomainJobType.UNBOUNDED,
       params: [
         {
@@ -115,15 +116,15 @@ describe('LibvirtMachineStorageService', () => {
         { field: 'data_total', value: { type: 4 as const, value: 100n } },
       ],
     })),
-    domainAbortJob: jest.fn(async () => undefined),
-    domainListAllCheckpoints: jest.fn(async () => ({
+    domainAbortJob: vi.fn(async () => undefined),
+    domainListAllCheckpoints: vi.fn(async () => ({
       checkpoints: [
         { name: 'c1', dom },
         { name: 'c2', dom },
       ],
       ret: 2,
     })),
-    domainCheckpointGetXmlDesc: jest.fn(
+    domainCheckpointGetXmlDesc: vi.fn(
       async ({ checkpoint }: { checkpoint: { name: string } }) => ({
         xml:
           checkpoint.name === 'c1'
@@ -131,28 +132,26 @@ describe('LibvirtMachineStorageService', () => {
             : checkpointXml(checkpoint.name, 1_800_000_000, 'c1'),
       }),
     ),
-    domainCheckpointCreateXml: jest.fn(async () => ({
+    domainCheckpointCreateXml: vi.fn(async () => ({
       checkpoint: { name: 'c3', dom },
     })),
-    domainCheckpointLookupByName: jest.fn(
-      async ({ name }: { name: string }) => {
-        if (name === 'missing')
-          throw libvirtError(ErrorNumber.ERR_NO_DOMAIN_CHECKPOINT);
-        return { checkpoint: { name, dom } };
-      },
-    ),
-    domainCheckpointDelete: jest.fn(async () => undefined),
-    domainBackupBegin: jest.fn(async () => undefined),
-    domainBackupGetXmlDesc: jest.fn(async () => {
+    domainCheckpointLookupByName: vi.fn(async ({ name }: { name: string }) => {
+      if (name === 'missing')
+        throw libvirtError(ErrorNumber.ERR_NO_DOMAIN_CHECKPOINT);
+      return { checkpoint: { name, dom } };
+    }),
+    domainCheckpointDelete: vi.fn(async () => undefined),
+    domainBackupBegin: vi.fn(async () => undefined),
+    domainBackupGetXmlDesc: vi.fn(async () => {
       throw libvirtError(ErrorNumber.ERR_NO_DOMAIN_BACKUP);
     }),
-    domainFsfreeze: jest.fn(async () => ({ filesystems: 2 })),
-    domainFsthaw: jest.fn(async () => {
+    domainFsfreeze: vi.fn(async () => ({ filesystems: 2 })),
+    domainFsthaw: vi.fn(async () => {
       throw libvirtError(ErrorNumber.ERR_AGENT_UNRESPONSIVE);
     }),
   };
   const calls = {
-    call: jest.fn(async (_options: unknown, fn: HostCallFunction<unknown>) => {
+    call: vi.fn(async (_options: unknown, fn: HostCallFunction<unknown>) => {
       try {
         return await callOn(client, fn);
       } catch (error) {
@@ -163,7 +162,7 @@ describe('LibvirtMachineStorageService', () => {
   const service = new LibvirtMachineStorageService(calls as never);
 
   beforeEach(() => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
     jobFound = 1;
     dom = { name: 'vm', uuid: parseUuid(UUID) as Uint8Array, id: 4 };
   });

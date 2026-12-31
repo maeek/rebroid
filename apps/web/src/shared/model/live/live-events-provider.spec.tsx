@@ -82,9 +82,6 @@ beforeEach(() => {
 
 afterEach(() => {
   client.clear()
-  vi.useRealTimers()
-  vi.unstubAllGlobals()
-  vi.resetAllMocks()
 })
 
 it('mints through the BFF, applies the snapshot and patches the cache', async () => {

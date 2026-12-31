@@ -1,3 +1,4 @@
+import { describe, it, expect, vi } from 'vitest';
 import { HealthContributionRegistry } from '../../health/health-contribution.registry';
 import { OrchestratorDiagnosticsService } from '../../health/orchestrator-diagnostics.service';
 import type {
@@ -154,20 +155,20 @@ describe('VirtualMachinesHealthContribution', () => {
     } as const;
     const diagnostics = new OrchestratorDiagnosticsService(
       {
-        displaySidecarSummaryHealth: jest.fn().mockResolvedValue(healthy),
-        dockerHealth: jest.fn().mockResolvedValue(healthy),
-        runtimeSuitabilityHealth: jest.fn().mockResolvedValue(healthy),
-        displaySidecarHealth: jest.fn().mockResolvedValue(healthy),
+        displaySidecarSummaryHealth: vi.fn().mockResolvedValue(healthy),
+        dockerHealth: vi.fn().mockResolvedValue(healthy),
+        runtimeSuitabilityHealth: vi.fn().mockResolvedValue(healthy),
+        displaySidecarHealth: vi.fn().mockResolvedValue(healthy),
       } as never,
-      { health: jest.fn().mockResolvedValue(healthy) } as never,
-      { health: jest.fn().mockResolvedValue(healthy) } as never,
+      { health: vi.fn().mockResolvedValue(healthy) } as never,
+      { health: vi.fn().mockResolvedValue(healthy) } as never,
       { subscribeDiagnosticInputs: () => () => undefined } as never,
       features as never,
       registry,
     );
     const hosts = {
       list: () => [connected, unreachable],
-      subscribe: jest.fn(),
+      subscribe: vi.fn(),
       consoleStatus: (hostId: string): HostConsoleStatus =>
         hostId === 'remote-1'
           ? {

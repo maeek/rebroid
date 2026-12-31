@@ -1,3 +1,4 @@
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import type { RunningContainerUsage } from '@rebroid/engine-adapter/contracts';
 import type { SerializedSqliteDataSource } from '../../database/serialized-sqlite-data-source';
 import type { DockerPlatformContainersPort } from '../../docker/contracts/docker-platform-containers.port';
@@ -22,14 +23,14 @@ const usage: RunningContainerUsage = {
 describe('ContainerMetricsService', () => {
   let db: SerializedSqliteDataSource;
   let service: ContainerMetricsService;
-  const isEnabled = jest.fn();
-  const measureOwn = jest.fn();
-  const listRemote = jest.fn();
-  const containerUsage = jest.fn();
-  const containerMetrics = jest.fn();
+  const isEnabled = vi.fn();
+  const measureOwn = vi.fn();
+  const listRemote = vi.fn();
+  const containerUsage = vi.fn();
+  const containerMetrics = vi.fn();
 
   beforeEach(async () => {
-    jest.resetAllMocks();
+    vi.resetAllMocks();
     isEnabled.mockReturnValue(true);
     measureOwn.mockResolvedValue([usage]);
     listRemote.mockResolvedValue([{ id: 'far-away', names: ['web'] }]);
@@ -60,7 +61,7 @@ describe('ContainerMetricsService', () => {
     );
   });
   afterEach(async () => {
-    jest.restoreAllMocks();
+    vi.restoreAllMocks();
     await db.destroy();
   });
 
@@ -91,7 +92,7 @@ describe('ContainerMetricsService', () => {
 
   it('waits for an agent once, and then renews its answer behind the list', async () => {
     const start = Date.now();
-    const clock = jest.spyOn(Date, 'now').mockReturnValue(start);
+    const clock = vi.spyOn(Date, 'now').mockReturnValue(start);
     const cpu = async () =>
       (await service.withUsage(remote, [{ id: 'far' }]))[0].usage?.cpuPercent;
     const answer = (cpuPercent: number) =>

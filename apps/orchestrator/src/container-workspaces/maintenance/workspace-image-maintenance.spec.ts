@@ -1,3 +1,12 @@
+import {
+  describe,
+  it,
+  expect,
+  beforeEach,
+  afterEach,
+  vi,
+  type MockInstance,
+} from 'vitest';
 import { Logger } from '@nestjs/common';
 import { markEngineUnavailable } from '../../common/errors/engine-unavailable';
 import { publicFailureMessage } from '../../common/errors/public-failure-message';
@@ -99,14 +108,13 @@ const openMaintenance = async () => {
 };
 
 let world: Awaited<ReturnType<typeof openMaintenance>>;
-let warn: jest.SpyInstance;
+let warn: MockInstance;
 beforeEach(async () => {
-  warn = jest.spyOn(Logger.prototype, 'warn').mockReturnValue();
+  warn = vi.spyOn(Logger.prototype, 'warn').mockReturnValue();
   world = await openMaintenance();
 });
 afterEach(async () => {
   await world.close();
-  jest.restoreAllMocks();
 });
 
 it('adds a cleanup that is on and a download that is off', () => {

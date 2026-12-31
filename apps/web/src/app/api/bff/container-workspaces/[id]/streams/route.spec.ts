@@ -1,5 +1,5 @@
 import { NextRequest } from 'next/server'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { recordAuditEvent } from '@/server/audit/events'
 import { getCurrentSessionIdentity, getCurrentUser } from '@/server/auth/authorization'
 import { userService } from '@/server/auth/user'
@@ -92,9 +92,6 @@ beforeEach(() => {
   vi.mocked(findActiveAccountSession).mockReturnValue({ lastActiveAt: 0, passwordChangeRequired: 0 })
   vi.mocked(revokeViewerSessionsForUsers).mockResolvedValue(undefined)
   signIn()
-})
-afterEach(() => {
-  vi.unstubAllGlobals()
 })
 
 describe('POST container workspace streams', () => {

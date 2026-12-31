@@ -1,3 +1,4 @@
+import { describe, it, expect } from 'vitest';
 import { ApplicationProfileMode } from '../../contracts/application-profile-mode';
 import {
   parseSavedProfiles,

@@ -16,7 +16,6 @@ beforeEach(() => {
 afterEach(() => {
   setVisibility('visible')
   setOnline(true)
-  vi.useRealTimers()
 })
 
 it('doubles the pause up to the limit', () => {

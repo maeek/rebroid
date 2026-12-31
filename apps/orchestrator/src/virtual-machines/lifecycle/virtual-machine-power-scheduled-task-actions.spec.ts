@@ -1,3 +1,12 @@
+import {
+  describe,
+  it,
+  expect,
+  beforeEach,
+  afterEach,
+  vi,
+  type Mock,
+} from 'vitest';
 import { BadRequestException } from '@nestjs/common';
 import type { ConfigService } from '@nestjs/config';
 import { InMemoryLibvirt, seedHosts } from '@rebroid/libvirt-adapter/testing';
@@ -26,14 +35,12 @@ describe('VirtualMachinePowerScheduledTaskActions', () => {
   let registry: ScheduledTaskActionsService;
   let recorder: MachineActivityRecorder;
   let sender: ActivityOutboxSender;
-  let limits: { openDeviceLimit: jest.Mock };
+  let limits: { openDeviceLimit: Mock };
 
   beforeEach(async () => {
-    jest.useFakeTimers({
-      doNotFake: ['nextTick', 'setImmediate', 'queueMicrotask'],
-    });
+    vi.useFakeTimers();
     // The web app is not answering, so reports stay in the outbox.
-    jest.spyOn(globalThis, 'fetch').mockRejectedValue(new TypeError('refused'));
+    vi.spyOn(globalThis, 'fetch').mockRejectedValue(new TypeError('refused'));
     fake = new InMemoryLibvirt([
       { id: 'a', seed: seedA },
       { id: 'b', seed: seedB },
@@ -54,7 +61,7 @@ describe('VirtualMachinePowerScheduledTaskActions', () => {
       { isEnabled: (key: string) => world.enabled.has(key) } as never,
     );
     recorder.onModuleInit();
-    limits = { openDeviceLimit: jest.fn().mockResolvedValue(undefined) };
+    limits = { openDeviceLimit: vi.fn().mockResolvedValue(undefined) };
     registry = new ScheduledTaskActionsService(
       {
         isEnabled: (key: string) => world.enabled.has(key),
@@ -78,8 +85,6 @@ describe('VirtualMachinePowerScheduledTaskActions', () => {
     recorder.onModuleDestroy();
     sender.onModuleDestroy();
     await world.close();
-    jest.useRealTimers();
-    jest.restoreAllMocks();
   });
 
   /** Reports of actions Rebroid ran (changes made outside are left out). */
@@ -202,7 +207,7 @@ describe('VirtualMachinePowerScheduledTaskActions', () => {
     it('does not ask for a limit for an unowned machine, or on shutdown', async () => {
       const uuid = fake.defineMachine('a', { name: 'a-loose' });
       await world.flush();
-      await jest.advanceTimersByTimeAsync(400);
+      await vi.advanceTimersByTimeAsync(400);
 
       await registry.run(startVirtualMachineAction, { hostId: 'a', uuid }, 'T');
       expect(limits.openDeviceLimit).toHaveBeenCalledWith(null);

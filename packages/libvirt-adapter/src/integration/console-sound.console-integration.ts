@@ -1,6 +1,7 @@
 // The sound encoder of the images against QEMU: a guest beeps, and a viewer that
 // takes Opus gets it, and nothing while the guest is silent. Run with
 // `pnpm test:console-integration`.
+import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import {
   ServerMessageParser,
   encodeKeyEvent,

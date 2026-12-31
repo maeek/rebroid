@@ -1,3 +1,4 @@
+import { describe, it, expect } from 'vitest';
 import { readConsoleFixture } from '../testing/read-fixture';
 import { XmlParseError } from '../xml/xml-document';
 import { readConsoleXml } from './console-xml';

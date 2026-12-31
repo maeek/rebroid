@@ -1,6 +1,6 @@
+import { test, vi, type TestContext } from "vitest";
 import assert from "node:assert/strict";
 import { EventEmitter } from "node:events";
-import test, { type TestContext } from "node:test";
 import { ScrcpyVideoResetWatchdog } from "./scrcpy-video-reset-watchdog";
 import { ScrcpyService } from "./scrcpy.service";
 import type {
@@ -105,16 +105,17 @@ class FakeServerProcess extends FakeSocket {
   kill: (signal?: string) => boolean;
 }
 
+const real = {
+  setInterval: globalThis.setInterval,
+  clearInterval: globalThis.clearInterval,
+  setTimeout: globalThis.setTimeout,
+  clearTimeout: globalThis.clearTimeout,
+};
+
 /** Logs the heartbeat interval and first-keyframe timer, and lets a test fire the timer. */
 function traceTimers(t: TestContext, log: Log) {
   const names = new Map<unknown, string>();
   const callbacks = new Map<string, () => void>();
-  const real = {
-    setInterval: globalThis.setInterval,
-    clearInterval: globalThis.clearInterval,
-    setTimeout: globalThis.setTimeout,
-    clearTimeout: globalThis.clearTimeout,
-  };
   const traced = (
     kind: "setInterval" | "setTimeout",
     intervals: Record<number, string>,
@@ -142,18 +143,18 @@ function traceTimers(t: TestContext, log: Log) {
       }
       (real[kind] as (value: unknown) => void)(handle);
     };
-  t.mock.method(
-    globalThis,
-    "setInterval",
+  vi.spyOn(globalThis, "setInterval").mockImplementation(
     traced("setInterval", { 5_000: "heartbeat" }),
   );
-  t.mock.method(
-    globalThis,
-    "setTimeout",
+  vi.spyOn(globalThis, "setTimeout").mockImplementation(
     traced("setTimeout", { 8_000: "liveness" }),
   );
-  t.mock.method(globalThis, "clearInterval", cleared("clearInterval") as never);
-  t.mock.method(globalThis, "clearTimeout", cleared("clearTimeout") as never);
+  vi.spyOn(globalThis, "clearInterval").mockImplementation(
+    cleared("clearInterval") as never,
+  );
+  vi.spyOn(globalThis, "clearTimeout").mockImplementation(
+    cleared("clearTimeout") as never,
+  );
   return {
     fire(name: string) {
       const callback = callbacks.get(name);
@@ -441,7 +442,7 @@ function createHarness(t: TestContext, options: HarnessOptions) {
       return attempt;
     },
   };
-  t.after(async () => {
+  t.onTestFinished(async () => {
     await stop?.();
   });
   return harness;

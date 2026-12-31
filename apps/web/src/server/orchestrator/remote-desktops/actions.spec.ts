@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { recordAuditEvent } from '@/server/audit/events'
 import { getCurrentUser } from '@/server/auth/authorization'
 import { PublicActionError } from '@/server/errors/public-action-error'
@@ -55,7 +55,6 @@ beforeEach(() => {
   vi.mocked(requireFeature).mockResolvedValue(undefined)
   signIn(['view', 'create'])
 })
-afterEach(() => vi.unstubAllGlobals())
 
 const root = '/api/v1/remote-desktops'
 const cases = [

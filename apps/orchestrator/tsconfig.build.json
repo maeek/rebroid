@@ -1,5 +1,5 @@
 {
   "extends": "./tsconfig.json",
-  "compilerOptions": { "customConditions": [] },
+  "compilerOptions": { "rootDir": ".", "customConditions": [] },
   "exclude": ["node_modules", "test", "dist", "**/*spec.ts", "**/testing/**"]
 }

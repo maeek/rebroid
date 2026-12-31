@@ -1,3 +1,4 @@
+import { describe, it, expect } from 'vitest';
 import { fakeContainer } from '@rebroid/engine-adapter/testing';
 import type Dockerode from 'dockerode';
 import type { RebroidIdentity } from '../../utils/protected-container';

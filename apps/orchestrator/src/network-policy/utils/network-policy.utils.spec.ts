@@ -1,3 +1,4 @@
+import { describe, it, expect } from 'vitest';
 import { extractHostname, uniqueStrings } from './network-policy.utils';
 
 describe('network policy utils', () => {

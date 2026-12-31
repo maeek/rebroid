@@ -1,3 +1,4 @@
+import { describe, it, expect, vi } from 'vitest';
 import { gappsBuilderFor } from '../gapps/registry';
 import { splitGappsBuildLog } from '@rebroid/core/android/gapps-build-log';
 import { FakeHostDisk } from '../../host-disk/testing/fake-host-disk';
@@ -75,8 +76,8 @@ describe('ContainerImageBuildJobService', () => {
         {} as never,
         {} as never,
         {} as never,
-        { assertEnabled: jest.fn() } as never,
-        { run: jest.fn().mockResolvedValue(undefined) } as never,
+        { assertEnabled: vi.fn() } as never,
+        { run: vi.fn().mockResolvedValue(undefined) } as never,
         new InstanceAdmissionService(),
         new FakeHostDisk(),
       );
@@ -425,10 +426,10 @@ describe('ContainerImageBuildJobService', () => {
     const service = new ContainerImageBuildJobService(
       {} as Repository<ContainerImageBuildJob>,
     );
-    const appendLog = jest
+    const appendLog = vi
       .spyOn(service, 'appendLog')
       .mockRejectedValue(new Error('SQLite write failed'));
-    const warn = jest
+    const warn = vi
       .spyOn(Logger.prototype, 'warn')
       .mockImplementation(() => {});
     try {

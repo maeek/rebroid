@@ -1,5 +1,5 @@
+import { describe, it } from "vitest";
 import assert from "node:assert/strict";
-import { describe, it } from "node:test";
 import { ClientMessageParser } from "./client-parser";
 import { clipboardFlag, encoding } from "./constants";
 import { type FilterPolicy, filterClientMessage } from "./filter";

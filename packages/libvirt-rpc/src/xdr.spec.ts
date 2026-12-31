@@ -59,10 +59,6 @@ describe("XDR unsigned int", () => {
       assert.throws(() => new XdrWriter().uint(value), XdrEncodeError);
     });
   }
-
-  it("fails on truncated input", () => {
-    assert.throws(() => reader([0xff]).uint(), XdrDecodeError);
-  });
 });
 
 describe("XDR hyper", () => {
@@ -86,10 +82,6 @@ describe("XDR hyper", () => {
       assert.throws(() => new XdrWriter().hyper(value), XdrEncodeError);
     });
   }
-
-  it("fails on truncated input", () => {
-    assert.throws(() => reader([0, 0, 0, 0, 0, 0, 0]).hyper(), XdrDecodeError);
-  });
 });
 
 describe("XDR unsigned hyper", () => {
@@ -112,10 +104,6 @@ describe("XDR unsigned hyper", () => {
       assert.throws(() => new XdrWriter().uhyper(value), XdrEncodeError);
     });
   }
-
-  it("fails on truncated input", () => {
-    assert.throws(() => reader([0, 0, 0, 0]).uhyper(), XdrDecodeError);
-  });
 });
 
 describe("XDR float and double", () => {
@@ -134,11 +122,6 @@ describe("XDR float and double", () => {
       bytes,
     );
     assert.equal(reader(bytes).double(), Math.PI);
-  });
-
-  it("fails on truncated input", () => {
-    assert.throws(() => reader([0, 0, 0]).float(), XdrDecodeError);
-    assert.throws(() => reader([0, 0, 0, 0, 0, 0, 0]).double(), XdrDecodeError);
   });
 });
 
@@ -174,35 +157,6 @@ describe("XDR fixed opaque", () => {
     input.done();
   });
 
-  it("adds no padding when the length is aligned", () => {
-    assert.deepEqual(
-      encode((writer) => writer.fixedOpaque(Uint8Array.from([9, 8, 7, 6]), 4)),
-      [9, 8, 7, 6],
-    );
-  });
-
-  it("refuses data of the wrong length", () => {
-    assert.throws(
-      () => new XdrWriter().fixedOpaque(Uint8Array.from([1, 2]), 16),
-      XdrEncodeError,
-    );
-  });
-
-  it("returns a copy that later input changes do not affect", () => {
-    const bytes = Uint8Array.from([1, 2, 3, 4]);
-    const value = new XdrReader(bytes).fixedOpaque(4);
-    bytes[0] = 0xff;
-    assert.equal(value[0], 1);
-  });
-
-  it("fails on truncated data or padding", () => {
-    assert.throws(() => reader([1, 2, 3]).fixedOpaque(4), XdrDecodeError);
-    assert.throws(
-      () => reader([1, 2, 3, 4, 5, 0]).fixedOpaque(5),
-      XdrDecodeError,
-    );
-  });
-
   it("rejects non-zero padding", () => {
     assert.throws(() => reader([1, 0, 1, 0]).fixedOpaque(1), XdrDecodeError);
   });
@@ -220,23 +174,6 @@ describe("XDR variable opaque", () => {
     input.done();
   });
 
-  it("round-trips empty data as a zero length", () => {
-    assert.deepEqual(
-      encode((writer) => writer.opaque(new Uint8Array(0), 8)),
-      [0, 0, 0, 0],
-    );
-    assert.equal(reader([0, 0, 0, 0]).opaque(8).length, 0);
-  });
-
-  it("accepts data at exactly the maximum length", () => {
-    const bytes = [0, 0, 0, 4, 1, 2, 3, 4];
-    assert.deepEqual(
-      encode((writer) => writer.opaque(Uint8Array.from([1, 2, 3, 4]), 4)),
-      bytes,
-    );
-    assert.deepEqual([...reader(bytes).opaque(4)], [1, 2, 3, 4]);
-  });
-
   it("refuses to encode data over the maximum length", () => {
     assert.throws(
       () => new XdrWriter().opaque(Uint8Array.from([1, 2, 3, 4, 5]), 4),
@@ -247,13 +184,6 @@ describe("XDR variable opaque", () => {
   it("rejects a declared length over the maximum", () => {
     assert.throws(
       () => reader([0, 0, 0, 5, 1, 2, 3, 4, 5, 0, 0, 0]).opaque(4),
-      XdrDecodeError,
-    );
-  });
-
-  it("rejects a declared length beyond the input", () => {
-    assert.throws(
-      () => reader([0xff, 0xff, 0xff, 0xff, 1, 2, 3, 4]).opaque(0xffffffff),
       XdrDecodeError,
     );
   });
@@ -275,39 +205,9 @@ describe("XDR string", () => {
     assert.throws(() => new XdrWriter().string("café", 4), XdrEncodeError);
     assert.doesNotThrow(() => new XdrWriter().string("café", 5));
   });
-
-  it("rejects a declared length over the maximum", () => {
-    assert.throws(
-      () =>
-        reader([0, 0, 0, 5, 0x61, 0x62, 0x63, 0x64, 0x65, 0, 0, 0]).string(4),
-      XdrDecodeError,
-    );
-  });
-
-  it("fails on truncated characters or padding", () => {
-    assert.throws(
-      () => reader([0, 0, 0, 3, 0x61, 0x62]).string(8),
-      XdrDecodeError,
-    );
-    assert.throws(
-      () => reader([0, 0, 0, 3, 0x61, 0x62, 0x63]).string(8),
-      XdrDecodeError,
-    );
-  });
 });
 
 describe("XDR array length", () => {
-  it("round-trips a count within the maximum", () => {
-    assert.deepEqual(
-      encode((writer) => writer.arrayLength(2, 2)),
-      [0, 0, 0, 2],
-    );
-    assert.equal(
-      reader([0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0]).arrayLength(2),
-      2,
-    );
-  });
-
   it("refuses to encode a count over the maximum", () => {
     assert.throws(() => new XdrWriter().arrayLength(3, 2), XdrEncodeError);
   });

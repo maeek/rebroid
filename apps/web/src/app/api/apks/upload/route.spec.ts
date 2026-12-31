@@ -1,5 +1,5 @@
 import { NextRequest } from 'next/server'
-import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { beforeEach, expect, it, vi } from 'vitest'
 import { recordAuditEvent } from '@/server/audit/events'
 import { POST } from './route'
 
@@ -121,12 +121,6 @@ it('distinguishes a timeout after forwarding the full APK', async () => {
       status: 504
     }
   })
-})
-
-afterEach(() => {
-  vi.restoreAllMocks()
-  vi.unstubAllGlobals()
-  vi.useRealTimers()
 })
 
 it('finishes a 50 MiB upload that streams past the ordinary 30-second request deadline', async () => {

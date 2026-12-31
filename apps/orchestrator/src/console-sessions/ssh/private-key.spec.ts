@@ -1,3 +1,4 @@
+import { describe, it, expect, vi } from 'vitest';
 import { generateKeyPairSync } from 'node:crypto';
 import { monitorEventLoopDelay } from 'node:perf_hooks';
 import { utils } from 'ssh2';
@@ -95,7 +96,7 @@ describe('readPrivateKey', () => {
   });
 
   it('never starts on a key that asks for too many rounds', async () => {
-    const parse = jest.spyOn(utils, 'parseKey');
+    const parse = vi.spyOn(utils, 'parseKey');
 
     const { bcryptRounds } = decryptionLimits;
     expect(await read(withRounds(bcryptRounds + 1), 'open')).toBe('key');

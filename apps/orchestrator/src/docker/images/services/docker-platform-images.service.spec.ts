@@ -1,3 +1,4 @@
+import { describe, it, expect, vi } from 'vitest';
 import { DockerErrorClassifier } from '@rebroid/engine-adapter';
 import { markEngineUnavailable } from '@rebroid/engine-adapter/contracts';
 import { DockerEngineService } from '../../engine/services/docker-engine.service';
@@ -55,23 +56,23 @@ describe('DockerPlatformImagesService', () => {
         ...imageInfo,
         Id: 'sha256:image-2',
       };
-      const listImages = jest
+      const listImages = vi
         .fn()
         .mockResolvedValue(listed ? [otherImage, imageInfo] : [otherImage]);
-      const listContainers = jest.fn().mockResolvedValue([]);
-      const inspectImage = jest.fn().mockResolvedValue(inspect);
+      const listContainers = vi.fn().mockResolvedValue([]);
+      const inspectImage = vi.fn().mockResolvedValue(inspect);
       const engine = {
         docker: {
           listImages,
           listContainers,
-          getImage: jest.fn().mockReturnValue({ inspect: inspectImage }),
+          getImage: vi.fn().mockReturnValue({ inspect: inspectImage }),
         },
-        read: jest.fn((operation: () => Promise<unknown>) => operation()),
+        read: vi.fn((operation: () => Promise<unknown>) => operation()),
         readForPage: (read: () => Promise<unknown>) => read(),
         finishBeforeExit: () => {},
       };
       const metadata = {
-        enrichPlatformImage: jest.fn(async (image: unknown) => image),
+        enrichPlatformImage: vi.fn(async (image: unknown) => image),
       };
       const service = new DockerPlatformImagesService(
         engine as never,
@@ -100,7 +101,7 @@ describe('DockerPlatformImagesService', () => {
 
   it('maps missing image removals to a friendly not-found error', async () => {
     const service = createService(
-      jest
+      vi
         .fn()
         .mockRejectedValue(dockerError('No such image', { statusCode: 404 })),
     );
@@ -115,7 +116,7 @@ describe('DockerPlatformImagesService', () => {
 
   it('maps image-in-use removal failures to a friendly conflict error', async () => {
     const service = createService(
-      jest.fn().mockRejectedValue(
+      vi.fn().mockRejectedValue(
         dockerError(
           'conflict: unable to delete image, image is being used by running container',
           {
@@ -136,7 +137,7 @@ describe('DockerPlatformImagesService', () => {
 
   it('maps Docker transport failures to a friendly service-unavailable error', async () => {
     const service = createService(
-      jest
+      vi
         .fn()
         .mockRejectedValue(
           dockerError('socket hang up', { code: 'ECONNRESET' }),
@@ -151,7 +152,7 @@ describe('DockerPlatformImagesService', () => {
   });
 
   it('says that the engine is unreachable when it is, not that the image is in use', async () => {
-    const remove = jest.fn();
+    const remove = vi.fn();
     const service = createService(remove);
     const silent = new Error('Operation deadline exceeded.');
     markEngineUnavailable(silent);

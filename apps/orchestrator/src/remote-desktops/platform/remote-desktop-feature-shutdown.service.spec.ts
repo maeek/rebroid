@@ -1,3 +1,4 @@
+import { it, expect, beforeEach, afterEach, beforeAll } from 'vitest';
 import { Logger } from '@nestjs/common';
 import {
   FakeSshServer,

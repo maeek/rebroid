@@ -1,3 +1,4 @@
+import { describe, it, expect, vi } from 'vitest';
 import type { ConfigService } from '@nestjs/config';
 import {
   mkdtemp,
@@ -32,7 +33,7 @@ describe('ContainerImageGappsPackageService', () => {
     const directory = await mkdtemp(join(tmpdir(), 'rebroid-gapps-extract-'));
     const service = new ContainerImageGappsPackageService(
       { getOrThrow: () => directory } as unknown as ConfigService,
-      { extractPackageNameFromFile: jest.fn() },
+      { extractPackageNameFromFile: vi.fn() },
     );
     const path = join(directory, 'package.zip');
     try {
@@ -60,10 +61,10 @@ describe('ContainerImageGappsPackageService', () => {
     const directory = await mkdtemp(join(tmpdir(), 'rebroid-gapps-cancel-'));
     const service = new ContainerImageGappsPackageService(
       { getOrThrow: () => directory } as unknown as ConfigService,
-      { extractPackageNameFromFile: jest.fn() },
+      { extractPackageNameFromFile: vi.fn() },
     );
     const controller = new AbortController();
-    const open = jest
+    const open = vi
       .spyOn(yauzl.ZipFile.prototype, 'openReadStreamPromise')
       .mockImplementationOnce(async () => {
         controller.abort();
@@ -109,7 +110,7 @@ describe('ContainerImageGappsPackageService', () => {
         'GoogleServicesFramework.apk': 'com.google.android.gsf',
       };
       const inspection = {
-        extractPackageNameFromFile: jest.fn(
+        extractPackageNameFromFile: vi.fn(
           async (path: string) => packageByFile[basename(path)] ?? null,
         ),
       } satisfies ApkPackageInspectionPort;
@@ -152,7 +153,7 @@ describe('ContainerImageGappsPackageService', () => {
     try {
       await mkdir(join(directory, 'system'), { recursive: true });
       const inspection = {
-        extractPackageNameFromFile: jest.fn().mockResolvedValue(null),
+        extractPackageNameFromFile: vi.fn().mockResolvedValue(null),
       } as unknown as ApkPackageInspectionPort;
       const service = new ContainerImageGappsPackageService(
         {} as ConfigService,

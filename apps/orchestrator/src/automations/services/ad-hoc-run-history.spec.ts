@@ -1,3 +1,4 @@
+import { it, expect, vi } from 'vitest';
 import { Test } from '@nestjs/testing';
 import { SerialQueue } from '../../common/serial-queue';
 import {
@@ -18,8 +19,8 @@ it('pages and clears the selected attachment across interleaved conversation his
   const db = await openTestDatabase([AutomationRun, AutomationRunEvent]);
   try {
     const table = db.getRepository(AutomationRun);
-    const listConversationEvents = jest.fn().mockResolvedValue([]);
-    const cancel = jest.fn(async (_owner: string, id: string) => {
+    const listConversationEvents = vi.fn().mockResolvedValue([]);
+    const cancel = vi.fn(async (_owner: string, id: string) => {
       await table.update(id, { status: AutomationRunStatus.Canceled });
     });
     const module = await Test.createTestingModule({

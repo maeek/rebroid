@@ -1,3 +1,4 @@
+import { describe, it, expect } from 'vitest';
 import { openBackupSecrets } from './backup-secrets';
 import {
   BACKUP_PASSPHRASE_MIN_LENGTH,

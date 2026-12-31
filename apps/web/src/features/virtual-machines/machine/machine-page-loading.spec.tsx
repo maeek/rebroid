@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen } from '@testing-library/react'
-import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { beforeEach, expect, it, vi } from 'vitest'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { pollingQueryKey } from '@/hooks/use-polling-query'
 import { FeatureFlagsProvider } from '@/shared/model/features/feature-flags-context'
@@ -61,7 +61,6 @@ beforeEach(() => {
   section = ''
   stubViewport('desktop')
 })
-afterEach(() => vi.unstubAllGlobals())
 
 it.each([
   ['runs, says the list', { listed: 'running' }, true],

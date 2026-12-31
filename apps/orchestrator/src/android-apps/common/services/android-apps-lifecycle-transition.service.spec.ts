@@ -1,3 +1,12 @@
+import {
+  describe,
+  it,
+  expect,
+  beforeEach,
+  afterEach,
+  vi,
+  type Mock,
+} from 'vitest';
 import { deviceLedger } from '../../testing/device-ledger';
 import { FakeHostDisk } from '../../../host-disk/testing/fake-host-disk';
 import { InstanceAdmissionService } from '../../../instance-admission/instance-admission.service';
@@ -31,8 +40,8 @@ describe('committed application changes', () => {
   let database: SerializedSqliteDataSource;
   let app: AndroidApplication;
   let transitions: AndroidAppsLifecycleTransitionService;
-  let appendLifecycle: jest.Mock;
-  const publish = jest.fn();
+  let appendLifecycle: Mock;
+  const publish = vi.fn();
 
   beforeEach(async () => {
     publish.mockReset();
@@ -54,7 +63,7 @@ describe('committed application changes', () => {
         lifecycleStage: AndroidApplicationLifecycleStage.Stopped,
       }),
     );
-    appendLifecycle = jest
+    appendLifecycle = vi
       .fn()
       .mockRejectedValue(new Error('diagnostics offline'));
     transitions = new AndroidAppsLifecycleTransitionService(
@@ -81,7 +90,7 @@ describe('committed application changes', () => {
     const finished = new Promise<void>((resolve) => {
       complete = resolve;
     });
-    const worker = jest.fn(async (reservation: AndroidAppLifecycleJob) => {
+    const worker = vi.fn(async (reservation: AndroidAppLifecycleJob) => {
       expect(await transitions.claimJob(reservation)).toBe(true);
       expect(
         await transitions.completeJob(reservation, {
@@ -142,7 +151,7 @@ describe('committed application changes', () => {
     );
     await transitions.claimJob(reservation);
     publish.mockClear();
-    const remove = jest
+    const remove = vi
       .spyOn(LifecycleJobsRepository.prototype, 'remove')
       .mockRejectedValueOnce(new Error('disk full'));
 
@@ -313,14 +322,14 @@ describe('committed application changes', () => {
       { describeGateways: async () => new Map() } as never,
     );
     const docker = {
-      observe: jest
+      observe: vi
         .fn()
         .mockImplementationOnce(async () => {
           await rows.update(app.id, { lastScrcpyActivityAt });
           return { exists: true, running: true };
         })
         .mockResolvedValue({ exists: true, running: true }),
-      stopContainer: jest.fn(),
+      stopContainer: vi.fn(),
     };
     const reconciler = new AndroidAppsRuntimeStateReconciler(
       {} as never,
@@ -330,13 +339,13 @@ describe('committed application changes', () => {
       new AndroidAppsStateWriter(
         applications,
         {
-          deleteIfStale: jest.fn(),
+          deleteIfStale: vi.fn(),
         } as never,
         { publish },
       ),
       new AndroidAppsProvisioningTrackerService(),
     );
-    const removeStoppedRuntime = jest.fn(async (app: AndroidApplication) => {
+    const removeStoppedRuntime = vi.fn(async (app: AndroidApplication) => {
       app.containerId = null;
     });
     const power = new AndroidAppsPowerService(
@@ -344,11 +353,11 @@ describe('committed application changes', () => {
       {} as never,
       { hasWork: () => false } as never,
       {
-        append: jest.fn().mockRejectedValueOnce(new Error('log unavailable')),
+        append: vi.fn().mockRejectedValueOnce(new Error('log unavailable')),
       } as never,
       queries,
       reconciler,
-      { releaseDisplaySessions: jest.fn(), removeStoppedRuntime } as never,
+      { releaseDisplaySessions: vi.fn(), removeStoppedRuntime } as never,
       {} as never,
       {} as never,
       transitions,
@@ -449,15 +458,15 @@ describe('open application admission', () => {
     ]);
     try {
       const apps = database.getRepository(AndroidApplication);
-      const quotaEnabled = jest.fn(() => true);
+      const quotaEnabled = vi.fn(() => true);
       const job = new AndroidAppsLifecycleTransitionService(
         database,
-        { appendLifecycle: jest.fn() } as never,
+        { appendLifecycle: vi.fn() } as never,
         deviceLedger({ isEnabled: quotaEnabled }),
-        { deleteIfStale: jest.fn() } as never,
+        { deleteIfStale: vi.fn() } as never,
         new AndroidApplicationsRepository(apps),
         new LifecycleJobsRepository(),
-        { publish: jest.fn() },
+        { publish: vi.fn() },
       );
       const makeApp = (name: string, ownerUserId = 'owner') =>
         apps.create({
@@ -552,11 +561,11 @@ describe('AndroidAppsLifecycleTransitionService', () => {
     const jobs = new Map<string, AndroidAppLifecycleJob>();
     let nextId = 0;
     const applicationRepository = {
-      findOneBy: jest.fn(async () => app),
-      save: jest.fn(async (value) => value),
+      findOneBy: vi.fn(async () => app),
+      save: vi.fn(async (value) => value),
     };
     const jobRepository = {
-      findOneBy: jest.fn(
+      findOneBy: vi.fn(
         async ({
           applicationId,
           id,
@@ -574,35 +583,35 @@ describe('AndroidAppsLifecycleTransitionService', () => {
           return job;
         },
       ),
-      create: jest.fn((value) =>
+      create: vi.fn((value) =>
         Object.assign(
           new AndroidAppLifecycleJob(),
           { id: String(++nextId) },
           value,
         ),
       ),
-      save: jest.fn(async (job: AndroidAppLifecycleJob) => {
+      save: vi.fn(async (job: AndroidAppLifecycleJob) => {
         jobs.set(job.applicationId, job);
         return job;
       }),
-      remove: jest.fn(async (job: AndroidAppLifecycleJob) => {
+      remove: vi.fn(async (job: AndroidAppLifecycleJob) => {
         jobs.delete(job.applicationId);
         return job;
       }),
-      delete: jest.fn(async ({ applicationId }: { applicationId: string }) => {
+      delete: vi.fn(async ({ applicationId }: { applicationId: string }) => {
         jobs.delete(applicationId);
       }),
     };
     const manager = {
-      getRepository: jest.fn((entity) =>
+      getRepository: vi.fn((entity) =>
         entity === AndroidApplication ? applicationRepository : jobRepository,
       ),
     };
     const dataSource = {
-      transaction: jest.fn(async (operation) => operation(manager)),
+      transaction: vi.fn(async (operation) => operation(manager)),
     };
-    const logs = { appendLifecycle: jest.fn().mockResolvedValue(undefined) };
-    const snapshots = { deleteIfStale: jest.fn() };
+    const logs = { appendLifecycle: vi.fn().mockResolvedValue(undefined) };
+    const snapshots = { deleteIfStale: vi.fn() };
     const service = new AndroidAppsLifecycleTransitionService(
       dataSource as never,
       logs as never,
@@ -610,7 +619,7 @@ describe('AndroidAppsLifecycleTransitionService', () => {
       snapshots as never,
       new AndroidApplicationsRepository(applicationRepository as never),
       new LifecycleJobsRepository(),
-      { publish: jest.fn() },
+      { publish: vi.fn() },
     );
     return { app, jobs, logs, service, snapshots };
   };

@@ -30,9 +30,8 @@
     "build": "tsc -p tsconfig.build.json",
     "format:check": "prettier --check \"src/**/*.ts\"",
     "lint": "oxlint src",
-    "test": "node --experimental-vm-modules node_modules/jest/bin/jest.js",
-    "test:console-integration": "node --experimental-vm-modules node_modules/jest/bin/jest.js --config jest.console-integration.config.ts",
-    "test:libvirt-integration": "node --experimental-vm-modules node_modules/jest/bin/jest.js --config jest.integration.config.ts",
+    "test:console-integration": "vitest run --config vitest.integration.config.mts .console-integration.ts",
+    "test:libvirt-integration": "vitest run --config vitest.integration.config.mts .integration.ts",
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {
@@ -53,15 +52,12 @@
     }
   },
   "devDependencies": {
-    "@types/jest": "^30.0.0",
     "@types/node": "catalog:",
     "@types/ssh2": "catalog:",
-    "jest": "^30.5.2",
     "oxlint": "catalog:",
     "prettier": "catalog:",
     "ssh2": "catalog:",
-    "ts-jest": "^29.4.16",
-    "ts-node": "catalog:",
-    "typescript": "catalog:"
+    "typescript": "catalog:",
+    "vitest": "catalog:"
   }
 }

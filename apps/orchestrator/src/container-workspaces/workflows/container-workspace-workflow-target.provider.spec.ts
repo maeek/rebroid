@@ -1,3 +1,4 @@
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { Logger } from '@nestjs/common';
 import { StepTimeLimitError } from '../../workflow-targets/contracts/machine-ports';
 import type {
@@ -23,7 +24,7 @@ const lost =
 
 let w: StreamWorld;
 let targets: WorkflowTargets;
-const authorize = jest.fn();
+const authorize = vi.fn();
 
 beforeEach(async () => {
   Logger.overrideLogger(false);
@@ -118,17 +119,12 @@ describe('the idle time', () => {
   const viewedAt = async (id: string) =>
     (await w.workspaces.rows.find(id))!.lastViewedAt!.getTime();
 
-  beforeEach(() =>
-    jest.useFakeTimers({
-      doNotFake: ['nextTick', 'queueMicrotask', 'setImmediate'],
-    }),
-  );
-  afterEach(() => jest.useRealTimers());
+  beforeEach(() => vi.useFakeTimers());
 
   it('does not run out during a run that never uses the screen, and starts again after it', async () => {
     const id = await w.start();
     const target = await prepare(id);
-    jest.advanceTimersByTime(90 * minute);
+    vi.advanceTimersByTime(90 * minute);
     await w.flush();
     expect(Date.now() - (await viewedAt(id))).toBeLessThan(minute);
     await w.workspaces.watch.check();
@@ -137,7 +133,7 @@ describe('the idle time', () => {
     await target.release?.();
     await w.flush();
     const released = await viewedAt(id);
-    jest.advanceTimersByTime(90 * minute);
+    vi.advanceTimersByTime(90 * minute);
     await w.flush();
     expect(await viewedAt(id)).toBe(released);
   });
@@ -147,7 +143,7 @@ describe('the idle time', () => {
     const before = await viewedAt(id);
     authorize.mockRejectedValue(new Error('refused'));
     await expect(prepare(id)).rejects.toThrow('refused');
-    jest.advanceTimersByTime(5 * minute);
+    vi.advanceTimersByTime(5 * minute);
     await w.flush();
     expect(await viewedAt(id)).toBe(before);
   });

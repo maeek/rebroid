@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, render, screen } from '@testing-library/react'
-import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { beforeEach, expect, it, vi } from 'vitest'
 import { getBff } from '@/lib/http/bff'
 import { useStreamLive } from '@/shared/model/live/live-events-provider'
 import { MachineRunHistory } from './machine-run-history'
@@ -21,7 +21,6 @@ const run = (status: string) => ({
 })
 
 beforeEach(() => vi.useFakeTimers())
-afterEach(() => vi.useRealTimers())
 
 it.each([
   ['once a minute while runs are announced', true, 'running', 60_000],

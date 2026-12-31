@@ -1,3 +1,4 @@
+import { describe, it, expect, vi } from 'vitest';
 import { offersAll } from '@rebroid/core/automation/target-capabilities';
 import sharp from 'sharp';
 import { hasPortsFor } from '../../automations/commands/target-ports';
@@ -59,7 +60,7 @@ describe('the ports of Android devices', () => {
     [{ installed: true, launched: false }, 'Launcher activity failed.'],
     [{ installed: false, launched: false }, 'Package is not installed.'],
   ])('launch a package on a connected device: %j', async (answer, reason) => {
-    const launchPackage = jest.fn().mockResolvedValue(answer);
+    const launchPackage = vi.fn().mockResolvedValue(answer);
     const { android } = connectedPorts(phone, { adb: { launchPackage } });
     await expect(
       android?.launchPackage('com.example', { timeoutMs: 1_000 }),

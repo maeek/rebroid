@@ -1,3 +1,4 @@
+import { describe, it, expect } from 'vitest';
 import type { AutomationCommand } from '@rebroid/core/contracts/automations';
 import {
   aiCapabilities,

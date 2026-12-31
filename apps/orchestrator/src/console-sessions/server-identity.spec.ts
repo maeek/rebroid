@@ -1,3 +1,4 @@
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 import {
   OfferedIdentities,
   ServerIdentity,
@@ -21,8 +22,7 @@ class Row implements IdentityStorage {
 describe('ServerIdentity', () => {
   const offers = () => new OfferedIdentities();
 
-  beforeEach(() => jest.useFakeTimers());
-  afterEach(() => jest.useRealTimers());
+  beforeEach(() => vi.useFakeTimers());
 
   it('takes any identity at first and stores only the one that is pinned', async () => {
     const row = new Row();
@@ -66,7 +66,7 @@ describe('ServerIdentity', () => {
     const identity = new ServerIdentity(offers(), 'a', new Row('one'));
 
     await identity.accepts('two');
-    jest.advanceTimersByTime(10 * 60_000);
+    vi.advanceTimersByTime(10 * 60_000);
     expect(await identity.trust('two')).toBe(false);
 
     await identity.accepts('two');

@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createSharedFolder, type DriveReply, type DriveRequest } from './shared-folder'
 
 type Asked = DriveRequest extends infer Request ? (Request extends DriveRequest ? Omit<Request, 'id'> : never) : never
@@ -33,7 +33,6 @@ const setUp = (limit?: number) => {
 }
 
 beforeEach(() => vi.useFakeTimers())
-afterEach(() => vi.useRealTimers())
 
 describe('what a computer does in the folder', () => {
   it('reads a file that a person put there, in parts', async () => {

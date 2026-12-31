@@ -1,3 +1,4 @@
+import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { openMetadataDatabase } from '../testing/metadata-database';
 import { newRecord } from '../metadata/machine-metadata.rules';
 

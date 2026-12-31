@@ -1,6 +1,6 @@
+import { describe, it, afterEach } from "vitest";
 import assert from "node:assert/strict";
 import { once } from "node:events";
-import { afterEach, describe, it } from "node:test";
 import { setTimeout as delay } from "node:timers/promises";
 import type { Duplex } from "node:stream";
 import { clientPixelFormat } from "./client";

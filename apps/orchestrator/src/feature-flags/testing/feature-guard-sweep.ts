@@ -1,3 +1,4 @@
+import { describe, it, expect } from 'vitest';
 import { METHOD_METADATA } from '@nestjs/common/constants';
 import { Reflector } from '@nestjs/core';
 import type { ExecutionContext } from '@nestjs/common';

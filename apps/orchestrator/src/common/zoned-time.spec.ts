@@ -1,3 +1,4 @@
+import { it, expect } from 'vitest';
 import { zonedTime } from './zoned-time';
 
 it.each([

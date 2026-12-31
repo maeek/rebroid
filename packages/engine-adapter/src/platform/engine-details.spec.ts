@@ -1,3 +1,4 @@
+import { describe, it, expect } from 'vitest';
 import { engineDetailsOf } from './engine-details';
 
 describe('engineDetailsOf', () => {

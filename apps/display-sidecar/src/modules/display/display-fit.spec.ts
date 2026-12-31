@@ -1,5 +1,5 @@
+import { test } from "vitest";
 import assert from "node:assert/strict";
-import test from "node:test";
 import { fitDisplay } from "./display-fit";
 
 const phone = { width: 1080, height: 2340, dpi: 420 };

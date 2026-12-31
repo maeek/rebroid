@@ -1,3 +1,4 @@
+import { describe, it, expect, vi } from 'vitest';
 import { BadRequestException, ConflictException } from '@nestjs/common';
 import type { FoundTarget } from '../../workflow-targets/contracts/workflow-targets.port';
 import { AutomationDefinitionService } from '../definition/automation-definition.service';
@@ -9,13 +10,13 @@ import { AutomationsDtoMapper } from './automations-dto-mapper.service';
 
 const setup = (device: FoundTarget) => {
   const runner = {
-    enqueueSteps: jest.fn().mockResolvedValue({ id: 'run-1' }),
+    enqueueSteps: vi.fn().mockResolvedValue({ id: 'run-1' }),
   };
   const definitions = {
-    normalize: jest.fn((raw: unknown) => raw),
+    normalize: vi.fn((raw: unknown) => raw),
   };
-  const targets = { assertOwnerAccess: jest.fn().mockResolvedValue(device) };
-  const mapper = { run: jest.fn((run: { id: string }) => ({ ...run })) };
+  const targets = { assertOwnerAccess: vi.fn().mockResolvedValue(device) };
+  const mapper = { run: vi.fn((run: { id: string }) => ({ ...run })) };
   const service = new AdHocStepRunsService(
     runner as unknown as AutomationRunnerService,
     definitions as unknown as AutomationDefinitionService,

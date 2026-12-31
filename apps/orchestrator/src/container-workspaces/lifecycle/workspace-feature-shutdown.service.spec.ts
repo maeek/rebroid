@@ -1,3 +1,12 @@
+import {
+  describe,
+  it,
+  expect,
+  beforeEach,
+  afterEach,
+  beforeAll,
+  vi,
+} from 'vitest';
 import { Logger } from '@nestjs/common';
 import type { FeatureShutdownHandler } from '../../feature-flags/contracts/feature-shutdown-handler';
 import type { TemplateChanges } from '../testing/template-request';
@@ -34,8 +43,8 @@ const running = async (caller = alice, template?: TemplateChanges) => {
 };
 
 it('registers for its own feature and the firewall, and goes with its module', () => {
-  const unregister = jest.fn();
-  const register = jest
+  const unregister = vi.fn();
+  const register = vi
     .spyOn(world.features, 'registerShutdownHandler')
     .mockReturnValue(unregister);
   world.shutdown.onModuleInit();
@@ -107,12 +116,12 @@ describe('turning the firewall off', () => {
   /** What the feature flags call after the firewall was turned off. */
   const firewallHandler = () => {
     const handlers: FeatureShutdownHandler[] = [];
-    jest
-      .spyOn(world.features, 'registerShutdownHandler')
-      .mockImplementation((handler) => {
+    vi.spyOn(world.features, 'registerShutdownHandler').mockImplementation(
+      (handler) => {
         handlers.push(handler);
         return () => undefined;
-      });
+      },
+    );
     world.shutdown.onModuleInit();
     return handlers.find(({ feature }) => feature === 'feature.firewall');
   };

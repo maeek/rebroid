@@ -1,3 +1,4 @@
+import { describe, it, expect, vi, type Mock } from 'vitest';
 import { RequestRejectedError } from '../../../common/errors/request-rejected.error';
 import { EngineError, type EngineRef } from '@rebroid/engine-adapter/contracts';
 import {
@@ -13,7 +14,7 @@ const entries = [{ stream: 'stdout', timestamp: null, text: 'output' }];
 const bytes = 2 * 1024 * 1024;
 
 it('caps log reads by line count and bytes', async () => {
-  const getBoundedContainerLogEntries = jest.fn().mockResolvedValue(entries);
+  const getBoundedContainerLogEntries = vi.fn().mockResolvedValue(entries);
   const docker = new DockerPlatformContainersService(
     {} as never,
     {} as never,
@@ -35,8 +36,8 @@ it('caps log reads by line count and bytes', async () => {
 });
 
 it('limits a log read to a recent window on the host clock', async () => {
-  jest.useFakeTimers({ now: new Date('2026-12-10T13:00:00Z') });
-  const getBoundedContainerLogEntries = jest.fn().mockResolvedValue(entries);
+  vi.useFakeTimers({ now: new Date('2026-12-10T13:00:00Z') });
+  const getBoundedContainerLogEntries = vi.fn().mockResolvedValue(entries);
   const docker = new DockerPlatformContainersService(
     {} as never,
     {} as never,
@@ -47,7 +48,7 @@ it('limits a log read to a recent window on the host clock', async () => {
     {} as never,
   );
   await docker.getPlatformContainerLogs('container', 100, 3600);
-  jest.useRealTimers();
+  vi.useRealTimers();
   expect(getBoundedContainerLogEntries).toHaveBeenCalledWith('container', {
     tail: 100,
     maxBytes: bytes,
@@ -56,7 +57,7 @@ it('limits a log read to a recent window on the host clock', async () => {
 });
 
 it('reads a shorter tail when the requested tail exceeds the byte limit', async () => {
-  const getBoundedContainerLogEntries = jest
+  const getBoundedContainerLogEntries = vi
     .fn()
     .mockRejectedValueOnce(
       new RequestRejectedError(
@@ -95,8 +96,8 @@ const deferred = () => {
 it.each(['stop', 'remove'] as const)(
   'drains workflow operations before platform %s and uses the inspected container ID',
   async (action) => {
-    const stopContainer = jest.fn();
-    const removeContainer = jest.fn();
+    const stopContainer = vi.fn();
+    const removeContainer = vi.fn();
     const docker = new DockerPlatformContainersService(
       {} as never,
       {
@@ -120,7 +121,7 @@ it.each(['stop', 'remove'] as const)(
     );
     const entered = deferred();
     const release = deferred();
-    const admit = jest.fn(async (_target, operation: () => Promise<void>) => {
+    const admit = vi.fn(async (_target, operation: () => Promise<void>) => {
       entered.resolve();
       await release.promise;
       await operation();
@@ -189,7 +190,7 @@ const ownedBy = (kind: string, id = 'm1') => ({
 
 const ownerOf = (kind: string, ...existing: string[]) => ({
   kind,
-  findExistingIds: jest.fn(async () => new Set(existing)),
+  findExistingIds: vi.fn(async () => new Set(existing)),
 });
 
 describe('startPlatformContainer', () => {
@@ -313,7 +314,7 @@ it.each(['stop', 'remove'] as const)(
       ownService: true,
       hostAccess: null,
     });
-    const admit = jest.fn();
+    const admit = vi.fn();
     await expect(
       action === 'stop'
         ? docker.stopPlatformContainer('alias', admit)
@@ -340,13 +341,13 @@ describe('a container of another kind of machine', () => {
   const change = (
     docker: DockerPlatformContainersService,
     action: string,
-    admit: jest.Mock,
+    admit: Mock,
   ) =>
     action === 'stop'
       ? docker.stopPlatformContainer('alias', admit)
       : docker.removePlatformContainer('alias', true, admit);
   const admitAll = () =>
-    jest.fn((_target: unknown, operation: () => Promise<void>) => operation());
+    vi.fn((_target: unknown, operation: () => Promise<void>) => operation());
 
   it.each(['stop', 'remove'])(
     'is not changed by a platform %s while its machine exists',
@@ -407,7 +408,7 @@ it.each([
 
 it('answers with the reason for a refusal before anything is admitted', async () => {
   const { docker } = createService();
-  const admit = jest.fn();
+  const admit = vi.fn();
 
   await expect(
     docker.stopPlatformContainer('guarded', admit),
@@ -420,7 +421,7 @@ it('answers with the reason for a refusal before anything is admitted', async ()
 
 it('is content when an admitted container is gone already', async () => {
   const { docker, fake } = createService();
-  const admit = jest.fn((_target: unknown, operation: () => Promise<void>) => {
+  const admit = vi.fn((_target: unknown, operation: () => Promise<void>) => {
     fake.state.removeContainer('alias', true);
     return operation();
   });

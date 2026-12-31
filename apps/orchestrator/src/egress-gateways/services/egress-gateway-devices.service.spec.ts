@@ -1,3 +1,4 @@
+import { describe, it, expect } from 'vitest';
 import type { EgressGatewayDevice } from '../contracts/egress-gateways.port';
 import { EgressGatewayDevicesService } from './egress-gateway-devices.service';
 

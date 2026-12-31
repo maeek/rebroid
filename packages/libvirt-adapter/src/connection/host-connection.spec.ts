@@ -1,3 +1,4 @@
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { ErrorNumber, type LibvirtClient } from '@rebroid/libvirt-rpc';
 import { LibvirtAdapterError } from '../contracts/libvirt-error';
 import type { HostState } from '../contracts/libvirt-host';
@@ -33,7 +34,7 @@ const setup = (
 };
 
 const settle = async (ms = 0) => {
-  await jest.advanceTimersByTimeAsync(ms);
+  await vi.advanceTimersByTimeAsync(ms);
 };
 
 const stateNames = (states: HostState[]) => states.map(({ state }) => state);
@@ -49,11 +50,7 @@ const change = (subject: string | number) =>
   ({ procedure: 'slowCall', lane: 'change', subject: `${subject}` }) as const;
 
 beforeEach(() => {
-  jest.useFakeTimers();
-});
-
-afterEach(() => {
-  jest.useRealTimers();
+  vi.useFakeTimers();
 });
 
 describe('connecting', () => {
@@ -700,10 +697,10 @@ describe('dedicated connections', () => {
 describe('metrics', () => {
   it('reports state, lane use and call outcomes', async () => {
     const metrics = {
-      hostState: jest.fn(),
-      pool: jest.fn(),
-      forget: jest.fn(),
-      call: jest.fn(),
+      hostState: vi.fn(),
+      pool: vi.fn(),
+      forget: vi.fn(),
+      call: vi.fn(),
     };
     const { connection } = setup({ metrics });
     connection.start();

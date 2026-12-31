@@ -1,5 +1,5 @@
+import { describe, it } from "vitest";
 import assert from "node:assert/strict";
-import { describe, it } from "node:test";
 import { constants, createDeflate } from "node:zlib";
 import { RfbProtocolError } from "./errors";
 import { PersistentInflater } from "./inflater";

@@ -1,3 +1,4 @@
+import { describe, it, expect } from 'vitest';
 import { LibvirtAdapterError } from '../contracts/libvirt-error';
 import { freshHostSeed, InMemoryLibvirt } from '../testing/in-memory-libvirt';
 import { libvirtOperations } from './libvirt-operations';

@@ -167,5 +167,5 @@ These are synthetic.
 
 ```sh
 pnpm --filter @rebroid/rfb build
-pnpm --filter @rebroid/rfb test
+pnpm vitest run packages/rfb
 ```

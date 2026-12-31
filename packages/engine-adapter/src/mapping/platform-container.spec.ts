@@ -1,3 +1,4 @@
+import { it, expect } from 'vitest';
 import type Dockerode from 'dockerode';
 import {
   platformContainerFromInfo,

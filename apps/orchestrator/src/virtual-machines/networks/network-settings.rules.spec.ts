@@ -1,3 +1,4 @@
+import { describe, it, expect } from 'vitest';
 import type { NetworkSettings } from '@rebroid/libvirt-adapter/contracts';
 import { parseIp } from './ip-address';
 import { checkNetworkSettings } from './network-settings.rules';

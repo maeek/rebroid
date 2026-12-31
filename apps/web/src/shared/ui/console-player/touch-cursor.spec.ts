@@ -18,7 +18,6 @@ const touch = (target: Element) => target.dispatchEvent(new MouseEvent('pointerd
 describe('the pointer of a touch screen', () => {
   afterEach(() => {
     document.body.replaceChildren()
-    vi.unstubAllGlobals()
   })
 
   it('leaves with a touch beside the screen, and stays with one on it', () => {

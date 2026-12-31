@@ -1,3 +1,4 @@
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { BadRequestException } from '@nestjs/common';
 import { SchedulerRegistry } from '@nestjs/schedule';
 import { FeatureDisabledException } from '../../feature-flags/feature-flags.service';
@@ -29,8 +30,8 @@ describe('scheduled task execution reservation', () => {
   let database: SerializedSqliteDataSource;
   let tasks: ScheduledTasksRepository;
   let runner: ScheduledTaskRunnerService;
-  const run = jest.fn();
-  const unregisterTask = jest.fn();
+  const run = vi.fn();
+  const unregisterTask = vi.fn();
   let held = false;
 
   beforeEach(async () => {
@@ -139,7 +140,7 @@ describe('scheduled task execution reservation', () => {
   });
 
   it('retains a concurrent cron edit when updating a task name', async () => {
-    const registerTask = jest.fn();
+    const registerTask = vi.fn();
     const service = new ScheduledTasksService(
       tasks,
       {} as never,
@@ -163,7 +164,7 @@ describe('scheduled task execution reservation', () => {
   });
 
   it('registers the committed schedule without a separate lookup', async () => {
-    const registerTask = jest.fn();
+    const registerTask = vi.fn();
     const service = new ScheduledTasksService(
       tasks,
       {} as never,
@@ -171,9 +172,9 @@ describe('scheduled task execution reservation', () => {
       {} as never,
       runner,
     );
-    jest
-      .spyOn(tasks, 'findById')
-      .mockRejectedValueOnce(new Error('lookup failed'));
+    vi.spyOn(tasks, 'findById').mockRejectedValueOnce(
+      new Error('lookup failed'),
+    );
 
     const update = { cronExpression: '0 4 * * *' };
     await expect(service.update('task-1', update)).resolves.toMatchObject(
@@ -199,11 +200,11 @@ describe('scheduled task execution reservation', () => {
     const name = 'scheduled-task:task-1';
     const lookup = deferred();
     const original = await tasks.findById('task-1');
-    jest.spyOn(tasks, 'findById').mockImplementationOnce(async () => {
+    vi.spyOn(tasks, 'findById').mockImplementationOnce(async () => {
       await lookup.promise;
       return original;
     });
-    const runTask = jest.spyOn(runner, 'runTask');
+    const runTask = vi.spyOn(runner, 'runTask');
 
     try {
       await service.onModuleInit();
@@ -293,9 +294,9 @@ describe('scheduled task execution reservation', () => {
   });
 
   it('releases the reservation after completion persistence fails', async () => {
-    jest
-      .spyOn(tasks, 'recordRunResult')
-      .mockRejectedValueOnce(new Error('disk full'));
+    vi.spyOn(tasks, 'recordRunResult').mockRejectedValueOnce(
+      new Error('disk full'),
+    );
     await expect(runner.runTask('task-1')).rejects.toThrow('disk full');
     await runner.runTask('task-1');
     expect(run).toHaveBeenCalledTimes(2);
@@ -354,7 +355,7 @@ describe('a task of a feature-gated action', () => {
   let service: ScheduledTasksService;
   let runner: ScheduledTaskRunnerService;
   let enabled: boolean;
-  const gatedRun = jest.fn();
+  const gatedRun = vi.fn();
   const tick = { cronExpression: '0 3 * * *', isCurrent: () => true };
 
   beforeEach(async () => {
@@ -385,7 +386,7 @@ describe('a task of a feature-gated action', () => {
       run: gatedRun,
     });
     runner = new ScheduledTaskRunnerService(tasks, actions, {
-      unregisterTask: jest.fn(),
+      unregisterTask: vi.fn(),
     } as unknown as ScheduledTaskCronRegistryService);
     service = new ScheduledTasksService(
       tasks,

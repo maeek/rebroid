@@ -1,5 +1,5 @@
 import os from 'node:os'
-import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { beforeEach, expect, it, vi } from 'vitest'
 import { getSystemStats, parseVmStat } from './system-stats'
 
 beforeEach(() => {
@@ -30,8 +30,6 @@ beforeEach(() => {
     ]
   })
 })
-
-afterEach(() => vi.restoreAllMocks())
 
 it('reports host metrics as numbers from one reading of each counter', () => {
   const model = { model: 'Example', speed: 2500, times: { idle: 10, user: 10, sys: 0, nice: 0, irq: 0 } }

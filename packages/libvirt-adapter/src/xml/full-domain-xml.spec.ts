@@ -1,3 +1,4 @@
+import { describe, it, expect } from 'vitest';
 import { restoreDomainSecrets } from './full-domain-xml';
 
 describe('full domain XML', () => {

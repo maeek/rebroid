@@ -1,3 +1,4 @@
+import { describe, it, expect, vi } from 'vitest';
 import { ConfigService } from '@nestjs/config';
 import { ConsoleAuthorizationClient } from './console-authorization.client';
 
@@ -14,14 +15,12 @@ describe('ConsoleAuthorizationClient', () => {
     }),
   );
   const authorize = (fetched: () => Promise<Response>) => {
-    jest.spyOn(globalThis, 'fetch').mockImplementation(fetched);
+    vi.spyOn(globalThis, 'fetch').mockImplementation(fetched);
     return client.authorize(
       { host: 'rebroid.test', cookie: 'a=b' },
       { userId: 'alice', hostId: 'a', uuid: 'b' },
     );
   };
-
-  afterEach(() => jest.restoreAllMocks());
 
   it('grants with the identity web answers', async () => {
     expect(

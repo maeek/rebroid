@@ -1,6 +1,6 @@
+import { test, vi } from "vitest";
 import assert from "node:assert/strict";
 import { EventEmitter } from "node:events";
-import test from "node:test";
 import type { FastifyReply } from "fastify";
 import { AdbController } from "./adb.controller";
 import type { AdbService } from "./adb.service";
@@ -9,7 +9,7 @@ import type { DeviceClipboard } from "./device-clipboard";
 
 test("live logcat uses a bounded command and cancels it when the client disconnects", async (t) => {
   const raw = new EventEmitter();
-  const logcat = t.mock.fn(
+  const logcat = vi.fn(
     (_udid: string, _tail: number, options: { signal: AbortSignal }) =>
       new Promise<never>((_resolve, reject) => {
         options.signal.addEventListener(
@@ -29,7 +29,7 @@ test("live logcat uses a bounded command and cancels it when the client disconne
     { raw } as unknown as FastifyReply,
     "9000",
   );
-  const [udid, tail, options] = logcat.mock.calls[0].arguments;
+  const [udid, tail, options] = logcat.mock.calls[0];
   assert.equal(udid, "device");
   assert.equal(tail, 2000);
   assert.deepEqual(options, {
@@ -43,11 +43,11 @@ test("live logcat uses a bounded command and cancels it when the client disconne
 });
 
 test("file endpoints only reach the device's user storage", async (t) => {
-  const pushFileContent = t.mock.fn(async () => undefined);
-  const pullFileContent = t.mock.fn(async () => ({}));
-  const deleteFile = t.mock.fn(async () => undefined);
-  const fileExists = t.mock.fn(async () => true);
-  const listFiles = t.mock.fn(async () => []);
+  const pushFileContent = vi.fn(async () => undefined);
+  const pullFileContent = vi.fn(async () => ({}));
+  const deleteFile = vi.fn(async () => undefined);
+  const fileExists = vi.fn(async () => true);
+  const listFiles = vi.fn(async () => []);
   const controller = new AdbController(
     {
       pushFileContent,
@@ -73,17 +73,17 @@ test("file endpoints only reach the device's user storage", async (t) => {
     await assert.rejects(controller.fileExists("device", path), /Path must/);
     await assert.rejects(controller.listFiles("device", path), /Path must/);
   }
-  assert.equal(pushFileContent.mock.callCount(), 0);
-  assert.equal(pullFileContent.mock.callCount(), 0);
-  assert.equal(deleteFile.mock.callCount(), 0);
-  assert.equal(fileExists.mock.callCount(), 0);
-  assert.equal(listFiles.mock.callCount(), 0);
+  assert.equal(pushFileContent.mock.calls.length, 0);
+  assert.equal(pullFileContent.mock.calls.length, 0);
+  assert.equal(deleteFile.mock.calls.length, 0);
+  assert.equal(fileExists.mock.calls.length, 0);
+  assert.equal(listFiles.mock.calls.length, 0);
 
   await controller.pushFile("device", {
     path: "/sdcard/Download/a.txt",
     contentBase64: "",
   });
-  assert.deepEqual(pushFileContent.mock.calls[0].arguments, [
+  assert.deepEqual(pushFileContent.mock.calls[0], [
     "device",
     "/sdcard/Download/a.txt",
     "",

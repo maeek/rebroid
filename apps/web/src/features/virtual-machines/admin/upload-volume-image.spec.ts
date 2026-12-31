@@ -1,4 +1,4 @@
-import { afterEach, expect, it, vi } from 'vitest'
+import { expect, it, vi } from 'vitest'
 import { uploadVolumeImage, VolumeUploadError } from './upload-volume-image'
 
 class FakeUploadRequest {
@@ -38,8 +38,6 @@ class FakeUploadRequest {
     this.onloadend?.()
   }
 }
-
-afterEach(() => vi.unstubAllGlobals())
 
 const target = { hostId: 'lab-1', poolUuid: 'a2000000-0000-4000-8000-000000000001', name: 'disk.qcow2' }
 

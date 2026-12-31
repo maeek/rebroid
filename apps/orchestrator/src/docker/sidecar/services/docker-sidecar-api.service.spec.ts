@@ -1,3 +1,4 @@
+import { describe, it, expect, afterEach, vi, type Mock } from 'vitest';
 import { OperationDeadline } from '../../../common/operation-deadline';
 import { DockerSidecarApiService } from './docker-sidecar-api.service';
 
@@ -25,20 +26,19 @@ describe('DockerSidecarApiService', () => {
 
   afterEach(() => {
     global.fetch = originalFetch;
-    jest.restoreAllMocks();
   });
 
   const service = ({ engineInstalled = true, androidEnabled = true } = {}) =>
     new DockerSidecarApiService(
       {
-        get: jest.fn((key: string) =>
+        get: vi.fn((key: string) =>
           key === 'app.sharedSecret' ? 'internal-secret' : undefined,
         ),
-        getOrThrow: jest.fn(() => 'http://display.test/'),
+        getOrThrow: vi.fn(() => 'http://display.test/'),
       } as never,
       { errorMessage: (error: unknown) => String(error) } as never,
       {
-        getManifest: jest.fn(() => ({
+        getManifest: vi.fn(() => ({
           revision: 4,
           features: [
             {
@@ -61,7 +61,7 @@ describe('DockerSidecarApiService', () => {
             },
           ],
         })),
-        markSynchronization: jest.fn(),
+        markSynchronization: vi.fn(),
         isInstalled: () => engineInstalled,
         isEnabled: () => androidEnabled,
       } as never,
@@ -73,7 +73,7 @@ describe('DockerSidecarApiService', () => {
         syscall: 'connect',
       }),
     });
-    global.fetch = jest.fn().mockRejectedValue(refused);
+    global.fetch = vi.fn().mockRejectedValue(refused);
     await expect(service().revokeDisplaySessions(['a'])).rejects.toMatchObject({
       rejection: 'conflict',
       cause: refused,
@@ -81,7 +81,7 @@ describe('DockerSidecarApiService', () => {
   });
 
   it('authenticates requests and validates generated response shapes', async () => {
-    const fetchMock = jest
+    const fetchMock = vi
       .fn()
       .mockResolvedValue(
         Response.json({ items: [{ ...session, ownerUserId: 'owner-1' }] }),
@@ -106,7 +106,7 @@ describe('DockerSidecarApiService', () => {
   });
 
   it('posts owner-scoped revocation and validates the acknowledgement', async () => {
-    const fetchMock = jest
+    const fetchMock = vi
       .fn()
       .mockResolvedValueOnce(Response.json({ released: 2 }))
       .mockResolvedValueOnce(Response.json({ released: 'two' }));
@@ -134,7 +134,7 @@ describe('DockerSidecarApiService', () => {
   });
 
   it('accepts the public projection returned when a single session is released', async () => {
-    global.fetch = jest
+    global.fetch = vi
       .fn()
       .mockResolvedValue(Response.json({ ...session, status: 'released' }));
 
@@ -148,7 +148,7 @@ describe('DockerSidecarApiService', () => {
   });
 
   it('rejects malformed and non-success responses', async () => {
-    global.fetch = jest
+    global.fetch = vi
       .fn()
       .mockResolvedValueOnce(
         new Response(JSON.stringify({ items: [{}] }), { status: 200 }),
@@ -167,7 +167,7 @@ describe('DockerSidecarApiService', () => {
   });
 
   it('synchronizes only display-owned features and the revision', async () => {
-    const fetchMock = jest.fn().mockResolvedValue(
+    const fetchMock = vi.fn().mockResolvedValue(
       new Response(JSON.stringify({ revision: 4, features: [] }), {
         status: 200,
       }),
@@ -185,7 +185,7 @@ describe('DockerSidecarApiService', () => {
   });
 
   it('reconciles features with a reachable sidecar', async () => {
-    const fetchMock = jest
+    const fetchMock = vi
       .fn()
       .mockResolvedValueOnce(new Response(null, { status: 200 }))
       .mockResolvedValueOnce(Response.json({ revision: 4, features: [] }));
@@ -193,7 +193,7 @@ describe('DockerSidecarApiService', () => {
     const api = service();
     const features = (
       api as unknown as {
-        features: { markSynchronization: jest.Mock };
+        features: { markSynchronization: Mock };
       }
     ).features;
 
@@ -212,14 +212,14 @@ describe('DockerSidecarApiService', () => {
   });
 
   it('pushes changed features once, not again for its own report', async () => {
-    const fetchMock = jest
+    const fetchMock = vi
       .fn()
       .mockImplementation(async () => Response.json({ revision: 4 }));
     global.fetch = fetchMock;
     const api = service();
     let announce = () => {};
     const { features } = api as unknown as {
-      features: { markSynchronization: jest.Mock; subscribe: unknown };
+      features: { markSynchronization: Mock; subscribe: unknown };
     };
     features.subscribe = (listener: () => void) => {
       announce = listener;
@@ -238,19 +238,19 @@ describe('DockerSidecarApiService', () => {
   });
 
   it('does not look for a sidecar while the deployment has no engine', async () => {
-    global.fetch = jest.fn();
+    global.fetch = vi.fn();
     await service({ engineInstalled: false }).reconcileFeatures();
     expect(global.fetch).not.toHaveBeenCalled();
   });
 
   it('does not look for a sidecar while Android is off', async () => {
-    global.fetch = jest.fn();
+    global.fetch = vi.fn();
     await service({ androidEnabled: false }).reconcileFeatures();
     expect(global.fetch).not.toHaveBeenCalled();
   });
 
   it('pushes once when Android is turned on, and nothing while it is off', async () => {
-    const fetchMock = jest
+    const fetchMock = vi
       .fn()
       .mockImplementation(async () => Response.json({ revision: 4 }));
     global.fetch = fetchMock;
@@ -259,7 +259,7 @@ describe('DockerSidecarApiService', () => {
     let androidEnabled = false;
     const { features } = api as unknown as {
       features: {
-        markSynchronization: jest.Mock;
+        markSynchronization: Mock;
         subscribe: unknown;
         isEnabled: unknown;
       };
@@ -286,7 +286,7 @@ describe('DockerSidecarApiService', () => {
   });
 
   it('still lists and revokes sessions while Android is off', async () => {
-    global.fetch = jest
+    global.fetch = vi
       .fn()
       .mockResolvedValueOnce(Response.json({ items: [session] }))
       .mockResolvedValueOnce(Response.json({ released: 1 }));
@@ -299,12 +299,12 @@ describe('DockerSidecarApiService', () => {
   });
 
   it('leaves features pending while the sidecar is unreachable', async () => {
-    const fetchMock = jest.fn().mockRejectedValue(new TypeError('fetch'));
+    const fetchMock = vi.fn().mockRejectedValue(new TypeError('fetch'));
     global.fetch = fetchMock;
     const api = service();
     const features = (
       api as unknown as {
-        features: { markSynchronization: jest.Mock };
+        features: { markSynchronization: Mock };
       }
     ).features;
 
@@ -317,14 +317,14 @@ describe('DockerSidecarApiService', () => {
   it.each(['health', 'features'])(
     'bounds the %s readiness request by the caller deadline',
     async (phase) => {
-      jest.useFakeTimers();
+      vi.useFakeTimers();
       try {
-        jest.spyOn(AbortSignal, 'timeout').mockImplementation((ms) => {
+        vi.spyOn(AbortSignal, 'timeout').mockImplementation((ms) => {
           const controller = new AbortController();
           setTimeout(() => controller.abort(new Error('timeout')), ms);
           return controller.signal;
         });
-        const fetchMock = jest.fn(
+        const fetchMock = vi.fn(
           (_url: unknown, init?: RequestInit) =>
             new Promise<Response>((_resolve, reject) => {
               init?.signal?.addEventListener(
@@ -341,7 +341,7 @@ describe('DockerSidecarApiService', () => {
           deadline: new OperationDeadline(50),
         });
         const rejected = expect(pending).rejects.toThrow('deadline');
-        await jest.advanceTimersByTimeAsync(50);
+        await vi.advanceTimersByTimeAsync(50);
         await rejected;
         expect(fetchMock).toHaveBeenCalledTimes(phase === 'health' ? 1 : 2);
         const [healthUrl, healthInit] = fetchMock.mock.calls[0];
@@ -350,14 +350,14 @@ describe('DockerSidecarApiService', () => {
           new Headers(healthInit?.headers).has('x-rebroid-sidecar-secret'),
         ).toBe(false);
       } finally {
-        jest.useRealTimers();
+        vi.useRealTimers();
       }
     },
   );
 
   it('propagates cancellation while waiting for health without beginning feature synchronization', async () => {
     const controller = new AbortController();
-    global.fetch = jest.fn(
+    global.fetch = vi.fn(
       (_url: unknown, init?: RequestInit) =>
         new Promise<Response>((_resolve, reject) => {
           init?.signal?.addEventListener(

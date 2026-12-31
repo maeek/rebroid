@@ -1,3 +1,4 @@
+import { describe, it, expect } from 'vitest';
 import { ServiceUnavailableException } from '@nestjs/common';
 import { errorBody } from '../../../common/errors/error-body';
 import { OperationDeadlineExceededError } from '../../../common/operation-deadline';

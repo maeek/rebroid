@@ -1,9 +1,7 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { settleWithin } from './settle-within'
 
 describe('settleWithin', () => {
-  afterEach(() => vi.useRealTimers())
-
   it('returns a value that arrives in time', async () => {
     await expect(settleWithin(Promise.resolve(3), 100)).resolves.toEqual({ value: 3 })
   })

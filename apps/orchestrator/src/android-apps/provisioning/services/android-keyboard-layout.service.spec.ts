@@ -1,3 +1,4 @@
+import { it, expect, vi } from 'vitest';
 import { text } from 'node:stream/consumers';
 import type { DeviceGuestFilesPort } from '../../../device-runtime/contracts/device-guest-files.port';
 import { AndroidKeyboardLayoutService } from './android-keyboard-layout.service';
@@ -13,16 +14,17 @@ const system = [
 function fixture(initialVendor?: string) {
   let vendor = initialVendor;
   const missing = new Error('No such file');
-  const readGuestFile = jest.fn(async (_id: string, path: string) => {
+  const readGuestFile = vi.fn(async (_id: string, path: string) => {
     if (path === '/system/usr/keychars/Virtual.kcm') return Buffer.from(system);
     if (path !== '/vendor/usr/keychars/Virtual.kcm')
       throw new Error('Unexpected layout path');
     if (vendor === undefined) throw missing;
     return Buffer.from(vendor);
   });
-  const copyStreamIntoGuest = jest.fn<
-    Promise<void>,
-    Parameters<DeviceGuestFilesPort['copyStreamIntoGuest']>
+  const copyStreamIntoGuest = vi.fn<
+    (
+      ...args: Parameters<DeviceGuestFilesPort['copyStreamIntoGuest']>
+    ) => Promise<void>
   >(async (id, stream, directory, name, size) => {
     expect(id).toBe('container');
     expect(`${directory}/${name}`).toBe('/vendor/usr/keychars/Virtual.kcm');

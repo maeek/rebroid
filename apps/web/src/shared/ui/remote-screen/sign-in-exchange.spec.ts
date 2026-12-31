@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { signInExchange, signInMessage, type SocketCredentials } from './sign-in-exchange'
 import { asWebSocket, FakeSignInSocket } from './sign-in.test-support'
 
@@ -13,7 +13,6 @@ const setup = () => {
 }
 
 beforeEach(() => vi.stubGlobal('WebSocket', { OPEN: 1 }))
-afterEach(() => vi.unstubAllGlobals())
 
 describe('signInExchange', () => {
   it('sends the sign-in over the socket that asked for it', () => {

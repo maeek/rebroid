@@ -1,3 +1,4 @@
+import { describe, it, expect, vi } from 'vitest';
 import { TargetOperationError } from '../../workflow-targets/contracts/machine-ports';
 import { commandRegistry } from '../testing/command-registry';
 
@@ -46,7 +47,7 @@ describe('the command step of containers', () => {
       outputTruncated: false,
       outputIsText: true,
     };
-    const run = jest.fn(async () => output);
+    const run = vi.fn(async () => output);
     const execute = () =>
       registry.execute('container.exec', { command: ['id'] }, {
         commands: { run },

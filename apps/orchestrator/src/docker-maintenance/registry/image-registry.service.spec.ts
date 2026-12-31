@@ -1,3 +1,4 @@
+import { describe, it, expect, vi } from 'vitest';
 import {
   EngineError,
   LOCAL_ENGINE_HOST,
@@ -18,10 +19,10 @@ const about = (...references: string[]): RegistryQuestion[] =>
   references.map((reference) => ({ reference, image, isNamed: true }));
 
 const setup = () => {
-  const readDigest = jest.fn<Promise<string>, [string, AbortSignal]>(() =>
-    Promise.resolve('sha256:d2'),
+  const readDigest = vi.fn<(...args: [string, AbortSignal]) => Promise<string>>(
+    () => Promise.resolve('sha256:d2'),
   );
-  const inspect = jest.fn(() =>
+  const inspect = vi.fn(() =>
     Promise.resolve({
       inspect: { Id: 'sha256:new', RepoDigests: ['web@sha256:d9'] },
     }),
@@ -55,8 +56,6 @@ const setup = () => {
 const allWell = { failed: 0, notReached: 0 };
 
 describe(ImageRegistryService.name, () => {
-  afterEach(() => jest.useRealTimers());
-
   it('asks about each name once, and keeps the answers of hosts apart', async () => {
     const { service, asked } = setup();
     await expect(
@@ -73,7 +72,7 @@ describe(ImageRegistryService.name, () => {
   });
 
   it('uses an answer again for five minutes, but not a failure', async () => {
-    jest.useFakeTimers();
+    vi.useFakeTimers();
     const { service, readDigest, asked } = setup();
     readDigest.mockImplementation((reference) =>
       reference === 'db:1'
@@ -88,7 +87,7 @@ describe(ImageRegistryService.name, () => {
     });
     await ask();
     expect(asked()).toEqual(['web:1', 'db:1', 'db:1']);
-    jest.advanceTimersByTime(5 * 60_000);
+    vi.advanceTimersByTime(5 * 60_000);
     await ask();
     expect(asked().slice(3)).toEqual(['web:1', 'db:1']);
   });
@@ -109,11 +108,11 @@ describe(ImageRegistryService.name, () => {
   });
 
   it('keeps the last good answer when a read fails', async () => {
-    jest.useFakeTimers();
+    vi.useFakeTimers();
     const { service, readDigest } = setup();
     await service.ask(local, [about('web:1')]);
     const { answer } = service.recordsOf(local)('web:1')!;
-    jest.advanceTimersByTime(5 * 60_000);
+    vi.advanceTimersByTime(5 * 60_000);
     readDigest.mockRejectedValue(new Error('The registry said no.'));
     await service.ask(local, [about('web:1')]);
     expect(service.recordsOf(local)('web:1')).toEqual({
@@ -150,7 +149,7 @@ describe(ImageRegistryService.name, () => {
   it('reports the names it did not reach, and goes on with them the next time', async () => {
     const { service, readDigest, asked } = setup();
     const outOfTime = new AbortController();
-    const timeout = jest
+    const timeout = vi
       .spyOn(AbortSignal, 'timeout')
       .mockReturnValue(outOfTime.signal);
     readDigest.mockImplementation((reference, signal) => {

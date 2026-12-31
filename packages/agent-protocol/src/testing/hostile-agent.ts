@@ -5,12 +5,7 @@ import tls from "node:tls";
 import { isMainThread, parentPort, workerData } from "node:worker_threads";
 import { channelProtocol } from "../connection";
 import { ORCHESTRATOR_NAME } from "../identity";
-import {
-  MAX_JSON_VALUES,
-  MAX_LINE_BYTES,
-  MAX_MESSAGE_BYTES,
-  MAX_STREAMS,
-} from "../limits";
+import { MAX_JSON_VALUES, MAX_STREAMS } from "../limits";
 import type { AgentIdentity } from "../types";
 import { openTunnel } from "./tunnel";
 import {
@@ -29,12 +24,8 @@ export type Attack =
   | "many-values"
   | "endless-replies"
   | "single-bytes"
-  | "padded-bytes"
-  | "endless-snapshots"
   | "change-flood"
-  | "goaway-flood"
-  | "window-update-flood"
-  | "altsvc-flood";
+  | "unknown-frames";
 
 export interface HostileAgentInput {
   identity: AgentIdentity;
@@ -73,40 +64,22 @@ const answerTogether = (stream: ServerHttp2Stream) => {
   }, 200);
 };
 
-const snapshot = Buffer.from(
-  `{"type":"resynced"}\n${`{"type":"machine","machine":"${"x".repeat(MAX_LINE_BYTES - 50)}"}\n`.repeat(MAX_MESSAGE_BYTES / MAX_LINE_BYTES)}`,
-);
 const changes = Buffer.from("{}\n".repeat(20_000));
 
 const attacks: Partial<Record<Attack, (stream: ServerHttp2Stream) => unknown>> =
   {
     "many-values": answerTogether,
     "endless-replies": (stream) => pour(stream, Buffer.alloc(65_536, "{},")),
-    "endless-snapshots": (stream) => pour(stream, snapshot),
     "change-flood": (stream) => pour(stream, changes),
   };
 
-const many = (bytes: Buffer) => Buffer.concat(Array<Buffer>(2_000).fill(bytes));
 const byteOf = (streamId: number) => dataFrame(streamId, Buffer.from("1"));
 
 /** What the attacks that need frames Node does not send write over and over. */
 const frameAttacks: Partial<Record<Attack, (streamId: number) => Buffer>> = {
-  "single-bytes": (streamId) => many(byteOf(streamId)),
-  // An unknown frame makes each byte arrive in a full record of its own.
-  "padded-bytes": (streamId) =>
-    Buffer.concat([byteOf(streamId), frame(0xfa, 0, 0, Buffer.alloc(16_000))]),
-  "goaway-flood": () =>
-    many(frame(7, 0, 0, Buffer.from([0x7f, 255, 255, 255, 0, 0, 0, 0]))),
-  "window-update-flood": () => many(frame(8, 0, 0, Buffer.from([0, 0, 0, 1]))),
-  "altsvc-flood": () =>
-    many(
-      frame(
-        10,
-        0,
-        0,
-        Buffer.concat([Buffer.from([0, 9]), Buffer.from('https://ah2=":1"')]),
-      ),
-    ),
+  "single-bytes": (streamId) =>
+    Buffer.concat(Array<Buffer>(2_000).fill(byteOf(streamId))),
+  "unknown-frames": () => frame(0xfa, 0, 0, Buffer.alloc(16_000)),
 };
 
 const run = async ({ identity, port, attack }: HostileAgentInput) => {

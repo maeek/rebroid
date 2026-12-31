@@ -1,3 +1,4 @@
+import { describe, it, expect, vi } from 'vitest';
 import type { DockerContainerAccessPort } from '../../../docker/contracts/docker-container-access.port';
 import type { AndroidAppsImageReferencesPort } from '../../../android-apps/contracts/android-apps-image-references.port';
 import type { DockerPlatformImagesPort } from '../../../docker/contracts/docker-platform-images.port';
@@ -22,7 +23,7 @@ const image = (patch: Partial<PlatformImage> = {}): PlatformImage => ({
 });
 
 const references: AndroidAppsImageReferencesPort = {
-  listContainerImageReferences: jest.fn().mockResolvedValue([
+  listContainerImageReferences: vi.fn().mockResolvedValue([
     {
       id: 'app-1',
       name: 'Signal',
@@ -42,7 +43,7 @@ const accessWith = (...own: string[]) =>
 describe('DockerMaintenanceImageQueryService', () => {
   it('lists the devices configured to run each image, even without a container', async () => {
     const images = {
-      listPlatformImages: jest
+      listPlatformImages: vi
         .fn()
         .mockResolvedValue([
           image(),
@@ -68,7 +69,7 @@ describe('DockerMaintenanceImageQueryService', () => {
 
   it('adds the devices to the image details', async () => {
     const images = {
-      getPlatformImageDetails: jest.fn().mockResolvedValue({
+      getPlatformImageDetails: vi.fn().mockResolvedValue({
         image: image(),
         inspect: {},
         relatedContainers: [{ id: 'web' }, { id: 'firewall' }],

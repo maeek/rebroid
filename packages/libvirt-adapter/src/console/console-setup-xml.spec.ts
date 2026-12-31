@@ -1,3 +1,4 @@
+import { describe, it, expect } from 'vitest';
 import type { Element, Node } from '@xmldom/xmldom';
 import { readConsoleFixture, readFixture } from '../testing/read-fixture';
 import { childElements, parseXml } from '../xml/xml-document';

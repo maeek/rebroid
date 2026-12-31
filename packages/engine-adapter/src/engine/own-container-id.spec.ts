@@ -1,3 +1,4 @@
+import { describe, it, expect } from 'vitest';
 import { ownContainerIdFromMounts } from './own-container-id';
 
 const id = 'c0'.repeat(32);

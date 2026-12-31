@@ -1,3 +1,4 @@
+import { it, expect, beforeEach, vi } from 'vitest';
 import { attemptLimits, ConnectionAttempts } from './connection-attempts';
 
 const pc = { host: 'pc.test', port: 22 };
@@ -9,22 +10,21 @@ const fail = (times: number, userId = 'alice', computer = pc) => {
 };
 
 beforeEach(() => {
-  jest.useFakeTimers();
+  vi.useFakeTimers();
   attempts = new ConnectionAttempts();
 });
-afterEach(() => jest.useRealTimers());
 
 it('allows 30 sessions of an account in 5 minutes', () => {
   for (let time = 0; time < attemptLimits.opens; time += 1) {
     expect(attempts.allows('alice', pc)).toBe(true);
     attempts.started('alice');
-    jest.advanceTimersByTime(1_000);
+    vi.advanceTimersByTime(1_000);
   }
   expect(attempts.allows('alice', pc)).toBe(false);
   expect(attempts.allows('bob', pc)).toBe(true);
 
   // The first of them is 5 minutes old.
-  jest.advanceTimersByTime(attemptLimits.windowMs - 30_000);
+  vi.advanceTimersByTime(attemptLimits.windowMs - 30_000);
   expect(attempts.allows('alice', pc)).toBe(true);
 });
 
@@ -35,7 +35,7 @@ it('allows 10 failures of an account with a computer, however it is saved', () =
   expect(attempts.allows('alice', { ...pc, port: 2222 })).toBe(true);
   expect(attempts.allows('bob', pc)).toBe(true);
 
-  jest.advanceTimersByTime(attemptLimits.windowMs);
+  vi.advanceTimersByTime(attemptLimits.windowMs);
   expect(attempts.allows('alice', pc)).toBe(true);
 });
 

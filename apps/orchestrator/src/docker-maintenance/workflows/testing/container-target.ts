@@ -1,3 +1,4 @@
+import { vi } from 'vitest';
 import { Logger } from '@nestjs/common';
 import { containerEngineHostId } from '@rebroid/core/automation/target-capabilities';
 import type { ContainerActivity } from '../container-activity.service';
@@ -12,9 +13,9 @@ export const openContainerTarget = async (
   features: Pick<FeatureFlagsService, 'isEnabled'>,
 ) => {
   const world = await openWorkloadContainers();
-  jest.spyOn(Logger.prototype, 'warn').mockReturnValue();
-  jest.spyOn(Logger.prototype, 'error').mockReturnValue();
-  const activity = jest.fn<void, [ContainerActivity]>();
+  vi.spyOn(Logger.prototype, 'warn').mockReturnValue();
+  vi.spyOn(Logger.prototype, 'error').mockReturnValue();
+  const activity = vi.fn<(...args: [ContainerActivity]) => void>();
   new ContainerWorkflowTargetProvider(
     targets,
     world.port,

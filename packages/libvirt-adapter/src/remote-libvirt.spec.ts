@@ -1,3 +1,4 @@
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { PassThrough, Readable } from 'node:stream';
 import {
   AgentLinkError,
@@ -48,18 +49,9 @@ const scriptedSession = () => {
     address: '127.0.0.1',
     operations: null,
     services: ['libvirt'],
-    call: jest.fn<
-      ReturnType<AgentSession['call']>,
-      Parameters<AgentSession['call']>
-    >(),
-    openDuplex: jest.fn<
-      ReturnType<AgentSession['openDuplex']>,
-      Parameters<AgentSession['openDuplex']>
-    >(),
-    upload: jest.fn<
-      ReturnType<AgentSession['upload']>,
-      Parameters<AgentSession['upload']>
-    >(),
+    call: vi.fn<AgentSession['call']>(),
+    openDuplex: vi.fn<AgentSession['openDuplex']>(),
+    upload: vi.fn<AgentSession['upload']>(),
     watch: (
       name: string,
       handlers: Parameters<AgentSession['watch']>[1],
@@ -100,7 +92,7 @@ const reasonOf = () => {
 };
 
 beforeEach(() => {
-  jest.useFakeTimers();
+  vi.useFakeTimers();
   ({ session, feeds, send } = scriptedSession());
   agents = new FakeAgents();
   host = createRemoteLibvirt({ hostId: 'h1', agents });
@@ -125,7 +117,6 @@ beforeEach(() => {
 
 afterEach(async () => {
   await host.stop();
-  jest.useRealTimers();
 });
 
 const connect = () => {
@@ -239,7 +230,7 @@ describe('the state of the host', () => {
     });
     feeds[0].closed();
     expect(host.state()).toEqual({ state: 'disabled' });
-    jest.advanceTimersByTime(60_000);
+    vi.advanceTimersByTime(60_000);
     expect(feeds).toHaveLength(1);
   });
 
@@ -349,7 +340,7 @@ describe('the feed', () => {
     });
 
     it('when its end takes longer than a call may', async () => {
-      await jest.advanceTimersByTimeAsync(30_000);
+      await vi.advanceTimersByTimeAsync(30_000);
       await expect(snapshots[0]).rejects.toMatchObject({ kind: 'Timeout' });
     });
   });
@@ -391,16 +382,16 @@ describe('the feed', () => {
       const opened = feeds.length;
       feeds.at(-1)?.closed();
       expect(host.state().state).toBe('unreachable');
-      await jest.advanceTimersByTimeAsync(seconds * 1_000 - 1);
+      await vi.advanceTimersByTimeAsync(seconds * 1_000 - 1);
       expect(feeds).toHaveLength(opened);
-      await jest.advanceTimersByTimeAsync(1);
+      await vi.advanceTimersByTimeAsync(1);
       expect(feeds).toHaveLength(opened + 1);
     }
     send(connected);
-    await jest.advanceTimersByTimeAsync(30_000);
+    await vi.advanceTimersByTimeAsync(30_000);
     const opened = feeds.length;
     feeds.at(-1)?.closed();
-    await jest.advanceTimersByTimeAsync(1_000);
+    await vi.advanceTimersByTimeAsync(1_000);
     expect(feeds).toHaveLength(opened + 1);
   });
 
@@ -408,13 +399,13 @@ describe('the feed', () => {
     connect();
     feeds[0].closed();
     agents.tell({ status: 'disconnected' });
-    await jest.advanceTimersByTimeAsync(60_000);
+    await vi.advanceTimersByTimeAsync(60_000);
     expect(feeds).toHaveLength(1);
 
     agents.connect(session);
     feeds[1].closed();
     await host.stop();
-    await jest.advanceTimersByTimeAsync(60_000);
+    await vi.advanceTimersByTimeAsync(60_000);
     expect(feeds).toHaveLength(2);
   });
 });

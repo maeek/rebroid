@@ -1,3 +1,4 @@
+import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { LibvirtAdapterError } from '@rebroid/libvirt-adapter/contracts';
 import { InMemoryLibvirt, seedHosts } from '@rebroid/libvirt-adapter/testing';
 import type { ActivityOutboxSender } from '../activity/activity-outbox.sender';

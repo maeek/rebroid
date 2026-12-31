@@ -1,5 +1,5 @@
+import { test } from "vitest";
 import assert from "node:assert/strict";
-import { test } from "node:test";
 import { accepted, changed, type Change } from "./testing/bodies";
 import { machineTuningSchema, updateMachineTuningSchema } from "./tuning";
 

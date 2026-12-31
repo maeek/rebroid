@@ -62,7 +62,7 @@ export class AutomationTrigger {
   @Column({ type: 'text', default: '[]' })
   tagsJson!: string;
 
-  @Column()
+  @Column({ type: 'varchar' })
   triggerType!: AutomationTriggerType;
 
   @Column({ type: 'text' })

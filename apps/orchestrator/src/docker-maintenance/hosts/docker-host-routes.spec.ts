@@ -1,3 +1,12 @@
+import {
+  describe,
+  it,
+  expect,
+  beforeEach,
+  afterEach,
+  vi,
+  type Mock,
+} from 'vitest';
 import { EngineError } from '@rebroid/engine-adapter/contracts';
 import { serveControllers } from '../../feature-flags/testing/serve-controllers';
 import { AndroidAppsFacadeService } from '../../android-apps/services/android-apps-facade.service';
@@ -44,7 +53,7 @@ const localPort = (...methods: string[]) =>
   Object.fromEntries(
     methods.map((method) => [
       method,
-      jest.fn(async (...args: unknown[]) => ({ method, args })),
+      vi.fn(async (...args: unknown[]) => ({ method, args })),
     ]),
   );
 
@@ -79,31 +88,31 @@ const openRoutes = async () => {
       'startPlatformContainerEdit',
       'copyPlatformContainer',
     ),
-    listPlatformContainers: jest.fn(async () => []),
-    ordinaryContainer: jest.fn(async (id: string) => id),
-    detachableContainer: jest.fn(async (id: string) => id),
-    getPlatformContainerDetails: jest.fn(async (id: string) => ({
+    listPlatformContainers: vi.fn(async () => []),
+    ordinaryContainer: vi.fn(async (id: string) => id),
+    detachableContainer: vi.fn(async (id: string) => id),
+    getPlatformContainerDetails: vi.fn(async (id: string) => ({
       container: { id, names: [id] },
       inspect: { Config: { Image: 'postgres:17' }, HostConfig: {} },
     })),
-    stopPlatformContainer: jest.fn(admitted('stop')),
-    removePlatformContainer: jest.fn(admitted('remove')),
+    stopPlatformContainer: vi.fn(admitted('stop')),
+    removePlatformContainer: vi.fn(admitted('remove')),
   };
   const containerQueries = {
     ...localPort('getContainerSummary'),
-    listContainers: jest.fn(async () => []),
-    getContainer: jest.fn(async (id: string) => ({
+    listContainers: vi.fn(async () => []),
+    getContainer: vi.fn(async (id: string) => ({
       container: { id, names: [id] },
     })),
   };
   const images = {
     ...localPort('removePlatformImage'),
-    listPlatformImages: jest.fn(async () => []),
+    listPlatformImages: vi.fn(async () => []),
   };
   const localImage = { id: 'sha256:local', repoTags: [], repoDigests: [] };
   const imageQueries = {
-    listImages: jest.fn(async () => [localImage]),
-    getImage: jest.fn(async () => ({ image: localImage })),
+    listImages: vi.fn(async () => [localImage]),
+    getImage: vi.fn(async () => ({ image: localImage })),
   };
   const networks = localPort(
     'listPlatformNetworks',
@@ -119,7 +128,7 @@ const openRoutes = async () => {
   );
   /** Belongs to every host, so its calls are not those of the local one. */
   const android = {
-    applyPlatformContainerChange: jest.fn(
+    applyPlatformContainerChange: vi.fn(
       (_deviceId: string, _containerId: string, change: () => Promise<void>) =>
         change(),
     ),
@@ -205,7 +214,7 @@ const openRoutes = async () => {
     volumeQueries,
     sizes,
     android,
-  ].flatMap((port) => Object.values(port) as jest.Mock[]);
+  ].flatMap((port) => Object.values(port) as Mock[]);
   const localCalls = () =>
     localMocks.reduce((count, mock) => count + mock.mock.calls.length, 0);
   return { app, far, android, send, localCalls };

@@ -1,3 +1,4 @@
+import { describe, it, expect, vi } from 'vitest';
 import type {
   AutomationRunEvent,
   AutomationRunEventType,
@@ -22,7 +23,7 @@ const event = (
 });
 
 const openBus = (repository: Partial<AutomationRunEventsRepository>) => {
-  const publish = jest.fn();
+  const publish = vi.fn();
   return {
     bus: new AutomationRunEventBus(
       repository as AutomationRunEventsRepository,
@@ -41,16 +42,14 @@ const step = {
 describe('AutomationRunEventBus', () => {
   it('tells the owner about the run for every event, and about the lists only when the run itself changed', async () => {
     const { bus, publish } = openBus({
-      enqueueRun: jest.fn().mockResolvedValue({
+      enqueueRun: vi.fn().mockResolvedValue({
         run: {},
         events: [event(1, 'run.queued'), event(2, 'ai.user.message')],
       }),
-      transitionRun: jest
+      transitionRun: vi
         .fn()
         .mockResolvedValue({ run: {}, event: event(4, 'run.completed') }),
-      recordStepOutcome: jest
-        .fn()
-        .mockResolvedValue(event(3, 'step.completed')),
+      recordStepOutcome: vi.fn().mockResolvedValue(event(3, 'step.completed')),
     });
 
     await bus.enqueueRun({} as never);
@@ -80,12 +79,12 @@ describe('AutomationRunEventBus', () => {
       store = resolve;
     });
     const { bus, publish } = openBus({
-      appendWhileRunning: jest
+      appendWhileRunning: vi
         .fn()
         .mockReturnValueOnce(stored)
         .mockResolvedValue(null),
-      transitionRun: jest.fn().mockResolvedValue(null),
-      recordStepOutcome: jest.fn().mockRejectedValue(new Error('disk full')),
+      transitionRun: vi.fn().mockResolvedValue(null),
+      recordStepOutcome: vi.fn().mockRejectedValue(new Error('disk full')),
     });
 
     const emitted = bus.emitWhileRunning(step);

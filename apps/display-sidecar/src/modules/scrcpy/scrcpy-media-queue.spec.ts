@@ -1,5 +1,5 @@
+import { test } from "vitest";
 import assert from "node:assert/strict";
-import test from "node:test";
 import type { ScrcpyPacket } from "./scrcpy-packet-parser";
 import type { ScrcpyAudioPacket } from "./scrcpy.types";
 import { BoundedAudioQueue, GopAwareVideoQueue } from "./scrcpy-media-queue";
@@ -257,7 +257,7 @@ test("a consumer completion that throws neither stalls nor escapes the drain", a
   const rejections: unknown[] = [];
   const onRejection = (reason: unknown) => rejections.push(reason);
   process.on("unhandledRejection", onRejection);
-  t.after(() => process.off("unhandledRejection", onRejection));
+  t.onTestFinished(() => void process.off("unhandledRejection", onRejection));
   const written: bigint[] = [];
   const queue = new GopAwareVideoQueue(
     async (value) => {

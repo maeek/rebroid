@@ -1,3 +1,4 @@
+import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { aiCapabilities } from '@rebroid/core/automation/ai-run';
@@ -284,7 +285,7 @@ describe('what steps do on a kind of target', () => {
   it('reads the same in the English texts of the console', () => {
     const catalog = JSON.parse(
       readFileSync(
-        resolve(process.cwd(), '../web/src/i18n/messages/en/catalog.json'),
+        resolve(__dirname, '../../../../web/src/i18n/messages/en/catalog.json'),
         'utf8',
       ),
     ) as Record<string, object>;

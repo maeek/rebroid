@@ -6,16 +6,13 @@
     "emitDecoratorMetadata": true,
     "experimentalDecorators": true,
     "sourceMap": true,
+    "rootDir": "../..",
     "outDir": "./dist",
     "resolveJsonModule": true,
     "incremental": true,
-    "types": ["node", "jest"],
+    "types": ["node"],
     "noFallthroughCasesInSwitch": true
   },
-  "include": [
-    "src/**/*.ts",
-    "test/**/*.ts",
-    "jest.config.ts"
-  ],
+  "include": ["src/**/*.ts", "test/**/*.ts"],
   "exclude": ["node_modules", "dist"]
 }

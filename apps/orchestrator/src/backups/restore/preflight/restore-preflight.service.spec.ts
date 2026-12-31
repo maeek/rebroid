@@ -1,3 +1,4 @@
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { ConfigService } from '@nestjs/config';
 import { Logger } from '@nestjs/common';
 import { createHash } from 'node:crypto';
@@ -121,7 +122,7 @@ beforeEach(async () => {
 });
 
 afterEach(async () => {
-  jest.restoreAllMocks();
+  vi.restoreAllMocks();
   await rm(directory, { recursive: true, force: true });
 });
 
@@ -513,7 +514,7 @@ describe('RestorePreflightService', () => {
     await writeBackup();
     const { service, stager } = await setup();
     stager.failure = new Error('EACCES /secret/path');
-    jest.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
+    vi.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
 
     const view = await settled(
       service,

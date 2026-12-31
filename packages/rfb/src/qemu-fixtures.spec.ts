@@ -1,7 +1,7 @@
+import { describe, it, afterEach } from "vitest";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { afterEach, describe, it } from "node:test";
 import { RfbClient } from "./client";
 import { decodePng } from "./test-support/png-decode";
 import { createFakeRfbServer, type FakeRfbServer } from "./testing";

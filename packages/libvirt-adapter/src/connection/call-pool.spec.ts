@@ -1,3 +1,4 @@
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 import type { LibvirtClient } from '@rebroid/libvirt-rpc';
 import { CallPool, type CallPoolOptions } from './call-pool';
 
@@ -6,7 +7,7 @@ const fakeClient = () => {
   const closed = new Promise<void>((resolve) => (drop = resolve));
   const client = {
     closed,
-    close: jest.fn(async () => drop()),
+    close: vi.fn(async () => drop()),
   };
   return { client: client as unknown as LibvirtClient, drop, raw: client };
 };
@@ -29,10 +30,9 @@ const poolOf = (options: Partial<CallPoolOptions> = {}) =>
     ...options,
   });
 
-const settle = (ms = 0) => jest.advanceTimersByTimeAsync(ms);
+const settle = (ms = 0) => vi.advanceTimersByTimeAsync(ms);
 
-beforeEach(() => jest.useFakeTimers());
-afterEach(() => jest.useRealTimers());
+beforeEach(() => vi.useFakeTimers());
 
 describe('CallPool', () => {
   it('queues tasks beyond the limit of its connections', async () => {
@@ -111,7 +111,7 @@ describe('CallPool', () => {
     const gate = hung();
     const blocker = pool.run(() => gate.promise, { signal: signal() });
     const controller = new AbortController();
-    const task = jest.fn();
+    const task = vi.fn();
     const queued = pool
       .run(task, { signal: controller.signal })
       .catch((error: unknown) => error);
@@ -129,7 +129,7 @@ describe('CallPool', () => {
   });
 
   it('opens a connection on first use and shares one open between callers', async () => {
-    const open = jest.fn(async () => fakeClient().client);
+    const open = vi.fn(async () => fakeClient().client);
     const pool = poolOf({ perConnection: 2, initial: [], open });
 
     await Promise.all([
@@ -141,7 +141,7 @@ describe('CallPool', () => {
   });
 
   it('names who holds it once a minute while it stays full', async () => {
-    const onFull = jest.fn();
+    const onFull = vi.fn();
     const pool = poolOf({ perConnection: 2, onFull });
     const gate = hung();
     const runs = ['a', 'b'].map((subject) =>

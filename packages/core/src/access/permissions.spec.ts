@@ -1,5 +1,5 @@
+import { test } from "vitest";
 import assert from "node:assert/strict";
-import { test } from "node:test";
 import { permissionIds } from "./permissions";
 
 test("names every permission once, as an area and an action", () => {

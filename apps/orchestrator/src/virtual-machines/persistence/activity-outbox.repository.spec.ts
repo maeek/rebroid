@@ -1,3 +1,4 @@
+import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { openMetadataDatabase } from '../testing/metadata-database';
 
 describe('ActivityOutboxRepository', () => {

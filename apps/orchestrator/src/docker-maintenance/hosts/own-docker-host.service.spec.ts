@@ -1,3 +1,4 @@
+import { describe, it, expect, vi } from 'vitest';
 import { RequestRejectedError } from '../../common/errors/request-rejected.error';
 import { explainedChange } from '../../docker/contracts/docker-hosts.port';
 import { OwnDockerHostService } from './own-docker-host.service';
@@ -11,10 +12,10 @@ const copy = { ...edit, name: 'db-2', start: true };
 
 const setup = () => {
   const containers = {
-    startPlatformContainerEdit: jest.fn(async () => ({ id: 'job' })),
-    startPlatformContainerUpdate: jest.fn(async () => ({ id: 'job' })),
-    copyPlatformContainer: jest.fn(async () => ({ id: 'new', leftOut: [] })),
-    getPlatformContainerUpdate: jest.fn(async () => ({ phase: 'updated' })),
+    startPlatformContainerEdit: vi.fn(async () => ({ id: 'job' })),
+    startPlatformContainerUpdate: vi.fn(async () => ({ id: 'job' })),
+    copyPlatformContainer: vi.fn(async () => ({ id: 'new', leftOut: [] })),
+    getPlatformContainerUpdate: vi.fn(async () => ({ phase: 'updated' })),
   };
   return { containers, ...openOwnHost(containers) };
 };

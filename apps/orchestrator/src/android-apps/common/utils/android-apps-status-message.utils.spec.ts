@@ -1,3 +1,4 @@
+import { describe, it, expect } from 'vitest';
 import { AndroidApplication } from '../../android-application.entity';
 import { AndroidApplicationStatus } from '../../contracts/android-application-status';
 import { containerExitedMessage } from './android-apps-status-message.utils';

@@ -1,3 +1,4 @@
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { setImmediate } from 'node:timers/promises';
 import { ConfigService } from '@nestjs/config';
 import { maximumProviderJsonBytes } from '../ai-provider/ai-provider-http';
@@ -11,14 +12,14 @@ import {
 } from './orchestrator-settings-store';
 
 const setup = (response: Response, apiKey: string | null = null) => {
-  global.fetch = jest.fn().mockResolvedValue(response);
+  global.fetch = vi.fn().mockResolvedValue(response);
   const store = {
-    getStoredSettings: jest.fn(async () => ({
+    getStoredSettings: vi.fn(async () => ({
       aiProviders: [
         { id: 'local', kind: 'ollama', baseUrl: 'http://ollama.test', apiKey },
       ],
     })),
-    updateSettings: jest.fn().mockResolvedValue(undefined),
+    updateSettings: vi.fn().mockResolvedValue(undefined),
   };
   const service = new AiProviderModelDownloadService(
     store as unknown as OrchestratorSettingsStore,
@@ -109,7 +110,7 @@ describe('AiProviderModelDownloadService', () => {
   });
 
   it('preserves the existing default model roles on a repeated download', async () => {
-    global.fetch = jest
+    global.fetch = vi
       .fn()
       .mockResolvedValue(new Response('{"status":"success"}\n'));
     const store = new OrchestratorSettingsStore(
@@ -152,10 +153,10 @@ describe('AiProviderModelDownloadService', () => {
         }),
       ],
     };
-    jest
-      .spyOn(store, 'getStoredSettings')
-      .mockImplementation(async () => settings);
-    jest.spyOn(store, 'updateSettings').mockImplementation(async (update) => {
+    vi.spyOn(store, 'getStoredSettings').mockImplementation(
+      async () => settings,
+    );
+    vi.spyOn(store, 'updateSettings').mockImplementation(async (update) => {
       settings = await update(settings);
       return settings;
     });
@@ -185,7 +186,7 @@ describe('AiProviderModelDownloadService', () => {
   ])(
     'cancels an oversized HTTP $status body and leaves the model unregistered',
     async ({ status, size, message }) => {
-      const cancel = jest.fn();
+      const cancel = vi.fn();
       const body = new ReadableStream<Uint8Array>({
         start(controller) {
           controller.enqueue(new Uint8Array(size + 1).fill(120));
@@ -282,9 +283,9 @@ describe('AiProviderModelDownloadService', () => {
 
   it('evicts the oldest completed downloads from polling history', async () => {
     const { service } = setup(new Response());
-    jest
-      .mocked(global.fetch)
-      .mockImplementation(async () => new Response('{"status":"success"}\n'));
+    vi.mocked(global.fetch).mockImplementation(
+      async () => new Response('{"status":"success"}\n'),
+    );
     const ids: string[] = [];
     for (let index = 0; index < 129; index++) {
       ids.push((await service.download('local', `model:${index}`)).id);

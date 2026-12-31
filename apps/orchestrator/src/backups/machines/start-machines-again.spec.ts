@@ -1,9 +1,10 @@
+import { it, expect, vi } from 'vitest';
 import { ConflictException } from '@nestjs/common';
 import { startMachinesAgain } from './start-machines-again';
 
 it('starts the others and tells people only about refusals meant for them', async () => {
   const started: string[] = [];
-  const warn = jest.fn();
+  const warn = vi.fn();
   const machines = ['limited', 'broken', 'fine'].map((id) => ({
     id,
     name: `The ${id}`,

@@ -1,3 +1,4 @@
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import type { ConfigService } from '@nestjs/config';
 import { createHash } from 'node:crypto';
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
@@ -92,7 +93,7 @@ describe('ContainerImageGappsCacheService', () => {
       service.findVerified('14', revision, AbortSignal.abort(reason)),
     ).rejects.toBe(reason);
     const controller = new AbortController();
-    jest.spyOn(service, 'calculateSha256').mockImplementationOnce(async () => {
+    vi.spyOn(service, 'calculateSha256').mockImplementationOnce(async () => {
       controller.abort(reason);
       return sha256('replacement');
     });
@@ -121,9 +122,9 @@ describe('ContainerImageGappsCacheService', () => {
       revision,
       sha256('original'),
     );
-    jest
-      .spyOn(service, 'calculateSha256')
-      .mockResolvedValueOnce(sha256('replacement'));
+    vi.spyOn(service, 'calculateSha256').mockResolvedValueOnce(
+      sha256('replacement'),
+    );
 
     await expect(
       service.promote(path, '14', revision, sha256('replacement')),

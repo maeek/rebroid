@@ -1,3 +1,4 @@
+import { describe, it, expect } from 'vitest';
 import { isTransientAdbConnectionError } from './adb-connection-errors';
 
 describe(isTransientAdbConnectionError.name, () => {

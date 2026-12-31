@@ -1,3 +1,4 @@
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 import type { LifecycleConfigService } from '../../../config/lifecycle-config.service';
 import type { AndroidAppLifecycleReservation } from '../../persistence/android-app-lifecycle-job.entity';
 import { AndroidAppsProvisioningTrackerService } from './android-apps-provisioning-tracker.service';
@@ -51,7 +52,7 @@ describe('LifecycleBackgroundJobRunner', () => {
   });
 
   it('only schedules accepted reservations', async () => {
-    const operation = jest.fn().mockResolvedValue(undefined);
+    const operation = vi.fn().mockResolvedValue(undefined);
 
     await expect(runner.submit(Promise.resolve(null), operation)).resolves.toBe(
       null,
@@ -65,7 +66,7 @@ describe('LifecycleBackgroundJobRunner', () => {
   });
 
   it('keeps running later jobs after a failure', async () => {
-    const later = jest.fn().mockResolvedValue(undefined);
+    const later = vi.fn().mockResolvedValue(undefined);
     runner.schedule(reservation('job-1'), () =>
       Promise.reject(new Error('boom')),
     );
@@ -83,7 +84,7 @@ describe('LifecycleBackgroundJobRunner', () => {
       await started.promise;
       order.push('job-1 end');
     });
-    const queued = jest.fn();
+    const queued = vi.fn();
     runner.schedule(reservation('job-2'), queued);
     await flush();
 
@@ -105,7 +106,7 @@ describe('LifecycleBackgroundJobRunner', () => {
 
   it('refuses work for a cancelled application', async () => {
     tracker.cancel('app-1');
-    const operation = jest.fn();
+    const operation = vi.fn();
     runner.schedule(reservation('job-1'), operation);
     await flush();
     expect(operation).not.toHaveBeenCalled();
@@ -130,7 +131,7 @@ describe('LifecycleBackgroundJobRunner', () => {
     );
     tracker.cancel('app-1');
     const finish = deferred();
-    const tracked = jest.fn(() => finish.promise);
+    const tracked = vi.fn(() => finish.promise);
     runner.track('app-1', 'stop:1', tracked);
     await flush();
     expect(tracked).toHaveBeenCalledTimes(1);

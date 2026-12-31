@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { beforeEach, expect, it, vi } from 'vitest'
 import { recordAuditEvent } from '@/server/audit/events'
 import { getCurrentUser } from '@/server/auth/authorization'
 import { requireFeature } from '@/server/orchestrator/features'
@@ -62,7 +62,6 @@ beforeEach(() => {
   vi.mocked(requireFeature).mockResolvedValue(undefined)
   signIn('view', 'open')
 })
-afterEach(() => vi.unstubAllGlobals())
 
 it('trusts what the computer offered, and records it', async () => {
   const response = await trust()

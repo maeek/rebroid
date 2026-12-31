@@ -1,3 +1,4 @@
+import { describe, it, expect, vi } from 'vitest';
 import { ConfigService } from '@nestjs/config';
 import type Dockerode from 'dockerode';
 import { Duplex, Readable } from 'node:stream';
@@ -53,17 +54,17 @@ function fakeHelper() {
   const started = deferred();
   const container = {
     id: 'helper-id',
-    start: jest.fn(() => {
+    start: vi.fn(() => {
       started.resolve();
       return Promise.resolve();
     }),
-    wait: jest.fn(() => exit.promise),
-    kill: jest.fn(() => {
+    wait: vi.fn(() => exit.promise),
+    kill: vi.fn(() => {
       exit.resolve({ StatusCode: 137 });
       attach.push(null);
       return Promise.resolve();
     }),
-    remove: jest.fn(() => Promise.resolve()),
+    remove: vi.fn(() => Promise.resolve()),
   };
   return {
     container,
@@ -105,13 +106,13 @@ function fixture({
   });
   const engine = new DockerEngineService(config);
   const images = new DockerHelperImageService(engine, config);
-  jest.spyOn(images, 'resolve').mockResolvedValue(helperImage);
+  vi.spyOn(images, 'resolve').mockResolvedValue(helperImage);
   const volumes = new Set(existingVolumes);
-  const volumeRemove = jest.fn(() => Promise.resolve());
-  jest.spyOn(engine.docker, 'getVolume').mockImplementation(
+  const volumeRemove = vi.fn(() => Promise.resolve());
+  vi.spyOn(engine.docker, 'getVolume').mockImplementation(
     (name: string) =>
       ({
-        inspect: jest.fn(() =>
+        inspect: vi.fn(() =>
           volumes.has(name)
             ? Promise.resolve({ Name: name })
             : Promise.reject(notFound),
@@ -119,16 +120,16 @@ function fixture({
         remove: volumeRemove,
       }) as never,
   );
-  const listContainers = jest
+  const listContainers = vi
     .spyOn(engine.docker, 'listContainers')
     .mockResolvedValue([]);
-  const leftover = { remove: jest.fn(() => Promise.resolve()) };
-  jest.spyOn(engine.docker, 'getContainer').mockReturnValue(leftover as never);
+  const leftover = { remove: vi.fn(() => Promise.resolve()) };
+  vi.spyOn(engine.docker, 'getContainer').mockReturnValue(leftover as never);
   const helpers: ReturnType<typeof fakeHelper>[] = [];
   let script: (helper: ReturnType<typeof fakeHelper>) => void = (helper) => {
     void helper.started.then(() => helper.exit(0));
   };
-  const createContainer = jest
+  const createContainer = vi
     .spyOn(engine.streamDocker, 'createContainer')
     .mockImplementation(() => {
       const helper = fakeHelper();
@@ -137,22 +138,20 @@ function fixture({
       return Promise.resolve(helper.container as never);
     });
   // The service attaches through the modem so no request body reaches stdin.
-  const dial = jest
-    .spyOn(engine.streamDocker.modem, 'dial')
-    .mockImplementation(((
-      options: { path: string },
-      callback: (error: unknown, stream: unknown) => void,
-    ) => {
-      const helper = helpers.find(({ container }) =>
-        options.path.startsWith(`/containers/${container.id}/attach?`),
-      );
-      callback(
-        helper ? null : new Error(`unexpected request ${options.path}`),
-        helper?.attach,
-      );
-    }) as never);
+  const dial = vi.spyOn(engine.streamDocker.modem, 'dial').mockImplementation(((
+    options: { path: string },
+    callback: (error: unknown, stream: unknown) => void,
+  ) => {
+    const helper = helpers.find(({ container }) =>
+      options.path.startsWith(`/containers/${container.id}/attach?`),
+    );
+    callback(
+      helper ? null : new Error(`unexpected request ${options.path}`),
+      helper?.attach,
+    );
+  }) as never);
   const resources = {
-    createVolume: jest.fn(() => Promise.resolve({})),
+    createVolume: vi.fn(() => Promise.resolve({})),
   };
   const service = new DockerVolumeArchiveService(
     engine,
@@ -187,8 +186,6 @@ function fixture({
 }
 
 describe('DockerVolumeArchiveService', () => {
-  afterEach(() => jest.restoreAllMocks());
-
   describe('exportVolume', () => {
     it('streams tar | zstd from a read-only helper that can only read files', async () => {
       const { service, onHelper, lastOptions, helpers } = fixture();
@@ -346,7 +343,7 @@ describe('DockerVolumeArchiveService', () => {
       await consuming.promise;
 
       cancellation.abort(new Error('backup cancelled'));
-      const next = jest.fn(() => Promise.resolve());
+      const next = vi.fn(() => Promise.resolve());
       const queued = engine.longOperation('next', 'Next operation', next);
       await new Promise((resolve) => setTimeout(resolve, 10));
 
@@ -431,8 +428,8 @@ describe('DockerVolumeArchiveService', () => {
     it('removes a helper Docker created when the create response is lost', async () => {
       const { service, engine, createContainer } = fixture();
       createContainer.mockRejectedValueOnce(new Error('connection reset'));
-      const orphan = { remove: jest.fn(() => Promise.resolve()) };
-      const getContainer = jest
+      const orphan = { remove: vi.fn(() => Promise.resolve()) };
+      const getContainer = vi
         .spyOn(engine.streamDocker, 'getContainer')
         .mockReturnValue(orphan as never);
 
@@ -694,7 +691,7 @@ describe('DockerVolumeArchiveService', () => {
   describe('volume inventory', () => {
     it('lists volumes with their labels and reports existence', async () => {
       const { service, engine } = fixture({ existingVolumes: ['data'] });
-      jest.spyOn(engine.docker, 'listVolumes').mockResolvedValue({
+      vi.spyOn(engine.docker, 'listVolumes').mockResolvedValue({
         Volumes: [
           { Name: 'data', Labels: { 'com.rebroid.managed': 'true' } },
           { Name: 'other', Labels: null },
@@ -753,7 +750,7 @@ describe('DockerVolumeArchiveService', () => {
 
     it('creates labelled non-device volumes and refuses existing names', async () => {
       const { service, engine } = fixture({ existingVolumes: ['taken'] });
-      const createVolume = jest
+      const createVolume = vi
         .spyOn(engine.docker, 'createVolume')
         .mockResolvedValue({} as never);
 

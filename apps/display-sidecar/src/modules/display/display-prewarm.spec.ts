@@ -1,5 +1,5 @@
+import { test } from "vitest";
 import assert from "node:assert/strict";
-import test from "node:test";
 import { ScrcpyService } from "../scrcpy/scrcpy.service";
 import type { ScrcpyStreamOptions } from "../scrcpy/scrcpy.types";
 import { DisplayPrewarmService } from "./display-prewarm.service";

@@ -1,3 +1,4 @@
+import { it, expect, vi } from 'vitest';
 import { BadRequestException } from '@nestjs/common';
 import { PassThrough, Readable } from 'node:stream';
 import { text } from 'node:stream/consumers';
@@ -17,7 +18,7 @@ it.each(['123', '1234', '12345'])(
     request.headers = {
       'content-type': 'multipart/form-data; boundary=boundary',
     };
-    const existingErrorListener = jest.fn();
+    const existingErrorListener = vi.fn();
     request.on('error', existingErrorListener);
     const result = consumeSingleFileUpload({
       request,
@@ -40,7 +41,7 @@ it('reports a malformed multipart declaration before consuming a file', () => {
   const request = Object.assign(Readable.from([]), {
     headers: { 'content-type': 'multipart/form-data' },
   });
-  const consume = jest.fn();
+  const consume = vi.fn();
   expect(() =>
     consumeSingleFileUpload({
       request,
@@ -62,7 +63,7 @@ it.each(['abort', 'close'])(
     const request = Object.assign(input, {
       headers: { 'content-type': 'multipart/form-data; boundary=boundary' },
     });
-    const consume = jest.fn((stream: Readable) => text(stream));
+    const consume = vi.fn((stream: Readable) => text(stream));
     const result = consumeSingleFileUpload({
       request,
       fieldName: 'file',
@@ -89,7 +90,7 @@ it('rejects a request that disconnected before upload preparation completed', ()
     headers: { 'content-type': 'multipart/form-data; boundary=boundary' },
   });
   request.destroy();
-  const consume = jest.fn();
+  const consume = vi.fn();
   expect(() =>
     consumeSingleFileUpload({
       request,

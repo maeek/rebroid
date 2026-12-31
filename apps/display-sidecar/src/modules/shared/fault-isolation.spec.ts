@@ -1,5 +1,5 @@
+import { test } from "vitest";
 import assert from "node:assert/strict";
-import test from "node:test";
 import { closeReason } from "./fault-isolation";
 
 test("close reasons fit the WebSocket 123-byte limit without splitting characters", () => {

@@ -1,3 +1,12 @@
+import {
+  describe,
+  it,
+  expect,
+  beforeEach,
+  afterEach,
+  beforeAll,
+  vi,
+} from 'vitest';
 import { HttpException, Logger } from '@nestjs/common';
 import type { NestFastifyApplication } from '@nestjs/platform-fastify';
 import { Readable } from 'node:stream';
@@ -478,9 +487,9 @@ describe('a picture of the screen', () => {
     ['unavailable', [409, 'workspace_relay_unavailable']],
   ] as const)('says what a relay that is %s means', async (code, expected) => {
     const id = await w.start();
-    jest
-      .spyOn(w.relay, 'screenshotOfWorkspace')
-      .mockRejectedValue(new StreamRelayError(code));
+    vi.spyOn(w.relay, 'screenshotOfWorkspace').mockRejectedValue(
+      new StreamRelayError(code),
+    );
     expect(await failure(screenshots.take(alice, id))).toEqual(expected);
   });
 });

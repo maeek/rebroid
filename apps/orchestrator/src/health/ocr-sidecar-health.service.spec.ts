@@ -1,3 +1,4 @@
+import { it, expect, vi } from 'vitest';
 import { OcrSidecarService } from '../ocr-sidecar/ocr-sidecar.service';
 import { OcrSidecarHealthService } from './ocr-sidecar-health.service';
 
@@ -22,8 +23,6 @@ const createSidecar = (
     { isEnabled: () => enabled } as never,
   );
 
-afterEach(() => jest.restoreAllMocks());
-
 it.each([
   [{ ready: true, language: 'en' }, 200, 'healthy'],
   [{ ready: true, language: 'fr' }, 200, 'unhealthy'],
@@ -31,9 +30,9 @@ it.each([
   [{ ready: 'true', language: 'en' }, 200, 'unhealthy'],
   [{ ready: false, language: 'en' }, 503, 'unhealthy'],
 ])('reports sidecar readiness for %j', async (body, httpStatus, status) => {
-  jest
-    .spyOn(globalThis, 'fetch')
-    .mockResolvedValue(Response.json(body, { status: httpStatus }));
+  vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+    Response.json(body, { status: httpStatus }),
+  );
   const service = new OcrSidecarHealthService(
     createSidecar(async () => settings),
   );
@@ -44,10 +43,10 @@ it.each([
 });
 
 it('skips settings and transport when the feature is disabled', async () => {
-  const getStoredSettings = jest
+  const getStoredSettings = vi
     .fn()
     .mockRejectedValue(new Error('Disk read failed'));
-  const fetch = jest.spyOn(globalThis, 'fetch');
+  const fetch = vi.spyOn(globalThis, 'fetch');
   const sidecar = createSidecar(getStoredSettings, false);
   await expect(sidecar.recognize('image')).resolves.toEqual({
     status: 'disabled',
@@ -61,7 +60,7 @@ it('skips settings and transport when the feature is disabled', async () => {
 
 it('reports a settings read failure without failing perception or the health aggregate', async () => {
   const sidecar = createSidecar(
-    jest.fn().mockRejectedValue(new Error('Disk read failed')),
+    vi.fn().mockRejectedValue(new Error('Disk read failed')),
   );
   await expect(sidecar.recognize('image')).resolves.toMatchObject({
     status: 'failed',
@@ -76,7 +75,7 @@ it('reports a settings read failure without failing perception or the health agg
 });
 
 it('preserves the safe warmup failure classification for operators', async () => {
-  jest.spyOn(globalThis, 'fetch').mockResolvedValue(
+  vi.spyOn(globalThis, 'fetch').mockResolvedValue(
     Response.json(
       {
         ready: false,

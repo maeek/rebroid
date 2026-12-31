@@ -1,3 +1,5 @@
+import { describe, it, expect, vi } from 'vitest';
+import { shortenTimers } from '../../../../../test/shorten-timers';
 import type { AutomationOcrResult } from '../vision/automation-ocr.port';
 import { ScreenTextAutomationCommandsService } from './screen-text-automation-commands.service';
 
@@ -13,14 +15,14 @@ const seen: AutomationOcrResult = { status: 'available', detections: [line] };
 const nothing: AutomationOcrResult = { status: 'available', detections: [] };
 
 const open = (...results: AutomationOcrResult[]) => {
-  const recognize = jest.fn(async (_picture: unknown, signal?: AbortSignal) => {
+  const recognize = vi.fn(async (_picture: unknown, signal?: AbortSignal) => {
     signal?.throwIfAborted();
     return { result: results.length > 1 ? results.shift()! : results[0] };
   });
-  const screen = { capture: jest.fn(async () => ({}) as never) };
+  const screen = { capture: vi.fn(async () => ({}) as never) };
   const pointer = {
-    size: jest.fn(async () => ({ width: 1001, height: 501 })),
-    tap: jest.fn(async () => undefined),
+    size: vi.fn(async () => ({ width: 1001, height: 501 })),
+    tap: vi.fn(async () => undefined),
   };
   const commands = new ScreenTextAutomationCommandsService({
     recognize,
@@ -95,6 +97,7 @@ describe('screen text commands', () => {
   });
 
   it('times out without a click', async () => {
+    shortenTimers(1_000, 50);
     const world = open(nothing);
     await expect(
       world.run('screen.tapText', { text: 'Next', timeoutMs: 1_000 }),

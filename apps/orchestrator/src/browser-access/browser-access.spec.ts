@@ -1,3 +1,5 @@
+import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { shortenTimers } from '../../../../test/shorten-timers';
 import { ConfigService } from '@nestjs/config';
 import {
   createServer,
@@ -210,9 +212,8 @@ describe('askWebInternal', () => {
   });
 
   it('gives up on a web app that never answers', async () => {
+    shortenTimers(2_000, 50);
     respond = () => undefined;
-    const started = Date.now();
     await expect(askWebInternal(config, '/x', credentials)).resolves.toBeNull();
-    expect(Date.now() - started).toBeLessThan(5_000);
-  }, 10_000);
+  });
 });

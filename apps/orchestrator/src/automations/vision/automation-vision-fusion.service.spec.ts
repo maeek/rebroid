@@ -1,3 +1,4 @@
+import { describe, it, expect } from 'vitest';
 import { AutomationVisionFusionService } from './automation-vision-fusion.service';
 import { createDetection, type VisionDetection } from './vision-observation';
 import type { AutomationVisionCapture } from './automation-vision-capture.service';

@@ -1,3 +1,4 @@
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import {
   OperationDeadline,
   OperationDeadlineExceededError,
@@ -17,8 +18,8 @@ describe('finding the container that Rebroid runs in', () => {
   const id = randomContainerId();
 
   const surroundings = (inContainer: boolean, mountInfo = '') => {
-    jest.spyOn(ownSurroundings, 'inContainer').mockReturnValue(inContainer);
-    jest.spyOn(ownSurroundings, 'mountInfo').mockReturnValue(mountInfo);
+    vi.spyOn(ownSurroundings, 'inContainer').mockReturnValue(inContainer);
+    vi.spyOn(ownSurroundings, 'mountInfo').mockReturnValue(mountInfo);
   };
   const mountInfo = `2010 1998 254:1 /var/lib/docker/containers/${id}/hostname /etc/hostname rw - ext4 /dev/vda1 rw`;
   const identity = (hostname: string, timeoutMs = 2_000) => {
@@ -36,7 +37,7 @@ describe('finding the container that Rebroid runs in', () => {
   });
 
   afterEach(() => {
-    jest.restoreAllMocks();
+    vi.restoreAllMocks();
     world.close();
   });
 

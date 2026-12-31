@@ -1,3 +1,4 @@
+import { it, expect, vi } from 'vitest';
 import { OcrSidecarService } from '../../ocr-sidecar/ocr-sidecar.service';
 import { AutomationOcrService } from './automation-ocr.service';
 
@@ -25,11 +26,9 @@ const createService = () =>
     ),
   );
 
-afterEach(() => jest.restoreAllMocks());
-
 it('sends the original screenshot and remaining deadline to OCR and returns bounded trace metadata', async () => {
-  jest.spyOn(Date, 'now').mockReturnValue(10_000);
-  const fetch = jest
+  vi.spyOn(Date, 'now').mockReturnValue(10_000);
+  const fetch = vi
     .spyOn(globalThis, 'fetch')
     .mockResolvedValue(
       Response.json({ status: 'available', detections: [], language: 'en' }),
@@ -80,13 +79,11 @@ it.each([
     ],
   },
 ])('fails malformed successful OCR response %j', async (payload) => {
-  jest
-    .spyOn(globalThis, 'fetch')
-    .mockResolvedValue(
-      new Response(
-        typeof payload === 'string' ? payload : JSON.stringify(payload),
-      ),
-    );
+  vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+    new Response(
+      typeof payload === 'string' ? payload : JSON.stringify(payload),
+    ),
+  );
   await expect(createService().recognize(image)).resolves.toMatchObject({
     result: {
       status: 'failed',
@@ -98,7 +95,7 @@ it.each([
 });
 
 it('retains valid text detections and preprocessing diagnostics', async () => {
-  jest.spyOn(globalThis, 'fetch').mockResolvedValue(
+  vi.spyOn(globalThis, 'fetch').mockResolvedValue(
     Response.json({
       status: 'available',
       language: 'en',
@@ -132,7 +129,7 @@ it('keeps the request cancellable after response headers have arrived', async ()
     bodyStarted = resolve;
   });
   const abort = new AbortController();
-  jest.spyOn(globalThis, 'fetch').mockImplementation(async (_url, request) => {
+  vi.spyOn(globalThis, 'fetch').mockImplementation(async (_url, request) => {
     const stream = new ReadableStream({
       start(controller) {
         request?.signal?.addEventListener('abort', () =>
@@ -155,7 +152,7 @@ it('keeps the request cancellable after response headers have arrived', async ()
 });
 
 it('marks OCR results from older sidecars incomplete when a preprocessing pass failed', async () => {
-  jest.spyOn(globalThis, 'fetch').mockResolvedValue(
+  vi.spyOn(globalThis, 'fetch').mockResolvedValue(
     Response.json({
       status: 'available',
       language: 'en',
@@ -172,7 +169,7 @@ it('marks OCR results from older sidecars incomplete when a preprocessing pass f
 });
 
 it('stops reading an oversized chunked OCR response before parsing it', async () => {
-  const cancel = jest.fn();
+  const cancel = vi.fn();
   let pulls = 0;
   const body = new ReadableStream<Uint8Array>(
     {
@@ -187,7 +184,7 @@ it('stops reading an oversized chunked OCR response before parsing it', async ()
     },
     { highWaterMark: 0 },
   );
-  jest.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(body));
+  vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(body));
   await expect(createService().recognize(image)).resolves.toMatchObject({
     result: { status: 'failed', detections: [] },
     trace: { code: 'ocr_response_too_large' },
@@ -200,7 +197,7 @@ it.each([
   { name: 'too many detections', labels: Array<string>(513).fill('Settings') },
   { name: 'a long label', labels: ['é'.repeat(1025)] },
 ])('rejects OCR responses with $name', async ({ labels }) => {
-  jest.spyOn(globalThis, 'fetch').mockResolvedValue(
+  vi.spyOn(globalThis, 'fetch').mockResolvedValue(
     Response.json({
       status: 'available',
       language: 'en',

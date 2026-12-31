@@ -1,3 +1,4 @@
+import { describe, it, expect, afterEach, vi } from 'vitest';
 import type { Duplex } from 'node:stream';
 import { utils } from 'ssh2';
 import {
@@ -53,7 +54,7 @@ describe('serveSsh', () => {
       storage,
     );
     const bytes = { to_browser: 0, to_guest: 0 };
-    const onEstablished = jest.fn();
+    const onEstablished = vi.fn();
     const ended = serveSsh({
       socket: socket.webSocket,
       signal: session.signal,

@@ -1,3 +1,4 @@
+import { describe, it, expect } from 'vitest';
 import { getErrorMessage } from './error-message';
 
 describe('common utilities', () => {

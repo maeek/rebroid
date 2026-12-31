@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, renderHook } from '@testing-library/react'
-import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { beforeEach, expect, it, vi } from 'vitest'
 import { getBff } from '@/lib/http/bff'
 import { useStreamLive } from '@/shared/model/live/live-events-provider'
 import { useRecentApps } from './platform-recent-apps'
@@ -28,7 +28,6 @@ beforeEach(() => {
   vi.useFakeTimers()
   vi.mocked(getBff).mockReset().mockResolvedValue([])
 })
-afterEach(() => vi.useRealTimers())
 
 const runningApp = { id: 'app-1', kind: 'managed', canViewSnapshot: true, status: 'running', lifecycleStage: 'ready' }
 

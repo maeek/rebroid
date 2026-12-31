@@ -81,8 +81,6 @@ beforeEach(() => {
 
 afterEach(() => {
   stop?.()
-  vi.restoreAllMocks()
-  vi.useRealTimers()
 })
 
 describe('live event stream', () => {

@@ -170,7 +170,7 @@ jobs:
         run: |
           pnpm --filter @rebroid/libvirt-rpc typecheck
           pnpm --filter @rebroid/libvirt-rpc build
-          pnpm --filter @rebroid/libvirt-rpc test
+          pnpm --filter @rebroid/libvirt-rpc test:node
           pnpm --filter @rebroid/libvirt-rpc test:gpg
 
       - name: Set up Docker Buildx

@@ -1,9 +1,13 @@
-import { expect, it } from 'vitest'
+import path from 'node:path'
+import { beforeEach, expect, it, vi } from 'vitest'
 import { defaultAccentColor } from '@/shared/model/theme/accent-color'
 import { GET } from './route'
 
 const request = (accent: string) =>
   GET(new Request(`https://localhost/favicon/${accent}`), { params: Promise.resolve({ accent }) })
+
+// The console runs from its own folder.
+beforeEach(() => void vi.spyOn(process, 'cwd').mockReturnValue(path.resolve(import.meta.dirname, '../../../..')))
 
 it('serves the icon tinted with the accent and lets browsers cache it', async () => {
   const response = await request('blue')

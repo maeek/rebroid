@@ -28,9 +28,8 @@
     }
   },
   "scripts": {
-    "build": "tsc -p tsconfig.json",
+    "build": "tsc -p tsconfig.build.json",
     "format:check": "prettier --check \"src/**/*.ts\" \"scripts/**/*.mts\"",
-    "test": "node --test --test-timeout=30000 \"dist/**/*.spec.js\"",
     "typecheck": "tsc --noEmit -p tsconfig.json && tsc -p scripts/tsconfig.json"
   },
   "devDependencies": {

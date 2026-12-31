@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { toast } from '@/hooks/use-toast'
 import { sendBff } from '@/lib/http/bff'
 import {
@@ -95,10 +95,6 @@ const options = {
 
 const offer = (data: VirtualMachineCreationOptions) =>
   vi.mocked(useCreationOptions).mockReturnValue({ data, isPending: false, isError: false } as never)
-
-afterEach(() => {
-  vi.clearAllMocks()
-})
 
 describe('a new virtual machine', () => {
   const open = () => render(<NewMachinePage hosts={hosts} />, { wrapper: QueryClientWrapper })

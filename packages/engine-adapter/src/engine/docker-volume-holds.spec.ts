@@ -1,3 +1,4 @@
+import { describe, it, expect, vi } from 'vitest';
 import { DockerVolumeHolds } from './docker-volume-holds';
 
 const settle = () => new Promise((resolve) => setImmediate(resolve));
@@ -9,7 +10,7 @@ describe('DockerVolumeHolds', () => {
     let second!: (error: Error) => void;
     holds.hold(['a', 'b'], new Promise<void>((resolve) => (first = resolve)));
     holds.hold(['a'], new Promise<void>((_, reject) => (second = reject)));
-    const released = jest.fn();
+    const released = vi.fn();
     void holds.released('a').then(released);
 
     await expect(holds.released('other')).resolves.toBeUndefined();

@@ -1,8 +1,8 @@
+import { test, vi, type TestContext } from "vitest";
 import assert from "node:assert/strict";
 import { once } from "node:events";
 import { type AddressInfo, createServer, type Socket } from "node:net";
 import { Readable } from "node:stream";
-import test, { type TestContext } from "node:test";
 import { streamRelaySecretHeader } from "@rebroid/core/access/headers";
 import type { Dial } from "./dial";
 import { RelayError, type RelayErrorCode } from "./relay-error";
@@ -38,7 +38,7 @@ const startGuest = async (t: TestContext) => {
   });
   server.listen(0, "127.0.0.1");
   await once(server, "listening");
-  t.after(() => {
+  t.onTestFinished(() => {
     server.close();
     for (const socket of connections) socket.destroy();
   });
@@ -442,13 +442,13 @@ test("never follows a redirect", async (t) => {
 test("gives up on a workspace that does not answer", async (t) => {
   const selkies = await startSelkies(t, { respond: () => undefined });
   const relay = await startRelay(t, { dial: dialLocally(selkies.port) });
-  t.mock.timers.enable({ apis: ["setTimeout"] });
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
   const seen = selkies.nextRequest();
   const reply = relay.call("PUT", "/v1/workspaces/tokens", {
     body: tokensBody(),
   });
   await seen;
-  t.mock.timers.tick(10_000);
+  vi.advanceTimersByTime(10_000);
   assert.deepEqual(await reply, { status: 504, body: { code: "timeout" } });
 });
 

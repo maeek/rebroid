@@ -1,3 +1,4 @@
+import { describe, it, expect, vi } from 'vitest';
 import { Logger } from '@nestjs/common';
 import type { FeatureFlagKey } from '../feature-flags/feature-flag.registry';
 import {
@@ -9,7 +10,7 @@ import { SecurityAuditService } from './security-audit.service';
 const createAudit = ({
   installed = true,
   enabled = [] as FeatureFlagKey[],
-  engineSummary = jest.fn().mockResolvedValue({
+  engineSummary = vi.fn().mockResolvedValue({
     securityOptions: ['name=seccomp,profile=builtin'],
     cgroupVersion: '2',
     kernelVersion: '6.8.0',
@@ -18,7 +19,7 @@ const createAudit = ({
   const contribution = (
     feature: FeatureFlagKey,
     checks: SecurityAuditCheck[],
-  ) => ({ feature, checks: jest.fn().mockResolvedValue(checks) });
+  ) => ({ feature, checks: vi.fn().mockResolvedValue(checks) });
   // Registered in the opposite order of the report.
   const machines = contribution('feature.virtual-machines', [
     check('vm_ssh_access', 'review', 'root'),
@@ -31,7 +32,7 @@ const createAudit = ({
   const service = new SecurityAuditService(
     { engineSummary } as never,
     {
-      read: jest.fn().mockResolvedValue({
+      read: vi.fn().mockResolvedValue({
         kernelRelease: '6.8.0',
         unprivilegedBpfDisabled: 2,
         hypervisor: true,
@@ -48,8 +49,6 @@ const createAudit = ({
 };
 
 describe('SecurityAuditService', () => {
-  afterEach(() => jest.restoreAllMocks());
-
   it('lists every check most urgent first, whoever registered first', async () => {
     const { ids } = createAudit({
       enabled: ['feature.android', 'feature.virtual-machines'],
@@ -86,9 +85,9 @@ describe('SecurityAuditService', () => {
   });
 
   it('reports the engine checks as unknown when the engine cannot be read', async () => {
-    jest.spyOn(Logger.prototype, 'warn').mockImplementation();
+    vi.spyOn(Logger.prototype, 'warn').mockReturnValue();
     const { service } = createAudit({
-      engineSummary: jest.fn().mockRejectedValue(new Error('refused')),
+      engineSummary: vi.fn().mockRejectedValue(new Error('refused')),
     });
     expect((await service.run()).checks).toEqual([
       { id: 'kernel_updates', status: 'review', observed: null },

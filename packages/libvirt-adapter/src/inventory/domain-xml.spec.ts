@@ -1,3 +1,4 @@
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { DomainControlState, ErrorNumber } from '@rebroid/libvirt-rpc';
 import type { LibvirtClient, NonnullDomain } from '@rebroid/libvirt-rpc';
 import { libvirtError } from '../testing/fake-libvirt';
@@ -8,8 +9,8 @@ const dom = { name: 'vm', uuid: new Uint8Array(16), id: 1 } as NonnullDomain;
 const setup = (libVersion: number, controlInfo: () => Promise<unknown>) => {
   const client = {
     libVersion,
-    domainGetControlInfo: jest.fn(controlInfo),
-    domainGetXmlDesc: jest.fn(async () => ({ xml: '<domain/>' })),
+    domainGetControlInfo: vi.fn(controlInfo),
+    domainGetXmlDesc: vi.fn(async () => ({ xml: '<domain/>' })),
   };
   const read = () =>
     readDomainXml(
@@ -22,8 +23,7 @@ const setup = (libVersion: number, controlInfo: () => Promise<unknown>) => {
 
 const state = (value: number) => async () => ({ state: value });
 
-beforeEach(() => jest.useFakeTimers());
-afterEach(() => jest.useRealTimers());
+beforeEach(() => vi.useFakeTimers());
 
 describe('readDomainXml', () => {
   it('reads at once where the XML takes no job of the machine', async () => {
@@ -38,10 +38,10 @@ describe('readDomainXml', () => {
       state: taken ? DomainControlState.JOB : DomainControlState.OK,
     }));
     const xml = read();
-    await jest.advanceTimersByTimeAsync(300);
+    await vi.advanceTimersByTimeAsync(300);
     expect(client.domainGetXmlDesc).not.toHaveBeenCalled();
     taken = false;
-    await jest.advanceTimersByTimeAsync(50);
+    await vi.advanceTimersByTimeAsync(50);
     await expect(xml).resolves.toBe('<domain/>');
   });
 
@@ -51,7 +51,7 @@ describe('readDomainXml', () => {
       state(DomainControlState.OCCUPIED),
     );
     const failure = read().catch((error: unknown) => error);
-    await jest.advanceTimersByTimeAsync(1_050);
+    await vi.advanceTimersByTimeAsync(1_050);
     expect(isJobTaken(await failure)).toBe(true);
     expect(client.domainGetXmlDesc).not.toHaveBeenCalled();
   });

@@ -18,9 +18,6 @@ vi.mock('@/server/auth/mfa-crypto', async importOriginal => ({
 
 afterEach(() => {
   resetDatabaseForTests()
-  vi.restoreAllMocks()
-  vi.unstubAllEnvs()
-  vi.unstubAllGlobals()
 })
 
 it('keeps recovery codes readable and copyable on the setup page after MFA revokes the initiating session', async () => {

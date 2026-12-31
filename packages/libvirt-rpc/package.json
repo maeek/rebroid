@@ -60,7 +60,7 @@
     "generate:check": "node scripts/generate.mts --check",
     "pack:check": "pnpm build && node scripts/pack-check.mts",
     "record": "tsc -p tsconfig.json && node test-dist/testing/record-fixture.js",
-    "test": "tsc -p tsconfig.json && node --test --test-timeout=30000 \"test-dist/**/*.spec.js\" \"scripts/**/*.spec.mts\"",
+    "test:node": "tsc -p tsconfig.json && node --test --test-timeout=30000 \"test-dist/**/*.spec.js\" \"scripts/**/*.spec.mts\"",
     "test:gpg": "node --test --test-timeout=60000 \"scripts/**/*.gpg.mts\"",
     "test:integration": "tsc -p tsconfig.json && node scripts/integration.mts",
     "typecheck": "tsc --noEmit -p tsconfig.json && tsc -p scripts/tsconfig.json"

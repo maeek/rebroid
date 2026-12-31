@@ -1,3 +1,4 @@
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { Logger } from '@nestjs/common';
 import { createLocalLibvirt } from '@rebroid/libvirt-adapter';
 import type { HostState } from '@rebroid/libvirt-adapter/contracts';
@@ -55,21 +56,21 @@ const setup = (
     getOrThrow: () => 'registry.example/host-agent:v1.2.3',
   };
   const agents = {
-    accept: jest.fn(),
-    consumer: jest.fn(),
-    hosts: jest.fn(),
-    localHostName: jest.fn().mockReturnValue(null),
-    subscribeHosts: jest.fn(),
-    hostsChanged: jest.fn().mockResolvedValue(undefined),
-    connectedAgent: jest.fn().mockReturnValue(null),
-    openEnrolment: jest.fn().mockReturnValue(null),
-    issueToken: jest.fn().mockResolvedValue({ token: 'rbh1_x', expiresAt }),
-    hostRemoved: jest.fn().mockResolvedValue(undefined),
-    close: jest.fn().mockResolvedValue(undefined),
+    accept: vi.fn(),
+    consumer: vi.fn(),
+    hosts: vi.fn(),
+    localHostName: vi.fn().mockReturnValue(null),
+    subscribeHosts: vi.fn(),
+    hostsChanged: vi.fn().mockResolvedValue(undefined),
+    connectedAgent: vi.fn().mockReturnValue(null),
+    openEnrolment: vi.fn().mockReturnValue(null),
+    issueToken: vi.fn().mockResolvedValue({ token: 'rbh1_x', expiresAt }),
+    hostRemoved: vi.fn().mockResolvedValue(undefined),
+    close: vi.fn().mockResolvedValue(undefined),
   };
   const find = (id: string) => records.find((record) => record.id === id);
   const repository = {
-    syncLocalHost: jest.fn(async (enabled: boolean) => {
+    syncLocalHost: vi.fn(async (enabled: boolean) => {
       const existing = find('local');
       if (existing) existing.enabled = enabled;
       else if (enabled) records.push(localRecord());
@@ -102,10 +103,10 @@ const setup = (
     },
   };
   const metrics = {
-    hostState: jest.fn(),
-    pool: jest.fn(),
-    call: jest.fn(),
-    forget: jest.fn(),
+    hostState: vi.fn(),
+    pool: vi.fn(),
+    call: vi.fn(),
+    forget: vi.fn(),
   };
   const service = new LibvirtHostsService(
     config as never,
@@ -121,9 +122,9 @@ const setup = (
         transport,
       }),
     undefined as never,
-    { forget: jest.fn() } as never,
+    { forget: vi.fn() } as never,
   );
-  const settle = () => jest.advanceTimersByTimeAsync(0);
+  const settle = () => vi.advanceTimersByTimeAsync(0);
   const boot = async () => {
     await service.onApplicationBootstrap();
     await settle();
@@ -147,11 +148,7 @@ const setup = (
 
 beforeEach(() => {
   Logger.overrideLogger(false);
-  jest.useFakeTimers();
-});
-
-afterEach(() => {
-  jest.useRealTimers();
+  vi.useFakeTimers();
 });
 
 describe('LibvirtHostsService', () => {

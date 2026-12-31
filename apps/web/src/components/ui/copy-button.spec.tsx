@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen } from '@testing-library/react'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { toast } from '@/hooks/use-toast'
 import { renderWithLocale } from '@/test/i18n'
 import { CopyButton } from './copy-button'
@@ -11,7 +11,6 @@ beforeEach(() => {
   vi.useFakeTimers()
   Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } })
 })
-afterEach(() => vi.useRealTimers())
 
 describe('CopyButton', () => {
   it('confirms only a completed write, keeps its text stable, and clears feedback', async () => {

@@ -1,3 +1,4 @@
+import { describe, it, expect, vi } from 'vitest';
 import { AndroidAppsRuntimeConfigurationService } from './android-apps-runtime-configuration.service';
 
 describe('AndroidAppsRuntimeConfigurationService.removeIfConfigurationChanged', () => {
@@ -15,7 +16,7 @@ describe('AndroidAppsRuntimeConfigurationService.removeIfConfigurationChanged', 
     }: { hostLoopDevices?: string[] | null; profileMode?: string } = {},
   ) => {
     const lifecycle = {
-      inspectContainer: jest.fn().mockResolvedValue({
+      inspectContainer: vi.fn().mockResolvedValue({
         Config: {
           Cmd: ['androidboot.redroid_gpu_mode=guest'],
           Labels: inspect.labels ?? {},
@@ -23,9 +24,9 @@ describe('AndroidAppsRuntimeConfigurationService.removeIfConfigurationChanged', 
         HostConfig: { CgroupnsMode: 'private', ...inspect.hostConfig },
         State: { Running: false },
       }),
-      removeContainer: jest.fn(),
+      removeContainer: vi.fn(),
     };
-    const networkPolicy = { remove: jest.fn() };
+    const networkPolicy = { remove: vi.fn() };
     const service = new AndroidAppsRuntimeConfigurationService(
       { containerProfile, cgroupnsMode: 'private' } as never,
       {} as never,
@@ -138,7 +139,7 @@ describe('AndroidAppsRuntimeConfigurationService.resolveSecurity', () => {
     new AndroidAppsRuntimeConfigurationService(
       { containerProfile } as never,
       {
-        readAndroidContainerSecurity: jest
+        readAndroidContainerSecurity: vi
           .fn()
           .mockResolvedValue({ profile: 'hardened', cgroupnsMode: 'host' }),
       } as never,

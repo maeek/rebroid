@@ -1,3 +1,4 @@
+import { describe, it, expect, vi } from 'vitest';
 import { AndroidAppsLifecycleTransitionService } from '../../common/services/android-apps-lifecycle-transition.service';
 import { AndroidApplication } from '../../android-application.entity';
 import { AndroidApplicationLifecycleStage } from '../../contracts/android-application-status';
@@ -15,18 +16,18 @@ const reservation = {
 describe('AndroidAppsRuntimeActivationService', () => {
   const setup = (exists: boolean, failFirstStart = true) => {
     const error = new Error('Network or container not found');
-    const startContainer = jest.fn().mockResolvedValue(undefined);
+    const startContainer = vi.fn().mockResolvedValue(undefined);
     if (failFirstStart) startContainer.mockRejectedValueOnce(error);
-    const createApplicationContainer = jest
+    const createApplicationContainer = vi
       .fn()
       .mockResolvedValue({ id: 'replacement' });
-    const createRuntimeBoundary = jest.fn();
-    const updateProgress = jest.fn().mockResolvedValue(true);
+    const createRuntimeBoundary = vi.fn();
+    const updateProgress = vi.fn().mockResolvedValue(true);
     const images = {
-      imageExists: jest.fn().mockResolvedValue(true),
-      pullImage: jest.fn(),
+      imageExists: vi.fn().mockResolvedValue(true),
+      pullImage: vi.fn(),
     };
-    const readAndroidRendering = jest.fn().mockResolvedValue({
+    const readAndroidRendering = vi.fn().mockResolvedValue({
       mode: 'host',
       renderDevice: '/dev/dri/renderD128',
     });
@@ -38,38 +39,38 @@ describe('AndroidAppsRuntimeActivationService', () => {
     } as never;
     const lifecycle = {
       startContainer,
-      observe: jest.fn().mockResolvedValue({ exists }),
-      inspectContainer: jest.fn(),
-      removeContainer: jest.fn(),
-      stopContainer: jest.fn(),
+      observe: vi.fn().mockResolvedValue({ exists }),
+      inspectContainer: vi.fn(),
+      removeContainer: vi.fn(),
+      stopContainer: vi.fn(),
     };
     const android = {
-      shouldPrepareRemoteAccess: jest.fn().mockReturnValue(false),
-      prepareRuntime: jest.fn(
+      shouldPrepareRemoteAccess: vi.fn().mockReturnValue(false),
+      prepareRuntime: vi.fn(
         async (_app, _id, beforeRemoteAccess: () => Promise<void>) => {
           await beforeRemoteAccess();
         },
       ),
     };
     const tracker = {
-      ensureActive: jest.fn(),
-      isCancelled: jest.fn().mockReturnValue(false),
+      ensureActive: vi.fn(),
+      isCancelled: vi.fn().mockReturnValue(false),
     };
     const network = {
-      attachRuntimeSupport: jest.fn(),
+      attachRuntimeSupport: vi.fn(),
       createRuntimeBoundary,
-      deviceFixedIp: jest.fn().mockResolvedValue(null),
-      startWithPolicy: jest.fn(
+      deviceFixedIp: vi.fn().mockResolvedValue(null),
+      startWithPolicy: vi.fn(
         (_app: AndroidApplication, start: () => Promise<void>) => start(),
       ),
     };
-    const keyboardLayout = { prepare: jest.fn() };
+    const keyboardLayout = { prepare: vi.fn() };
     const service = new AndroidAppsRuntimeActivationService(
       config,
       lifecycle as never,
       { createApplicationContainer } as never,
       images as never,
-      { engineSummary: jest.fn().mockResolvedValue({}) } as never,
+      { engineSummary: vi.fn().mockResolvedValue({}) } as never,
       android as never,
       network as never,
       {
@@ -77,18 +78,18 @@ describe('AndroidAppsRuntimeActivationService', () => {
         advanceJob: AndroidAppsLifecycleTransitionService.prototype.advanceJob,
       } as never,
       tracker as never,
-      { append: jest.fn() } as never,
+      { append: vi.fn() } as never,
       new AndroidAppsRuntimeConfigurationService(
         config,
         {
           readAndroidRendering,
-          readAndroidContainerSecurity: jest.fn().mockResolvedValue({
+          readAndroidContainerSecurity: vi.fn().mockResolvedValue({
             profile: 'privileged',
             cgroupnsMode: 'private',
           }),
         } as never,
         lifecycle as never,
-        { remove: jest.fn() } as never,
+        { remove: vi.fn() } as never,
         { hostLoopDevices: async () => null } as never,
       ),
       keyboardLayout as never,

@@ -1,3 +1,4 @@
+import { describe, it, expect } from 'vitest';
 import { compatibilityOf } from './agent-compatibility';
 import agentSupport from './agent-support.json';
 

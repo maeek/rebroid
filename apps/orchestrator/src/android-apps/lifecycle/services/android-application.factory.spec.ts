@@ -1,3 +1,4 @@
+import { it, expect } from 'vitest';
 import { AndroidApplicationFactory } from './android-application.factory';
 
 it('gives a new device the WebRTC viewer transport', () => {

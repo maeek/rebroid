@@ -1,11 +1,11 @@
+import { test } from "vitest";
 import assert from "node:assert/strict";
-import test from "node:test";
-import { FragmentedMp4Muxer } from "../dist/modules/display/viewer/assets/fragmented-mp4.js";
+import { FragmentedMp4Muxer } from "../src/modules/display/viewer/src/fragmented-mp4.ts";
 import {
   annexBToAvcSample,
   codecConfiguration,
-} from "../dist/modules/display/viewer/assets/h264.js";
-import { codecConfiguration as serverConfiguration } from "../dist/modules/display/viewer/src/h264.js";
+} from "../src/modules/display/viewer/src/h264.ts";
+import { codecConfiguration as serverConfiguration } from "../src/modules/display/viewer/src/h264.ts";
 
 const annexB = (...nals) =>
   Uint8Array.from(nals.flatMap((nal) => [0, 0, 0, 1, ...nal]));

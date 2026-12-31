@@ -1,5 +1,5 @@
+import { test } from "vitest";
 import assert from "node:assert/strict";
-import { test } from "node:test";
 import { formatLogLine } from "./log-line";
 
 test("formatLogLine writes a Pino-shaped record whose own keys win", () => {

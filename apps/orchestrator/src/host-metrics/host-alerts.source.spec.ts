@@ -1,3 +1,4 @@
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 import type { HostMetrics, HostUsage } from '@rebroid/core/contracts/metrics';
 import type { AlertLimits } from '../alerts/contracts/alert-sources.port';
 import type { HostAgentsPort } from '../host-agents/contracts/host-agents.port';
@@ -38,8 +39,8 @@ describe('isSustained', () => {
 });
 
 describe('HostAlertsSource', () => {
-  const metrics = jest.fn<Promise<HostMetrics>, [string]>();
-  const awaySince = jest.fn<Date | null, [string]>();
+  const metrics = vi.fn<(...args: [string]) => Promise<HostMetrics>>();
+  const awaySince = vi.fn<(...args: [string]) => Date | null>();
   const source = new HostAlertsSource(
     [],
     {

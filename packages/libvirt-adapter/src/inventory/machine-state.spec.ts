@@ -1,3 +1,4 @@
+import { describe, it, expect } from 'vitest';
 import { DomainPausedReason, DomainState } from '@rebroid/libvirt-rpc';
 import { machineStateOf } from './machine-state';
 import { formatUuid, parseUuid } from './uuid';

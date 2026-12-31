@@ -1,3 +1,4 @@
+import { describe, it, expect } from 'vitest';
 import { findScreenText } from './screen-text';
 import type { VisionDetection } from './vision-observation';
 

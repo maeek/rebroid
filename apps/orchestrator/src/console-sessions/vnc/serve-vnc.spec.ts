@@ -1,3 +1,4 @@
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 import {
   createFakeRfbServer,
   type FakeRfbServerOptions,
@@ -22,7 +23,7 @@ describe('serveVnc', () => {
     const socket = new FakeBrowserSocket();
     const session = new AbortController();
     const exchange = new SignInExchange(socket.webSocket, session.signal);
-    const onEstablished = jest.fn();
+    const onEstablished = vi.fn();
     let reason: string | undefined;
     const ended = serveVnc({
       socket: socket.webSocket,
@@ -77,11 +78,8 @@ describe('serveVnc', () => {
   };
 
   beforeEach(() => {
-    jest.useFakeTimers({
-      doNotFake: ['nextTick', 'setImmediate', 'queueMicrotask'],
-    });
+    vi.useFakeTimers();
   });
-  afterEach(() => jest.useRealTimers());
 
   it('opens a server without a password and asks for none', async () => {
     const { server, socket, told, openScreen, onEstablished } = serve({
@@ -199,11 +197,11 @@ describe('serveVnc', () => {
     expect(told()).toEqual([{ type: 'ready', encrypted: false }]);
     expect(reason()).toBeUndefined();
 
-    await jest.advanceTimersByTimeAsync(signInLimits.connectingMs);
+    await vi.advanceTimersByTimeAsync(signInLimits.connectingMs);
 
     await expect(ended).resolves.toBe('upstream_failed');
     expect(stream.destroyed).toBe(true);
-    expect(jest.getTimerCount()).toBe(0);
+    expect(vi.getTimerCount()).toBe(0);
   });
 
   it.each([

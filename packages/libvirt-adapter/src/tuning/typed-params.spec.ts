@@ -1,3 +1,4 @@
+import { describe, it, expect } from 'vitest';
 import type { TypedParam } from '@rebroid/libvirt-rpc';
 import {
   MEMORY_PARAM_UNLIMITED,

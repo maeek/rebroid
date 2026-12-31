@@ -1,3 +1,4 @@
+import { it, expect, vi } from 'vitest';
 import { serveControllers } from '../../feature-flags/testing/serve-controllers';
 import { AutomationRunDetailsService } from '../services/automation-run-details.service';
 import { AutomationRunHistoryService } from '../services/automation-run-history.service';
@@ -5,10 +6,10 @@ import { AutomationRunsController } from './automation-runs.controller';
 
 it('validates the app workflow history and run detail routes', async () => {
   const service = {
-    listApplicationWorkflowRuns: jest
+    listApplicationWorkflowRuns: vi
       .fn()
       .mockResolvedValue({ items: [], total: 0, pageSize: 10 }),
-    getApplicationWorkflowRun: jest.fn().mockResolvedValue({ id: 'run' }),
+    getApplicationWorkflowRun: vi.fn().mockResolvedValue({ id: 'run' }),
   };
   const app = await serveControllers({
     controllers: [AutomationRunsController],

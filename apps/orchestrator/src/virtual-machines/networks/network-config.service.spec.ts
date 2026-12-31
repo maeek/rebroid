@@ -1,3 +1,4 @@
+import { describe, it, expect, beforeEach } from 'vitest';
 import { InstanceAdmissionService } from '../../instance-admission/instance-admission.service';
 import type { LibvirtNetworkLifecyclePort } from '@rebroid/libvirt-adapter/contracts';
 import type { InventoryReadModel } from '../inventory/inventory-read-model.service';

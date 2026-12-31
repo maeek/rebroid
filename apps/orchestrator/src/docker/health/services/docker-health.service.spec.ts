@@ -1,3 +1,4 @@
+import { it, expect, vi } from 'vitest';
 import { OperationDeadlineExceededError } from '../../../common/operation-deadline';
 import { DockerHealthService } from './docker-health.service';
 
@@ -79,7 +80,7 @@ it('reports a Docker probe that misses its deadline as busy rather than offline'
 });
 
 it('does not ask an engine again that is known to be silent', async () => {
-  const ping = jest.fn();
+  const ping = vi.fn();
   const health = new DockerHealthService(
     {
       ping,

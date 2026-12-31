@@ -1,3 +1,4 @@
+import { describe, it, expect, vi } from 'vitest';
 import type { AndroidApplication } from '../../android-application.entity';
 import { AndroidAppsPolicyGate } from '../../common/services/android-apps-policy-gate.service';
 import { AndroidApplicationStatus } from '../../contracts/android-application-status';
@@ -22,10 +23,10 @@ const setup = (initial: Partial<StoredDevice> = {}) => {
   const enabled = new Set(['feature.firewall', 'feature.egress-gateways']);
   const stable = { held: false, beforeRun: () => undefined as void };
   const features = {
-    assertEnabled: jest.fn((key: string) => {
+    assertEnabled: vi.fn((key: string) => {
       if (!enabled.has(key)) throw new Error(`${key} is disabled`);
     }),
-    runWithStableFlags: jest.fn(async <T>(operation: () => Promise<T>) => {
+    runWithStableFlags: vi.fn(async <T>(operation: () => Promise<T>) => {
       stable.beforeRun();
       stable.held = true;
       try {
@@ -38,22 +39,23 @@ const setup = (initial: Partial<StoredDevice> = {}) => {
   const gate = new AndroidAppsPolicyGate();
   const applied: { id: string; egressGatewayId: string | null }[] = [];
   const network = {
-    applyStoredPolicy: jest.fn(async (id: string) => {
+    applyStoredPolicy: vi.fn(async (id: string) => {
       const device = devices.get(id)!;
       applied.push({ id, egressGatewayId: device.egressGatewayId });
       return { ...device } as AndroidApplication;
     }),
-    reconcileNetworkPolicies: jest.fn().mockResolvedValue({ reconciled: 2 }),
+    reconcileNetworkPolicies: vi.fn().mockResolvedValue({ reconciled: 2 }),
   };
   const runtimeNetwork = {
-    reconcilePolicy: jest.fn<
-      Promise<{ status: string; message: string }>,
-      [AndroidApplication]
+    reconcilePolicy: vi.fn<
+      (
+        ...args: [AndroidApplication]
+      ) => Promise<{ status: string; message: string }>
     >(async () => ({ status: 'applied', message: 'Applied.' })),
   };
   const savedWithStableFlags: boolean[] = [];
   const writer = {
-    saveEgressRoute: jest.fn(
+    saveEgressRoute: vi.fn(
       async ({ id }: AndroidApplication, gatewayId: string | null) => {
         savedWithStableFlags.push(stable.held);
         const device = devices.get(id)!;
@@ -65,10 +67,10 @@ const setup = (initial: Partial<StoredDevice> = {}) => {
     ),
   };
   let reapplier: ((gatewayId: string) => Promise<void>) | undefined;
-  const unregister = jest.fn();
-  const unregisterDevices = jest.fn();
+  const unregister = vi.fn();
+  const unregisterDevices = vi.fn();
   const gateways = {
-    describeGateways: jest.fn(
+    describeGateways: vi.fn(
       async (ids: readonly string[]) =>
         new Map(
           ids
@@ -79,14 +81,14 @@ const setup = (initial: Partial<StoredDevice> = {}) => {
             ]),
         ),
     ),
-    registerRouteReapplier: jest.fn((callback: typeof reapplier) => {
+    registerRouteReapplier: vi.fn((callback: typeof reapplier) => {
       reapplier = callback;
       return unregister;
     }),
-    registerRoutedDevices: jest.fn(() => unregisterDevices),
+    registerRoutedDevices: vi.fn(() => unregisterDevices),
   };
   const repository = {
-    findRunningIdsByEgressGateway: jest.fn(async (gatewayId: string) =>
+    findRunningIdsByEgressGateway: vi.fn(async (gatewayId: string) =>
       [...devices.values()]
         .filter(
           (device) =>
@@ -99,7 +101,7 @@ const setup = (initial: Partial<StoredDevice> = {}) => {
   const service = new AndroidAppsEgressRouteService(
     gate,
     {
-      reconcileById: jest.fn(async (id: string) => ({ ...devices.get(id)! })),
+      reconcileById: vi.fn(async (id: string) => ({ ...devices.get(id)! })),
     } as never,
     writer as never,
     network as never,

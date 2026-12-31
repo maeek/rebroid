@@ -1,3 +1,4 @@
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 import {
   DomainSnapshotXMLFlags,
   DomainXMLFlags,
@@ -20,15 +21,15 @@ describe('LibvirtMachineSnapshotsService', () => {
     new: 1_800_000_000,
   };
   const client = {
-    domainListAllSnapshots: jest.fn(async () => ({
+    domainListAllSnapshots: vi.fn(async () => ({
       snapshots: Object.keys(created).map((name) => ({ name, dom })),
       ret: 2,
     })),
-    domainHasCurrentSnapshot: jest.fn(async () => ({ result: 1 })),
-    domainSnapshotCurrent: jest.fn(async () => ({
+    domainHasCurrentSnapshot: vi.fn(async () => ({ result: 1 })),
+    domainSnapshotCurrent: vi.fn(async () => ({
       snap: { name: 'old', dom },
     })),
-    domainSnapshotGetXmlDesc: jest.fn(
+    domainSnapshotGetXmlDesc: vi.fn(
       async ({ snap }: { snap: { name: string } }) => ({
         xml: `<domainsnapshot><name>${snap.name}</name><creationTime>${created[snap.name]}</creationTime></domainsnapshot>`,
       }),
@@ -47,7 +48,7 @@ describe('LibvirtMachineSnapshotsService', () => {
   const listed = async () =>
     (await service.list(ref)).map(({ name, current }) => [name, current]);
 
-  beforeEach(() => jest.clearAllMocks());
+  beforeEach(() => vi.clearAllMocks());
 
   it('lists snapshots newest first, marks the current one and reads no secrets', async () => {
     expect(await listed()).toEqual([
@@ -94,14 +95,14 @@ describe('LibvirtMachineSnapshotsService', () => {
       `<domain type="kvm"><vcpu>${vcpus}</vcpu></domain>`;
     const read = {
       libVersion: 10_000_000,
-      domainLookupByUuid: jest.fn(async () => ({ dom })),
-      domainSnapshotLookupByName: jest.fn(async () => ({
+      domainLookupByUuid: vi.fn(async () => ({ dom })),
+      domainSnapshotLookupByName: vi.fn(async () => ({
         snap: { name: 'old', dom },
       })),
-      domainSnapshotGetXmlDesc: jest.fn(async () => ({
+      domainSnapshotGetXmlDesc: vi.fn(async () => ({
         xml: `<domainsnapshot>${domain(1)}</domainsnapshot>`,
       })),
-      domainGetXmlDesc: jest.fn(async () => ({ xml: domain(2) })),
+      domainGetXmlDesc: vi.fn(async () => ({ xml: domain(2) })),
     };
     const comparing = new LibvirtMachineSnapshotsService({
       call: (_options: unknown, fn: HostCallFunction<unknown>) =>

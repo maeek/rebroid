@@ -91,14 +91,14 @@ export class AutomationRun {
   @Column({ type: 'varchar', nullable: true })
   targetProfileName!: string | null;
 
-  @Column()
+  @Column({ type: 'varchar' })
   trigger!: AutomationRunTrigger;
 
   /** The run used unsaved editor changes instead of the saved workflow. */
   @Column({ type: 'boolean', default: false })
   draft?: boolean;
 
-  @Column({ default: AutomationRunStatus.Queued })
+  @Column({ type: 'varchar', default: AutomationRunStatus.Queued })
   status!: AutomationRunStatus;
 
   @Column({ type: 'datetime', nullable: true })

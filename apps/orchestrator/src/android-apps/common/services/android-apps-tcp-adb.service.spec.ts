@@ -1,3 +1,4 @@
+import { describe, it, expect, vi } from 'vitest';
 import { spawnSync } from 'node:child_process';
 import { readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -10,7 +11,7 @@ import type { DeviceGuestShellPort } from '../../../device-runtime/contracts/dev
 import type { RuntimeErrorClassifierPort } from '../../../device-runtime/contracts/runtime-error-classifier.port';
 import { AndroidAppsTcpAdbService } from './android-apps-tcp-adb.service';
 
-jest.mock('node:timers/promises', () => ({
+vi.mock('node:timers/promises', () => ({
   setTimeout: (
     ms: number,
     _value: unknown,
@@ -34,12 +35,12 @@ const target = { containerId: 'container-1', adbPort: 5555 };
 const ready = { stdout: 'ready', stderr: '', exitCode: 0 };
 const setup = (privileged = true) => {
   const exec = {
-    runWithOutput: jest.fn().mockResolvedValue(ready),
+    runWithOutput: vi.fn().mockResolvedValue(ready),
   };
   const engine = {
-    isTransientTransportError: jest.fn().mockReturnValue(false),
+    isTransientTransportError: vi.fn().mockReturnValue(false),
   };
-  const capabilities = { recordAdbAppRule: jest.fn() };
+  const capabilities = { recordAdbAppRule: vi.fn() };
   return {
     exec,
     engine,
@@ -68,8 +69,6 @@ const runGuestScript = (command: string[], stubs: string[], env = {}) =>
   });
 
 describe('shared Android TCP ADB preparation', () => {
-  afterEach(() => jest.useRealTimers());
-
   it.each([
     { persist: '5555', service: '', state: 'running', mutations: '' },
     { persist: '', service: '5555', state: 'running', mutations: '' },
@@ -247,25 +246,25 @@ describe('shared Android TCP ADB preparation', () => {
   });
 
   it('retries transient failures at most three times inside one deadline', async () => {
-    jest.useFakeTimers();
+    vi.useFakeTimers();
     const { preparation, exec, engine } = setup();
     const failure = new Error('connection reset');
     exec.runWithOutput.mockRejectedValue(failure);
     engine.isTransientTransportError.mockReturnValue(true);
     const pending = preparation.prepare(target, new OperationDeadline(10_000));
     const rejected = expect(pending).rejects.toBe(failure);
-    await jest.advanceTimersByTimeAsync(2_000);
+    await vi.advanceTimersByTimeAsync(2_000);
     await rejected;
     expect(exec.runWithOutput).toHaveBeenCalledTimes(3);
   });
 
   it('returns the shared preparation result after a transient retry', async () => {
-    jest.useFakeTimers();
+    vi.useFakeTimers();
     const { preparation, exec, engine } = setup();
     exec.runWithOutput.mockRejectedValueOnce(new Error('reset'));
     engine.isTransientTransportError.mockReturnValue(true);
     const pending = preparation.prepare(target, new OperationDeadline(10_000));
-    await jest.advanceTimersByTimeAsync(500);
+    await vi.advanceTimersByTimeAsync(500);
     await expect(pending).resolves.toEqual(ready);
     expect(exec.runWithOutput).toHaveBeenCalledTimes(2);
   });
@@ -280,7 +279,7 @@ describe('shared Android TCP ADB preparation', () => {
   });
 
   it('stops retry admission when the deadline expires during backoff', async () => {
-    jest.useFakeTimers();
+    vi.useFakeTimers();
     const { preparation, exec, engine } = setup();
     exec.runWithOutput.mockRejectedValue(new Error('reset'));
     engine.isTransientTransportError.mockReturnValue(true);
@@ -288,13 +287,13 @@ describe('shared Android TCP ADB preparation', () => {
     const rejected = expect(pending).rejects.toBeInstanceOf(
       OperationDeadlineExceededError,
     );
-    await jest.advanceTimersByTimeAsync(200);
+    await vi.advanceTimersByTimeAsync(200);
     await rejected;
     expect(exec.runWithOutput).toHaveBeenCalledTimes(1);
   });
 
   it('withdraws retry wait when the caller cancels', async () => {
-    jest.useFakeTimers();
+    vi.useFakeTimers();
     const { preparation, exec, engine } = setup();
     exec.runWithOutput.mockRejectedValue(new Error('reset'));
     engine.isTransientTransportError.mockReturnValue(true);
@@ -305,10 +304,10 @@ describe('shared Android TCP ADB preparation', () => {
       controller.signal,
     );
     const rejected = expect(pending).rejects.toThrow('cancelled');
-    await jest.advanceTimersByTimeAsync(1);
+    await vi.advanceTimersByTimeAsync(1);
     controller.abort(new Error('cancelled'));
     await rejected;
-    await jest.advanceTimersByTimeAsync(2_000);
+    await vi.advanceTimersByTimeAsync(2_000);
     expect(exec.runWithOutput).toHaveBeenCalledTimes(1);
   });
 

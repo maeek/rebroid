@@ -1,3 +1,4 @@
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 import type { ExternalDeviceConnection } from '@rebroid/core/android/android-device';
 import type { ExternalAdbBrokerClient } from './external-adb-broker.client';
 import type { ExternalAndroidDevice } from './external-android-device.entity';
@@ -30,15 +31,15 @@ const device = (
 
 describe('ExternalDevicesSweeper', () => {
   const devices = {
-    findActive: jest.fn(),
-    findById: jest.fn(),
-    updateAttempt: jest.fn(),
+    findActive: vi.fn(),
+    findById: vi.fn(),
+    updateAttempt: vi.fn(),
   };
-  const broker = { listViewers: jest.fn() };
-  const policy = { isEnabled: jest.fn() };
-  const attempts = { invalidate: jest.fn(), observe: jest.fn() };
-  const features = { isEnabled: jest.fn() };
-  const settings = { getSettings: jest.fn() };
+  const broker = { listViewers: vi.fn() };
+  const policy = { isEnabled: vi.fn() };
+  const attempts = { invalidate: vi.fn(), observe: vi.fn() };
+  const features = { isEnabled: vi.fn() };
+  const settings = { getSettings: vi.fn() };
   let lock: ExternalDeviceOperationLock;
   let sweeper: ExternalDevicesSweeper;
 
@@ -50,7 +51,7 @@ describe('ExternalDevicesSweeper', () => {
   };
 
   beforeEach(() => {
-    jest.resetAllMocks();
+    vi.resetAllMocks();
     lock = new ExternalDeviceOperationLock();
     sweeper = new ExternalDevicesSweeper(
       devices as unknown as ExternalDevicesRepository,

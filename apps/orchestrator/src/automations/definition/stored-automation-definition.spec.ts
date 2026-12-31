@@ -1,3 +1,4 @@
+import { describe, it, expect } from 'vitest';
 import { AUTOMATION_API_VERSION } from '@rebroid/core/automation/definition';
 import { StoredFormatError } from '../../common/stored-format';
 import {

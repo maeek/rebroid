@@ -1,3 +1,4 @@
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { InstanceAdmissionService } from '../../instance-admission/instance-admission.service';
 import { HostChangeRunner } from './host-change-runner';
 
@@ -72,7 +73,7 @@ describe('HostChangeRunner', () => {
     await running;
 
     await admission.close();
-    const work = jest.fn();
+    const work = vi.fn();
     await expect(runner.runAtOnce(work)).rejects.toMatchObject({
       response: { code: 'restore_in_progress' },
     });
@@ -90,7 +91,7 @@ describe('HostChangeRunner', () => {
 
   it('refuses a change while a restore holds the gate', async () => {
     await admission.close();
-    const work = jest.fn();
+    const work = vi.fn();
 
     await expect(runner.run(network, work)).rejects.toMatchObject({
       response: { code: 'restore_in_progress' },

@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { GET } from '@/app/api/internal/viewer/authorize/route'
 import { isCurrentAccountSession } from '@/server/auth/account-sessions'
 import { getCurrentSessionIdentity, getCurrentUser } from '@/server/auth/authorization'
@@ -49,11 +49,6 @@ const app = (
 })
 
 describe('internal viewer authorization', () => {
-  afterEach(() => {
-    vi.resetAllMocks()
-    vi.unstubAllEnvs()
-  })
-
   it('requires a service secret and a current matching web account', async () => {
     vi.stubEnv('ORCHESTRATOR_SHARED_SECRET', 'internal-fixture')
     expect((await GET(requestFor('wrong'))).status).toBe(401)

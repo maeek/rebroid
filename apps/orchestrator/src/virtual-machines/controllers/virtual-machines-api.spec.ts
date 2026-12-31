@@ -1,3 +1,12 @@
+import {
+  describe,
+  it,
+  expect,
+  beforeEach,
+  afterEach,
+  beforeAll,
+  vi,
+} from 'vitest';
 import { serveControllers } from '../../feature-flags/testing/serve-controllers';
 import { ConsoleSessionService } from '../console/sessions/console-session.service';
 import { PulseHistoryService } from '../pulses/pulse-history.service';
@@ -439,7 +448,7 @@ describe('virtual machines read API', () => {
     });
 
     it('reads the volumes of a pool named in capitals as those of the same pool', async () => {
-      const reads = jest.spyOn(fake.inventoryPort, 'listVolumes');
+      const reads = vi.spyOn(fake.inventoryPort, 'listVolumes');
       for (const uuid of [images.uuid, images.uuid.toUpperCase()]) {
         const response = await get(
           `/virtual-machines/hosts/a/storage-pools/${uuid}/volumes`,

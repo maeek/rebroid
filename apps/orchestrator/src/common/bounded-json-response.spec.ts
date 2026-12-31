@@ -1,3 +1,4 @@
+import { describe, it, expect, vi } from 'vitest';
 import { Readable } from 'node:stream';
 import { z } from 'zod';
 import {
@@ -10,7 +11,7 @@ import { ResponseBodyLimitError } from './bounded-response-body';
 
 const streamedResponse = (chunks: string[], init?: ResponseInit) => {
   let pulled = 0;
-  const cancel = jest.fn();
+  const cancel = vi.fn();
   const body = new ReadableStream<Uint8Array>({
     pull(controller) {
       const chunk = chunks[pulled++];

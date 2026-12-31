@@ -1,3 +1,4 @@
+import { it, expect, vi } from 'vitest';
 import { Logger } from '@nestjs/common';
 import type { DockerPlatformPrunePort } from '../../../docker/contracts/docker-platform-prune.port';
 import { DockerCleanUpRunService } from './docker-clean-up-run.service';
@@ -10,10 +11,7 @@ const settled = () => new Promise((resolve) => setImmediate(resolve));
 function setup() {
   const { log, jobs } = jobLogRecorder();
   let end: (error?: Error) => void = () => undefined;
-  const pruneAll = jest.fn<
-    ReturnType<DockerPlatformPrunePort['pruneAll']>,
-    Parameters<DockerPlatformPrunePort['pruneAll']>
-  >(
+  const pruneAll = vi.fn<DockerPlatformPrunePort['pruneAll']>(
     () =>
       new Promise((resolve, reject) => {
         end = (error) => (error ? reject(error) : resolve({} as never));
@@ -42,7 +40,7 @@ it('goes on in the background and says how far it is', async () => {
 });
 
 it('keeps what was removed when it fails, and logs why', async () => {
-  const warn = jest.spyOn(Logger.prototype, 'warn').mockReturnValue();
+  const warn = vi.spyOn(Logger.prototype, 'warn').mockReturnValue();
   const { runs, pruneAll, end } = setup();
   runs.start(choice);
   pruneAll.mock.calls[0][1]?.removed?.({

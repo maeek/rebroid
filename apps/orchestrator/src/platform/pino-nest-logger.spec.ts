@@ -1,8 +1,9 @@
+import { describe, it, expect, vi } from 'vitest';
 import type { FastifyBaseLogger } from 'fastify';
 import { PinoNestLogger } from './pino-nest-logger';
 
 function createLogger() {
-  const info = jest.fn();
+  const info = vi.fn();
   const parent = { info } as unknown as FastifyBaseLogger;
   return { logger: new PinoNestLogger(parent), info };
 }

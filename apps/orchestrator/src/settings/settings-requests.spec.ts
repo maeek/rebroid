@@ -1,3 +1,4 @@
+import { it, expect } from 'vitest';
 import { createAiProviderSchema } from '@rebroid/core/contracts/ai-providers';
 import { validateRequest } from '../common/testing/validate-request';
 

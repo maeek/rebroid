@@ -1,3 +1,4 @@
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { ConsoleFailure } from './console-failure';
 import { SignInExchange, signInLimits } from './sign-in-exchange';
 import { FakeBrowserSocket } from './testing/fake-browser-socket';
@@ -22,12 +23,11 @@ describe('SignInExchange', () => {
   };
 
   // The browser's socket reports what it sent in a microtask, which would count as a timer.
-  beforeEach(() => jest.useFakeTimers({ doNotFake: ['queueMicrotask'] }));
-  afterEach(() => jest.useRealTimers());
+  beforeEach(() => vi.useFakeTimers());
 
   it('uses a known sign-in once, when it has what the server asks for', async () => {
     const { exchange, say, told } = start();
-    const known = jest.fn(() =>
+    const known = vi.fn(() =>
       Promise.resolve({ username: 'ada', password: 'saved' }),
     );
     exchange.offer(known);
@@ -53,13 +53,13 @@ describe('SignInExchange', () => {
     const { exchange, told } = start();
     exchange.offer(() => Promise.resolve(known));
     void exchange.askSignIn(fields).catch(() => undefined);
-    await jest.advanceTimersByTimeAsync(0);
+    await vi.advanceTimersByTimeAsync(0);
     expect(told()).toEqual([{ type: 'sign-in-needed', fields }]);
   });
 
   it('prefers what the browser sent', async () => {
     const { exchange, say } = start();
-    const known = jest.fn();
+    const known = vi.fn();
     exchange.offer(known);
     say({ type: 'sign-in', username: 'ada', password: 'typed' });
     await expect(
@@ -123,7 +123,7 @@ describe('SignInExchange', () => {
 
     expect(told()).toEqual([{ type: 'ready', encrypted: true }]);
     expect(ended()).toBeNull();
-    expect(jest.getTimerCount()).toBe(0);
+    expect(vi.getTimerCount()).toBe(0);
   });
 
   it.each<[string, (exchange: ReturnType<typeof start>) => void]>([
@@ -182,18 +182,18 @@ describe('SignInExchange', () => {
 
   it('gives a server 15 seconds and a person 2 minutes', async () => {
     const { exchange, say, ended } = start();
-    jest.advanceTimersByTime(signInLimits.connectingMs - 1);
+    vi.advanceTimersByTime(signInLimits.connectingMs - 1);
     expect(ended()).toBeNull();
 
     const asked = exchange.askSignIn('password');
-    jest.advanceTimersByTime(signInLimits.personMs - 1);
+    vi.advanceTimersByTime(signInLimits.personMs - 1);
     expect(ended()).toBeNull();
     say({ type: 'sign-in', password: 'secret' });
     await asked;
 
-    jest.advanceTimersByTime(signInLimits.connectingMs - 1);
+    vi.advanceTimersByTime(signInLimits.connectingMs - 1);
     expect(ended()).toBeNull();
-    jest.advanceTimersByTime(1);
+    vi.advanceTimersByTime(1);
     expect(ended()).toBe('upstream_failed');
   });
 
@@ -201,7 +201,7 @@ describe('SignInExchange', () => {
     const { exchange, ended } = start();
     const asked = exchange.askSignIn('password');
 
-    jest.advanceTimersByTime(signInLimits.personMs);
+    vi.advanceTimersByTime(signInLimits.personMs);
 
     await expect(asked).rejects.toBeInstanceOf(ConsoleFailure);
     expect(ended()).toBe('idle');
@@ -211,7 +211,7 @@ describe('SignInExchange', () => {
     const { exchange, ended } = start();
     exchange.failsAs = 'sign_in_refused';
 
-    jest.advanceTimersByTime(signInLimits.connectingMs);
+    vi.advanceTimersByTime(signInLimits.connectingMs);
 
     expect(ended()).toBe('sign_in_refused');
   });

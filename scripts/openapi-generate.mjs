@@ -3,7 +3,6 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const app = resolve(root, "apps/display-sidecar");
 const contracts = resolve(root, "packages/display-sidecar-contracts");
 
 /**
@@ -11,15 +10,15 @@ const contracts = resolve(root, "packages/display-sidecar-contracts");
  * compares it with the committed one writes it instead.
  */
 if (process.argv.includes("--fetch"))
-  for (const args of [
-    ["node_modules/typescript/bin/tsc", "-p", "tsconfig.build.json"],
-    ["--test", "dist/openapi-document.spec.js"],
-  ])
-    execFileSync(process.execPath, args, {
-      cwd: app,
+  execFileSync(
+    resolve(root, "node_modules/.bin/vitest"),
+    ["run", "apps/display-sidecar/src/openapi-document.spec.ts"],
+    {
+      cwd: root,
       env: { ...process.env, REBROID_WRITE_OPENAPI: "1" },
       stdio: "inherit",
-    });
+    },
+  );
 
 execFileSync(
   resolve(root, "node_modules/.bin/openapi-typescript"),

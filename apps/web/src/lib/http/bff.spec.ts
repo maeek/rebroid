@@ -1,8 +1,6 @@
-import { afterEach, expect, it, vi } from 'vitest'
+import { expect, it, vi } from 'vitest'
 import { ActionResultError } from '@/shared/actions/action-result'
 import { bffFailureError, getBff, readBffFailure, sendBff } from './bff'
-
-afterEach(() => vi.unstubAllGlobals())
 
 it.each([
   (signal: AbortSignal) => getBff('/api/bff/test', signal),

@@ -1,3 +1,4 @@
+import { describe, it, expect } from 'vitest';
 import type { RestoreStagingResult } from './restore-stager.port';
 import { machinesStartingEmpty } from './empty-machines';
 

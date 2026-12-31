@@ -1,3 +1,4 @@
+import { describe, it, expect, afterEach, vi } from 'vitest';
 import { workspaceCallerHeaders } from '@rebroid/core/access/headers';
 import { AUTOMATION_AI_DEFAULT_CAPABILITIES_HEADER } from '@rebroid/core/automation/ai-run';
 import { ConfigService } from '@nestjs/config';
@@ -9,7 +10,7 @@ describe('automation authorization transport', () => {
     global.fetch = originalFetch;
   });
   it('uses the internal secret and rejects authorization failures', async () => {
-    const fetch = jest
+    const fetch = vi
       .fn()
       .mockResolvedValue(new Response(null, { status: 403 }));
     global.fetch = fetch;
@@ -48,7 +49,7 @@ describe('automation authorization transport', () => {
   ])(
     'keeps the refused step when web names it as %j',
     async (body, message) => {
-      global.fetch = jest
+      global.fetch = vi
         .fn()
         .mockResolvedValue(Response.json(body, { status: 403 }));
       const service = new AutomationRunAuthorizationService(
@@ -70,7 +71,7 @@ describe('automation authorization transport', () => {
   );
 
   it('names a device by its id and a virtual machine by its kind and host', async () => {
-    const fetch = jest
+    const fetch = vi
       .fn()
       .mockImplementation(async () => new Response(null, { status: 204 }));
     global.fetch = fetch;
@@ -122,7 +123,7 @@ describe('automation authorization transport', () => {
     const groupsFor = async (groups: string | null) => {
       const headers = new Headers({ 'x-rebroid-max-open-apps': 'unlimited' });
       if (groups !== null) headers.set(workspaceCallerHeaders.groups, groups);
-      global.fetch = jest
+      global.fetch = vi
         .fn()
         .mockResolvedValue(new Response(null, { status: 204, headers }));
       const grant = await service.assertAllowed(
@@ -150,7 +151,7 @@ describe('automation authorization transport', () => {
     async (header, canUseInternet) => {
       const headers = new Headers();
       if (header !== null) headers.set('x-rebroid-allow-broad-egress', header);
-      global.fetch = jest
+      global.fetch = vi
         .fn()
         .mockResolvedValue(new Response(null, { status: 204, headers }));
       const service = new AutomationRunAuthorizationService(
@@ -194,7 +195,7 @@ describe('automation authorization transport', () => {
       if (limits.open) headers.set('x-rebroid-max-open-apps', limits.open);
       if (limits.session)
         headers.set('x-rebroid-max-session-seconds', limits.session);
-      global.fetch = jest
+      global.fetch = vi
         .fn()
         .mockResolvedValue(new Response(null, { status: 204, headers }));
       const service = new AutomationRunAuthorizationService(
@@ -217,7 +218,7 @@ describe('automation authorization transport', () => {
   );
 
   it('keeps the request ID when the web service cannot be reached', async () => {
-    const fetch = jest.fn().mockRejectedValue(new TypeError('fetch failed'));
+    const fetch = vi.fn().mockRejectedValue(new TypeError('fetch failed'));
     global.fetch = fetch;
     const service = new AutomationRunAuthorizationService(
       new ConfigService({
@@ -254,7 +255,7 @@ describe('automation authorization transport', () => {
       service.assertAllowed('owner', { spec: { steps: [] } } as never, 'app', {
         operation: 'attach',
       });
-    global.fetch = jest
+    global.fetch = vi
       .fn()
       .mockResolvedValueOnce(
         new Response(null, {

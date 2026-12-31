@@ -1,6 +1,7 @@
 import { AsyncLocalStorage } from 'node:async_hooks'
 import { resetAnimationFrameScheduler } from '@base-ui/utils/useAnimationFrame'
-import { afterEach, vi } from 'vitest'
+import argon2 from 'argon2'
+import { afterEach } from 'vitest'
 
 // Test files share workers (`isolate: false`), so this runs before each file and undoes what one file leaves for the
 // next.
@@ -8,13 +9,13 @@ import { afterEach, vi } from 'vitest'
 // Without a path, a test that opens the database would use the one of the checkout, which is somebody's own data.
 process.env.WEB_DATABASE_PATH = ':memory:'
 
-// Each file starts from an empty module registry, so app modules it imports bind to its own mocks rather than to
-// modules an earlier file loaded.
-vi.resetModules()
-// Globals, spies on shared prototypes and fake timers an earlier file left behind.
-vi.unstubAllGlobals()
-vi.restoreAllMocks()
-vi.useRealTimers()
+// The real cost of a password hash would be a third of the time of the server tests.
+const hashingKey = Symbol.for('rebroid.test.hash')
+const hashing = argon2 as typeof argon2 & { [hashingKey]?: typeof argon2.hash }
+const realHash = (hashing[hashingKey] ??= argon2.hash)
+argon2.hash = ((password: string, options: object) =>
+  realHash(password, { ...options, memoryCost: 1024, timeCost: 1 })) as typeof argon2.hash
+
 resetAnimationFrames()
 
 // jsdom keeps one window, document, address and storage for the worker.

@@ -1,5 +1,5 @@
+import { test } from "vitest";
 import assert from "node:assert/strict";
-import test from "node:test";
 import { audioConfigurationFailureReason } from "./scrcpy-compatibility";
 import { ScrcpyVideoResetWatchdog } from "./scrcpy-video-reset-watchdog";
 import { ScrcpyService } from "./scrcpy.service";

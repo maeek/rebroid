@@ -1,3 +1,4 @@
+import { describe, it, expect, vi } from 'vitest';
 import type { ChatMessage } from './ai-provider-request';
 import type { AutomationAiProvider } from './contracts/ai-provider';
 import {
@@ -28,15 +29,13 @@ const completed = (output: unknown[], usage?: unknown) => ({
   response: { status: 'completed', output, ...(usage ? { usage } : {}) },
 });
 
-afterEach(() => jest.restoreAllMocks());
-
 describe('withOpenAiResponsesStream', () => {
   it('replays stored output and converts messages, tool results and tools', async () => {
     const history: OpenAiResponsesHistory = new WeakMap();
     const previous: ChatMessage = { role: 'assistant', content: 'Earlier' };
     const reasoning = { type: 'reasoning', encrypted_content: 'opaque' };
     history.set(previous, [reasoning]);
-    const fetch = jest
+    const fetch = vi
       .spyOn(globalThis, 'fetch')
       .mockResolvedValue(new Response(''));
 

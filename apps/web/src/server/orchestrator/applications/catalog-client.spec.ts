@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { applicationPreview } from '@/shared/testing/application-preview'
 import { orchestratorAppCatalogClient as client } from './catalog-client'
 import type { AndroidDevice } from '@rebroid/core/contracts/android-devices'
@@ -52,10 +52,6 @@ const managedApp: AndroidDevice = {
 const answer = (body: unknown) => vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.json(body)))
 
 beforeEach(() => vi.stubEnv('ORCHESTRATOR_API_URL', 'http://orchestrator.test'))
-afterEach(() => {
-  vi.unstubAllGlobals()
-  vi.unstubAllEnvs()
-})
 
 describe('managed device answers', () => {
   it.each([

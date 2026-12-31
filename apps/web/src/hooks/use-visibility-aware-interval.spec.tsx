@@ -1,5 +1,5 @@
 import { act, renderHook } from '@testing-library/react'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { useVisibilityAwareInterval } from './use-visibility-aware-interval'
 
 describe('useVisibilityAwareInterval', () => {
@@ -9,10 +9,6 @@ describe('useVisibilityAwareInterval', () => {
       configurable: true,
       value: 'visible'
     })
-  })
-
-  afterEach(() => {
-    vi.useRealTimers()
   })
 
   it('does not overlap task executions', async () => {

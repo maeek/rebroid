@@ -1,7 +1,7 @@
+import { test, vi, type TestContext } from "vitest";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import type { IncomingHttpHeaders } from "node:http";
-import test, { type TestContext } from "node:test";
 import { SidecarFeatureService } from "../shared/sidecar-feature.service";
 import { DisplaySessionService } from "./display-session.service";
 import { DisplayViewerAccessService } from "./display-viewer-access.service";
@@ -39,28 +39,28 @@ const headersFor = (user: string): IncomingHttpHeaders => ({
   cookie: `__Secure-next-auth.session-token=${user}; preference=hidden`,
 });
 
-test("a copied viewer URL is denied to an anonymous browser or another owner", async (t) => {
+test("a copied viewer URL is denied to an anonymous browser or another owner", async () => {
   const { access, grant, sessions } = setup();
-  const authorize = t.mock.method(
-    globalThis,
-    "fetch",
-    async (input: Parameters<typeof fetch>[0], init?: RequestInit) => {
-      assert.equal(
-        String(input),
-        "http://web:3101/api/internal/viewer/authorize",
-      );
-      const headers = new Headers(init?.headers);
-      assert.equal(headers.get("x-orchestrator-secret"), "internal-fixture");
-      assert.equal(headers.get("x-rebroid-viewer-owner"), "alice");
-      assert.equal(headers.get("x-rebroid-viewer-runtime"), "a".repeat(64));
-      const cookie = headers.get("cookie");
-      assert.ok(!cookie?.includes("preference"));
-      return Response.json({
-        ownerUserId: cookie?.endsWith("=alice") ? "alice" : "bob",
-        capabilities: { control: false, clipboard: true, screenshot: false },
-      });
-    },
-  );
+  const authorize = vi
+    .spyOn(globalThis, "fetch")
+    .mockImplementation(
+      async (input: Parameters<typeof fetch>[0], init?: RequestInit) => {
+        assert.equal(
+          String(input),
+          "http://web:3101/api/internal/viewer/authorize",
+        );
+        const headers = new Headers(init?.headers);
+        assert.equal(headers.get("x-orchestrator-secret"), "internal-fixture");
+        assert.equal(headers.get("x-rebroid-viewer-owner"), "alice");
+        assert.equal(headers.get("x-rebroid-viewer-runtime"), "a".repeat(64));
+        const cookie = headers.get("cookie");
+        assert.ok(!cookie?.includes("preference"));
+        return Response.json({
+          ownerUserId: cookie?.endsWith("=alice") ? "alice" : "bob",
+          capabilities: { control: false, clipboard: true, screenshot: false },
+        });
+      },
+    );
   const url = new URL(grant.viewerPath, "https://rebroid.test");
   assert.deepEqual([...url.searchParams.keys()], ["sessionId", "surfaceKind"]);
   assert.equal(url.searchParams.get("surfaceKind"), "main");
@@ -73,7 +73,7 @@ test("a copied viewer URL is denied to an anonymous browser or another owner", a
     access.admit(id, { ...headersFor("alice"), origin: "https://other.test" }),
     /Unauthorized/,
   );
-  assert.equal(authorize.mock.callCount(), 0);
+  assert.equal(authorize.mock.calls.length, 0);
   await assert.rejects(
     access.admit(id, headersFor("bob")),
     /Display session not found/,
@@ -91,12 +91,14 @@ test("owner revocation closes admissions immediately and fences delayed authoriz
       ownerUserId: "alice",
       capabilities: { control: false, clipboard: true, screenshot: false },
     });
-  const authorize = t.mock.method(globalThis, "fetch", async () => allowed());
+  const authorize = vi
+    .spyOn(globalThis, "fetch")
+    .mockImplementation(async () => allowed());
   const admission = await access.admit(grant.id, headersFor("alice"));
-  const closed = t.mock.fn();
-  t.after(admission.watch(closed));
+  const closed = vi.fn();
+  t.onTestFinished(admission.watch(closed));
   let allowPending!: (response: Response) => void;
-  authorize.mock.mockImplementationOnce(
+  authorize.mockImplementationOnce(
     () =>
       new Promise<Response>((resolve) => {
         allowPending = resolve;
@@ -104,19 +106,17 @@ test("owner revocation closes admissions immediately and fences delayed authoriz
   );
   const pending = access.admit(grant.id, headersFor("alice"));
   sessions.releaseForOwners(["alice"]);
-  assert.equal(closed.mock.callCount(), 1);
+  assert.equal(closed.mock.calls.length, 1);
   allowPending(allowed());
   await assert.rejects(pending, /Display session not found/);
 });
 
-test("authorization abandoned during the account lookup does not activate its grant", async (t) => {
+test("authorization abandoned during the account lookup does not activate its grant", async () => {
   const { access, grant, sessions } = setup();
   const abandoned = new AbortController();
   let accountSignal: AbortSignal | null | undefined;
   let finish!: (response: Response) => void;
-  t.mock.method(
-    globalThis,
-    "fetch",
+  vi.spyOn(globalThis, "fetch").mockImplementation(
     async (_input: Parameters<typeof fetch>[0], init?: RequestInit) => {
       accountSignal = init?.signal;
       return new Promise<Response>((resolve) => {
@@ -140,11 +140,9 @@ test("authorization abandoned during the account lookup does not activate its gr
   assert.equal(sessions.get(grant.id).status, "created");
 });
 
-test("peer replacement scope survives cookie rotation and separates account sessions", async (t) => {
+test("peer replacement scope survives cookie rotation and separates account sessions", async () => {
   const { access, grant } = setup();
-  t.mock.method(
-    globalThis,
-    "fetch",
+  vi.spyOn(globalThis, "fetch").mockImplementation(
     async (_input: Parameters<typeof fetch>[0], init?: RequestInit) =>
       Response.json({
         ownerUserId: "alice",
@@ -169,9 +167,9 @@ test("peer replacement scope survives cookie rotation and separates account sess
 
 test("an active viewer closes when current permissions no longer allow its grant", async (t) => {
   const { access, grant } = setup();
-  t.mock.timers.enable({ apis: ["setTimeout"] });
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
   let clipboard = true;
-  t.mock.method(globalThis, "fetch", async () =>
+  vi.spyOn(globalThis, "fetch").mockImplementation(async () =>
     Response.json({
       ownerUserId: "alice",
       capabilities: { control: false, clipboard, screenshot: false },
@@ -182,20 +180,18 @@ test("an active viewer closes when current permissions no longer allow its grant
   const revoked = new Promise<void>((resolve) => {
     notifyRevoked = resolve;
   });
-  t.after(admission.watch(notifyRevoked));
+  t.onTestFinished(admission.watch(notifyRevoked));
   clipboard = false;
-  t.mock.timers.tick(10_000);
+  vi.advanceTimersByTime(10_000);
   await revoked;
 });
 
 test("revoking one browser closes only its connection to a shared display session", async (t) => {
   const { access, grant, sessions } = setup();
-  t.mock.timers.enable({ apis: ["setTimeout"] });
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
   let revoked = false;
   let otherRechecked = false;
-  t.mock.method(
-    globalThis,
-    "fetch",
+  vi.spyOn(globalThis, "fetch").mockImplementation(
     async (_input: Parameters<typeof fetch>[0], init?: RequestInit) => {
       const cookie = new Headers(init?.headers).get("cookie");
       if (revoked && cookie?.endsWith("=first-browser")) {
@@ -216,52 +212,58 @@ test("revoking one browser closes only its connection to a shared display sessio
   const firstClosed = new Promise<void>((resolve) => {
     notifyFirstClosed = resolve;
   });
-  const secondClosed = t.mock.fn();
-  t.after(first.watch(notifyFirstClosed));
-  t.after(second.watch(secondClosed));
+  const secondClosed = vi.fn();
+  t.onTestFinished(first.watch(notifyFirstClosed));
+  t.onTestFinished(second.watch(secondClosed));
 
   revoked = true;
-  t.mock.timers.tick(10_000);
+  vi.advanceTimersByTime(10_000);
   await firstClosed;
   assert.equal(otherRechecked, true);
-  assert.equal(secondClosed.mock.callCount(), 0);
+  assert.equal(secondClosed.mock.calls.length, 0);
   assert.equal(sessions.get(grant.id).status, "active");
 });
 
 test("paired consumers admit independently, share rechecks, and detach independently", async (t) => {
   const { access, grant } = setup();
-  t.mock.timers.enable({ apis: ["setTimeout"] });
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
   let allowed = true;
-  const authorize = t.mock.method(globalThis, "fetch", async () =>
-    allowed
-      ? Response.json({
-          ownerUserId: "alice",
-          capabilities: { control: false, clipboard: true, screenshot: false },
-        })
-      : new Response(null, { status: 403 }),
-  );
+  const authorize = vi
+    .spyOn(globalThis, "fetch")
+    .mockImplementation(async () =>
+      allowed
+        ? Response.json({
+            ownerUserId: "alice",
+            capabilities: {
+              control: false,
+              clipboard: true,
+              screenshot: false,
+            },
+          })
+        : new Response(null, { status: 403 }),
+    );
   const media = await access.admit(grant.id, headersFor("same-browser"));
   const control = await access.admit(grant.id, headersFor("same-browser"));
-  assert.equal(authorize.mock.callCount(), 2);
+  assert.equal(authorize.mock.calls.length, 2);
 
-  const mediaClosed = t.mock.fn();
-  const controlClosed = t.mock.fn();
+  const mediaClosed = vi.fn();
+  const controlClosed = vi.fn();
   const detachMedia = media.watch(mediaClosed);
-  t.after(detachMedia);
-  t.after(control.watch(controlClosed));
-  t.mock.timers.tick(10_000);
+  t.onTestFinished(detachMedia);
+  t.onTestFinished(control.watch(controlClosed));
+  vi.advanceTimersByTime(10_000);
   await new Promise<void>((resolve) => setImmediate(resolve));
-  assert.equal(authorize.mock.callCount(), 3);
+  assert.equal(authorize.mock.calls.length, 3);
 
   detachMedia();
   allowed = false;
-  t.mock.timers.tick(10_000);
+  vi.advanceTimersByTime(10_000);
   await new Promise<void>((resolve) => setImmediate(resolve));
-  assert.equal(authorize.mock.callCount(), 4);
-  assert.equal(mediaClosed.mock.callCount(), 0);
-  assert.equal(controlClosed.mock.callCount(), 1);
-  t.mock.timers.tick(10_000);
-  assert.equal(authorize.mock.callCount(), 4);
+  assert.equal(authorize.mock.calls.length, 4);
+  assert.equal(mediaClosed.mock.calls.length, 0);
+  assert.equal(controlClosed.mock.calls.length, 1);
+  vi.advanceTimersByTime(10_000);
+  assert.equal(authorize.mock.calls.length, 4);
 });
 
 /** Streams for `seconds`: activity throughout, and a recheck every ten seconds. */
@@ -271,17 +273,17 @@ const streamFor = async (
   seconds: number,
 ) => {
   for (let elapsed = 0; elapsed < seconds; elapsed += 10) {
-    t.mock.timers.tick(10_000);
+    vi.advanceTimersByTime(10_000);
     await new Promise<void>((resolve) => setImmediate(resolve));
     sessions.touch(grant.id);
   }
 };
 
 test("a session in use outlives one hour while its access is confirmed", async (t) => {
-  t.mock.timers.enable({ apis: ["setTimeout", "Date"], now: 0 });
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"], now: 0 });
   const viewer = setup();
   let revoked = false;
-  t.mock.method(globalThis, "fetch", async () =>
+  vi.spyOn(globalThis, "fetch").mockImplementation(async () =>
     revoked
       ? new Response(null, { status: 403 })
       : Response.json({
@@ -293,27 +295,27 @@ test("a session in use outlives one hour while its access is confirmed", async (
     viewer.grant.id,
     headersFor("alice"),
   );
-  const closed = t.mock.fn();
-  t.after(admission.watch(closed));
+  const closed = vi.fn();
+  t.onTestFinished(admission.watch(closed));
 
   await streamFor(t, viewer, 2 * 3600);
-  assert.equal(closed.mock.callCount(), 0);
+  assert.equal(closed.mock.calls.length, 0);
   assert.equal(viewer.sessions.get(viewer.grant.id).status, "active");
 
   // A refused account closes at the next recheck and no longer moves the cap.
   const { maxExpiresAt } = viewer.sessions.get(viewer.grant.id);
   revoked = true;
   await streamFor(t, viewer, 10);
-  assert.equal(closed.mock.callCount(), 1);
+  assert.equal(closed.mock.calls.length, 1);
   assert.equal(viewer.sessions.get(viewer.grant.id).maxExpiresAt, maxExpiresAt);
   await streamFor(t, viewer, 3600);
   assert.throws(() => viewer.sessions.get(viewer.grant.id), /not found/);
 });
 
 test("a configured lifetime ends a session in use", async (t) => {
-  t.mock.timers.enable({ apis: ["setTimeout", "Date"], now: 0 });
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"], now: 0 });
   const viewer = setup(600);
-  t.mock.method(globalThis, "fetch", async () =>
+  vi.spyOn(globalThis, "fetch").mockImplementation(async () =>
     Response.json({
       ownerUserId: "alice",
       capabilities: { control: false, clipboard: true, screenshot: false },
@@ -323,12 +325,12 @@ test("a configured lifetime ends a session in use", async (t) => {
     viewer.grant.id,
     headersFor("alice"),
   );
-  const closed = t.mock.fn();
-  t.after(admission.watch(closed));
+  const closed = vi.fn();
+  t.onTestFinished(admission.watch(closed));
   await streamFor(t, viewer, 590);
-  assert.equal(closed.mock.callCount(), 0);
+  assert.equal(closed.mock.calls.length, 0);
   await streamFor(t, viewer, 10);
-  assert.equal(closed.mock.callCount(), 1);
+  assert.equal(closed.mock.calls.length, 1);
 });
 
 const granted = () =>
@@ -347,16 +349,21 @@ for (const [name, fail] of [
   ["answers with an error", async () => new Response(null, { status: 503 })],
 ] as [string, () => Promise<Response>][]) {
   test(`a viewer stays open while the web app ${name}, for a minute`, async (t) => {
-    t.mock.timers.enable({ apis: ["setTimeout", "Date"], now: 0 });
+    vi.useFakeTimers({
+      toFake: ["setTimeout", "clearTimeout", "Date"],
+      now: 0,
+    });
     const viewer = setup();
     let away = false;
-    t.mock.method(globalThis, "fetch", async () => (away ? fail() : granted()));
+    vi.spyOn(globalThis, "fetch").mockImplementation(async () =>
+      away ? fail() : granted(),
+    );
     const admission = await viewer.access.admit(
       viewer.grant.id,
       headersFor("alice"),
     );
-    const closed = t.mock.fn();
-    t.after(admission.watch(closed));
+    const closed = vi.fn();
+    t.onTestFinished(admission.watch(closed));
 
     away = true;
     await streamFor(t, viewer, 40);
@@ -364,14 +371,14 @@ for (const [name, fail] of [
     await streamFor(t, viewer, 10);
     away = true;
     await streamFor(t, viewer, 50);
-    assert.equal(closed.mock.callCount(), 0);
+    assert.equal(closed.mock.calls.length, 0);
     await streamFor(t, viewer, 10);
-    assert.equal(closed.mock.callCount(), 1);
+    assert.equal(closed.mock.calls.length, 1);
   });
 
-  test(`no viewer opens while the web app ${name}`, async (t) => {
+  test(`no viewer opens while the web app ${name}`, async () => {
     const { access, grant, sessions } = setup();
-    t.mock.method(globalThis, "fetch", fail);
+    vi.spyOn(globalThis, "fetch").mockImplementation(fail);
     await assert.rejects(
       access.admit(grant.id, headersFor("alice")),
       /Display session not found/,
@@ -381,10 +388,10 @@ for (const [name, fail] of [
 }
 
 test("a browser that signed out loses its viewer at the next check", async (t) => {
-  t.mock.timers.enable({ apis: ["setTimeout", "Date"], now: 0 });
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"], now: 0 });
   const viewer = setup();
   let signedOut = false;
-  t.mock.method(globalThis, "fetch", async () =>
+  vi.spyOn(globalThis, "fetch").mockImplementation(async () =>
     signedOut
       ? new Response(null, { status: 307, headers: { location: "/login" } })
       : granted(),
@@ -393,9 +400,9 @@ test("a browser that signed out loses its viewer at the next check", async (t) =
     viewer.grant.id,
     headersFor("alice"),
   );
-  const closed = t.mock.fn();
-  t.after(admission.watch(closed));
+  const closed = vi.fn();
+  t.onTestFinished(admission.watch(closed));
   signedOut = true;
   await streamFor(t, viewer, 10);
-  assert.equal(closed.mock.callCount(), 1);
+  assert.equal(closed.mock.calls.length, 1);
 });

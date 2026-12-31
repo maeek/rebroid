@@ -1,7 +1,6 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { recordAuditEvent } from '@/server/audit/events'
 import { requireAdmin } from '@/server/auth/authorization'
-import { fullPermissions, type PermissionMap } from '@/shared/permissions/permissions'
 import { accountContext, onlyResult, virtualMachineHostStatus } from '@/test/orchestrator-fixtures'
 import { getCurrentUserContext } from '../../current-user'
 import { requireFeature } from '../../features'
@@ -16,7 +15,6 @@ import {
   removeVolumesAction,
   setStoragePoolsAutostartAction
 } from './storage-pool-actions'
-import type { ActionResult } from '@/shared/actions/action-result'
 
 vi.mock('@/server/observability/request-id', () => ({ getRequestId: () => Promise.resolve('request-id') }))
 vi.mock('@/server/observability/logger', () => ({ logger: { error: vi.fn(), warn: vi.fn() } }))
@@ -66,7 +64,6 @@ beforeEach(() => {
   vi.mocked(requireAdmin).mockResolvedValue({ id: 'user-1', username: 'admin' } as never)
   signIn(true)
 })
-afterEach(() => vi.unstubAllGlobals())
 
 describe('storage pool actions', () => {
   it('activates and deactivates a pool and returns it read again', async () => {

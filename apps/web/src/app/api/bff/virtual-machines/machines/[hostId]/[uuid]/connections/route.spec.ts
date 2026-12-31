@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { recordAuditEvent } from '@/server/audit/events'
 import { isCurrentAccountSession } from '@/server/auth/account-sessions'
 import { getCurrentSessionIdentity, getCurrentUser } from '@/server/auth/authorization'
@@ -122,7 +122,6 @@ beforeEach(() => {
   vi.mocked(revokeViewerSessionsForUsers).mockResolvedValue(undefined)
   vi.stubGlobal('fetch', orchestrator)
 })
-afterEach(() => vi.unstubAllGlobals())
 
 describe('the connections of a machine', () => {
   it('are listed for whoever may use them', async () => {

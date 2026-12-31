@@ -1,3 +1,4 @@
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { GuestCommandFailedException } from '../../../device-runtime/contracts/device-guest-shell.port';
 import type { AndroidApplication } from '../../android-application.entity';
 import { AndroidAppsProvisioningApkService } from './android-apps-provisioning-apk.service';
@@ -5,12 +6,12 @@ import { AndroidAppsProvisioningApkService } from './android-apps-provisioning-a
 const listPackages = "pm list packages -3 2>/dev/null | sed 's/^package://'";
 
 describe('AndroidAppsProvisioningApkService', () => {
-  const archive = { copyFileIntoGuest: jest.fn() };
-  const guest = { run: jest.fn(), runWithOutput: jest.fn() };
-  const logs = { append: jest.fn() };
-  const writer = { setApkPackageName: jest.fn() };
-  const apkMetadata = { extractPackageNameFromFile: jest.fn() };
-  const apks = { withReference: jest.fn() };
+  const archive = { copyFileIntoGuest: vi.fn() };
+  const guest = { run: vi.fn(), runWithOutput: vi.fn() };
+  const logs = { append: vi.fn() };
+  const writer = { setApkPackageName: vi.fn() };
+  const apkMetadata = { extractPackageNameFromFile: vi.fn() };
+  const apks = { withReference: vi.fn() };
   const service = new AndroidAppsProvisioningApkService(
     archive as never,
     guest as never,
@@ -38,7 +39,7 @@ describe('AndroidAppsProvisioningApkService', () => {
   let packages: string[][];
 
   beforeEach(() => {
-    jest.resetAllMocks();
+    vi.resetAllMocks();
     packages = [['com.existing'], ['com.existing', 'com.new']];
     apks.withReference.mockImplementation(
       (_id: string, operation: (value: typeof apk) => Promise<unknown>) =>

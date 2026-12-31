@@ -1,3 +1,4 @@
+import { describe, it, expect, vi } from 'vitest';
 import { fakeEnginePorts } from '@rebroid/engine-adapter/testing';
 import {
   ownSurroundings,
@@ -32,8 +33,7 @@ const open = (mounts: unknown[] | null) =>
 
 describe('DockerStorageService', () => {
   const runsInContainer = (inContainer: boolean) =>
-    jest.spyOn(ownSurroundings, 'inContainer').mockReturnValue(inContainer);
-  afterEach(() => jest.restoreAllMocks());
+    vi.spyOn(ownSurroundings, 'inContainer').mockReturnValue(inContainer);
 
   it('adds the volumes up by kind, without those of Rebroid itself', async () => {
     runsInContainer(true);

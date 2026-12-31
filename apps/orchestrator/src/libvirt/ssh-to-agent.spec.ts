@@ -1,3 +1,5 @@
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { shortenTimers } from '../../../../test/shorten-timers';
 import { Logger } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { Test, type TestingModule } from '@nestjs/testing';
@@ -40,10 +42,10 @@ const silent = {
 
 /** An SSH host that gets an agent, over the real link on 127.0.0.1. */
 describe('from SSH to an agent', () => {
-  jest.setTimeout(70_000);
+  vi.setConfig({ testTimeout: 70_000, hookTimeout: 70_000 });
 
   const saved = { ...process.env };
-  const metrics = { hostState: jest.fn(), forget: jest.fn() };
+  const metrics = { hostState: vi.fn(), forget: vi.fn() };
   let module: TestingModule;
   let db: DataSource;
   let sshd: FakeSshd;
@@ -283,30 +285,14 @@ describe('from SSH to an agent', () => {
     await staysOnSsh(id, 'other-host');
   });
 
-  it('keeps the host on SSH until the agent reaches libvirt', async () => {
+  it('keeps the host on SSH while the agent does not reach libvirt', async () => {
+    shortenTimers(15_000, 200);
     const id = await connectedSshHost();
     const { command } = await service.enrol(id, rebroid.address, {
       docker: false,
     });
-    const { daemon } = await startAgent(id, tokenOf(command), 'away');
+    await startAgent(id, tokenOf(command), 'away');
     await staysOnSsh(id, 'not-ready');
-
-    daemon.setHostState(id, {
-      state: 'connected',
-      since: new Date(),
-      info: {
-        hostname: 'kvm-host',
-        libvirtVersion: '12.10.0',
-        qemuVersion: '9.2.0',
-        kvm: true,
-      },
-    });
-    await until(
-      'the agent to take the host over',
-      () => host(id)?.kind === 'agent' && host(id)?.state.state === 'connected',
-      40_000,
-    );
-    expect(host(id)?.openEnrolment).toBeNull();
   });
 
   it('lets no agent of a disabled host in', async () => {

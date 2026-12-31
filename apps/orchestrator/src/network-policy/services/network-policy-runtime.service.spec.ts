@@ -1,3 +1,4 @@
+import { describe, it, expect, vi } from 'vitest';
 import {
   missingDeviceRuntime,
   type DeviceRuntimeObservation,
@@ -23,7 +24,7 @@ describe('NetworkPolicyRuntimeService', () => {
   };
   const serviceObserving = (observation: DeviceRuntimeObservation) =>
     new NetworkPolicyRuntimeService({
-      observe: jest.fn().mockResolvedValue(observation),
+      observe: vi.fn().mockResolvedValue(observation),
     } as DeviceRuntimeObservationPort);
 
   it('returns the address of the owned runtime', async () => {
@@ -33,7 +34,7 @@ describe('NetworkPolicyRuntimeService', () => {
   });
 
   it("looks for a container of the machine's own kind", async () => {
-    const observe = jest.fn().mockResolvedValue(live);
+    const observe = vi.fn().mockResolvedValue(live);
     const service = new NetworkPolicyRuntimeService({ observe });
     const workspace = { ...app, machineKind: 'container-workspace' };
     const ref = {

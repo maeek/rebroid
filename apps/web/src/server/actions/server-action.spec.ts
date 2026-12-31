@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { beforeEach, expect, it, vi } from 'vitest'
 import { z } from 'zod'
 import { PublicActionError } from '@/server/errors/public-action-error'
 import { serverAction } from './server-action'
@@ -18,10 +18,6 @@ const rename = serverAction({
 })
 
 beforeEach(() => vi.spyOn(console, 'error').mockImplementation(() => undefined))
-afterEach(() => {
-  vi.restoreAllMocks()
-  vi.clearAllMocks()
-})
 
 it('runs with the checked input and the account that may do it', async () => {
   await expect(rename({ name: ' Pixel ' })).resolves.toMatchObject({ ok: true, data: 'Pixel of admin' })

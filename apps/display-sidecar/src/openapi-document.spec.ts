@@ -1,7 +1,7 @@
+import { test } from "vitest";
 import assert from "node:assert/strict";
 import { readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
-import test from "node:test";
 import { NestFactory } from "@nestjs/core";
 import {
   FastifyAdapter,
@@ -11,7 +11,8 @@ import { AppModule } from "./modules/app.module";
 import { buildOpenApiDocument } from "./openapi-document";
 
 const contractPath = resolve(
-  "../../packages/display-sidecar-contracts/openapi.json",
+  __dirname,
+  "../../../packages/display-sidecar-contracts/openapi.json",
 );
 
 /** `scripts/openapi-generate.mjs --fetch` sets it to write the document instead of comparing it. */

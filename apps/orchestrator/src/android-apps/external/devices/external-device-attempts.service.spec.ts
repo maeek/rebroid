@@ -1,3 +1,4 @@
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 import type { ExternalDeviceConnection } from '@rebroid/core/android/android-device';
 import type { ExternalAdbBrokerClient } from './external-adb-broker.client';
 import type { ExternalAndroidDevice } from './external-android-device.entity';
@@ -16,10 +17,10 @@ const connection = (
 });
 
 describe('ExternalDeviceAttempts', () => {
-  const devices = { updateAttempt: jest.fn() };
-  const broker = { inspect: jest.fn(), detach: jest.fn() };
-  const metrics = { beginExternalAttachmentOperation: jest.fn() };
-  const measure = jest.fn();
+  const devices = { updateAttempt: vi.fn() };
+  const broker = { inspect: vi.fn(), detach: vi.fn() };
+  const metrics = { beginExternalAttachmentOperation: vi.fn() };
+  const measure = vi.fn();
   const attempts = new ExternalDeviceAttempts(
     devices as unknown as ExternalDevicesRepository,
     broker as unknown as ExternalAdbBrokerClient,
@@ -37,7 +38,7 @@ describe('ExternalDeviceAttempts', () => {
     }) as ExternalAndroidDevice;
 
   beforeEach(() => {
-    jest.resetAllMocks();
+    vi.resetAllMocks();
     devices.updateAttempt.mockResolvedValue(true);
     metrics.beginExternalAttachmentOperation.mockReturnValue(measure);
   });

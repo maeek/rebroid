@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { beforeEach, expect, it, vi } from 'vitest'
 import { containerWorkspacesClient as client } from './client'
 import type { SaveWorkspaceTemplateInput, WorkspaceTemplate } from '@/shared/contracts/container-workspaces'
 
@@ -72,7 +72,6 @@ beforeEach(() => {
   vi.stubGlobal('fetch', fetchMock)
   answer(workspace)
 })
-afterEach(() => vi.unstubAllGlobals())
 
 const lastCall = () => {
   const [url, init] = fetchMock.mock.calls.at(-1) as [string, RequestInit]

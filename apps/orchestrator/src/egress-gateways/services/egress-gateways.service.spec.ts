@@ -1,3 +1,4 @@
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import type { ConfigService } from '@nestjs/config';
 import { DataSource } from 'typeorm';
 import type {
@@ -385,7 +386,7 @@ describe('EgressGatewaysService', () => {
   let egressEnabled: boolean;
   const featureListeners = new Set<() => void>();
   const features = {
-    assertEnabled: jest.fn(),
+    assertEnabled: vi.fn(),
     isEnabled: () => egressEnabled,
     subscribe: (listener: () => void) => {
       featureListeners.add(listener);
@@ -398,9 +399,9 @@ describe('EgressGatewaysService', () => {
     await advance(0);
   };
   let availability: { available: boolean; reason: string | null };
-  const containerReplaced = jest.fn();
-  const reapply = jest.fn<Promise<void>, [string]>();
-  const routeChanged = jest.fn(async (_gatewayId: string) => {});
+  const containerReplaced = vi.fn();
+  const reapply = vi.fn<(...args: [string]) => Promise<void>>();
+  const routeChanged = vi.fn(async (_gatewayId: string) => {});
 
   const build = async () => {
     repository = new EgressGatewaysRepository(db.getRepository(EgressGateway));
@@ -488,12 +489,11 @@ describe('EgressGatewaysService', () => {
       [id, name, `container-${id}`, `network-${id}`, `volume-${id}`, gatewayId],
     );
 
-  const advance = (ms: number) => jest.advanceTimersByTimeAsync(ms);
+  const advance = (ms: number) => vi.advanceTimersByTimeAsync(ms);
 
   beforeEach(async () => {
-    jest.useFakeTimers({
+    vi.useFakeTimers({
       now: start,
-      doNotFake: ['nextTick', 'setImmediate', 'queueMicrotask'],
     });
     db = await openTestDatabase([EgressGateway], {
       prepareDatabase: (connection: { pragma(value: string): void }) =>
@@ -512,7 +512,7 @@ describe('EgressGatewaysService', () => {
 
   afterEach(async () => {
     supervisor.onModuleDestroy();
-    jest.useRealTimers();
+    vi.useRealTimers();
     await db.destroy();
   });
 
@@ -605,7 +605,7 @@ describe('EgressGatewaysService', () => {
     it('takes the next route table slot when another gateway took the free one meanwhile', async () => {
       engine.addContainer('wireguard', 'bbb222');
       await createGateway();
-      jest.spyOn(repository, 'usedRouteTableSlots').mockResolvedValueOnce([]);
+      vi.spyOn(repository, 'usedRouteTableSlots').mockResolvedValueOnce([]);
 
       const second = await service.create({
         name: 'Office',
@@ -622,7 +622,7 @@ describe('EgressGatewaysService', () => {
 
     it('refuses a container another gateway took meanwhile and removes the new network', async () => {
       await createGateway();
-      jest.spyOn(repository, 'findByContainerName').mockResolvedValueOnce(null);
+      vi.spyOn(repository, 'findByContainerName').mockResolvedValueOnce(null);
 
       await expect(
         service.create({ name: 'Other', containerName: 'gluetun' }),

@@ -1,3 +1,4 @@
+import { describe, it, expect } from 'vitest';
 import type { PlatformContainer } from '../../docker/docker.types';
 import {
   maxEgressAdapterSources,

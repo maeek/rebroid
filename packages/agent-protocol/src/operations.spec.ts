@@ -1,6 +1,6 @@
+import { describe, it, beforeAll, afterAll } from "vitest";
 import { strict as assert } from "node:assert";
 import { once } from "node:events";
-import { after, before, describe, it } from "node:test";
 import { setTimeout as delay } from "node:timers/promises";
 import type { HostSession } from "./agent-session";
 import { MAX_JSON_VALUES, MAX_MESSAGE_BYTES, MAX_STREAMS } from "./limits";
@@ -26,10 +26,10 @@ const linkError = (kind: AgentLinkError["kind"]) => (error: unknown) =>
 
 describe("operations", () => {
   let world: LinkWorld;
-  before(async () => {
+  beforeAll(async () => {
     world = await startLinkWorld();
   });
-  after(() => world.close());
+  afterAll(() => world.close());
 
   it("passes arguments and results without changing absent and null values", async () => {
     let heard: unknown[] = [];

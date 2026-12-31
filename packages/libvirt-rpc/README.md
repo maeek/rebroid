@@ -183,9 +183,11 @@ Each subscription keeps the daemon's order, but separate subscriptions are read 
 
 - `pnpm build` empties `dist/` and compiles only the library into it (`tsconfig.build.json`).
   Specs, `src/testing/` and `src/integration/` stay out.
-- The tests, the fixture recorder and the integration suite compile to `test-dist/` (`tsconfig.json`).
-  `pnpm test`, `record` and `test:integration` compile them first.
-- The `@rebroid/source` export condition points the workspace at `src/` for type checks and Jest.
+- The specs use `node:test`, because the package supports older Node releases than Vitest does, and CI runs them compiled on each.
+  `pnpm vitest run packages/libvirt-rpc` from the root runs them from source with the other workspaces' tests, where `test/node-test.ts` stands in for `node:test`.
+- For CI, the tests, the fixture recorder and the integration suite compile to `test-dist/` (`tsconfig.json`).
+  `pnpm test:node`, `record` and `test:integration` compile them first.
+- The `@rebroid/source` export condition points the workspace at `src/` for type checks and tests.
   `publishConfig.exports` drops it, so a packed or published copy resolves only `dist/`.
 - `pnpm pack:check` builds, packs the package as `pnpm publish` would, and fails if the tarball ships specs, test helpers, sources, fixtures or scripts, misses an export target, or keeps a `workspace:` or `catalog:` version.
   The root `pnpm libvirt-rpc:check` runs it.
@@ -212,7 +214,7 @@ The recorder also takes `tcp://<host>:<port>` for a daemon with `listen_tcp` and
 ## Daemon integration suite
 
 `src/integration/*.integration.ts` drives the public client against a real libvirtd in a container.
-It is not part of `pnpm test`:
+It is not part of the tests above:
 
 ```sh
 pnpm --filter @rebroid/libvirt-rpc test:integration                  # CONTAINER_ENGINE=podman on hosts without docker
@@ -261,7 +263,7 @@ node scripts/libvirt-update.mts bump --dry-run                # find and verify 
 node scripts/libvirt-update.mts bump [--version <x.y.z>]      # pin it; the verified tarball goes to .cache/
 node scripts/libvirt-update.mts encoding-diff <old-pin.json>  # exit 1 when an allowlisted encoding changed
 pnpm --filter @rebroid/libvirt-rpc generate
-pnpm --filter @rebroid/libvirt-rpc test
+pnpm --filter @rebroid/libvirt-rpc test:node
 pnpm --filter @rebroid/libvirt-rpc test:integration
 ```
 

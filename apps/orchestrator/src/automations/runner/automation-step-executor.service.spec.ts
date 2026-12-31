@@ -1,3 +1,4 @@
+import { describe, it, expect, vi, type Mock } from 'vitest';
 import { TargetOperationError } from '../../workflow-targets/contracts/machine-ports';
 import type { TargetAdapters } from '../../workflow-targets/contracts/workflow-targets.port';
 import type { AutomationCommandContext } from '../commands/automation-command.types';
@@ -23,15 +24,15 @@ const stepOptions = {
 };
 
 const createService = ({
-  registryExecute = jest.fn(),
-  recordActionStarted = jest.fn().mockResolvedValue(true),
-  recordActionCompleted = jest.fn().mockResolvedValue(true),
-  recordStepFailed = jest.fn().mockResolvedValue(true),
-  recordControlCompleted = jest.fn().mockResolvedValue(true),
-  recordRepeatStarted = jest.fn().mockResolvedValue(true),
-  ocrExchangeRecorder = jest.fn(),
-  evaluate = jest.fn(),
-  resolveValueRef = jest.fn(),
+  registryExecute = vi.fn(),
+  recordActionStarted = vi.fn().mockResolvedValue(true),
+  recordActionCompleted = vi.fn().mockResolvedValue(true),
+  recordStepFailed = vi.fn().mockResolvedValue(true),
+  recordControlCompleted = vi.fn().mockResolvedValue(true),
+  recordRepeatStarted = vi.fn().mockResolvedValue(true),
+  ocrExchangeRecorder = vi.fn(),
+  evaluate = vi.fn(),
+  resolveValueRef = vi.fn(),
 } = {}) => {
   const service = new AutomationStepExecutorService(
     { execute: registryExecute, needsOf } as never,
@@ -106,11 +107,11 @@ const deferred = () => {
 describe('AutomationStepExecutorService', () => {
   describe('step outcomes', () => {
     const failing = () =>
-      jest.fn().mockImplementation((uses: string) => {
+      vi.fn().mockImplementation((uses: string) => {
         if (uses === 'ui.tapText') throw new Error('Text was not found.');
         return Promise.resolve({ summary: `Ran ${uses}.` });
       });
-    const executedSteps = (execute: jest.Mock) =>
+    const executedSteps = (execute: Mock) =>
       execute.mock.calls.map(([uses]) => uses as string);
 
     it('fails the run by default when a step fails', async () => {
@@ -134,7 +135,7 @@ describe('AutomationStepExecutorService', () => {
     it('continues past a failed step and clears the run error', async () => {
       const { service, registryExecute, recordStepFailed } = createService({
         registryExecute: failing(),
-        recordStepFailed: jest.fn().mockImplementation((run) => {
+        recordStepFailed: vi.fn().mockImplementation((run) => {
           run.error = 'Text was not found.';
           return Promise.resolve(true);
         }),
@@ -215,7 +216,7 @@ describe('AutomationStepExecutorService', () => {
 
     it('stops the run successfully or fails it after a success', async () => {
       const stop = createService({
-        registryExecute: jest.fn().mockResolvedValue({ summary: 'Logged.' }),
+        registryExecute: vi.fn().mockResolvedValue({ summary: 'Logged.' }),
       });
       await expect(
         stop.service.executeSteps(
@@ -231,7 +232,7 @@ describe('AutomationStepExecutorService', () => {
       expect(stop.registryExecute).toHaveBeenCalledTimes(1);
 
       const fail = createService({
-        registryExecute: jest.fn().mockResolvedValue({ summary: 'Logged.' }),
+        registryExecute: vi.fn().mockResolvedValue({ summary: 'Logged.' }),
       });
       const run = { ...(createRun() as object), error: null } as never;
       await expect(
@@ -247,7 +248,7 @@ describe('AutomationStepExecutorService', () => {
 
     it('ends a step at its timeout and follows the timeout outcome', async () => {
       const { service, registryExecute, recordStepFailed } = createService({
-        registryExecute: jest
+        registryExecute: vi
           .fn()
           .mockImplementation((uses: string) =>
             uses === 'flow.wait'
@@ -284,7 +285,7 @@ describe('AutomationStepExecutorService', () => {
 
     it('treats a command timeout as a timeout and falls back to the failure outcome', async () => {
       const { service, registryExecute } = createService({
-        registryExecute: jest.fn().mockImplementation((uses: string) => {
+        registryExecute: vi.fn().mockImplementation((uses: string) => {
           if (uses === 'ui.waitForText')
             throw new TargetOperationError(
               'Timed out waiting for tappable text "OK".',
@@ -318,8 +319,8 @@ describe('AutomationStepExecutorService', () => {
 
   it('jumps back from a nested ref until its budget is spent, then continues', async () => {
     const { service, registryExecute, recordControlCompleted } = createService({
-      registryExecute: jest.fn().mockResolvedValue({ summary: 'Logged.' }),
-      evaluate: jest.fn().mockReturnValue(true),
+      registryExecute: vi.fn().mockResolvedValue({ summary: 'Logged.' }),
+      evaluate: vi.fn().mockReturnValue(true),
     });
     const result = await service.executeSteps(
       [
@@ -355,8 +356,8 @@ describe('AutomationStepExecutorService', () => {
     async (x) => {
       const conditions = new AutomationConditionService();
       const { service, registryExecute, recordStepFailed } = createService({
-        registryExecute: jest.fn().mockResolvedValue({ summary: 'Tapped.' }),
-        resolveValueRef: jest.fn(conditions.resolveValueRef.bind(conditions)),
+        registryExecute: vi.fn().mockResolvedValue({ summary: 'Tapped.' }),
+        resolveValueRef: vi.fn(conditions.resolveValueRef.bind(conditions)),
       });
       const state = createState();
       state.outputsByStepId.set('locate', { centerX: x });
@@ -402,7 +403,7 @@ describe('AutomationStepExecutorService', () => {
     const dispatch = deferred();
     const release = deferred();
     const blocked = deferred();
-    const registryExecute = jest
+    const registryExecute = vi
       .fn()
       .mockImplementationOnce(
         async (_uses, _input, context: AutomationCommandContext) => {
@@ -453,7 +454,7 @@ describe('AutomationStepExecutorService', () => {
   });
 
   it('marks commands the device agent runs as AI-driven and binds them to the run', async () => {
-    const registryExecute = jest
+    const registryExecute = vi
       .fn()
       .mockImplementationOnce(
         async (_uses, _input, context: AutomationCommandContext) => {
@@ -501,7 +502,7 @@ describe('AutomationStepExecutorService', () => {
   it('does not dispatch a command if cancellation arrives while recording its start', async () => {
     const cancellation = new AbortController();
     const { service, registryExecute, recordStepFailed } = createService({
-      recordActionStarted: jest.fn(async () => cancellation.abort()),
+      recordActionStarted: vi.fn(async () => cancellation.abort()),
     });
     await expect(
       service.executeSteps(
@@ -520,8 +521,8 @@ describe('AutomationStepExecutorService', () => {
 
   it('propagates history write failures without recording a command failure', async () => {
     const { service, recordStepFailed } = createService({
-      registryExecute: jest.fn().mockResolvedValue({ summary: 'Tapped.' }),
-      recordActionCompleted: jest
+      registryExecute: vi.fn().mockResolvedValue({ summary: 'Tapped.' }),
+      recordActionCompleted: vi
         .fn()
         .mockRejectedValue(new Error('Write failed.')),
     });
@@ -538,7 +539,7 @@ describe('AutomationStepExecutorService', () => {
 
   it('does not enter a repeat when the run stopped before recording it', async () => {
     const { service, registryExecute } = createService({
-      recordRepeatStarted: jest.fn().mockResolvedValue(false),
+      recordRepeatStarted: vi.fn().mockResolvedValue(false),
     });
     await expect(
       service.executeSteps(
@@ -563,11 +564,11 @@ describe('AutomationStepExecutorService', () => {
     'keeps secrets out of recorded %s results',
     async (outcome) => {
       const value = 'private test marker';
-      const registryExecute = jest.fn().mockImplementation(() => {
+      const registryExecute = vi.fn().mockImplementation(() => {
         if (outcome === 'failure') throw new Error(value);
         return { summary: value, data: { observed: value } };
       });
-      const assertSecretAccess = jest.fn(async () => {
+      const assertSecretAccess = vi.fn(async () => {
         if (outcome === 'revoked') throw new Error('revoked');
       });
       const { service, recordActionCompleted, recordStepFailed } =
@@ -615,7 +616,7 @@ describe('AutomationStepExecutorService', () => {
   );
 
   describe('on a target without ports', () => {
-    const bareState = (use = jest.fn()): AutomationExecutionState => ({
+    const bareState = (use = vi.fn()): AutomationExecutionState => ({
       ...createState(),
       target: {
         grant: { canUseInternet: false },
@@ -627,9 +628,9 @@ describe('AutomationStepExecutorService', () => {
     });
 
     it('runs the steps that need no target', async () => {
-      const use = jest.fn();
+      const use = vi.fn();
       const { service, registryExecute } = createService({
-        registryExecute: jest.fn().mockResolvedValue({ summary: 'Done.' }),
+        registryExecute: vi.fn().mockResolvedValue({ summary: 'Done.' }),
       });
 
       await expect(
@@ -660,7 +661,7 @@ describe('AutomationStepExecutorService', () => {
         await expect(
           service.executeSteps(
             [{ id: 'step', uses, with: { capabilities: [] } }],
-            bareState(jest.fn((_grant, _signal, operation) => operation({}))),
+            bareState(vi.fn((_grant, _signal, operation) => operation({}))),
             createRun(),
             stepOptions,
           ),
@@ -689,14 +690,14 @@ describe('AutomationStepExecutorService', () => {
     it('authorizes each command that touches the device right before it runs', async () => {
       const calls: string[] = [];
       const { service } = createService({
-        registryExecute: jest.fn((uses: string) => {
+        registryExecute: vi.fn((uses: string) => {
           calls.push(`run ${uses}`);
           return Promise.resolve({ summary: 'Done.' });
         }),
       });
       const target = androidWorkflowTarget(
         {
-          automationAdapters: jest.fn(),
+          automationAdapters: vi.fn(),
           connectedDeviceAdapters: () => ({ adb: {}, display: {} }) as never,
           withAutomationTarget: (app, _signal, operation) => {
             calls.push('check device');
@@ -737,9 +738,9 @@ describe('AutomationStepExecutorService', () => {
       const { service, registryExecute, recordStepFailed } = createService();
       const target = androidWorkflowTarget(
         {
-          automationAdapters: jest.fn(),
+          automationAdapters: vi.fn(),
           connectedDeviceAdapters: () => ({ adb: {}, display: {} }) as never,
-          withAutomationTarget: jest.fn(),
+          withAutomationTarget: vi.fn(),
         },
         {
           target: phone,
@@ -767,7 +768,7 @@ describe('AutomationStepExecutorService', () => {
   });
 
   it('executes action steps and records successful output', async () => {
-    const registryExecute = jest.fn().mockResolvedValue({
+    const registryExecute = vi.fn().mockResolvedValue({
       summary: 'Tapped.',
       data: { touched: true },
     });
@@ -810,7 +811,7 @@ describe('AutomationStepExecutorService', () => {
   });
 
   it('hands a command only the ports that it declares', async () => {
-    const registryExecute = jest.fn().mockResolvedValue({ summary: 'Done.' });
+    const registryExecute = vi.fn().mockResolvedValue({ summary: 'Done.' });
     const { service } = createService({ registryExecute });
 
     await service.executeSteps(
@@ -840,7 +841,7 @@ describe('AutomationStepExecutorService', () => {
   });
 
   it('dispatches fresh AI defaults and preserves explicit capability lists', async () => {
-    const registryExecute = jest.fn().mockResolvedValue({ summary: 'Done.' });
+    const registryExecute = vi.fn().mockResolvedValue({ summary: 'Done.' });
     const { service } = createService({ registryExecute });
     const state = { ...createState(), defaultAiCapabilities: ['flow.wait'] };
     const prompt = 'Wait for the device';
@@ -886,8 +887,8 @@ describe('AutomationStepExecutorService', () => {
     const visionSnapshot = {
       snapshotId: 'screen-1',
     } as AutomationScreenObservation;
-    const recordOcrExchange = jest.fn();
-    const ocrExchangeRecorder = jest
+    const recordOcrExchange = vi.fn();
+    const ocrExchangeRecorder = vi
       .fn()
       .mockReturnValue({ record: recordOcrExchange });
     const { signal } = new AbortController();
@@ -898,7 +899,7 @@ describe('AutomationStepExecutorService', () => {
       visionSnapshot,
     };
     const cancellation = new AbortController();
-    const registryExecute = jest
+    const registryExecute = vi
       .fn()
       .mockImplementationOnce(
         async (_uses, _input, context: AutomationCommandContext) => {
@@ -951,7 +952,7 @@ describe('AutomationStepExecutorService', () => {
       const recognitionStarted = deferred();
       const finishRecognition = deferred();
       const ocr = {
-        recognize: jest.fn(async () => {
+        recognize: vi.fn(async () => {
           recognitionStarted.resolve();
           await finishRecognition.promise;
           return { result: { status: 'available', detections: [] } };
@@ -965,8 +966,8 @@ describe('AutomationStepExecutorService', () => {
       const command = new VisionAutomationCommandsService({} as never, vision)
         .list()
         .find((command) => command.uses === uses)!;
-      const tap = jest.fn();
-      const registryExecute = jest.fn(
+      const tap = vi.fn();
+      const registryExecute = vi.fn(
         (
           name: string,
           input: unknown,
@@ -974,12 +975,12 @@ describe('AutomationStepExecutorService', () => {
         ) => (name === uses ? command.execute(input, context) : tap()),
       );
       const adb = {
-        screenshot: jest.fn().mockResolvedValue({
+        screenshot: vi.fn().mockResolvedValue({
           dataUrl: '',
           mimeType: 'image/png',
           capturedAt: 'now',
         }),
-        dumpUi: jest.fn().mockResolvedValue({ status: 'failed' }),
+        dumpUi: vi.fn().mockResolvedValue({ status: 'failed' }),
       };
       let admitted = 0;
       let replaced = false;

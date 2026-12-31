@@ -1,5 +1,5 @@
+import { describe, it } from "vitest";
 import { strict as assert } from "node:assert";
-import { describe, it } from "node:test";
 import { aiCapabilities } from "./ai-run";
 import { acceptsWorkflowInput } from "./command-registry";
 import { AUTOMATION_API_VERSION, AUTOMATION_KIND } from "./definition";

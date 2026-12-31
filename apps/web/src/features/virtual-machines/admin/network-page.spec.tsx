@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { toast } from '@/hooks/use-toast'
 import {
   restartVirtualMachineNetworksAction,
@@ -78,9 +78,6 @@ beforeEach(() => {
     data: { live: 'applied' },
     requestId: 'r'
   } as never)
-})
-afterEach(() => {
-  vi.clearAllMocks()
 })
 
 describe('NetworkPageClient', () => {

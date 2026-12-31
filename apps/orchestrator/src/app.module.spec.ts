@@ -1,3 +1,4 @@
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { Test } from '@nestjs/testing';
 import type { NestFastifyApplication } from '@nestjs/platform-fastify';
 import { once } from 'node:events';
@@ -390,7 +391,7 @@ describe('AppModule', () => {
     expect(changed.statusCode).toBe(200);
 
     // Web lets the browser do everything, so only the orchestrator can refuse.
-    const web = jest.spyOn(globalThis, 'fetch').mockImplementation(() =>
+    const web = vi.spyOn(globalThis, 'fetch').mockImplementation(() =>
       Promise.resolve(
         Response.json({
           userId: 'alice',

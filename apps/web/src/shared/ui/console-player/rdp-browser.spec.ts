@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { catchSessionSocket, clipboardFollows, holdClipboardReads } from './rdp-browser'
 
 class FakeSocket extends EventTarget {
@@ -9,8 +9,6 @@ class FakeSocket extends EventTarget {
 }
 
 const url = 'wss://rebroid.test/console/vm/sessions/5f2c8d1e-7a3b-4c4d-8e5f-6a7b8c9d0e1f'
-
-afterEach(() => vi.unstubAllGlobals())
 
 describe('catchSessionSocket', () => {
   beforeEach(() => vi.stubGlobal('WebSocket', FakeSocket))

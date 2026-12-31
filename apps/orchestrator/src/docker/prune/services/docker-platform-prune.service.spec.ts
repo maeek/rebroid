@@ -1,3 +1,11 @@
+import {
+  describe,
+  it,
+  expect,
+  beforeEach,
+  vi,
+  type MockInstance,
+} from 'vitest';
 import { Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { DockerCleanUpSettings } from '@rebroid/core/contracts/docker-clean-up';
@@ -78,7 +86,7 @@ function setup({
   const removed: string[] = [];
   const events: string[] = [];
   const remover = (items: Item[]) => (id: string) => ({
-    remove: jest.fn(async (options?: unknown) => {
+    remove: vi.fn(async (options?: unknown) => {
       expect(options).toBeUndefined();
       const item = items.find((candidate) => candidate.id === id);
       if (item?.refuses) throw item.refuses;
@@ -86,7 +94,7 @@ function setup({
     }),
   });
   const docker = {
-    listContainers: jest.fn(async () =>
+    listContainers: vi.fn(async () =>
       containers.map(
         ({
           id,
@@ -123,7 +131,7 @@ function setup({
         };
       },
     }),
-    listNetworks: jest.fn(async () =>
+    listNetworks: vi.fn(async () =>
       networks.map(({ id, labels, ingress, configOnly, createdDays = 1 }) => ({
         Id: id,
         Name: id,
@@ -134,11 +142,11 @@ function setup({
       })),
     ),
     getNetwork: remover(networks),
-    listVolumes: jest.fn(async () => ({
+    listVolumes: vi.fn(async () => ({
       Volumes: volumes.map(({ id, labels }) => ({ Name: id, Labels: labels })),
     })),
     getVolume: remover(volumes),
-    listImages: jest.fn(async () =>
+    listImages: vi.fn(async () =>
       images.map(({ id, labels, digests, tags, size = 10 }) => ({
         Id: id,
         Labels: labels,
@@ -159,7 +167,7 @@ function setup({
       }),
     }),
     modem: {
-      dial: jest.fn(
+      dial: vi.fn(
         (
           { path }: { path: string },
           callback: (error: Error | null, answer?: unknown) => void,
@@ -199,7 +207,7 @@ function setup({
     }),
     {
       current: () => ({ ...defaults, ...settings }),
-      update: jest.fn(),
+      update: vi.fn(),
     },
     imagesInUse.map((needs, index) => ({
       kind: `kind-${index}`,
@@ -210,11 +218,10 @@ function setup({
   return { docker, events, removed, prune };
 }
 
-let warn: jest.SpyInstance;
+let warn: MockInstance;
 beforeEach(() => {
-  warn = jest.spyOn(Logger.prototype, 'warn').mockReturnValue();
+  warn = vi.spyOn(Logger.prototype, 'warn').mockReturnValue();
 });
-afterEach(() => jest.restoreAllMocks());
 
 describe('containers', () => {
   it('removes stopped ones and keeps those of Rebroid', async () => {
@@ -580,8 +587,8 @@ describe('a full clean-up', () => {
         { id: 'late', tags: ['late:1'] },
       ],
     });
-    const heard = jest.fn();
-    const item = jest.fn();
+    const heard = vi.fn();
+    const item = vi.fn();
     await prune.pruneAll(
       {
         containers: [],

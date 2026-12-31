@@ -1,3 +1,4 @@
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { ContainerInspectInfo } from 'dockerode';
@@ -21,8 +22,8 @@ import {
   type DeviceRuntimeObservationPort,
 } from '../../device-runtime/contracts/device-runtime-observation.port';
 
-jest.mock('node:timers/promises', () => ({
-  setTimeout: jest.fn().mockResolvedValue(undefined),
+vi.mock('node:timers/promises', () => ({
+  setTimeout: vi.fn().mockResolvedValue(undefined),
 }));
 
 function target(id: string): RestrictedRuntimePolicyTarget {
@@ -111,7 +112,7 @@ function sourceOf(
   ...apps: RestrictedRuntimePolicyTarget[]
 ): NetworkPolicyTargetsPort {
   return {
-    findRestrictedRuntimePolicyTargets: jest.fn(async (ids?: string[]) =>
+    findRestrictedRuntimePolicyTargets: vi.fn(async (ids?: string[]) =>
       ids ? apps.filter(({ id }) => ids.includes(id)) : apps,
     ),
   };
@@ -127,13 +128,13 @@ function setupSources(...sources: NetworkPolicyTargetsPort[]) {
     app: { networkPolicy: { bootstrap: true, defaultAllowDestinations: [] } },
   });
   const containers = {
-    inspectContainer: jest.fn(),
-    stopContainer: jest.fn().mockResolvedValue(undefined),
+    inspectContainer: vi.fn(),
+    stopContainer: vi.fn().mockResolvedValue(undefined),
   };
   const agent = {
-    apply: jest.fn().mockResolvedValue({ status: 'applied' }),
-    reconcile: jest.fn().mockResolvedValue({ status: 'applied' }),
-    remove: jest.fn(),
+    apply: vi.fn().mockResolvedValue({ status: 'applied' }),
+    reconcile: vi.fn().mockResolvedValue({ status: 'applied' }),
+    remove: vi.fn(),
   };
   const features = { isEnabled: () => true } as unknown as FeatureFlagsService;
   const containerPort = containers as unknown as DockerContainerLifecyclePort;
@@ -166,11 +167,9 @@ function setupSources(...sources: NetworkPolicyTargetsPort[]) {
 
 describe('Firewall policy startup recovery', () => {
   beforeEach(() => {
-    jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
-    jest.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
+    vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+    vi.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
   });
-
-  afterEach(() => jest.restoreAllMocks());
 
   it('restores live runtimes and omits containers confirmed stopped or missing', async () => {
     const live = target('live');
@@ -269,14 +268,14 @@ describe('Firewall policy startup recovery', () => {
       if (id === live.containerId) return inspection(live, running, '');
       return inspection(changed, running, '');
     });
-    jest
-      .mocked(inventory.findRestrictedRuntimePolicyTargets)
-      .mockImplementation(async (ids) => {
+    vi.mocked(inventory.findRestrictedRuntimePolicyTargets).mockImplementation(
+      async (ids) => {
         if (!ids) return [live, changed];
         return ids.includes(live.id)
           ? [live]
           : [{ ...changed, containerId: 'replacement' }];
-      });
+      },
+    );
 
     await bootstrap.onApplicationBootstrap();
 
@@ -297,7 +296,7 @@ describe('Firewall policy startup recovery', () => {
         }
         return inspection(app, running);
       });
-      const findTargets = jest.mocked(
+      const findTargets = vi.mocked(
         inventory.findRestrictedRuntimePolicyTargets,
       );
       findTargets.mockImplementation(async (ids) =>
@@ -349,8 +348,7 @@ describe('Firewall policy startup recovery', () => {
       sourceOf(device),
       failing,
     );
-    jest
-      .mocked(failing.findRestrictedRuntimePolicyTargets)
+    vi.mocked(failing.findRestrictedRuntimePolicyTargets)
       .mockImplementationOnce(async () => {
         throw new Error('database is locked');
       })
@@ -388,7 +386,7 @@ describe('Firewall policy startup recovery', () => {
     expect(workspaces.findRestrictedRuntimePolicyTargets).toHaveBeenCalledWith([
       workspace.id,
     ]);
-    const deviceReads = jest.mocked(devices.findRestrictedRuntimePolicyTargets)
+    const deviceReads = vi.mocked(devices.findRestrictedRuntimePolicyTargets)
       .mock.calls;
     expect(deviceReads.every((ids) => ids.length === 0)).toBe(true);
     expect(containers.stopContainer.mock.calls).toEqual([

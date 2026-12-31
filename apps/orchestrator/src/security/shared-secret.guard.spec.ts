@@ -1,12 +1,13 @@
+import { describe, it, expect, vi } from 'vitest';
 import { UnauthorizedException, type ExecutionContext } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { timingSafeEqual } from 'node:crypto';
 import { SharedSecretGuard, secretHeaderName } from './shared-secret.guard';
 
-jest.mock('node:crypto', () => {
+vi.mock('node:crypto', async () => {
   const actual =
-    jest.requireActual<typeof import('node:crypto')>('node:crypto');
-  return { ...actual, timingSafeEqual: jest.fn(actual.timingSafeEqual) };
+    await vi.importActual<typeof import('node:crypto')>('node:crypto');
+  return { ...actual, timingSafeEqual: vi.fn(actual.timingSafeEqual) };
 });
 
 const requestTo = (
@@ -61,7 +62,7 @@ describe('SharedSecretGuard', () => {
   });
 
   it('compares equal-length secrets in constant time', () => {
-    const compare = jest.mocked(timingSafeEqual);
+    const compare = vi.mocked(timingSafeEqual);
     compare.mockClear();
     expect(() =>
       guard.canActivate(

@@ -1,10 +1,11 @@
+import { test, vi, type TestContext } from "vitest";
+import { shortenTimers } from "../../../../../test/shorten-timers";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { NotFoundException } from "@nestjs/common";
 import { access, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import test, { type TestContext } from "node:test";
 import type { IncomingHttpHeaders } from "node:http";
 import { setTimeout as delay } from "node:timers/promises";
 import { ScrcpySourceStream } from "../scrcpy/scrcpy-source-stream";
@@ -165,7 +166,7 @@ test("an abandoned offer waiting for authorization cannot replace a newer peer",
       await authorize.promise;
     },
   );
-  t.after(() => service.onModuleDestroy());
+  t.onTestFinished(() => service.onModuleDestroy());
   const old = assert.rejects(
     service.createAnswer({
       ...offer,
@@ -204,7 +205,7 @@ test("aborting a bootstrap detaches only its consumer and allows a fresh offer",
       };
     },
   });
-  t.after(() => service.onModuleDestroy());
+  t.onTestFinished(() => service.onModuleDestroy());
   const abandoned = new AbortController();
   const first = assert.rejects(
     service.createAnswer({
@@ -234,7 +235,7 @@ test("session release during source compatibility prevents capture launch", asyn
     { scrcpyVersion: "5.0.1" } as never,
   );
   const service = setup(scrcpy);
-  t.after(() => {
+  t.onTestFinished(() => {
     service.onModuleDestroy();
     scrcpy.onModuleDestroy();
   });
@@ -243,7 +244,7 @@ test("session release during source compatibility prevents capture launch", asyn
     await probe.promise;
     return null;
   };
-  const capture = t.mock.fn(async () => {
+  const capture = vi.fn(async () => {
     throw new Error("unexpected capture launch");
   });
   scrcpy["streamRawVideoAttempt"] = capture;
@@ -253,12 +254,12 @@ test("session release during source compatibility prevents capture launch", asyn
   await pending;
   probe.resolve();
   await delay(0);
-  assert.equal(capture.mock.callCount(), 0);
+  assert.equal(capture.mock.calls.length, 0);
 });
 
 async function compatibilityFixture(t: TestContext, sdk: number) {
   const directory = await mkdtemp(join(tmpdir(), "rebroid-adb-compatibility-"));
-  t.after(() => rm(directory, { recursive: true, force: true }));
+  t.onTestFinished(() => rm(directory, { recursive: true, force: true }));
   await Promise.all([
     writeFile(
       join(directory, "getprop"),
@@ -272,20 +273,20 @@ async function compatibilityFixture(t: TestContext, sdk: number) {
     ),
   ]);
 
-  const shell = t.mock.fn(async (_udid: string, args: string[]) => ({
+  const shell = vi.fn(async (_udid: string, args: string[]) => ({
     // Replay the ADB CLI's remote argument join against a guest shell fixture.
     stdout: execFileSync("/bin/sh", ["-c", args.join(" ")], {
       encoding: "utf8",
       env: { ...process.env, PATH: `${directory}:${process.env.PATH}` },
     }),
   }));
-  const logcat = t.mock.fn(async () => ({ stdout: "" }));
+  const logcat = vi.fn(async () => ({ stdout: "" }));
   const scrcpy = new ScrcpyService(
     { shell, logcat } as never,
     { scrcpyVersion: "5.0.1" } as never,
   );
   const service = setup(scrcpy);
-  t.after(() => {
+  t.onTestFinished(() => {
     service.onModuleDestroy();
     scrcpy.onModuleDestroy();
   });
@@ -298,7 +299,7 @@ for (const sdk of [36, 37]) {
       t,
       sdk,
     );
-    const capture = t.mock.fn(
+    const capture = vi.fn(
       (
         options: ScrcpyStreamOptions,
         registerStop: (stop: () => Promise<void>) => void,
@@ -335,10 +336,10 @@ for (const sdk of [36, 37]) {
       service.createAnswer(offer),
       /Browser does not offer H.264/,
     );
-    assert.equal(capture.mock.callCount(), 1);
+    assert.equal(capture.mock.calls.length, 1);
     // The start-up probe reads build properties and the boot state only.
-    assert.equal(shell.mock.callCount(), 2);
-    assert.equal(logcat.mock.callCount(), 0);
+    assert.equal(shell.mock.calls.length, 2);
+    assert.equal(logcat.mock.calls.length, 0);
   });
 }
 
@@ -386,7 +387,7 @@ test("a new offer replaces only its predecessor's bootstrap attachment", async (
 
 test("independent viewers can share a grant and retry at capacity without evicting a sibling", async (t) => {
   const attached = [deferred(), deferred(), deferred()];
-  const detach = t.mock.fn<(index: number) => void>();
+  const detach = vi.fn<(index: number) => void>();
   let attachments = 0;
   const service = setup(
     {
@@ -402,7 +403,7 @@ test("independent viewers can share a grant and retry at capacity without evicti
     },
     { sessionMaxActive: 1 },
   );
-  t.after(() => service.onModuleDestroy());
+  t.onTestFinished(() => service.onModuleDestroy());
   const first = assert.rejects(service.createAnswer(offer), /cancelled/);
   await attached[0]!.promise;
   const sibling = assert.rejects(
@@ -413,7 +414,7 @@ test("independent viewers can share a grant and retry at capacity without evicti
     /cancelled/,
   );
   await attached[1]!.promise;
-  assert.equal(detach.mock.callCount(), 0);
+  assert.equal(detach.mock.calls.length, 0);
   await assert.rejects(
     service.createAnswer({
       ...offer,
@@ -428,21 +429,18 @@ test("independent viewers can share a grant and retry at capacity without evicti
     },
   );
   assert.equal(attachments, 2);
-  assert.equal(detach.mock.callCount(), 0);
+  assert.equal(detach.mock.calls.length, 0);
   const retried = assert.rejects(service.createAnswer(offer), /cancelled/);
   await attached[2]!.promise;
   await first;
   assert.deepEqual(
-    detach.mock.calls.map(({ arguments: args }) => args[0]),
+    detach.mock.calls.map((args) => args[0]),
     [0],
   );
 
   service.stopSession(offer.sessionId);
   await Promise.all([sibling, retried]);
-  assert.deepEqual(
-    detach.mock.calls.map(({ arguments: args }) => args[0]).sort(),
-    [0, 1, 2],
-  );
+  assert.deepEqual(detach.mock.calls.map((args) => args[0]).sort(), [0, 1, 2]);
 });
 
 // The fixture source never produced video; time it out like a running
@@ -487,7 +485,7 @@ async function replacementFixture(t: TestContext) {
     },
     { sessionMaxActive: 1, webrtcBridgePath: executable },
   );
-  t.after(async () => {
+  t.onTestFinished(async () => {
     service.onModuleDestroy();
     bootstrapSource?.close();
     await rm(directory, { recursive: true, force: true });
@@ -578,6 +576,7 @@ test("the newest replacement waits for Go retirement and inherits the viewer slo
 });
 
 test("a timed-out replacement keeps the retiring peer counted until Go confirms", async (t) => {
+  shortenTimers(5_000, 200);
   const fixture = await replacementFixture(t);
   const { service, request } = fixture;
   const assertTimedOut = (answer: ReturnType<typeof service.createAnswer>) =>
@@ -634,6 +633,7 @@ test("a replacement cannot negotiate from a codec generation retired during peer
 });
 
 test("bootstrap timeout returns a retryable error while the previous peer is retiring", async (t) => {
+  shortenTimers(3_000, 100);
   const fixture = await replacementFixture(t);
   const { service, request } = fixture;
   fixture.waitForCodecBootstrap();
@@ -668,7 +668,7 @@ test("a bridge that cannot start is reported as a WebRTC failure", async (t) => 
     },
     { webrtcBridgePath: "/nonexistent/webrtc-bridge" },
   );
-  t.after(() => service.onModuleDestroy());
+  t.onTestFinished(() => service.onModuleDestroy());
   const sdp = [
     "m=video 9 UDP/TLS/RTP/SAVPF 96",
     "a=rtpmap:96 H264/90000",
@@ -685,7 +685,7 @@ test("a bridge that cannot start is reported as a WebRTC failure", async (t) => 
 
 test("the same viewer ID from a different authorized account session does not replace its peer", async (t) => {
   const attached = [deferred(), deferred()];
-  const detach = t.mock.fn();
+  const detach = vi.fn();
   let attachments = 0;
   const service = setup({
     awaitProfileChange: async () => undefined,
@@ -697,7 +697,7 @@ test("the same viewer ID from a different authorized account session does not re
       };
     },
   });
-  t.after(() => service.onModuleDestroy());
+  t.onTestFinished(() => service.onModuleDestroy());
   const first = assert.rejects(service.createAnswer(offer), /cancelled/);
   await attached[0]!.promise;
   const second = assert.rejects(
@@ -708,10 +708,10 @@ test("the same viewer ID from a different authorized account session does not re
     /cancelled/,
   );
   await attached[1]!.promise;
-  assert.equal(detach.mock.callCount(), 0);
+  assert.equal(detach.mock.calls.length, 0);
   service.stopSession(offer.sessionId);
   await Promise.all([first, second]);
-  assert.equal(detach.mock.callCount(), 2);
+  assert.equal(detach.mock.calls.length, 2);
 });
 
 test("an older offer cannot replace a newer offer when authorization resolves out of order", async (t) => {
@@ -741,7 +741,7 @@ test("an older offer cannot replace a newer offer when authorization resolves ou
       }
     },
   );
-  t.after(() => service.onModuleDestroy());
+  t.onTestFinished(() => service.onModuleDestroy());
   const old = assert.rejects(service.createAnswer(offer), /newer offer/);
   await waiting.promise;
   const current = assert.rejects(service.createAnswer(offer), /cancelled/);
@@ -846,7 +846,7 @@ test("WebRTC waits for the peer and never attaches media from a different codec 
     },
     { webrtcBridgePath: executable },
   );
-  t.after(async () => {
+  t.onTestFinished(async () => {
     service.onModuleDestroy();
     source.close();
     await rm(directory, { recursive: true, force: true });
@@ -973,7 +973,7 @@ test("losing the bridge audio pipe leaves the video consumer attached", async (t
     },
     { webrtcBridgePath: executable },
   );
-  t.after(async () => {
+  t.onTestFinished(async () => {
     service.onModuleDestroy();
     source.close();
     await rm(directory, { recursive: true, force: true });

@@ -1,3 +1,4 @@
+import { describe, it, expect, vi } from 'vitest';
 import { ErrorNumber } from '@rebroid/libvirt-rpc';
 import { deferred, libvirtError } from '../testing/fake-libvirt';
 import { XmlParseError } from '../xml/xml-document';
@@ -53,9 +54,9 @@ describe('optionalRead', () => {
 
 describe('xmlReader', () => {
   it('fails safely for XML it cannot read and logs none of it', () => {
-    const warn = jest.fn();
+    const warn = vi.fn();
     const parsed = xmlReader(
-      { debug: jest.fn(), warn, error: jest.fn() },
+      { debug: vi.fn(), warn, error: vi.fn() },
       'Unreadable.',
     );
 

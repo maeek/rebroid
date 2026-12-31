@@ -1,11 +1,11 @@
+import { it, expect, vi } from 'vitest';
 import { ContainerImageGappsSourceService } from './container-image-gapps-source.service';
 
 const service = new ContainerImageGappsSourceService();
-afterEach(() => jest.restoreAllMocks());
 
 it('cancels a pending source lookup with the build', async () => {
   const controller = new AbortController();
-  jest.spyOn(global, 'fetch').mockImplementation(
+  vi.spyOn(global, 'fetch').mockImplementation(
     (_url, init) =>
       new Promise((_resolve, reject) => {
         const signal = init?.signal;
@@ -22,12 +22,10 @@ it('cancels a pending source lookup with the build', async () => {
 });
 
 it('releases the unused response body when a source lookup fails', async () => {
-  const cancel = jest.fn();
-  jest
-    .spyOn(global, 'fetch')
-    .mockResolvedValue(
-      new Response(new ReadableStream({ cancel }), { status: 404 }),
-    );
+  const cancel = vi.fn();
+  vi.spyOn(global, 'fetch').mockResolvedValue(
+    new Response(new ReadableStream({ cancel }), { status: 404 }),
+  );
 
   await expect(
     service.resolveRevision('fixture', new AbortController().signal),

@@ -37,7 +37,6 @@ beforeEach(() => {
 })
 afterEach(() => {
   clients.splice(0).forEach(client => client.clear())
-  vi.useRealTimers()
 })
 describe('automatic diagnostic logs', () => {
   it('loads on entry and source change while Live remains off', async () => {

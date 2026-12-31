@@ -1,3 +1,4 @@
+import { describe, it, expect } from 'vitest';
 import { XmlParseError } from '../xml/xml-document';
 import { readTuningXml } from './tuning-xml';
 

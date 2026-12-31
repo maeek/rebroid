@@ -1,3 +1,4 @@
+import { describe, it, expect, beforeEach, afterAll, vi } from 'vitest';
 import { BadRequestException } from '@nestjs/common';
 import type {
   LogLevelSettings,
@@ -16,7 +17,7 @@ const createSettings = (initial: SavedLogLevels = {}) => {
         listener = undefined;
       });
     },
-    updateLogLevels: jest.fn((levels: SavedLogLevels) => {
+    updateLogLevels: vi.fn((levels: SavedLogLevels) => {
       saved = { ...saved, ...levels };
       listener?.(saved);
       return Promise.resolve();
@@ -56,8 +57,8 @@ describe('LogLevelService', () => {
       httpAdapter: { getInstance: () => ({ log }) },
     } as never);
     await service.onModuleInit();
-    const display = jest.fn();
-    const broker = jest.fn();
+    const display = vi.fn();
+    const broker = vi.fn();
     service.subscribe('display-sidecar', display);
     service.subscribe('external-adb', broker);
 

@@ -1,3 +1,4 @@
+import { it, expect, vi } from 'vitest';
 import { AndroidApplicationStatus } from '../../contracts/android-application-status';
 import { ApplicationProfileMode } from '../../contracts/application-profile-mode';
 import type { AndroidAutomationTarget } from '../../contracts/android-apps-automation.port';
@@ -47,7 +48,7 @@ const observeRuntime = (
 });
 
 it('rejects the next command after Docker restarts the same container with unchanged stored state', async () => {
-  const observe = jest
+  const observe = vi
     .fn()
     .mockResolvedValueOnce(observeRuntime())
     .mockResolvedValueOnce(observeRuntime(secondStart));
@@ -56,7 +57,7 @@ it('rejects the next command after Docker restarts the same container with uncha
     { observe } as never,
   );
   const bound = await gate.capture(target, new AbortController().signal);
-  const tap = jest.fn();
+  const tap = vi.fn();
 
   await expect(gate.run(bound, undefined, tap)).rejects.toThrow(
     'The Android runtime changed during this workflow run.',
@@ -65,7 +66,7 @@ it('rejects the next command after Docker restarts the same container with uncha
 });
 
 it('rejects a tap after the observed runtime restarts in the same container', async () => {
-  const getStored = jest
+  const getStored = vi
     .fn()
     .mockResolvedValueOnce(target)
     .mockResolvedValueOnce({ ...target, lastStartedAt: new Date(200) });
@@ -74,7 +75,7 @@ it('rejects a tap after the observed runtime restarts in the same container', as
     { observe: async () => observeRuntime() } as never,
   );
   await gate.run(target, undefined, async () => 'screen');
-  const tap = jest.fn();
+  const tap = vi.fn();
   await expect(gate.run(target, undefined, tap)).rejects.toThrow(
     'The Android runtime changed during this workflow run.',
   );
@@ -82,11 +83,11 @@ it('rejects a tap after the observed runtime restarts in the same container', as
 });
 
 it('treats an omitted workflow profile name as default and rejects a different owner', async () => {
-  const getStored = jest
+  const getStored = vi
     .fn()
     .mockResolvedValueOnce({ ...target, profileName: null })
     .mockResolvedValueOnce({ ...target, ownerUserId: 'another-owner' });
-  const observe = jest.fn().mockResolvedValue(observeRuntime());
+  const observe = vi.fn().mockResolvedValue(observeRuntime());
   const gate = new AndroidAppsRuntimeOperationGate(
     { getStored } as never,
     { observe } as never,
@@ -95,7 +96,7 @@ it('treats an omitted workflow profile name as default and rejects a different o
   await expect(gate.run(target, undefined, async () => 'screen')).resolves.toBe(
     'screen',
   );
-  await expect(gate.run(target, undefined, jest.fn())).rejects.toThrow(
+  await expect(gate.run(target, undefined, vi.fn())).rejects.toThrow(
     'The Android runtime changed during this workflow run.',
   );
   expect(observe).toHaveBeenCalledTimes(1);
@@ -103,7 +104,7 @@ it('treats an omitted workflow profile name as default and rejects a different o
 
 it('fences new operations while Stop drains an admitted mutation', async () => {
   const gate = new AndroidAppsRuntimeOperationGate(
-    { getStored: jest.fn().mockResolvedValue(target) } as never,
+    { getStored: vi.fn().mockResolvedValue(target) } as never,
     { observe: async () => observeRuntime() } as never,
   );
   let resume!: () => void;
@@ -119,10 +120,10 @@ it('fences new operations while Stop drains an admitted mutation', async () => {
     await held;
   });
   await started;
-  const stop = jest.fn();
+  const stop = vi.fn();
   const stopping = gate.interrupt(target.id, stop);
   try {
-    await expect(gate.run(target, undefined, jest.fn())).rejects.toThrow(
+    await expect(gate.run(target, undefined, vi.fn())).rejects.toThrow(
       'An Android runtime change is in progress.',
     );
     expect(stop).not.toHaveBeenCalled();
@@ -136,7 +137,7 @@ it('fences new operations while Stop drains an admitted mutation', async () => {
 
 it('cancels an open terminal before draining it for Stop', async () => {
   const gate = new AndroidAppsRuntimeOperationGate(
-    { getStored: jest.fn().mockResolvedValue(target) } as never,
+    { getStored: vi.fn().mockResolvedValue(target) } as never,
     { observe: async () => observeRuntime() } as never,
   );
   const controller = new AbortController();
@@ -158,7 +159,7 @@ it('cancels an open terminal before draining it for Stop', async () => {
     () => controller.abort(),
   );
   await started;
-  const stop = jest.fn();
+  const stop = vi.fn();
   const stopping = gate.interrupt(target.id, stop);
   expect(controller.signal.aborted).toBe(true);
   expect(stop).not.toHaveBeenCalled();
@@ -172,9 +173,9 @@ it('defers an idle Stop while runtime work is admitted, leaving manual Stop free
     { getStored: async () => target } as never,
     { observe: async () => observeRuntime() } as never,
   );
-  const cancel = jest.fn();
-  const action = jest.fn();
-  const stop = jest.fn();
+  const cancel = vi.fn();
+  const action = vi.fn();
+  const stop = vi.fn();
   const pending = gate.withCurrentRuntime(
     target,
     undefined,
@@ -194,7 +195,7 @@ it('defers an idle Stop while runtime work is admitted, leaving manual Stop free
 
 it('retains a shared cancellation callback while another operation still needs it', async () => {
   const gate = new AndroidAppsRuntimeOperationGate({} as never, {} as never);
-  const cancel = jest.fn();
+  const cancel = vi.fn();
   let finish!: () => void;
   const held = new Promise<void>((resolve) => {
     finish = resolve;
@@ -206,7 +207,7 @@ it('retains a shared cancellation callback while another operation still needs i
   );
   const second = gate.withApplicationOperation(target.id, () => held, cancel);
   await first;
-  const stop = jest.fn();
+  const stop = vi.fn();
   const stopping = gate.interrupt(target.id, stop);
   try {
     expect(cancel).toHaveBeenCalledTimes(1);
@@ -219,7 +220,7 @@ it('retains a shared cancellation callback while another operation still needs i
 });
 
 it('reports a missing or foreign runtime as not running', async () => {
-  const observe = jest
+  const observe = vi
     .fn()
     .mockResolvedValueOnce(missingDeviceRuntime)
     .mockResolvedValueOnce(
@@ -229,7 +230,7 @@ it('reports a missing or foreign runtime as not running', async () => {
     { getStored: async () => target } as never,
     { observe } as never,
   );
-  const tap = jest.fn();
+  const tap = vi.fn();
 
   await expect(gate.run(target, undefined, tap)).rejects.toBeInstanceOf(
     AndroidRuntimeNotRunningError,

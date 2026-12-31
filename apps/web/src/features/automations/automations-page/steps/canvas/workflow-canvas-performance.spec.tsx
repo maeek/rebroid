@@ -1,5 +1,5 @@
 import { act, render } from '@testing-library/react'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { defaultStep } from '../../editor/builder-utils'
 import { WorkflowStepsEditor } from './workflow-steps-editor'
 import type { AutomationCommand } from '@/shared/contracts/automation'
@@ -74,11 +74,6 @@ beforeEach(() => {
   ] as const) {
     vi.spyOn(HTMLElement.prototype, property, 'get').mockReturnValue(size)
   }
-})
-
-afterEach(() => {
-  vi.unstubAllGlobals()
-  vi.restoreAllMocks()
 })
 
 describe('workflow canvas rendering', () => {

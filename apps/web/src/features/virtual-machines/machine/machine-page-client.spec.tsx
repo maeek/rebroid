@@ -3,7 +3,7 @@
 import { useEffect, type ReactNode } from 'react'
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { usePathname } from 'next/navigation'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { toast } from '@/hooks/use-toast'
 import { forceOffVirtualMachine } from '@/lib/http/force-off-virtual-machine'
 import {
@@ -117,7 +117,6 @@ const withState = (state: VirtualMachineDetailRead['machine']['state']): Virtual
 
 // On a phone the console waits until its pane is opened.
 beforeEach(() => stubViewport('desktop'))
-afterEach(() => vi.unstubAllGlobals())
 
 describe('machine views by ability', () => {
   it('lists every section for an administrator', () => {

@@ -1,3 +1,4 @@
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 import type { PlatformNetwork } from '../contracts/platform';
 import type { EngineTopic } from './engine-events';
 import {
@@ -10,15 +11,15 @@ const network = (name: string) => ({ name }) as PlatformNetwork;
 /** A source whose changes and answers the test decides. */
 function fakeSource() {
   const state = { revision: 0, version: '1' as string | null };
-  const networks = jest.fn(async () => [network('first')]);
+  const networks = vi.fn(async () => [network('first')]);
   const source = {
-    containers: jest.fn(async () => []),
-    managedContainers: jest.fn(async () => []),
-    images: jest.fn(async () => []),
-    volumes: jest.fn(async () => []),
+    containers: vi.fn(async () => []),
+    managedContainers: vi.fn(async () => []),
+    images: vi.fn(async () => []),
+    volumes: vi.fn(async () => []),
     networks,
     revision: () => state.revision,
-    version: jest.fn((_topics: readonly EngineTopic[]) => state.version),
+    version: vi.fn((_topics: readonly EngineTopic[]) => state.version),
   } satisfies EngineInventorySource;
   /** Holds the next read of networks until the test answers it. */
   const holdNetworks = () => {
@@ -42,16 +43,15 @@ const names = async (rows: Promise<PlatformNetwork[]>) =>
   (await rows).map(({ name }) => name);
 
 describe(EngineInventory.name, () => {
-  beforeEach(() => jest.useFakeTimers());
-  afterEach(() => jest.useRealTimers());
+  beforeEach(() => vi.useFakeTimers());
 
   it('serves an unchanged list from memory for 30 seconds', async () => {
     const { source, inventory } = fakeSource();
     await inventory.listNetworks();
-    await jest.advanceTimersByTimeAsync(29_999);
+    await vi.advanceTimersByTimeAsync(29_999);
     await inventory.listNetworks();
     expect(source.networks).toHaveBeenCalledTimes(1);
-    await jest.advanceTimersByTimeAsync(1);
+    await vi.advanceTimersByTimeAsync(1);
     await inventory.listNetworks();
     expect(source.networks).toHaveBeenCalledTimes(2);
   });
@@ -65,10 +65,10 @@ describe(EngineInventory.name, () => {
     await expect(names(read)).resolves.toEqual(['old']);
 
     // Served for the second in which a burst of changes is batched, then reread.
-    await jest.advanceTimersByTimeAsync(999);
+    await vi.advanceTimersByTimeAsync(999);
     await expect(names(inventory.listNetworks())).resolves.toEqual(['old']);
     expect(source.networks).toHaveBeenCalledTimes(1);
-    await jest.advanceTimersByTimeAsync(1);
+    await vi.advanceTimersByTimeAsync(1);
     await expect(names(inventory.listNetworks())).resolves.toEqual(['first']);
     expect(source.networks).toHaveBeenCalledTimes(2);
   });
@@ -77,10 +77,10 @@ describe(EngineInventory.name, () => {
     const { source, state, inventory } = fakeSource();
     state.version = null;
     await inventory.listNetworks();
-    await jest.advanceTimersByTimeAsync(4_999);
+    await vi.advanceTimersByTimeAsync(4_999);
     await inventory.listNetworks();
     expect(source.networks).toHaveBeenCalledTimes(1);
-    await jest.advanceTimersByTimeAsync(1);
+    await vi.advanceTimersByTimeAsync(1);
     await inventory.listNetworks();
     expect(source.networks).toHaveBeenCalledTimes(2);
   });
@@ -105,7 +105,7 @@ describe(EngineInventory.name, () => {
     const { state, holdNetworks, inventory } = fakeSource();
     const answer = holdNetworks();
     const early = inventory.listNetworks();
-    await jest.advanceTimersByTimeAsync(10);
+    await vi.advanceTimersByTimeAsync(10);
     state.version = '2';
     await inventory.listNetworks();
     answer('old');

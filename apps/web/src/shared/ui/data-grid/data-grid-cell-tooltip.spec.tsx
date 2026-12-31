@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { coarsePointerQuery } from '@/hooks/use-coarse-pointer'
 import { DataGrid } from './data-grid'
 import { DataGridId, DataGridTags } from './data-grid-cells'
@@ -56,11 +56,6 @@ beforeEach(() => {
   vi.spyOn(Element.prototype, 'scrollWidth', 'get').mockImplementation(function scrollWidth(this: Element) {
     return Math.max(20, textLength(this))
   })
-})
-/* eslint-enable testing-library/no-node-access */
-afterEach(() => {
-  vi.restoreAllMocks()
-  vi.unstubAllGlobals()
 })
 
 describe('DataGrid tooltips', () => {

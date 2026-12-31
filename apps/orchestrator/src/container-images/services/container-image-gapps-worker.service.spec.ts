@@ -1,3 +1,4 @@
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import type { ConfigService } from '@nestjs/config';
 import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -26,7 +27,7 @@ describe('ContainerImageGappsWorkerService package transfer', () => {
   const setup = (
     run: (request: DockerGappsWorkerRequest) => Promise<void>,
     imageExists = async () => true,
-    buildImage = jest.fn(),
+    buildImage = vi.fn(),
   ) =>
     new ContainerImageGappsWorkerService(
       { getOrThrow: () => 'worker:test' } as unknown as ConfigService,
@@ -56,9 +57,8 @@ describe('ContainerImageGappsWorkerService package transfer', () => {
   });
 
   it('writes the complete package before returning the path', async () => {
-    const run = jest.fn(
-      ({ consumeArchive, signal }: DockerGappsWorkerRequest) =>
-        consumeArchive(makeArchive(), signal),
+    const run = vi.fn(({ consumeArchive, signal }: DockerGappsWorkerRequest) =>
+      consumeArchive(makeArchive(), signal),
     );
     const service = setup(run);
     await expect(
@@ -155,11 +155,11 @@ describe('ContainerImageGappsWorkerService package transfer', () => {
   });
 
   it('rebuilds a worker image pruned between package jobs', async () => {
-    const imageExists = jest
+    const imageExists = vi
       .fn()
       .mockResolvedValueOnce(true)
       .mockResolvedValueOnce(false);
-    const buildImage = jest.fn();
+    const buildImage = vi.fn();
     const service = setup(async () => {}, imageExists, buildImage);
     const signal = new AbortController().signal;
     await service.buildPackage(

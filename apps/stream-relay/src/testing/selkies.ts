@@ -1,3 +1,4 @@
+import { type TestContext } from "vitest";
 import { once } from "node:events";
 import {
   createServer,
@@ -5,7 +6,6 @@ import {
   type ServerResponse,
 } from "node:http";
 import type { AddressInfo } from "node:net";
-import type { TestContext } from "node:test";
 import { type WebSocket, WebSocketServer } from "ws";
 
 interface SeenRequest {
@@ -62,7 +62,7 @@ export const startSelkies = async (
   });
   server.listen(0, "127.0.0.1");
   await once(server, "listening");
-  t.after(() => {
+  t.onTestFinished(() => {
     server.close();
     server.closeAllConnections();
     for (const stream of sockets.clients) stream.terminate();

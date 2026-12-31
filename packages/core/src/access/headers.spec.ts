@@ -1,5 +1,5 @@
+import { test } from "vitest";
 import assert from "node:assert/strict";
-import { test } from "node:test";
 import * as headers from "./headers";
 
 test("lists every header that carries a secret for redaction", () => {

@@ -1,3 +1,4 @@
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import type { HostReading } from '@rebroid/core/host-metrics/host-reading';
 import type { SerializedSqliteDataSource } from '../database/serialized-sqlite-data-source';
 import type { AgentMetricsService } from './agent-metrics.service';
@@ -17,10 +18,10 @@ const reading: HostReading = {
 describe('HostMetricsService', () => {
   let db: SerializedSqliteDataSource;
   let service: HostMetricsService;
-  const hostMetrics = jest.fn();
+  const hostMetrics = vi.fn();
 
   beforeEach(async () => {
-    jest.useFakeTimers({ now: 1_800_000_000_000, doNotFake: ['nextTick'] });
+    vi.useFakeTimers({ now: 1_800_000_000_000 });
     hostMetrics.mockReset();
     db = await openMetricDatabase();
     service = new HostMetricsService(
@@ -39,12 +40,12 @@ describe('HostMetricsService', () => {
   });
   afterEach(async () => {
     service.onModuleDestroy();
-    jest.useRealTimers();
+    vi.useRealTimers();
     await db.destroy();
   });
 
   it('measures its own host and keeps it in the database', async () => {
-    await jest.advanceTimersByTimeAsync(60_000);
+    await vi.advanceTimersByTimeAsync(60_000);
     await expect(service.metrics('local', '1h')).resolves.toMatchObject({
       state: 'measured',
       retentionDays: 7,

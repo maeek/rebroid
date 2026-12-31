@@ -1,8 +1,8 @@
+import { test, vi } from "vitest";
 import assert from "node:assert/strict";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { test } from "node:test";
 
 test("reads a shared secret published after display sidecar startup", async () => {
   const directory = await mkdtemp(join(tmpdir(), "rebroid-display-secret-"));
@@ -13,6 +13,7 @@ test("reads a shared secret published after display sidecar startup", async () =
     await writeFile(secretFile, "", { mode: 0o600 });
     delete process.env.DISPLAY_SIDECAR_SHARED_SECRET;
     process.env.DISPLAY_SIDECAR_SHARED_SECRET_FILE = secretFile;
+    vi.resetModules();
     const { SidecarConfigService } =
       await import("./sidecar-config.service.js");
     const config = new SidecarConfigService();

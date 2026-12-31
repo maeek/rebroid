@@ -1,5 +1,5 @@
+import { test } from "vitest";
 import assert from "node:assert/strict";
-import { test } from "node:test";
 import { updateDockerCleanUpSettingsSchema as schema } from "./docker-clean-up";
 import { defaultDockerCleanUpSettings as defaults } from "./docker-values";
 

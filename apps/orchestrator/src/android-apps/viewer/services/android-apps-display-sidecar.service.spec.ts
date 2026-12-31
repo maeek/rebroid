@@ -1,3 +1,11 @@
+import {
+  describe,
+  it,
+  expect,
+  beforeEach,
+  vi,
+  type MockInstance,
+} from 'vitest';
 import { ConfigService } from '@nestjs/config';
 import type { AndroidApplication } from '../../android-application.entity';
 import type { FeatureFlagsService } from '../../../feature-flags/feature-flags.service';
@@ -9,7 +17,7 @@ describe('AndroidAppsDisplaySidecarService viewer control', () => {
   const session = { id: 'session-1', appId: app.id };
   const actionUrl =
     'http://sidecar.test/rebroid/display/sessions/session-1/actions';
-  let fetchDisplay: jest.SpyInstance;
+  let fetchDisplay: MockInstance;
   let service: AndroidAppsDisplaySidecarService;
 
   beforeEach(() => {
@@ -20,23 +28,19 @@ describe('AndroidAppsDisplaySidecarService viewer control', () => {
       },
     });
     const network = {
-      requireViewerTarget: jest
-        .fn()
-        .mockResolvedValue({ udid: '10.0.0.2:5555' }),
-      invalidateViewerTarget: jest.fn(),
+      requireViewerTarget: vi.fn().mockResolvedValue({ udid: '10.0.0.2:5555' }),
+      invalidateViewerTarget: vi.fn(),
     } as unknown as AndroidAppsViewerNetworkService;
     service = new AndroidAppsDisplaySidecarService(
       config,
       network,
       {} as FeatureFlagsService,
-      { synchronizeFeatures: jest.fn() },
+      { synchronizeFeatures: vi.fn() },
     );
-    fetchDisplay = jest
+    fetchDisplay = vi
       .spyOn(globalThis, 'fetch')
       .mockResolvedValueOnce(Response.json({ session }, { status: 201 }));
   });
-
-  afterEach(() => jest.restoreAllMocks());
 
   it('sends the viewer stream hint with session creation', async () => {
     await service.createSessionForPreparedTarget(

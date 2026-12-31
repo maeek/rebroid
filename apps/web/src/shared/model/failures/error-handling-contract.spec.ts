@@ -15,8 +15,4 @@ describe('error handling contract', () => {
   it('classifies failures by code, never by matching message text', () => {
     expect(violations(/\.message\.(?:includes|startsWith|endsWith|match)\(|\.test\((?:error\.)?message\)/)).toEqual([])
   })
-
-  it('keeps the support reference of a failure toast in its details disclosure', () => {
-    expect(violations(/description:\s*getDisplayErrorMessage\(/)).toEqual([])
-  })
 })

@@ -1,3 +1,4 @@
+import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest';
 import { NestFastifyApplication } from '@nestjs/platform-fastify';
 import { serveControllers } from '../../feature-flags/testing/serve-controllers';
 import { AndroidApplication } from '../android-application.entity';
@@ -14,19 +15,20 @@ import { AndroidAppsController } from './android-apps.controller';
 import type { EgressGatewaysPort } from '../../egress-gateways/contracts/egress-gateways.port';
 
 describe('application summary query', () => {
-  const listNavigation = jest.fn().mockResolvedValue([]);
-  const listSummaries = jest.fn().mockResolvedValue([]);
-  const getStored = jest.fn<Promise<AndroidApplication>, [string]>();
-  const findViewerRuntime = jest.fn<Promise<AndroidApplication>, [string]>();
-  const create = jest.fn<Promise<AndroidApplication>, [unknown]>();
-  const remove = jest.fn(async (id: string) => ({
+  const listNavigation = vi.fn().mockResolvedValue([]);
+  const listSummaries = vi.fn().mockResolvedValue([]);
+  const getStored = vi.fn<(...args: [string]) => Promise<AndroidApplication>>();
+  const findViewerRuntime =
+    vi.fn<(...args: [string]) => Promise<AndroidApplication>>();
+  const create = vi.fn<(...args: [unknown]) => Promise<AndroidApplication>>();
+  const remove = vi.fn(async (id: string) => ({
     id,
     deleted: false,
     cleanupQueued: true,
     removedData: true,
   }));
   const gatewayState = { current: 'connected' };
-  const describeGateways = jest.fn(
+  const describeGateways = vi.fn(
     async (ids: string[]) =>
       new Map(
         ids

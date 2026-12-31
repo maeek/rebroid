@@ -1,3 +1,4 @@
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { defaultDockerCleanUpSettings } from '@rebroid/core/contracts/docker-values';
@@ -19,8 +20,8 @@ import { ownSurroundings } from './docker-rebroid-identity.service';
 
 const openWorld = async () => {
   const world = await openWorkloadContainers();
-  jest.spyOn(Logger.prototype, 'warn').mockReturnValue();
-  const assertAllowed = jest.fn();
+  vi.spyOn(Logger.prototype, 'warn').mockReturnValue();
+  const assertAllowed = vi.fn();
   return {
     ...world,
     assertAllowed,
@@ -51,7 +52,7 @@ describe('workload containers', () => {
   });
 
   afterEach(() => {
-    jest.restoreAllMocks();
+    vi.restoreAllMocks();
     world.close();
   });
 
@@ -113,7 +114,7 @@ describe('workload containers', () => {
 
     it('is refused for all while Rebroid does not know its own', async () => {
       world.put();
-      jest.spyOn(ownSurroundings, 'inContainer').mockReturnValue(true);
+      vi.spyOn(ownSurroundings, 'inContainer').mockReturnValue(true);
 
       await expect(failure(world.port.find('db'))).resolves.toBe(
         'unidentified',
@@ -146,10 +147,10 @@ describe('workload containers', () => {
       world.on(/./, () => undefined);
       // The metrics compare two hrtimes on a real timer. One faked and one real
       // are the uptime of the machine apart, and hold up a later test for minutes.
-      jest.useFakeTimers({ doNotFake: ['nextTick', 'setImmediate', 'hrtime'] });
+      vi.useFakeTimers();
       const pending = failure(world.port.list());
-      await jest.advanceTimersByTimeAsync(9_000);
-      jest.useRealTimers();
+      await vi.advanceTimersByTimeAsync(9_000);
+      vi.useRealTimers();
       await expect(
         Promise.race([pending, Promise.resolve('waits on')]),
       ).resolves.toBe('engine-away');
@@ -386,7 +387,7 @@ describe('workload containers', () => {
       };
 
       it('lets devices start, also with a prune waiting behind it', async () => {
-        const deleted = jest.fn();
+        const deleted = vi.fn();
         world.on(/^GET \/images\/json$/, (_request, response) =>
           response.end(JSON.stringify([{ Id: 'layer' }])),
         );
@@ -500,7 +501,7 @@ describe('workload containers', () => {
     it('does not know what happened when the engine takes too long', async () => {
       const ref = refOf(world.put());
       world.on(/kill$/, () => undefined);
-      const timeout = jest
+      const timeout = vi
         .spyOn(AbortSignal, 'timeout')
         .mockImplementation((ms) => {
           const expiry = new AbortController();

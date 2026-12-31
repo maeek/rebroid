@@ -1,3 +1,4 @@
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { ConflictException, NotFoundException } from '@nestjs/common';
 import { SerializedSqliteDataSource } from '../../database/serialized-sqlite-data-source';
 import { errorBody } from '../../common/errors/error-body';
@@ -37,18 +38,18 @@ const setup = () => {
     db.getRepository(AutomationRunEgressRestore),
   );
   const recordIfAbsent = repository.recordIfAbsent.bind(repository);
-  jest
-    .spyOn(repository, 'recordIfAbsent')
-    .mockImplementation(async (runId, deviceId, previous) => {
+  vi.spyOn(repository, 'recordIfAbsent').mockImplementation(
+    async (runId, deviceId, previous) => {
       events.push(`record ${runId} ${previous ?? 'direct'}`);
       await recordIfAbsent(runId, deviceId, previous);
-    });
+    },
+  );
   const apps = {
-    get: jest.fn(async (id: string) => ({
+    get: vi.fn(async (id: string) => ({
       id,
       egressGatewayId: routes.get(id) ?? null,
     })),
-    setEgressRoute: jest.fn(
+    setEgressRoute: vi.fn(
       async (
         id: string,
         gatewayId: string | null,
@@ -77,9 +78,9 @@ const setup = () => {
     ),
   };
   let pendingRestores: ((gatewayId?: string) => Promise<string[]>) | undefined;
-  const unregisterPendingRestores = jest.fn();
+  const unregisterPendingRestores = vi.fn();
   const egressGateways = {
-    describeGateways: jest.fn(
+    describeGateways: vi.fn(
       async (ids: readonly string[]) =>
         new Map(
           ids.flatMap((id) => {
@@ -88,19 +89,19 @@ const setup = () => {
           }),
         ),
     ),
-    registerPendingRestores: jest.fn(
+    registerPendingRestores: vi.fn(
       (source: (gatewayId?: string) => Promise<string[]>) => {
         pendingRestores = source;
         return unregisterPendingRestores;
       },
     ),
-    findGateway: jest.fn(
+    findGateway: vi.fn(
       async (idOrName: string) =>
         gateways.get(idOrName) ??
         [...gateways.values()].find(({ name }) => name === idOrName) ??
         null,
     ),
-    testConnection: jest.fn(async (id: string) => {
+    testConnection: vi.fn(async (id: string) => {
       const queue = exitIps.get(id) ?? [];
       const exitIp = queue.length > 1 ? queue.shift()! : queue[0];
       if (!exitIp) throw new Error('Exit IP test failed.');
@@ -108,7 +109,7 @@ const setup = () => {
     }),
   };
   const runs = {
-    findById: jest.fn(async (id: string) => ({
+    findById: vi.fn(async (id: string) => ({
       id,
       status: activeRuns.has(id)
         ? AutomationRunStatus.Running
@@ -164,10 +165,6 @@ const switchRoute = (
   extra: { waitForExitIpChange?: boolean; aiDriven?: boolean } = {},
 ) => service.setRunRoute({ runId, deviceId: 'phone', gateway, ...extra });
 
-afterEach(() => {
-  jest.restoreAllMocks();
-});
-
 describe('AutomationEgressRoutesService', () => {
   it('records the previous route before switching and resolves gateways by name', async () => {
     const { service, events, routes } = setup();
@@ -201,9 +198,9 @@ describe('AutomationEgressRoutesService', () => {
 
   it('switches nothing when the record cannot be written', async () => {
     const { service, repository, routes } = setup();
-    jest
-      .spyOn(repository, 'recordIfAbsent')
-      .mockRejectedValue(new Error('disk full'));
+    vi.spyOn(repository, 'recordIfAbsent').mockRejectedValue(
+      new Error('disk full'),
+    );
 
     await expect(switchRoute(service, 'run-1', 'gw-nl')).rejects.toThrow(
       'disk full',
@@ -344,9 +341,9 @@ describe('AutomationEgressRoutesService', () => {
 
   it('reports a failed restore instead of throwing and retries it later', async () => {
     const { service, repository } = setup();
-    jest
-      .spyOn(repository, 'listUnapplied')
-      .mockRejectedValueOnce(new Error('database is locked'));
+    vi.spyOn(repository, 'listUnapplied').mockRejectedValueOnce(
+      new Error('database is locked'),
+    );
 
     await expect(service.restoreRun('run-1')).resolves.toBe(false);
     service.onModuleDestroy();

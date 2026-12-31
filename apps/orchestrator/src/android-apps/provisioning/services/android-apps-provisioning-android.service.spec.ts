@@ -1,3 +1,4 @@
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { spawnSync } from 'node:child_process';
 import { Logger } from '@nestjs/common';
 import type { DockerOperationOptions } from '../../../docker/contracts/docker-operation-options';
@@ -12,7 +13,7 @@ import {
 import { AndroidAppsProvisioningAndroidService } from './android-apps-provisioning-android.service';
 import type { DeviceRuntimeObservationPort } from '../../../device-runtime/contracts/device-runtime-observation.port';
 
-jest.mock('node:timers/promises', () => ({
+vi.mock('node:timers/promises', () => ({
   setTimeout: (
     ms: number,
     _value?: unknown,
@@ -51,38 +52,38 @@ describe('Android startup probe scheduling', () => {
 
   function setup(collectBootEvents = false) {
     const exec = {
-      runWithOutput: jest
+      runWithOutput: vi
         .fn()
         .mockResolvedValue({ stdout: '', stderr: '', exitCode: 0 }),
-      run: jest.fn().mockResolvedValue(undefined),
+      run: vi.fn().mockResolvedValue(undefined),
     };
     const lifecycle = {};
     const runtimes = {
-      observe: jest.fn().mockResolvedValue({ exists: true, running: true }),
+      observe: vi.fn().mockResolvedValue({ exists: true, running: true }),
     };
     const engine = {
-      isTransientTransportError: jest.fn(
+      isTransientTransportError: vi.fn(
         (error: unknown) => (error as { code?: string })?.code === 'ECONNRESET',
       ),
     };
     const sidecar = {
       adbTargetGeneration: 1,
-      ensureSidecarOnNetwork: jest.fn(),
-      connectAdb: jest.fn().mockResolvedValue(connected),
+      ensureSidecarOnNetwork: vi.fn(),
+      connectAdb: vi.fn().mockResolvedValue(connected),
     };
     sidecar.ensureSidecarOnNetwork.mockImplementation(async () => ({
       ...connected,
       sidecarGeneration: sidecar.adbTargetGeneration,
     }));
     const viewer = {
-      observeProvisioningAdbTarget: jest.fn().mockResolvedValue({
+      observeProvisioningAdbTarget: vi.fn().mockResolvedValue({
         adbHost: '172.18.0.2',
         containerStartedAt: '2026-11-12T22:52:50Z',
       }),
-      rememberProvisionedAdb: jest.fn(),
+      rememberProvisionedAdb: vi.fn(),
     };
     const tracker = new AndroidAppsProvisioningTrackerService();
-    const logs = { append: jest.fn().mockResolvedValue(undefined) };
+    const logs = { append: vi.fn().mockResolvedValue(undefined) };
     const android = new AndroidAppsProvisioningAndroidService(
       exec as unknown as DeviceGuestShellPort,
       lifecycle as unknown as DeviceRuntimeLifecyclePort,
@@ -105,7 +106,7 @@ describe('Android startup probe scheduling', () => {
         exec as unknown as DeviceGuestShellPort,
         engine as unknown as RuntimeErrorClassifierPort,
         { privileged: true } as never,
-        { recordAdbAppRule: jest.fn() },
+        { recordAdbAppRule: vi.fn() },
       ),
       runtimes as unknown as DeviceRuntimeObservationPort,
       sidecar as unknown as AdbTargetPreparationPort,
@@ -123,11 +124,7 @@ describe('Android startup probe scheduling', () => {
     };
   }
 
-  beforeEach(() => jest.useFakeTimers({ now: 0 }));
-  afterEach(() => {
-    jest.useRealTimers();
-    jest.restoreAllMocks();
-  });
+  beforeEach(() => vi.useFakeTimers({ now: 0 }));
 
   it('filters one Android property snapshot before returning it from Docker', async () => {
     const { android, exec } = setup();
@@ -155,16 +152,16 @@ describe('Android startup probe scheduling', () => {
     'keeps guest boot events optional and outside readiness (enabled: %s)',
     async (collectBootEvents) => {
       const { android, exec, runtimes } = setup(collectBootEvents);
-      const log = jest
+      const log = vi
         .spyOn(Logger.prototype, 'log')
         .mockImplementation(() => {});
-      jest.setSystemTime(11_000);
+      vi.setSystemTime(11_000);
       runtimes.observe.mockResolvedValue({
         exists: true,
         running: true,
         startedAt: new Date(10_000).toISOString(),
       });
-      const remote = jest
+      const remote = vi
         .spyOn(android, 'prepareRemoteAccess')
         .mockResolvedValue(undefined);
       exec.runWithOutput
@@ -191,19 +188,19 @@ describe('Android startup probe scheduling', () => {
         'reservation',
         async () => {},
       );
-      await jest.advanceTimersByTimeAsync(1_000);
+      await vi.advanceTimersByTimeAsync(1_000);
       await runtime;
       expect(remote).toHaveBeenCalledTimes(1);
       expect(runtimes.observe).toHaveBeenCalledTimes(2);
       expect(log).not.toHaveBeenCalledWith(
         expect.objectContaining({ event: 'android_boot_guest_events' }),
       );
-      await jest.advanceTimersByTimeAsync(1);
+      await vi.advanceTimersByTimeAsync(1);
       expect(exec.runWithOutput).toHaveBeenCalledTimes(
         collectBootEvents ? 3 : 2,
       );
       finishEvents();
-      await jest.advanceTimersByTimeAsync(0);
+      await vi.advanceTimersByTimeAsync(0);
       if (collectBootEvents) {
         expect(exec.runWithOutput).toHaveBeenLastCalledWith(
           app.containerId,
@@ -236,13 +233,13 @@ describe('Android startup probe scheduling', () => {
     'drains the other preparation when %s fails and skips remote access',
     async (failed) => {
       const { android } = setup();
-      const log = jest
+      const log = vi
         .spyOn(Logger.prototype, 'log')
         .mockImplementation(() => {});
-      const boot = jest.spyOn(android, 'waitForAndroidBoot');
-      const attachment = jest.spyOn(android, 'prepareNetworkAttachment');
-      const remote = jest.spyOn(android, 'prepareRemoteAccess');
-      const beforeRemote = jest.fn();
+      const boot = vi.spyOn(android, 'waitForAndroidBoot');
+      const attachment = vi.spyOn(android, 'prepareNetworkAttachment');
+      const remote = vi.spyOn(android, 'prepareRemoteAccess');
+      const beforeRemote = vi.fn();
       let finish!: () => void;
       const pending = new Promise<void>((resolve) => {
         finish = resolve;
@@ -261,7 +258,7 @@ describe('Android startup probe scheduling', () => {
           settled = true;
           throw error;
         });
-      await jest.advanceTimersByTimeAsync(0);
+      await vi.advanceTimersByTimeAsync(0);
       expect(settled).toBe(false);
       if (failed === 'boot') {
         expect(log).toHaveBeenCalledWith(
@@ -293,13 +290,13 @@ describe('Android startup probe scheduling', () => {
       await attached;
       return { ...connected, sidecarGeneration: sidecar.adbTargetGeneration };
     });
-    const beforeRemote = jest.fn().mockResolvedValue(undefined);
+    const beforeRemote = vi.fn().mockResolvedValue(undefined);
     const preparation = android.prepareRuntime(
       app,
       'reservation',
       beforeRemote,
     );
-    await jest.advanceTimersByTimeAsync(0);
+    await vi.advanceTimersByTimeAsync(0);
     expect(sidecar.ensureSidecarOnNetwork).toHaveBeenCalledTimes(1);
     expect(exec.runWithOutput).toHaveBeenCalledTimes(1);
     expect(beforeRemote).not.toHaveBeenCalled();
@@ -311,18 +308,18 @@ describe('Android startup probe scheduling', () => {
 
   it('drains an admitted attachment after cancellation and skips remote access', async () => {
     const { android, tracker, sidecar } = setup();
-    jest.spyOn(android, 'waitForAndroidBoot').mockResolvedValue(undefined);
+    vi.spyOn(android, 'waitForAndroidBoot').mockResolvedValue(undefined);
     let finishAttachment!: () => void;
     const pending = new Promise<void>((resolve) => {
       finishAttachment = resolve;
     });
-    const attachment = jest
+    const attachment = vi
       .spyOn(android, 'prepareNetworkAttachment')
       .mockImplementation(async () => {
         await pending;
         throw new Error('Attachment finished after cancellation');
       });
-    const beforeRemote = jest.fn();
+    const beforeRemote = vi.fn();
     const preparation = android.prepareRuntime(
       app,
       'reservation',
@@ -335,10 +332,10 @@ describe('Android startup probe scheduling', () => {
         throw error;
       }),
     ).rejects.toThrow(/cancelled/i);
-    await jest.advanceTimersByTimeAsync(0);
+    await vi.advanceTimersByTimeAsync(0);
     expect(attachment).toHaveBeenCalledTimes(1);
     tracker.cancel(app.id);
-    await jest.advanceTimersByTimeAsync(0);
+    await vi.advanceTimersByTimeAsync(0);
     expect(settled).toBe(false);
     finishAttachment();
     await failure;
@@ -347,7 +344,7 @@ describe('Android startup probe scheduling', () => {
   });
 
   it('probes Android properties and container liveness every second', async () => {
-    const diagnosticLog = jest
+    const diagnosticLog = vi
       .spyOn(Logger.prototype, 'log')
       .mockImplementation(() => {});
     const { android, exec, runtimes } = setup();
@@ -360,7 +357,7 @@ describe('Android startup probe scheduling', () => {
       };
     });
     const boot = android.waitForAndroidBoot(app);
-    await jest.advanceTimersByTimeAsync(6_000);
+    await vi.advanceTimersByTimeAsync(6_000);
     await expect(boot).resolves.toBeUndefined();
     // Boot completed at 4 s is noticed on the next one-second probe.
     expect(probeTimes).toEqual([0, 1_000, 2_000, 3_000, 4_000]);
@@ -380,7 +377,7 @@ describe('Android startup probe scheduling', () => {
   });
 
   it('separates admission and Docker work while preserving concurrent probe settlement times', async () => {
-    const diagnosticLog = jest
+    const diagnosticLog = vi
       .spyOn(Logger.prototype, 'log')
       .mockImplementation(() => {});
     const { android, exec, runtimes, logs } = setup();
@@ -411,7 +408,7 @@ describe('Android startup probe scheduling', () => {
     );
 
     const boot = android.waitForAndroidBoot(app, 'reservation');
-    await jest.advanceTimersByTimeAsync(6_000);
+    await vi.advanceTimersByTimeAsync(6_000);
     await expect(boot).resolves.toBeUndefined();
     expect(diagnosticLog).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -466,7 +463,7 @@ describe('Android startup probe scheduling', () => {
   }
 
   it('replays an initially unavailable guest shell through not-ready properties to readiness', async () => {
-    const diagnosticLog = jest
+    const diagnosticLog = vi
       .spyOn(Logger.prototype, 'log')
       .mockImplementation(() => {});
     const { android, exec, runtimes, logs } = setup();
@@ -480,9 +477,9 @@ describe('Android startup probe scheduling', () => {
       .mockResolvedValueOnce({ stdout: 'dev.bootcomplete=1', stderr: '' });
 
     const boot = android.waitForAndroidBoot(app);
-    await jest.advanceTimersByTimeAsync(4_000);
+    await vi.advanceTimersByTimeAsync(4_000);
     expect(logs.append).not.toHaveBeenCalled();
-    await jest.advanceTimersByTimeAsync(1_000);
+    await vi.advanceTimersByTimeAsync(1_000);
     await expect(boot).resolves.toBeUndefined();
     expect(exec.runWithOutput).toHaveBeenCalledTimes(6);
     expect(runtimes.observe).toHaveBeenCalledTimes(6);
@@ -530,7 +527,7 @@ describe('Android startup probe scheduling', () => {
   it('bounds an unavailable initial guest shell by the overall boot budget', async () => {
     const { android, exec, lifecycle, runtimes, logs } = setup();
     exec.runWithOutput.mockRejectedValue(unavailableGuestShell());
-    const getBoundedContainerLogs = jest
+    const getBoundedContainerLogs = vi
       .fn()
       .mockResolvedValue('guest not available');
     Object.assign(lifecycle, { getBoundedContainerLogs });
@@ -538,7 +535,7 @@ describe('Android startup probe scheduling', () => {
     const failed = expect(android.waitForAndroidBoot(app)).rejects.toThrow(
       'Timed out waiting for Android to finish booting after 15s',
     );
-    await jest.advanceTimersByTimeAsync(15_000);
+    await vi.advanceTimersByTimeAsync(15_000);
     await failed;
     expect(runtimes.observe).toHaveBeenCalledTimes(15);
     // Fifteen boot observations plus the separately bounded diagnostic command.
@@ -573,7 +570,7 @@ describe('Android startup probe scheduling', () => {
     const failed = expect(android.waitForAndroidBoot(app)).rejects.toBe(
       failure,
     );
-    await jest.advanceTimersByTimeAsync(1_000);
+    await vi.advanceTimersByTimeAsync(1_000);
     await failed;
     expect(exec.runWithOutput).toHaveBeenCalledTimes(2);
   });
@@ -592,7 +589,7 @@ describe('Android startup probe scheduling', () => {
       const failed = expect(android.waitForAndroidBoot(app)).rejects.toThrow(
         state.expected,
       );
-      await jest.advanceTimersByTimeAsync(1_000);
+      await vi.advanceTimersByTimeAsync(1_000);
       await failed;
       expect(exec.runWithOutput).toHaveBeenCalledTimes(2);
     },
@@ -604,10 +601,10 @@ describe('Android startup probe scheduling', () => {
     const failed = expect(android.waitForAndroidBoot(app)).rejects.toThrow(
       'cancelled',
     );
-    await jest.advanceTimersByTimeAsync(0);
+    await vi.advanceTimersByTimeAsync(0);
     tracker.cancel(app.id);
     await failed;
-    await jest.advanceTimersByTimeAsync(1_000);
+    await vi.advanceTimersByTimeAsync(1_000);
     expect(exec.runWithOutput).toHaveBeenCalledTimes(1);
     expect(logs.append).not.toHaveBeenCalled();
   });
@@ -623,9 +620,9 @@ describe('Android startup probe scheduling', () => {
       Object.assign(new Error('reset'), { code: 'ECONNRESET' }),
     );
     const boot = android.waitForAndroidBoot(app);
-    await jest.advanceTimersByTimeAsync(0);
+    await vi.advanceTimersByTimeAsync(0);
     expect(logs.append).not.toHaveBeenCalled();
-    await jest.advanceTimersByTimeAsync(1_000);
+    await vi.advanceTimersByTimeAsync(1_000);
     await boot;
     expect(runtimes.observe).toHaveBeenCalledTimes(2);
     expect(logs.append).toHaveBeenCalledWith(
@@ -673,7 +670,7 @@ describe('Android startup probe scheduling', () => {
     const failed = expect(android.waitForAndroidBoot(app)).rejects.toThrow(
       'reset',
     );
-    await jest.advanceTimersByTimeAsync(3_000);
+    await vi.advanceTimersByTimeAsync(3_000);
     await failed;
     expect(runtimes.observe).toHaveBeenCalledTimes(3);
   });
@@ -693,7 +690,7 @@ describe('Android startup probe scheduling', () => {
     const failed = expect(android.waitForAndroidBoot(app)).rejects.toThrow(
       'cancelled',
     );
-    await jest.advanceTimersByTimeAsync(0);
+    await vi.advanceTimersByTimeAsync(0);
     tracker.cancel(app.id);
     await failed;
     expect(logs.append).not.toHaveBeenCalled();
@@ -701,7 +698,7 @@ describe('Android startup probe scheduling', () => {
 
   it('shares a bounded diagnostic allowance and skips log reads once it is spent', async () => {
     const { android, exec, lifecycle, logs } = setup();
-    const getBoundedContainerLogs = jest.fn();
+    const getBoundedContainerLogs = vi.fn();
     Object.assign(lifecycle, { getBoundedContainerLogs });
     const remaining: number[] = [];
     exec.runWithOutput.mockImplementation((_id, _command, options) => {
@@ -716,7 +713,7 @@ describe('Android startup probe scheduling', () => {
     const failed = expect(android.waitForAndroidBoot(app)).rejects.toThrow(
       'Timed out waiting for Android to finish booting after 15s',
     );
-    await jest.advanceTimersByTimeAsync(20_000);
+    await vi.advanceTimersByTimeAsync(20_000);
     await failed;
     expect(remaining).toEqual([10_000, 4_000, 5_000]);
     expect(getBoundedContainerLogs).not.toHaveBeenCalled();
@@ -730,7 +727,7 @@ describe('Android startup probe scheduling', () => {
   it('uses a monotonic boot budget across wall clock changes', async () => {
     const { android, exec } = setup();
     exec.runWithOutput.mockImplementation(async () => {
-      jest.setSystemTime(Date.now() + 60_000);
+      vi.setSystemTime(Date.now() + 60_000);
       return {
         stdout: performance.now() >= 1_000 ? 'dev.bootcomplete=1' : '',
         stderr: '',
@@ -738,7 +735,7 @@ describe('Android startup probe scheduling', () => {
       };
     });
     const boot = android.waitForAndroidBoot(app);
-    await jest.advanceTimersByTimeAsync(1_000);
+    await vi.advanceTimersByTimeAsync(1_000);
     await expect(boot).resolves.toBeUndefined();
     expect(exec.runWithOutput).toHaveBeenCalledTimes(2);
   });
@@ -750,9 +747,9 @@ describe('Android startup probe scheduling', () => {
     'handles observations settling at the boot deadline ($expected)',
     async ({ running, expected }) => {
       const { android, exec, lifecycle, runtimes, logs } = setup();
-      const diagnosticLog = jest.spyOn(Logger.prototype, 'log');
+      const diagnosticLog = vi.spyOn(Logger.prototype, 'log');
       Object.assign(lifecycle, {
-        getBoundedContainerLogs: jest.fn().mockResolvedValue(''),
+        getBoundedContainerLogs: vi.fn().mockResolvedValue(''),
       });
       exec.runWithOutput.mockImplementation(async () => ({
         stdout: performance.now() >= 14_000 ? 'dev.bootcomplete=1' : '',
@@ -769,7 +766,7 @@ describe('Android startup probe scheduling', () => {
       const failed = expect(android.waitForAndroidBoot(app)).rejects.toThrow(
         expected,
       );
-      await jest.advanceTimersByTimeAsync(15_000);
+      await vi.advanceTimersByTimeAsync(15_000);
       await failed;
 
       expect(diagnosticLog).toHaveBeenCalledWith(
@@ -795,7 +792,7 @@ describe('Android startup probe scheduling', () => {
         return connected;
       });
     const remoteAccess = android.prepareRemoteAccess(app);
-    await jest.advanceTimersByTimeAsync(2_000);
+    await vi.advanceTimersByTimeAsync(2_000);
     await expect(remoteAccess).resolves.toBeUndefined();
     expect(sidecar.connectAdb).toHaveBeenCalledTimes(3);
     expect(sidecar.connectAdb).toHaveBeenLastCalledWith(
@@ -875,7 +872,7 @@ describe('Android startup probe scheduling', () => {
         'reservation',
       );
       if (changed === 'generation') sidecar.adbTargetGeneration += 1;
-      if (changed === 'expiry') await jest.advanceTimersByTimeAsync(3_001);
+      if (changed === 'expiry') await vi.advanceTimersByTimeAsync(3_001);
       await android.prepareRemoteAccess(
         {
           ...app,
@@ -929,10 +926,10 @@ describe('Android startup probe scheduling', () => {
         ),
     );
     const remoteAccess = android.prepareRemoteAccess(app);
-    await jest.advanceTimersByTimeAsync(1_000);
+    await vi.advanceTimersByTimeAsync(1_000);
     expect(sidecar.ensureSidecarOnNetwork).toHaveBeenCalledTimes(1);
     expect(sidecar.connectAdb).not.toHaveBeenCalled();
-    await jest.advanceTimersByTimeAsync(2_000);
+    await vi.advanceTimersByTimeAsync(2_000);
     await expect(remoteAccess).resolves.toBeUndefined();
     expect(sidecar.ensureSidecarOnNetwork).toHaveBeenCalledTimes(2);
     expect(sidecar.connectAdb).toHaveBeenCalledTimes(1);
@@ -941,7 +938,7 @@ describe('Android startup probe scheduling', () => {
   it('charges attachment work remaining after boot against the remote access deadline', async () => {
     const { android, exec, sidecar } = setup();
     const bootCompletedAt = performance.now();
-    await jest.advanceTimersByTimeAsync(10_001);
+    await vi.advanceTimersByTimeAsync(10_001);
     await expect(
       android.prepareRemoteAccess(
         app,
@@ -962,7 +959,7 @@ describe('Android startup probe scheduling', () => {
     const result = expect(android.prepareRemoteAccess(app)).rejects.toThrow(
       'Timed out preparing Android remote access after 10s',
     );
-    await jest.advanceTimersByTimeAsync(10_001);
+    await vi.advanceTimersByTimeAsync(10_001);
     await result;
     expect(sidecar.ensureSidecarOnNetwork).not.toHaveBeenCalled();
     expect(viewer.rememberProvisionedAdb).not.toHaveBeenCalled();

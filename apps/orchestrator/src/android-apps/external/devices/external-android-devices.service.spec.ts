@@ -1,3 +1,4 @@
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { deviceLedger } from '../../testing/device-ledger';
 import { ConflictException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
@@ -44,31 +45,31 @@ describe('external device enrollment', () => {
   let unattended: ExternalDeviceUnattendedConnect;
   let sweeper: ExternalDevicesSweeper;
   let config: ConfigService;
-  const publish = jest.fn();
-  const externalEnabled = jest.fn();
-  const quotaEnabled = jest.fn();
-  const inactivitySeconds = jest.fn();
+  const publish = vi.fn();
+  const externalEnabled = vi.fn();
+  const quotaEnabled = vi.fn();
+  const inactivitySeconds = vi.fn();
   const features = {
     isEnabled: (key: string) =>
       key === 'feature.resource-quota' ? quotaEnabled() : externalEnabled(),
-    assertEnabled: jest.fn(),
+    assertEnabled: vi.fn(),
   };
   const broker = {
     enabled: true,
-    listCandidates: jest.fn(),
-    resolveCandidate: jest.fn(),
-    connect: jest.fn(),
-    verify: jest.fn(),
-    verifyTrusted: jest.fn(),
-    trust: jest.fn(),
-    untrust: jest.fn(),
-    inspect: jest.fn(),
-    detach: jest.fn(),
-    checkReadiness: jest.fn(),
-    checkTcpEndpoint: jest.fn(),
-    pairWireless: jest.fn(),
-    synchronizeViewerFeatures: jest.fn(),
-    listViewers: jest.fn(),
+    listCandidates: vi.fn(),
+    resolveCandidate: vi.fn(),
+    connect: vi.fn(),
+    verify: vi.fn(),
+    verifyTrusted: vi.fn(),
+    trust: vi.fn(),
+    untrust: vi.fn(),
+    inspect: vi.fn(),
+    detach: vi.fn(),
+    checkReadiness: vi.fn(),
+    checkTcpEndpoint: vi.fn(),
+    pairWireless: vi.fn(),
+    synchronizeViewerFeatures: vi.fn(),
+    listViewers: vi.fn(),
   };
 
   const createServices = (settings: object) => {
@@ -122,7 +123,7 @@ describe('external device enrollment', () => {
   };
 
   beforeEach(async () => {
-    jest.resetAllMocks();
+    vi.resetAllMocks();
     externalEnabled.mockReturnValue(true);
     quotaEnabled.mockReturnValue(true);
     inactivitySeconds.mockReturnValue(0);
@@ -531,12 +532,12 @@ describe('external device enrollment', () => {
     });
     const transitions = new AndroidAppsLifecycleTransitionService(
       db,
-      { appendLifecycle: jest.fn() } as never,
+      { appendLifecycle: vi.fn() } as never,
       deviceLedger({ isEnabled: () => true }),
       {} as never,
       new AndroidApplicationsRepository(db.getRepository(AndroidApplication)),
       new LifecycleJobsRepository(),
-      { publish: jest.fn() },
+      { publish: vi.fn() },
     );
     broker.connect.mockImplementation(
       async (_id: string, attemptId: string) => ({

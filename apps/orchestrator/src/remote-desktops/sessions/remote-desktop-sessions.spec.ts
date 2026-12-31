@@ -1,3 +1,5 @@
+import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { shortenTimers } from '../../../../../test/shorten-timers';
 import { Logger } from '@nestjs/common';
 import type { RemoteDesktopSession } from '@rebroid/core/contracts/remote-desktops';
 import { duplexPair } from 'node:stream';
@@ -520,17 +522,14 @@ describe('what ends an open session', () => {
       await expect(viewer.closed).resolves.toEqual(revoked);
   });
 
-  it(
-    'ends at the next check when the account may not open them any more',
-    async () => {
-      serveSshAt('pc.test:22');
-      const { id } = await world.save();
-      const viewer = await openShell(id);
-      world.web.access = { open: false };
-      await expect(viewer.closed).resolves.toEqual(revoked);
-    },
-    consoleRecheckMs + 5_000,
-  );
+  it('ends at the next check when the account may not open them any more', async () => {
+    shortenTimers(consoleRecheckMs, 100);
+    serveSshAt('pc.test:22');
+    const { id } = await world.save();
+    const viewer = await openShell(id);
+    world.web.access = { open: false };
+    await expect(viewer.closed).resolves.toEqual(revoked);
+  });
 
   it('ends when the entry is deleted', async () => {
     serveSshAt('pc.test:22');

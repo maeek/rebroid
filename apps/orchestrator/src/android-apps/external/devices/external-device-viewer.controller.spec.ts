@@ -1,3 +1,12 @@
+import {
+  describe,
+  it,
+  expect,
+  beforeEach,
+  beforeAll,
+  afterAll,
+  vi,
+} from 'vitest';
 import type { NestFastifyApplication } from '@nestjs/platform-fastify';
 import { serveControllers } from '../../../feature-flags/testing/serve-controllers';
 import { ExternalDeviceViewerController } from './external-device-viewer.controller';
@@ -15,7 +24,7 @@ const session = {
 
 describe('ExternalDeviceViewerController', () => {
   let app: NestFastifyApplication;
-  const viewer = { open: jest.fn() };
+  const viewer = { open: vi.fn() };
 
   beforeAll(async () => {
     app = await serveControllers({

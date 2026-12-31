@@ -1,3 +1,4 @@
+import { describe, it, expect } from 'vitest';
 import { genericFailureMessage } from '../../common/errors/public-failure-message';
 import { AutomationCommandFailure } from '../commands/automation-command-failure';
 import { AutomationAuthorizationError } from './automation-run-authorization.service';

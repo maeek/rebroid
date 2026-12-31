@@ -1,3 +1,4 @@
+import { it, expect, vi, type Mock } from 'vitest';
 import { SubnetInUseError } from '../../contracts/managed-containers.port';
 import { createSubnetNetwork } from './create-subnet-network';
 
@@ -8,8 +9,8 @@ const network = {
   gateway: '10.213.0.17',
 };
 
-const create = (createNetwork: jest.Mock) => {
-  const mutate = jest.fn((operation: () => Promise<unknown>) => operation());
+const create = (createNetwork: Mock) => {
+  const mutate = vi.fn((operation: () => Promise<unknown>) => operation());
   const engine = {
     docker: { createNetwork },
     mutate,
@@ -27,7 +28,7 @@ const create = (createNetwork: jest.Mock) => {
 };
 
 it('creates a labelled IPv4 bridge network with exactly the given subnet', async () => {
-  const createNetwork = jest.fn().mockResolvedValue({ id: 'network-1' });
+  const createNetwork = vi.fn().mockResolvedValue({ id: 'network-1' });
   const { created, mutate } = create(createNetwork);
 
   await expect(created).resolves.toEqual({ id: 'network-1' });
@@ -61,7 +62,7 @@ it.each([
   'subnet 10.213.0.16/28 is already used on the host or by another config',
 ])('tells a taken subnet apart: %s', async (message) => {
   const refused = new Error(message);
-  const { created } = create(jest.fn().mockRejectedValue(refused));
+  const { created } = create(vi.fn().mockRejectedValue(refused));
 
   const error: unknown = await created.catch((failure: unknown) => failure);
   expect(error).toBeInstanceOf(SubnetInUseError);
@@ -74,6 +75,6 @@ it.each([
   'connect ECONNREFUSED /var/run/docker.sock',
 ])('passes every other failure on: %s', async (message) => {
   const failure = new Error(message);
-  const { created } = create(jest.fn().mockRejectedValue(failure));
+  const { created } = create(vi.fn().mockRejectedValue(failure));
   await expect(created).rejects.toBe(failure);
 });

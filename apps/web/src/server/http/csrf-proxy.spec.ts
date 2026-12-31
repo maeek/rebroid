@@ -1,6 +1,6 @@
 import { unstable_doesMiddlewareMatch } from 'next/experimental/testing/server'
 import { NextRequest } from 'next/server'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { POST as uploadApk } from '@/app/api/apks/upload/route'
 import { POST as uploadContainerFile } from '@/app/api/bff/container-workspaces/[id]/files/upload/route'
 import { POST as uploadRuntimeFile } from '@/app/api/bff/devices/[id]/runtime/files/upload/route'
@@ -12,8 +12,6 @@ import { csrfRequestIsAllowed, rejectCrossOriginRequest } from './csrf'
 
 const request = (path: string, headers: Record<string, string> = {}, serverOrigin = 'https://rebroid.example') =>
   new NextRequest(`${serverOrigin}${path}`, { method: 'POST', headers })
-
-afterEach(() => vi.unstubAllEnvs())
 
 describe('API CSRF boundary', () => {
   it('accepts same-origin cookie-authenticated mutations', () => {

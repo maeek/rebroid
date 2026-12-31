@@ -1,3 +1,4 @@
+import { describe, it, expect } from 'vitest';
 import type { AndroidApplication } from '../../android-application.entity';
 import {
   AndroidApplicationLifecycleStage as Stage,

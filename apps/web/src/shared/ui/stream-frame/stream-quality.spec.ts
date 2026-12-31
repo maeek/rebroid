@@ -1,7 +1,5 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { streamEncoder, streamQualities, streamQualitySettings } from './stream-quality'
-
-afterEach(() => vi.unstubAllGlobals())
 
 describe('the quality of a stream', () => {
   it('stays within what the page of the stream passes on', () => {

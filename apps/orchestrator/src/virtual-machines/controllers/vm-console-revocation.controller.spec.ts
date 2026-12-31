@@ -1,3 +1,4 @@
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import type { NestFastifyApplication } from '@nestjs/platform-fastify';
 import { serveControllers } from '../../feature-flags/testing/serve-controllers';
 import { ConsoleSessionService } from '../console/sessions/console-session.service';
@@ -7,7 +8,7 @@ const url = '/virtual-machines/console/sessions/revoke';
 
 describe('VmConsoleRevocationController', () => {
   let server: NestFastifyApplication;
-  const sessions = { revokeForUsers: jest.fn() };
+  const sessions = { revokeForUsers: vi.fn() };
 
   beforeEach(async () => {
     sessions.revokeForUsers.mockReset().mockReturnValue(3);

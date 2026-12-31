@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { fullPermissions, type PermissionMap } from '@/shared/permissions/permissions'
 import { accountContext } from '@/test/orchestrator-fixtures'
 import { getCurrentUserContext } from '../../current-user'
@@ -56,7 +56,6 @@ beforeEach(() => {
   vi.mocked(requireFeature).mockResolvedValue(undefined)
   signIn()
 })
-afterEach(() => vi.unstubAllGlobals())
 
 describe('updateVirtualMachineDefinitionAction', () => {
   it('patches the definition and returns it with when it applies', async () => {

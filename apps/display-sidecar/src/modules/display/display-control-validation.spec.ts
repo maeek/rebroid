@@ -1,5 +1,5 @@
+import { test } from "vitest";
 import assert from "node:assert/strict";
-import test from "node:test";
 import { validateDisplayControl } from "./display-control-validation";
 
 test("controls reject malformed types, non-finite coordinates, and oversized clipboard content", () => {

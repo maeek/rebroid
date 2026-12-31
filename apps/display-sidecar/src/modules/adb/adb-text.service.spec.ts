@@ -1,6 +1,6 @@
+import { test } from "vitest";
 import assert from "node:assert/strict";
 import { setTimeout as delay } from "node:timers/promises";
-import test from "node:test";
 import { AdbTextService } from "./adb-text.service";
 import type { AdbService } from "./adb.service";
 

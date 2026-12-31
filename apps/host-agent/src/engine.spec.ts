@@ -1,10 +1,10 @@
+import { describe, it, beforeEach, beforeAll, afterAll } from "vitest";
 import { strict as assert } from "node:assert";
 import { once } from "node:events";
 import { mkdtemp, writeFile } from "node:fs/promises";
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { after, before, beforeEach, describe, it } from "node:test";
 import type { AgentService } from "@rebroid/agent-protocol";
 import { localEngineOf } from "./engine";
 import { containerId, startFakeDocker } from "./testing/fake-docker";
@@ -74,7 +74,7 @@ describe("localEngineOf", () => {
     const dead = createServer((socket) => socket.destroy());
     dead.listen(dockerSocketPath);
     await once(dead, "listening");
-    t.after(() => dead.close());
+    t.onTestFinished(() => void dead.close());
     const engine = await localEngineOf(
       { dockerSocketPath },
       hostId,
@@ -101,11 +101,11 @@ describe("localEngineOf", () => {
 describe("the served engine", () => {
   let docker: Awaited<ReturnType<typeof startFakeDocker>>;
   let dockerSocketPath: string;
-  before(async () => {
+  beforeAll(async () => {
     dockerSocketPath = join(await directory(), "docker.sock");
     docker = await startFakeDocker(dockerSocketPath);
   });
-  after(() => docker.close());
+  afterAll(() => docker.close());
   beforeEach(() => {
     docker.changes.length = 0;
   });
@@ -120,7 +120,7 @@ describe("the served engine", () => {
 
   it("is reached through its socket, whatever DOCKER_HOST says", async (t) => {
     const previous = process.env.DOCKER_HOST;
-    t.after(() => {
+    t.onTestFinished(() => {
       if (previous === undefined) delete process.env.DOCKER_HOST;
       else process.env.DOCKER_HOST = previous;
     });

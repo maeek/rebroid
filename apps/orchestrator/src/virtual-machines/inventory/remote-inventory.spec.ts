@@ -1,3 +1,4 @@
+import { describe, it, expect, afterEach, vi } from 'vitest';
 import { AsyncLocalStorage } from 'node:async_hooks';
 import type { LibvirtHost } from '@rebroid/libvirt-adapter';
 import type { MachineState } from '@rebroid/libvirt-adapter/contracts';
@@ -21,7 +22,7 @@ const db = { hostId: 'a', uuid: seedA.machines[1].uuid };
 const admin: Caller = { userId: 'admin', scope: 'all' };
 
 describe('the inventory of hosts behind agents', () => {
-  jest.setTimeout(30_000);
+  vi.setConfig({ testTimeout: 30_000, hookTimeout: 30_000 });
 
   let fake: InMemoryLibvirt;
   let loopback: AgentLoopback;
@@ -74,7 +75,7 @@ describe('the inventory of hosts behind agents', () => {
       )?.state;
 
   afterEach(async () => {
-    jest.restoreAllMocks();
+    vi.restoreAllMocks();
     model.onModuleDestroy();
     await loopback.close();
   });
@@ -149,9 +150,9 @@ describe('the inventory of hosts behind agents', () => {
   it('counts a sample as fresh when the clock of its agent is an hour off', async () => {
     const agentClock = new AsyncLocalStorage<number>();
     const now = Date.now.bind(Date);
-    jest
-      .spyOn(Date, 'now')
-      .mockImplementation(() => now() + (agentClock.getStore() ?? 0));
+    vi.spyOn(Date, 'now').mockImplementation(
+      () => now() + (agentClock.getStore() ?? 0),
+    );
     const agentTimes: number[] = [];
     await start(
       (host) => ({

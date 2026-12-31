@@ -1,5 +1,5 @@
+import { test } from "vitest";
 import assert from "node:assert/strict";
-import { test } from "node:test";
 import { historyWindow, rateOf } from "./history-window";
 
 test("shows every range in at most 300 points", () => {

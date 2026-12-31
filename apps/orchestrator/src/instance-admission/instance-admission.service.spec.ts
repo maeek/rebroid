@@ -1,3 +1,4 @@
+import { describe, it, expect, vi } from 'vitest';
 import { ConflictException } from '@nestjs/common';
 import {
   InstanceAdmissionDrainTimeoutError,
@@ -22,7 +23,7 @@ const restoreConflict = expect.objectContaining({
 describe('InstanceAdmissionService', () => {
   it('refuses new work with the restore conflict once closed', async () => {
     const admission = new InstanceAdmissionService();
-    const operation = jest.fn(() => Promise.resolve('done'));
+    const operation = vi.fn(() => Promise.resolve('done'));
 
     await admission.close();
 
@@ -162,7 +163,7 @@ describe('InstanceAdmissionService', () => {
 
   it('tells listeners when admission reopens', async () => {
     const admission = new InstanceAdmissionService();
-    const listener = jest.fn();
+    const listener = vi.fn();
     admission.onReopen(listener);
 
     await admission.close();

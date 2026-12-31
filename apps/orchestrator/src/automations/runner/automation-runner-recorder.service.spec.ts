@@ -1,3 +1,4 @@
+import { it, expect, vi } from 'vitest';
 import { AutomationRunnerRecorderService } from './automation-runner-recorder.service';
 import { withoutInlineImages } from './stored-step-output';
 
@@ -22,7 +23,7 @@ const trace = {
 };
 
 it('publishes OCR exchanges in order at step completion through the running-only writer', async () => {
-  const emitWhileRunning = jest.fn().mockResolvedValue(true);
+  const emitWhileRunning = vi.fn().mockResolvedValue(true);
   const recorder = new AutomationRunnerRecorderService({
     emitWhileRunning,
   } as never);
@@ -61,7 +62,7 @@ it('cancellation stops waiting for a blocked write and discards unpublished exch
   const started = new Promise<void>((resolve) => {
     writing = resolve;
   });
-  const emitWhileRunning = jest.fn(() => {
+  const emitWhileRunning = vi.fn(() => {
     writing();
     return blocked;
   });

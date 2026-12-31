@@ -1,3 +1,4 @@
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { DataSource, type Repository } from 'typeorm';
 import { AndroidApplication } from '../android-application.entity';
 import {
@@ -16,7 +17,7 @@ describe('Android application runtime observations', () => {
   let database: DataSource;
   let apps: Repository<AndroidApplication>;
   let repository: AndroidApplicationsRepository;
-  const publish = jest.fn();
+  const publish = vi.fn();
 
   beforeEach(async () => {
     database = await openTestDatabase([AndroidApplication]);
@@ -102,7 +103,7 @@ describe('Android application runtime observations', () => {
           }),
       ),
     );
-    const displayLabels = jest.fn(
+    const displayLabels = vi.fn(
       async (ids: string[]) =>
         new Map(
           ids
@@ -173,7 +174,7 @@ describe('Android application runtime observations', () => {
           egressGatewayId,
         }),
       );
-    const announced = jest.fn();
+    const announced = vi.fn();
     const writer = new AndroidAppsStateWriter(repository, {} as never, {
       publish: announced,
     });
@@ -224,12 +225,12 @@ describe('Android application runtime observations', () => {
     await apps.update(app.id, { ownerUserId: 'owner' });
     const updateViewerActivity =
       repository.updateViewerActivity.bind(repository);
-    jest
-      .spyOn(repository, 'updateViewerActivity')
-      .mockImplementationOnce(async (...args) => {
+    vi.spyOn(repository, 'updateViewerActivity').mockImplementationOnce(
+      async (...args) => {
         await apps.update(app.id, { containerId: 'new-runtime' });
         return updateViewerActivity(...args);
-      });
+      },
+    );
     const writer = new AndroidAppsStateWriter(repository, {} as never, {
       publish,
     });

@@ -1,5 +1,5 @@
 import { act, renderHook } from '@testing-library/react'
-import { afterEach, expect, it, vi } from 'vitest'
+import { expect, it, vi } from 'vitest'
 import { useAutomationAiDraft } from './use-automation-ai-draft'
 import type { DraftAutomationYamlInput } from '@/shared/contracts/automation'
 
@@ -7,8 +7,6 @@ vi.mock('./use-ai-draft-model-selection', () => ({
   useAiDraftModelSelection: () => ({ provider: { id: 'local' }, model: { id: 'small' } })
 }))
 vi.mock('@/lib/http/bff', () => ({ readBffFailure: () => Promise.resolve({ message: 'Refused' }) }))
-
-afterEach(() => vi.unstubAllGlobals())
 
 it('asks for a draft for the type of the edited workflow', async () => {
   const request = vi.fn<(url: string, init: { body: string }) => Promise<Response>>(() =>

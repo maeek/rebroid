@@ -1,5 +1,5 @@
+import { test } from "vitest";
 import assert from "node:assert/strict";
-import test from "node:test";
 import { DisplayControlService } from "./display-control.service";
 import type { AdbService } from "../adb/adb.service";
 import type { DeviceClipboard } from "../adb/device-clipboard";

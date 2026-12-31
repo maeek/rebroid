@@ -1,3 +1,4 @@
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { HttpException, Logger } from '@nestjs/common';
 import { createHash } from 'node:crypto';
 import { Readable } from 'node:stream';
@@ -30,7 +31,7 @@ let logged: string[];
 
 const advance = async (ms: number) => {
   for (let left = ms; left > 0; left -= 1_000) {
-    await jest.advanceTimersByTimeAsync(Math.min(left, 1_000));
+    await vi.advanceTimersByTimeAsync(Math.min(left, 1_000));
     await w.flush(2);
   }
 };
@@ -42,17 +43,15 @@ beforeEach(async () => {
   logged = [];
   const keep = (...lines: unknown[]) => logged.push(JSON.stringify(lines));
   Logger.overrideLogger({ log: keep, warn: keep, error: keep, debug: keep });
-  jest.useFakeTimers({
-    doNotFake: ['nextTick', 'setImmediate', 'queueMicrotask'],
-  });
+  vi.useFakeTimers();
   w = await openStreamWorld();
 });
 
 afterEach(async () => {
   const closing = w.close();
-  await jest.advanceTimersByTimeAsync(200);
+  await vi.advanceTimersByTimeAsync(200);
   await closing;
-  jest.useRealTimers();
+  vi.useRealTimers();
   Logger.overrideLogger(false);
 });
 
@@ -139,7 +138,7 @@ describe('taking a ticket', () => {
     const id = await w.start();
     const { containers } = w.workspaces;
     const inspect = containers.inspect.bind(containers);
-    jest.spyOn(containers, 'inspect').mockImplementationOnce((owner) => {
+    vi.spyOn(containers, 'inspect').mockImplementationOnce((owner) => {
       w.streams.revokeForUsers(['alice']);
       return inspect(owner);
     });
@@ -339,7 +338,7 @@ describe('opening a stream', () => {
       kind: 'container-workspace',
       id,
     });
-    jest.spyOn(w.workspaces.containers, 'inspect').mockResolvedValue({
+    vi.spyOn(w.workspaces.containers, 'inspect').mockResolvedValue({
       ...state!,
       containerId: container!.id,
       startedAt: '2026-12-24T10:00:00Z',
@@ -388,7 +387,7 @@ describe('the tokens of a workspace', () => {
     for (const { ticket } of tickets) w.connect(id, ticket);
     await w.flush();
     expect(w.relay.streams).toHaveLength(1);
-    await jest.advanceTimersByTimeAsync(500);
+    await vi.advanceTimersByTimeAsync(500);
     await w.flush();
     expect(w.relay.streams).toHaveLength(1);
     await advance(1_000);
@@ -493,7 +492,7 @@ describe('what ends a stream', () => {
     expect(
       await w.metric('rebroid_workspace_stream_closes_total', { reason }),
     ).toBe(1);
-    await jest.advanceTimersByTimeAsync(200);
+    await vi.advanceTimersByTimeAsync(200);
     await done;
     await w.workspaces.settled(id);
   });
@@ -566,7 +565,7 @@ describe('following a stream', () => {
   it('needs a ticket that is good for one, of that workspace', async () => {
     const id = await w.start();
     const { ticket, browser, served } = await w.open(id);
-    const listener = jest.fn();
+    const listener = vi.fn();
     const follow = (request: { ticket: string | null; workspaceId: string }) =>
       w.streams.onEnd(request, listener);
     expect(follow({ ticket: null, workspaceId: id })).toBeNull();
@@ -582,7 +581,7 @@ describe('following a stream', () => {
   it('takes four listeners at once, and forgets one that stops', async () => {
     const id = await w.start();
     const { ticket } = await w.mint(id);
-    const listener = jest.fn();
+    const listener = vi.fn();
     const follow = () => w.streams.onEnd({ ticket, workspaceId: id }, listener);
     const stops = [follow(), follow(), follow(), follow()];
     expect(follow()).toBeNull();

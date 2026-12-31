@@ -1,5 +1,5 @@
 import { act, renderHook } from '@testing-library/react'
-import { afterEach, expect, it, vi } from 'vitest'
+import { expect, it, vi } from 'vitest'
 import { sendBff } from '@/lib/http/bff'
 import { buildYaml, definitionToForm } from './builder-utils'
 import { useAutomationEditorDraft } from './use-automation-editor-draft'
@@ -9,11 +9,6 @@ import type { AutomationDefinition } from '@rebroid/core/automation/definition'
 
 vi.mock('@/lib/http/bff', () => ({ sendBff: vi.fn() }))
 vi.mock('@/hooks/use-toast', () => ({ toast: vi.fn() }))
-
-afterEach(() => {
-  vi.resetAllMocks()
-  vi.useRealTimers()
-})
 
 it('opens serializable Visual drafts with broken references and returns immediately when YAML is unchanged', () => {
   vi.useFakeTimers()

@@ -1,3 +1,4 @@
+import { describe, it, expect } from 'vitest';
 import { isUnderDirs } from './console-sockets';
 
 const dirs = ['/var/lib/libvirt/qemu', '/srv/vnc'];

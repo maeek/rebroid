@@ -1,3 +1,4 @@
+import { describe, it, expect, vi } from 'vitest';
 import { AndroidAppsConfigurationService } from './android-apps-configuration.service';
 import { OwnerAppNamesService } from './owner-app-names.service';
 
@@ -8,7 +9,7 @@ it.each(['removing', 'removed'])(
       AndroidAppsConfigurationService.prototype,
     ) as AndroidAppsConfigurationService;
     const runtimePreparation = {
-      deleteSavedPersistentProfile: jest.fn(),
+      deleteSavedPersistentProfile: vi.fn(),
     };
     Object.assign(service, {
       reconciler: {
@@ -18,10 +19,10 @@ it.each(['removing', 'removed'])(
           removeDataOnRemoval: false,
         }),
       },
-      transitions: { assertNoRecreation: jest.fn() },
+      transitions: { assertNoRecreation: vi.fn() },
       backgroundJobs: { hasWork: () => false },
       runtimePreparation,
-      queries: { decorate: jest.fn() },
+      queries: { decorate: vi.fn() },
     });
     await expect(
       service.deleteSavedProfile('app', 'Work'),
@@ -37,10 +38,10 @@ describe('APK owner authorization', () => {
     AndroidAppsConfigurationService.prototype,
   ) as AndroidAppsConfigurationService;
   it('rejects foreign uploads before modifying an application', async () => {
-    const applyUploadedApk = jest.fn();
+    const applyUploadedApk = vi.fn();
     Object.assign(service, {
       reconciler: {
-        reconcileById: jest
+        reconcileById: vi
           .fn()
           .mockResolvedValue({ ownerUserId: 'owner', status: 'stopped' }),
       },
@@ -61,9 +62,9 @@ describe('APK owner authorization', () => {
   it('lets an application use an APK published to the shared library', async () => {
     const shared = { id: 'shared', ownerUserId: null, isShared: true };
     const app = { id: 'app', ownerUserId: 'owner', status: 'stopped' };
-    const applyUploadedApk = jest.fn();
+    const applyUploadedApk = vi.fn();
     Object.assign(service, {
-      reconciler: { reconcileById: jest.fn().mockResolvedValue(app) },
+      reconciler: { reconcileById: vi.fn().mockResolvedValue(app) },
       apks: {
         withReference: (_id: string, use: (apk: typeof shared) => unknown) =>
           use(shared),
@@ -106,19 +107,19 @@ describe('changing the runtime image', () => {
     const service = Object.create(
       AndroidAppsConfigurationService.prototype,
     ) as AndroidAppsConfigurationService;
-    const resolveKind = jest.fn().mockResolvedValue('redroid');
+    const resolveKind = vi.fn().mockResolvedValue('redroid');
     const patches: Array<Record<string, unknown>> = [];
     Object.assign(service, {
       names: new OwnerAppNamesService({} as never),
       settings: {
-        getSettings: jest
+        getSettings: vi
           .fn()
           .mockResolvedValue({ dockerImageRegistry: 'docker.io' }),
       },
       redroidConfig: { privileged: true },
       runtimeImages: { resolveKind },
       queries: {
-        getStored: jest.fn().mockResolvedValue(stored),
+        getStored: vi.fn().mockResolvedValue(stored),
         decorate: (app: unknown) => app,
       },
       runtimePreparation: { shouldRecreateContainerOnUpdate: () => false },

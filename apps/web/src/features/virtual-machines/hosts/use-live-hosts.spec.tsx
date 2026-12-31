@@ -1,5 +1,5 @@
 import { renderHook } from '@testing-library/react'
-import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { beforeEach, expect, it, vi } from 'vitest'
 import { getBff } from '@/lib/http/bff'
 import { useStreamLive } from '@/shared/model/live/live-events-provider'
 import { QueryClientWrapper } from '@/shared/testing/query-client-wrapper'
@@ -17,10 +17,6 @@ beforeEach(() => {
   vi.mocked(getBff).mockImplementation(url =>
     Promise.resolve(url.endsWith('/hosts') ? [host] : { hosts: [{ hostId: 'lab', state: 'connected' }], machines: [] })
   )
-})
-
-afterEach(() => {
-  vi.useRealTimers()
 })
 
 it.each([

@@ -1,10 +1,11 @@
+import { it, expect, beforeEach, vi } from 'vitest';
 import { ConfigService } from '@nestjs/config';
 import { readLatestRelease } from './read-latest-release';
 import { ReleaseCheckService } from './release-check.service';
 
-jest.mock('./read-latest-release', () => ({ readLatestRelease: jest.fn() }));
+vi.mock('./read-latest-release', () => ({ readLatestRelease: vi.fn() }));
 
-const read = jest.mocked(readLatestRelease);
+const read = vi.mocked(readLatestRelease);
 const release = (version: string) => ({
   version,
   url: `https://github.com/maeek/rebroid/releases/tag/${version}`,

@@ -1,3 +1,4 @@
+import { vi } from 'vitest';
 import websocket from '@fastify/websocket';
 import { ConfigService } from '@nestjs/config';
 import { Reflector } from '@nestjs/core';
@@ -162,7 +163,7 @@ export const openRemoteDesktopWorld = async () => {
       listeners.add(listener);
       return () => listeners.delete(listener);
     },
-    registerShutdownHandler: jest.fn(() => () => undefined),
+    registerShutdownHandler: vi.fn(() => () => undefined),
     turnOff: () => {
       features.enabled = false;
       for (const listener of listeners) listener();
@@ -177,7 +178,7 @@ export const openRemoteDesktopWorld = async () => {
     /** The headers of each question. */
     questions: [] as Headers[],
   };
-  const fetched = jest
+  const fetched = vi
     .spyOn(globalThis, 'fetch')
     .mockImplementation(async (input, init) => {
       const { pathname } = new URL(String(input));

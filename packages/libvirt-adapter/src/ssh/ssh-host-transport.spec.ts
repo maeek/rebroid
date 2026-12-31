@@ -1,3 +1,12 @@
+import {
+  describe,
+  it,
+  expect,
+  beforeEach,
+  beforeAll,
+  afterAll,
+  vi,
+} from 'vitest';
 import { createHash } from 'node:crypto';
 import type { AddressInfo } from 'node:net';
 import { Server, utils } from 'ssh2';
@@ -164,7 +173,7 @@ describe('SshHostTransport', () => {
   };
 
   beforeEach(() => {
-    jest.useFakeTimers();
+    vi.useFakeTimers();
     attempts.length = 0;
     promoted.length = 0;
     pending = 'sealed-new';
@@ -194,13 +203,9 @@ describe('SshHostTransport', () => {
         { uri: transport.uri },
         new AbortController().signal,
       );
-      await jest.advanceTimersByTimeAsync(100);
+      await vi.advanceTimersByTimeAsync(100);
       return opened;
     };
-  });
-
-  afterEach(() => {
-    jest.useRealTimers();
   });
 
   it('offers a re-keyed key once for connections that open together while the host rejects it', async () => {
@@ -213,7 +218,7 @@ describe('SshHostTransport', () => {
 
   it('tries the re-keyed key again in the next cycle, and promotes it once the host accepts it', async () => {
     await open();
-    jest.advanceTimersByTime(PENDING_KEY_RETRY_MS);
+    vi.advanceTimersByTime(PENDING_KEY_RETRY_MS);
     installed = true;
     await open();
 

@@ -1,5 +1,5 @@
+import { test, afterEach, vi } from "vitest";
 import assert from "node:assert/strict";
-import test from "node:test";
 
 class FakeSourceBuffer {
   constructor() {
@@ -108,7 +108,7 @@ const createVideo = () => ({
 
 test("Firefox MSE batches VFR fragments without treating PTS gaps as append backlog", async (t) => {
   let now = 0;
-  t.mock.method(performance, "now", () => now);
+  vi.spyOn(performance, "now").mockImplementation(() => now);
   const originalMediaSource = globalThis.MediaSource;
   const originalWindow = globalThis.window;
   const originalCreateObjectUrl = URL.createObjectURL;
@@ -121,7 +121,7 @@ test("Firefox MSE batches VFR fragments without treating PTS gaps as append back
   try {
     const { MseVideoPlayer } = await import(
       new URL(
-        "../dist/modules/display/viewer/assets/mse-video-player.js",
+        "../src/modules/display/viewer/src/mse-video-player.ts",
         import.meta.url,
       )
     );

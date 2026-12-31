@@ -1,3 +1,4 @@
+import { it, expect, vi } from 'vitest';
 import type { FeatureSupportProbe } from '../../feature-flags/contracts/feature-support-probe';
 import { AndroidFeatureSupportService } from './android-feature-support.service';
 
@@ -10,11 +11,11 @@ it.each([
   [true, null, ''],
   [false, 'Docker Desktop cannot run devices.', ''],
 ])('with an engine: %j, notes %j', async (engine, note, message) => {
-  const unregister = jest.fn();
-  const registerSupportProbe = jest.fn(
+  const unregister = vi.fn();
+  const registerSupportProbe = vi.fn(
     (_probe: FeatureSupportProbe) => unregister,
   );
-  const runtimeSuitabilityNote = jest.fn().mockResolvedValue(note);
+  const runtimeSuitabilityNote = vi.fn().mockResolvedValue(note);
   const service = new AndroidFeatureSupportService(
     { registerSupportProbe, isInstalled: () => engine } as never,
     { runtimeSuitabilityNote } as never,

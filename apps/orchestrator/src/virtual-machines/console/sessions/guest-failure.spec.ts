@@ -1,3 +1,4 @@
+import { describe, it, expect } from 'vitest';
 import { LibvirtAdapterError } from '@rebroid/libvirt-adapter/contracts';
 import { ConsoleFailure } from '../../../console-sessions/console-failure';
 import { guestFailureOf } from './guest-failure';

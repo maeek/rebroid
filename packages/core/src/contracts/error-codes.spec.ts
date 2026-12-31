@@ -1,5 +1,5 @@
+import { test } from "vitest";
 import assert from "node:assert/strict";
-import { test } from "node:test";
 import { orchestratorErrorCodes } from "./error-codes";
 
 test("no code is listed twice", () => {

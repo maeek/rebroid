@@ -1,3 +1,4 @@
+import { describe, it, expect, vi } from 'vitest';
 import { DockerMutationQueue, dockerResource } from './docker-mutation-queue';
 
 const flush = () => new Promise((resolve) => setImmediate(resolve));
@@ -207,7 +208,7 @@ describe('DockerMutationQueue', () => {
     const gate = deferred();
     const active = queue.run(['a'], () => gate.done);
     const controller = new AbortController();
-    const operation = jest.fn().mockResolvedValue(undefined);
+    const operation = vi.fn().mockResolvedValue(undefined);
     const aborted = queue.run(['a'], operation, { signal: controller.signal });
     const reason = new Error('cancelled');
     controller.abort(reason);

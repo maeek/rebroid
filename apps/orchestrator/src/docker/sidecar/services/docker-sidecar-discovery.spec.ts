@@ -1,3 +1,4 @@
+import { describe, it, expect, vi } from 'vitest';
 import { ConfigService } from '@nestjs/config';
 import { RequestRejectedError } from '../../../common/errors/request-rejected.error';
 import { OperationDeadline } from '../../../common/operation-deadline';
@@ -33,7 +34,7 @@ const setup = (containerId?: string, running = true, autoStart = false) => {
   });
   const container = {
     id,
-    inspect: jest.fn().mockResolvedValue({
+    inspect: vi.fn().mockResolvedValue({
       Id: id,
       Name: `/${sidecarName}`,
       State: { Running: running },
@@ -41,14 +42,14 @@ const setup = (containerId?: string, running = true, autoStart = false) => {
         Networks: { 'app-network': { IPAddress: '172.20.0.2' } },
       },
     }),
-    start: jest.fn().mockResolvedValue(undefined),
+    start: vi.fn().mockResolvedValue(undefined),
   };
-  const listContainers = jest.fn().mockResolvedValue([
+  const listContainers = vi.fn().mockResolvedValue([
     { Id: 'unrelated', Names: [`/${sidecarName}-unrelated`] },
     { Id: id, Names: [`/${sidecarName}`] },
   ]);
-  const getContainer = jest.fn().mockReturnValue(container);
-  const createContainer = jest.fn().mockResolvedValue(container);
+  const getContainer = vi.fn().mockReturnValue(container);
+  const createContainer = vi.fn().mockResolvedValue(container);
   const engine = {
     docker: { listContainers, getContainer, createContainer },
     read: <T>(
@@ -75,15 +76,15 @@ const setup = (containerId?: string, running = true, autoStart = false) => {
     labels: (owner: unknown, component: string) => ({ owner, component }),
   } as unknown as DockerEngineService;
   const lifecycle = new DockerContainerLifecycleService(engine);
-  const connectContainerToNetwork = jest.fn().mockResolvedValue(undefined);
+  const connectContainerToNetwork = vi.fn().mockResolvedValue(undefined);
   const network = new DockerSidecarNetworkService(config, engine, {
     connectContainerToNetwork,
   } as unknown as DockerNetworkRuntimeService);
-  const waitForReady = jest.fn().mockResolvedValue(undefined);
-  const runWithOutput = jest
+  const waitForReady = vi.fn().mockResolvedValue(undefined);
+  const runWithOutput = vi
     .fn()
     .mockResolvedValue({ stdout: 'device', stderr: '', exitCode: 0 });
-  const revokeDisplaySessions = jest.fn();
+  const revokeDisplaySessions = vi.fn();
   const flags = { android: false, engine: true, sync: 'applied' };
   const subscribers = new Set<() => void>();
   const service = new DockerSidecarService(
@@ -97,7 +98,7 @@ const setup = (containerId?: string, running = true, autoStart = false) => {
     } as unknown as DockerSidecarApiService,
     network,
     {
-      ensureImage: jest.fn().mockResolvedValue(undefined),
+      ensureImage: vi.fn().mockResolvedValue(undefined),
     } as unknown as DockerSidecarImageService,
     {
       isEnabled: () => flags.android && flags.engine,
@@ -219,7 +220,7 @@ describe('viewer revocation', () => {
   });
 
   it('does not wait long for a silent engine', async () => {
-    jest.useFakeTimers();
+    vi.useFakeTimers();
     try {
       const { service, revokeDisplaySessions, listContainers } = setup();
       revokeDisplaySessions.mockRejectedValue(refused);
@@ -227,10 +228,10 @@ describe('viewer revocation', () => {
       const revoked = expect(service.revokeDisplaySessions(['a'])).rejects.toBe(
         refused,
       );
-      await jest.advanceTimersByTimeAsync(5_000);
+      await vi.advanceTimersByTimeAsync(5_000);
       await revoked;
     } finally {
-      jest.useRealTimers();
+      vi.useRealTimers();
     }
   });
 });
@@ -355,7 +356,7 @@ describe('display sidecar discovery', () => {
   });
 
   it('separates sidecar FIFO wait from discovery preparation', async () => {
-    jest.useFakeTimers();
+    vi.useFakeTimers();
     try {
       const { service, container } = setup();
       const original = await container.inspect();
@@ -379,13 +380,13 @@ describe('display sidecar discovery', () => {
         undefined,
         timings,
       );
-      await jest.advanceTimersByTimeAsync(500);
+      await vi.advanceTimersByTimeAsync(500);
       await Promise.all([first, second]);
       expect(timings.sidecarQueueMs).toBe(500);
       expect(timings.sidecarPreparationMs).toBe(0);
       expect(timings.networkConnectMs).toBe(0);
     } finally {
-      jest.useRealTimers();
+      vi.useRealTimers();
     }
   });
 
@@ -472,7 +473,7 @@ describe('sidecar admission and identity reuse', () => {
     const replacementId = 'b'.repeat(64);
     const replacement = {
       id: replacementId,
-      inspect: jest.fn().mockResolvedValue({
+      inspect: vi.fn().mockResolvedValue({
         Id: replacementId,
         Name: `/${sidecarName}`,
         State: { Running: true, StartedAt: 'replacement' },
@@ -517,7 +518,7 @@ describe('sidecar admission and identity reuse', () => {
   it.each(['expired', 'cancelled'])(
     'withdraws %s sidecar work before discovery without waiting for its predecessor',
     async (reason) => {
-      jest.useFakeTimers();
+      vi.useFakeTimers();
       try {
         const { service, container, listContainers } = setup();
         const inspect = await container.inspect();
@@ -550,9 +551,9 @@ describe('sidecar admission and identity reuse', () => {
           reason === 'expired' ? 'deadline' : 'cancelled',
         );
         if (reason === 'cancelled') {
-          await jest.advanceTimersByTimeAsync(50);
+          await vi.advanceTimersByTimeAsync(50);
           controller.abort(new Error('cancelled'));
-        } else await jest.advanceTimersByTimeAsync(100);
+        } else await vi.advanceTimersByTimeAsync(100);
         await rejected;
         expect(timings.sidecarQueueMs).toBe(reason === 'expired' ? 100 : 50);
         expect(container.inspect).toHaveBeenCalledTimes(1);
@@ -562,7 +563,7 @@ describe('sidecar admission and identity reuse', () => {
         expect(container.inspect).toHaveBeenCalledTimes(1);
         expect(listContainers).toHaveBeenCalledTimes(1);
       } finally {
-        jest.useRealTimers();
+        vi.useRealTimers();
       }
     },
   );

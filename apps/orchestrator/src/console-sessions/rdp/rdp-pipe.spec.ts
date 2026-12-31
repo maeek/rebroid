@@ -1,3 +1,4 @@
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { type Duplex, duplexPair } from 'node:stream';
 import { consoleQueueLimits } from '../console-queue-limit';
 import { consolePipeLimits } from '../vnc/console-pipe';
@@ -58,12 +59,8 @@ describe('runRdpPipe', () => {
   };
 
   beforeEach(() => {
-    jest.useFakeTimers({
-      doNotFake: ['nextTick', 'setImmediate', 'queueMicrotask'],
-    });
+    vi.useFakeTimers();
   });
-
-  afterEach(() => jest.useRealTimers());
 
   it('copies bytes both ways and counts them', async () => {
     const { socket, far, calls } = start();
@@ -80,7 +77,7 @@ describe('runRdpPipe', () => {
 
   it('holds the browser’s first bytes until its certificate is remembered, and keeps their order', async () => {
     let accept!: (value: boolean) => void;
-    const onAccepted = jest.fn(
+    const onAccepted = vi.fn(
       () =>
         new Promise<boolean>((resolve) => {
           accept = resolve;
@@ -144,7 +141,7 @@ describe('runRdpPipe', () => {
     const drained = calls.drained;
     far.resume();
     await settle();
-    await jest.advanceTimersByTimeAsync(slowGuestMs * 2);
+    await vi.advanceTimersByTimeAsync(slowGuestMs * 2);
 
     expect(socket.isPaused).toBe(false);
     expect(calls.to_guest).toBe(5 + 256 * 1024 + 9);
@@ -158,7 +155,7 @@ describe('runRdpPipe', () => {
     await settle();
     socket.receive(Buffer.alloc(256 * 1024));
 
-    await jest.advanceTimersByTimeAsync(slowGuestMs);
+    await vi.advanceTimersByTimeAsync(slowGuestMs);
 
     await expect(ended).resolves.toBe('upstream_failed');
     // Otherwise nobody would see the browser close its end.
@@ -176,7 +173,7 @@ describe('runRdpPipe', () => {
     await settle();
     expect(guest.isPaused()).toBe(false);
 
-    await jest.advanceTimersByTimeAsync(consolePipeLimits.slowClientMs);
+    await vi.advanceTimersByTimeAsync(consolePipeLimits.slowClientMs);
     expect(reason()).toBeUndefined();
   });
 
@@ -186,7 +183,7 @@ describe('runRdpPipe', () => {
     far.write(Buffer.alloc(consoleQueueLimits.minBytes + 1));
     await settle();
 
-    await jest.advanceTimersByTimeAsync(consolePipeLimits.slowClientMs);
+    await vi.advanceTimersByTimeAsync(consolePipeLimits.slowClientMs);
 
     await expect(ended).resolves.toBe('slow_client');
   });
@@ -196,7 +193,7 @@ describe('runRdpPipe', () => {
     silent.far.end();
     await settle();
     expect(silent.reason()).toBeUndefined();
-    await jest.advanceTimersByTimeAsync(consolePipeLimits.upstreamEndGraceMs);
+    await vi.advanceTimersByTimeAsync(consolePipeLimits.upstreamEndGraceMs);
     await expect(silent.ended).resolves.toBe('upstream_failed');
 
     const stopped = start();
@@ -221,7 +218,7 @@ describe('runRdpPipe', () => {
       onDrained: () => undefined,
     });
 
-    await jest.advanceTimersByTimeAsync(consolePipeLimits.upstreamEndGraceMs);
+    await vi.advanceTimersByTimeAsync(consolePipeLimits.upstreamEndGraceMs);
 
     await expect(ended).resolves.toBe('upstream_failed');
   });
@@ -236,7 +233,7 @@ describe('runRdpPipe', () => {
 
     await expect(ended).resolves.toBe(reason);
     expect(guest.destroyed).toBe(true);
-    expect(jest.getTimerCount()).toBe(0);
+    expect(vi.getTimerCount()).toBe(0);
   });
 
   it('ends with the reason of its signal', async () => {

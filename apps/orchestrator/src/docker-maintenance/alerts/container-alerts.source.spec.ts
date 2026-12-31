@@ -1,3 +1,4 @@
+import { describe, it, expect, beforeEach, vi, type Mock } from 'vitest';
 import type { AlertLimits } from '../../alerts/contracts/alert-sources.port';
 import type { DockerHostsPort } from '../../docker/contracts/docker-hosts.port';
 import type { FeatureFlagsService } from '../../feature-flags/feature-flags.service';
@@ -11,16 +12,16 @@ const limits: AlertLimits = new Map([
 const start = Date.parse('2026-12-29T12:00:00Z');
 
 describe('ContainerAlertsSource', () => {
-  let isEnabled: jest.Mock;
-  let listOwn: jest.Mock;
-  let listRemote: jest.Mock;
+  let isEnabled: Mock;
+  let listOwn: Mock;
+  let listRemote: Mock;
   let hosts: { id: string; name: string; isLocal: boolean; state: string }[];
   let source: ContainerAlertsSource;
 
   beforeEach(() => {
-    isEnabled = jest.fn(() => true);
-    listOwn = jest.fn().mockResolvedValue([]);
-    listRemote = jest.fn().mockResolvedValue([]);
+    isEnabled = vi.fn(() => true);
+    listOwn = vi.fn().mockResolvedValue([]);
+    listRemote = vi.fn().mockResolvedValue([]);
     hosts = [
       { id: 'local', name: 'This host', isLocal: true, state: 'connected' },
       { id: 'nas', name: 'nas', isLocal: false, state: 'connected' },

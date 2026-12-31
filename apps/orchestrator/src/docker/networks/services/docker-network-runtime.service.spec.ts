@@ -1,3 +1,4 @@
+import { describe, it, expect, vi } from 'vitest';
 import type { DockerMutation } from '../../contracts/docker-operation-options';
 import type { DockerNetworkAttachmentTimings } from '../../contracts/docker-network-runtime.port';
 import { OperationDeadline } from '../../../common/operation-deadline';
@@ -17,29 +18,29 @@ const managedLabels = (applicationId: string) => ({
 const createEngine = () => {
   const errors = new DockerErrorClassifier();
   const docker = {
-    getContainer: jest.fn(),
-    listNetworks: jest.fn(),
-    getNetwork: jest.fn(),
-    createNetwork: jest.fn(),
+    getContainer: vi.fn(),
+    listNetworks: vi.fn(),
+    getNetwork: vi.fn(),
+    createNetwork: vi.fn(),
   };
 
   return {
     docker,
     orchestratorHostname: 'a1b2c3d4e5f6',
     transport: 'local-socket',
-    coalesceRead: jest.fn((_key: string, operation: () => Promise<unknown>) =>
+    coalesceRead: vi.fn((_key: string, operation: () => Promise<unknown>) =>
       operation(),
     ),
-    read: jest.fn((operation: () => Promise<unknown>) => operation()),
-    mutate: jest.fn((operation: () => Promise<unknown>) => operation()),
-    labels: jest.fn((owner: ManagedOwner, component: string) => ({
+    read: vi.fn((operation: () => Promise<unknown>) => operation()),
+    mutate: vi.fn((operation: () => Promise<unknown>) => operation()),
+    labels: vi.fn((owner: ManagedOwner, component: string) => ({
       'com.rebroid.managed': 'true',
       'com.rebroid.application-id': owner.id,
       'com.rebroid.kind': owner.kind,
       'com.rebroid.component': component,
       'com.rebroid.resource-prefix': 'rebroid',
     })),
-    isResourceAlreadyExists: jest.fn(() => false),
+    isResourceAlreadyExists: vi.fn(() => false),
     errorMessage: (error: unknown) => errors.errorMessage(error),
     isDockerConflict: (error: unknown) => errors.isDockerConflict(error),
     isDockerNotFound: (error: unknown) => errors.isDockerNotFound(error),
@@ -64,14 +65,14 @@ describe('DockerNetworkRuntimeService', () => {
   );
 
   it('separates Docker admission wait from network connect latency', async () => {
-    jest.useFakeTimers();
+    vi.useFakeTimers();
     try {
       const engine = createEngine();
       engine.mutate = async <T>(operation: DockerMutation<T>) => {
         await new Promise((resolve) => setTimeout(resolve, 200));
         return operation(() => undefined);
       };
-      const connect = jest.fn(
+      const connect = vi.fn(
         () => new Promise((resolve) => setTimeout(resolve, 700)),
       );
       engine.docker.getNetwork.mockReturnValue({ connect });
@@ -83,7 +84,7 @@ describe('DockerNetworkRuntimeService', () => {
       const attachment = new DockerNetworkRuntimeService(
         engine,
       ).connectContainerToNetwork('container', 'network', timings);
-      await jest.advanceTimersByTimeAsync(900);
+      await vi.advanceTimersByTimeAsync(900);
       await attachment;
       expect(timings).toEqual({
         dockerMutationQueueMs: 200,
@@ -106,15 +107,15 @@ describe('DockerNetworkRuntimeService', () => {
       expect(engine.docker.getNetwork).toHaveBeenCalledTimes(1);
       expect(engine.docker.getContainer).not.toHaveBeenCalled();
     } finally {
-      jest.useRealTimers();
+      vi.useRealTimers();
     }
   });
 
   it('retains a rejected request observation when membership resolves an ambiguous connect', async () => {
     const engine = createEngine();
     engine.docker.getNetwork.mockReturnValue({
-      connect: jest.fn().mockRejectedValue(duplicateEndpoint),
-      inspect: jest.fn().mockResolvedValue({ Containers: { container: {} } }),
+      connect: vi.fn().mockRejectedValue(duplicateEndpoint),
+      inspect: vi.fn().mockResolvedValue({ Containers: { container: {} } }),
     });
     const timings: DockerNetworkAttachmentTimings = {
       dockerMutationQueueMs: 0,
@@ -137,7 +138,7 @@ describe('DockerNetworkRuntimeService', () => {
   it.each([true, false])(
     'accounts for expired queue wait with dispatch callback %s',
     async (dispatchCallback) => {
-      jest.useFakeTimers();
+      vi.useFakeTimers();
       try {
         const engine = createEngine();
         const deadline = new OperationDeadline(100);
@@ -151,8 +152,8 @@ describe('DockerNetworkRuntimeService', () => {
           if (!dispatchCallback) deadline.throwIfExpired();
           return operation(() => undefined);
         };
-        const connect = jest.fn();
-        const inspect = jest.fn();
+        const connect = vi.fn();
+        const inspect = vi.fn();
         engine.docker.getNetwork.mockReturnValue({ connect, inspect });
         const pending = new DockerNetworkRuntimeService(
           engine,
@@ -160,13 +161,13 @@ describe('DockerNetworkRuntimeService', () => {
           deadline,
         });
         const rejected = expect(pending).rejects.toThrow('deadline');
-        await jest.advanceTimersByTimeAsync(200);
+        await vi.advanceTimersByTimeAsync(200);
         await rejected;
         expect(timings.dockerMutationQueueMs).toBe(200);
         expect(connect).not.toHaveBeenCalled();
         expect(inspect).not.toHaveBeenCalled();
       } finally {
-        jest.useRealTimers();
+        vi.useRealTimers();
       }
     },
   );
@@ -181,8 +182,8 @@ describe('DockerNetworkRuntimeService', () => {
       controller.abort(reason);
       return operation(() => undefined);
     };
-    const connect = jest.fn();
-    const inspect = jest.fn();
+    const connect = vi.fn();
+    const inspect = vi.fn();
     engine.docker.getNetwork.mockReturnValue({ connect, inspect });
     await expect(
       new DockerNetworkRuntimeService(engine).connectContainerToNetwork(
@@ -199,10 +200,10 @@ describe('DockerNetworkRuntimeService', () => {
   it('still verifies an ambiguous dispatched mutation after its caller cancels', async () => {
     const engine = createEngine();
     const controller = new AbortController();
-    const inspect = jest
+    const inspect = vi
       .fn()
       .mockResolvedValue({ Containers: { container: {} } });
-    const connect = jest.fn(async () => {
+    const connect = vi.fn(async () => {
       controller.abort(new Error('cancelled'));
       throw Object.assign(new Error('endpoint already exists'), {
         statusCode: 409,
@@ -224,7 +225,7 @@ describe('DockerNetworkRuntimeService', () => {
   it('does not attempt attachment when the orchestrator is missing from the engine', async () => {
     const engine = createEngine();
     engine.docker.getContainer.mockReturnValue({
-      inspect: jest.fn().mockRejectedValue(notFound),
+      inspect: vi.fn().mockRejectedValue(notFound),
     });
 
     await expect(
@@ -237,10 +238,10 @@ describe('DockerNetworkRuntimeService', () => {
 
   it('uses the full ID resolved from the local hostname for network attachment', async () => {
     const engine = createEngine();
-    const connect = jest.fn().mockResolvedValue(undefined);
+    const connect = vi.fn().mockResolvedValue(undefined);
     const id = engine.orchestratorHostname.padEnd(64, 'a');
     engine.docker.getContainer.mockReturnValue({
-      inspect: jest.fn().mockResolvedValue({
+      inspect: vi.fn().mockResolvedValue({
         Id: id,
         Name: '/custom-compose-name',
         NetworkSettings: { Networks: { 'app-network': { EndpointID: '' } } },
@@ -262,7 +263,7 @@ describe('DockerNetworkRuntimeService', () => {
   it('skips a redundant attachment when the identified orchestrator already has an endpoint', async () => {
     const engine = createEngine();
     const id = engine.orchestratorHostname.padEnd(64, 'a');
-    const inspect = jest.fn().mockResolvedValue({
+    const inspect = vi.fn().mockResolvedValue({
       Id: id,
       NetworkSettings: {
         Networks: { 'app-network': { EndpointID: 'attached-endpoint' } },
@@ -282,7 +283,7 @@ describe('DockerNetworkRuntimeService', () => {
   it('does not attach a container that merely has the same name as the local hostname', async () => {
     const engine = createEngine();
     engine.docker.getContainer.mockReturnValue({
-      inspect: jest.fn().mockResolvedValue({
+      inspect: vi.fn().mockResolvedValue({
         Id: 'unrelated-container-id',
         Config: { Hostname: 'unrelated-hostname' },
       }),
@@ -297,11 +298,11 @@ describe('DockerNetworkRuntimeService', () => {
 
   it('surfaces a missing app network when the orchestrator exists', async () => {
     const engine = createEngine();
-    const connect = jest.fn().mockRejectedValue(notFound);
+    const connect = vi.fn().mockRejectedValue(notFound);
     const id = engine.orchestratorHostname.padEnd(64, 'a');
     engine.docker.getNetwork.mockReturnValue({ connect });
     engine.docker.getContainer.mockReturnValue({
-      inspect: jest.fn().mockResolvedValue({ Id: id }),
+      inspect: vi.fn().mockResolvedValue({ Id: id }),
     });
 
     await expect(
@@ -313,9 +314,9 @@ describe('DockerNetworkRuntimeService', () => {
 
   it('only removes an app network when its labels match the requested owner', async () => {
     const engine = createEngine();
-    const remove = jest.fn();
-    const disconnect = jest.fn();
-    const inspect = jest.fn().mockResolvedValue({
+    const remove = vi.fn();
+    const disconnect = vi.fn();
+    const inspect = vi.fn().mockResolvedValue({
       Id: 'network-id',
       Labels: managedLabels('another-app'),
       Containers: { 'container-id': {} },
@@ -343,11 +344,11 @@ describe('DockerNetworkRuntimeService', () => {
   });
 
   const allocatedProbe = (subnet: string, gateway: string) => ({
-    inspect: jest.fn().mockResolvedValue({
+    inspect: vi.fn().mockResolvedValue({
       Id: 'probe-id',
       IPAM: { Config: [{ Subnet: subnet, Gateway: gateway }] },
     }),
-    remove: jest.fn().mockResolvedValue(undefined),
+    remove: vi.fn().mockResolvedValue(undefined),
   });
 
   it('creates app networks with normal Docker egress, IPv6 off and a pinned subnet', async () => {
@@ -517,7 +518,7 @@ describe('DockerNetworkRuntimeService', () => {
   it('reports the fixed device IP of a pinned network and none for a legacy one', async () => {
     const engine = createEngine();
     const service = new DockerNetworkRuntimeService(engine);
-    const inspect = jest
+    const inspect = vi
       .fn()
       .mockResolvedValueOnce({
         Labels: managedLabels('app-1'),
@@ -552,7 +553,7 @@ describe('DockerNetworkRuntimeService', () => {
   it('never reports a fixed IP on a network another app owns', async () => {
     const engine = createEngine();
     engine.docker.getNetwork.mockReturnValue({
-      inspect: jest.fn().mockResolvedValue({
+      inspect: vi.fn().mockResolvedValue({
         Labels: managedLabels('app-2'),
         IPAM: {
           Config: [
@@ -577,7 +578,7 @@ describe('DockerNetworkRuntimeService', () => {
     const engine = createEngine();
     const service = new DockerNetworkRuntimeService(engine);
     const workspace = { kind: 'container-workspace', id: 'app-1' };
-    const inspect = jest.fn();
+    const inspect = vi.fn();
     engine.docker.getNetwork.mockReturnValue({ inspect });
     const networkOf = (labels: Record<string, string>) =>
       inspect.mockResolvedValue({
@@ -622,12 +623,12 @@ describe('DockerNetworkRuntimeService', () => {
     const engine = createEngine();
     const service = new DockerNetworkRuntimeService(engine);
     const staleNetwork = {
-      inspect: jest.fn().mockResolvedValue({
+      inspect: vi.fn().mockResolvedValue({
         Internal: true,
         Labels: managedLabels('app-1'),
         Containers: {},
       }),
-      remove: jest.fn(),
+      remove: vi.fn(),
     };
     const createdNetwork = { id: 'created-network' };
     engine.docker.listNetworks.mockResolvedValue([
@@ -655,12 +656,12 @@ describe('DockerNetworkRuntimeService', () => {
     const engine = createEngine();
     const service = new DockerNetworkRuntimeService(engine);
     const staleNetwork = {
-      inspect: jest.fn().mockResolvedValue({
+      inspect: vi.fn().mockResolvedValue({
         Internal: true,
         Labels: managedLabels('app-1'),
         Containers: { containerId: {} },
       }),
-      remove: jest.fn(),
+      remove: vi.fn(),
     };
     engine.docker.listNetworks.mockResolvedValue([
       { Name: 'rebroid-net-app-1', Id: 'network-id' },
@@ -695,12 +696,12 @@ describe('DockerNetworkRuntimeService', () => {
         { Name: 'rebroid-net-app-1', Id: 'network-id' },
       ]);
       engine.docker.getNetwork.mockReturnValue({
-        inspect: jest.fn().mockResolvedValue({
+        inspect: vi.fn().mockResolvedValue({
           Internal: false,
           Labels: labels,
           Containers: {},
         }),
-        remove: jest.fn(),
+        remove: vi.fn(),
       });
 
       await expect(
@@ -714,12 +715,12 @@ describe('DockerNetworkRuntimeService', () => {
     const engine = createEngine();
     const service = new DockerNetworkRuntimeService(engine);
     const existingNetwork = {
-      inspect: jest.fn().mockResolvedValue({
+      inspect: vi.fn().mockResolvedValue({
         Internal: true,
         Labels: {},
         Containers: {},
       }),
-      remove: jest.fn(),
+      remove: vi.fn(),
     };
     engine.docker.listNetworks.mockResolvedValue([
       { Name: 'rebroid-net-app-1', Id: 'network-id' },
@@ -739,8 +740,8 @@ describe('DockerNetworkRuntimeService', () => {
     const service = new DockerNetworkRuntimeService(engine);
     const error = new Error('socket hang up');
     const network = {
-      connect: jest.fn().mockRejectedValue(error),
-      inspect: jest.fn().mockResolvedValue({
+      connect: vi.fn().mockRejectedValue(error),
+      inspect: vi.fn().mockResolvedValue({
         Containers: { 'container-id': {} },
       }),
     };
@@ -758,14 +759,14 @@ describe('DockerNetworkRuntimeService', () => {
     const service = new DockerNetworkRuntimeService(engine);
     const id = engine.orchestratorHostname.padEnd(64, 'a');
     const endpoint = { Name: 'orchestrator', EndpointID: 'endpoint' };
-    const inspect = jest
+    const inspect = vi
       .fn()
       .mockResolvedValueOnce({
         Containers: { [id.slice(0, 12)]: endpoint, 'stale-id': endpoint },
       })
       .mockResolvedValueOnce({ Containers: { [id]: endpoint } });
     engine.docker.getNetwork.mockReturnValue({
-      connect: jest.fn().mockRejectedValue(duplicateEndpoint),
+      connect: vi.fn().mockRejectedValue(duplicateEndpoint),
       inspect,
     });
 
@@ -784,8 +785,8 @@ describe('DockerNetworkRuntimeService', () => {
       statusCode: 409,
     });
     engine.docker.getNetwork.mockReturnValue({
-      connect: jest.fn().mockRejectedValue(conflict),
-      inspect: jest.fn().mockRejectedValue(new Error('Verification failed')),
+      connect: vi.fn().mockRejectedValue(conflict),
+      inspect: vi.fn().mockRejectedValue(new Error('Verification failed')),
     });
 
     await expect(
@@ -805,12 +806,12 @@ describe('DockerNetworkRuntimeService', () => {
       ),
       { statusCode: 500 },
     );
-    const inspect = jest
+    const inspect = vi
       .fn()
       .mockResolvedValueOnce({ Containers: { 'container-id': {} } })
       .mockResolvedValueOnce({ Containers: { 'another-id': {} } });
     engine.docker.getNetwork.mockReturnValue({
-      disconnect: jest.fn().mockRejectedValue(absent),
+      disconnect: vi.fn().mockRejectedValue(absent),
       inspect,
     });
 
@@ -828,9 +829,9 @@ describe('DockerNetworkRuntimeService', () => {
     const disconnected = Object.assign(new Error('connection reset'), {
       code: 'ECONNRESET',
     });
-    const inspect = jest.fn().mockResolvedValue({ Containers: {} });
+    const inspect = vi.fn().mockResolvedValue({ Containers: {} });
     engine.docker.getNetwork.mockReturnValue({
-      disconnect: jest.fn().mockRejectedValue(disconnected),
+      disconnect: vi.fn().mockRejectedValue(disconnected),
       inspect,
     });
 
@@ -852,9 +853,9 @@ describe('DockerNetworkRuntimeService', () => {
         statusCode: 500,
       },
     );
-    const inspect = jest.fn();
+    const inspect = vi.fn();
     engine.docker.getNetwork.mockReturnValue({
-      disconnect: jest
+      disconnect: vi
         .fn()
         .mockRejectedValueOnce(notFound)
         .mockRejectedValueOnce(unrelated),

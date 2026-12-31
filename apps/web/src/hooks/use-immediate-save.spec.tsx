@@ -1,8 +1,6 @@
 import { act, renderHook } from '@testing-library/react'
-import { afterEach, expect, it, vi } from 'vitest'
+import { expect, it, vi } from 'vitest'
 import { useImmediateSave } from './use-immediate-save'
-
-afterEach(() => vi.useRealTimers())
 
 it('confirms only acknowledged saves and blocks duplicate admission', async () => {
   vi.useFakeTimers()

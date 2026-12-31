@@ -1,3 +1,4 @@
+import { describe, it, expect } from 'vitest';
 import { readRegistryDigest } from './registry-digest';
 
 const digest = `sha256:${'a'.repeat(64)}`;

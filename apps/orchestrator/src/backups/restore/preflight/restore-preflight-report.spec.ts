@@ -1,3 +1,4 @@
+import { describe, it, expect } from 'vitest';
 import { DEFAULT_BACKUP_OPTIONS } from '../../archive/backup-options';
 import type { BackupManifest } from '../../archive/manifest';
 import type { RestoreStagingResult } from '../restore-stager.port';

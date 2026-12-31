@@ -1,3 +1,4 @@
+import { it, expect, beforeEach, afterEach } from 'vitest';
 import { SerializedSqliteDataSource } from '../../database/serialized-sqlite-data-source';
 import { Automation } from '../entities/automation.entity';
 import { AutomationTrigger } from '../entities/automation-trigger.entity';

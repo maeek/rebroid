@@ -1,3 +1,4 @@
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { ConflictException } from '@nestjs/common';
 import type { EntityManager } from 'typeorm';
 import { SerializedSqliteDataSource } from '../database/serialized-sqlite-data-source';
@@ -9,7 +10,7 @@ const errorShape = (open: number, limit: number) =>
     code: 'open_machine_quota_exceeded',
     message: `Open ${open}/${limit}.`,
   });
-const enabled = { isEnabled: jest.fn().mockReturnValue(true) };
+const enabled = { isEnabled: vi.fn().mockReturnValue(true) };
 
 describe('OpenMachineLedger', () => {
   let db: SerializedSqliteDataSource;
@@ -64,7 +65,7 @@ describe('OpenMachineLedger', () => {
 
   it('skips counting without a limit or while the quota feature is off', async () => {
     const ledger = new OpenMachineLedger(enabled);
-    const counter = jest.fn().mockResolvedValue(9);
+    const counter = vi.fn().mockResolvedValue(9);
     ledger.register('any', counter);
     await db.transaction(async (manager) => {
       await ledger.assertOpenMachineSlot(manager, 'o', undefined, errorShape);

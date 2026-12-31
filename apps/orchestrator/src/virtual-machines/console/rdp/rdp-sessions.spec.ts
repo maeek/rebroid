@@ -1,3 +1,12 @@
+import {
+  describe,
+  it,
+  expect,
+  beforeEach,
+  afterEach,
+  beforeAll,
+  vi,
+} from 'vitest';
 import { randomUUID } from 'node:crypto';
 import { Logger } from '@nestjs/common';
 import {
@@ -35,7 +44,7 @@ describe('RDP sessions (Seam 1)', () => {
   /** Moves the clock and lets what that triggers run, including the pongs. */
   const advance = async (ms: number) => {
     for (let left = ms; left > 0; left -= 500) {
-      await jest.advanceTimersByTimeAsync(Math.min(left, 500));
+      await vi.advanceTimersByTimeAsync(Math.min(left, 500));
       await w.flush(2);
     }
   };
@@ -92,9 +101,7 @@ describe('RDP sessions (Seam 1)', () => {
   });
 
   beforeEach(async () => {
-    jest.useFakeTimers({
-      doNotFake: ['nextTick', 'setImmediate', 'queueMicrotask'],
-    });
+    vi.useFakeTimers();
     w = await openConsoleWorld(
       new InMemoryLibvirt([
         { id: 'a', kind: 'local', seed: seedA },
@@ -106,8 +113,6 @@ describe('RDP sessions (Seam 1)', () => {
 
   afterEach(async () => {
     await w.close();
-    jest.useRealTimers();
-    jest.restoreAllMocks();
   });
 
   describe('minting a session', () => {
@@ -355,14 +360,14 @@ describe('RDP sessions (Seam 1)', () => {
       const response = await w.mintRdp();
       const original = w.consolePort.getRun.bind(w.consolePort);
       let release: () => void = () => undefined;
-      jest
-        .spyOn(w.consolePort, 'getRun')
-        .mockImplementationOnce(async (...args) => {
+      vi.spyOn(w.consolePort, 'getRun').mockImplementationOnce(
+        async (...args) => {
           await new Promise<void>((resolve) => {
             release = resolve;
           });
           return original(...args);
-        });
+        },
+      );
       const viewer = await w.connect(response.json<MintedSession>().sessionId);
       const bytes = clientRequest(connectionRequest);
 
@@ -620,11 +625,11 @@ describe('RDP sessions (Seam 1)', () => {
   it('logs a session without its address, certificate or credentials', async () => {
     const lines: string[] = [];
     for (const level of ['log', 'warn', 'error', 'debug'] as const) {
-      jest
-        .spyOn(Logger.prototype, level)
-        .mockImplementation((...args: unknown[]) => {
+      vi.spyOn(Logger.prototype, level).mockImplementation(
+        (...args: unknown[]) => {
           lines.push(JSON.stringify(args));
-        });
+        },
+      );
     }
     await useRdp();
     const { fingerprint } = guest.certificate;

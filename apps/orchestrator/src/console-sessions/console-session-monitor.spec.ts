@@ -1,3 +1,4 @@
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { EventEmitter } from 'node:events';
 import type { WebSocket } from '@fastify/websocket';
 import { closeConsoleSocket } from './console-close-reasons';
@@ -31,10 +32,10 @@ const setup = (...answers: ConsoleAccessCheck[]) => {
       _mask: unknown,
       callback?: (error?: Error) => void,
     ) => callback?.(),
-    close: jest.fn(),
+    close: vi.fn(),
   });
   const controller = new AbortController();
-  const reauthorize = jest.fn(() =>
+  const reauthorize = vi.fn(() =>
     Promise.resolve(
       answers.length > 1 ? (answers.shift() ?? granted) : answers[0],
     ),
@@ -60,13 +61,12 @@ const checks = async (
 ) => {
   for (let check = 0; check < count; check += 1) {
     sign(monitored);
-    await jest.advanceTimersByTimeAsync(timings.recheckMs);
+    await vi.advanceTimersByTimeAsync(timings.recheckMs);
   }
 };
 
 describe('monitorConsoleSession', () => {
-  beforeEach(() => jest.useFakeTimers());
-  afterEach(() => jest.useRealTimers());
+  beforeEach(() => vi.useFakeTimers());
 
   describe('the check against web', () => {
     it.each([

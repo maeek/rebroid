@@ -1,3 +1,4 @@
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { NestFastifyApplication } from '@nestjs/platform-fastify';
 import { serveControllers } from '../../../feature-flags/testing/serve-controllers';
 import { FeatureDisabledException } from '../../../feature-flags/feature-flags.service';
@@ -24,10 +25,10 @@ describe('application network policy', () => {
   let server: NestFastifyApplication;
   let app: AndroidApplication;
   let firewallEnabled: boolean;
-  const save = jest.fn();
-  const reconcilePolicy = jest.fn();
-  const reapplyRunningPolicy = jest.fn();
-  const setEgressRoute = jest.fn();
+  const save = vi.fn();
+  const reconcilePolicy = vi.fn();
+  const reapplyRunningPolicy = vi.fn();
+  const setEgressRoute = vi.fn();
 
   beforeEach(async () => {
     firewallEnabled = false;

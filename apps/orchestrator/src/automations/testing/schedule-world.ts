@@ -1,3 +1,4 @@
+import { vi } from 'vitest';
 import type { CreateAutomationTrigger } from '@rebroid/core/contracts/automation-triggers';
 import { NotFoundException } from '@nestjs/common';
 import { SchedulerRegistry } from '@nestjs/schedule';
@@ -32,7 +33,7 @@ export const openScheduleWorld = async () => {
   );
   const mapper = new AutomationsDtoMapper({ toYaml: () => '' } as never);
   const queries = new AutomationsQueryService(automations, world.runs, mapper);
-  const recorded = jest.spyOn(triggers, 'updateSchedule');
+  const recorded = vi.spyOn(triggers, 'updateSchedule');
   const open = () => {
     const timers = new SchedulerRegistry();
     const service = new AutomationTriggersService(

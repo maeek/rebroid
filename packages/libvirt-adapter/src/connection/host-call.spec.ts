@@ -1,3 +1,4 @@
+import { describe, it, expect, beforeEach, vi, type Mocked } from 'vitest';
 import type { LibvirtClient } from '@rebroid/libvirt-rpc';
 import { LibvirtAdapterError } from '../contracts/libvirt-error';
 import { CallPool } from './call-pool';
@@ -20,7 +21,7 @@ const setup = () => {
       }),
     ]),
   ) as Record<HostLane, CallPool>;
-  const observer: jest.Mocked<CallObserver> = { call: jest.fn() };
+  const observer: Mocked<CallObserver> = { call: vi.fn() };
   const call: HostCalls['call'] = (options, fn) =>
     runHostCall(lanes, 'h', options, fn, observer);
   return { call, observer };
@@ -35,9 +36,8 @@ const never = (_client: LibvirtClient, signal: AbortSignal) =>
   );
 
 beforeEach(() => {
-  jest.useFakeTimers();
+  vi.useFakeTimers();
 });
-afterEach(() => jest.useRealTimers());
 
 describe('runHostCall', () => {
   it('returns the value and reports ok', async () => {
@@ -50,16 +50,16 @@ describe('runHostCall', () => {
   it('times out at the read deadline with Timeout, and at 30 s for changes', async () => {
     const { call, observer } = setup();
     const outcome = call(read, never).catch((error: unknown) => error);
-    await jest.advanceTimersByTimeAsync(10_000);
+    await vi.advanceTimersByTimeAsync(10_000);
     expect(await outcome).toMatchObject({ kind: 'Timeout' });
 
     const change = call(
       { procedure: 'start', lane: 'change', subject: 'a' },
       never,
     ).catch((error: unknown) => error);
-    await jest.advanceTimersByTimeAsync(29_999);
+    await vi.advanceTimersByTimeAsync(29_999);
     expect(observer.call).toHaveBeenCalledTimes(1);
-    await jest.advanceTimersByTimeAsync(1);
+    await vi.advanceTimersByTimeAsync(1);
     expect(await change).toMatchObject({ kind: 'Timeout' });
   });
 
@@ -70,7 +70,7 @@ describe('runHostCall', () => {
     const outcome = call({ ...read, signal: controller.signal }, never).catch(
       (error: unknown) => error,
     );
-    await jest.advanceTimersByTimeAsync(0);
+    await vi.advanceTimersByTimeAsync(0);
     controller.abort(reason);
 
     expect(await outcome).toBe(reason);
@@ -84,7 +84,7 @@ describe('runHostCall', () => {
 
   it('refuses a call whose signal already aborted, without running it', async () => {
     const { call } = setup();
-    const fn = jest.fn();
+    const fn = vi.fn();
     const reason = new Error('early');
 
     await expect(
@@ -112,11 +112,11 @@ describe('runHostCall', () => {
       subject: 'a',
     } as const;
     const first = call(change, never).catch((error: unknown) => error);
-    const fn = jest.fn();
+    const fn = vi.fn();
     const second = call({ ...change, deadlineMs: 10_000 }, fn).catch(
       (error: unknown) => error,
     );
-    await jest.advanceTimersByTimeAsync(30_000);
+    await vi.advanceTimersByTimeAsync(30_000);
 
     expect(await first).toMatchObject({ kind: 'Timeout', reason: undefined });
     expect(await second).toMatchObject({
@@ -138,7 +138,7 @@ describe('runHostCall', () => {
     const health = call({ ...read, subject: 'a' }, (_client, _signal, slow) =>
       Promise.all([slow(step('disks')), slow(step('memory'))]),
     ).catch((error: unknown) => error);
-    await jest.advanceTimersByTimeAsync(10_000);
+    await vi.advanceTimersByTimeAsync(10_000);
 
     expect(order).toEqual(['disks starts', 'disks ends', 'memory starts']);
     expect(await health).toMatchObject({ kind: 'Timeout' });

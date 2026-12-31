@@ -1,3 +1,4 @@
+import { it, expect, vi } from 'vitest';
 import { InstanceAdmissionService } from '../../instance-admission/instance-admission.service';
 import { mkdtemp, readdir, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -9,8 +10,8 @@ import { ContainerImageBuildContextService } from './container-image-build-conte
 it('keeps the context record until its file is gone and allows retry', async () => {
   const directory = await mkdtemp(join(tmpdir(), 'rebroid-build-context-'));
   const files = {
-    findOneBy: jest.fn().mockResolvedValue({ storedPath: directory }),
-    delete: jest.fn(),
+    findOneBy: vi.fn().mockResolvedValue({ storedPath: directory }),
+    delete: vi.fn(),
   };
   const service = new ContainerImageBuildContextService(
     files as never,
@@ -34,8 +35,8 @@ it('removes the uploaded context file when saving its record fails', async () =>
   const directory = await mkdtemp(join(tmpdir(), 'rebroid-build-context-'));
   try {
     const files = {
-      create: jest.fn((value: unknown) => value),
-      save: jest.fn().mockRejectedValue(new Error('save failed')),
+      create: vi.fn((value: unknown) => value),
+      save: vi.fn().mockRejectedValue(new Error('save failed')),
     };
     const service = new ContainerImageBuildContextService(
       files as never,
@@ -58,7 +59,7 @@ it('removes the uploaded context file when saving its record fails', async () =>
 });
 
 it('refuses a build context upload with the restore conflict once admission closes', async () => {
-  const files = { create: jest.fn(), save: jest.fn() };
+  const files = { create: vi.fn(), save: vi.fn() };
   const admission = new InstanceAdmissionService();
   const service = new ContainerImageBuildContextService(
     files as never,

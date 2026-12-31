@@ -1,3 +1,4 @@
+import { describe, it, expect, vi } from 'vitest';
 import type { Duplex } from 'node:stream';
 import type { ConsoleCloseReason } from './console-close-reasons';
 import { attemptLimits } from './connection-attempts';
@@ -13,7 +14,7 @@ const setup = () => {
   const computers = new RemoteComputers<typeof session>(
     (error) => error === relayDown,
   );
-  const signIn = jest.fn(async () => null);
+  const signIn = vi.fn(async () => null);
   /** Serves a session whose exchange does what the test says. */
   const serve = (
     exchange: (options: ServeRemoteOptions) => Promise<ConsoleCloseReason>,

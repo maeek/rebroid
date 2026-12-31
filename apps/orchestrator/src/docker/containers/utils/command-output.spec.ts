@@ -1,7 +1,8 @@
+import { it, expect } from 'vitest';
 import { outputFrame } from '../../testing/fake-container-engine';
 import { CommandOutput, maxOutputBytes } from './command-output';
 
-it.each([1, 1_000, 60_000])(
+it.each([1_000, 60_000])(
   'holds no more than it answers, in frames of %s bytes',
   (size) => {
     const output = new CommandOutput();

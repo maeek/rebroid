@@ -1,3 +1,12 @@
+import {
+  describe,
+  it,
+  expect,
+  beforeEach,
+  afterEach,
+  beforeAll,
+  vi,
+} from 'vitest';
 import { Logger } from '@nestjs/common';
 import type { RemoteDesktopSession } from '@rebroid/core/contracts/remote-desktops';
 import type { MachineConnection } from '@rebroid/core/virtual-machines/connections';
@@ -59,7 +68,7 @@ describe('sessions of linked remote desktops', () => {
   /** Moves the clock and lets what that triggers run, including the pongs. */
   const advance = async (ms: number) => {
     for (let left = ms; left > 0; left -= 500) {
-      await jest.advanceTimersByTimeAsync(Math.min(left, 500));
+      await vi.advanceTimersByTimeAsync(Math.min(left, 500));
       await w.flush(2);
     }
   };
@@ -168,9 +177,7 @@ describe('sessions of linked remote desktops', () => {
   });
 
   beforeEach(async () => {
-    jest.useFakeTimers({
-      doNotFake: ['nextTick', 'setImmediate', 'queueMicrotask'],
-    });
+    vi.useFakeTimers();
     w = await openConsoleWorld(
       new InMemoryLibvirt([
         { id: 'a', kind: 'local', seed: seedA },
@@ -199,8 +206,6 @@ describe('sessions of linked remote desktops', () => {
 
   afterEach(async () => {
     await w.close();
-    jest.useRealTimers();
-    jest.restoreAllMocks();
   });
 
   describe('minting one', () => {
@@ -293,7 +298,7 @@ describe('sessions of linked remote desktops', () => {
         }),
       ).toBe(1);
 
-      await jest.advanceTimersByTimeAsync(attemptLimits.windowMs);
+      await vi.advanceTimersByTimeAsync(attemptLimits.windowMs);
       expect((await mint(id)).statusCode).toBe(201);
     });
 
@@ -713,11 +718,11 @@ describe('sessions of linked remote desktops', () => {
   it('logs sessions by connection, without an address, identity or sign-in', async () => {
     const lines: string[] = [];
     for (const level of ['log', 'warn', 'error', 'debug'] as const) {
-      jest
-        .spyOn(Logger.prototype, level)
-        .mockImplementation((...args: unknown[]) => {
+      vi.spyOn(Logger.prototype, level).mockImplementation(
+        (...args: unknown[]) => {
           lines.push(JSON.stringify(args));
-        });
+        },
+      );
     }
     const id = await create(shell);
     await openSsh(id);

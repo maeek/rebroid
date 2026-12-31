@@ -1,3 +1,4 @@
+import { describe, it, expect, vi } from 'vitest';
 import type { PrepareTarget } from './workflow-targets.port';
 import { type HostedTarget, holdHostedTarget } from './hosted-target';
 
@@ -8,12 +9,12 @@ const setup = () => {
   const note = (call: string) => () => {
     calls.push(call);
   };
-  const authorize = jest.fn(async ({ command }: { command?: string }) => {
+  const authorize = vi.fn(async ({ command }: { command?: string }) => {
     calls.push(command ? `authorize ${command}` : 'authorize');
     return { canUseInternet: true, maxOpenApps: 3 };
   });
   const run = new AbortController();
-  const assertHeld = jest.fn(note('held'));
+  const assertHeld = vi.fn(note('held'));
   const request = {
     authorization: {
       authorize,
@@ -82,7 +83,7 @@ describe('holding a hosted machine for a run', () => {
     assertHeld.mockImplementation(() => {
       throw new Error('lost');
     });
-    const operation = jest.fn();
+    const operation = vi.fn();
     await expect(held.use(held.grant, run.signal, operation)).rejects.toThrow(
       'lost',
     );

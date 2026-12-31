@@ -1,3 +1,4 @@
+import { describe, it, expect } from 'vitest';
 import { formatUnderscoreLabel } from './string-format';
 
 describe('formatUnderscoreLabel', () => {

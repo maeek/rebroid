@@ -195,10 +195,8 @@ export const openFakeEngine = async () => {
   });
   server.listen(socketPath);
   await once(server, 'listening');
-  const environment = jest.replaceProperty(process, 'env', {
-    ...process.env,
-    DOCKER_HOST: `unix://${socketPath}`,
-  });
+  const dockerHost = process.env.DOCKER_HOST;
+  process.env.DOCKER_HOST = `unix://${socketPath}`;
   const settings: Record<string, unknown> = {
     'app.docker.socketPath': socketPath,
     'app.docker.requestTimeoutMs': 15_000,
@@ -214,7 +212,8 @@ export const openFakeEngine = async () => {
     getOrThrow: (key: string) => settings[key],
   } as ConfigService;
   const engine = new DockerEngineService(config);
-  environment.restore();
+  if (dockerHost === undefined) delete process.env.DOCKER_HOST;
+  else process.env.DOCKER_HOST = dockerHost;
   return {
     engine,
     config,

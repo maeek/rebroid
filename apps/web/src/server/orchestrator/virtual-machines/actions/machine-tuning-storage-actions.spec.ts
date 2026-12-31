@@ -1,5 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { fullPermissions, type PermissionMap } from '@/shared/permissions/permissions'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { accountContext } from '@/test/orchestrator-fixtures'
 import { getCurrentUserContext } from '../../current-user'
 import { requireFeature } from '../../features'
@@ -35,7 +34,6 @@ beforeEach(() => {
   vi.mocked(requireFeature).mockResolvedValue(undefined)
   vi.mocked(getCurrentUserContext).mockResolvedValue(accountContext({ isPlatformAdmin: true }))
 })
-afterEach(() => vi.unstubAllGlobals())
 
 describe('machine tuning and storage actions', () => {
   it('sends a block job as the form fills it in', async () => {

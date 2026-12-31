@@ -1,3 +1,12 @@
+import {
+  describe,
+  it,
+  expect,
+  beforeEach,
+  afterEach,
+  beforeAll,
+  vi,
+} from 'vitest';
 import { PassThrough, Readable } from 'node:stream';
 import { MAX_LINE_BYTES, type ServedOperation } from '@rebroid/agent-protocol';
 import { LibvirtAdapterError } from '../contracts/libvirt-error';
@@ -48,7 +57,7 @@ const samples = Object.entries(libvirtOperations).flatMap(([port, methods]) =>
 );
 
 describe('every operation, from the caller to the adapter and back', () => {
-  const answer = jest.fn<Promise<unknown>, [string, unknown[]]>();
+  const answer = vi.fn<(...args: [string, unknown[]]) => Promise<unknown>>();
   let remote: LibvirtHost;
 
   beforeAll(async () => {

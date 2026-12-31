@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { emptyPulseHistory, freshPulse, mergePulse, pulseHistoryLength } from './machine-pulse-history'
 import { hostPulseKey, MachinePulseStore, pulseKey } from './machine-pulse-store'
 import type {
@@ -61,7 +61,6 @@ describe('mergePulse', () => {
 
 describe('MachinePulseStore', () => {
   beforeEach(() => vi.useFakeTimers({ now: 100_000 }))
-  afterEach(() => vi.useRealTimers())
 
   const respond = (body: Partial<VirtualMachinePulses> = {}): VirtualMachinePulses => ({
     machines: [],

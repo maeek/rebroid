@@ -1,3 +1,4 @@
+import { describe, it, expect } from 'vitest';
 import type { WebSocket } from '@fastify/websocket';
 import { EventEmitter } from 'node:events';
 import { TextFrameError, WebSocketDuplex } from './websocket-duplex';

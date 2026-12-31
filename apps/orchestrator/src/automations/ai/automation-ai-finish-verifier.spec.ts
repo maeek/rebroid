@@ -1,3 +1,4 @@
+import { describe, it, expect } from 'vitest';
 import { verifyAutomationAiFinish } from './automation-ai-finish-verifier';
 
 const state = (): Parameters<typeof verifyAutomationAiFinish>[1] => ({

@@ -1,3 +1,4 @@
+import { describe, it, expect } from 'vitest';
 import { machineIconForOs } from './machine-os-icon';
 
 describe('machineIconForOs', () => {

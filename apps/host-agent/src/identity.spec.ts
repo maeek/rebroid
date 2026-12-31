@@ -1,9 +1,10 @@
+import { describe, it, beforeAll, afterAll, vi } from "vitest";
+import { shortenDelays } from "../../../test/shorten-timers";
 import { strict as assert } from "node:assert";
 import { mkdtemp } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { connect, createServer, type AddressInfo } from "node:net";
-import { after, before, describe, it } from "node:test";
 import { setTimeout as delay } from "node:timers/promises";
 import { hostIdOf } from "@rebroid/agent-protocol";
 import { obtainIdentity } from "./identity";
@@ -14,10 +15,10 @@ const never = new AbortController().signal;
 
 describe("obtainIdentity", () => {
   let orchestrator: Awaited<ReturnType<typeof startOrchestrator>>;
-  before(async () => {
+  beforeAll(async () => {
     orchestrator = await startOrchestrator("host-1");
   });
-  after(() => orchestrator.close());
+  afterAll(() => orchestrator.close());
 
   const stateDir = () => mkdtemp(join(tmpdir(), "rebroid-agent-"));
 
@@ -96,6 +97,7 @@ describe("obtainIdentity", () => {
   };
 
   it("enrols again when Rebroid cannot be reached at first", async () => {
+    shortenDelays();
     const { log, lines } = memoryLog();
     const dir = await stateDir();
     const identity = await obtainIdentity(
@@ -114,7 +116,8 @@ describe("obtainIdentity", () => {
     assert.equal(next?.address, address);
   });
 
-  it("goes back to the stored identity when Rebroid stays away", async (t) => {
+  it("goes back to the stored identity when Rebroid stays away", async () => {
+    shortenDelays();
     const { log, lines } = memoryLog();
     const dir = await stateDir();
     const identity = await obtainIdentity(
@@ -123,7 +126,9 @@ describe("obtainIdentity", () => {
       never,
     );
     const startedAt = Date.now();
-    t.mock.method(Date, "now", () => startedAt + (lines.length - 1) * 70_000);
+    vi.spyOn(Date, "now").mockImplementation(
+      () => startedAt + (lines.length - 1) * 70_000,
+    );
     const token = orchestrator.token("http://127.0.0.1:1");
     assert.deepEqual(
       await obtainIdentity({ stateDir: dir, token }, log, never),
@@ -153,6 +158,7 @@ describe("obtainIdentity", () => {
   });
 
   it("tries again without a stored identity until it is stopped", async () => {
+    shortenDelays();
     const { log, lines } = memoryLog();
     const stop = new AbortController();
     const obtaining = obtainIdentity(
@@ -163,8 +169,8 @@ describe("obtainIdentity", () => {
       log,
       stop.signal,
     );
-    setTimeout(() => stop.abort(), 1_300);
+    while (lines.length < 3) await delay(5);
+    stop.abort();
     await assert.rejects(obtaining, { name: "AbortError" });
-    assert.equal(lines.length, 2);
   });
 });

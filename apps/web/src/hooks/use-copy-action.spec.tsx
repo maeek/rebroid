@@ -1,14 +1,9 @@
 import { renderHook } from '@testing-library/react'
-import { afterEach, expect, it, vi } from 'vitest'
+import { expect, it, vi } from 'vitest'
 import { useCopyAction } from './use-copy-action'
 import { toast } from './use-toast'
 
 vi.mock('./use-toast', () => ({ toast: vi.fn() }))
-
-afterEach(() => {
-  vi.unstubAllGlobals()
-  vi.clearAllMocks()
-})
 
 it('copies the text and confirms it', async () => {
   const writeText = vi.fn(async () => undefined)

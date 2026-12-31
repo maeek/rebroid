@@ -1,3 +1,4 @@
+import { afterEach, beforeEach } from 'vitest';
 import { setWorkflowKeyring } from '../../database/workflow-keyring';
 
 /** Seals with a made-up key while a spec runs. */

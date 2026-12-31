@@ -1,3 +1,4 @@
+import { describe, it, expect, vi } from 'vitest';
 import { createDetection } from './vision-observation';
 import { AutomationVisionFusionService } from './automation-vision-fusion.service';
 import { AutomationVisionService } from './automation-vision.service';
@@ -62,7 +63,7 @@ describe('AutomationVisionService', () => {
     );
     const service = new AutomationVisionService(
       {
-        capture: jest.fn().mockResolvedValue({
+        capture: vi.fn().mockResolvedValue({
           ui: { status: 'failed' },
           ocr: { status: 'available', detections },
         }),

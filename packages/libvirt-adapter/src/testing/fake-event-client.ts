@@ -1,3 +1,4 @@
+import { vi } from 'vitest';
 import {
   ConnectionClosedError,
   EVENT_SEQUENCE,
@@ -138,19 +139,19 @@ export class FakeEventClient extends FakeLibvirtClient {
     return Promise.resolve(subscription);
   }
 
-  domainEvents = jest.fn(
+  domainEvents = vi.fn(
     <K extends SupportedDomainEventID>(
       eventID: K,
       options?: { signal?: AbortSignal; bufferSize?: number },
     ) => this.#subscribe<DomainEventPayloads[K]>('domain', eventID, options),
   );
-  networkEvents = jest.fn(
+  networkEvents = vi.fn(
     <K extends SupportedNetworkEventID>(
       eventID: K,
       options?: { signal?: AbortSignal; bufferSize?: number },
     ) => this.#subscribe<NetworkEventPayloads[K]>('network', eventID, options),
   );
-  storagePoolEvents = jest.fn(
+  storagePoolEvents = vi.fn(
     <K extends SupportedStoragePoolEventID>(
       eventID: K,
       options?: { signal?: AbortSignal; bufferSize?: number },

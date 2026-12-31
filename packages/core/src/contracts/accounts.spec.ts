@@ -1,5 +1,5 @@
+import { test } from "vitest";
 import assert from "node:assert/strict";
-import { test } from "node:test";
 import { accountIdSchema, accountIdsSchema } from "./accounts";
 
 test("an account's id has up to 200 characters and no spaces around it", () => {

@@ -1,3 +1,4 @@
+import { vi } from 'vitest';
 import { ConfigService } from '@nestjs/config';
 import type { WorkspaceStreamAccess } from '@rebroid/core/contracts/container-workspace-streams';
 import { MetricsService } from '../../../metrics/metrics.service';
@@ -42,7 +43,7 @@ export const openStreamWorld = async ({ idleMinutes = 60 } = {}) => {
     hold: Promise.resolve(),
     requests: [],
   };
-  const fetched = jest
+  const fetched = vi
     .spyOn(globalThis, 'fetch')
     .mockImplementation(async (input, init) => {
       const url = String(input);

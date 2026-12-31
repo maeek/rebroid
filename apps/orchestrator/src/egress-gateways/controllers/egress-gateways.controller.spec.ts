@@ -1,3 +1,4 @@
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { ConflictException } from '@nestjs/common';
 import type { NestFastifyApplication } from '@nestjs/platform-fastify';
 import { serveControllers } from '../../feature-flags/testing/serve-controllers';
@@ -35,15 +36,15 @@ describe('EgressGatewaysController', () => {
   let server: NestFastifyApplication;
   let featureEnabled: boolean;
   const gateways = {
-    list: jest.fn(),
-    listCandidates: jest.fn(),
-    create: jest.fn(),
-    update: jest.fn(),
-    delete: jest.fn(),
-    testConnection: jest.fn(),
-    getAttachPlan: jest.fn(),
-    attach: jest.fn(),
-    rebuild: jest.fn(),
+    list: vi.fn(),
+    listCandidates: vi.fn(),
+    create: vi.fn(),
+    update: vi.fn(),
+    delete: vi.fn(),
+    testConnection: vi.fn(),
+    getAttachPlan: vi.fn(),
+    attach: vi.fn(),
+    rebuild: vi.fn(),
   };
 
   beforeEach(async () => {

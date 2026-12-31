@@ -1,3 +1,4 @@
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import {
   LibvirtAdapterError,
   type MachineRef,
@@ -66,14 +67,12 @@ describe('VirtualMachineLifecycleService', () => {
 
   /** Outside changes reach the read model after its per-object debounce. */
   const settle = async () => {
-    await jest.advanceTimersByTimeAsync(400);
+    await vi.advanceTimersByTimeAsync(400);
     await world.flush();
   };
 
   beforeEach(async () => {
-    jest.useFakeTimers({
-      doNotFake: ['nextTick', 'setImmediate', 'queueMicrotask'],
-    });
+    vi.useFakeTimers();
     recorded.length = 0;
     handles.length = 0;
     world = await openLifecycleWorld(
@@ -87,7 +86,6 @@ describe('VirtualMachineLifecycleService', () => {
 
   afterEach(async () => {
     await world.close();
-    jest.useRealTimers();
   });
 
   const run = (
@@ -282,7 +280,7 @@ describe('VirtualMachineLifecycleService', () => {
       );
       expect(await world.claimed()).toContain(keyOf(machines.db));
 
-      await jest.advanceTimersByTimeAsync(3_000);
+      await vi.advanceTimersByTimeAsync(3_000);
       await world.flush();
 
       expect(await world.claimed()).not.toContain(keyOf(machines.db));
@@ -294,7 +292,7 @@ describe('VirtualMachineLifecycleService', () => {
         adapterError('Timeout'),
       );
       world.fake.drop('a');
-      await jest.advanceTimersByTimeAsync(60_000);
+      await vi.advanceTimersByTimeAsync(60_000);
       await world.flush();
 
       expect(await world.claimed()).toContain(keyOf(machines.db));
@@ -306,7 +304,7 @@ describe('VirtualMachineLifecycleService', () => {
         adapterError('ConnectionLost'),
       );
       world.lifecycle.onModuleDestroy();
-      await jest.advanceTimersByTimeAsync(60_000);
+      await vi.advanceTimersByTimeAsync(60_000);
       await world.flush();
 
       expect(await world.claimed()).toContain(keyOf(machines.db));
@@ -608,13 +606,13 @@ describe('VirtualMachineLifecycleService', () => {
       });
       const inventory = world.fake.inventoryPort;
       const read = inventory.getMachine.bind(inventory);
-      jest
-        .spyOn(inventory, 'getMachine')
-        .mockImplementationOnce(async (ref, signal) => {
+      vi.spyOn(inventory, 'getMachine').mockImplementationOnce(
+        async (ref, signal) => {
           const running = await read(ref, signal);
           await gate;
           return running;
-        });
+        },
+      );
       const starting = run('start', machines.db);
       await world.flush();
       await run('force-off', machines.db);

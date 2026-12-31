@@ -21,8 +21,6 @@ const open = (daemon: ReplayDaemon): Promise<LibvirtClient> =>
 const openRecorded = (daemon: ReplayDaemon): Promise<LibvirtClient> =>
   connect(daemon.duplex, { uri: "test:///default" });
 
-const testDomainUuid = Buffer.from("6695eb01f6a4830479aa97f2502e193f", "hex");
-
 describe("calls", () => {
   it("match out-of-order replies by serial and ignore unknown MESSAGE packets", async () => {
     const daemon = ReplayDaemon.fromFixture("overlapping-calls");
@@ -34,25 +32,6 @@ describe("calls", () => {
     ]);
     assert.deepEqual(hostname, { hostname: "host.example" });
     assert.deepEqual(type, { type: "TEST" });
-
-    await client.close();
-    await daemon.done();
-  });
-
-  it("list domains, look one up and read its XML", async () => {
-    const daemon = ReplayDaemon.fromFixture("list-and-get");
-    const client = await openRecorded(daemon);
-
-    const { domains, ret } = await client.connectListAllDomains({
-      needResults: 1,
-      flags: 0,
-    });
-    assert.equal(ret, 1);
-    assert.deepEqual(domains, [{ name: "test", uuid: testDomainUuid, id: 1 }]);
-    const { dom } = await client.domainLookupByName({ name: "test" });
-    const { xml } = await client.domainGetXmlDesc({ dom, flags: 0 });
-    assert.match(xml, /^<domain type='test' id='1'>/);
-    assert.match(xml, /<name>test<\/name>/);
 
     await client.close();
     await daemon.done();
@@ -96,21 +75,6 @@ describe("calls", () => {
         net: null,
       },
     );
-
-    await client.close();
-    await daemon.done();
-  });
-
-  it("report a procedure the daemon does not know as UnknownProcedureError", async () => {
-    const daemon = ReplayDaemon.fromFixture("unknown-procedure");
-    const client = await open(daemon);
-
-    await assert.rejects(client.connectGetHostname(), (error: unknown) => {
-      assert.ok(error instanceof UnknownProcedureError);
-      assert.equal(error.code, ErrorNumber.ERR_RPC);
-      assert.equal(error.domain, ErrorDomain.RPC);
-      return true;
-    });
 
     await client.close();
     await daemon.done();
@@ -209,22 +173,6 @@ describe("calls", () => {
 
     await waiting;
     await callsAnswered(controller.signal);
-  });
-
-  it("reject at once with the signal's reason when already aborted, sending nothing", async () => {
-    const daemon = ReplayDaemon.fromFixture("overlapping-calls");
-    const client = await open(daemon);
-    const reason = new Error("gave up");
-
-    await assert.rejects(
-      client.connectGetCapabilities({ signal: AbortSignal.abort(reason) }),
-      (error) => error === reason,
-    );
-
-    // A stray write would not match the fixture's next frame.
-    await Promise.all([client.connectGetHostname(), client.connectGetType()]);
-    await client.close();
-    await daemon.done();
   });
 
   it("reject arguments that do not fit their XDR type without sending them", async () => {

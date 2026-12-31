@@ -1,3 +1,4 @@
+import { describe, it, expect } from 'vitest';
 import { parseLightXml, lightText } from './light-xml';
 import { XmlParseError } from './xml-document';
 

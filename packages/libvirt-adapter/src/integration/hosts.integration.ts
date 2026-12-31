@@ -1,6 +1,7 @@
 // Adapter integration suite: a host's connection against a real libvirtd in a
 // container (test:///default over TCP). Run it with
 // `pnpm test:libvirt-adapter`; it is not part of `pnpm test`.
+import { describe, it, expect, afterEach, beforeAll, afterAll } from 'vitest';
 import { randomUUID } from 'node:crypto';
 import type { LibvirtClient } from '@rebroid/libvirt-rpc';
 import { LibvirtHostConnection } from '../connection/host-connection';

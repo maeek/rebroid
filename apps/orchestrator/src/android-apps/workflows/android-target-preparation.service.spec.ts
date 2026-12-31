@@ -1,3 +1,4 @@
+import { describe, it, expect, vi } from 'vitest';
 import { needsOf } from '../../automations/testing/command-registry';
 import { ConflictException, Logger } from '@nestjs/common';
 import type { DeviceTarget } from '../../workflow-targets/contracts/workflow-targets.port';
@@ -48,17 +49,17 @@ const external = (overrides: object = {}) => ({
 
 const createService = (apps: Record<string, unknown> = {}) => {
   const port = {
-    get: jest.fn().mockResolvedValue(managed()),
-    captureAutomationTarget: jest
+    get: vi.fn().mockResolvedValue(managed()),
+    captureAutomationTarget: vi
       .fn()
       .mockImplementation((app: object) =>
         Promise.resolve({ ...app, captured: true }),
       ),
-    start: jest.fn().mockResolvedValue(undefined),
-    withAutomationTarget: jest.fn().mockResolvedValue(undefined),
+    start: vi.fn().mockResolvedValue(undefined),
+    withAutomationTarget: vi.fn().mockResolvedValue(undefined),
     ...apps,
   };
-  const authorization = { assertAllowed: jest.fn().mockResolvedValue(grant) };
+  const authorization = { assertAllowed: vi.fn().mockResolvedValue(grant) };
   const service = new AndroidTargetPreparationService(
     port as never,
     { assertEnabled: () => undefined } as never,
@@ -98,7 +99,7 @@ describe('AndroidTargetPreparationService', () => {
   describe('external devices', () => {
     it('authorizes the verified attachment and captures the target', async () => {
       const { port, authorization, world } = createService({
-        getAutomationDevice: jest.fn().mockResolvedValue(external()),
+        getAutomationDevice: vi.fn().mockResolvedValue(external()),
       });
 
       const prepared = await prepare(world, {
@@ -125,9 +126,9 @@ describe('AndroidTargetPreparationService', () => {
     });
 
     it('reauthorizes the target with the command and grant markers', async () => {
-      const assertWebhookGrant = jest.fn().mockResolvedValue(undefined);
+      const assertWebhookGrant = vi.fn().mockResolvedValue(undefined);
       const { authorization, world } = createService({
-        getAutomationDevice: jest.fn().mockResolvedValue(external()),
+        getAutomationDevice: vi.fn().mockResolvedValue(external()),
       });
       const prepared = await prepare(world, {
         targetAttachmentId: 'attachment-1',
@@ -163,7 +164,7 @@ describe('AndroidTargetPreparationService', () => {
       'rejects %s as a changed attachment',
       async (_case, device, targetAttachmentId) => {
         const { port, authorization, world } = createService({
-          getAutomationDevice: jest.fn().mockResolvedValue(device),
+          getAutomationDevice: vi.fn().mockResolvedValue(device),
         });
 
         const error = await prepare(world, {
@@ -182,7 +183,7 @@ describe('AndroidTargetPreparationService', () => {
 
     it('rejects workflows that use commands external devices do not support', async () => {
       const { authorization, world } = createService({
-        getAutomationDevice: jest.fn().mockResolvedValue(external()),
+        getAutomationDevice: vi.fn().mockResolvedValue(external()),
       });
 
       await expect(
@@ -196,16 +197,16 @@ describe('AndroidTargetPreparationService', () => {
     });
 
     it('connects an unattended device, then releases the attachment it made', async () => {
-      const getAutomationDevice = jest
+      const getAutomationDevice = vi
         .fn()
         .mockResolvedValueOnce(
           external({ attachmentId: null, unattendedConnect: true }),
         )
         .mockResolvedValueOnce(external({ attachmentId: 'attachment-new' }));
-      const connectExternalUnattended = jest
+      const connectExternalUnattended = vi
         .fn()
         .mockResolvedValue({ attachmentId: 'attachment-new', connected: true });
-      const releaseExternalUnattended = jest.fn().mockResolvedValue(undefined);
+      const releaseExternalUnattended = vi.fn().mockResolvedValue(undefined);
       const { authorization, world } = createService({
         getAutomationDevice,
         connectExternalUnattended,
@@ -255,13 +256,13 @@ describe('AndroidTargetPreparationService', () => {
     });
 
     it('does not release an attachment that already existed', async () => {
-      const getAutomationDevice = jest
+      const getAutomationDevice = vi
         .fn()
         .mockResolvedValue(external({ unattendedConnect: true }));
-      const releaseExternalUnattended = jest.fn();
+      const releaseExternalUnattended = vi.fn();
       const { world } = createService({
         getAutomationDevice,
-        connectExternalUnattended: jest.fn().mockResolvedValue({
+        connectExternalUnattended: vi.fn().mockResolvedValue({
           attachmentId: 'attachment-1',
           connected: false,
         }),
@@ -275,28 +276,28 @@ describe('AndroidTargetPreparationService', () => {
     });
 
     it('releases the new attachment when preparation fails afterwards', async () => {
-      const getAutomationDevice = jest
+      const getAutomationDevice = vi
         .fn()
         .mockResolvedValueOnce(
           external({ attachmentId: null, unattendedConnect: true }),
         )
         .mockResolvedValueOnce(external({ attachmentId: 'attachment-new' }));
-      const releaseExternalUnattended = jest
+      const releaseExternalUnattended = vi
         .fn()
         .mockRejectedValue(new Error('release failed'));
       const { world } = createService({
         getAutomationDevice,
-        connectExternalUnattended: jest.fn().mockResolvedValue({
+        connectExternalUnattended: vi.fn().mockResolvedValue({
           attachmentId: 'attachment-new',
           connected: true,
         }),
         releaseExternalUnattended,
-        captureAutomationTarget: jest
+        captureAutomationTarget: vi
           .fn()
           .mockRejectedValue(new Error('capture failed')),
       });
 
-      const warn = jest
+      const warn = vi
         .spyOn(Logger.prototype, 'warn')
         .mockImplementation(() => undefined);
 
@@ -312,15 +313,15 @@ describe('AndroidTargetPreparationService', () => {
     });
 
     it('releases the new attachment when reading the connected device fails', async () => {
-      const releaseExternalUnattended = jest.fn().mockResolvedValue(undefined);
+      const releaseExternalUnattended = vi.fn().mockResolvedValue(undefined);
       const { world } = createService({
-        getAutomationDevice: jest
+        getAutomationDevice: vi
           .fn()
           .mockResolvedValueOnce(
             external({ attachmentId: null, unattendedConnect: true }),
           )
           .mockRejectedValueOnce(new Error('read failed')),
-        connectExternalUnattended: jest.fn().mockResolvedValue({
+        connectExternalUnattended: vi.fn().mockResolvedValue({
           attachmentId: 'attachment-new',
           connected: true,
         }),
@@ -336,7 +337,7 @@ describe('AndroidTargetPreparationService', () => {
 
     it('refuses unattended connection when the port cannot connect devices', async () => {
       const { world } = createService({
-        getAutomationDevice: jest
+        getAutomationDevice: vi
           .fn()
           .mockResolvedValue(
             external({ attachmentId: null, unattendedConnect: true }),
@@ -372,7 +373,7 @@ describe('AndroidTargetPreparationService', () => {
 
     it('requires a running device unless the run may start it', async () => {
       const { port, world } = createService({
-        get: jest
+        get: vi
           .fn()
           .mockResolvedValue(
             managed({ status: AndroidApplicationStatus.Stopped }),
@@ -391,7 +392,7 @@ describe('AndroidTargetPreparationService', () => {
 
     it('rejects a running device on another profile', async () => {
       const { port, world } = createService({
-        get: jest
+        get: vi
           .fn()
           .mockResolvedValue(
             managed({ profileMode: ApplicationProfileMode.Temporary }),
@@ -405,7 +406,7 @@ describe('AndroidTargetPreparationService', () => {
     });
 
     it('starts a stopped device with the requested profile and authorizes again before attaching', async () => {
-      const get = jest
+      const get = vi
         .fn()
         .mockResolvedValueOnce(
           managed({ status: AndroidApplicationStatus.Stopped }),
@@ -420,7 +421,7 @@ describe('AndroidTargetPreparationService', () => {
           }),
         );
       const { port, authorization, world } = createService({ get });
-      const admitted = jest.fn();
+      const admitted = vi.fn();
       const admitTargetWork: AdmitAutomationTargetWork = (operation) => {
         admitted();
         return operation();
@@ -444,7 +445,7 @@ describe('AndroidTargetPreparationService', () => {
       expect(port.start).toHaveBeenCalledWith('device-1', profile, 3);
       expect(
         authorization.assertAllowed.mock.calls.map(
-          ([, , , target]: [unknown, unknown, unknown, object]) => target,
+          ([, , , target]) => target as object,
         ),
       ).toEqual([
         { operation: 'start', ...profile },
@@ -454,7 +455,7 @@ describe('AndroidTargetPreparationService', () => {
     });
 
     it('fails when the device ends in an error while starting', async () => {
-      const get = jest
+      const get = vi
         .fn()
         .mockResolvedValueOnce(
           managed({ status: AndroidApplicationStatus.Stopped }),

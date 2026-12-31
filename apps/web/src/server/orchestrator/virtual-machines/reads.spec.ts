@@ -1,5 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { fullPermissions } from '@/shared/permissions/permissions'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { accountContext } from '@/test/orchestrator-fixtures'
 import { getCurrentUserContext } from '../current-user'
 import { requireFeature } from '../features'
@@ -19,7 +18,6 @@ beforeEach(() => {
   vi.mocked(requireFeature).mockResolvedValue(undefined)
   vi.mocked(getCurrentUserContext).mockResolvedValue(accountContext({ isPlatformAdmin: true }))
 })
-afterEach(() => vi.unstubAllGlobals())
 
 describe('readPulses', () => {
   it('sends the machines and hosts on screen', async () => {

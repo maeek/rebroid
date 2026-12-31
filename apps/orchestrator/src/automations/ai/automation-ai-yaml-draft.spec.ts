@@ -1,3 +1,4 @@
+import { it, expect } from 'vitest';
 import { runContextOutputs } from '@rebroid/core/automation/metadata';
 import { AutomationConditionService } from '../condition/automation-condition.service';
 import { commandRegistry } from '../testing/command-registry';

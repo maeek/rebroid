@@ -1,3 +1,4 @@
+import { describe, it, expect } from 'vitest';
 import type { DockerEgressAdapterHealth } from '../../docker/contracts/docker-egress-adapter.port';
 import {
   initialEgressGatewayHealth,

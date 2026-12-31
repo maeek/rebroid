@@ -1,3 +1,4 @@
+import { describe, it, expect, vi } from 'vitest';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -29,8 +30,8 @@ describe('ApkArchiveService', () => {
   it('indexes once, reads the first duplicate, bounds reads, and closes the archive', async () => {
     const directory = await mkdtemp(join(tmpdir(), 'rebroid-apk-test-'));
     const apk = join(directory, 'fixture.apk');
-    const open = jest.spyOn(yauzl, 'openPromise');
-    const close = jest.spyOn(yauzl.ZipFile.prototype, 'close');
+    const open = vi.spyOn(yauzl, 'openPromise');
+    const close = vi.spyOn(yauzl.ZipFile.prototype, 'close');
     try {
       await writeFile(apk, archiveFixture);
       await new ApkArchiveService().withEntries(

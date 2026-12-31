@@ -1,7 +1,7 @@
 import { useImperativeHandle, type ReactNode } from 'react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { getBff, sendBff } from '@/lib/http/bff'
 import { ActionResultError } from '@/shared/actions/action-result'
@@ -216,7 +216,6 @@ beforeEach(() => {
     }
   )
 })
-afterEach(() => vi.unstubAllGlobals())
 
 describe('the shared folder', () => {
   it('is announced to the guest', async () => {

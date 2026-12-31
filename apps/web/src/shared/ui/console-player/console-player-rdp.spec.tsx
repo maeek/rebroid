@@ -1,6 +1,6 @@
 import { useImperativeHandle } from 'react'
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { ConsolePlayer, type ConsolePlayerProps } from './console-player'
 import type { ConsoleScreenProps } from './console-screen-props'
@@ -73,7 +73,6 @@ beforeEach(() => {
     }
   )
 })
-afterEach(() => vi.unstubAllGlobals())
 
 describe('the screen of a session', () => {
   it('follows the protocol of the session', async () => {

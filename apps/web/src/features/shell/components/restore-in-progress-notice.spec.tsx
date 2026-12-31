@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, render, screen } from '@testing-library/react'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { getBff } from '@/lib/http/bff'
 import { useStreamLive } from '@/shared/model/live/live-events-provider'
 import { RestoreInProgressNotice } from './restore-in-progress-notice'
@@ -25,10 +25,6 @@ describe('RestoreInProgressNotice', () => {
     vi.useFakeTimers()
     vi.mocked(getBff).mockReset()
     vi.mocked(useStreamLive).mockReturnValue(false)
-  })
-
-  afterEach(() => {
-    vi.useRealTimers()
   })
 
   it('warns every signed-in console while a restore stops devices and restarts Rebroid', async () => {

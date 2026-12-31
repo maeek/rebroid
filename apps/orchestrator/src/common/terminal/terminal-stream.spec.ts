@@ -1,3 +1,4 @@
+import { describe, it, expect, vi } from 'vitest';
 import type { WebSocket } from '@fastify/websocket';
 import { EventEmitter } from 'node:events';
 import { Duplex } from 'node:stream';
@@ -12,7 +13,7 @@ const outputWindow = 128 * 1024;
 function setup(options?: TerminalStreamOptions) {
   const sent: (string | Buffer)[] = [];
   const socket = Object.assign(new EventEmitter(), {
-    send: jest.fn(
+    send: vi.fn(
       (
         data: string | Buffer,
         options?: unknown,
@@ -31,8 +32,8 @@ function setup(options?: TerminalStreamOptions) {
       callback();
     },
   });
-  const resize = jest.fn().mockResolvedValue(undefined);
-  const onInput = jest.fn();
+  const resize = vi.fn().mockResolvedValue(undefined);
+  const onInput = vi.fn();
   const controller = new AbortController();
   const done = streamTerminal(
     socket as unknown as WebSocket,
@@ -74,8 +75,6 @@ const flush = async () => {
 };
 
 describe(streamTerminal.name, () => {
-  afterEach(() => jest.useRealTimers());
-
   it('announces readiness and splits output into bounded binary frames', async () => {
     const { sent, stream, output, outcome } = setup();
     stream.push(Buffer.alloc(terminalFrameLimit + 10, 1));
@@ -105,12 +104,12 @@ describe(streamTerminal.name, () => {
   });
 
   it('fails when output stays unacknowledged for 15 seconds', async () => {
-    jest.useFakeTimers({ doNotFake: ['nextTick', 'setImmediate'] });
+    vi.useFakeTimers();
     const { stream, outcome } = setup();
     stream.push(Buffer.from('prompt$ '));
     await flush();
 
-    await jest.advanceTimersByTimeAsync(14_999);
+    await vi.advanceTimersByTimeAsync(14_999);
     let settled = false;
     void outcome.then(() => {
       settled = true;
@@ -118,18 +117,18 @@ describe(streamTerminal.name, () => {
     await flush();
     expect(settled).toBe(false);
 
-    await jest.advanceTimersByTimeAsync(1);
+    await vi.advanceTimersByTimeAsync(1);
     await expect(outcome).resolves.toBe('failed');
   });
 
   it('keeps the stall timer cleared once all output is acknowledged', async () => {
-    jest.useFakeTimers({ doNotFake: ['nextTick', 'setImmediate'] });
+    vi.useFakeTimers();
     const { stream, message, outcome } = setup();
     stream.push(Buffer.from('prompt$ '));
     await flush();
     message({ type: 'ack', bytes: 8 });
 
-    await jest.advanceTimersByTimeAsync(60_000);
+    await vi.advanceTimersByTimeAsync(60_000);
     stream.push(null);
     await expect(outcome).resolves.toBe('completed');
   });
@@ -207,18 +206,16 @@ describe(streamTerminal.name, () => {
     shell.message({ type: 'resize', cols: 80, rows: 24 });
     await expect(shell.done).rejects.toMatchObject({ fault: 'shell' });
 
-    jest.useFakeTimers({
-      doNotFake: ['nextTick', 'setImmediate', 'queueMicrotask'],
-    });
+    vi.useFakeTimers();
     const slow = setup();
     slow.stream.push('output');
     await flush();
-    jest.advanceTimersByTime(15_000);
+    vi.advanceTimersByTime(15_000);
     await expect(slow.done).rejects.toMatchObject({ fault: 'slow-browser' });
   });
 
   it('leaves out `ready` for a browser that has it, and counts bytes', async () => {
-    const onBytes = jest.fn();
+    const onBytes = vi.fn();
     const { sent, socket, stream, outcome } = setup({
       sendsReady: false,
       onBytes,

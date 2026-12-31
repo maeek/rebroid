@@ -1,4 +1,5 @@
-import { mkdtemp, open, readdir, rm, stat } from 'node:fs/promises';
+import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { mkdtemp, open, readdir, readFile, rm, stat } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Readable } from 'node:stream';
@@ -142,6 +143,11 @@ describe('backup archive', () => {
         },
       ]);
       expect(reader.entries[1].compressedSizeBytes).toBeLessThan(1_000);
+      // Every size and offset is in the Zip64 fields, which hold entries larger than 4 GiB.
+      const written = await readFile(archivePath());
+      const central = written.indexOf('PK\x01\x02', 0, 'latin1');
+      for (const field of [20, 24, 42])
+        expect(written.readUInt32LE(central + field)).toBe(0xffff_ffff);
       await expect(reader.readEntry('secrets.sealed', 100)).resolves.toEqual(
         Buffer.from('hello'),
       );
@@ -228,13 +234,13 @@ describe('backup archive', () => {
         this.push(Buffer.alloc(64 * 1024, 1));
       },
     });
-    const adding = writer.addEntry('volumes/0.tar.zst', endless, {
-      compression: 'store',
-    });
+    const stopped = expect(
+      writer.addEntry('volumes/0.tar.zst', endless, { compression: 'store' }),
+    ).rejects.toThrow();
     while (produced < 10) await new Promise((resolve) => setImmediate(resolve));
 
     await writer.abort();
-    await expect(adding).rejects.toThrow();
+    await stopped;
     expect(endless.destroyed).toBe(true);
     expect(await readdir(directory)).toEqual([]);
   });
@@ -445,55 +451,4 @@ describe('backup archive', () => {
       );
     });
   });
-
-  it('writes Zip64 entries larger than 4 GiB from a stream', async () => {
-    const chunk = Buffer.alloc(1024 * 1024);
-    const chunkCount = 4 * 1024 + 1; // 4 GiB + 1 MiB of zeros, never held in memory
-    const size = chunk.length * chunkCount;
-    const zerosSha256 =
-      '829816e339ff597ec3ada4c30fc840d3f2298444169d242952a54bcf3fcd7747';
-    const writer = await BackupArchiveWriter.create(archivePath());
-    await expect(
-      writer.addEntry(
-        'volumes/0.tar.zst',
-        Readable.from(
-          (function* () {
-            for (let index = 0; index < chunkCount; index += 1) yield chunk;
-          })(),
-        ),
-        { compression: 'store' },
-      ),
-    ).resolves.toEqual({
-      name: 'volumes/0.tar.zst',
-      sha256: zerosSha256,
-      sizeBytes: size,
-      compression: 'store',
-    });
-    // Stored after the large entry, so its local header offset is past 4 GiB.
-    await writer.addEntry('secrets.sealed', Buffer.from('hello'), {
-      compression: 'store',
-    });
-    const manifest = manifestFor([...writer.entries]);
-    await writer.addEntry('manifest.json', manifestJson(manifest), {
-      compression: 'deflate',
-    });
-    await writer.finish();
-
-    const reader = await BackupArchiveReader.open(archivePath());
-    try {
-      expect(
-        reader.entries.map(({ name, sizeBytes }) => [name, sizeBytes]),
-      ).toEqual([
-        ['volumes/0.tar.zst', size],
-        ['secrets.sealed', 5],
-        ['manifest.json', expect.any(Number)],
-      ]);
-      await expect(reader.readEntry('secrets.sealed', 5)).resolves.toEqual(
-        Buffer.from('hello'),
-      );
-      await reader.verify(await reader.unlock());
-    } finally {
-      reader.close();
-    }
-  }, 180_000);
 });

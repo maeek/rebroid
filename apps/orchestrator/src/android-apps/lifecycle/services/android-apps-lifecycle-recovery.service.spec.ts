@@ -1,3 +1,4 @@
+import { describe, it, expect, vi } from 'vitest';
 import {
   AndroidApplicationLifecycleStage,
   AndroidApplicationStatus,
@@ -14,24 +15,22 @@ describe('AndroidAppsLifecycleRecoveryService', () => {
     activeJobs: Record<string, unknown>[] = [],
   ) => {
     const applications = {
-      findById: jest.fn(
-        async (id) => apps.find((app) => app.id === id) ?? null,
-      ),
-      findAll: jest.fn(async () => apps),
+      findById: vi.fn(async (id) => apps.find((app) => app.id === id) ?? null),
+      findAll: vi.fn(async () => apps),
     };
-    const apkInstall = { resume: jest.fn() };
-    const backgroundJobs = { schedule: jest.fn() };
-    const provisioning = { provision: jest.fn() };
-    const removal = { resume: jest.fn() };
-    const startLifecycle = { startInBackground: jest.fn() };
+    const apkInstall = { resume: vi.fn() };
+    const backgroundJobs = { schedule: vi.fn() };
+    const provisioning = { provision: vi.fn() };
+    const removal = { resume: vi.fn() };
+    const startLifecycle = { startInBackground: vi.fn() };
     const transitions = {
-      listJobs: jest.fn(async () => activeJobs),
-      requeueInterruptedJob: jest.fn().mockResolvedValue(true),
-      discardJob: jest.fn(),
-      completeJob: jest.fn().mockResolvedValue(true),
-      markState: jest.fn().mockResolvedValue(undefined),
+      listJobs: vi.fn(async () => activeJobs),
+      requeueInterruptedJob: vi.fn().mockResolvedValue(true),
+      discardJob: vi.fn(),
+      completeJob: vi.fn().mockResolvedValue(true),
+      markState: vi.fn().mockResolvedValue(undefined),
     };
-    const containers = { stopContainer: jest.fn() };
+    const containers = { stopContainer: vi.fn() };
     const service = new AndroidAppsLifecycleRecoveryService(
       applications as never,
       apkInstall as never,

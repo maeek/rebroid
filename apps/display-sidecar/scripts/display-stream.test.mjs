@@ -1,7 +1,7 @@
+import { test } from "vitest";
 import assert from "node:assert/strict";
-import test from "node:test";
-import { createDisplayStream } from "../dist/modules/display/viewer/assets/display-stream.js";
-import { setTransportFallback } from "../dist/modules/display/viewer/assets/stream-status.js";
+import { createDisplayStream } from "../src/modules/display/viewer/src/display-stream.ts";
+import { setTransportFallback } from "../src/modules/display/viewer/src/stream-status.ts";
 
 /** A WebSocket viewer in a browser that offers the given media interfaces. */
 async function openViewer(t, { userAgent, features }) {
@@ -56,7 +56,7 @@ async function openViewer(t, { userAgent, features }) {
   for (const [name, value] of Object.entries(globals)) {
     Object.defineProperty(globalThis, name, { configurable: true, value });
   }
-  t.after(() => {
+  t.onTestFinished(() => {
     close?.();
     for (const name of Object.keys(globals)) {
       if (original[name])
@@ -154,7 +154,7 @@ test("a browser without WebCodecs and MediaSource is told what is missing", asyn
 });
 
 test("the page learns the active transport and joined settings with the first frame", async (t) => {
-  t.after(() => setTransportFallback(undefined));
+  t.onTestFinished(() => setTransportFallback(undefined));
   setTransportFallback("connection");
   const viewer = await openViewer(t, {
     userAgent: "Chromium",
@@ -211,7 +211,7 @@ test("a browser that cannot play the format through MediaSource says so and stop
     features: ["MediaSource"],
   });
   globalThis.MediaSource = { isTypeSupported: () => false };
-  t.after(() => delete globalThis.MediaSource);
+  t.onTestFinished(() => delete globalThis.MediaSource);
   viewer.receive({ type: "mse-init", codec: "avc1.42C033", epoch: 1 });
   assert.equal(viewer.failures.length, 1);
   assert.match(viewer.failures[0], /cannot play .*avc1\.42C033/);

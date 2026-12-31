@@ -1,3 +1,4 @@
+import { describe, it, expect } from 'vitest';
 import type { OperationSpec } from '@rebroid/agent-protocol';
 import { z } from 'zod';
 import { operationSamples } from '../testing/operation-samples';

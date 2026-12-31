@@ -1,3 +1,4 @@
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { markEngineUnavailable } from '../../common/errors/engine-unavailable';
 import type { HostBridgeNetworkingPort } from '../../device-runtime/contracts/runtime-host-capabilities.port';
 import type { FeatureFlagsService } from '../../feature-flags/feature-flags.service';
@@ -117,9 +118,8 @@ describe('EgressGatewayAvailabilityService', () => {
     let now = 1_000_000;
     beforeEach(() => {
       now = 1_000_000;
-      jest.spyOn(Date, 'now').mockImplementation(() => now);
+      vi.spyOn(Date, 'now').mockImplementation(() => now);
     });
-    afterEach(() => jest.restoreAllMocks());
 
     const counted = ({
       bridge = { available: true, reason: null as string | null },

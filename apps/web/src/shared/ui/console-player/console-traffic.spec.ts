@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { watchConsoleTraffic } from './console-traffic'
 
 const nextUpdate = new Uint8Array([3, 1, 0, 0, 0, 0, 0, 10, 0, 10])
@@ -14,10 +14,6 @@ const open = (rate: number | null) => {
 
 beforeEach(() => {
   vi.useFakeTimers()
-})
-
-afterEach(() => {
-  vi.useRealTimers()
 })
 
 describe('watchConsoleTraffic', () => {

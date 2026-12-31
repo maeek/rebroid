@@ -1,11 +1,12 @@
+import { describe, it, expect, vi } from 'vitest';
 import { ProfileVolumeAccess } from '../../common/services/profile-volume-access.service';
 import { AndroidAppsRuntimePreparationService } from './android-apps-runtime-preparation.service';
 import type { AndroidApplication } from '../../android-application.entity';
 import { ApplicationProfileMode } from '../../contracts/application-profile-mode';
 
 const setup = () => {
-  const lifecycle = { removeContainer: jest.fn().mockResolvedValue(undefined) };
-  const networkPolicy = { remove: jest.fn().mockResolvedValue(undefined) };
+  const lifecycle = { removeContainer: vi.fn().mockResolvedValue(undefined) };
+  const networkPolicy = { remove: vi.fn().mockResolvedValue(undefined) };
   const service = new AndroidAppsRuntimePreparationService(
     {} as never,
     lifecycle as never,
@@ -15,7 +16,7 @@ const setup = () => {
     {} as never,
     { saveFields: async () => {} } as never,
     new ProfileVolumeAccess(),
-    { observe: jest.fn() } as never,
+    { observe: vi.fn() } as never,
   );
   const app = {
     id: 'app-1',

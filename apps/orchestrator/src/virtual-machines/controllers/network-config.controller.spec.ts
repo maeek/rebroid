@@ -1,3 +1,4 @@
+import { describe, it, expect, vi } from 'vitest';
 import { updateNetworkConfigSchema } from '@rebroid/core/virtual-machines/networks';
 import type { NetworkConfigService } from '../networks/network-config.service';
 import type { Caller } from '../scope/caller';
@@ -32,7 +33,7 @@ const settings = {
 };
 
 const passedOn = async (body: unknown) => {
-  const update = jest.fn();
+  const update = vi.fn();
   const controller = new NetworkConfigController({
     update,
   } as unknown as NetworkConfigService);

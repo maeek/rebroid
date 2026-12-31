@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import en from '@/i18n/messages/en/errors.json'
 import { PublicActionError } from '@/server/errors/public-action-error'
 import { fullPermissions, type PermissionMap } from '@/shared/permissions/permissions'
@@ -60,7 +60,6 @@ beforeEach(() => {
   vi.mocked(requireFeature).mockResolvedValue(undefined)
   signIn()
 })
-afterEach(() => vi.unstubAllGlobals())
 
 const lifecycleCases = [
   ['start', startVirtualMachineAction, 'virtual-machines:start'],

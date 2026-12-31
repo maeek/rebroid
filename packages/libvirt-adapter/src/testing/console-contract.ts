@@ -1,3 +1,4 @@
+import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { upstreamInitHandshake } from '@rebroid/rfb';
 import type {
   LibvirtConsolePort,

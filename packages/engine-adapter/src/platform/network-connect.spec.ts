@@ -1,3 +1,4 @@
+import { describe, it, expect } from 'vitest';
 import { EngineError } from '../contracts/engine-error';
 import { resourceLabels } from '../contracts/resource-labels';
 import { fakeContainer, fakeNetwork } from '../testing';

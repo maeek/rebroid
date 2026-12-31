@@ -1,6 +1,6 @@
+import { test } from "vitest";
 import assert from "node:assert/strict";
-import test from "node:test";
-import { createWebrtcStream } from "../dist/modules/display/viewer/assets/webrtc-stream.js";
+import { createWebrtcStream } from "../src/modules/display/viewer/src/webrtc-stream.ts";
 
 test("WebRTC suspends hidden offers, media, and retries and resumes once", async (t) => {
   const peers = [];
@@ -152,7 +152,7 @@ test("WebRTC suspends hidden offers, media, and retries and resumes once", async
     Object.keys(globals).map((key) => [key, globalThis[key]]),
   );
   Object.assign(globalThis, globals);
-  t.after(() => {
+  t.onTestFinished(() => {
     closing = true;
     for (const listener of closeListeners) listener();
     Object.assign(globalThis, original);

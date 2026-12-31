@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { recordAuditEvent } from '@/server/audit/events'
 import { getCurrentSessionIdentity } from '@/server/auth/authorization'
 import { userService } from '@/server/auth/user'
@@ -251,7 +251,6 @@ describe('POST console sessions for Remote Desktop', () => {
     orchestrator.mockImplementation(async () => Response.json({ ...minted, protocol: 'rdp' }))
     vi.stubGlobal('fetch', orchestrator)
   })
-  afterEach(() => vi.unstubAllGlobals())
 
   it('asks for the protocol with the capabilities of the account', async () => {
     const response = await mintWith({ protocol: 'rdp' })

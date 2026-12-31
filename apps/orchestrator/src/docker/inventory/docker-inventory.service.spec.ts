@@ -1,3 +1,4 @@
+import { describe, it, expect, vi } from 'vitest';
 import { ConfigService } from '@nestjs/config';
 import type Dockerode from 'dockerode';
 import { PassThrough } from 'node:stream';
@@ -78,29 +79,29 @@ function fixture() {
       },
     }),
   );
-  jest.spyOn(engine.docker, 'ping').mockResolvedValue('OK');
-  const listContainers = jest
+  vi.spyOn(engine.docker, 'ping').mockResolvedValue('OK');
+  const listContainers = vi
     .spyOn(engine.docker, 'listContainers')
     .mockResolvedValue([container]);
-  const listImages = jest
+  const listImages = vi
     .spyOn(engine.docker, 'listImages')
     .mockResolvedValue([image]);
-  const listNetworks = jest
+  const listNetworks = vi
     .spyOn(engine.docker, 'listNetworks')
     .mockResolvedValue([network]);
-  const inspectContainer = jest.fn().mockResolvedValue(containerInspect);
-  const inspectNetwork = jest.fn().mockResolvedValue(network);
-  jest
-    .spyOn(engine.docker, 'getContainer')
-    .mockReturnValue({ inspect: inspectContainer } as never);
-  jest
-    .spyOn(engine.docker, 'getNetwork')
-    .mockReturnValue({ inspect: inspectNetwork } as never);
+  const inspectContainer = vi.fn().mockResolvedValue(containerInspect);
+  const inspectNetwork = vi.fn().mockResolvedValue(network);
+  vi.spyOn(engine.docker, 'getContainer').mockReturnValue({
+    inspect: inspectContainer,
+  } as never);
+  vi.spyOn(engine.docker, 'getNetwork').mockReturnValue({
+    inspect: inspectNetwork,
+  } as never);
   const inventory = new DockerInventoryService(engine);
   const lifecycle = new DockerContainerLifecycleService(engine);
   const metadata = {
     enrichPlatformImages: (images: unknown) => Promise.resolve(images),
-    enrichPlatformImage: jest.fn((platformImage: object) =>
+    enrichPlatformImage: vi.fn((platformImage: object) =>
       Promise.resolve({
         ...platformImage,
         runtimeMetadata: null,
@@ -144,11 +145,6 @@ function fixture() {
 }
 
 describe('Docker display inventory', () => {
-  afterEach(() => {
-    jest.restoreAllMocks();
-    jest.useRealTimers();
-  });
-
   it('reads the summary in one inspection without listing inventory', async () => {
     const {
       containers,
@@ -254,7 +250,7 @@ describe('Docker display inventory', () => {
   });
 
   it('keeps the managed scope filtered on a cold inventory and expires external changes', async () => {
-    jest.useFakeTimers();
+    vi.useFakeTimers();
     const { inventory, listContainers } = fixture();
     await Promise.all([
       inventory.listManagedContainers(),
@@ -267,9 +263,9 @@ describe('Docker display inventory', () => {
       filters: { label: ['com.rebroid.managed=true'] },
     });
     listContainers.mockResolvedValue([]);
-    await jest.advanceTimersByTimeAsync(4_999);
+    await vi.advanceTimersByTimeAsync(4_999);
     await expect(inventory.listManagedContainers()).resolves.toHaveLength(1);
-    await jest.advanceTimersByTimeAsync(1);
+    await vi.advanceTimersByTimeAsync(1);
     await expect(inventory.listManagedContainers()).resolves.toEqual([]);
     expect(listContainers).toHaveBeenCalledTimes(2);
     await inventory.listContainers();
@@ -299,16 +295,16 @@ describe('Docker display inventory', () => {
   });
 
   it('serves watched inventory from memory until an event or the watched lifetime', async () => {
-    jest.useFakeTimers();
+    vi.useFakeTimers();
     const { inventory, engine, listContainers, listImages, listNetworks } =
       fixture();
     const events = new PassThrough();
-    const getEvents = jest
+    const getEvents = vi
       .spyOn(engine.streamDocker, 'getEvents')
       .mockResolvedValueOnce(events as never)
       .mockRejectedValue(new Error('connect ENOENT'));
     inventory.watch();
-    await jest.advanceTimersByTimeAsync(0);
+    await vi.advanceTimersByTimeAsync(0);
     expect(getEvents).toHaveBeenCalledWith(
       expect.objectContaining({
         filters: { type: ['container', 'image', 'network', 'volume'] },
@@ -320,7 +316,7 @@ describe('Docker display inventory', () => {
       inventory.listImages(),
       inventory.listNetworks(),
     ]);
-    await jest.advanceTimersByTimeAsync(20_000);
+    await vi.advanceTimersByTimeAsync(20_000);
     await Promise.all([
       inventory.listContainers(),
       inventory.listImages(),
@@ -335,7 +331,7 @@ describe('Docker display inventory', () => {
       `${JSON.stringify({ Type: 'container', Action: 'create' })}\n`,
     );
     events.write(`${JSON.stringify({ Type: 'container', Action: 'start' })}\n`);
-    await jest.advanceTimersByTimeAsync(1_000);
+    await vi.advanceTimersByTimeAsync(1_000);
     await Promise.all([
       inventory.listContainers(),
       inventory.listContainers(),
@@ -346,30 +342,30 @@ describe('Docker display inventory', () => {
     expect(listImages).toHaveBeenCalledTimes(2);
     expect(listNetworks).toHaveBeenCalledTimes(1);
 
-    await jest.advanceTimersByTimeAsync(30_000);
+    await vi.advanceTimersByTimeAsync(30_000);
     await inventory.listNetworks();
     expect(listNetworks).toHaveBeenCalledTimes(2);
 
     // Losing the stream falls back to short-lived snapshots.
     events.end();
-    await jest.advanceTimersByTimeAsync(4_999);
+    await vi.advanceTimersByTimeAsync(4_999);
     await inventory.listNetworks();
     expect(listNetworks).toHaveBeenCalledTimes(2);
-    await jest.advanceTimersByTimeAsync(1);
+    await vi.advanceTimersByTimeAsync(1);
     await inventory.listNetworks();
     expect(listNetworks).toHaveBeenCalledTimes(3);
     inventory.unwatch();
   });
 
   it('treats a read that overlaps an event as already changed', async () => {
-    jest.useFakeTimers();
+    vi.useFakeTimers();
     const { inventory, engine, listContainers } = fixture();
     const events = new PassThrough();
-    jest
-      .spyOn(engine.streamDocker, 'getEvents')
-      .mockResolvedValue(events as never);
+    vi.spyOn(engine.streamDocker, 'getEvents').mockResolvedValue(
+      events as never,
+    );
     inventory.watch();
-    await jest.advanceTimersByTimeAsync(0);
+    await vi.advanceTimersByTimeAsync(0);
 
     let release!: (value: Dockerode.ContainerInfo[]) => void;
     listContainers.mockReturnValueOnce(
@@ -378,9 +374,9 @@ describe('Docker display inventory', () => {
       }),
     );
     const read = inventory.listContainers();
-    await jest.advanceTimersByTimeAsync(0);
+    await vi.advanceTimersByTimeAsync(0);
     events.write(`${JSON.stringify({ Type: 'container', Action: 'die' })}\n`);
-    await jest.advanceTimersByTimeAsync(0);
+    await vi.advanceTimersByTimeAsync(0);
     // A read after the event does not join the flight that started before it.
     const fresh = inventory.listContainers();
     release([container]);
@@ -390,13 +386,13 @@ describe('Docker display inventory', () => {
   });
 
   it('lists volumes with the containers that mount them and rereads them on volume events', async () => {
-    jest.useFakeTimers();
+    vi.useFakeTimers();
     const { inventory, engine, listContainers } = fixture();
     const events = new PassThrough();
-    jest
-      .spyOn(engine.streamDocker, 'getEvents')
-      .mockResolvedValue(events as never);
-    const listVolumes = jest
+    vi.spyOn(engine.streamDocker, 'getEvents').mockResolvedValue(
+      events as never,
+    );
+    const listVolumes = vi
       .spyOn(engine.docker, 'listVolumes')
       .mockResolvedValue({
         Volumes: [
@@ -451,7 +447,7 @@ describe('Docker display inventory', () => {
       },
     ]);
     inventory.watch();
-    await jest.advanceTimersByTimeAsync(0);
+    await vi.advanceTimersByTimeAsync(0);
 
     await expect(inventory.listVolumes()).resolves.toEqual([
       {
@@ -488,7 +484,7 @@ describe('Docker display inventory', () => {
     expect(listVolumes).toHaveBeenCalledTimes(1);
 
     events.write(`${JSON.stringify({ Type: 'volume', Action: 'destroy' })}\n`);
-    await jest.advanceTimersByTimeAsync(1_000);
+    await vi.advanceTimersByTimeAsync(1_000);
     await inventory.listVolumes();
     expect(listVolumes).toHaveBeenCalledTimes(2);
     inventory.unwatch();

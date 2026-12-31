@@ -1,3 +1,4 @@
+import { describe, it, expect, vi } from 'vitest';
 import { needsOf } from '../testing/command-registry';
 import type {
   AutomationAiProvider,
@@ -30,10 +31,10 @@ describe('AutomationAiSuggestionsService', () => {
   it('returns sanitized model suggestions', async () => {
     const service = new AutomationAiSuggestionsService(
       {
-        getProvider: jest.fn(async () => ({ provider, model })),
+        getProvider: vi.fn(async () => ({ provider, model })),
       } as never,
       {
-        chat: jest.fn(async () => ({
+        chat: vi.fn(async () => ({
           choices: [
             {
               message: {
@@ -71,10 +72,10 @@ describe('AutomationAiSuggestionsService', () => {
   it('cleans generated labels without debug truncation markers or markdown', async () => {
     const service = new AutomationAiSuggestionsService(
       {
-        getProvider: jest.fn(async () => ({ provider, model })),
+        getProvider: vi.fn(async () => ({ provider, model })),
       } as never,
       {
-        chat: jest.fn(async () => ({
+        chat: vi.fn(async () => ({
           choices: [
             {
               message: {
@@ -117,10 +118,10 @@ describe('AutomationAiSuggestionsService', () => {
   it('falls back when the provider response is malformed', async () => {
     const service = new AutomationAiSuggestionsService(
       {
-        getProvider: jest.fn(async () => ({ provider, model })),
+        getProvider: vi.fn(async () => ({ provider, model })),
       } as never,
       {
-        chat: jest.fn(async () => ({
+        chat: vi.fn(async () => ({
           choices: [{ message: { role: 'assistant', content: 'not json' } }],
         })),
       } as never,
@@ -146,7 +147,7 @@ describe('AutomationAiSuggestionsService', () => {
   ] as const)(
     'tells the model only the tools of a %s',
     async (offer, tools) => {
-      const chat = jest.fn().mockResolvedValue({ choices: [] });
+      const chat = vi.fn().mockResolvedValue({ choices: [] });
       const service = new AutomationAiSuggestionsService(
         { getProvider: async () => ({ provider, model }) } as never,
         { chat } as never,

@@ -1,3 +1,4 @@
+import { describe, it, expect, beforeEach, vi, type Mock } from 'vitest';
 import { deviceLedger } from '../../testing/device-ledger';
 import {
   diskLowRefusal,
@@ -65,8 +66,8 @@ describe.each([false, true])('cleanup on stop %s', (removeRuntimeOnStop) => {
         }),
       );
       const logs = {
-        append: jest.fn(),
-        appendLifecycle: jest.fn(
+        append: vi.fn(),
+        appendLifecycle: vi.fn(
           (_id: string, patch: Partial<AndroidApplication>) => {
             if (patch.lifecycleStage === AndroidApplicationLifecycleStage.Ready)
               ready.release();
@@ -77,14 +78,14 @@ describe.each([false, true])('cleanup on stop %s', (removeRuntimeOnStop) => {
         db,
         logs as never,
         deviceLedger({ isEnabled: () => true }),
-        { deleteIfStale: jest.fn() } as never,
+        { deleteIfStale: vi.fn() } as never,
         new AndroidApplicationsRepository(apps),
         new LifecycleJobsRepository(),
-        { publish: jest.fn() },
+        { publish: vi.fn() },
       );
       const tracker = new AndroidAppsProvisioningTrackerService();
       const cancel = tracker.cancel.bind(tracker);
-      jest.spyOn(tracker, 'cancel').mockImplementation((id) => {
+      vi.spyOn(tracker, 'cancel').mockImplementation((id) => {
         cancel(id);
         stopping.release();
       });
@@ -97,27 +98,27 @@ describe.each([false, true])('cleanup on stop %s', (removeRuntimeOnStop) => {
         tracker,
       );
       const docker = {
-        startContainer: jest.fn(async () => {
+        startContainer: vi.fn(async () => {
           startingAgain.release();
           await releaseRestart.promise;
         }),
-        stopContainer: jest.fn(),
-        removeContainer: jest.fn(),
-        removeNetwork: jest.fn(),
-        findRuntimeId: jest.fn(async () => null),
+        stopContainer: vi.fn(),
+        removeContainer: vi.fn(),
+        removeNetwork: vi.fn(),
+        findRuntimeId: vi.fn(async () => null),
       };
       const cleanup = new AndroidAppsRemovalCleanupService(
         docker as never,
         docker as never,
         {} as never,
         {} as never,
-        { remove: jest.fn(), removeStartupGuard: jest.fn() } as never,
+        { remove: vi.fn(), removeStartupGuard: vi.fn() } as never,
         {} as never,
         { releaseSessionsForApp: async () => {} } as never,
         new AndroidAppsPolicyGate(),
         docker as never,
       );
-      const createApplicationContainer = jest.fn(async () => {
+      const createApplicationContainer = vi.fn(async () => {
         creating.release();
         await releaseCreate.promise;
         return { id: 'container-created-during-stop' };
@@ -130,9 +131,9 @@ describe.each([false, true])('cleanup on stop %s', (removeRuntimeOnStop) => {
         { engineSummary: async () => ({}) } as never,
         { shouldPrepareRemoteAccess: () => false } as never,
         {
-          attachRuntimeSupport: jest.fn(),
-          createRuntimeBoundary: jest.fn(),
-          deviceFixedIp: jest.fn().mockResolvedValue(null),
+          attachRuntimeSupport: vi.fn(),
+          createRuntimeBoundary: vi.fn(),
+          deviceFixedIp: vi.fn().mockResolvedValue(null),
           startWithPolicy: (
             _app: AndroidApplication,
             start: () => Promise<void>,
@@ -149,10 +150,10 @@ describe.each([false, true])('cleanup on stop %s', (removeRuntimeOnStop) => {
           removeIfConfigurationChanged: async () => false,
           explainDeviceError: (error: unknown) => error,
         } as never,
-        { prepare: jest.fn() } as never,
-        { observe: jest.fn() } as never,
+        { prepare: vi.fn() } as never,
+        { observe: vi.fn() } as never,
       );
-      const apk = { launchInstalledApk: jest.fn() };
+      const apk = { launchInstalledApk: vi.fn() };
       const startWorker = new AndroidAppsStartLifecycleService(
         activation,
         {} as never,
@@ -163,7 +164,7 @@ describe.each([false, true])('cleanup on stop %s', (removeRuntimeOnStop) => {
         logs as never,
         queries as never,
       );
-      const prepareRuntimeProfile = jest.fn();
+      const prepareRuntimeProfile = vi.fn();
       const power = new AndroidAppsPowerService(
         docker as never,
         apk as never,
@@ -180,9 +181,9 @@ describe.each([false, true])('cleanup on stop %s', (removeRuntimeOnStop) => {
         cleanup,
         {
           prepareRuntimeProfile,
-          prepareRuntimeDefaults: jest.fn(),
-          prepareFailedContainerForRestart: jest.fn(),
-          prepareContainerForRecreationOnStart: jest.fn(),
+          prepareRuntimeDefaults: vi.fn(),
+          prepareFailedContainerForRestart: vi.fn(),
+          prepareContainerForRecreationOnStart: vi.fn(),
         } as never,
         startWorker,
         transitions,
@@ -303,7 +304,7 @@ describe.each([false, true])('cleanup on stop %s', (removeRuntimeOnStop) => {
 });
 
 describe('background stop', () => {
-  const setup = (stopContainer: jest.Mock) => {
+  const setup = (stopContainer: Mock) => {
     let stored = {
       id: 'app-1',
       status: AndroidApplicationStatus.Running,
@@ -316,13 +317,13 @@ describe('background stop', () => {
       stored = { ...stored, ...patch } as AndroidApplication;
     };
     const queries = {
-      getStored: jest.fn(async () => ({ ...stored }) as AndroidApplication),
+      getStored: vi.fn(async () => ({ ...stored }) as AndroidApplication),
       decorate: (app: AndroidApplication) => app,
     };
     const transitions = {
-      assertNoRecreation: jest.fn(),
-      cancelActiveJob: jest.fn(apply),
-      markState: jest.fn(apply),
+      assertNoRecreation: vi.fn(),
+      cancelActiveJob: vi.fn(apply),
+      markState: vi.fn(apply),
     };
     const runner = new LifecycleBackgroundJobRunner(
       { maxConcurrentJobs: 1 } as never,
@@ -332,30 +333,29 @@ describe('background stop', () => {
       { stopContainer } as never,
       {} as never,
       runner,
-      { append: jest.fn() } as never,
+      { append: vi.fn() } as never,
       queries as never,
       { reconcileBeforeStop: queries.getStored } as never,
-      { releaseDisplaySessions: jest.fn() } as never,
-      { recoverAfterFailedStop: jest.fn(async () => false) } as never,
+      { releaseDisplaySessions: vi.fn() } as never,
+      { recoverAfterFailedStop: vi.fn(async () => false) } as never,
       {} as never,
       transitions as never,
       {} as never,
       { getSettings: async () => ({ removeRuntimeOnStop: false }) } as never,
-      { findRuntimeId: jest.fn() } as never,
+      { findRuntimeId: vi.fn() } as never,
       new FakeHostDisk(),
     );
     return { power, runner, transitions, current: () => stored };
   };
 
   beforeEach(() => {
-    jest.spyOn(Logger.prototype, 'error').mockImplementation(() => {});
-    jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => {});
+    vi.spyOn(Logger.prototype, 'error').mockImplementation(() => {});
+    vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => {});
   });
-  afterEach(() => jest.restoreAllMocks());
 
   it('answers once the app is stopping and finishes the Docker stop in the background', async () => {
     const docker = deferred();
-    const stopContainer = jest.fn<Promise<void>, [string, number]>(
+    const stopContainer = vi.fn<(...args: [string, number]) => Promise<void>>(
       () => docker.promise,
     );
     const { power, runner, transitions, current } = setup(stopContainer);
@@ -383,7 +383,7 @@ describe('background stop', () => {
 
   it('records a background stop that Docker refuses on the app', async () => {
     const { power, runner, current } = setup(
-      jest.fn().mockRejectedValue(new Error('engine timeout')),
+      vi.fn().mockRejectedValue(new Error('engine timeout')),
     );
 
     await power.stop('app-1');
@@ -403,7 +403,7 @@ describe('starting on a full disk', () => {
   const setup = (status: AndroidApplicationStatus) => {
     const app = { id: 'app-1', status } as AndroidApplication;
     const begun = new Error('The start went on.');
-    const prepareRuntimeProfile = jest.fn().mockRejectedValue(begun);
+    const prepareRuntimeProfile = vi.fn().mockRejectedValue(begun);
     const disk = new FakeHostDisk();
     disk.full = true;
     const power = new AndroidAppsPowerService(
@@ -422,7 +422,7 @@ describe('starting on a full disk', () => {
       { prepareRuntimeProfile } as never,
       {} as never,
       { hasRecreateJob: async () => false } as never,
-      { assertEnabled: jest.fn() } as never,
+      { assertEnabled: vi.fn() } as never,
       {} as never,
       {} as never,
       disk,

@@ -1,3 +1,4 @@
+import { describe, it, expect, vi } from 'vitest';
 import type { MachineMetadataStore } from '../metadata/machine-metadata.store';
 import type { MachineTemplate } from '../persistence/machine-template.entity';
 import type { MachineTemplateRepository } from '../persistence/machine-template.repository';
@@ -35,7 +36,7 @@ const input = {
 
 describe('MachineTemplatesService', () => {
   it('stores no description and no limit when a request leaves them out', async () => {
-    const save = jest.fn((template: MachineTemplate) =>
+    const save = vi.fn((template: MachineTemplate) =>
       Promise.resolve(template),
     );
     const templates = new MachineTemplatesService(

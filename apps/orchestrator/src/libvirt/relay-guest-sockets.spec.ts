@@ -1,3 +1,4 @@
+import { describe, it, expect, vi } from 'vitest';
 import { PassThrough } from 'node:stream';
 import {
   StreamRelayError,
@@ -15,8 +16,8 @@ describe('RelayGuestSockets', () => {
 
   it('opens the RDP port through the relay, with the caller’s signal', async () => {
     const stream = new PassThrough();
-    const openRdp = jest.fn().mockResolvedValue(stream);
-    const openRemote = jest.fn();
+    const openRdp = vi.fn().mockResolvedValue(stream);
+    const openRemote = vi.fn();
     const sockets = new RelayGuestSockets({ openRdp, openRemote });
 
     expect(await sockets.open('192.0.2.10', 3389, signal)).toBe(stream);
@@ -26,8 +27,8 @@ describe('RelayGuestSockets', () => {
 
   it('opens any other port as one of a remote host', async () => {
     const stream = new PassThrough();
-    const openRdp = jest.fn();
-    const openRemote = jest.fn().mockResolvedValue(stream);
+    const openRdp = vi.fn();
+    const openRemote = vi.fn().mockResolvedValue(stream);
     const sockets = new RelayGuestSockets({ openRdp, openRemote });
 
     expect(await sockets.open('192.0.2.10', 5900, signal)).toBe(stream);

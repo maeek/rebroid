@@ -1,3 +1,4 @@
+import { describe, it, expect, vi, type Mock } from 'vitest';
 import { z } from 'zod';
 import { AutomationAiActionExecutor } from './automation-ai-action-executor.service';
 import type { AutomationAiHarnessContext } from './automation-ai.types';
@@ -60,17 +61,17 @@ const actDecision = (
 });
 
 const setup = ({
-  executeCommand = jest.fn().mockResolvedValue({ summary: 'ok' }),
-  observe = jest.fn().mockResolvedValue(screen('screen-2')),
+  executeCommand = vi.fn().mockResolvedValue({ summary: 'ok' }),
+  observe = vi.fn().mockResolvedValue(screen('screen-2')),
   shownRun = 'run-1',
 }: {
-  executeCommand?: jest.Mock;
-  observe?: jest.Mock;
+  executeCommand?: Mock;
+  observe?: Mock;
   shownRun?: string;
 } = {}) => {
   const emitted: EmittedEvent[] = [];
   const events = {
-    emitWhileRunning: jest.fn(async (event: EmittedEvent) => {
+    emitWhileRunning: vi.fn(async (event: EmittedEvent) => {
       emitted.push(event);
     }),
   };
@@ -85,7 +86,7 @@ const setup = ({
     stepId: 'step-1',
     screen: screenOf(shownRun),
     executeCommand,
-    withTarget: jest.fn(),
+    withTarget: vi.fn(),
   } as unknown as AutomationAiHarnessContext;
   const state = new DeviceAgentRunState(
     createTargetSession(screenOf('run-1')),
@@ -281,7 +282,7 @@ describe('AutomationAiActionExecutor', () => {
 
     it('downgrades an unchanged screen to uncertain and blocks the identical retry', async () => {
       const { executor, context, state, emitted, executeCommand } = setup({
-        observe: jest
+        observe: vi
           .fn()
           .mockResolvedValueOnce(screen('screen-2', 'screen-1'))
           .mockResolvedValue(screen('screen-3', 'screen-1')),
@@ -333,7 +334,7 @@ describe('AutomationAiActionExecutor', () => {
         .object({ packageName: z.string() })
         .safeParse({}).error;
       const { executor, context, state, emitted } = setup({
-        executeCommand: jest.fn().mockRejectedValue(zodError),
+        executeCommand: vi.fn().mockRejectedValue(zodError),
       });
 
       await executor.executeAction({
@@ -360,10 +361,10 @@ describe('AutomationAiActionExecutor', () => {
 
     it('redacts secrets from dispatch errors and blocks the repeat when the screen did not change', async () => {
       const { executor, context, state, emitted } = setup({
-        executeCommand: jest
+        executeCommand: vi
           .fn()
           .mockRejectedValue(new Error('denied: Bearer abc.def-123')),
-        observe: jest.fn().mockResolvedValue(screen('screen-2', 'screen-1')),
+        observe: vi.fn().mockResolvedValue(screen('screen-2', 'screen-1')),
       });
 
       await executor.executeAction({
@@ -386,7 +387,7 @@ describe('AutomationAiActionExecutor', () => {
 
     it('reports observation-unavailable when the post-action observation fails', async () => {
       const { executor, context, state, emitted, executeCommand } = setup({
-        observe: jest.fn().mockRejectedValue(new Error('vision offline')),
+        observe: vi.fn().mockRejectedValue(new Error('vision offline')),
       });
 
       const result = await executor.executeAction({
@@ -411,7 +412,7 @@ describe('AutomationAiActionExecutor', () => {
     it('runs typed capabilities without observing and strips pulled file contents', async () => {
       const { executor, context, state, emitted, executeCommand, observe } =
         setup({
-          executeCommand: jest.fn().mockResolvedValue({
+          executeCommand: vi.fn().mockResolvedValue({
             summary: 'Pulled file with key sk-abcdefghijklmnop',
             data: { contentBase64: 'AAAA', sizeBytes: 3 },
           }),
@@ -451,7 +452,7 @@ describe('AutomationAiActionExecutor', () => {
 
     it('adds a recovery hint when a package launch reports it is not installed', async () => {
       const { executor, context, state, emitted } = setup({
-        executeCommand: jest.fn().mockResolvedValue({
+        executeCommand: vi.fn().mockResolvedValue({
           summary: 'Package missing.',
           outcome: 'failed',
           data: { installed: false },
@@ -480,7 +481,7 @@ describe('AutomationAiActionExecutor', () => {
     });
 
     it('admits vision.locate matches as tappable lookup candidates', async () => {
-      const executeCommand = jest.fn().mockResolvedValue({
+      const executeCommand = vi.fn().mockResolvedValue({
         summary: 'Found Wi-Fi.',
         snapshotMatches: {
           snapshotId: 'screen-1',
@@ -591,7 +592,7 @@ describe('AutomationAiActionExecutor', () => {
     });
 
     it('runs an allowlisted diagnostic and records its exit code', async () => {
-      const executeCommand = jest.fn().mockResolvedValue({
+      const executeCommand = vi.fn().mockResolvedValue({
         summary: 'raw output',
         data: { exitCode: 0, stdout: '14' },
       });
@@ -633,7 +634,7 @@ describe('AutomationAiActionExecutor', () => {
     });
 
     it('records a failed diagnostic and rejects the identical retry', async () => {
-      const executeCommand = jest
+      const executeCommand = vi
         .fn()
         .mockRejectedValue(new Error('adb unreachable'));
       const { executor, context, state, emitted } = setup({ executeCommand });
@@ -661,7 +662,7 @@ describe('AutomationAiActionExecutor', () => {
 
     it('reports a non-success outcome as a failed diagnostic', async () => {
       const { executor, context, state, emitted } = setup({
-        executeCommand: jest.fn().mockResolvedValue({
+        executeCommand: vi.fn().mockResolvedValue({
           summary: 'error',
           outcome: 'failed',
           data: { exitCode: 2 },

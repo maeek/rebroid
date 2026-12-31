@@ -1,5 +1,5 @@
+import { test, beforeEach, afterEach } from "vitest";
 import assert from "node:assert/strict";
-import { afterEach, beforeEach, test } from "node:test";
 import type { MetricSettings } from "../contracts/metrics";
 import { ContainerRecorder } from "./container-recorder";
 import type { ContainerReading } from "./container-usage";

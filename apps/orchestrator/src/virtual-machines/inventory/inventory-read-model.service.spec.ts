@@ -1,3 +1,4 @@
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { ForbiddenException } from '@nestjs/common';
 import {
   LibvirtAdapterError,
@@ -48,21 +49,15 @@ const setup = async ({ connected = true, owners = {} }: Options = {}) => {
   return { fake, model, events };
 };
 
-const settle = () => jest.advanceTimersByTimeAsync(0);
-const wait = (ms: number) => jest.advanceTimersByTimeAsync(ms);
+const settle = () => vi.advanceTimersByTimeAsync(0);
+const wait = (ms: number) => vi.advanceTimersByTimeAsync(ms);
 const names = (machines: { name: string }[]) =>
   machines.map(({ name }) => name).sort();
 
 describe('InventoryReadModel', () => {
   beforeEach(() => {
-    jest.useFakeTimers({
-      doNotFake: ['nextTick', 'setImmediate', 'queueMicrotask'],
-    });
-    jest.setSystemTime(new Date('2026-12-16T10:00:00.000Z'));
-  });
-
-  afterEach(() => {
-    jest.useRealTimers();
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-12-16T10:00:00.000Z'));
   });
 
   it('drops a host that was unreachable and then removed, with its machines', async () => {

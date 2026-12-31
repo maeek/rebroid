@@ -1,3 +1,4 @@
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { PassThrough, Readable } from 'node:stream';
 import type { LibvirtHostEvent } from '../libvirt-host';
 import { createLocalLibvirt } from '../local-libvirt';
@@ -5,7 +6,7 @@ import { FakeDaemon, type FakeDaemonMachine } from '../testing/fake-daemon';
 import type { PoolStats } from './call-pool';
 import { HOST_LANES, MAX_DEDICATED_CLIENTS, type HostLane } from './host-lanes';
 
-const settle = (ms = 0) => jest.advanceTimersByTimeAsync(ms);
+const settle = (ms = 0) => vi.advanceTimersByTimeAsync(ms);
 
 /** Lets the calls just sent reach the daemon and come back. */
 const answers = async () => {
@@ -75,11 +76,7 @@ const open = async (machines: number, libVersion?: number) => {
   return made;
 };
 
-beforeEach(() =>
-  jest.useFakeTimers({
-    doNotFake: ['nextTick', 'setImmediate', 'clearImmediate', 'queueMicrotask'],
-  }),
-);
+beforeEach(() => vi.useFakeTimers());
 afterEach(async () => {
   for (const { host, daemon } of hosts) {
     daemon.dropConnections();
@@ -88,7 +85,6 @@ afterEach(async () => {
     await stopping;
   }
   hosts = [];
-  jest.useRealTimers();
 });
 
 it('has room for 17 waiting calls, and never for 5 on one connection', () => {

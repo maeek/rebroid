@@ -1,8 +1,6 @@
 import { act, renderHook } from '@testing-library/react'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { useSaveFeedback } from './use-save-feedback'
-
-afterEach(() => vi.useRealTimers())
 
 describe('useSaveFeedback', () => {
   it('only confirms the saved draft, expires, and starts a fresh interval on another save', () => {

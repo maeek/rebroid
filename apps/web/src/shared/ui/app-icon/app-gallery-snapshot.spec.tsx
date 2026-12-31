@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { getRevalidatedBff } from '@/lib/http/bff'
 import { ActionResultError } from '@/shared/actions/action-result'
 import { AppGalleryCard } from './app-gallery-card'
@@ -25,11 +25,6 @@ const gallery = (client: QueryClient, current: AppGalleryCardData) => (
 )
 
 describe('app gallery snapshot', () => {
-  afterEach(() => {
-    vi.useRealTimers()
-    vi.resetAllMocks()
-  })
-
   it('fetches on focus only while the app is running and has snapshot access', async () => {
     vi.mocked(getRevalidatedBff).mockResolvedValue(firstSnapshot)
     const client = new QueryClient()

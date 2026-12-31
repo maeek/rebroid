@@ -1,3 +1,4 @@
+import { it } from 'vitest';
 import assert from 'node:assert/strict';
 import { normalizedPointToPixels } from './vision-geometry';
 

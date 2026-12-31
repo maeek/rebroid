@@ -1,3 +1,4 @@
+import { it, expect, beforeEach, vi } from 'vitest';
 import { consoleQueueLimits } from '../../console-sessions/console-queue-limit';
 import { FakeSocket } from './testing/fake-socket';
 import type { StreamGate } from './workspace-screen-holds';
@@ -52,11 +53,8 @@ const start = ({ isAborted = false, readyState = 1, gate = openGate } = {}) => {
 const picture = Buffer.alloc(consoleQueueLimits.minBytes);
 
 beforeEach(() => {
-  jest.useFakeTimers({
-    doNotFake: ['nextTick', 'setImmediate', 'queueMicrotask'],
-  });
+  vi.useFakeTimers();
 });
-afterEach(() => jest.useRealTimers());
 
 it('passes messages on in order, one for one', async () => {
   const { browser, workspace, bytes } = start();
@@ -82,7 +80,7 @@ it('pauses the workspace while the browser is slow', async () => {
   workspace.receive('later');
   expect(browser.sent).toHaveLength(2);
 
-  await jest.advanceTimersByTimeAsync(500);
+  await vi.advanceTimersByTimeAsync(500);
   browser.flush();
   expect(workspace.isPaused).toBe(false);
   expect(browser.sent).toHaveLength(3);
@@ -95,9 +93,9 @@ it('ends when the browser takes nothing for too long', async () => {
   browser.holdsSends = true;
   workspace.receive(picture);
   workspace.receive(picture);
-  await jest.advanceTimersByTimeAsync(streamPipeLimits.slowBrowserMs - 1);
+  await vi.advanceTimersByTimeAsync(streamPipeLimits.slowBrowserMs - 1);
   expect(reason()).toBeUndefined();
-  await jest.advanceTimersByTimeAsync(1);
+  await vi.advanceTimersByTimeAsync(1);
   await ended;
   expect(reason()).toBe('slow_client');
   expect(workspace.readyState).toBe(3);
@@ -114,7 +112,7 @@ it('pauses the browser while the workspace is slow, and ends when it stays so', 
   expect(browser.isPaused).toBe(false);
 
   browser.receive(paste);
-  await jest.advanceTimersByTimeAsync(streamPipeLimits.slowWorkspaceMs);
+  await vi.advanceTimersByTimeAsync(streamPipeLimits.slowWorkspaceMs);
   await settle();
   expect(reason()).toBe('upstream_failed');
 });
@@ -165,7 +163,7 @@ it('ends at once when it is over before it begins', async () => {
 
 it('sends what the gate leaves of a text, and what it frees later', async () => {
   let free: (message: string) => void = () => undefined;
-  const stopped = jest.fn();
+  const stopped = vi.fn();
   const { browser, workspace, controller, ended } = start({
     gate: {
       pass: (message) => (message.toString() === 'r' ? null : 'changed'),

@@ -1,3 +1,12 @@
+import {
+  describe,
+  it,
+  expect,
+  beforeEach,
+  beforeAll,
+  afterAll,
+  vi,
+} from 'vitest';
 import type { INestApplication } from '@nestjs/common';
 import type { NestFastifyApplication } from '@nestjs/platform-fastify';
 import { randomUUID } from 'node:crypto';
@@ -76,8 +85,8 @@ describe('external device actor headers', () => {
 
 describe('external device controllers', () => {
   let app: INestApplication;
-  const devices = { list: jest.fn(async () => []) };
-  const viewer = { target: jest.fn(async () => ({})) };
+  const devices = { list: vi.fn(async () => []) };
+  const viewer = { target: vi.fn(async () => ({})) };
 
   beforeAll(async () => {
     app = await serveControllers({
@@ -93,7 +102,7 @@ describe('external device controllers', () => {
   });
 
   afterAll(() => app.close());
-  beforeEach(() => jest.clearAllMocks());
+  beforeEach(() => vi.clearAllMocks());
 
   const inject = (url: string, headers: Record<string, string>) =>
     (app as NestFastifyApplication).inject({ method: 'GET', url, headers });

@@ -1,3 +1,4 @@
+import { describe, it, expect, vi } from 'vitest';
 import {
   OperationDeadline,
   OperationDeadlineExceededError,
@@ -58,7 +59,7 @@ describe('Docker operation queue reconfiguration', () => {
         }),
       signal.signal,
     );
-    const background = jest.fn().mockResolvedValue('late stats');
+    const background = vi.fn().mockResolvedValue('late stats');
     const queued = queue.runBackground(background, signal.signal);
     await expect(queue.run(async () => 'inspect')).resolves.toBe('inspect');
     expect(background).not.toHaveBeenCalled();
@@ -104,7 +105,7 @@ describe('Docker operation queue reconfiguration', () => {
 
 describe('Docker foreground queue admission', () => {
   it('withdraws expired work before its predecessor settles and never dispatches it', async () => {
-    jest.useFakeTimers();
+    vi.useFakeTimers();
     try {
       const queue = new DockerOperationQueue();
       let release!: () => void;
@@ -115,14 +116,14 @@ describe('Docker foreground queue admission', () => {
           }),
       );
       await Promise.resolve();
-      const operation = jest.fn().mockResolvedValue(undefined);
+      const operation = vi.fn().mockResolvedValue(undefined);
       const queued = queue.run(operation, {
         deadline: new OperationDeadline(100),
       });
       const rejected = expect(queued).rejects.toBeInstanceOf(
         OperationDeadlineExceededError,
       );
-      await jest.advanceTimersByTimeAsync(100);
+      await vi.advanceTimersByTimeAsync(100);
       await rejected;
       expect(operation).not.toHaveBeenCalled();
       release();
@@ -130,7 +131,7 @@ describe('Docker foreground queue admission', () => {
       await queue.run(async () => undefined);
       expect(operation).not.toHaveBeenCalled();
     } finally {
-      jest.useRealTimers();
+      vi.useRealTimers();
     }
   });
 
@@ -150,7 +151,7 @@ describe('Docker foreground queue admission', () => {
       activeSettled = true;
     });
     await Promise.resolve();
-    const operation = jest.fn().mockResolvedValue(undefined);
+    const operation = vi.fn().mockResolvedValue(undefined);
     const queued = queue.run(operation, { signal: controller.signal });
     const reason = new Error('cancelled before admission');
     controller.abort(reason);

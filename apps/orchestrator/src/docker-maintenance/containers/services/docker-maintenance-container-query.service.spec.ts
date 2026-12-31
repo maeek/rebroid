@@ -1,3 +1,4 @@
+import { describe, it, expect, vi } from 'vitest';
 import type { DockerContainerAccessPort } from '../../../docker/contracts/docker-container-access.port';
 import type { DockerPlatformContainersPort } from '../../../docker/contracts/docker-platform-containers.port';
 import type { PlatformContainer } from '../../../docker/docker.types';
@@ -28,12 +29,12 @@ const container = (
 
 const ownerOf = (kind: string, ...existing: string[]) => ({
   kind,
-  findExistingIds: jest.fn().mockResolvedValue(new Set(existing)),
+  findExistingIds: vi.fn().mockResolvedValue(new Set(existing)),
 });
 
 const listing = (...containers: PlatformContainer[]) =>
   ({
-    listPlatformContainers: jest.fn().mockResolvedValue(containers),
+    listPlatformContainers: vi.fn().mockResolvedValue(containers),
   }) as unknown as DockerPlatformContainersPort;
 
 /** Takes the containers with these ids for Rebroid's own services. */

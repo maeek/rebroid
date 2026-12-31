@@ -1,5 +1,5 @@
+import { test } from "vitest";
 import assert from "node:assert/strict";
-import test from "node:test";
 import { ScrcpyBootstrapSink } from "./scrcpy-bootstrap-sink";
 import { ScrcpyControlRegistry } from "./scrcpy-control-registry";
 import { ScrcpyService } from "./scrcpy.service";

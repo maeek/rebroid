@@ -1,3 +1,4 @@
+import { it, expect, vi } from 'vitest';
 import { ErrorNumber } from '@rebroid/libvirt-rpc';
 import { mapLibvirtError } from '../connection/error-mapping';
 import type { HostCallFunction } from '../connection/host-call';
@@ -64,7 +65,7 @@ const setup = ({
     {
       libVersion: 10_002_000,
       connectGetCapabilities: async () => ({ capabilities }),
-      connectGetDomainCapabilities: jest.fn(async () => ({
+      connectGetDomainCapabilities: vi.fn(async () => ({
         capabilities: domainCapabilities,
       })),
       nodeGetInfo: async () => ({ cpus: 16, memory: 67_108_864n }),
@@ -101,7 +102,7 @@ const setup = ({
         (machine, { uuid }: { uuid: Uint8Array }) =>
           machine.uuid !== undefined && machine.uuid.equals(uuid),
       ),
-      domainDefineXmlFlags: jest.fn(define),
+      domainDefineXmlFlags: vi.fn(define),
     },
   );
   const call = async (_options: unknown, fn: HostCallFunction<unknown>) => {

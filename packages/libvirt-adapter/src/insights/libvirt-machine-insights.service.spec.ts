@@ -1,3 +1,4 @@
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 import {
   DomainMemoryStatTags,
   DomainMessageType,
@@ -34,28 +35,28 @@ const runningXml = storedXml
 describe('LibvirtMachineInsightsService', () => {
   let dom: NonnullDomain;
   const client = {
-    domainLookupByUuid: jest.fn(async () => ({ dom })),
-    domainIsPersistent: jest.fn(async () => ({ persistent: 1 })),
-    domainGetXmlDesc: jest.fn(async ({ flags }: { flags: number }) => ({
+    domainLookupByUuid: vi.fn(async () => ({ dom })),
+    domainIsPersistent: vi.fn(async () => ({ persistent: 1 })),
+    domainGetXmlDesc: vi.fn(async ({ flags }: { flags: number }) => ({
       xml:
         flags & DomainXMLFlags.INACTIVE || dom.id < 0 ? storedXml : runningXml,
     })),
-    connectGetDomainCapabilities: jest.fn(async () => ({
+    connectGetDomainCapabilities: vi.fn(async () => ({
       capabilities: fakeDomainCapabilities,
     })),
-    domainGetDiskErrors: jest.fn(async () => ({
+    domainGetDiskErrors: vi.fn(async () => ({
       errors: [{ disk: 'vda', error: 2 }],
       nerrors: 1,
     })),
-    domainGetBlockInfo: jest.fn(async () => ({
+    domainGetBlockInfo: vi.fn(async () => ({
       capacity: 20n * 1024n ** 3n,
       allocation: 3n * 1024n ** 3n,
       physical: 3n * 1024n ** 3n,
     })),
-    domainMemoryStats: jest.fn(async () => ({
+    domainMemoryStats: vi.fn(async () => ({
       stats: [{ tag: DomainMemoryStatTags.USABLE, val: 524_288n }],
     })),
-    domainGetMessages: jest.fn(async ({ flags }: { flags: number }) => {
+    domainGetMessages: vi.fn(async ({ flags }: { flags: number }) => {
       if (flags === DomainMessageType.IOERRORS)
         throw libvirtError(ErrorNumber.ERR_INVALID_ARG, 'unsupported flags');
       return {
@@ -65,30 +66,28 @@ describe('LibvirtMachineInsightsService', () => {
             : [],
       };
     }),
-    domainGetGuestInfo: jest.fn(async () => {
+    domainGetGuestInfo: vi.fn(async () => {
       throw libvirtError(
         ErrorNumber.ERR_AGENT_UNRESPONSIVE,
         'QEMU guest agent is not connected',
       );
     }),
-    domainInterfaceAddresses: jest.fn(
-      async ({ source }: { source: number }) => {
-        if (source === 1)
-          throw libvirtError(ErrorNumber.ERR_AGENT_UNRESPONSIVE, 'no agent');
-        return {
-          ifaces: [
-            {
-              name: 'vnet4',
-              hwaddr: '52:54:00:00:00:01',
-              addrs: [{ type: 0, addr: '192.0.2.8', prefix: 24 }],
-            },
-          ],
-        };
-      },
-    ),
+    domainInterfaceAddresses: vi.fn(async ({ source }: { source: number }) => {
+      if (source === 1)
+        throw libvirtError(ErrorNumber.ERR_AGENT_UNRESPONSIVE, 'no agent');
+      return {
+        ifaces: [
+          {
+            name: 'vnet4',
+            hwaddr: '52:54:00:00:00:01',
+            addrs: [{ type: 0, addr: '192.0.2.8', prefix: 24 }],
+          },
+        ],
+      };
+    }),
   };
   const calls = {
-    call: jest.fn(async (_options: unknown, fn: HostCallFunction<unknown>) => {
+    call: vi.fn(async (_options: unknown, fn: HostCallFunction<unknown>) => {
       try {
         return await callOn(client, fn);
       } catch (error) {
@@ -99,7 +98,7 @@ describe('LibvirtMachineInsightsService', () => {
   const service = new LibvirtMachineInsightsService(calls as never);
 
   beforeEach(() => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
     dom = { name: 'vm', uuid: parseUuid(UUID) as Uint8Array, id: 4 };
   });
 

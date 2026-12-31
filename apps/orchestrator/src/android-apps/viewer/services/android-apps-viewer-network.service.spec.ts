@@ -1,3 +1,4 @@
+import { describe, it, expect, vi } from 'vitest';
 import { OperationDeadline } from '../../../common/operation-deadline';
 import type { AndroidAppsTcpAdbService } from '../../common/services/android-apps-tcp-adb.service';
 import {
@@ -66,40 +67,40 @@ function inspectRuntime(
 function setup(current = runtime) {
   const sidecar = {
     adbTargetGeneration: 1,
-    ensureSidecarOnNetwork: jest.fn(),
-    connectAdb: jest.fn().mockResolvedValue(connected),
-    detachSidecarFromNetwork: jest.fn().mockResolvedValue(undefined),
+    ensureSidecarOnNetwork: vi.fn(),
+    connectAdb: vi.fn().mockResolvedValue(connected),
+    detachSidecarFromNetwork: vi.fn().mockResolvedValue(undefined),
   };
   sidecar.ensureSidecarOnNetwork.mockImplementation(async () => ({
     ...connected,
     sidecarGeneration: sidecar.adbTargetGeneration,
   }));
   const networks = {
-    getContainerIpOnNetwork: jest.fn().mockResolvedValue(adbHost),
+    getContainerIpOnNetwork: vi.fn().mockResolvedValue(adbHost),
   };
   const lifecycle = {
-    observe: jest.fn().mockResolvedValue(inspectRuntime()),
+    observe: vi.fn().mockResolvedValue(inspectRuntime()),
   };
   const policy = {
-    apply: jest.fn(),
-    remove: jest.fn(),
-    refreshViewerPolicy: jest
+    apply: vi.fn(),
+    remove: vi.fn(),
+    refreshViewerPolicy: vi
       .fn()
       .mockResolvedValue({ status: 'applied', message: 'Applied' }),
   };
   const writer = {
-    recordViewerNetworkPolicy: jest.fn().mockResolvedValue(true),
+    recordViewerNetworkPolicy: vi.fn().mockResolvedValue(true),
   };
-  const queries = { getStored: jest.fn().mockResolvedValue(current) };
+  const queries = { getStored: vi.fn().mockResolvedValue(current) };
   const gate = new AndroidAppsPolicyGate();
   const tcpAdb = {
-    prepare: jest
+    prepare: vi
       .fn()
       .mockResolvedValue({ stdout: 'ready', stderr: '', exitCode: 0 }),
   };
-  const features = { assertEnabled: jest.fn() };
+  const features = { assertEnabled: vi.fn() };
   const logs = {
-    append: jest.fn().mockResolvedValue(undefined),
+    append: vi.fn().mockResolvedValue(undefined),
   } as unknown as AndroidAppsLogService;
   const adbTargets = new AndroidAppsViewerAdbTargetService(
     sidecar as unknown as DockerSidecarNetworkPort,
@@ -134,10 +135,8 @@ function setup(current = runtime) {
 }
 
 describe('shared viewer target preparation', () => {
-  afterEach(() => jest.restoreAllMocks());
-
   it('reuses the observed ADB transport across minute captures and revalidates after five minutes', async () => {
-    jest.useFakeTimers();
+    vi.useFakeTimers();
     try {
       const redroid = {
         ...runtime,
@@ -152,7 +151,7 @@ describe('shared viewer target preparation', () => {
         );
       const prepared = await captureTarget();
       for (let minute = 1; minute < 5; minute += 1) {
-        jest.advanceTimersByTime(60_000);
+        vi.advanceTimersByTime(60_000);
         await expect(captureTarget()).resolves.toBe(prepared);
       }
       expect(sidecar.ensureSidecarOnNetwork).toHaveBeenCalledTimes(1);
@@ -161,11 +160,11 @@ describe('shared viewer target preparation', () => {
       expect(tcpAdb.prepare).toHaveBeenCalledTimes(1);
       expect(networks.getContainerIpOnNetwork).not.toHaveBeenCalled();
 
-      jest.advanceTimersByTime(60_000);
+      vi.advanceTimersByTime(60_000);
       await expect(captureTarget()).resolves.not.toBe(prepared);
       expect(sidecar.connectAdb).toHaveBeenCalledTimes(2);
     } finally {
-      jest.useRealTimers();
+      vi.useRealTimers();
     }
   });
 
@@ -223,7 +222,7 @@ describe('shared viewer target preparation', () => {
       }),
       viewer,
     );
-    const fetch = jest
+    const fetch = vi
       .spyOn(globalThis, 'fetch')
       .mockResolvedValueOnce(
         Response.json({ message: 'ADB unavailable' }, { status: 503 }),
@@ -419,7 +418,7 @@ describe('shared viewer target preparation', () => {
   });
 
   it('discards provisioning readiness after its short handoff window expires', async () => {
-    jest.useFakeTimers();
+    vi.useFakeTimers();
     try {
       const { viewer, sidecar, lifecycle } = setup();
       viewer.rememberProvisionedAdb(runtime, {
@@ -429,13 +428,13 @@ describe('shared viewer target preparation', () => {
         target: connected,
         purpose: 'interactive',
       });
-      jest.advanceTimersByTime(10_000);
+      vi.advanceTimersByTime(10_000);
 
       await viewer.prepareViewerTarget(runtime);
       expect(lifecycle.observe).not.toHaveBeenCalled();
       expect(sidecar.connectAdb).toHaveBeenCalledWith(adbHost, runtime.adbPort);
     } finally {
-      jest.useRealTimers();
+      vi.useRealTimers();
     }
   });
 
@@ -467,7 +466,7 @@ describe('shared viewer target preparation', () => {
       },
     });
     const sessions = {
-      tryCreateSessionForPreparedTarget: jest
+      tryCreateSessionForPreparedTarget: vi
         .fn()
         .mockResolvedValue({ id: 'display-session' }),
     };
@@ -475,11 +474,11 @@ describe('shared viewer target preparation', () => {
       config,
       sessions as unknown as AndroidAppsDisplaySidecarService,
       queries as unknown as AndroidAppsQueryService,
-      { recordViewerActivity: jest.fn() } as unknown as AndroidAppsStateWriter,
+      { recordViewerActivity: vi.fn() } as unknown as AndroidAppsStateWriter,
       viewer,
     );
     const adb = new AndroidAppsSidecarAdbService(config, viewer);
-    const fetch = jest
+    const fetch = vi
       .spyOn(globalThis, 'fetch')
       .mockResolvedValueOnce(Response.json({ output: '' }))
       .mockResolvedValueOnce(Response.json({ output: 'x'.repeat(512 * 1024) }))

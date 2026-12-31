@@ -1,5 +1,5 @@
 import { act, renderHook } from '@testing-library/react'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { getBff, sendBff } from '@/lib/http/bff'
 import { useActiveImageBuild } from './use-active-image-build'
 import type { ContainerImageBuildJob } from '@/shared/contracts/platform'
@@ -12,7 +12,6 @@ describe('active image build', () => {
     vi.useFakeTimers()
     vi.clearAllMocks()
   })
-  afterEach(() => vi.useRealTimers())
   it('coalesces focus and interval refreshes and ignores a late response after cancellation', async () => {
     let finish!: (value: ContainerImageBuildJob) => void
     vi.mocked(getBff).mockImplementation(

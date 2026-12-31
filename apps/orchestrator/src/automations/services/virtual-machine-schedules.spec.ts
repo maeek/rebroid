@@ -1,3 +1,4 @@
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import type { CreateAutomationTrigger } from '@rebroid/core/contracts/automation-triggers';
 import { NotFoundException } from '@nestjs/common';
 import { AutomationTrigger } from '../entities/automation-trigger.entity';
@@ -245,13 +246,13 @@ describe('schedules on virtual machines', () => {
   it('refuses a change that was made for the same UUID on another host', async () => {
     const { id } = await world.schedule();
     const update = world.triggers.updateConfiguration.bind(world.triggers);
-    jest
-      .spyOn(world.triggers, 'updateConfiguration')
-      .mockImplementationOnce(async (...change) => {
+    vi.spyOn(world.triggers, 'updateConfiguration').mockImplementationOnce(
+      async (...change) => {
         // Somebody else moves the schedule meanwhile.
         await world.service.update('owner', id, { target: elsewhere });
         return update(...change);
-      });
+      },
+    );
 
     await expect(
       world.service.update('owner', id, { name: 'Renamed' }),

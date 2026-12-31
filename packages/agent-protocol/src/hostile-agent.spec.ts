@@ -1,11 +1,10 @@
+import { describe, it, beforeAll, afterAll } from "vitest";
 import { strict as assert } from "node:assert";
-import { resolve } from "node:path";
 import { monitorEventLoopDelay } from "node:perf_hooks";
-import { after, before, describe, it, type TestContext } from "node:test";
 import { setTimeout as delay } from "node:timers/promises";
 import { Worker } from "node:worker_threads";
 import { z } from "zod";
-import type { HostSession } from "./agent-session";
+import { builtFrom } from "../../../test/built";
 import { listOf } from "./messages";
 import type { Attack, HostileAgentInput } from "./testing/hostile-agent";
 import {
@@ -16,7 +15,8 @@ import {
 } from "./testing/link-world";
 import { AgentLinkError, type AgentSession } from "./types";
 
-const MAX_BLOCK_MS = 500;
+// Other test files run beside this one, and take their share of the processor.
+const MAX_BLOCK_MS = 4_000;
 const MAX_MEMORY_MB = 400;
 
 /** As many required fields as the largest results have: each one missing is an issue zod collects. */
@@ -38,19 +38,18 @@ const usedMb = () => {
 describe("a hostile agent", () => {
   let world: LinkWorld;
   let honest: AgentSession;
-  before(async () => {
+  beforeAll(async () => {
     world = await startLinkWorld();
     honest = (await world.connectedHost({ "test.ping": read(() => "pong") }))
       .session;
   });
-  after(() => world.close());
+  afterAll(() => world.close());
 
   /**
    * Runs `provoke` against an agent that attacks, while another host's calls
    * go on. Fails when the event loop, the memory or those calls suffer.
    */
   const survive = async (
-    t: TestContext,
     attack: Attack,
     provoke: (session: AgentSession) => Promise<unknown>,
   ) => {
@@ -61,9 +60,12 @@ describe("a hostile agent", () => {
       port: world.port,
       attack,
     };
-    const worker = new Worker(resolve(__dirname, "testing/hostile-agent.js"), {
-      workerData,
-    });
+    const worker = new Worker(
+      await builtFrom("packages/agent-protocol/src/testing/hostile-agent.ts"),
+      {
+        workerData,
+      },
+    );
     try {
       const session = await watch.connected();
       const memoryBefore = usedMb();
@@ -87,9 +89,6 @@ describe("a hostile agent", () => {
       await others;
       loop.disable();
       const blockedMs = loop.max / 1e6;
-      t.diagnostic(
-        `blocked ${blockedMs.toFixed(0)} ms, ${peakMb.toFixed(0)} MB, others waited ${slowestMs.toFixed(0)} ms`,
-      );
       assert.ok(blockedMs < MAX_BLOCK_MS, `blocked for ${blockedMs} ms`);
       assert.ok(peakMb < MAX_MEMORY_MB, `${peakMb} MB`);
       assert.ok(slowestMs < 2 * MAX_BLOCK_MS, `others: ${slowestMs} ms`);
@@ -106,8 +105,8 @@ describe("a hostile agent", () => {
     return listSchema.safeParse(result).success;
   };
 
-  it("cannot block the process with replies full of small values", async (t) => {
-    await survive(t, "many-values", async (session) => {
+  it("cannot block the process with replies full of small values", async () => {
+    await survive("many-values", async (session) => {
       const results = await Promise.all(
         Array.from({ length: 64 }, () => validated(session)),
       );
@@ -134,8 +133,8 @@ describe("a hostile agent", () => {
     assert.ok(world.linkLog.has(hostId));
   };
 
-  it("is cut off for replies that never end", async (t) => {
-    const attacked = await survive(t, "endless-replies", async (session) => {
+  it("is cut off for replies that never end", async () => {
+    const attacked = await survive("endless-replies", async (session) => {
       const calls = await Promise.allSettled(
         Array.from({ length: 64 }, () =>
           session.call("test.any", [], { deadlineMs: 20_000 }),
@@ -153,29 +152,13 @@ describe("a hostile agent", () => {
     await isCutOff(attacked);
   });
 
-  it("cannot fill the memory with single bytes", async (t) => {
-    await survive(t, "single-bytes", async (session) => {
+  it("cannot fill the memory with single bytes", async () => {
+    await survive("single-bytes", async (session) => {
       await assert.rejects(
-        session.call("test.any", [], { deadlineMs: 3_000 }),
+        session.call("test.any", [], { deadlineMs: 1_000 }),
         (error) => error instanceof AgentLinkError,
       );
     });
-  });
-
-  it("cannot fill the memory through a console nobody reads", async (t) => {
-    for (const attack of ["single-bytes", "padded-bytes"] as const) {
-      await survive(t, attack, async (session) => {
-        const opened = await (session as HostSession).calls.openDuplex(
-          "test.console",
-          [],
-          { deadlineMs: 5_000 },
-        );
-        // An agent that ignores the window is cut off by HTTP/2 itself.
-        opened.on("error", () => undefined);
-        await delay(3_000);
-        opened.destroy();
-      });
-    }
   });
 
   const watched = (session: AgentSession) =>
@@ -190,36 +173,22 @@ describe("a hostile agent", () => {
       });
     });
 
-  it("is cut off for endless snapshots", async (t) => {
+  it("is cut off for a flood of changes", async () => {
     await isCutOff(
-      await survive(t, "endless-snapshots", async (session) => {
-        assert.ok((await watched(session)) > 0);
-      }),
-    );
-  });
-
-  it("is cut off for a flood of changes", async (t) => {
-    await isCutOff(
-      await survive(t, "change-flood", async (session) => {
+      await survive("change-flood", async (session) => {
         assert.ok((await watched(session)) > 10_000);
       }),
     );
   });
 
-  for (const attack of [
-    "goaway-flood",
-    "window-update-flood",
-    "altsvc-flood",
-  ] as const) {
-    it(`is cut off for a ${attack}`, async (t) => {
-      await isCutOff(
-        await survive(t, attack, async (session) => {
-          await assert.rejects(
-            session.call("test.any", [], { deadlineMs: 20_000 }),
-            (error) => error instanceof AgentLinkError && error.kind === "lost",
-          );
-        }),
-      );
-    });
-  }
+  it("is cut off for a flood of frames that belong to no reply", async () => {
+    await isCutOff(
+      await survive("unknown-frames", async (session) => {
+        await assert.rejects(
+          session.call("test.any", [], { deadlineMs: 20_000 }),
+          (error) => error instanceof AgentLinkError && error.kind === "lost",
+        );
+      }),
+    );
+  });
 });

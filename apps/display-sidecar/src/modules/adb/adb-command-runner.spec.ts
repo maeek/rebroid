@@ -1,5 +1,5 @@
+import { test } from "vitest";
 import assert from "node:assert/strict";
-import test from "node:test";
 import { HttpException } from "@nestjs/common";
 import { AdbCommandRunner } from "./adb-command-runner";
 import type { SidecarConfigService } from "../shared/sidecar-config.service";
@@ -93,7 +93,7 @@ test("ADB command runner settles when a daemon child keeps the output pipe open"
     ],
     8_000,
   );
-  t.after(() => {
+  t.onTestFinished(() => {
     try {
       process.kill(Number(result.stderr));
     } catch {

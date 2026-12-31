@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, renderHook } from '@testing-library/react'
-import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { beforeEach, expect, it, vi } from 'vitest'
 import { getBff } from '@/lib/http/bff'
 import {
   requestApplicationDeletionAction,
@@ -46,7 +46,6 @@ beforeEach(() => {
   vi.mocked(startApplicationsAction).mockReset()
   vi.useFakeTimers({ now: pageLoadedAt })
 })
-afterEach(() => vi.useRealTimers())
 
 const inventoryFilter = () => true
 const pageLoadedAt = Date.parse('2026-12-22T10:00:00Z')

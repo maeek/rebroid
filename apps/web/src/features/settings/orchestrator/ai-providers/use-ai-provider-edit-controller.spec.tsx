@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { actionError, actionOk } from '@/shared/actions/action-result'
 import { QueryClientWrapper } from '@/shared/testing/query-client-wrapper'
 import { OrchestratorAiProviderEditPageClient } from './orchestrator-ai-provider-edit-page-client'
@@ -40,7 +40,6 @@ describe('provider editor persistence', () => {
     vi.clearAllMocks()
     mocks.lookup.mockResolvedValue([])
   })
-  afterEach(() => vi.useRealTimers())
 
   it('keeps the connection draft until leaving is confirmed', async () => {
     const queryClient = new QueryClient()

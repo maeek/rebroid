@@ -1,5 +1,5 @@
+import { test } from "vitest";
 import assert from "node:assert/strict";
-import { test } from "node:test";
 import { runAdHocAiSchema } from "./automation-ai";
 import { automationRunSchema, runAutomationSchema } from "./automation-runs";
 import { automationDefinitionSchema } from "./automations";

@@ -1,5 +1,5 @@
 import { act, render, screen } from '@testing-library/react'
-import { afterEach, expect, it, vi } from 'vitest'
+import { expect, it, vi } from 'vitest'
 import { requestMiniPlayer } from '@/shared/model/mini-player-request'
 import { MiniPlayerLauncher } from './mini-player-launcher'
 
@@ -18,10 +18,6 @@ vi.mock('@/features/applications/domain/app-mapper', () => ({
 vi.mock('@/features/applications/viewer/display/display-viewer-embed', () => ({
   DisplayViewerEmbed: () => <div data-testid='hidden-viewer' />
 }))
-
-afterEach(() => {
-  vi.useRealTimers()
-})
 
 it('opens an external device in its own player and closes a pinned viewer first', () => {
   const closePinned = vi.fn()

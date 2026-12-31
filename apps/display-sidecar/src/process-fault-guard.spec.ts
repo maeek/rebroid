@@ -1,19 +1,23 @@
+import { test } from "vitest";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import test from "node:test";
+import { builtFrom } from "../../../test/built";
 import { ProcessFaultGuard } from "./process-fault-guard";
 
-const guardModule = require.resolve("./process-fault-guard");
-
-const runNode = (source: string) =>
+const runNode = async (source: string) =>
   spawnSync(process.execPath, ["-e", source], {
     encoding: "utf8",
     timeout: 10_000,
-    env: { ...process.env, GUARD_MODULE: guardModule },
+    env: {
+      ...process.env,
+      GUARD_MODULE: await builtFrom(
+        "apps/display-sidecar/src/process-fault-guard.ts",
+      ),
+    },
   });
 
-test("a fault escaping one callback leaves the process serving", () => {
-  const result = runNode(`
+test("a fault escaping one callback leaves the process serving", async () => {
+  const result = await runNode(`
     const { ProcessFaultGuard } = require(process.env.GUARD_MODULE);
     new ProcessFaultGuard().install();
     setTimeout(() => { throw new Error("session callback failed"); });
@@ -72,8 +76,8 @@ test("a shutdown that hangs still exits", async () => {
   assert.deepEqual(exits, [1]);
 });
 
-test("the watchdog kills a process whose event loop is blocked", () => {
-  const result = runNode(`
+test("the watchdog kills a process whose event loop is blocked", async () => {
+  const result = await runNode(`
     const { startEventLoopWatchdog } = require(process.env.GUARD_MODULE);
     startEventLoopWatchdog({ stallMs: 300, heartbeatMs: 50 });
     setTimeout(() => {
@@ -87,8 +91,8 @@ test("the watchdog kills a process whose event loop is blocked", () => {
   assert.match(result.stderr, /event loop stalled for \d+ms/);
 });
 
-test("the watchdog lets a healthy process exit on its own", () => {
-  const result = runNode(`
+test("the watchdog lets a healthy process exit on its own", async () => {
+  const result = await runNode(`
     const { startEventLoopWatchdog } = require(process.env.GUARD_MODULE);
     startEventLoopWatchdog({ stallMs: 300, heartbeatMs: 50 });
     setTimeout(() => process.stdout.write("done"), 500);

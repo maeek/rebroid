@@ -1,3 +1,4 @@
+import { describe, it, expect, vi } from 'vitest';
 import type { AutomationCommandOutputMetadata } from '@rebroid/core/automation/definition';
 import type { TargetCapability } from '@rebroid/core/automation/target-capabilities';
 import { AutomationConditionService } from '../condition/automation-condition.service';
@@ -15,16 +16,14 @@ const output = (
 
 const createService = () => {
   const registry = {
-    normalizeInput: jest.fn(
-      (_uses: string, input: Record<string, unknown>) => ({
-        ...input,
-      }),
-    ),
-    inputSchemaFor: jest.fn(() => ({
+    normalizeInput: vi.fn((_uses: string, input: Record<string, unknown>) => ({
+      ...input,
+    })),
+    inputSchemaFor: vi.fn(() => ({
       properties: { text: { type: 'string' }, message: { type: 'string' } },
     })),
-    needsOf: jest.fn((_uses: string): string[] => []),
-    outputsFor: jest.fn(() => [output('summary'), output('text')]),
+    needsOf: vi.fn((_uses: string): string[] => []),
+    outputsFor: vi.fn(() => [output('summary'), output('text')]),
   };
   const service = new AutomationDefinitionNormalizerService(
     registry as never,

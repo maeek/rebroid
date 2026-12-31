@@ -1,8 +1,8 @@
+import { test, type TestContext } from "vitest";
 import assert from "node:assert/strict";
 import { mkdir, mkdtemp, readdir, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { test, type TestContext } from "node:test";
 import type { AgentLog } from "@rebroid/agent-protocol";
 import {
   containerMetricsSchema,
@@ -52,7 +52,7 @@ const settings: MetricSettings = {
 const setup = async (t: TestContext, stateDir?: string) => {
   const directory =
     stateDir ?? (await mkdtemp(join(tmpdir(), "rebroid-agent-")));
-  t.after(() => rm(directory, { recursive: true, force: true }));
+  t.onTestFinished(() => rm(directory, { recursive: true, force: true }));
   const warnings: unknown[] = [];
   const log: AgentLog = {
     debug: () => undefined,

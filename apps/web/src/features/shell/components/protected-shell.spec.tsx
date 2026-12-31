@@ -23,7 +23,6 @@ vi.mock('./restore-in-progress-notice', () => ({ RestoreInProgressNotice: () => 
 describe('protected shell service health', () => {
   afterEach(() => {
     vi.mocked(usePathname).mockReturnValue('/machines')
-    vi.unstubAllGlobals()
   })
 
   it('omits diagnostics polling for a non-admin account', () => {

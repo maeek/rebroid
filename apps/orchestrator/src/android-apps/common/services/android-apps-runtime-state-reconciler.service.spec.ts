@@ -1,3 +1,4 @@
+import { describe, it, expect, vi } from 'vitest';
 import { AndroidApplication } from '../../android-application.entity';
 import {
   AndroidApplicationLifecycleStage,
@@ -24,7 +25,7 @@ describe('AndroidAppsRuntimeStateReconciler', () => {
     new AndroidAppsRuntimeStateReconciler(
       { getOrThrow: () => 60 } as never,
       { observe: async () => ({ exists: true, running: true }) } as never,
-      { remove: jest.fn() } as never,
+      { remove: vi.fn() } as never,
       {} as never,
       { saveReconciledRuntime: async () => true } as never,
       new AndroidAppsProvisioningTrackerService(),

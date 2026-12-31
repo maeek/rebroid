@@ -81,11 +81,6 @@ beforeEach(() => {
   window.localStorage.clear()
 })
 
-afterEach(() => {
-  vi.unstubAllGlobals()
-  vi.restoreAllMocks()
-})
-
 describe('ConsolePlayer connection', () => {
   it('mints a session, opens its own socket and shows the screen once connected', async () => {
     const { player, createSession } = renderPlayer()

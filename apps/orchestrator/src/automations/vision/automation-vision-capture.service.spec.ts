@@ -1,3 +1,4 @@
+import { describe, it, expect, vi } from 'vitest';
 import { AutomationVisionCaptureService } from './automation-vision-capture.service';
 import type { AutomationOcrPort } from './automation-ocr.port';
 import type {
@@ -6,13 +7,13 @@ import type {
 } from '../../workflow-targets/contracts/screen-ports';
 
 describe('AutomationVisionCaptureService', () => {
-  const ocr = { recognize: jest.fn() } as unknown as AutomationOcrPort;
+  const ocr = { recognize: vi.fn() } as unknown as AutomationOcrPort;
   const service = new AutomationVisionCaptureService(ocr);
 
   it('keeps the target until the UI dump settles when the screenshot fails', async () => {
     let finishDump!: () => void;
-    const dumpSettled = jest.fn();
-    const readUi = jest.fn(
+    const dumpSettled = vi.fn();
+    const readUi = vi.fn(
       () =>
         new Promise<ScreenUiTree>((resolve) => {
           finishDump = () => {
@@ -22,7 +23,7 @@ describe('AutomationVisionCaptureService', () => {
         }),
     );
     const screen: ScreenPort = {
-      capture: jest.fn().mockRejectedValue(new Error('screencap failed')),
+      capture: vi.fn().mockRejectedValue(new Error('screencap failed')),
       readUi,
       identity: () => 'run-1',
     };
@@ -55,7 +56,7 @@ describe('AutomationVisionCaptureService', () => {
       dataUrl: '',
       capturedAt: 'now',
     };
-    jest.mocked(ocr.recognize).mockResolvedValue({
+    vi.mocked(ocr.recognize).mockResolvedValue({
       result: { status: 'available', detections: [] },
     } as never);
 

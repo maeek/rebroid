@@ -1,3 +1,4 @@
+import { describe, it, expect } from 'vitest';
 import { enrolmentCommand } from './enrolment-command';
 
 const image = 'registry.example/host-agent:v1.2.3';

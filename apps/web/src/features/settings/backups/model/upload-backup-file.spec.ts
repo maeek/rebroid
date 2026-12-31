@@ -1,4 +1,4 @@
-import { afterEach, expect, it, vi } from 'vitest'
+import { expect, it, vi } from 'vitest'
 import { uploadBackupFile } from './upload-backup-file'
 
 class FakeUploadRequest {
@@ -38,8 +38,6 @@ class FakeUploadRequest {
     this.onloadend?.()
   }
 }
-
-afterEach(() => vi.unstubAllGlobals())
 
 const stored = {
   fileName: 'rebroid-backup-20261213T100000Z.zip',

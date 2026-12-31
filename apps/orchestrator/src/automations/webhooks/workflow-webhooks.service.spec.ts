@@ -1,3 +1,4 @@
+import { it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { updateWebhookSettingsSchema } from '@rebroid/core/contracts/workflow-webhooks';
 import { storedDefinitionJson } from '../testing/stored-definition-json';
 import {
@@ -75,14 +76,16 @@ const fixture = async ({
     targets,
     new SerialQueue(),
   );
-  const runner = { dispatch: jest.fn<void, [string, AdmittedRun]>() };
-  const auth = { assertAllowed: jest.fn(async () => ({})) };
+  const runner = {
+    dispatch: vi.fn<(...args: [string, AdmittedRun]) => void>(),
+  };
+  const auth = { assertAllowed: vi.fn(async () => ({})) };
   const service = new WorkflowWebhooksService(
     repo,
     workflows,
     features as never,
     writer,
-    new AutomationRunEventBus(writer, { publish: jest.fn() }),
+    new AutomationRunEventBus(writer, { publish: vi.fn() }),
     new AutomationRunAdmissionService(
       features as never,
       commandRegistry(),
@@ -260,7 +263,7 @@ it('lists ordered listeners across owned endpoints with one listener query', asy
       inputSecretsJson: '{}',
       workflowRevision: privateWorkflow.inputRevision!,
     });
-    const queries = jest.spyOn(db.logger, 'logQuery');
+    const queries = vi.spyOn(db.logger, 'logQuery');
     const endpoints = await repo.list('owner');
     expect(
       queries.mock.calls.filter(([sql]) => sql.startsWith('SELECT')),
@@ -296,7 +299,7 @@ it('lists owner summaries, fetches one detail, and retains the last accepted del
     await expect(repo.get('owner', other.endpoint.id)).rejects.toThrow(
       'not found',
     );
-    const clock = jest.spyOn(Date, 'now');
+    const clock = vi.spyOn(Date, 'now');
     try {
       const first = Date.UTC(2026, 0, 1);
       const latest = first + 1000;
@@ -488,7 +491,7 @@ it('checks allowed methods before admission and replay, and separates request fi
 
 it('expires deliveries and queued grants at the deadline, and allows explicit extension and removal', async () => {
   const { db, repo, runner, service, workflow } = await fixture();
-  const clock = jest.spyOn(Date, 'now');
+  const clock = vi.spyOn(Date, 'now');
   try {
     const start = Date.UTC(2026, 11, 1, 0, 0, 0);
     clock.mockReturnValue(start);
@@ -558,7 +561,7 @@ it('expires deliveries and queued grants at the deadline, and allows explicit ex
 
 it('rejects a delivery that expires while listeners are being authorized', async () => {
   const { db, repo, workflow, service, auth, runner } = await fixture();
-  const clock = jest.spyOn(Date, 'now');
+  const clock = vi.spyOn(Date, 'now');
   try {
     const start = Date.UTC(2026, 11, 1);
     clock.mockReturnValue(start);
@@ -631,7 +634,7 @@ it('maps escaped JSON Pointer tokens and rejects coercion', () => {
 it('logs unexpected authorization failures and still reports the listener unavailable', async () => {
   const { db, repo, service, endpoint, capability, listen, auth } =
     await fixture();
-  const logged = jest
+  const logged = vi
     .spyOn(Logger.prototype, 'error')
     .mockImplementation(() => undefined);
   try {

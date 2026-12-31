@@ -1,3 +1,12 @@
+import {
+  describe,
+  it,
+  expect,
+  beforeEach,
+  afterEach,
+  vi,
+  type Mock,
+} from 'vitest';
 import { ConflictException } from '@nestjs/common';
 import {
   type DefinitionDifference,
@@ -43,8 +52,9 @@ describe('VirtualMachineWorkflowTargetProvider', () => {
       return { finish: () => undefined };
     },
   };
-  const openDeviceLimit = jest.fn<Promise<number | undefined>, unknown[]>();
-  const authorize = jest.fn();
+  const openDeviceLimit =
+    vi.fn<(...args: unknown[]) => Promise<number | undefined>>();
+  const authorize = vi.fn();
   const base: MachineSnapshot = {
     name: 'base',
     description: null,
@@ -57,20 +67,21 @@ describe('VirtualMachineWorkflowTargetProvider', () => {
   };
   /** What the host answers about snapshots. The in-memory libvirt has none. */
   const snapshotPort = {
-    list: jest.fn<Promise<MachineSnapshot[]>, unknown[]>(),
-    create: jest.fn<Promise<MachineSnapshot>, unknown[]>(),
-    definitionChanges: jest.fn<Promise<DefinitionDifference[]>, unknown[]>(),
-    revert: jest.fn<Promise<void>, unknown[]>(),
-    delete: jest.fn<Promise<void>, unknown[]>(),
+    list: vi.fn<(...args: unknown[]) => Promise<MachineSnapshot[]>>(),
+    create: vi.fn<(...args: unknown[]) => Promise<MachineSnapshot>>(),
+    definitionChanges:
+      vi.fn<(...args: unknown[]) => Promise<DefinitionDifference[]>>(),
+    revert: vi.fn<(...args: unknown[]) => Promise<void>>(),
+    delete: vi.fn<(...args: unknown[]) => Promise<void>>(),
   } satisfies LibvirtMachineSnapshotsPort;
   /** The leases that runs took on a console, newest last. */
-  const leases: { release: jest.Mock; end: () => void }[] = [];
-  const acquire = jest.fn(async () => {
+  const leases: { release: Mock; end: () => void }[] = [];
+  const acquire = vi.fn(async () => {
     let end = () => {};
     const ended = new Promise<'machine_stopped'>((resolve) => {
       end = () => resolve('machine_stopped');
     });
-    const release = jest.fn(async () => undefined);
+    const release = vi.fn(async () => undefined);
     leases.push({ release, end });
     return {
       runId: leases.length,
@@ -87,9 +98,7 @@ describe('VirtualMachineWorkflowTargetProvider', () => {
   };
 
   beforeEach(async () => {
-    jest.useFakeTimers({
-      doNotFake: ['nextTick', 'setImmediate', 'queueMicrotask'],
-    });
+    vi.useFakeTimers();
     recorded.length = 0;
     leases.length = 0;
     acquire.mockClear();
@@ -136,7 +145,6 @@ describe('VirtualMachineWorkflowTargetProvider', () => {
   afterEach(async () => {
     await world.flush();
     await world.close();
-    jest.useRealTimers();
   });
 
   const definition = { spec: { steps: [] } } as never;
@@ -180,7 +188,7 @@ describe('VirtualMachineWorkflowTargetProvider', () => {
     (await world.model.readFresh(ref)).machine.state;
 
   it('names the machine it checks, not the app and profile of a device', async () => {
-    const onPhase = jest.fn().mockResolvedValue(undefined);
+    const onPhase = vi.fn().mockResolvedValue(undefined);
     await provider().prepare({
       target: { kind: 'virtual-machine', ...machines.db },
       ownerUserId: 'alice',
@@ -225,7 +233,7 @@ describe('VirtualMachineWorkflowTargetProvider', () => {
 
     it('does not find a machine without an owner', async () => {
       const uuid = fake.defineMachine('a', { name: 'unowned' });
-      await jest.advanceTimersByTimeAsync(1_000);
+      await vi.advanceTimersByTimeAsync(1_000);
       await expect(admit({ hostId: 'a', uuid })).rejects.toThrow(
         'was not found',
       );
@@ -265,13 +273,13 @@ describe('VirtualMachineWorkflowTargetProvider', () => {
     it('takes a machine whose host is connected, also under another name', async () => {
       await expect(tick()).resolves.toMatchObject({ targetHostId: 'a' });
       fake.renameMachine('a', machines.db.uuid, 'renamed');
-      await jest.advanceTimersByTimeAsync(1_000);
+      await vi.advanceTimersByTimeAsync(1_000);
       await expect(tick()).resolves.toMatchObject({ targetHostId: 'a' });
     });
 
     it('says that a machine was deleted', async () => {
       fake.undefineMachine('a', machines.db.uuid);
-      await jest.advanceTimersByTimeAsync(1_000);
+      await vi.advanceTimersByTimeAsync(1_000);
       await expect(tick()).rejects.toThrow(unowned);
     });
 
@@ -302,7 +310,7 @@ describe('VirtualMachineWorkflowTargetProvider', () => {
     it('says that its host was removed, which leaves the machine without an owner', async () => {
       world.metadata.onModuleInit();
       fake.deleteHost('a');
-      await jest.advanceTimersByTimeAsync(1_000);
+      await vi.advanceTimersByTimeAsync(1_000);
       await world.flush();
       expect(world.model.ownerOf(machines.db)).toBeNull();
       await expect(tick()).rejects.toThrow(
@@ -313,8 +321,8 @@ describe('VirtualMachineWorkflowTargetProvider', () => {
     });
 
     it('does not say that a host was removed before the hosts were read', async () => {
-      jest.spyOn(world.hosts, 'list').mockReturnValue([]);
-      jest.spyOn(world.hosts, 'isLoaded').mockReturnValue(false);
+      vi.spyOn(world.hosts, 'list').mockReturnValue([]);
+      vi.spyOn(world.hosts, 'isLoaded').mockReturnValue(false);
       await expect(tick()).rejects.toThrow(
         'The host of the virtual machine is not connected.',
       );
@@ -526,7 +534,7 @@ describe('VirtualMachineWorkflowTargetProvider', () => {
           outcome: 'uncertain',
           message: expect.stringContaining('may have run'),
         });
-        await jest.advanceTimersByTimeAsync(minuteMs);
+        await vi.advanceTimersByTimeAsync(minuteMs);
         expect(recorded).toHaveLength(1);
       },
     );
@@ -949,7 +957,7 @@ describe('VirtualMachineWorkflowTargetProvider', () => {
           outcome: 'uncertain',
           message: expect.stringContaining('may have run'),
         });
-        await jest.advanceTimersByTimeAsync(minuteMs);
+        await vi.advanceTimersByTimeAsync(minuteMs);
         expect(snapshotPort[call]).toHaveBeenCalledTimes(1);
       },
     );
@@ -1021,7 +1029,7 @@ describe('VirtualMachineWorkflowTargetProvider', () => {
       expect(off.settled).toBe('waiting');
 
       fake.forceOffMachine('a', machines.web.uuid);
-      await jest.advanceTimersByTimeAsync(1_000);
+      await vi.advanceTimersByTimeAsync(1_000);
       await world.flush();
 
       expect(off.settled).toBe('reached');
@@ -1038,7 +1046,7 @@ describe('VirtualMachineWorkflowTargetProvider', () => {
 
     describe('of a transient machine, which is gone from its host once it is off', () => {
       const goneAfter = async (ms: number) => {
-        await jest.advanceTimersByTimeAsync(ms);
+        await vi.advanceTimersByTimeAsync(ms);
         await world.flush();
       };
 
@@ -1082,11 +1090,11 @@ describe('VirtualMachineWorkflowTargetProvider', () => {
       fake.drop('a');
       // The snapshot still says that the machine runs.
       const running = await wait(machines.web, 'running');
-      await jest.advanceTimersByTimeAsync(minuteMs);
+      await vi.advanceTimersByTimeAsync(minuteMs);
       expect(running.settled).toBe('waiting');
 
       fake.restore('a');
-      await jest.advanceTimersByTimeAsync(lookIntervalMs);
+      await vi.advanceTimersByTimeAsync(lookIntervalMs);
       await world.flush();
       expect(running.settled).toBe('reached');
     });
@@ -1094,12 +1102,12 @@ describe('VirtualMachineWorkflowTargetProvider', () => {
     it('asks the guest agent only every few seconds', async () => {
       const before = fake.callCount('getInsights');
       const agent = await wait(machines.db, 'guest-agent');
-      await jest.advanceTimersByTimeAsync(4 * lookIntervalMs + 100);
+      await vi.advanceTimersByTimeAsync(4 * lookIntervalMs + 100);
       expect(agent.settled).toBe('waiting');
       expect(fake.callCount('getInsights') - before).toBe(5);
 
       fake.startMachine('a', machines.db.uuid);
-      await jest.advanceTimersByTimeAsync(lookIntervalMs);
+      await vi.advanceTimersByTimeAsync(lookIntervalMs);
       await world.flush();
       expect(agent.settled).toBe('reached');
     });
@@ -1114,9 +1122,9 @@ describe('VirtualMachineWorkflowTargetProvider', () => {
 
     it('ends at its own time limit', async () => {
       const off = await wait(machines.web, 'shut-off', { timeoutMs: 90_000 });
-      await jest.advanceTimersByTimeAsync(89_000);
+      await vi.advanceTimersByTimeAsync(89_000);
       expect(off.settled).toBe('waiting');
-      await jest.advanceTimersByTimeAsync(1_000);
+      await vi.advanceTimersByTimeAsync(1_000);
       await world.flush();
       expect(off.settled).toBe('Timed out waiting for the machine to be off.');
     });
@@ -1129,7 +1137,7 @@ describe('VirtualMachineWorkflowTargetProvider', () => {
       if (what === 'the machine is gone')
         fake.removeMachineQuietly('a', machines.web.uuid);
       else world.enabled.delete('feature.virtual-machines');
-      await jest.advanceTimersByTimeAsync(lookIntervalMs);
+      await vi.advanceTimersByTimeAsync(lookIntervalMs);
       await world.flush();
       expect(off.settled).toContain(message);
     });

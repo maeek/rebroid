@@ -29,8 +29,6 @@ beforeEach(() => {
 
 afterEach(() => {
   delete (Element.prototype as Partial<Element>).animate
-  vi.unstubAllGlobals()
-  vi.restoreAllMocks()
 })
 
 describe('DiffuseTransition', () => {

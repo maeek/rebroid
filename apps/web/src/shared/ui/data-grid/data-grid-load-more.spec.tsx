@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { DataGrid } from './data-grid'
 import type { DataGridColumnDef } from './data-grid-features'
 import type { DataGridLoadMore } from './data-grid-load-more'
@@ -20,10 +20,6 @@ const renderGrid = (loadMore: DataGridLoadMore) =>
   )
 
 describe('DataGrid load more', () => {
-  afterEach(() => {
-    vi.unstubAllGlobals()
-  })
-
   it('shows progress and loads the next page from its button', () => {
     const onLoadMore = vi.fn()
     renderGrid({ hasMore: true, loading: false, onLoadMore, total: 1204, itemLabel: 'events' })

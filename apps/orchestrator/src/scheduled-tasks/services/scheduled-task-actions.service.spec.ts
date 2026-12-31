@@ -1,3 +1,4 @@
+import { describe, it, expect, vi } from 'vitest';
 import { BadRequestException } from '@nestjs/common';
 import { FeatureDisabledException } from '../../feature-flags/feature-flags.service';
 import type { FeatureFlagsService } from '../../feature-flags/feature-flags.service';
@@ -12,9 +13,9 @@ const gate = 'feature.ocr' as const;
 const createRegistry = (enabled = true) => {
   const state = { enabled, setupPending: false };
   const features = {
-    isEnabled: jest.fn(() => state.enabled),
+    isEnabled: vi.fn(() => state.enabled),
     isUsageSetupPending: () => state.setupPending,
-    assertEnabled: jest.fn(() => {
+    assertEnabled: vi.fn(() => {
       if (!state.enabled) throw new FeatureDisabledException(gate);
     }),
   } as unknown as FeatureFlagsService;
@@ -33,7 +34,7 @@ const action = (
   label: 'Demo',
   description: 'A demo action.',
   capability: gate,
-  run: jest.fn(async () => ({ done: true })),
+  run: vi.fn(async () => ({ done: true })),
   ...patch,
 });
 
@@ -82,7 +83,7 @@ describe('scheduled task action registry', () => {
 
   it('runs an action with the stored payload and the task name', async () => {
     const { jobs, registry } = createRegistry();
-    const run = jest.fn(async () => 'ok');
+    const run = vi.fn(async () => 'ok');
     registry.register(action({ run }));
     await expect(registry.run('demo', { a: 1 }, 'Nightly demo')).resolves.toBe(
       'ok',
@@ -164,7 +165,7 @@ describe('scheduled task action registry', () => {
 
     it('is hidden and its runs fail as feature disabled while the feature is off', async () => {
       const { registry } = createRegistry(false);
-      const run = jest.fn();
+      const run = vi.fn();
       registry.register(action({ featureFlag: gate, run }));
       expect(registry.listActions()).toEqual([]);
       await expect(registry.run('demo', null, 'T')).rejects.toBeInstanceOf(
@@ -194,7 +195,7 @@ describe('scheduled task action registry', () => {
 });
 
 describe('retention payload helper', () => {
-  const cleanup = jest.fn();
+  const cleanup = vi.fn();
   const { normalizePayload, run } = withRetention(30, cleanup);
 
   it.each([true, [1], -1, 3651])(

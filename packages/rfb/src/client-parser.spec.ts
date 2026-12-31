@@ -1,5 +1,5 @@
+import { describe, it } from "vitest";
 import assert from "node:assert/strict";
-import { describe, it } from "node:test";
 import { ClientMessageParser, type ClientMessage } from "./client-parser";
 import { clipboardFlag, encoding, rfbLimits } from "./constants";
 import { RfbProtocolError, type RfbProtocolErrorCode } from "./errors";

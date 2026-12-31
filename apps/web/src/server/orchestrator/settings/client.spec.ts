@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { beforeEach, expect, it, vi } from 'vitest'
 import { logger } from '@/server/observability/logger'
 import { defaultRuntimeSettingsResponse } from '@/shared/model/settings/orchestrator-ui-settings'
 import { orchestratorSettingsClient as client } from './client'
@@ -27,7 +27,6 @@ beforeEach(() => {
   vi.clearAllMocks()
   vi.stubGlobal('fetch', fetchMock)
 })
-afterEach(() => vi.unstubAllGlobals())
 
 it('reads the settings with their services', async () => {
   answer(defaultRuntimeSettingsResponse)

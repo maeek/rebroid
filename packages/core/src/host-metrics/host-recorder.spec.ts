@@ -1,5 +1,5 @@
+import { test, beforeEach, afterEach } from "vitest";
 import assert from "node:assert/strict";
-import { afterEach, beforeEach, test } from "node:test";
 import { hostMetricsSchema, type MetricSettings } from "../contracts/metrics";
 import { openMetricFile } from "../metric-history/metric-file";
 import type { HostReading } from "./host-reading";

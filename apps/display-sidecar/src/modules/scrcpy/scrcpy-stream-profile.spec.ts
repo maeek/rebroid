@@ -1,5 +1,5 @@
+import { test, vi, type TestContext } from "vitest";
 import assert from "node:assert/strict";
-import test, { type TestContext } from "node:test";
 import { randomUUID } from "node:crypto";
 import { listExternalScrcpyJars, scrcpyServerJar } from "./scrcpy-server-jar";
 import { ScrcpyBootstrapSink } from "./scrcpy-bootstrap-sink";
@@ -22,7 +22,7 @@ function createSharedService(t: TestContext) {
   );
   service["diagnostics"].collectCompatibilityProbe = async () => null;
   service["runSource"] = () => new Promise<void>(() => undefined);
-  t.after(() => service.onModuleDestroy());
+  t.onTestFinished(() => service.onModuleDestroy());
   return service;
 }
 
@@ -90,7 +90,7 @@ test("a silent viewer joins a stream with sound at once and is told only what it
 });
 
 test("a viewer left alone with another viewer's settings restarts the source with its own", async (t) => {
-  t.mock.timers.enable({ apis: ["setTimeout"] });
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
   const service = createSharedService(t);
   const lingering = attachViewer(service);
   const reloaded = attachViewer(service, { bitrate: 2_000_000 });
@@ -100,9 +100,9 @@ test("a viewer left alone with another viewer's settings restarts the source wit
   // A short drop of the viewer that chose the settings changes nothing.
   lingering.attachment.detach();
   await settle();
-  t.mock.timers.tick(4_000);
+  vi.advanceTimersByTime(4_000);
   const returned = attachViewer(service);
-  t.mock.timers.tick(10_000);
+  vi.advanceTimersByTime(10_000);
   assert.equal(reloaded.closeCode(), undefined);
   assert.equal(
     returned.attachment.sourceAttemptId,
@@ -111,7 +111,7 @@ test("a viewer left alone with another viewer's settings restarts the source wit
 
   returned.attachment.detach();
   await settle();
-  t.mock.timers.tick(5_000);
+  vi.advanceTimersByTime(5_000);
   assert.equal(reloaded.closeCode(), 1012);
   const restarted = attachViewer(service, { bitrate: 2_000_000 });
   assert.notEqual(
@@ -122,7 +122,7 @@ test("a viewer left alone with another viewer's settings restarts the source wit
 });
 
 test("a viewer that moved from bootstrap to media still holds its settings", async (t) => {
-  t.mock.timers.enable({ apis: ["setTimeout"] });
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
   const service = createSharedService(t);
   const settle = () => new Promise((resolve) => setImmediate(resolve));
   const owner = attachViewer(service);
@@ -147,23 +147,23 @@ test("a viewer that moved from bootstrap to media still holds its settings", asy
   const media = bootstrap.attachMedia(new ScrcpyBootstrapSink())!;
   owner.attachment.detach();
   await settle();
-  t.mock.timers.tick(10_000);
+  vi.advanceTimersByTime(10_000);
   assert.equal(joined.closeCode(), undefined);
   media.detach();
   await settle();
-  t.mock.timers.tick(5_000);
+  vi.advanceTimersByTime(5_000);
   assert.equal(joined.closeCode(), 1012);
 });
 
 test("a virtual display keeps its source when another viewer leaves", async (t) => {
-  t.mock.timers.enable({ apis: ["setTimeout"] });
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
   const service = createSharedService(t);
   const newDisplay = { width: 1920, height: 1080, dpi: 160 };
   const first = attachViewer(service, { newDisplay });
   const second = attachViewer(service, { newDisplay, bitrate: 2_000_000 });
   first.attachment.detach();
   await new Promise((resolve) => setImmediate(resolve));
-  t.mock.timers.tick(10_000);
+  vi.advanceTimersByTime(10_000);
   assert.equal(second.closeCode(), undefined);
 });
 

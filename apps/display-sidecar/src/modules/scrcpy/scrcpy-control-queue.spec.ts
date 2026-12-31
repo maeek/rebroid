@@ -1,5 +1,5 @@
+import { test, vi } from "vitest";
 import assert from "node:assert/strict";
-import test from "node:test";
 import { ScrcpyControlDispatchError } from "./scrcpy-control-dispatch-error";
 import {
   confirmScrcpyControlWrite,
@@ -34,13 +34,13 @@ test("a queued command resolves only after it is written", async () => {
 });
 
 test("a command that expires before reconnect is never replayed", async (t) => {
-  t.mock.timers.enable({ apis: ["setTimeout", "Date"] });
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
   const queue = new ScrcpyControlQueue();
   const expired = assert.rejects(
     queue.enqueue("session", [Buffer.from([1])]),
     /did not reconnect in time/,
   );
-  t.mock.timers.tick(3_000);
+  vi.advanceTimersByTime(3_000);
   await expired;
   assert.equal(
     queue.flush("session", () => assert.fail("replayed expired input")),
@@ -49,11 +49,11 @@ test("a command that expires before reconnect is never replayed", async (t) => {
 });
 
 test("reconnect hands off the original dispatch deadline", async (t) => {
-  t.mock.timers.enable({ apis: ["setTimeout", "Date"] });
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
   const queue = new ScrcpyControlQueue();
   const deadline = Date.now() + 3_000;
   const queued = queue.enqueue("session", [Buffer.from([1])]);
-  t.mock.timers.tick(2_900);
+  vi.advanceTimersByTime(2_900);
   queue.flush("session", (_payloads, expiresAt) => {
     assert.equal(expiresAt, deadline);
     assert.equal(expiresAt - Date.now(), 100);
@@ -63,9 +63,9 @@ test("reconnect hands off the original dispatch deadline", async (t) => {
 });
 
 test("a submitted write without timely confirmation reports an unknown outcome once", (t) => {
-  t.mock.timers.enable({ apis: ["setTimeout", "Date"] });
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
   let confirm!: () => void;
-  const complete = t.mock.fn<(error?: Error | null) => void>();
+  const complete = vi.fn<(error?: Error | null) => void>();
   confirmScrcpyControlWrite(
     Date.now() + 100,
     (written) => {
@@ -73,13 +73,13 @@ test("a submitted write without timely confirmation reports an unknown outcome o
     },
     complete,
   );
-  t.mock.timers.tick(99);
-  assert.equal(complete.mock.callCount(), 0);
-  t.mock.timers.tick(1);
-  assert.equal(complete.mock.callCount(), 1);
-  const error = complete.mock.calls[0]?.arguments[0];
+  vi.advanceTimersByTime(99);
+  assert.equal(complete.mock.calls.length, 0);
+  vi.advanceTimersByTime(1);
+  assert.equal(complete.mock.calls.length, 1);
+  const error = complete.mock.calls[0]?.[0];
   assert.ok(error instanceof ScrcpyControlDispatchError);
   assert.equal(error.code, "control_outcome_unknown");
   confirm();
-  assert.equal(complete.mock.callCount(), 1);
+  assert.equal(complete.mock.calls.length, 1);
 });

@@ -1,3 +1,4 @@
+import { describe, it, expect, vi } from 'vitest';
 import type {
   AutomationAiProvider,
   AutomationAiProviderModel,
@@ -124,7 +125,7 @@ const createService = (openAi = false) => {
     ),
   );
   const providers = {
-    getProvider: jest.fn().mockResolvedValue(
+    getProvider: vi.fn().mockResolvedValue(
       openAi
         ? {
             provider: {
@@ -141,9 +142,9 @@ const createService = (openAi = false) => {
   } as unknown as AutomationAiProviderService;
   const chatClient = openAi
     ? new AutomationAiChatClientService()
-    : ({ chat: jest.fn() } as unknown as AutomationAiChatClientService);
+    : ({ chat: vi.fn() } as unknown as AutomationAiChatClientService);
   return {
-    chat: jest.mocked(chatClient.chat),
+    chat: vi.mocked(chatClient.chat),
     service: new AutomationAiYamlDraftService(
       providers,
       registry,
@@ -196,8 +197,6 @@ const completedDraft = (
 };
 
 describe('AutomationAiYamlDraftService', () => {
-  afterEach(() => jest.restoreAllMocks());
-
   it('drafts with Luna through Responses and replays reasoning on YAML repair', async () => {
     const reasoning = {
       type: 'reasoning',
@@ -219,7 +218,7 @@ describe('AutomationAiYamlDraftService', () => {
         `data: ${JSON.stringify({ type: 'response.completed', response: { status: 'completed', output } })}\n\n`,
         { headers: { 'content-type': 'text/event-stream' } },
       );
-    const fetchMock = jest
+    const fetchMock = vi
       .spyOn(globalThis, 'fetch')
       .mockImplementation(async (url) => {
         if (url === 'https://api.openai.com/v1/chat/completions') {
@@ -289,7 +288,7 @@ describe('AutomationAiYamlDraftService', () => {
   it('reports streamed progress and fails when OpenAI does not complete the response', async () => {
     const delta =
       'Preparing the requested workflow with a device wake step and an explicit wait for the home screen, using the commands and timeout limits available in this workspace.';
-    const fetchMock = jest
+    const fetchMock = vi
       .spyOn(globalThis, 'fetch')
       .mockResolvedValue(
         new Response(

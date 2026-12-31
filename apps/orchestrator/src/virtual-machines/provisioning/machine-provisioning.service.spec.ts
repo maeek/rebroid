@@ -1,3 +1,4 @@
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { BadRequestException } from '@nestjs/common';
 import {
   type ImportPlan,
@@ -241,9 +242,9 @@ describe('MachineProvisioningService create with a fixed address', () => {
   });
 
   it('creates nothing when the record could not be stored', async () => {
-    jest
-      .spyOn(world.store, 'update')
-      .mockRejectedValueOnce(new Error('disk full'));
+    vi.spyOn(world.store, 'update').mockRejectedValueOnce(
+      new Error('disk full'),
+    );
 
     await expect(service.createFromRecipe(context, input())).rejects.toThrow(
       'disk full',
@@ -258,9 +259,7 @@ describe('MachineProvisioningService create with a fixed address', () => {
     let uuid: string;
 
     beforeEach(() => {
-      jest.useFakeTimers({
-        doNotFake: ['nextTick', 'setImmediate', 'queueMicrotask'],
-      });
+      vi.useFakeTimers();
       service.onModuleInit();
       define = (_hostId, blueprint) => {
         uuid = blueprint.uuid;
@@ -270,7 +269,6 @@ describe('MachineProvisioningService create with a fixed address', () => {
 
     afterEach(() => {
       service.onModuleDestroy();
-      jest.useRealTimers();
     });
 
     const loseReply = async (overrides = {}) => {
@@ -280,7 +278,7 @@ describe('MachineProvisioningService create with a fixed address', () => {
     };
     const ref = () => ({ hostId: 'a', uuid });
     const pass = async (ms: number) => {
-      await jest.advanceTimersByTimeAsync(ms);
+      await vi.advanceTimersByTimeAsync(ms);
       await world.flush();
     };
 
@@ -637,7 +635,7 @@ describe('MachineProvisioningService on machines that exist', () => {
 
     it('is refused without the name of a machine the caller cannot see', async () => {
       await openWith('running');
-      jest.spyOn(templates, 'usable').mockReturnValue({
+      vi.spyOn(templates, 'usable').mockReturnValue({
         id: 't',
         name: 'Lab',
         hostId: 'a',

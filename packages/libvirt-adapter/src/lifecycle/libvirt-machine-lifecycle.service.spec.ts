@@ -1,3 +1,4 @@
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 import {
   DomainState,
   ErrorNumber,
@@ -23,26 +24,26 @@ const dom: NonnullDomain = {
 describe('LibvirtMachineLifecycleService', () => {
   let state: number;
   const client = {
-    domainLookupByUuid: jest.fn(async ({ uuid }: { uuid: Uint8Array }) => {
+    domainLookupByUuid: vi.fn(async ({ uuid }: { uuid: Uint8Array }) => {
       if (Buffer.compare(uuid, dom.uuid) !== 0) {
         throw libvirtError(ErrorNumber.ERR_NO_DOMAIN);
       }
       return { dom };
     }),
-    domainGetState: jest.fn(async () => ({ state, reason: 1 })),
-    domainCreateWithFlags: jest.fn(),
-    domainShutdownFlags: jest.fn(),
-    domainDestroyFlags: jest.fn(),
-    domainReboot: jest.fn(),
-    domainReset: jest.fn(),
-    domainSuspend: jest.fn(),
-    domainResume: jest.fn(),
-    domainSetAutostart: jest.fn(),
+    domainGetState: vi.fn(async () => ({ state, reason: 1 })),
+    domainCreateWithFlags: vi.fn(),
+    domainShutdownFlags: vi.fn(),
+    domainDestroyFlags: vi.fn(),
+    domainReboot: vi.fn(),
+    domainReset: vi.fn(),
+    domainSuspend: vi.fn(),
+    domainResume: vi.fn(),
+    domainSetAutostart: vi.fn(),
   };
   const options: HostCallOptions[] = [];
   const calls = {
     // The real host applies the deadline and maps errors; this stand-in maps them.
-    call: jest.fn(
+    call: vi.fn(
       async (callOptions: HostCallOptions, fn: HostCallFunction<unknown>) => {
         options.push(callOptions);
         try {
@@ -59,7 +60,7 @@ describe('LibvirtMachineLifecycleService', () => {
     state = DomainState.RUNNING;
     options.length = 0;
     for (const value of Object.values(client)) {
-      if (jest.isMockFunction(value)) value.mockClear();
+      if (vi.isMockFunction(value)) value.mockClear();
     }
     for (const call of [
       client.domainCreateWithFlags,

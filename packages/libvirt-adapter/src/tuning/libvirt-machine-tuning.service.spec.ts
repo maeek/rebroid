@@ -1,3 +1,4 @@
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 import {
   DomainVcpuFlags,
   DomainXMLFlags,
@@ -61,46 +62,46 @@ describe('LibvirtMachineTuningService', () => {
   let dom: NonnullDomain;
   let persistent: number;
   const client = {
-    domainLookupByUuid: jest.fn(async () => ({ dom })),
-    domainIsPersistent: jest.fn(async () => ({ persistent })),
-    domainGetXmlDesc: jest.fn(async ({ flags }: { flags: number }) => ({
+    domainLookupByUuid: vi.fn(async () => ({ dom })),
+    domainIsPersistent: vi.fn(async () => ({ persistent })),
+    domainGetXmlDesc: vi.fn(async ({ flags }: { flags: number }) => ({
       xml: flags & DomainXMLFlags.INACTIVE ? configXml : liveXml,
     })),
-    nodeGetCpuMap: jest.fn(async () => ({
+    nodeGetCpuMap: vi.fn(async () => ({
       cpumap: new Uint8Array([0b0000_1011]),
       online: 3,
       ret: 4,
     })),
-    nodeGetCellsFreeMemory: jest.fn(async () => ({
+    nodeGetCellsFreeMemory: vi.fn(async () => ({
       cells: [1_073_741_824n, 536_870_912n],
     })),
-    nodeGetFreePages: jest.fn(async ({ pages }: { pages: number[] }) => {
+    nodeGetFreePages: vi.fn(async ({ pages }: { pages: number[] }) => {
       if (pages[0] === 1_048_576)
         throw libvirtError(ErrorNumber.ERR_OPERATION_FAILED, 'no 1G pages');
       return { counts: [16n] };
     }),
-    domainGetVcpusFlags: jest.fn(async ({ flags }: { flags: number }) => {
+    domainGetVcpusFlags: vi.fn(async ({ flags }: { flags: number }) => {
       if (flags & DomainVcpuFlags.MAXIMUM) return { num: 4 };
       return { num: flags & CONFIG ? 4 : 2 };
     }),
-    domainGetVcpuPinInfo: jest.fn(
+    domainGetVcpuPinInfo: vi.fn(
       async ({ ncpumaps, flags }: { ncpumaps: number; flags: number }) => ({
         cpumaps: new Uint8Array(ncpumaps).fill(flags & LIVE ? 0b0011 : 0b1111),
         num: ncpumaps,
       }),
     ),
-    domainGetVcpus: jest.fn(async () => ({
+    domainGetVcpus: vi.fn(async () => ({
       info: [
         { number: 0, state: 1, cpuTime: 5_000n, cpu: 1 },
         { number: 1, state: 2, cpuTime: 7_000n, cpu: -1 },
       ],
       cpumaps: new Uint8Array(),
     })),
-    domainGetEmulatorPinInfo: jest.fn(async () => ({
+    domainGetEmulatorPinInfo: vi.fn(async () => ({
       cpumaps: new Uint8Array([0b1100]),
       ret: 1,
     })),
-    domainGetIothreadInfo: jest.fn(async ({ flags }: { flags: number }) => {
+    domainGetIothreadInfo: vi.fn(async ({ flags }: { flags: number }) => {
       if (flags & LIVE) throw libvirtError(ErrorNumber.ERR_NO_SUPPORT);
       return {
         info: [
@@ -110,47 +111,47 @@ describe('LibvirtMachineTuningService', () => {
         ret: 2,
       };
     }),
-    domainGetSchedulerType: jest.fn(async () => ({
+    domainGetSchedulerType: vi.fn(async () => ({
       type: 'posix',
       nparams: 2,
     })),
-    domainGetSchedulerParametersFlags: jest.fn(async () => ({
+    domainGetSchedulerParametersFlags: vi.fn(async () => ({
       params: [
         ullongParam('cpu_shares', 1024),
         { field: 'vcpu_quota', value: { type: 3 as const, value: -1n } },
       ],
     })),
-    domainGetMemoryParameters: jest.fn(
+    domainGetMemoryParameters: vi.fn(
       twoPhase(() => [
         ullongParam('hard_limit', MEMORY_PARAM_UNLIMITED),
         ullongParam('soft_limit', 1_048_576),
       ]),
     ),
-    domainGetNumaParameters: jest.fn(async () => {
+    domainGetNumaParameters: vi.fn(async () => {
       throw libvirtError(ErrorNumber.ERR_OPERATION_UNSUPPORTED);
     }),
-    domainGetInterfaceParameters: jest.fn(
+    domainGetInterfaceParameters: vi.fn(
       twoPhase((flags) => [
         uintParam('inbound.average', flags & LIVE ? 1000 : 0),
         uintParam('outbound.average', 0),
       ]),
     ),
-    domainGetBlockIoTune: jest.fn(
+    domainGetBlockIoTune: vi.fn(
       async (args: { disk: string; nparams: number; flags: number }) => {
         if (args.disk === 'sda')
           throw libvirtError(ErrorNumber.ERR_OPERATION_FAILED, 'no medium');
         return twoPhase(() => [ullongParam('total_iops_sec', 500)])(args);
       },
     ),
-    domainSetVcpusFlags: jest.fn(),
-    domainPinVcpuFlags: jest.fn(),
-    domainSetMemoryParameters: jest.fn(),
-    domainSetInterfaceParameters: jest.fn(),
-    domainSetLifecycleAction: jest.fn(),
+    domainSetVcpusFlags: vi.fn(),
+    domainPinVcpuFlags: vi.fn(),
+    domainSetMemoryParameters: vi.fn(),
+    domainSetInterfaceParameters: vi.fn(),
+    domainSetLifecycleAction: vi.fn(),
   };
   const options: HostCallOptions[] = [];
   const calls = {
-    call: jest.fn(
+    call: vi.fn(
       async (callOptions: HostCallOptions, fn: HostCallFunction<unknown>) => {
         options.push(callOptions);
         try {
@@ -164,7 +165,7 @@ describe('LibvirtMachineTuningService', () => {
   const service = new LibvirtMachineTuningService(calls as never);
 
   beforeEach(() => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
     options.length = 0;
     persistent = 1;
     dom = { name: 'vm', uuid: parseUuid(UUID) as Uint8Array, id: 4 };

@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, render } from '@testing-library/react'
-import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { beforeEach, expect, it, vi } from 'vitest'
 import { getBff, sendBff } from '@/lib/http/bff'
 import { LiveEventsProvider } from './live-events-provider'
 import { useRunEventSubscription } from './use-run-event-subscription'
@@ -64,12 +64,6 @@ beforeEach(() => {
       const events = (histories.get(runId) ?? []).filter(({ sequence }) => sequence > after)
       return Promise.resolve({ events, nextAfter: null })
     })
-})
-
-afterEach(() => {
-  vi.restoreAllMocks()
-  vi.unstubAllGlobals()
-  vi.useRealTimers()
 })
 
 it('reads a run when the stream names it, in a hidden tab too, and once a minute otherwise', async () => {

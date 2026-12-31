@@ -1,3 +1,4 @@
+import { expect, vi } from 'vitest';
 import { NotFoundException } from '@nestjs/common';
 import type { AutomationDefinitionStep } from '@rebroid/core/automation/definition';
 import { runFailures } from '@rebroid/core/automation/run-failures';
@@ -87,36 +88,36 @@ export const openVirtualMachineRunWorld = async () => {
     },
   };
   const power = {
-    start: jest.fn(async () => ({ alreadyRunning: false })),
-    shutdown: jest.fn(async () => 'requested' as const),
-    forceOff: jest.fn(async () => 'off' as const),
-    restart: jest.fn(async () => 'requested' as const),
-    pause: jest.fn(async () => ({ alreadyPaused: false })),
-    resume: jest.fn(async () => ({ alreadyRunning: false })),
+    start: vi.fn(async () => ({ alreadyRunning: false })),
+    shutdown: vi.fn(async () => 'requested' as const),
+    forceOff: vi.fn(async () => 'off' as const),
+    restart: vi.fn(async () => 'requested' as const),
+    pause: vi.fn(async () => ({ alreadyPaused: false })),
+    resume: vi.fn(async () => ({ alreadyRunning: false })),
   } satisfies MachinePowerPort;
   const state = {
-    read: jest.fn(async () => ({
+    read: vi.fn(async () => ({
       state: 'running' as const,
       health: null,
     })),
-    waitFor: jest.fn<Promise<void>, Parameters<MachineStatePort['waitFor']>>(
-      async () => undefined,
-    ),
+    waitFor: vi.fn<
+      (...args: Parameters<MachineStatePort['waitFor']>) => Promise<void>
+    >(async () => undefined),
   };
   const snapshots = {
-    create: jest.fn<Promise<void>, Parameters<MachineSnapshotPort['create']>>(
-      async () => undefined,
-    ),
-    revert: jest.fn<Promise<void>, Parameters<MachineSnapshotPort['revert']>>(
-      async () => undefined,
-    ),
-    delete: jest.fn<Promise<void>, Parameters<MachineSnapshotPort['delete']>>(
-      async () => undefined,
-    ),
+    create: vi.fn<
+      (...args: Parameters<MachineSnapshotPort['create']>) => Promise<void>
+    >(async () => undefined),
+    revert: vi.fn<
+      (...args: Parameters<MachineSnapshotPort['revert']>) => Promise<void>
+    >(async () => undefined),
+    delete: vi.fn<
+      (...args: Parameters<MachineSnapshotPort['delete']>) => Promise<void>
+    >(async () => undefined),
   };
-  const reauthorize = jest.fn<Promise<void>, [AbortSignal?, string?]>(
-    async () => undefined,
-  );
+  const reauthorize = vi.fn<
+    (...args: [AbortSignal?, string?]) => Promise<void>
+  >(async () => undefined);
   /** The account of the run no longer has the machine. */
   const machineLost = { value: false };
   const assertHeld = () => {
@@ -124,7 +125,7 @@ export const openVirtualMachineRunWorld = async () => {
       throw new NotFoundException('Virtual machine was not found.');
   };
   /** Sees every request for the machine, and refuses it when a test makes it throw. */
-  const admit = jest.fn<void, [AdmitTarget]>();
+  const admit = vi.fn<(...args: [AdmitTarget]) => void>();
   const targets = androidWorkflowTargets({}, features);
   targets.register({
     kind: 'virtual-machine',
@@ -162,7 +163,7 @@ export const openVirtualMachineRunWorld = async () => {
   const commands = commandRegistry();
   /** The web service, which knows the account of a run. */
   const authorization = {
-    assertAllowed: jest.fn(async () => ({ canUseInternet: false })),
+    assertAllowed: vi.fn(async () => ({ canUseInternet: false })),
   };
   /** The workflow as it is stored now, which a queued run reads again. */
   const saved = { workflow: new Automation() };

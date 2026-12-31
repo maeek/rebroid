@@ -1,3 +1,4 @@
+import { describe, it, expect } from 'vitest';
 import type { MachineBlueprint } from '../contracts/libvirt-machine-provisioning';
 import {
   parseXml,

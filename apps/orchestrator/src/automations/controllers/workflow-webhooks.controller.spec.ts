@@ -1,3 +1,4 @@
+import { describe, it, expect, vi } from 'vitest';
 import type { FastifyRequest } from 'fastify';
 import { WorkflowWebhooksController } from './workflow-webhooks.controller';
 
@@ -8,17 +9,17 @@ const capability = 'a'.repeat(43);
 
 const createController = () => {
   const repo = {
-    create: jest.fn().mockResolvedValue({ capability }),
-    rename: jest.fn().mockResolvedValue({ id: endpointId }),
-    updateSettings: jest.fn().mockResolvedValue({ id: endpointId }),
-    setEnabled: jest.fn().mockResolvedValue({ id: endpointId }),
+    create: vi.fn().mockResolvedValue({ capability }),
+    rename: vi.fn().mockResolvedValue({ id: endpointId }),
+    updateSettings: vi.fn().mockResolvedValue({ id: endpointId }),
+    setEnabled: vi.fn().mockResolvedValue({ id: endpointId }),
   };
   const service = {
-    addListener: jest.fn().mockResolvedValue({ id: endpointId }),
-    updateListener: jest.fn().mockResolvedValue({ id: endpointId }),
-    deliver: jest.fn().mockResolvedValue({ deliveryId: 'delivery-1' }),
+    addListener: vi.fn().mockResolvedValue({ id: endpointId }),
+    updateListener: vi.fn().mockResolvedValue({ id: endpointId }),
+    deliver: vi.fn().mockResolvedValue({ deliveryId: 'delivery-1' }),
   };
-  const features = { assertEnabled: jest.fn() };
+  const features = { assertEnabled: vi.fn() };
   const controller = new WorkflowWebhooksController(
     repo as never,
     service as never,

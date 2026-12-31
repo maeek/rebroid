@@ -1,5 +1,6 @@
 // Inventory reads against two real libvirtd containers acting as two hosts.
 // Run with `pnpm test:libvirt-adapter`; it is not part of `pnpm test`.
+import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import type { LibvirtInventoryPort } from '../contracts/libvirt-inventory.port';
 import { seedDaemon } from '../testing/daemon-seed';
 import { describeInventoryContract } from '../testing/inventory-contract';

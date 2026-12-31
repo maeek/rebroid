@@ -1,7 +1,5 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { createRdpClipboard, rdpOfferOf, readClipboard, writeClipboard, type ClipboardContent } from './rdp-clipboard'
-
-afterEach(() => vi.unstubAllGlobals())
 
 /** The backend of IronRDP, as far as its clipboard goes. */
 const createBackend = () => {

@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
-import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { beforeEach, expect, it, vi } from 'vitest'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { toast } from '@/hooks/use-toast'
 import { ActionResultError } from '@/shared/actions/action-result'
@@ -55,8 +55,6 @@ beforeEach(() => {
   list.mockImplementation(async path => folders[path]!)
   upload.mockImplementation(async (_folder, file) => ({ name: file.name }))
 })
-
-afterEach(() => vi.restoreAllMocks())
 
 it('opens its first folder and leads up to the home folder, with hidden names last', async () => {
   show()

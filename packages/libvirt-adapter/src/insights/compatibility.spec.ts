@@ -1,3 +1,4 @@
+import { describe, it, expect } from 'vitest';
 import { fakeDomainCapabilities } from '../testing/fake-domain-capabilities';
 import { readFixture } from '../testing/read-fixture';
 import { compatibilityOf } from './compatibility';

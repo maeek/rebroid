@@ -1,3 +1,4 @@
+import { expect } from 'vitest';
 import { HttpException } from '@nestjs/common';
 import type { HostDiskPort } from '../contracts/host-disk.port';
 

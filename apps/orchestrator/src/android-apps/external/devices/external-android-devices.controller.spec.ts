@@ -1,3 +1,12 @@
+import {
+  describe,
+  it,
+  expect,
+  beforeEach,
+  beforeAll,
+  afterAll,
+  vi,
+} from 'vitest';
 import type { NestFastifyApplication } from '@nestjs/platform-fastify';
 import { serveControllers } from '../../../feature-flags/testing/serve-controllers';
 import { ExternalAndroidDevicesController } from './external-android-devices.controller';
@@ -47,16 +56,16 @@ const presented = {
 describe('ExternalAndroidDevicesController', () => {
   let app: NestFastifyApplication;
   const devices = {
-    pairWireless: jest.fn(),
-    checkTcpEndpoint: jest.fn(),
-    updateTcpPolicy: jest.fn(),
-    updateTrustPolicy: jest.fn(),
-    forgetTrustOfDevices: jest.fn(),
-    register: jest.fn(),
-    connect: jest.fn(),
-    verify: jest.fn(),
-    rememberAttachment: jest.fn(),
-    setUnattendedConnect: jest.fn(),
+    pairWireless: vi.fn(),
+    checkTcpEndpoint: vi.fn(),
+    updateTcpPolicy: vi.fn(),
+    updateTrustPolicy: vi.fn(),
+    forgetTrustOfDevices: vi.fn(),
+    register: vi.fn(),
+    connect: vi.fn(),
+    verify: vi.fn(),
+    rememberAttachment: vi.fn(),
+    setUnattendedConnect: vi.fn(),
   };
 
   beforeAll(async () => {
@@ -69,7 +78,7 @@ describe('ExternalAndroidDevicesController', () => {
   });
   afterAll(() => app.close());
   beforeEach(() => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
     devices.pairWireless.mockResolvedValue({ status: 'paired' });
     devices.checkTcpEndpoint.mockResolvedValue({ status: 'not_allowed' });
     devices.updateTcpPolicy.mockResolvedValue({ revision: 1, endpoints: [] });

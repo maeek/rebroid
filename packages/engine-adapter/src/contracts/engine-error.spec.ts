@@ -1,3 +1,4 @@
+import { describe, it, expect } from 'vitest';
 import { EngineError, engineErrorKinds, mayHaveRun } from './engine-error';
 
 describe(EngineError.name, () => {

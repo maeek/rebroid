@@ -1,3 +1,4 @@
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { Logger } from '@nestjs/common';
 import { LibvirtAdapterError } from '@rebroid/libvirt-adapter/contracts';
 import { createSshLibvirt } from '@rebroid/libvirt-adapter/ssh';
@@ -43,19 +44,19 @@ const setup = async () => {
     subscribe: () => () => undefined,
   };
   const agents = {
-    accept: jest.fn(() => jest.fn()),
-    consumer: jest.fn(),
+    accept: vi.fn(() => vi.fn()),
+    consumer: vi.fn(),
     hosts: () => [],
     localHostName: () => null,
     subscribeHosts: () => () => undefined,
     hostsChanged: async () => undefined,
     connectedAgent: () => null,
     openEnrolment: () => null,
-    issueToken: jest.fn(),
-    hostRemoved: jest.fn(async () => undefined),
+    issueToken: vi.fn(),
+    hostRemoved: vi.fn(async () => undefined),
     close: async () => undefined,
   };
-  const metrics = { hostState: jest.fn(), forget: jest.fn() };
+  const metrics = { hostState: vi.fn(), forget: vi.fn() };
   const service = new LibvirtHostsService(
     { get: () => false } as never,
     repository,
@@ -75,7 +76,7 @@ const setup = async () => {
   opened.push({ service, db });
   await service.onApplicationBootstrap();
   /** Runs the first attempt and, if it failed, the first retry. */
-  const settle = () => jest.advanceTimersByTimeAsync(5_000);
+  const settle = () => vi.advanceTimersByTimeAsync(5_000);
   return {
     repository,
     service,
@@ -90,9 +91,7 @@ const setup = async () => {
 
 beforeEach(() => {
   Logger.overrideLogger(false);
-  jest.useFakeTimers({
-    doNotFake: ['nextTick', 'setImmediate', 'queueMicrotask'],
-  });
+  vi.useFakeTimers();
   setWorkflowKeyring(KEYRING);
 });
 
@@ -101,7 +100,7 @@ afterEach(async () => {
     await service.onModuleDestroy();
     await db.destroy();
   }
-  jest.useRealTimers();
+  vi.useRealTimers();
   setWorkflowKeyring(null);
 });
 
@@ -201,14 +200,14 @@ describe('SSH hosts', () => {
       ...hostInput,
       hostKeyFingerprint: FIRST_KEY,
     });
-    await jest.advanceTimersByTimeAsync(0);
+    await vi.advanceTimersByTimeAsync(0);
     expect(stateOf(created.id)).toMatchObject({
       state: 'unreachable',
       reason: { code: 'authentication-failed' },
     });
     // A re-keyed key the host rejected is skipped for 30 s; a request tries it again.
     const rekeyed = await service.rekey(created.id);
-    await jest.advanceTimersByTimeAsync(0);
+    await vi.advanceTimersByTimeAsync(0);
     sshd.authorized.add(rekeyed.publicKey);
 
     const attempts = sshd.attempts.length;
@@ -233,11 +232,11 @@ describe('SSH hosts', () => {
     const logged: string[] = [];
     Logger.overrideLogger(['log', 'warn', 'error', 'debug', 'verbose']);
     for (const level of ['log', 'warn', 'error', 'debug', 'verbose'] as const) {
-      jest
-        .spyOn(Logger.prototype, level)
-        .mockImplementation((...args: unknown[]) => {
+      vi.spyOn(Logger.prototype, level).mockImplementation(
+        (...args: unknown[]) => {
           logged.push(args.map(String).join(' '));
-        });
+        },
+      );
     }
 
     const created = await create(service, hostInput);
@@ -262,7 +261,7 @@ describe('SSH hosts', () => {
     expect(everything).not.toContain(body);
     expect(JSON.stringify(stored)).not.toContain(body);
     expect(stored?.sealedPrivateKey).not.toContain('PRIVATE KEY');
-    jest.restoreAllMocks();
+    vi.restoreAllMocks();
   });
 
   it('pins the first host key and connects with it afterwards', async () => {
@@ -304,7 +303,7 @@ describe('SSH hosts', () => {
 
     sshd.hostKey = SECOND_KEY;
     sshd.drop();
-    await jest.advanceTimersByTimeAsync(60_000);
+    await vi.advanceTimersByTimeAsync(60_000);
 
     expect(stateOf(created.id)).toMatchObject({
       state: 'host-key-changed',
@@ -344,7 +343,7 @@ describe('SSH hosts', () => {
 
     // The new key is not installed yet: the host keeps connecting with the old one.
     sshd.drop();
-    await jest.advanceTimersByTimeAsync(60_000);
+    await vi.advanceTimersByTimeAsync(60_000);
     expect(stateOf(created.id)?.state).toBe('connected');
     expect(sshd.attempts.at(-1)?.publicKey).toBe(created.publicKey);
     let stored = await repository.findById(created.id);
@@ -354,7 +353,7 @@ describe('SSH hosts', () => {
     // Once installed, the next connect uses and keeps it.
     sshd.authorized.add(rekeyed.publicKey);
     sshd.drop();
-    await jest.advanceTimersByTimeAsync(60_000);
+    await vi.advanceTimersByTimeAsync(60_000);
     stored = await repository.findById(created.id);
     expect(stored?.publicKey).toBe(rekeyed.publicKey);
     expect(stored?.pendingPublicKey).toBeNull();
@@ -373,7 +372,7 @@ describe('SSH hosts', () => {
     setWorkflowKeyring(null);
     setWorkflowKeyring(OTHER_KEYRING);
     sshd.drop();
-    await jest.advanceTimersByTimeAsync(60_000);
+    await vi.advanceTimersByTimeAsync(60_000);
     expect(stateOf(created.id)).toMatchObject({
       state: 'unreachable',
       reason: { code: 'key_unavailable' },
@@ -389,7 +388,7 @@ describe('SSH hosts', () => {
     expect(service.list()).toHaveLength(1);
 
     setWorkflowKeyring(KEYRING);
-    await jest.advanceTimersByTimeAsync(60_000);
+    await vi.advanceTimersByTimeAsync(60_000);
     expect(stateOf(created.id)?.state).toBe('connected');
   });
 });

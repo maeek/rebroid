@@ -1,3 +1,4 @@
+import { describe, it, expect } from 'vitest';
 import { BackupSetupEligibilityService } from './backup-setup-eligibility.service';
 
 const check = (...counts: Record<string, number>[]) =>

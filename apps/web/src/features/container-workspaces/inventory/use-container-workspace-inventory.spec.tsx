@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
-import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { beforeEach, expect, it, vi } from 'vitest'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { toast } from '@/hooks/use-toast'
 import { getBff } from '@/lib/http/bff'
@@ -87,8 +87,6 @@ const show = (props: Shown = {}) =>
     </TooltipProvider>,
     { wrapper: QueryClientWrapper }
   )
-
-afterEach(() => vi.unstubAllGlobals())
 beforeEach(() => {
   vi.clearAllMocks()
   vi.mocked(getBff).mockReturnValue(new Promise(() => {}))

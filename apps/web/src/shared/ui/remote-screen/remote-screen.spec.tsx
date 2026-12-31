@@ -1,6 +1,6 @@
 import { useImperativeHandle, type ReactNode } from 'react'
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { toast, toastFailure } from '@/hooks/use-toast'
 import { getBff, sendBff } from '@/lib/http/bff'
@@ -128,7 +128,6 @@ beforeEach(() => {
     }
   )
 })
-afterEach(() => vi.unstubAllGlobals())
 
 describe('RemoteScreen with VNC', () => {
   it('asks for the password over the open socket and says that the connection is not encrypted', async () => {

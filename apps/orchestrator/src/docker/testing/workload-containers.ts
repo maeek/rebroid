@@ -1,3 +1,4 @@
+import { vi } from 'vitest';
 import { DockerContainerLifecycleService } from '../containers/services/docker-container-lifecycle.service';
 import {
   DockerRebroidIdentityService,
@@ -8,8 +9,8 @@ import { openFakeEngine } from './fake-container-engine';
 
 /** The real port on a fake engine, for an orchestrator that runs outside a container. */
 export const openWorkloadContainers = async () => {
-  jest.spyOn(ownSurroundings, 'inContainer').mockReturnValue(false);
-  jest.spyOn(ownSurroundings, 'mountInfo').mockReturnValue('');
+  vi.spyOn(ownSurroundings, 'inContainer').mockReturnValue(false);
+  vi.spyOn(ownSurroundings, 'mountInfo').mockReturnValue('');
   const world = await openFakeEngine();
   const lifecycle = new DockerContainerLifecycleService(world.engine);
   const port = new DockerWorkloadContainersService(

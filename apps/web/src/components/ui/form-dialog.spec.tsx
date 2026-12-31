@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { useAction } from '@/hooks/use-action'
 import { ActionResultError } from '@/shared/actions/action-result'
 import { DialogForm, FormDialog } from './form-dialog'
@@ -28,8 +28,6 @@ const setDesktop = (initial: boolean) => {
       for (const listener of listeners) listener()
     })
 }
-
-afterEach(() => vi.unstubAllGlobals())
 
 const NameForm = ({ save, close }: { save: (name: string) => Promise<void>; close: () => void }) => {
   const [name, setName] = useState('')

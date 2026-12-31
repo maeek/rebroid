@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { fireEvent, render as renderAlone, screen, waitFor, within } from '@testing-library/react'
 import { usePathname } from 'next/navigation'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { toast } from '@/hooks/use-toast'
 import { getBff } from '@/lib/http/bff'
 import { pullPlatformImageAction, removePlatformImageAction } from '@/server/orchestrator/platform/image-actions'
@@ -91,8 +91,6 @@ describe('runtime resource header actions', () => {
       }
     )
   })
-
-  afterEach(() => vi.unstubAllGlobals())
 
   it('places image removal beside its heading and opens confirmation before mutating', () => {
     render(<RuntimeImageDetail details={imageDetails} />)

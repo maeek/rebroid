@@ -1,3 +1,4 @@
+import { describe, it, expect } from 'vitest';
 import type { ContainerInspectInfo } from 'dockerode';
 import { observeRuntimeContainer } from './container-runtime-observation';
 

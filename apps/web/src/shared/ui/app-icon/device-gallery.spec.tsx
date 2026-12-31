@@ -1,5 +1,5 @@
 import { render, screen } from '@testing-library/react'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { DeviceGallery, useDeviceGalleryItemProps, type DeviceGalleryItem } from './device-gallery'
 
 class ResizeObserverStub {
@@ -34,10 +34,6 @@ describe('DeviceGallery', () => {
       y: 0,
       toJSON: () => ({})
     })
-  })
-  afterEach(() => {
-    vi.unstubAllGlobals()
-    vi.restoreAllMocks()
   })
 
   it('places every tile of a short gallery side by side at its screen width', () => {

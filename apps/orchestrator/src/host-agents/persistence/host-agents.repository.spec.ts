@@ -1,3 +1,4 @@
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { DataSource } from 'typeorm';
 import { AgentAuthority } from './agent-authority.entity';
 import { HostAgent } from './host-agent.entity';
@@ -11,7 +12,7 @@ describe('HostAgentsRepository', () => {
   let repository: HostAgentsRepository;
 
   beforeEach(async () => {
-    jest.useFakeTimers({ doNotFake: ['nextTick', 'setImmediate'] });
+    vi.useFakeTimers();
     db = await openTestDatabase([AgentAuthority, HostAgent]);
     await db.query(
       `INSERT INTO libvirt_hosts (id, kind, name) VALUES ('far', 'agent', 'Far')`,
@@ -20,7 +21,7 @@ describe('HostAgentsRepository', () => {
   });
 
   afterEach(async () => {
-    jest.useRealTimers();
+    vi.useRealTimers();
     await db.destroy();
   });
 
@@ -76,7 +77,7 @@ describe('HostAgentsRepository', () => {
     await issue('token');
     expect(await repository.claimToken('guess', 'key')).toBeNull();
 
-    jest.advanceTimersByTime(60 * minute);
+    vi.advanceTimersByTime(60 * minute);
 
     expect(await repository.claimToken('token', 'key')).toBeNull();
   });
@@ -85,12 +86,12 @@ describe('HostAgentsRepository', () => {
     await issue('token');
     await repository.claimToken('token', 'key');
 
-    jest.advanceTimersByTime(70 * minute - 1);
+    vi.advanceTimersByTime(70 * minute - 1);
     expect(await repository.find('far')).toMatchObject({
       enrolmentKeyHash: 'key',
     });
 
-    jest.advanceTimersByTime(1);
+    vi.advanceTimersByTime(1);
     expect(await repository.find('far')).toMatchObject({
       enrolmentKeyHash: null,
     });

@@ -1,3 +1,4 @@
+import { describe, it, expect } from 'vitest';
 import { validateContainerImageBuildReference } from './container-image-reference';
 
 describe('container image build reference validation', () => {

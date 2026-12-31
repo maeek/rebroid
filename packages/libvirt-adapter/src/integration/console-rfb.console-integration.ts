@@ -3,6 +3,7 @@
 // framebuffer fixtures for the automation client. Run with
 // `pnpm test:console-integration`; with `--capture-fixtures` the script also
 // writes the fixtures to `packages/rfb/fixtures/qemu`.
+import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import {
   RfbAuthenticationError,
   RfbClient,

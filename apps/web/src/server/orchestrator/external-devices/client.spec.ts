@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { beforeEach, expect, it, vi } from 'vitest'
 import { externalDeviceClient as client } from './client'
 import type { ExternalDevice } from '@/shared/contracts/external-device'
 
@@ -35,7 +35,6 @@ beforeEach(() => {
   fetchMock.mockReset()
   vi.stubGlobal('fetch', fetchMock)
 })
-afterEach(() => vi.unstubAllGlobals())
 
 it('reads devices with their connection', async () => {
   answer([device])

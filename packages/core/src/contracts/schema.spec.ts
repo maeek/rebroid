@@ -1,5 +1,5 @@
+import { test } from "vitest";
 import assert from "node:assert/strict";
-import { test } from "node:test";
 import { answerSide, requestSide, type Side } from "./schema";
 
 const disk = ({ object, text, int, list }: Side) =>

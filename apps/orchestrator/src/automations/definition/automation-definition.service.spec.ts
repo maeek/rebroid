@@ -1,3 +1,4 @@
+import { describe, it, expect, vi } from 'vitest';
 import { managedPorts } from '../../android-apps/testing/android-ports';
 import { BadRequestException } from '@nestjs/common';
 import { AiAutomationCommandsService } from '../commands/ai-automation-commands.service';
@@ -267,7 +268,7 @@ spec:
         { path },
         managedPorts(
           {},
-          { adb: { pullFile: jest.fn().mockResolvedValue(data) } },
+          { adb: { pullFile: vi.fn().mockResolvedValue(data) } },
         ),
       ),
     ).resolves.toMatchObject({ data });
@@ -280,7 +281,7 @@ spec:
       'path',
       'sizeBytes',
     ]);
-    const pushFile = jest.fn().mockResolvedValue({ pushed: true });
+    const pushFile = vi.fn().mockResolvedValue({ pushed: true });
     await registry.execute(
       'android.pushFile',
       { path, contentBase64: '' },

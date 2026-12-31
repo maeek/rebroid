@@ -1,3 +1,4 @@
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { chmod, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { connect, createServer, type Server } from 'node:net';
 import { tmpdir } from 'node:os';
@@ -40,7 +41,7 @@ describe('ScreenEncoder', () => {
   let server: Server;
   let received: string[];
   const sources: PictureSource[] = [];
-  const warn = jest.fn();
+  const warn = vi.fn();
 
   beforeEach(async () => {
     dir = await mkdtemp(join(tmpdir(), 'rebroid-encoder-'));
@@ -75,7 +76,7 @@ describe('ScreenEncoder', () => {
     });
   const open = async (encoder: ScreenEncoder) => {
     const updates: string[] = [];
-    const end = jest.fn();
+    const end = vi.fn();
     const source = await encoder.open(dial, {
       update: (message) => updates.push(message.toString()),
       end,

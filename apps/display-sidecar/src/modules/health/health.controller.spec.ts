@@ -1,5 +1,5 @@
+import { test } from "vitest";
 import assert from "node:assert/strict";
-import { test } from "node:test";
 import { ServiceUnavailableException } from "@nestjs/common";
 import type { ExternalAdbDaemon } from "../external-adb/external-adb-daemon";
 import type { SidecarConfigService } from "../shared/sidecar-config.service";

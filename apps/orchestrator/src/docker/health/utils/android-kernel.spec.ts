@@ -1,3 +1,4 @@
+import { it, expect } from 'vitest';
 import { androidKernelNote, type KernelListings } from './android-kernel';
 
 const complete: KernelListings = {

@@ -1,6 +1,6 @@
 import type { ComponentProps } from 'react'
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { ConsolePlayer, type ConsolePlayerProps } from './console-player'
 import { FakeConsoleSocket } from './console-socket.test-support'
@@ -75,11 +75,6 @@ beforeEach(() => {
   )
   FakeConsoleSocket.reset()
   vi.stubGlobal('WebSocket', FakeConsoleSocket)
-})
-
-afterEach(() => {
-  vi.unstubAllGlobals()
-  vi.restoreAllMocks()
 })
 
 describe('ConsolePlayer stage', () => {

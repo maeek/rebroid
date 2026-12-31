@@ -1,5 +1,5 @@
+import { test } from "vitest";
 import assert from "node:assert/strict";
-import test from "node:test";
 import { ScrcpyStreamLiveness } from "./scrcpy-stream-liveness";
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));

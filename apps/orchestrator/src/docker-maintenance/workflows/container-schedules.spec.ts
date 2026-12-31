@@ -1,3 +1,4 @@
+import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { AutomationAuthorizationError } from '../../automations/runner/automation-run-authorization.service';
 import { openScheduleWorld } from '../../automations/testing/schedule-world';
 import {
@@ -25,7 +26,6 @@ describe('schedules on containers', () => {
   afterEach(async () => {
     await world.close();
     engine.close();
-    jest.restoreAllMocks();
   });
 
   const forgetRights = () =>

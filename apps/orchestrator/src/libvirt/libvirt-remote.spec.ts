@@ -1,3 +1,4 @@
+import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest';
 import { Readable } from 'node:stream';
 import type { LibvirtHost, LibvirtPorts } from '@rebroid/libvirt-adapter';
 import {
@@ -49,22 +50,30 @@ const blueprint: MachineBlueprint = {
 };
 
 describe('changes on a host behind an agent', () => {
-  const create = jest.fn<
-    Promise<{ uuid: string }>,
-    Parameters<LibvirtPorts['machineProvisioning']['create']>
-  >();
-  const apply = jest.fn<
-    Promise<MachineDefinitionOutcome>,
-    Parameters<LibvirtPorts['machineDefinition']['apply']>
-  >();
-  const setMemoryLimits = jest.fn<
-    Promise<void>,
-    Parameters<LibvirtPorts['machineTuning']['setMemoryLimits']>
-  >();
-  const setVcpus = jest.fn<
-    Promise<void>,
-    Parameters<LibvirtPorts['machineTuning']['setVcpus']>
-  >();
+  const create =
+    vi.fn<
+      (
+        ...args: Parameters<LibvirtPorts['machineProvisioning']['create']>
+      ) => Promise<{ uuid: string }>
+    >();
+  const apply =
+    vi.fn<
+      (
+        ...args: Parameters<LibvirtPorts['machineDefinition']['apply']>
+      ) => Promise<MachineDefinitionOutcome>
+    >();
+  const setMemoryLimits =
+    vi.fn<
+      (
+        ...args: Parameters<LibvirtPorts['machineTuning']['setMemoryLimits']>
+      ) => Promise<void>
+    >();
+  const setVcpus =
+    vi.fn<
+      (
+        ...args: Parameters<LibvirtPorts['machineTuning']['setVcpus']>
+      ) => Promise<void>
+    >();
   let fake: InMemoryLibvirt;
   let loopback: AgentLoopback;
   let ports: LibvirtPorts;

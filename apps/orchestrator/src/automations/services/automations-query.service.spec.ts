@@ -1,3 +1,4 @@
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { storedDefinitionJson } from '../testing/stored-definition-json';
 import type { AutomationDefinition } from '@rebroid/core/automation/definition';
 import { SerialQueue } from '../../common/serial-queue';
@@ -158,7 +159,7 @@ describe('workflow run summaries', () => {
         }),
       },
     ]);
-    const queryLog = jest.spyOn(db.logger, 'logQuery');
+    const queryLog = vi.spyOn(db.logger, 'logQuery');
     const result = await queries.listGrid({
       ownerUserId: 'owner',
       page: 2,
@@ -244,7 +245,7 @@ describe('workflow run summaries', () => {
       { ...trigger, name: 'Inventory morning' },
       { ...trigger, name: 'Inventory evening' },
     ]);
-    const toYaml = jest.spyOn(definitions, 'toYaml');
+    const toYaml = vi.spyOn(definitions, 'toYaml');
 
     const grid = await queries.listGrid({
       ownerUserId: 'owner',
@@ -384,8 +385,8 @@ describe('workflow run summaries', () => {
       db.getRepository(AutomationTrigger),
     );
     const automations = new AutomationsRepository(db.getRepository(Automation));
-    const listDefinitions = jest.spyOn(automations, 'listByOwner');
-    const listNames = jest.spyOn(automations, 'listRunnableByOwner');
+    const listDefinitions = vi.spyOn(automations, 'listByOwner');
+    const listNames = vi.spyOn(automations, 'listRunnableByOwner');
     const service = new AutomationTriggersService(
       automations,
       triggers,

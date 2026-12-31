@@ -1,3 +1,4 @@
+import { it, expect, vi } from 'vitest';
 import { ConfigService } from '@nestjs/config';
 import { WorkspaceStreamAccessClient } from './workspace-stream-access.client';
 
@@ -18,12 +19,10 @@ const check = (
   asked = session,
   signal = new AbortController().signal,
 ) => {
-  jest.spyOn(globalThis, 'fetch').mockImplementation(fetched);
+  vi.spyOn(globalThis, 'fetch').mockImplementation(fetched);
   return client.check(asked, signal);
 };
 const answering = (body: unknown) => async () => Response.json(body);
-
-afterEach(() => jest.restoreAllMocks());
 
 it('grants the rights that web confirms', async () => {
   expect(await check(answering(granted))).toEqual({

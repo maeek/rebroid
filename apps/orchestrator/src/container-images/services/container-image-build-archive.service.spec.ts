@@ -1,3 +1,5 @@
+import { describe, it, expect, vi } from 'vitest';
+import { syncBuiltinESMExports } from 'node:module';
 import fs from 'node:fs';
 import { chmod, mkdtemp, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -87,11 +89,12 @@ describe('ContainerImageBuildArchiveService', () => {
     const read = fs.createReadStream;
     let source: fs.ReadStream | undefined;
     const opened = new Promise<fs.ReadStream>((resolve) => {
-      jest.spyOn(fs, 'createReadStream').mockImplementation((...args) => {
+      vi.spyOn(fs, 'createReadStream').mockImplementation((...args) => {
         source = read(...args);
         source.once('open', () => resolve(source!));
         return source;
       });
+      syncBuiltinESMExports();
     });
     try {
       const path = join(directory, 'payload.bin');
@@ -110,7 +113,8 @@ describe('ContainerImageBuildArchiveService', () => {
       ).toBe(true);
     } finally {
       source?.destroy();
-      jest.restoreAllMocks();
+      vi.restoreAllMocks();
+      syncBuiltinESMExports();
       await rm(directory, { recursive: true, force: true });
     }
   });

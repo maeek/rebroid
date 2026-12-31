@@ -1,3 +1,12 @@
+import {
+  describe,
+  it,
+  expect,
+  beforeEach,
+  afterEach,
+  beforeAll,
+  vi,
+} from 'vitest';
 import { Logger } from '@nestjs/common';
 import {
   encodeClientCutText,
@@ -36,7 +45,7 @@ describe('console sessions (Seam 1)', () => {
   /** Moves the clock and lets what that triggers run, including the pongs. */
   const advance = async (ms: number) => {
     for (let left = ms; left > 0; left -= 500) {
-      await jest.advanceTimersByTimeAsync(Math.min(left, 500));
+      await vi.advanceTimersByTimeAsync(Math.min(left, 500));
       await w.flush(2);
     }
   };
@@ -67,9 +76,7 @@ describe('console sessions (Seam 1)', () => {
   });
 
   beforeEach(async () => {
-    jest.useFakeTimers({
-      doNotFake: ['nextTick', 'setImmediate', 'queueMicrotask'],
-    });
+    vi.useFakeTimers();
     w = await openConsoleWorld(
       new InMemoryLibvirt([
         { id: 'a', kind: 'local', seed: seedA },
@@ -80,8 +87,6 @@ describe('console sessions (Seam 1)', () => {
 
   afterEach(async () => {
     await w.close();
-    jest.useRealTimers();
-    jest.restoreAllMocks();
   });
 
   describe('minting a session', () => {
@@ -883,7 +888,7 @@ describe('console sessions (Seam 1)', () => {
       });
 
       it('has no idle limit and no lifetime unless they are set', async () => {
-        const timers = jest.spyOn(globalThis, 'setTimeout');
+        const timers = vi.spyOn(globalThis, 'setTimeout');
         const { viewer } = await w.openConsole();
 
         await advance(120_000);
@@ -1091,7 +1096,7 @@ describe('console sessions (Seam 1)', () => {
 
     it('ends what is bound to an earlier run after a resync, whatever else the machine has bound', async () => {
       const live = (await w.consolePort.getConsoleInfo(ref)).runId as number;
-      const ended = { stale: jest.fn(), current: jest.fn() };
+      const ended = { stale: vi.fn(), current: vi.fn() };
       const watch = (runId: number, end: (reason: string) => void) => {
         const letGo = w.service.watchRun({
           hostId: ref.hostId,
@@ -1265,12 +1270,12 @@ describe('console sessions (Seam 1)', () => {
           release = resolve;
         });
         const getInfo = w.consolePort.getConsoleInfo.bind(w.consolePort);
-        jest
-          .spyOn(w.consolePort, 'getConsoleInfo')
-          .mockImplementationOnce(async (...args) => {
+        vi.spyOn(w.consolePort, 'getConsoleInfo').mockImplementationOnce(
+          async (...args) => {
             await gate;
             return getInfo(...args);
-          });
+          },
+        );
         const minting = w.mint(machines.web, consoleCallers.alice);
         await w.flush();
 
@@ -1391,9 +1396,9 @@ describe('console sessions (Seam 1)', () => {
 
         connection.destroy();
         // As ws does for a connection that is gone: the upgrade never calls back.
-        jest
-          .spyOn(w.fastify.websocketServer, 'handleUpgrade')
-          .mockImplementation(() => undefined);
+        vi.spyOn(w.fastify.websocketServer, 'handleUpgrade').mockImplementation(
+          () => undefined,
+        );
         answer();
         await w.flush();
 
@@ -1405,9 +1410,9 @@ describe('console sessions (Seam 1)', () => {
     it('lets go of a session whose browser leaves between the admission and the upgrade', async () => {
       const { sessionId } = await w.mintOk();
       const connection = new PassThrough();
-      jest
-        .spyOn(w.fastify.websocketServer, 'handleUpgrade')
-        .mockImplementation(() => undefined);
+      vi.spyOn(w.fastify.websocketServer, 'handleUpgrade').mockImplementation(
+        () => undefined,
+      );
       void w.connect(sessionId, browserHeaders, connection);
       await w.flush();
       expect(w.service.openMachines()).toHaveLength(1);
@@ -1437,7 +1442,7 @@ describe('console sessions (Seam 1)', () => {
       const { sessionId } = await w.mintOk();
       // Admission asks twice; the connection is the third time.
       let asked = 0;
-      jest.spyOn(w.features, 'isEnabled').mockImplementation(() => {
+      vi.spyOn(w.features, 'isEnabled').mockImplementation(() => {
         asked += 1;
         return asked <= 2;
       });
@@ -1450,14 +1455,12 @@ describe('console sessions (Seam 1)', () => {
     it('destroys the machine’s stream when the console ends right after it was opened', async () => {
       const original = w.consolePort.openVnc.bind(w.consolePort);
       let stream: Duplex | undefined;
-      jest
-        .spyOn(w.consolePort, 'openVnc')
-        .mockImplementation(async (...args) => {
-          const vnc = await original(...args);
-          stream = vnc.stream;
-          w.service.closeForMachine(machines.web, 'closed');
-          return vnc;
-        });
+      vi.spyOn(w.consolePort, 'openVnc').mockImplementation(async (...args) => {
+        const vnc = await original(...args);
+        stream = vnc.stream;
+        w.service.closeForMachine(machines.web, 'closed');
+        return vnc;
+      });
       const { sessionId } = await w.mintOk();
 
       const viewer = await w.connect(sessionId);
@@ -1468,7 +1471,7 @@ describe('console sessions (Seam 1)', () => {
 
     it('lets go of a session whose browser socket was closed before it connected', async () => {
       w.settings.maxPerMachine = 1;
-      const openVnc = jest.spyOn(w.consolePort, 'openVnc');
+      const openVnc = vi.spyOn(w.consolePort, 'openVnc');
       const { sessionId } = await w.mintOk();
       const admitted = await w.service.admit(sessionId, {
         host: 'rebroid.test',
@@ -1478,8 +1481,8 @@ describe('console sessions (Seam 1)', () => {
         throw new Error('The session was not admitted.');
       const socket = Object.assign(new EventEmitter(), {
         readyState: 3,
-        close: jest.fn(),
-        ping: jest.fn(),
+        close: vi.fn(),
+        ping: vi.fn(),
       });
 
       await w.service.connect(socket as unknown as WebSocket, admitted);
@@ -1556,13 +1559,11 @@ describe('console sessions (Seam 1)', () => {
 
     it('logs the opening and closing of a console without credentials', async () => {
       const lines: Record<string, unknown>[] = [];
-      jest
-        .spyOn(Logger.prototype, 'log')
-        .mockImplementation((line: unknown) => {
-          if (typeof line === 'object' && line) {
-            lines.push(line as Record<string, unknown>);
-          }
-        });
+      vi.spyOn(Logger.prototype, 'log').mockImplementation((line: unknown) => {
+        if (typeof line === 'object' && line) {
+          lines.push(line as Record<string, unknown>);
+        }
+      });
       const { viewer } = await w.openConsole();
       await w.rfb.serverOf(machines.web).waitForClients();
       w.rfb

@@ -1,3 +1,4 @@
+import { describe, it, expect, vi } from 'vitest';
 import {
   OperationDeadline,
   OperationDeadlineExceededError,
@@ -42,10 +43,7 @@ describe('DockerEngineService', () => {
   ])(
     'reports the effective socket path with DOCKER_HOST=%s',
     (host, transport, socketPath) => {
-      const env = jest.replaceProperty(process, 'env', {
-        ...process.env,
-        DOCKER_HOST: host,
-      });
+      vi.stubEnv('DOCKER_HOST', host);
       try {
         const metrics = new MetricsService();
         const engine = createEngine(
@@ -63,7 +61,7 @@ describe('DockerEngineService', () => {
           limits: { maxConcurrentReads: 3 },
         });
       } finally {
-        env.restore();
+        vi.unstubAllEnvs();
       }
     },
   );
@@ -153,9 +151,9 @@ describe('DockerEngineService', () => {
   it.each([false, true])(
     'classifies the scope timeout even when the deadline clock still has time remaining (explicit deadline: %s)',
     async (explicitDeadline) => {
-      jest.useFakeTimers();
+      vi.useFakeTimers();
       // Model timer delivery just before the monotonic clock reports expiry.
-      const remaining = jest
+      const remaining = vi
         .spyOn(OperationDeadline.prototype, 'remainingMs')
         .mockReturnValue(1);
       try {
@@ -185,14 +183,14 @@ describe('DockerEngineService', () => {
           : expect(operation).rejects.toThrow(
               'Container exec stream timed out after 5ms.',
             );
-        await jest.advanceTimersByTimeAsync(1);
+        await vi.advanceTimersByTimeAsync(1);
         await failed;
         expect(aborted).toBe(true);
         expect(engine.hasPendingDockerWork).toBe(false);
         expect(new OperationDeadline(5).remainingMs()).toBe(1);
       } finally {
         remaining.mockRestore();
-        jest.useRealTimers();
+        vi.useRealTimers();
       }
     },
   );
@@ -257,10 +255,10 @@ describe('Docker startup admission budgets', () => {
           release = resolve;
         }),
     );
-    const observer = jest.fn(() => {
+    const observer = vi.fn(() => {
       throw new Error('observer failed');
     });
-    const operation = jest.fn().mockResolvedValue('ready');
+    const operation = vi.fn().mockResolvedValue('ready');
     const second = engine.read(operation, 'Inspect container startup', {
       onDispatched: observer,
     });
@@ -276,10 +274,10 @@ describe('Docker startup admission budgets', () => {
 
   it('isolates long-operation observer failures from execution', async () => {
     const engine = createEngine();
-    const observer = jest.fn(() => {
+    const observer = vi.fn(() => {
       throw new Error('observer failed');
     });
-    const operation = jest.fn().mockResolvedValue('ready');
+    const operation = vi.fn().mockResolvedValue('ready');
     await expect(
       engine.longOperation('probe', 'Probe', operation, 10_000, {
         onDispatched: observer,
@@ -290,7 +288,7 @@ describe('Docker startup admission budgets', () => {
   });
 
   it('expires a queued mutation without dispatching or incrementing inventory revision', async () => {
-    jest.useFakeTimers();
+    vi.useFakeTimers();
     try {
       const engine = createEngine();
       let release!: () => void;
@@ -302,14 +300,14 @@ describe('Docker startup admission budgets', () => {
       );
       await Promise.resolve();
       const revision = engine.currentInventoryRevision;
-      const operation = jest.fn().mockResolvedValue(undefined);
+      const operation = vi.fn().mockResolvedValue(undefined);
       const queued = engine.mutate(operation, 'Connect container queued', {
         deadline: new OperationDeadline(100),
       });
       const rejected = expect(queued).rejects.toBeInstanceOf(
         OperationDeadlineExceededError,
       );
-      await jest.advanceTimersByTimeAsync(100);
+      await vi.advanceTimersByTimeAsync(100);
       await rejected;
       expect(operation).not.toHaveBeenCalled();
       expect(engine.currentInventoryRevision).toBe(revision);
@@ -318,12 +316,12 @@ describe('Docker startup admission budgets', () => {
       await first;
       expect(engine.hasPendingMutations).toBe(false);
     } finally {
-      jest.useRealTimers();
+      vi.useRealTimers();
     }
   });
 
   it('charges long-operation queue residence to its caller deadline', async () => {
-    jest.useFakeTimers();
+    vi.useFakeTimers();
     try {
       const engine = createEngine({
         'app.docker.maxConcurrentLongOperations': 1,
@@ -337,9 +335,9 @@ describe('Docker startup admission budgets', () => {
             release = resolve;
           }),
       );
-      await jest.advanceTimersByTimeAsync(0);
-      const operation = jest.fn().mockResolvedValue(undefined);
-      const onDispatched = jest.fn();
+      await vi.advanceTimersByTimeAsync(0);
+      const operation = vi.fn().mockResolvedValue(undefined);
+      const onDispatched = vi.fn();
       const second = engine.longOperation(
         'second',
         'Second',
@@ -350,7 +348,7 @@ describe('Docker startup admission budgets', () => {
       const rejected = expect(second).rejects.toBeInstanceOf(
         OperationDeadlineExceededError,
       );
-      await jest.advanceTimersByTimeAsync(100);
+      await vi.advanceTimersByTimeAsync(100);
       await rejected;
       expect(operation).not.toHaveBeenCalled();
       expect(onDispatched).not.toHaveBeenCalled();
@@ -358,16 +356,16 @@ describe('Docker startup admission budgets', () => {
       await first;
       expect(engine.hasPendingDockerWork).toBe(false);
     } finally {
-      jest.useRealTimers();
+      vi.useRealTimers();
     }
   });
 });
 
 it('preserves deadline classification when a scoped read expires during retry backoff', async () => {
-  jest.useFakeTimers();
+  vi.useFakeTimers();
   try {
     const engine = createEngine();
-    const operation = jest
+    const operation = vi
       .fn()
       .mockRejectedValue(
         Object.assign(new Error('reset'), { code: 'ECONNRESET' }),
@@ -378,16 +376,16 @@ it('preserves deadline classification when a scoped read expires during retry ba
     const rejected = expect(read).rejects.toBeInstanceOf(
       OperationDeadlineExceededError,
     );
-    await jest.advanceTimersByTimeAsync(100);
+    await vi.advanceTimersByTimeAsync(100);
     await rejected;
     expect(operation).toHaveBeenCalledTimes(1);
   } finally {
-    jest.useRealTimers();
+    vi.useRealTimers();
   }
 });
 
 it('preserves the full legacy long-operation execution timeout after queue residence', async () => {
-  jest.useFakeTimers();
+  vi.useFakeTimers();
   try {
     const engine = createEngine({
       'app.docker.maxConcurrentLongOperations': 1,
@@ -401,8 +399,8 @@ it('preserves the full legacy long-operation execution timeout after queue resid
           release = resolve;
         }),
     );
-    await jest.advanceTimersByTimeAsync(0);
-    const operation = jest.fn(async (_docker: unknown, signal: AbortSignal) => {
+    await vi.advanceTimersByTimeAsync(0);
+    const operation = vi.fn(async (_docker: unknown, signal: AbortSignal) => {
       await new Promise<void>((resolve) => setTimeout(resolve, 50));
       signal.throwIfAborted();
       return 'complete';
@@ -414,14 +412,14 @@ it('preserves the full legacy long-operation execution timeout after queue resid
       100,
     );
     const result = expect(second).resolves.toBe('complete');
-    await jest.advanceTimersByTimeAsync(250);
+    await vi.advanceTimersByTimeAsync(250);
     expect(operation).not.toHaveBeenCalled();
     release();
     await first;
-    await jest.advanceTimersByTimeAsync(50);
+    await vi.advanceTimersByTimeAsync(50);
     await result;
     expect(operation).toHaveBeenCalledTimes(1);
   } finally {
-    jest.useRealTimers();
+    vi.useRealTimers();
   }
 });

@@ -1,3 +1,5 @@
+import { describe, it, expect, vi } from 'vitest';
+import { shortenDelays } from '../../../../../../test/shorten-timers';
 import { ConfigService } from '@nestjs/config';
 import type { AndroidApplication } from '../../android-application.entity';
 import type { AndroidAppsQueryService } from '../../common/services/android-apps-query.service';
@@ -30,11 +32,11 @@ const target = {
 
 function setup() {
   const network = {
-    prepareViewerTarget: jest.fn().mockResolvedValue(target),
-    invalidateViewerTarget: jest.fn(),
+    prepareViewerTarget: vi.fn().mockResolvedValue(target),
+    invalidateViewerTarget: vi.fn(),
   };
   const sidecar = {
-    tryCreateSessionForPreparedTarget: jest
+    tryCreateSessionForPreparedTarget: vi
       .fn()
       .mockResolvedValue({ id: 'display-session-1' }),
   };
@@ -42,10 +44,10 @@ function setup() {
     new ConfigService({ app: { displaySidecar: { player: 'webcodecs' } } }),
     sidecar as unknown as AndroidAppsDisplaySidecarService,
     {
-      getStored: jest.fn().mockResolvedValue(app),
+      getStored: vi.fn().mockResolvedValue(app),
     } as unknown as AndroidAppsQueryService,
     {
-      recordViewerActivity: jest.fn().mockResolvedValue(new Date()),
+      recordViewerActivity: vi.fn().mockResolvedValue(new Date()),
     } as unknown as AndroidAppsStateWriter,
     network as unknown as AndroidAppsViewerNetworkService,
   );
@@ -54,6 +56,7 @@ function setup() {
 
 describe('AndroidAppsViewerService', () => {
   it('retries a transient preparation error during viewer bootstrap', async () => {
+    shortenDelays();
     const { viewer, network, sidecar } = setup();
     network.prepareViewerTarget.mockRejectedValueOnce(
       new Error('socket hang up'),

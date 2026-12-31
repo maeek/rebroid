@@ -1,3 +1,4 @@
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { PassThrough } from 'node:stream';
 import type Dockerode from 'dockerode';
 import { OperationDeadline } from '../../../common/operation-deadline';
@@ -14,13 +15,13 @@ import { DockerContainerExecService } from './docker-container-exec.service';
 function setup() {
   const stream = new PassThrough();
   const exec = {
-    start: jest.fn(async (options: { abortSignal: AbortSignal }) => {
+    start: vi.fn(async (options: { abortSignal: AbortSignal }) => {
       options.abortSignal.throwIfAborted();
       return stream;
     }),
-    inspect: jest.fn().mockResolvedValue({ ExitCode: 0, Running: false }),
+    inspect: vi.fn().mockResolvedValue({ ExitCode: 0, Running: false }),
   };
-  const create = jest.fn().mockResolvedValue(exec);
+  const create = vi.fn().mockResolvedValue(exec);
   const docker = {
     getContainer: () => ({ exec: create }),
     modem: { demuxStream: () => stream.resume() },
@@ -67,8 +68,7 @@ function setup() {
 }
 
 describe('Docker exec startup deadlines', () => {
-  beforeEach(() => jest.useFakeTimers());
-  afterEach(() => jest.useRealTimers());
+  beforeEach(() => vi.useFakeTimers());
 
   it('computes a bounded guest command from the budget left after queue residence', async () => {
     const { service, executor, docker, create, stream } = setup();
@@ -82,19 +82,19 @@ describe('Docker exec startup deadlines', () => {
           release = resolve;
         }),
     );
-    await jest.advanceTimersByTimeAsync(0);
-    const onDispatched = jest.fn();
+    await vi.advanceTimersByTimeAsync(0);
+    const onDispatched = vi.fn();
     const command = service.run('container', ['sh', '-lc', 'start adbd'], {
       deadline: new OperationDeadline(10_000),
       guestTimeoutMs: 10_000,
       onDispatched,
     });
-    await jest.advanceTimersByTimeAsync(2_000);
+    await vi.advanceTimersByTimeAsync(2_000);
     expect(create).not.toHaveBeenCalled();
     expect(onDispatched).not.toHaveBeenCalled();
     release();
     await first;
-    await jest.advanceTimersByTimeAsync(0);
+    await vi.advanceTimersByTimeAsync(0);
     expect(onDispatched).toHaveBeenCalledTimes(1);
     expect(create.mock.calls[0][0].Cmd).toEqual([
       'timeout',
@@ -122,10 +122,10 @@ describe('Docker exec startup deadlines', () => {
       .finally(() => {
         settled = true;
       });
-    await jest.advanceTimersByTimeAsync(0);
+    await vi.advanceTimersByTimeAsync(0);
     const reason = new Error('cancelled');
     controller.abort(reason);
-    await jest.advanceTimersByTimeAsync(100);
+    await vi.advanceTimersByTimeAsync(100);
     expect(exec.start.mock.calls[0][0].abortSignal.aborted).toBe(false);
     expect(settled).toBe(false);
     stream.end();
@@ -153,16 +153,16 @@ describe('Docker exec startup deadlines', () => {
       .finally(() => {
         settled = true;
       });
-    await jest.advanceTimersByTimeAsync(3_000);
+    await vi.advanceTimersByTimeAsync(3_000);
     expect(settled).toBe(false);
-    await jest.advanceTimersByTimeAsync(2_000);
+    await vi.advanceTimersByTimeAsync(2_000);
     expect(await result).toBeInstanceOf(Error);
     expect(settled).toBe(true);
   });
 });
 
 it('keeps timeoutMs-only exec execution-scoped for legacy callers', async () => {
-  jest.useFakeTimers();
+  vi.useFakeTimers();
   try {
     const { service, executor, docker, create, stream } = setup();
     let release!: () => void;
@@ -175,20 +175,20 @@ it('keeps timeoutMs-only exec execution-scoped for legacy callers', async () => 
           release = resolve;
         }),
     );
-    await jest.advanceTimersByTimeAsync(0);
+    await vi.advanceTimersByTimeAsync(0);
     const command = service.run('container', ['legacy-command'], {
       timeoutMs: 1_000,
     });
     const result = expect(command).resolves.toBeUndefined();
-    await jest.advanceTimersByTimeAsync(2_000);
+    await vi.advanceTimersByTimeAsync(2_000);
     expect(create).not.toHaveBeenCalled();
     release();
     await first;
-    await jest.advanceTimersByTimeAsync(500);
+    await vi.advanceTimersByTimeAsync(500);
     expect(create.mock.calls[0][0].Cmd).toEqual(['legacy-command']);
     stream.end();
     await result;
   } finally {
-    jest.useRealTimers();
+    vi.useRealTimers();
   }
 });

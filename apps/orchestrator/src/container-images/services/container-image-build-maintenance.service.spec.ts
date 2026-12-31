@@ -1,3 +1,4 @@
+import { describe, it, expect } from 'vitest';
 import { ConfigService } from '@nestjs/config';
 import { randomUUID } from 'node:crypto';
 import {

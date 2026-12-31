@@ -46,10 +46,10 @@ export class AndroidAppLifecycleJob {
   @Column({ name: 'deviceId' })
   applicationId!: string;
 
-  @Column()
+  @Column({ type: 'varchar' })
   kind!: AndroidAppLifecycleJobKind;
 
-  @Column({ default: AndroidAppLifecycleJobStatus.Pending })
+  @Column({ type: 'varchar', default: AndroidAppLifecycleJobStatus.Pending })
   status!: AndroidAppLifecycleJobStatus;
 
   @Column({ type: 'integer', default: 0 })

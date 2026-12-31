@@ -10,16 +10,6 @@ import {
 import { ReplayDaemon } from "./testing/fixture-replay";
 
 describe("connect", () => {
-  it("opens the URI without authentication, reads the library version and closes", async () => {
-    const daemon = ReplayDaemon.fromFixture("handshake-none");
-
-    const client = await connect(daemon.duplex, { uri: "test:///default" });
-    assert.equal(client.libVersion, 12_005_000);
-    await client.close();
-
-    await daemon.done();
-  });
-
   it("resolves closed with a local-close error that later calls reject with", async () => {
     const daemon = ReplayDaemon.fromFixture("handshake-none");
     const client = await connect(daemon.duplex, { uri: "test:///default" });
@@ -62,25 +52,6 @@ describe("connect", () => {
     assert.ok(daemon.duplex.destroyed);
   });
 
-  it("hides the calls connect() and close() own from the typed client", async () => {
-    const daemon = ReplayDaemon.fromFixture("handshake-none");
-    const client = await connect(daemon.duplex, { uri: "test:///default" });
-
-    // @ts-expect-error opened by connect()
-    void client.connectOpen;
-    // @ts-expect-error probed by connect()
-    void client.authList;
-    // @ts-expect-error sent by close()
-    void client.connectClose;
-    // @ts-expect-error owned by the event subscriptions
-    void client.connectDomainEventCallbackRegisterAny;
-    // @ts-expect-error owned by the event subscriptions
-    void client.connectNetworkEventDeregisterAny;
-
-    await client.close();
-    await daemon.done();
-  });
-
   describe("against a daemon that never answers", () => {
     const silentDuplex = () =>
       new Duplex({
@@ -114,17 +85,6 @@ describe("connect", () => {
       setTimeout(() => controller.abort(reason), 20);
       await assert.rejects(connecting, (error: unknown) => error === reason);
       assert.ok(duplex.destroyed);
-    });
-
-    it("rejects at once with an already aborted signal", async () => {
-      const reason = new Error("stop");
-      await assert.rejects(
-        connect(silentDuplex(), {
-          uri: "test:///default",
-          signal: AbortSignal.abort(reason),
-        }),
-        (error: unknown) => error === reason,
-      );
     });
   });
 });

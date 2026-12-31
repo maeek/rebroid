@@ -1,3 +1,4 @@
+import { describe, it, expect, vi } from 'vitest';
 import type { DockerEgressAdapterPort } from '../../docker/contracts/docker-egress-adapter.port';
 import type { DockerPlatformContainersPort } from '../../docker/contracts/docker-platform-containers.port';
 import { markEngineUnavailable } from '../../common/errors/engine-unavailable';
@@ -24,20 +25,20 @@ const line = (timestamp: string, text: string) => ({
 
 describe('ServiceLogsService', () => {
   const egress = {
-    listAdapterGatewayIds: jest.fn().mockRejectedValue(new Error('no engine')),
+    listAdapterGatewayIds: vi.fn().mockRejectedValue(new Error('no engine')),
     adapterContainerName: (id: string) => `adapter-${id}`,
   } as unknown as DockerEgressAdapterPort;
   const features = { isInstalled: () => true } as never;
 
   it('merges the sources by time and keeps the newest lines', async () => {
     const containers = {
-      listPlatformContainers: jest
+      listPlatformContainers: vi
         .fn()
         .mockResolvedValue([
           container('own', 'rebroid'),
           container('display', 'display-sidecar'),
         ]),
-      getServiceContainerLogEntries: jest.fn((id: string) =>
+      getServiceContainerLogEntries: vi.fn((id: string) =>
         Promise.resolve(
           id === 'own'
             ? [
@@ -78,13 +79,13 @@ describe('ServiceLogsService', () => {
 
   it('marks a source it could not read without failing the others or exposing the error', async () => {
     const containers = {
-      listPlatformContainers: jest
+      listPlatformContainers: vi
         .fn()
         .mockResolvedValue([
           container('own', 'rebroid'),
           container('ocr', 'ocr-sidecar'),
         ]),
-      getServiceContainerLogEntries: jest.fn((id: string) =>
+      getServiceContainerLogEntries: vi.fn((id: string) =>
         id === 'ocr'
           ? Promise.reject(new Error('secret upstream detail'))
           : Promise.resolve([line('2026-12-01T00:00:01Z', 'ok')]),
@@ -109,7 +110,7 @@ describe('ServiceLogsService', () => {
   it('answers without sources when there is no engine or it cannot be reached', async () => {
     const error = new Error('connect ENOENT /var/run/docker.sock');
     markEngineUnavailable(error);
-    const listPlatformContainers = jest.fn().mockRejectedValue(error);
+    const listPlatformContainers = vi.fn().mockRejectedValue(error);
     const containers = {
       listPlatformContainers,
     } as unknown as DockerPlatformContainersPort;
@@ -133,7 +134,7 @@ describe('ServiceLogsService', () => {
   });
 
   it('names an engine that never answers before the web gives up', async () => {
-    jest.useFakeTimers();
+    vi.useFakeTimers();
     const silent = () => new Promise<never>(() => undefined);
     const logs = new ServiceLogsService(
       {
@@ -142,11 +143,11 @@ describe('ServiceLogsService', () => {
       { listAdapterGatewayIds: silent } as unknown as DockerEgressAdapterPort,
       features,
     ).read();
-    await jest.advanceTimersByTimeAsync(5_000);
+    await vi.advanceTimersByTimeAsync(5_000);
     await expect(logs).resolves.toMatchObject({
       unavailable: 'container_engine_unavailable',
     });
-    jest.useRealTimers();
+    vi.useRealTimers();
   });
 
   it('keeps source order for lines written at the same time', () => {

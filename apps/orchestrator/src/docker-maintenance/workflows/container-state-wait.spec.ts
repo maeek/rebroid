@@ -1,3 +1,4 @@
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 import {
   WorkloadContainerError,
   type WorkloadContainer,
@@ -13,7 +14,7 @@ const waiting = (
   looks: Look[],
   options: Partial<Parameters<typeof waitForContainerState>[0]> = {},
 ) => {
-  const read = jest.fn(async (): Promise<WorkloadContainer> => {
+  const read = vi.fn(async (): Promise<WorkloadContainer> => {
     const look = looks.length > 1 ? looks.shift()! : looks[0];
     if (typeof look === 'string') throw new WorkloadContainerError(look);
     return {
@@ -42,15 +43,11 @@ const waiting = (
   return { read, wait, hasEnded: () => ended };
 };
 
-const nextLook = () => jest.advanceTimersByTimeAsync(lookIntervalMs);
+const nextLook = () => vi.advanceTimersByTimeAsync(lookIntervalMs);
 
 describe('waiting for a container', () => {
   beforeEach(() => {
-    jest.useFakeTimers();
-  });
-
-  afterEach(() => {
-    jest.useRealTimers();
+    vi.useFakeTimers();
   });
 
   it.each<[string, Parameters<typeof waiting>[1], Look[], number]>([
@@ -66,7 +63,7 @@ describe('waiting for a container', () => {
   ])('ends once it %s', async (_, options, looks, intervals) => {
     const { wait, hasEnded } = waiting(looks, options);
     for (let passed = 0; passed < intervals; passed += 1) {
-      await jest.advanceTimersByTimeAsync(0);
+      await vi.advanceTimersByTimeAsync(0);
       expect(hasEnded()).toBe(false);
       await nextLook();
     }
@@ -117,7 +114,7 @@ describe('waiting for a container', () => {
 
   it('gives up at its limit', async () => {
     const { wait } = waiting([{ health: 'unhealthy' }], { state: 'healthy' });
-    await jest.advanceTimersByTimeAsync(5_000);
+    await vi.advanceTimersByTimeAsync(5_000);
     await expect(wait).rejects.toMatchObject({
       message:
         'Timed out waiting for the health check of the container to pass.',
@@ -128,7 +125,7 @@ describe('waiting for a container', () => {
   it('ends at once when the run is canceled or may not go on', async () => {
     const run = new AbortController();
     const canceled = waiting([{ state: 'off' }], { signal: run.signal });
-    await jest.advanceTimersByTimeAsync(0);
+    await vi.advanceTimersByTimeAsync(0);
     run.abort(new Error('canceled'));
     await expect(canceled.wait).rejects.toThrow('canceled');
 
@@ -138,7 +135,7 @@ describe('waiting for a container', () => {
         if (!allowed) throw new Error('off');
       },
     });
-    await jest.advanceTimersByTimeAsync(0);
+    await vi.advanceTimersByTimeAsync(0);
     allowed = false;
     await nextLook();
     await expect(refused.wait).rejects.toThrow('off');

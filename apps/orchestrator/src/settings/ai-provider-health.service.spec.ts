@@ -1,3 +1,4 @@
+import { describe, it, expect, afterEach, vi } from 'vitest';
 import { maximumProviderJsonBytes } from '../ai-provider/ai-provider-http';
 import { AiProviderHealthService } from './ai-provider-health.service';
 import type { AutomationAiProvider } from '../ai-provider/contracts/ai-provider';
@@ -40,11 +41,10 @@ describe('AiProviderHealthService', () => {
 
   afterEach(() => {
     global.fetch = originalFetch;
-    jest.restoreAllMocks();
   });
 
   it('reports invalid JSON when listing remote models', async () => {
-    global.fetch = jest.fn().mockResolvedValue(new Response('invalid JSON'));
+    global.fetch = vi.fn().mockResolvedValue(new Response('invalid JSON'));
 
     await expect(
       new AiProviderHealthService().listRemoteModels(provider()),
@@ -52,14 +52,14 @@ describe('AiProviderHealthService', () => {
   });
 
   it('cancels an oversized remote model list', async () => {
-    const cancel = jest.fn();
+    const cancel = vi.fn();
     const body = new ReadableStream<Uint8Array>({
       start(controller) {
         controller.enqueue(new Uint8Array(maximumProviderJsonBytes + 1));
       },
       cancel,
     });
-    global.fetch = jest.fn().mockResolvedValue(new Response(body));
+    global.fetch = vi.fn().mockResolvedValue(new Response(body));
 
     await expect(
       new AiProviderHealthService().listRemoteModels(provider()),
@@ -69,7 +69,7 @@ describe('AiProviderHealthService', () => {
   });
 
   it('checks connectivity for disabled providers', async () => {
-    const fetchMock = jest.fn().mockResolvedValue(
+    const fetchMock = vi.fn().mockResolvedValue(
       new Response(JSON.stringify({ data: [{ id: 'planner' }] }), {
         status: 200,
         headers: { 'content-type': 'application/json' },
@@ -99,7 +99,7 @@ describe('AiProviderHealthService', () => {
   ])(
     'requires catalog evidence for model availability without a role probe',
     async (body, message) => {
-      global.fetch = jest.fn().mockResolvedValueOnce(new Response(body));
+      global.fetch = vi.fn().mockResolvedValueOnce(new Response(body));
       const result = await new AiProviderHealthService().checkProviderHealth(
         provider(),
         'planner',
@@ -118,7 +118,7 @@ describe('AiProviderHealthService', () => {
       baseUrl: 'https://api.openai.com/v1',
       models: [{ ...provider().models[0], id: 'gpt-5.6-luna' }],
     });
-    global.fetch = jest
+    global.fetch = vi
       .fn()
       .mockResolvedValue(Response.json({ data: [{ id: 'another-model' }] }));
 
@@ -136,7 +136,7 @@ describe('AiProviderHealthService', () => {
   ])(
     'keeps the HTTP status and only publishes safe role diagnostics',
     async (body, detail) => {
-      global.fetch = jest
+      global.fetch = vi
         .fn()
         .mockResolvedValueOnce(Response.json({ data: [{ id: 'planner' }] }))
         .mockResolvedValueOnce(new Response(body, { status: 401 }));
@@ -159,7 +159,7 @@ describe('AiProviderHealthService', () => {
         roles: ['controller' as const],
         capabilities: { structuredOutput: true, tools: false },
       };
-      const mock = jest
+      const mock = vi
         .fn()
         .mockResolvedValueOnce(Response.json({ data: catalog }))
         .mockResolvedValueOnce(
@@ -205,7 +205,7 @@ describe('AiProviderHealthService', () => {
         },
       ],
     });
-    global.fetch = jest
+    global.fetch = vi
       .fn()
       .mockResolvedValueOnce(
         new Response(JSON.stringify({ data: [{ id: 'controller' }] }), {

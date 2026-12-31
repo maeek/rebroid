@@ -1,3 +1,4 @@
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { BadRequestException, ForbiddenException } from '@nestjs/common';
 import type { ConfigService } from '@nestjs/config';
 import { LibvirtAdapterError } from '@rebroid/libvirt-adapter/contracts';
@@ -25,12 +26,12 @@ const day = 86_400_000;
 
 const flush = async () => {
   for (let turn = 0; turn < 5; turn += 1) {
-    await jest.advanceTimersByTimeAsync(0);
+    await vi.advanceTimersByTimeAsync(0);
     await new Promise((resolve) => setImmediate(resolve));
   }
 };
 const later = async (ms: number) => {
-  await jest.advanceTimersByTimeAsync(ms);
+  await vi.advanceTimersByTimeAsync(ms);
   await flush();
 };
 
@@ -67,15 +68,12 @@ describe('MachineMetadataService', () => {
   let open: Awaited<ReturnType<typeof setup>>;
 
   beforeEach(() => {
-    jest.useFakeTimers({
-      doNotFake: ['nextTick', 'setImmediate', 'queueMicrotask'],
-    });
-    jest.setSystemTime(new Date('2026-12-17T10:00:00.000Z'));
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-12-17T10:00:00.000Z'));
   });
 
   afterEach(async () => {
     await open.database.db.destroy();
-    jest.useRealTimers();
   });
 
   describe('merging into reads and scoping by owner', () => {

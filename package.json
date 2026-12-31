@@ -47,16 +47,21 @@
     "reset:all-state": "node scripts/reset-all-state.mjs",
     "reset:orchestrator-state": "node scripts/reset-orchestrator-state.mjs",
     "boundaries": "depcruise --config .dependency-cruiser.cjs apps packages && depcruise --config .dependency-cruiser.types.cjs apps/web/src/shared",
-    "test": "turbo run test",
-    "test:coverage": "turbo run test --filter='!rebroid-web' && turbo run test:coverage --filter=rebroid-web",
+    "test": "vitest run && turbo run test",
+    "test:coverage": "vitest run --coverage && turbo run test",
     "typecheck": "turbo run typecheck"
   },
   "devDependencies": {
+    "@vitest/coverage-v8": "^5.1.2",
     "dependency-cruiser": "^18.9.1",
+    "jsdom": "^31.3.0",
     "knip": "^6.57.0",
     "openapi-typescript": "^7.13.0",
+    "rolldown": "catalog:",
     "turbo": "^2.11.17",
     "typescript": "catalog:",
+    "vite": "catalog:",
+    "vitest": "catalog:",
     "yaml": "catalog:"
   },
   "pnpm": {

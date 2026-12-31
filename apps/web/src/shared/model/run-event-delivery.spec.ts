@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { beforeEach, expect, it, vi } from 'vitest'
 import { getBff } from '@/lib/http/bff'
 import { ActionResultError } from '@/shared/actions/action-result'
 import { previewRunEvent } from '@/shared/testing/automation-preview'
@@ -30,7 +30,6 @@ beforeEach(() => {
   vi.useFakeTimers()
   vi.mocked(getBff).mockReset()
 })
-afterEach(() => vi.useRealTimers())
 
 it('delivers every event once and in order when notifications merge, and ends after the last', async () => {
   const run = recordedRun()

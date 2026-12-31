@@ -1,3 +1,4 @@
+import { describe, it, expect, beforeEach, afterEach, beforeAll } from 'vitest';
 import { Logger } from '@nestjs/common';
 import {
   type RemoteDesktops,

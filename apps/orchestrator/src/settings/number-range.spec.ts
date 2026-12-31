@@ -1,3 +1,4 @@
+import { describe, it, expect } from 'vitest';
 import { numberInRange } from './number-range';
 
 describe('numberInRange', () => {

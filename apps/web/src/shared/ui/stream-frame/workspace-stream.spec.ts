@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { sendBff } from '@/lib/http/bff'
 import { ActionResultError } from '@/shared/actions/action-result'
 import { closeReasonOf, openWorkspaceStream, streamEndingOf, streamRefusalOf, takeTicket } from './workspace-stream'
@@ -15,8 +15,6 @@ const failure = (status: number, messageKey?: string) =>
     status,
     requestId: 'req-1'
   })
-
-afterEach(() => vi.clearAllMocks())
 
 describe('a stream of a workspace', () => {
   it('gives its ticket once and shows it nowhere', async () => {

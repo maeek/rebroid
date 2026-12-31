@@ -1,4 +1,4 @@
-import { afterEach, expect, it, vi } from 'vitest'
+import { expect, it, vi } from 'vitest'
 import { copyText } from './clipboard'
 
 const clipboard = {
@@ -9,11 +9,6 @@ const clipboard = {
 class FakeClipboardItem {
   constructor(readonly items: Record<string, Promise<Blob>>) {}
 }
-
-afterEach(() => {
-  vi.unstubAllGlobals()
-  vi.clearAllMocks()
-})
 
 it('writes plain text directly', async () => {
   vi.stubGlobal('navigator', { clipboard })

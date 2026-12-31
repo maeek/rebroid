@@ -1,5 +1,5 @@
+import { test, afterEach, vi } from "vitest";
 import assert from "node:assert/strict";
-import test from "node:test";
 import { rbd1 } from "./rbd1-test-frame.mjs";
 
 const annexB = (...nals) =>
@@ -61,9 +61,11 @@ const flush = async () => {
 };
 
 test("Firefox worker presents rotated fMP4 without replacing the socket or constructing a VideoDecoder", async (t) => {
-  t.mock.timers.enable({ apis: ["setTimeout", "setInterval"] });
+  vi.useFakeTimers({
+    toFake: ["setTimeout", "clearTimeout", "setInterval", "clearInterval"],
+  });
   let now = 100;
-  t.mock.method(performance, "now", () => now);
+  vi.spyOn(performance, "now").mockImplementation(() => now);
   const posted = [];
   globalThis.VideoDecoder = class {
     constructor() {
@@ -76,11 +78,11 @@ test("Firefox worker presents rotated fMP4 without replacing the socket or const
 
   await import(
     new URL(
-      "../dist/modules/display/viewer/assets/display-media-worker.js",
+      "../src/modules/display/viewer/src/display-media-worker.ts",
       import.meta.url,
     )
   );
-  t.after(() => {
+  t.onTestFinished(() => {
     globalThis.onmessage({ data: { type: "close" } });
   });
 
@@ -194,7 +196,7 @@ test("Firefox worker presents rotated fMP4 without replacing the socket or const
       .samples.map(({ sequence }) => sequence),
     [6, 7],
   );
-  t.mock.timers.tick(33);
+  vi.advanceTimersByTime(33);
   assert.deepEqual(
     posted
       .filter(({ type }) => type === "mse-segment")
@@ -210,7 +212,7 @@ test("Firefox worker presents rotated fMP4 without replacing the socket or const
   );
   now = 230;
   present(initialization.epoch, 2340, 1080);
-  t.mock.timers.tick(1000);
+  vi.advanceTimersByTime(1000);
   assert.equal(
     posted.findLast(({ type }) => type === "metrics").metrics
       .displaySizePresentation,
@@ -218,7 +220,7 @@ test("Firefox worker presents rotated fMP4 without replacing the socket or const
   );
   now = 245;
   present(landscape.epoch, 2340, 1080);
-  t.mock.timers.tick(1000);
+  vi.advanceTimersByTime(1000);
   assert.deepEqual(
     posted.findLast(({ type }) => type === "metrics").metrics
       .displaySizePresentation,
@@ -275,20 +277,22 @@ test("Firefox worker presents rotated fMP4 without replacing the socket or const
 
 for (const failure of ["receipt", "presentation", "none"]) {
   test(`MSE progress replay uses current presentation watermarks (${failure})`, async (t) => {
-    t.mock.timers.enable({ apis: ["setTimeout", "setInterval"] });
+    vi.useFakeTimers({
+      toFake: ["setTimeout", "clearTimeout", "setInterval", "clearInterval"],
+    });
     let now = 100;
-    t.mock.method(performance, "now", () => now);
+    vi.spyOn(performance, "now").mockImplementation(() => now);
     const posted = [];
     globalThis.WebSocket = FakeWebSocket;
     globalThis.postMessage = (message) => posted.push(message);
     globalThis.close = () => {};
     await import(
       new URL(
-        `../dist/modules/display/viewer/assets/display-media-worker.js?progress-mse-${failure}`,
+        `../src/modules/display/viewer/src/display-media-worker.ts?progress-mse-${failure}`,
         import.meta.url,
       )
     );
-    t.after(() => globalThis.onmessage({ data: { type: "close" } }));
+    t.onTestFinished(() => globalThis.onmessage({ data: { type: "close" } }));
     globalThis.onmessage({
       data: {
         type: "init",
@@ -360,7 +364,7 @@ for (const failure of ["receipt", "presentation", "none"]) {
           },
         });
       }
-      t.mock.timers.tick(500);
+      vi.advanceTimersByTime(500);
       await flush();
     }
     assert.equal(socket.closeCalls.length, failure === "none" ? 0 : 1);

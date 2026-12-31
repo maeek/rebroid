@@ -1,3 +1,4 @@
+import { describe, it, expect, afterEach, vi } from 'vitest';
 import { BadRequestException } from '@nestjs/common';
 import { getOpenAiBillingIssue } from '../../ai-provider/openai-billing';
 import type {
@@ -51,11 +52,10 @@ describe('AutomationAiChatClientService', () => {
 
   afterEach(() => {
     global.fetch = originalFetch;
-    jest.restoreAllMocks();
   });
 
   it('posts provider chat requests and consumes streamed assistant text', async () => {
-    const fetchMock = jest
+    const fetchMock = vi
       .fn()
       .mockResolvedValue(
         new Response(
@@ -104,7 +104,7 @@ describe('AutomationAiChatClientService', () => {
   });
 
   it('uses OpenAI tool compatibility for Luna controller requests', async () => {
-    const fetchMock = jest
+    const fetchMock = vi
       .fn()
       .mockResolvedValue(new Response(streamFromText(['data: [DONE]\n\n'])));
     global.fetch = fetchMock;
@@ -155,11 +155,9 @@ describe('AutomationAiChatClientService', () => {
         kind: 'openai',
         baseUrl: 'https://api.openai.com/v1',
       };
-      jest
-        .spyOn(global, 'fetch')
-        .mockResolvedValue(
-          new Response(streamFromText([`data: ${JSON.stringify(event)}\n\n`])),
-        );
+      vi.spyOn(global, 'fetch').mockResolvedValue(
+        new Response(streamFromText([`data: ${JSON.stringify(event)}\n\n`])),
+      );
       await expect(
         new AutomationAiChatClientService().chat({
           provider: openAiProvider,
@@ -179,9 +177,9 @@ describe('AutomationAiChatClientService', () => {
   it.each(['controller', 'planner'] as const)(
     'attributes %s requests and failures to the supplied role',
     async (role) => {
-      const finish = jest.fn();
-      const metrics = { beginAiProviderRequest: jest.fn(() => finish) };
-      global.fetch = jest
+      const finish = vi.fn();
+      const metrics = { beginAiProviderRequest: vi.fn(() => finish) };
+      global.fetch = vi
         .fn()
         .mockResolvedValue(new Response(streamFromText(['data: [DONE]\n\n'])));
       const client = new AutomationAiChatClientService(metrics as never);
@@ -196,15 +194,15 @@ describe('AutomationAiChatClientService', () => {
       await client.chat(request);
       expect(metrics.beginAiProviderRequest).toHaveBeenCalledWith('chat', role);
       expect(finish).toHaveBeenLastCalledWith('success');
-      global.fetch = jest.fn().mockRejectedValue(new Error('unavailable'));
+      global.fetch = vi.fn().mockRejectedValue(new Error('unavailable'));
       await expect(client.chat(request)).rejects.toThrow('unavailable');
       expect(finish).toHaveBeenLastCalledWith('error');
     },
   );
 
   it('raises bounded provider errors', async () => {
-    jest.spyOn(console, 'warn').mockImplementation(() => undefined);
-    global.fetch = jest.fn().mockResolvedValue(
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    global.fetch = vi.fn().mockResolvedValue(
       new Response('{"error":{"message":"bad request"}}', {
         status: 400,
         statusText: 'Bad Request',

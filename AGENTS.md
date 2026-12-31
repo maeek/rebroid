@@ -10,6 +10,7 @@ Rebroid runs and controls Android devices, virtual machines, container workspace
   Use Node.js 26 and pnpm through Corepack.
 - Iterate with focused checks: the tests and lint for the files you changed ([Checks](CONTRIBUTING.md#checks)).
   Before finishing, run the owning workspace's tests, or `pnpm check` from the root for cross-app changes.
+  Add a test only when no other notices the defect it is about ([When to add a test](CONTRIBUTING.md#when-to-add-a-test)).
   Report any relevant checks you could not run.
 - After a change to the display sidecar's API, [regenerate its contract](CONTRIBUTING.md#api-contracts).
   Change [dependencies](CONTRIBUTING.md#dependencies) in the root workspace and shared catalog.

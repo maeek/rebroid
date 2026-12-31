@@ -1,12 +1,11 @@
 import { act, renderHook } from '@testing-library/react'
-import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { beforeEach, expect, it, vi } from 'vitest'
 import { useStoredChoice } from './use-stored-choice'
 
 const key = 'test.choice'
 const setup = () => renderHook(() => useStoredChoice(key, ['a', 'b'], 'b')).result
 
 beforeEach(() => window.localStorage.clear())
-afterEach(() => vi.restoreAllMocks())
 
 it('ignores a stored value that is no choice', () => {
   window.localStorage.setItem(key, 'gone')

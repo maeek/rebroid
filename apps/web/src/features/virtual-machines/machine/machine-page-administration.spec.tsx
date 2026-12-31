@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { forceOffVirtualMachine } from '@/lib/http/force-off-virtual-machine'
 import { releaseVirtualMachineAction } from '@/server/orchestrator/virtual-machines/actions/adoption-actions'
 import {
@@ -181,7 +181,6 @@ describe('machine page for an administrator', () => {
     vi.clearAllMocks()
     stubViewport('desktop')
   })
-  afterEach(() => vi.unstubAllGlobals())
 
   it('shows compact identity, collapsed technical details and a console tab', () => {
     renderPage()

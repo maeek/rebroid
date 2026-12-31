@@ -1,3 +1,4 @@
+import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { Logger } from '@nestjs/common';
 import type { NestFastifyApplication } from '@nestjs/platform-fastify';
 import {
@@ -146,9 +147,9 @@ describe('virtual machine error bodies', () => {
   it('keeps the answer to a large refused body small', async () => {
     const { status, body } = await send(`PATCH ${machine}/tuning`, {
       scope: 'live',
-      vcpuPins: Array.from({ length: 80 }, () => ({
+      vcpuPins: Array.from({ length: 20 }, () => ({
         vcpu: 0,
-        cpus: Array.from({ length: 4_000 }, () => ''),
+        cpus: Array.from({ length: 1_000 }, () => ''),
       })),
     });
     expect(status).toBe(400);

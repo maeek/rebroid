@@ -1,5 +1,5 @@
 import { act, renderHook } from '@testing-library/react'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { toast } from '@/hooks/use-toast'
 import { sendBff } from '@/lib/http/bff'
 import { ActionResultError } from '@/shared/actions/action-result'
@@ -41,10 +41,6 @@ describe('workflow run refresh', () => {
   beforeEach(() => {
     vi.useFakeTimers()
     Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'visible' })
-  })
-
-  afterEach(() => {
-    vi.useRealTimers()
   })
 
   it('coalesces step events and refreshes again when a terminal event arrives during a read', async () => {

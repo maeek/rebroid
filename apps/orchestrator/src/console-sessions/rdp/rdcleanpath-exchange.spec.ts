@@ -1,3 +1,4 @@
+import { describe, it, expect } from 'vitest';
 import { maxRequestBytes, RdCleanPathSyntaxError } from './rdcleanpath';
 import { RdCleanPathExchange } from './rdcleanpath-exchange';
 import { FakeBrowserSocket } from '../testing/fake-browser-socket';

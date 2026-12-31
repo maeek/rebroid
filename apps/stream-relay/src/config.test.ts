@@ -1,8 +1,8 @@
+import { test } from "vitest";
 import assert from "node:assert/strict";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import test from "node:test";
 import { createStreamRelayConfig } from "./config";
 
 test("works without settings", () => {
@@ -48,7 +48,7 @@ for (const value of [
 
 test("finds a secret that is written after the start", (t) => {
   const directory = mkdtempSync(join(tmpdir(), "relay-config-"));
-  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  t.onTestFinished(() => rmSync(directory, { recursive: true, force: true }));
   const file = join(directory, "secret");
   const { getSecret } = createStreamRelayConfig({
     STREAM_RELAY_SHARED_SECRET_FILE: file,

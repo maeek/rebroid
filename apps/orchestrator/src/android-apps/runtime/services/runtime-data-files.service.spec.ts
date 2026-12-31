@@ -1,3 +1,4 @@
+import { describe, it, expect, beforeEach, vi, type Mock } from 'vitest';
 import {
   ConflictException,
   ForbiddenException,
@@ -17,10 +18,10 @@ import { RuntimeUploadStreamService } from './runtime-upload-stream.service';
 
 describe('RuntimeDataFilesService', () => {
   let archive: {
-    copyFileIntoGuest: jest.Mock;
-    readGuestFile: jest.Mock;
+    copyFileIntoGuest: Mock;
+    readGuestFile: Mock;
   };
-  let exec: { runWithOutput: jest.Mock };
+  let exec: { runWithOutput: Mock };
   let service: RuntimeDataFilesService;
   let operations: AndroidAppsRuntimeOperationGate;
   let redroid: { privileged: boolean };
@@ -30,11 +31,11 @@ describe('RuntimeDataFilesService', () => {
     redroid = { privileged: true };
     admission = new InstanceAdmissionService();
     archive = {
-      copyFileIntoGuest: jest.fn(),
-      readGuestFile: jest.fn(),
+      copyFileIntoGuest: vi.fn(),
+      readGuestFile: vi.fn(),
     };
     exec = {
-      runWithOutput: jest.fn().mockResolvedValue({
+      runWithOutput: vi.fn().mockResolvedValue({
         stdout: '',
         stderr: '',
         exitCode: 0,
@@ -45,7 +46,7 @@ describe('RuntimeDataFilesService', () => {
       containerId: 'container-1',
       status: AndroidApplicationStatus.Running,
     };
-    const reconciler = { requireRunningById: jest.fn().mockResolvedValue(app) };
+    const reconciler = { requireRunningById: vi.fn().mockResolvedValue(app) };
     operations = new AndroidAppsRuntimeOperationGate({} as never, {} as never);
     service = new RuntimeDataFilesService(
       archive as never,
@@ -53,7 +54,7 @@ describe('RuntimeDataFilesService', () => {
       reconciler as never,
       new RuntimeUploadStreamService(operations),
       new RuntimeFilePreviewService(archive as never),
-      { getStored: jest.fn().mockResolvedValue(app) } as never,
+      { getStored: vi.fn().mockResolvedValue(app) } as never,
       redroid as never,
       admission,
     );
@@ -106,7 +107,7 @@ describe('RuntimeDataFilesService', () => {
     );
     request.write(fileHeader + 'hello');
     await entered;
-    const remove = jest.fn();
+    const remove = vi.fn();
     const removing = operations.interrupt('app-1', remove);
     try {
       await Promise.resolve();

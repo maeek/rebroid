@@ -1,3 +1,4 @@
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 import type { TargetAdapters } from '../../workflow-targets/contracts/workflow-targets.port';
 import { commandRegistry } from '../testing/command-registry';
 
@@ -5,20 +6,20 @@ const registry = commandRegistry();
 
 describe('desktop input commands', () => {
   const desktopInput = {
-    click: jest.fn(async () => undefined),
-    scroll: jest.fn(async () => undefined),
-    press: jest.fn(async () => undefined),
+    click: vi.fn(async () => undefined),
+    scroll: vi.fn(async () => undefined),
+    press: vi.fn(async () => undefined),
   };
   const ports = {
     desktopInput,
     pointer: {
       size: async () => ({ width: 1280, height: 800 }),
-      tap: jest.fn(),
-      swipe: jest.fn(),
+      tap: vi.fn(),
+      swipe: vi.fn(),
     },
   } satisfies TargetAdapters;
 
-  beforeEach(() => jest.clearAllMocks());
+  beforeEach(() => vi.clearAllMocks());
 
   it('clicks once with the left button unless the step says otherwise', async () => {
     await registry.execute('mouse.click', { x: 0, y: 1 }, ports);

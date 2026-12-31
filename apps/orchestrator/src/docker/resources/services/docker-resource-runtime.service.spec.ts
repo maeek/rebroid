@@ -1,3 +1,4 @@
+import { describe, it, expect, vi } from 'vitest';
 import { SystemResourcesService } from '../../../system-resources/system-resources.service';
 import type { ManagedOwner } from '../../contracts/resource-labels';
 import type { DockerEngineService } from '../../engine/services/docker-engine.service';
@@ -6,24 +7,19 @@ import { DockerVolumeHolds } from '@rebroid/engine-adapter';
 import { DockerResourceRuntimeService } from './docker-resource-runtime.service';
 
 describe('Docker resource inventory and stats', () => {
-  afterEach(() => {
-    jest.restoreAllMocks();
-    jest.useRealTimers();
-  });
-
   it('shares host capacity across resource endpoints and refreshes container samples independently', async () => {
-    jest.useFakeTimers({ now: new Date('2026-10-01T00:00:00.000Z') });
+    vi.useFakeTimers({ now: new Date('2026-10-01T00:00:00.000Z') });
     const containers = Array.from({ length: 24 }, (_, i) => ({
       Id: i.toString(16).padStart(64, '0'),
       Names: [`/container-${i}`],
       State: 'running',
       Status: 'Up 1 minute',
     }));
-    const info = jest
+    const info = vi
       .fn()
       .mockResolvedValue({ NCPU: 4, MemTotal: 8 * 1024 ** 3 });
-    const listContainers = jest.fn().mockResolvedValue(containers);
-    const stats = jest.fn().mockResolvedValue({ memory_stats: { usage: 4 } });
+    const listContainers = vi.fn().mockResolvedValue(containers);
+    const stats = vi.fn().mockResolvedValue({ memory_stats: { usage: 4 } });
     const engine = {
       readForPage: <T>(read: () => Promise<T>) => read(),
       info,
@@ -49,7 +45,7 @@ describe('Docker resource inventory and stats', () => {
       }),
     ]);
     for (let i = 0; i < 4; i++) {
-      await jest.advanceTimersByTimeAsync(1_000);
+      await vi.advanceTimersByTimeAsync(1_000);
       await expect(service.getUsage()).resolves.toMatchObject({
         managedContainersMemoryUsageBytes: 96,
         containerStatsCollectedAt: '2026-10-01T00:00:00.000Z',
@@ -60,14 +56,14 @@ describe('Docker resource inventory and stats', () => {
     expect(info).toHaveBeenCalledTimes(1);
     expect(listContainers).toHaveBeenCalledTimes(1);
 
-    await jest.advanceTimersByTimeAsync(1_000);
+    await vi.advanceTimersByTimeAsync(1_000);
     await expect(service.getUsage()).resolves.toMatchObject({
       containerStatsCollectedAt: '2026-10-01T00:00:05.000Z',
     });
     expect(stats).toHaveBeenCalledTimes(48);
     expect(listContainers).toHaveBeenCalledTimes(2);
 
-    await jest.advanceTimersByTimeAsync(60_000);
+    await vi.advanceTimersByTimeAsync(60_000);
     await expect(service.getUsage()).resolves.toMatchObject({
       hostCpuCores: 4,
       hostMemoryBytes: 8 * 1024 ** 3,
@@ -77,7 +73,7 @@ describe('Docker resource inventory and stats', () => {
   });
 
   it('primes the first sample and takes one-shot samples against its own baseline', async () => {
-    jest.useFakeTimers();
+    vi.useFakeTimers();
     const id = 'a'.repeat(64);
     const sample = (total: number, system: number) => ({
       cpu_stats: {
@@ -87,7 +83,7 @@ describe('Docker resource inventory and stats', () => {
       precpu_stats: { cpu_usage: {} },
       memory_stats: { usage: 4 },
     });
-    const stats = jest
+    const stats = vi
       .fn()
       .mockResolvedValueOnce(sample(100, 500))
       .mockResolvedValueOnce(sample(300, 1000))
@@ -105,20 +101,20 @@ describe('Docker resource inventory and stats', () => {
 
     await resources.getContainerResourceUsage(id);
     expect(stats.mock.calls[0][0]).not.toHaveProperty('one-shot');
-    await jest.advanceTimersByTimeAsync(5_000);
+    await vi.advanceTimersByTimeAsync(5_000);
     await expect(
       resources.getContainerResourceUsage(id),
     ).resolves.toMatchObject({ cpuUsagePercent: 40 });
     expect(stats.mock.calls[1][0]).toMatchObject({ 'one-shot': true });
 
     // A baseline older than a minute would average over too long a window.
-    await jest.advanceTimersByTimeAsync(60_000);
+    await vi.advanceTimersByTimeAsync(60_000);
     await resources.getContainerResourceUsage(id);
     expect(stats.mock.calls[2][0]).not.toHaveProperty('one-shot');
   });
 
   it('retries host capacity when the initial Docker read fails', async () => {
-    const info = jest
+    const info = vi
       .fn()
       .mockRejectedValueOnce(new Error('Docker unavailable'))
       .mockResolvedValue({ NCPU: 4 });
@@ -144,8 +140,8 @@ describe('Docker resource inventory and stats', () => {
   });
 
   it('gives unvisited responsive containers priority after a sweep full of timeouts', async () => {
-    jest.useFakeTimers();
-    jest.spyOn(AbortSignal, 'timeout').mockImplementation((ms) => {
+    vi.useFakeTimers();
+    vi.spyOn(AbortSignal, 'timeout').mockImplementation((ms) => {
       const deadline = new AbortController();
       setTimeout(() => deadline.abort(), ms);
       return deadline.signal;
@@ -179,12 +175,12 @@ describe('Docker resource inventory and stats', () => {
       new DockerInventoryService(engine),
     );
     const first = resources.getManagedContainerResourceUsage(containers);
-    await jest.advanceTimersByTimeAsync(8_000);
+    await vi.advanceTimersByTimeAsync(8_000);
     await expect(first).resolves.toMatchObject({ sampledContainers: 0 });
     expect(visited).toHaveLength(8);
 
     const second = resources.getManagedContainerResourceUsage(containers);
-    await jest.advanceTimersByTimeAsync(8_000);
+    await vi.advanceTimersByTimeAsync(8_000);
     await expect(second).resolves.toMatchObject({ sampledContainers: 4 });
     expect(visited.slice(8, 12)).toEqual(
       containers.slice(8).map(({ id }) => id),
@@ -192,8 +188,8 @@ describe('Docker resource inventory and stats', () => {
   });
 
   it('returns the available usage and coverage when a sweep reaches its deadline', async () => {
-    jest.useFakeTimers();
-    jest.spyOn(AbortSignal, 'timeout').mockImplementation((ms) => {
+    vi.useFakeTimers();
+    vi.spyOn(AbortSignal, 'timeout').mockImplementation((ms) => {
       const deadline = new AbortController();
       setTimeout(() => deadline.abort(), ms);
       return deadline.signal;
@@ -210,7 +206,7 @@ describe('Docker resource inventory and stats', () => {
         release = resolve;
       },
     );
-    const stats = jest
+    const stats = vi
       .fn()
       .mockReturnValue(blocked)
       .mockResolvedValueOnce({ memory_stats: { usage: 4 } });
@@ -234,7 +230,7 @@ describe('Docker resource inventory and stats', () => {
     );
 
     const overview = service.getUsage();
-    await jest.advanceTimersByTimeAsync(7_000);
+    await vi.advanceTimersByTimeAsync(7_000);
     await expect(overview).resolves.toMatchObject({
       containersRunning: 10,
       containerStatsSampled: 1,
@@ -242,12 +238,12 @@ describe('Docker resource inventory and stats', () => {
     });
     expect(stats).toHaveBeenCalledTimes(5);
     release({ memory_stats: { usage: 4 } });
-    await jest.advanceTimersByTimeAsync(0);
+    await vi.advanceTimersByTimeAsync(0);
     expect(stats).toHaveBeenCalledTimes(5);
   });
 
   it("labels a new volume with its app and profile and refuses another app's volume", async () => {
-    const createVolume = jest.fn(async (options: unknown) => options);
+    const createVolume = vi.fn(async (options: unknown) => options);
     let listed: { Name: string; Labels: Record<string, string> }[] = [];
     const engine = {
       readForPage: <T>(read: () => Promise<T>) => read(),
@@ -311,7 +307,7 @@ describe('Docker resource inventory and stats', () => {
 
 describe('Docker volume removal', () => {
   it('waits for a running volume helper before removing the volume', async () => {
-    const remove = jest.fn().mockResolvedValue(undefined);
+    const remove = vi.fn().mockResolvedValue(undefined);
     const volumeHolds = new DockerVolumeHolds();
     const engine = {
       readForPage: <T>(read: () => Promise<T>) => read(),

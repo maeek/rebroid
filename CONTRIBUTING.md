@@ -95,8 +95,8 @@ The test stack reads the same file.
 Import it through public subpaths such as `@rebroid/core/automation/definition`.
 The `exports` map blocks internal modules, and a group has no entry of its own (`@rebroid/core/capabilities/index`, not `@rebroid/core/capabilities`).
 
-Type checks, the web app and the tests of web and the orchestrator read its TypeScript source through the `@rebroid/source` export condition, so they need no package build.
-The Node services, the tests of the display sidecar and the firewall agent, and the images run its compiled `dist`, which `pnpm build` produces first.
+Type checks, the web app and the tests read its TypeScript source through the `@rebroid/source` export condition, so they need no package build.
+The Node services and the images run its compiled `dist`, which `pnpm build` produces first.
 
 A **standalone protocol library**, such as a client for an external service's wire protocol, gets its own package:
 
@@ -1225,42 +1225,40 @@ See [Stored state](docs/operations.md#stored-state).
 
 ## Checks
 
-While you work, check only what you changed.
-The full web and orchestrator suites take a few minutes each:
+While you work, check only what you changed:
 
 ```bash
-pnpm --filter rebroid-web exec vitest related --run src/features/auth/components/login-card.tsx
-pnpm --filter rebroid-web exec vitest run src/features/auth
-pnpm --filter @rebroid/libvirt-adapter test src/tuning
+pnpm vitest related --run apps/web/src/features/auth/components/login-card.tsx
+pnpm vitest run apps/orchestrator/src/backups
+pnpm vitest --project web
 pnpm --filter rebroid-web exec oxlint src/features/auth/components/login-card.tsx
 ```
 
+One Vitest run, set up in [`vitest.config.mts`](vitest.config.mts), has the tests of every workspace and needs no build; name folders or files to run a part of it.
 `vitest related` runs the tests that import the files you name.
 Lint is [oxlint](https://oxc.rs/docs/guide/usage/linter): the Node apps and packages extend [`oxlint.base.json`](oxlint.base.json) (the ESLint and typescript-eslint recommended rules) or [`oxlint.strict.json`](oxlint.strict.json), web has a complete config of its own, so a rule added to a shared file does not reach it, and [`lint/rebroid-plugin.mjs`](lint/rebroid-plugin.mjs) holds Rebroid's own rules.
 Web, the display sidecar, the firewall agent, the host agent, the stream relay and `packages/agent-protocol` lint with type information.
 Web's needs the route types that its type check generates, so Turbo runs that first; before a direct lint in a fresh checkout, run `pnpm --filter rebroid-web typecheck` once.
 Prettier owns formatting, `pnpm typecheck` owns import resolution and knip owns unused dependencies, so lint does not repeat them.
-One orchestrator spec starts the built host agent; `turbo run test` builds it first, and a direct run needs `pnpm turbo run build --filter=rebroid-host-agent` once.
 
-Then run the owning workspace's tests, and the full gate for shared or cross-app changes:
+Then run the tests of the owning workspace, and the full gate for shared or cross-app changes:
 
 ```bash
-pnpm --filter rebroid-web test
-pnpm --filter rebroid-orchestrator test
-pnpm turbo run test --filter=@rebroid/display-sidecar
-pnpm turbo run test --filter=@rebroid/core
-pnpm turbo run test --filter=@rebroid/libvirt-adapter --filter=@rebroid/engine-adapter --filter=@rebroid/agent-protocol --filter=rebroid-host-agent
-pnpm turbo run test --filter=rebroid-stream-relay
-pnpm test:stream-client
+pnpm vitest run apps/web
+pnpm test
 pnpm check
 ```
+
+`pnpm test` also runs the Go tests of the display sidecar's WebRTC bridge, which need Go.
 
 `pnpm check` runs formatting, lint, type checks, tests, API contract drift, the libvirt-rpc package, dependency boundaries, package rules, dead code detection, released migrations, the layout of the Markdown files and production builds.
 `pnpm check:static` runs everything except the tests and builds.
 
-Web test files share workers instead of each getting a fresh one, which makes the suite about six times faster; `apps/web/src/test/shared-worker-setup.ts` gives each file fresh modules, globals and document, so stub globals with `vi.stubGlobal` rather than assigning them.
-The orchestrator's Jest compiles each file alone (`tsconfig.spec.json`) and checks no types, which `pnpm typecheck` does; a TypeScript program in every worker made the suite outgrow its time in CI.
-`pnpm test` skips coverage; `pnpm test:coverage`, which `pnpm check` and CI run, measures web coverage against its thresholds.
+Test files share a worker and the modules it loaded, which is most of the suite's speed.
+The setup files in [`test/`](test) and `apps/web/src/test/shared-worker-setup.ts` undo what a file leaves behind: mocks, spies, timers, environment variables, stubbed globals and the document.
+Module state stays, so give a module that keeps some a way to start over, and stub globals with `vi.stubGlobal` rather than assigning them.
+Vitest checks no types, which `pnpm typecheck` does.
+`pnpm test` skips coverage; `pnpm test:coverage`, which `pnpm check` and CI run, measures it against the thresholds in `vitest.config.mts`.
 `next build` skips its own type check because `pnpm typecheck` runs first.
 
 Turbo runs at most three tasks at once (`concurrency` in `turbo.json`): type checks, type-aware lint and the test suites each take a few GB.
@@ -1292,6 +1290,20 @@ Changes to the Google Play builder need `pnpm test:gapps-patcher` and a manual b
 Changes to the pipes of consoles and container screens or to the agent link need the [stream load run](apps/orchestrator/README.md#stream-load).
 Changes to egress routing need `pnpm test:egress-adapter`, the firewall agent tests and the [egress manual verification](apps/egress-adapter/README.md#manual-verification).
 Changes to the networks or sysctls of `rebroid` or `display-sidecar` need `pnpm test:device-isolation` on a Linux host with a rootful engine: it checks that one device cannot reach another through a container on both networks.
+
+### When to add a test
+
+The suite holds the smallest set of tests that still notices a defect.
+Add one when it fails for a defect that no other test, type, lint rule or schema notices:
+
+- Test a module at the interface that others call, not its helpers: a helper's defects show there.
+- One test for each decision that can go wrong is enough.
+  Before you add a case, break the code it is about; when a test fails already, leave it out.
+- Leave out what a library or the framework does, the wording and markup of a component, and what a fake or a mock returns.
+- These always have a test: who may do what and revocation, tokens, the firewall failing closed, the relay's refusals, the patterns for engine arguments, sealed credentials, limits, changes that can lose data, backup and restore, the order and replay of workflow runs, and migrations from old releases.
+- A test waits for an event and never for a fixed time.
+  For a time limit use fake timers, or `test/shorten-timers.ts` where real sockets are involved.
+- When a change makes a test fail that says the same as another, delete one of them.
 
 ### Google Play builders
 

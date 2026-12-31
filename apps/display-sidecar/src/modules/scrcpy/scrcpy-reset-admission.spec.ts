@@ -1,7 +1,7 @@
+import { test } from "vitest";
 import assert from "node:assert/strict";
 import { EventEmitter, once } from "node:events";
 import { Duplex, PassThrough } from "node:stream";
-import test from "node:test";
 import { parseCompatibilityProbe } from "./scrcpy-compatibility";
 import { ScrcpyService } from "./scrcpy.service";
 import type { ScrcpyMediaSink } from "./scrcpy.types";
@@ -89,7 +89,7 @@ test(
     service["sockets"].connectToDirectAdbSocket = async () =>
       current.control as never;
     service["delay"] = async () => undefined;
-    t.after(() => service.closeSession("display"));
+    t.onTestFinished(() => service.closeSession("display"));
 
     const statuses: Record<string, unknown>[] = [];
     const makeSink = (

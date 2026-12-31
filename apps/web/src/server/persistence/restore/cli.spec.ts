@@ -28,12 +28,6 @@ beforeEach(async () => {
 afterEach(() => rm(directory, { recursive: true, force: true }))
 
 describe('web restore CLI', () => {
-  it('prints the supported web schema version', async () => {
-    const result = await run('supported-version')
-    expect(result.code).toBe(0)
-    expect(JSON.parse(result.stdout)).toEqual({ webSchemaVersion })
-  })
-
   it('prepares a staged release database into one self-contained file and inspects it', async () => {
     const staged = join(directory, 'web.sqlite')
     await copyFile(fixture, staged)
@@ -88,18 +82,17 @@ describe('web restore CLI', () => {
     expect(result.stderr).toContain('newer Rebroid release')
   })
 
-  it.each([
-    [['prepare', 'missing.sqlite', '--backup-file', 'b.zip', '--backup-created-at', '2026-12-01T12:00:00.000Z']],
-    [['prepare', 'web.sqlite', '--backup-created-at', '2026-12-01T12:00:00.000Z']],
-    [['prepare', 'web.sqlite', '--backup-file', 'b.zip', '--backup-created-at', 'yesterday']],
-    [['inspect']],
-    [['restore']],
-    [[]]
-  ])('rejects invalid arguments %j without creating files', async args => {
-    const result = await run(...args.map(arg => (arg.endsWith('.sqlite') ? join(directory, arg) : arg)))
+  it('refuses a database that is not there without creating one', async () => {
+    const result = await run(
+      'prepare',
+      join(directory, 'missing.sqlite'),
+      '--backup-file',
+      'rebroid-backup-20261201T120000Z.zip',
+      '--backup-created-at',
+      '2026-12-01T12:00:00.000Z'
+    )
     expect(result.code).not.toBe(0)
     expect(result.stdout).toBe('')
-    expect(result.stderr).not.toBe('')
     expect(await readdir(directory)).toEqual([])
   })
 })

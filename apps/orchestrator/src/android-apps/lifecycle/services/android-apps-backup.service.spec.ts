@@ -1,3 +1,4 @@
+import { describe, it, expect, vi } from 'vitest';
 import { ConflictException } from '@nestjs/common';
 import {
   AndroidApplicationLifecycleStage,
@@ -23,21 +24,19 @@ const stopped = {
 const createService = () => {
   const states: ReturnType<typeof stored>[] = [];
   const lifecycle = {
-    stop: jest.fn(async () => ({})),
-    startAgain: jest.fn(async () => ({})),
+    stop: vi.fn(async () => ({})),
+    startAgain: vi.fn(async () => ({})),
   };
   const queries = {
-    getStored: jest.fn(async () =>
+    getStored: vi.fn(async () =>
       states.length > 1 ? states.shift()! : states[0],
     ),
   };
   const limits = {
-    openDeviceLimit: jest.fn(
-      async (): Promise<number | undefined> => undefined,
-    ),
+    openDeviceLimit: vi.fn(async (): Promise<number | undefined> => undefined),
   };
   const applications = {
-    findAll: jest.fn(async () => [
+    findAll: vi.fn(async () => [
       {
         id: 'app-1',
         name: 'Phone',

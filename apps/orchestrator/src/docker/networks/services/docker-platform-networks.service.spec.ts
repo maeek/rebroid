@@ -1,3 +1,4 @@
+import { describe, it, expect, vi, type Mock } from 'vitest';
 import {
   isRequestRejection,
   RequestRejectedError,
@@ -19,22 +20,22 @@ const setup = ({
   networkLabels = {},
   containerLabels = {},
   attached = true,
-  disconnect = jest.fn(() => Promise.resolve()),
+  disconnect = vi.fn(() => Promise.resolve()),
   networkInspect,
   detachableContainer = async () => containerId,
 }: {
   networkLabels?: Record<string, string>;
   containerLabels?: Record<string, string>;
   attached?: boolean;
-  disconnect?: jest.Mock;
-  networkInspect?: jest.Mock;
+  disconnect?: Mock;
+  networkInspect?: Mock;
   detachableContainer?: (id: string) => Promise<string>;
 } = {}) => {
   const errors = new DockerErrorClassifier();
   const network = {
     inspect:
       networkInspect ??
-      jest.fn(() =>
+      vi.fn(() =>
         Promise.resolve({
           Id: networkId,
           Name: 'media',
@@ -46,7 +47,7 @@ const setup = ({
     disconnect,
   };
   const container = {
-    inspect: jest.fn(() =>
+    inspect: vi.fn(() =>
       Promise.resolve({
         Id: containerId,
         Name: '/jellyfin',
@@ -64,13 +65,13 @@ const setup = ({
   };
   const engine = {
     docker: {
-      getNetwork: jest.fn(() => network),
-      getContainer: jest.fn(() => container),
+      getNetwork: vi.fn(() => network),
+      getContainer: vi.fn(() => container),
     },
     orchestratorHostname: 'a1b2c3d4e5f6',
     resourcePrefix: 'rebroid',
-    read: jest.fn((operation: () => Promise<unknown>) => operation()),
-    mutate: jest.fn((operation: () => Promise<unknown>) => operation()),
+    read: vi.fn((operation: () => Promise<unknown>) => operation()),
+    mutate: vi.fn((operation: () => Promise<unknown>) => operation()),
     isDockerNotFound: (error: unknown) => errors.isDockerNotFound(error),
     isDockerConflict: (error: unknown) => errors.isDockerConflict(error),
     isDockerForbidden: (error: unknown) => errors.isDockerForbidden(error),
@@ -81,7 +82,7 @@ const setup = ({
   const service = new DockerPlatformNetworksService(
     engine,
     createLocalEnginePorts(engine, {} as DockerInventoryService),
-    { ordinaryContainer: jest.fn(), detachableContainer },
+    { ordinaryContainer: vi.fn(), detachableContainer },
   );
   return { service, engine, network };
 };
@@ -166,7 +167,7 @@ describe('DockerPlatformNetworksService.detachPlatformNetworkContainer', () => {
 
   it('answers not found for a missing network', async () => {
     const { service } = setup({
-      networkInspect: jest.fn(() =>
+      networkInspect: vi.fn(() =>
         Promise.reject(dockerError(404, 'network media not found')),
       ),
     });
@@ -193,7 +194,7 @@ describe('DockerPlatformNetworksService.detachPlatformNetworkContainer', () => {
 
   it('keeps Docker refusals out of the message', async () => {
     const { service } = setup({
-      disconnect: jest.fn(() =>
+      disconnect: vi.fn(() =>
         Promise.reject(dockerError(403, 'internal driver detail /var/run')),
       ),
     });
@@ -213,8 +214,8 @@ describe('DockerPlatformNetworksService.removePlatformNetwork', () => {
   const service = () => {
     const { ports } = fakeEnginePorts();
     return new DockerPlatformNetworksService({} as DockerEngineService, ports, {
-      ordinaryContainer: jest.fn(),
-      detachableContainer: jest.fn(),
+      ordinaryContainer: vi.fn(),
+      detachableContainer: vi.fn(),
     });
   };
 
@@ -246,7 +247,7 @@ describe('DockerPlatformNetworksService.connectPlatformNetworkContainer', () => 
     const service = new DockerPlatformNetworksService(
       {} as DockerEngineService,
       ports,
-      { ordinaryContainer, detachableContainer: jest.fn() },
+      { ordinaryContainer, detachableContainer: vi.fn() },
     );
     return { service, calls };
   };

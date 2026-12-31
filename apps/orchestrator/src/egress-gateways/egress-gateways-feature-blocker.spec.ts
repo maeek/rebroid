@@ -1,3 +1,4 @@
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { ConflictException } from '@nestjs/common';
 import { DataSource } from 'typeorm';
 import type { FeatureDisableBlocker } from '../feature-flags/contracts/feature-disable-blocker';
@@ -10,9 +11,9 @@ describe('EgressGatewaysFeatureBlocker', () => {
   let db: DataSource;
   let blocker: FeatureDisableBlocker | undefined;
   let pendingRestores: string[];
-  const unregister = jest.fn();
+  const unregister = vi.fn();
   const features = {
-    registerDisableBlocker: jest.fn((registered: FeatureDisableBlocker) => {
+    registerDisableBlocker: vi.fn((registered: FeatureDisableBlocker) => {
       blocker = registered;
       return unregister;
     }),

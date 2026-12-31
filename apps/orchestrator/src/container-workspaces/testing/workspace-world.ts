@@ -1,6 +1,8 @@
+import { vi } from 'vitest';
 import type { ConfigService } from '@nestjs/config';
 import type { CreateContainerWorkspace } from '@rebroid/core/contracts/container-workspaces';
 import { randomUUID } from 'node:crypto';
+import { syncBuiltinESMExports } from 'node:module';
 import os from 'node:os';
 import { setWorkflowKeyring } from '../../database/workflow-keyring';
 import type { DockerImageRuntimePort } from '../../docker/contracts/docker-image-runtime.port';
@@ -220,9 +222,10 @@ export const openWorkspaceWorld = async (
   const images = new FakeImages();
   const gibibyte = 1024 ** 3;
   const host = { memoryBytes: 64 * gibibyte, freeBytes: 32 * gibibyte };
-  const freemem = jest
+  const freemem = vi
     .spyOn(os, 'freemem')
     .mockImplementation(() => host.freeBytes);
+  syncBuiltinESMExports();
   const ledger = new OpenMachineLedger(features);
   const admission = new InstanceAdmissionService();
   const disk = new FakeHostDisk();
@@ -472,6 +475,7 @@ export const openWorkspaceWorld = async (
     },
     close: async () => {
       freemem.mockRestore();
+      syncBuiltinESMExports();
       setWorkflowKeyring(null);
       await db.destroy();
     },

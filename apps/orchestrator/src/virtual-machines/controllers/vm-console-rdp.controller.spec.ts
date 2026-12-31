@@ -1,3 +1,12 @@
+import {
+  describe,
+  it,
+  expect,
+  beforeEach,
+  afterEach,
+  beforeAll,
+  vi,
+} from 'vitest';
 import { Logger } from '@nestjs/common';
 import type { MachineRdpInfo } from '@rebroid/core/virtual-machines/console';
 import { InMemoryLibvirt, seedHosts } from '@rebroid/libvirt-adapter/testing';
@@ -46,9 +55,7 @@ describe('VmConsoleRdpController', () => {
   });
 
   beforeEach(async () => {
-    jest.useFakeTimers({
-      doNotFake: ['nextTick', 'setImmediate', 'queueMicrotask'],
-    });
+    vi.useFakeTimers();
     w = await openConsoleWorld(
       new InMemoryLibvirt([
         { id: 'a', kind: 'local', seed: seedA },
@@ -60,8 +67,6 @@ describe('VmConsoleRdpController', () => {
 
   afterEach(async () => {
     await w.close();
-    jest.useRealTimers();
-    jest.restoreAllMocks();
   });
 
   describe('GET', () => {
@@ -87,9 +92,8 @@ describe('VmConsoleRdpController', () => {
         mac: '02:42:00:00:00:01',
         addresses: [{ address: '172.17.0.1', prefix: 16, family: 'ipv4' }],
       } as const;
-      jest
-        .spyOn(access['insights'], 'guest')
-        .mockImplementation(async (...args) => {
+      vi.spyOn(access['insights'], 'guest').mockImplementation(
+        async (...args) => {
           const answer = await guest(...args);
           return {
             ...answer,
@@ -101,7 +105,8 @@ describe('VmConsoleRdpController', () => {
               ],
             })),
           };
-        });
+        },
+      );
 
       expect((await read()).addresses).toEqual(['192.0.2.10']);
     });
@@ -193,7 +198,7 @@ describe('VmConsoleRdpController', () => {
 
     it('forgets an offer after 10 minutes, and when the trusted one is back', async () => {
       await access.identityOf(web).accepts(second);
-      await jest.advanceTimersByTimeAsync(10 * 60_000);
+      await vi.advanceTimersByTimeAsync(10 * 60_000);
       expect(
         (await put('certificate', { fingerprint: second })).statusCode,
       ).toBe(409);

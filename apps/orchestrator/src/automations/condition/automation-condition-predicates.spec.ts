@@ -1,3 +1,4 @@
+import { describe, it, expect } from 'vitest';
 import { conditionOperators } from '@rebroid/core/automation/metadata';
 import { evaluateConditionPredicate } from './automation-condition-predicates';
 

@@ -1,4 +1,4 @@
-import test from "node:test";
+import { test } from "vitest";
 import assert from "node:assert/strict";
 import {
   validatePolicy,
@@ -299,7 +299,9 @@ test("a rejected policy commit keeps durable state and other staging files intac
 
 test("retrying a bulk operation preserves the caller's original policy inventory", (context) => {
   const directory = mkdtempSync(join(tmpdir(), "rebroid-firewall-retry-"));
-  context.after(() => rmSync(directory, { recursive: true, force: true }));
+  context.onTestFinished(() =>
+    rmSync(directory, { recursive: true, force: true }),
+  );
   const store = new FirewallPolicyStore(join(directory, "state.json"));
   let reject = false;
   const { commands } = FirewallPolicyCommands.restore(store, () => ({

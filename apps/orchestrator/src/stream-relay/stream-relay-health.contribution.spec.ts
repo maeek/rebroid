@@ -1,10 +1,11 @@
+import { it, expect, vi } from 'vitest';
 import type { HealthContribution } from '../health/contracts/health-contribution';
 import type { StreamRelayHealth } from './contracts/stream-relay.port';
 import { StreamRelayHealthContribution } from './stream-relay-health.contribution';
 
 const setup = (health: StreamRelayHealth) => {
   const registered: HealthContribution[] = [];
-  const unregister = jest.fn();
+  const unregister = vi.fn();
   const contribution = new StreamRelayHealthContribution(
     {
       register: (entry) => {

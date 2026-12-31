@@ -1,3 +1,4 @@
+import { describe, it, expect, vi } from 'vitest';
 import { changeManagedPackage } from './change-managed-package';
 
 const packageName = 'com.example.app';
@@ -7,7 +8,7 @@ const open = (
   answer: { exitCode?: number; stdout?: string; stderr?: string },
   installed = true,
 ) => {
-  const run = jest.fn(async (command: string) =>
+  const run = vi.fn(async (command: string) =>
     /force-stop|pm clear|pm uninstall/.test(command)
       ? { exitCode: 0, stdout: '', stderr: '', ...answer }
       : {

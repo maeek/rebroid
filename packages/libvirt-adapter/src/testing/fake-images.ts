@@ -1,3 +1,4 @@
+import { vi } from 'vitest';
 import { Readable } from 'node:stream';
 import { ErrorNumber } from '@rebroid/libvirt-rpc';
 import { libvirtError } from './fake-libvirt';
@@ -40,22 +41,22 @@ export const imageClient = (images: Record<string, FakeImage>) => {
   };
   type Vol = { vol: { key: string } };
   return {
-    storagePoolLookupByUuid: jest.fn(async () => ({ pool })),
-    storagePoolLookupByName: jest.fn(async () => ({ pool })),
-    storageVolLookupByName: jest.fn(async ({ name }: { name: string }) => ({
+    storagePoolLookupByUuid: vi.fn(async () => ({ pool })),
+    storagePoolLookupByName: vi.fn(async () => ({ pool })),
+    storageVolLookupByName: vi.fn(async ({ name }: { name: string }) => ({
       vol: volOf(`/images/${name}`),
     })),
-    storageVolLookupByPath: jest.fn(async ({ path }: { path: string }) => ({
+    storageVolLookupByPath: vi.fn(async ({ path }: { path: string }) => ({
       vol: volOf(path),
     })),
-    storageVolGetXmlDesc: jest.fn(async ({ vol: { key } }: Vol) => {
+    storageVolGetXmlDesc: vi.fn(async ({ vol: { key } }: Vol) => {
       const { format, type = 'file' } = images[key];
       const formatXml = format ? `<format type="${format}"/>` : '';
       return {
         xml: `<volume type="${type}"><capacity unit="bytes">1073741824</capacity><target><path>${key}</path>${formatXml}</target></volume>`,
       };
     }),
-    storageVolDownload: jest.fn(async ({ vol: { key } }: Vol) => ({
+    storageVolDownload: vi.fn(async ({ vol: { key } }: Vol) => ({
       stream: Readable.from([images[key].content ?? Buffer.alloc(4096)]),
     })),
   };

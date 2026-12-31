@@ -1,5 +1,5 @@
+import { test, vi } from "vitest";
 import assert from "node:assert/strict";
-import test from "node:test";
 import { SidecarConfigService } from "../shared/sidecar-config.service";
 import { DisplaySessionService } from "./display-session.service";
 import { SidecarFeatureService } from "../shared/sidecar-feature.service";
@@ -100,7 +100,7 @@ test("runtime-scoped virtual surface release works with multiple main sessions",
 });
 
 test("released and expired sessions are purged", (t) => {
-  t.mock.timers.enable({ apis: ["Date"] });
+  vi.useFakeTimers({ toFake: ["Date"] });
   const service = createService();
   const released = service.create({
     udid: "127.0.0.1:5555",
@@ -110,49 +110,49 @@ test("released and expired sessions are purged", (t) => {
   assert.equal(service.listInventory().length, 0);
 
   service.create({ udid: "127.0.0.1:5555", appId: "expired", ttlSeconds: 1 });
-  t.mock.timers.tick(1000);
+  vi.advanceTimersByTime(1000);
   assert.equal(service.listInventory().length, 0);
 });
 
 test("activity can observe expiry without throwing out of the stream heartbeat", (t) => {
-  t.mock.timers.enable({ apis: ["Date"] });
+  vi.useFakeTimers({ toFake: ["Date"] });
   const service = createService();
   const session = service.create({ udid: "127.0.0.1:5555" });
   const closed: string[] = [];
   service.onClosed((id) => closed.push(id));
 
-  t.mock.timers.tick(900_001);
+  vi.advanceTimersByTime(900_001);
   assert.doesNotThrow(() => service.touch(session.id));
   assert.deepEqual(closed, [session.id]);
   assert.throws(() => service.get(session.id), /Display session not found/);
 });
 
 test("renewal can shorten the initial TTL and must respect the absolute lifetime", (t) => {
-  t.mock.timers.enable({ apis: ["Date"], now: 0 });
+  vi.useFakeTimers({ toFake: ["Date"], now: 0 });
   const service = createService();
   const first = service.create({ udid: "first", ttlSeconds: 5000 });
   const other = service.create({ udid: "other", ttlSeconds: 5000 });
   const closed: string[] = [];
   service.onClosed((id) => closed.push(id));
   service.touch(first.id);
-  t.mock.timers.tick(900_000);
+  vi.advanceTimersByTime(900_000);
   service.touch(other.id);
   assert.deepEqual(closed, [first.id]);
   for (let i = 0; i < 4; i++) {
-    t.mock.timers.tick(600_000);
+    vi.advanceTimersByTime(600_000);
     service.touch(other.id);
   }
   const visible = service.getPublic(other.id);
   assert.equal(visible.lastActivityAt, new Date(3_300_000).toISOString());
   assert.equal(visible.surface.lastActivityAt, visible.lastActivityAt);
   assert.equal(visible.expiresAt, visible.maxExpiresAt);
-  t.mock.timers.tick(300_000);
+  vi.advanceTimersByTime(300_000);
   service.touch(other.id);
   assert.deepEqual(closed, [first.id, other.id]);
 });
 
 test("reentrant activity during expiry cannot revive a second expired session", (t) => {
-  t.mock.timers.enable({ apis: ["Date"], now: 0 });
+  vi.useFakeTimers({ toFake: ["Date"], now: 0 });
   const service = createService();
   const first = service.create({ udid: "first", ttlSeconds: 1 });
   const second = service.create({ udid: "second", ttlSeconds: 1.0005 });
@@ -161,7 +161,7 @@ test("reentrant activity during expiry cannot revive a second expired session", 
     closed.push(id);
     if (id === first.id) service.touch(second.id);
   });
-  t.mock.timers.tick(1000);
+  vi.advanceTimersByTime(1000);
   service.touch("absent");
   assert.deepEqual(closed, [first.id, second.id]);
   assert.deepEqual(service.listInventory(), []);
@@ -286,7 +286,7 @@ test("virtual display reuse cannot upgrade a restricted parent's capabilities", 
 });
 
 test("a failing close listener neither escapes the heartbeat nor skips the others", (t) => {
-  t.mock.timers.enable({ apis: ["Date"] });
+  vi.useFakeTimers({ toFake: ["Date"] });
   const service = createService();
   const session = service.create({ udid: "127.0.0.1:5555" });
   const closed: string[] = [];
@@ -295,7 +295,7 @@ test("a failing close listener neither escapes the heartbeat nor skips the other
   });
   service.onClosed((id) => closed.push(id));
 
-  t.mock.timers.tick(900_001);
+  vi.advanceTimersByTime(900_001);
   assert.doesNotThrow(() => service.touch(session.id));
   assert.deepEqual(closed, [session.id]);
 });

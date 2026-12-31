@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { defaultConditionStep, defaultStep } from '../../editor/builder-utils'
 import { WORKFLOW_START_KEY } from '../shared/automation-step-selection'
 import { WorkflowMachineTypeContext } from '../shared/workflow-machine-type'
@@ -55,8 +55,6 @@ beforeEach(() => {
     }
   )
 })
-
-afterEach(() => vi.unstubAllGlobals())
 
 describe('workflow canvas editor', () => {
   it('names the steps that do not work on the type of the workflow', () => {

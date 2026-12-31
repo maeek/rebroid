@@ -1,3 +1,4 @@
+import { describe, it, expect, beforeEach, beforeAll, vi } from 'vitest';
 import { Logger } from '@nestjs/common';
 import type { MachineStreamEvent } from '@rebroid/core/virtual-machines/stream';
 import type { MachineRef } from '@rebroid/libvirt-adapter/contracts';
@@ -25,8 +26,8 @@ const admin = grant('admin', 'all');
 const alice = grant('alice', 'owner');
 const bob = grant('bob', 'owner');
 
-const settle = () => jest.advanceTimersByTimeAsync(0);
-const wait = (ms: number) => jest.advanceTimersByTimeAsync(ms);
+const settle = () => vi.advanceTimersByTimeAsync(0);
+const wait = (ms: number) => vi.advanceTimersByTimeAsync(ms);
 
 const setup = async () => {
   const owners: Record<string, string> = {
@@ -66,13 +67,7 @@ describe('VirtualMachineFeed', () => {
   });
 
   beforeEach(() => {
-    jest.useFakeTimers({
-      doNotFake: ['nextTick', 'setImmediate', 'queueMicrotask'],
-    });
-  });
-
-  afterEach(() => {
-    jest.useRealTimers();
+    vi.useFakeTimers();
   });
 
   it('start with a snapshot of what the caller sees: its machines and every host', async () => {

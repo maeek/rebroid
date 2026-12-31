@@ -1,6 +1,6 @@
+import { test, vi } from "vitest";
 import assert from "node:assert/strict";
 import { Duplex } from "node:stream";
-import test from "node:test";
 import { setImmediate as turn } from "node:timers/promises";
 import { CLOSE_GRACE_MS, relayBytes } from "./relay-bytes";
 
@@ -66,7 +66,7 @@ for (const [leaving, staying] of [
   ["target", "caller"],
 ] as const) {
   test(`closes the ${staying} within a second of the ${leaving}`, async (t) => {
-    t.mock.timers.enable({ apis: ["setTimeout"] });
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
     const ends = { caller: new SlowEnd(), target: new SlowEnd() };
     let closed = 0;
     relayBytes(ends.caller, ends.target, () => (closed += 1));
@@ -78,7 +78,7 @@ for (const [leaving, staying] of [
     assert.equal(closed, 0);
 
     assert.ok(CLOSE_GRACE_MS < 1_000);
-    t.mock.timers.tick(CLOSE_GRACE_MS);
+    vi.advanceTimersByTime(CLOSE_GRACE_MS);
     await turn();
     assert.equal(ends[staying].destroyed, true);
     assert.equal(closed, 1);

@@ -46,7 +46,6 @@ beforeEach(() => {
 })
 afterEach(() => {
   Reflect.deleteProperty(document, 'visibilityState')
-  vi.useRealTimers()
 })
 
 describe('useConsoleConnection', () => {

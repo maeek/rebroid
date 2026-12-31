@@ -1,3 +1,4 @@
+import { describe, it, expect, vi } from 'vitest';
 import { crc32, deflateSync, inflateSync } from 'node:zlib';
 import { PREVIEW_SIDE, previewOf } from './screen-picture';
 
@@ -123,7 +124,7 @@ describe('previewOf', () => {
 
   it('leaves a PNG to what the process has for it, but not a PPM', async () => {
     const small = { png: Buffer.from('small'), width: 4, height: 3 };
-    const shrinkPng = jest.fn().mockResolvedValue(small);
+    const shrinkPng = vi.fn().mockResolvedValue(small);
     const picture = png(1, 1, Buffer.alloc(4));
     expect(await previewOf(picture, shrinkPng)).toEqual({
       pngBase64: small.png.toString('base64'),

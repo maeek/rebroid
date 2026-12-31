@@ -1,3 +1,4 @@
+import { describe, it, expect, vi } from 'vitest';
 import { PassThrough } from 'node:stream';
 import type { DockerEngineService } from '../engine/services/docker-engine.service';
 import type { FeatureFlagsService } from '../../feature-flags/feature-flags.service';
@@ -6,7 +7,7 @@ import { DockerInventoryWatchService } from './docker-inventory-watch.service';
 
 function setup(installed: boolean) {
   const signals: AbortSignal[] = [];
-  const getEvents = jest.fn(({ abortSignal }: { abortSignal: AbortSignal }) => {
+  const getEvents = vi.fn(({ abortSignal }: { abortSignal: AbortSignal }) => {
     signals.push(abortSignal);
     return Promise.resolve(new PassThrough());
   });

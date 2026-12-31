@@ -1,3 +1,4 @@
+import { describe, it, expect, vi } from 'vitest';
 import { UnprocessableEntityException } from '@nestjs/common';
 import {
   MachineTuningInputError,
@@ -20,25 +21,25 @@ const world = () => {
     calls.push(name);
   };
   const port = {
-    readTuning: jest.fn(async () => tuning),
-    setVcpus: jest.fn(record('setVcpus')),
-    pinVcpu: jest.fn(record('pinVcpu')),
-    pinEmulator: jest.fn(record('pinEmulator')),
-    pinIothread: jest.fn(record('pinIothread')),
-    addIothread: jest.fn(record('addIothread')),
-    removeIothread: jest.fn(record('removeIothread')),
-    setMemory: jest.fn(record('setMemory')),
-    setMemoryStatsPeriod: jest.fn(record('setMemoryStatsPeriod')),
-    setSchedulerParameters: jest.fn(record('setSchedulerParameters')),
-    setMemoryLimits: jest.fn(record('setMemoryLimits')),
-    setNumaTuning: jest.fn(record('setNumaTuning')),
-    setInterfaceBandwidth: jest.fn(record('setInterfaceBandwidth')),
-    setBlockIoTune: jest.fn(record('setBlockIoTune')),
-    setLifecycleAction: jest.fn(record('setLifecycleAction')),
+    readTuning: vi.fn(async () => tuning),
+    setVcpus: vi.fn(record('setVcpus')),
+    pinVcpu: vi.fn(record('pinVcpu')),
+    pinEmulator: vi.fn(record('pinEmulator')),
+    pinIothread: vi.fn(record('pinIothread')),
+    addIothread: vi.fn(record('addIothread')),
+    removeIothread: vi.fn(record('removeIothread')),
+    setMemory: vi.fn(record('setMemory')),
+    setMemoryStatsPeriod: vi.fn(record('setMemoryStatsPeriod')),
+    setSchedulerParameters: vi.fn(record('setSchedulerParameters')),
+    setMemoryLimits: vi.fn(record('setMemoryLimits')),
+    setNumaTuning: vi.fn(record('setNumaTuning')),
+    setInterfaceBandwidth: vi.fn(record('setInterfaceBandwidth')),
+    setBlockIoTune: vi.fn(record('setBlockIoTune')),
+    setLifecycleAction: vi.fn(record('setLifecycleAction')),
   } satisfies LibvirtMachineTuningPort;
   const actions: string[] = [];
   const lifecycle = {
-    runExclusive: jest.fn(
+    runExclusive: vi.fn(
       async (
         _context: unknown,
         machine: typeof ref,

@@ -3,10 +3,10 @@
 // named *.console-integration.ts) against libvirtd with the QEMU driver, in two
 // containers:
 //
-//   pnpm test:console-integration [--no-build] [--remove-images] [--capture-fixtures] [-- jest arguments]
+//   pnpm test:console-integration [--no-build] [--remove-images] [--capture-fixtures] [-- Vitest arguments]
 //
 // The daemon container runs libvirtd (the pinned release, QEMU driver), QEMU with
-// TCG (no KVM), sshd and a tiny guest. The runner container runs jest from the
+// TCG (no KVM), sshd and a tiny guest. The runner container runs Vitest from the
 // adapter's workspace; it shares the daemon's network and its /var/run/libvirt
 // and /var/lib/libvirt/qemu volumes, as the deployment mounts them (Unix sockets
 // cannot cross the podman VM boundary through a bind mount).
@@ -40,7 +40,7 @@ const runnerImage =
 const argv = process.argv.slice(2);
 const separator = argv.indexOf("--");
 const options = separator === -1 ? argv : argv.slice(0, separator);
-const jestArguments = separator === -1 ? [] : argv.slice(separator + 1);
+const testArguments = separator === -1 ? [] : argv.slice(separator + 1);
 const flag = (name) => options.includes(name);
 
 const run = (args, settings = {}) =>
@@ -192,7 +192,7 @@ try {
       runnerImage,
       "pnpm",
       "test:console-integration",
-      ...jestArguments,
+      ...testArguments,
     ]).status ?? 1;
   if (status !== 0) run(["logs", "--tail", "60", daemon]);
 } finally {

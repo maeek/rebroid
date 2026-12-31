@@ -1,5 +1,5 @@
+import { test, vi } from "vitest";
 import assert from "node:assert/strict";
-import test from "node:test";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
@@ -27,7 +27,9 @@ const egressRoutingSupported = { supported: true, reason: null };
 
 test("startup recovery reinstalls saved policies without rewriting state", (context) => {
   const directory = mkdtempSync(join(tmpdir(), "rebroid-firewall-server-"));
-  context.after(() => rmSync(directory, { recursive: true, force: true }));
+  context.onTestFinished(() =>
+    rmSync(directory, { recursive: true, force: true }),
+  );
   const statePath = join(directory, "policies.json");
   const policy: FirewallPolicy = {
     applicationId: "startup-app-1",
@@ -112,18 +114,19 @@ async function requestPolicy(
 
 test("policy removal validates the query after authorization and application ID checks", async (context) => {
   const directory = mkdtempSync(join(tmpdir(), "rebroid-firewall-server-"));
-  context.after(() => rmSync(directory, { recursive: true, force: true }));
+  context.onTestFinished(() =>
+    rmSync(directory, { recursive: true, force: true }),
+  );
   const recovery = FirewallPolicyCommands.restore(
     new FirewallPolicyStore(join(directory, "policies.json")),
     () => adapter,
   );
   assert.ok(recovery.commands);
-  const remove = context.mock.method(
-    recovery.commands,
-    "remove",
-    (_id: string, containerId?: string) =>
+  const remove = vi
+    .spyOn(recovery.commands, "remove")
+    .mockImplementation((_id: string, containerId?: string) =>
       containerId ? "unchanged" : "applied",
-  );
+    );
   let secret = "other-secret";
   const server = createFirewallAgentServer({
     getSecret: () => secret,
@@ -171,7 +174,7 @@ test("policy removal validates the query after authorization and application ID 
       query,
     );
   }
-  assert.equal(remove.mock.callCount(), 0);
+  assert.equal(remove.mock.calls.length, 0);
 
   const applied = {
     status: 200,
@@ -199,7 +202,7 @@ test("policy removal validates the query after authorization and application ID 
     200,
   );
   assert.deepEqual(
-    remove.mock.calls.map(({ arguments: args }) => args),
+    remove.mock.calls.map((args) => args),
     [
       ["app-1", undefined, undefined, undefined],
       ["app-1", undefined, undefined, 0],
@@ -211,8 +214,10 @@ test("policy removal validates the query after authorization and application ID 
 
 test("invalid policy data and internal failures retain distinct responses", async (context) => {
   const directory = mkdtempSync(join(tmpdir(), "rebroid-firewall-errors-"));
-  context.after(() => rmSync(directory, { recursive: true, force: true }));
-  context.mock.method(process.stderr, "write", () => true);
+  context.onTestFinished(() =>
+    rmSync(directory, { recursive: true, force: true }),
+  );
+  vi.spyOn(process.stderr, "write").mockImplementation(() => true);
   const server = startTestServer(
     new FirewallPolicyStore(join(directory, "policies.json")),
     {
@@ -259,7 +264,9 @@ test("invalid policy data and internal failures retain distinct responses", asyn
 
 test("server reports failed recovery and rejects authenticated policy commands", async (context) => {
   const directory = mkdtempSync(join(tmpdir(), "rebroid-firewall-server-"));
-  context.after(() => rmSync(directory, { recursive: true, force: true }));
+  context.onTestFinished(() =>
+    rmSync(directory, { recursive: true, force: true }),
+  );
   const server = startTestServer(
     new FirewallPolicyStore(join(directory, "policies.json")),
     {
@@ -289,7 +296,9 @@ test("server reports failed recovery and rejects authenticated policy commands",
 
 test("startup restoration retries with backoff and the server becomes ready once it succeeds", async (context) => {
   const directory = mkdtempSync(join(tmpdir(), "rebroid-firewall-server-"));
-  context.after(() => rmSync(directory, { recursive: true, force: true }));
+  context.onTestFinished(() =>
+    rmSync(directory, { recursive: true, force: true }),
+  );
   const store = new FirewallPolicyStore(join(directory, "policies.json"));
   let failures = 3;
   const backend: FirewallAdapter = {
@@ -331,7 +340,9 @@ test("startup restoration retries with backoff and the server becomes ready once
 
 test("server restores saved rules before the generated shared secret is available", async (context) => {
   const directory = mkdtempSync(join(tmpdir(), "rebroid-firewall-server-"));
-  context.after(() => rmSync(directory, { recursive: true, force: true }));
+  context.onTestFinished(() =>
+    rmSync(directory, { recursive: true, force: true }),
+  );
   const statePath = join(directory, "policies.json");
   const secretPath = join(directory, "shared-secret");
   const { getSecret } = createFirewallAgentConfig({
@@ -413,7 +424,9 @@ test("server restores saved rules before the generated shared secret is availabl
 
 test("viewer refreshes only the installed revision of the same enabled runtime", async (context) => {
   const directory = mkdtempSync(join(tmpdir(), "rebroid-firewall-server-"));
-  context.after(() => rmSync(directory, { recursive: true, force: true }));
+  context.onTestFinished(() =>
+    rmSync(directory, { recursive: true, force: true }),
+  );
   const installed: FirewallPolicy[][] = [];
   const server = startTestServer(
     new FirewallPolicyStore(join(directory, "policies.json")),
@@ -467,7 +480,9 @@ test("viewer refreshes only the installed revision of the same enabled runtime",
 
 test("older policy revisions cannot replace or remove newer rules across restart", async (context) => {
   const directory = mkdtempSync(join(tmpdir(), "rebroid-firewall-server-"));
-  context.after(() => rmSync(directory, { recursive: true, force: true }));
+  context.onTestFinished(() =>
+    rmSync(directory, { recursive: true, force: true }),
+  );
   const statePath = join(directory, "policies.json");
   const path = "/v1/policies/app-1";
   const policy: FirewallPolicy = {
@@ -529,8 +544,10 @@ test("older policy revisions cannot replace or remove newer rules across restart
 
 test("an unrelated firewall write uses the last committed policies after a rejected snapshot", async (context) => {
   const directory = mkdtempSync(join(tmpdir(), "rebroid-firewall-server-"));
-  context.after(() => rmSync(directory, { recursive: true, force: true }));
-  context.mock.method(process.stderr, "write", () => true);
+  context.onTestFinished(() =>
+    rmSync(directory, { recursive: true, force: true }),
+  );
+  vi.spyOn(process.stderr, "write").mockImplementation(() => true);
   const statePath = join(directory, "policies.json");
   const policy: FirewallPolicy = {
     applicationId: "app-1",
@@ -601,8 +618,10 @@ function failPolicyPersistence(
 
 test("policy persistence failure with successful rollback keeps health ready", async (context) => {
   const directory = mkdtempSync(join(tmpdir(), "rebroid-firewall-server-"));
-  context.after(() => rmSync(directory, { recursive: true, force: true }));
-  context.mock.method(process.stderr, "write", () => true);
+  context.onTestFinished(() =>
+    rmSync(directory, { recursive: true, force: true }),
+  );
+  vi.spyOn(process.stderr, "write").mockImplementation(() => true);
   const store = new FirewallPolicyStore(join(directory, "policies.json"));
   let installed = new Map<string, FirewallPolicy>();
   const server = startTestServer(store, {
@@ -611,7 +630,7 @@ test("policy persistence failure with successful rollback keeps health ready", a
       installed = new Map(policies);
     },
   });
-  context.mock.method(store, "save", failPolicyPersistence, { times: 1 });
+  vi.spyOn(store, "save").mockImplementationOnce(failPolicyPersistence);
 
   const policy: FirewallPolicy = {
     applicationId: "app-1",
@@ -633,8 +652,10 @@ test("policy persistence failure with successful rollback keeps health ready", a
 
 test("failed policy rollback degrades health until committed rules can be restored", async (context) => {
   const directory = mkdtempSync(join(tmpdir(), "rebroid-firewall-server-"));
-  context.after(() => rmSync(directory, { recursive: true, force: true }));
-  context.mock.method(process.stderr, "write", () => true);
+  context.onTestFinished(() =>
+    rmSync(directory, { recursive: true, force: true }),
+  );
+  vi.spyOn(process.stderr, "write").mockImplementation(() => true);
   const statePath = join(directory, "policies.json");
   const store = new FirewallPolicyStore(statePath);
   let installed = new Map<string, FirewallPolicy>();
@@ -670,7 +691,7 @@ test("failed policy rollback degrades health until committed rules can be restor
   assert.equal(await requestPolicy(server, "PUT", path, committed), 200);
   const saved = readFileSync(statePath, "utf8");
 
-  context.mock.method(store, "save", failPolicyPersistence, { times: 1 });
+  vi.spyOn(store, "save").mockImplementationOnce(failPolicyPersistence);
   recoveryAvailable = false;
   assert.equal(await requestPolicy(server, "PUT", path, candidate), 500);
   assert.deepEqual(installed.get("app-1"), candidate);
@@ -716,8 +737,10 @@ test("failed policy rollback degrades health until committed rules can be restor
 
 test("a viewer refresh cannot use a rejected individual firewall write", async (context) => {
   const directory = mkdtempSync(join(tmpdir(), "rebroid-firewall-server-"));
-  context.after(() => rmSync(directory, { recursive: true, force: true }));
-  context.mock.method(process.stderr, "write", () => true);
+  context.onTestFinished(() =>
+    rmSync(directory, { recursive: true, force: true }),
+  );
+  vi.spyOn(process.stderr, "write").mockImplementation(() => true);
   const statePath = join(directory, "policies.json");
   const backend: FirewallAdapter = {
     ...adapter,
@@ -755,7 +778,9 @@ test("a viewer refresh cannot use a rejected individual firewall write", async (
 
 test("bulk snapshots respect policy revisions and runtime generation ordering", async (context) => {
   const directory = mkdtempSync(join(tmpdir(), "rebroid-firewall-server-"));
-  context.after(() => rmSync(directory, { recursive: true, force: true }));
+  context.onTestFinished(() =>
+    rmSync(directory, { recursive: true, force: true }),
+  );
   const store = new FirewallPolicyStore(join(directory, "policies.json"));
   const server = startTestServer(store);
   const policy: FirewallPolicy = {
@@ -803,8 +828,10 @@ test("bulk snapshots respect policy revisions and runtime generation ordering", 
 test("a guarded removal fences a stale first write without blocking the replacement", async (context) => {
   const directory = mkdtempSync(join(tmpdir(), "rebroid-firewall-server-"));
   const statePath = join(directory, "policies.json");
-  context.after(() => rmSync(directory, { recursive: true, force: true }));
-  context.mock.method(Date, "now", () => 30);
+  context.onTestFinished(() =>
+    rmSync(directory, { recursive: true, force: true }),
+  );
+  vi.spyOn(Date, "now").mockImplementation(() => 30);
   const path = "/v1/policies/app-1";
   const oldPolicy = {
     applicationId: "app-1",
@@ -848,7 +875,7 @@ test("a guarded removal fences a stale first write without blocking the replacem
   );
 });
 
-test("a stale reconciliation cannot restore a deleted policy after restart", async (context) => {
+test("a stale reconciliation cannot restore a deleted policy after restart", async () => {
   const directory = mkdtempSync(join(tmpdir(), "rebroid-firewall-server-"));
   const statePath = join(directory, "policies.json");
   const policy: FirewallPolicy = {
@@ -867,7 +894,7 @@ test("a stale reconciliation cannot restore a deleted policy after restart", asy
       for (const [id, desired] of policies) installed.set(id, desired);
     },
   };
-  context.mock.method(Date, "now", () => 30);
+  vi.spyOn(Date, "now").mockImplementation(() => 30);
   const path = "/v1/policies/app-1";
   try {
     const initial = startTestServer(
@@ -929,7 +956,7 @@ test("a stale reconciliation cannot restore a deleted policy after restart", asy
   }
 });
 
-test("a failed guarded removal preserves startup protection for restart", async (context) => {
+test("a failed guarded removal preserves startup protection for restart", async () => {
   const directory = mkdtempSync(join(tmpdir(), "rebroid-firewall-server-"));
   const statePath = join(directory, "policies.json");
   const path = "/v1/policies/startup-app-1";
@@ -952,7 +979,7 @@ test("a failed guarded removal preserves startup protection for restart", async 
       }
     },
   });
-  context.mock.method(process.stderr, "write", () => true);
+  vi.spyOn(process.stderr, "write").mockImplementation(() => true);
   try {
     assert.equal(await requestPolicy(server, "PUT", path, policy), 200);
     rejectRemoval = true;
@@ -1125,7 +1152,9 @@ test("reconciliation preserves an in-flight startup guard and a policy newer tha
 
 test("routing keeps not-found, method and authorization responses", async (context) => {
   const directory = mkdtempSync(join(tmpdir(), "rebroid-firewall-server-"));
-  context.after(() => rmSync(directory, { recursive: true, force: true }));
+  context.onTestFinished(() =>
+    rmSync(directory, { recursive: true, force: true }),
+  );
   const server = startTestServer(
     new FirewallPolicyStore(join(directory, "policies.json")),
   );

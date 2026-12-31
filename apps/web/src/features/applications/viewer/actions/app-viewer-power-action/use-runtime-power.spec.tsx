@@ -1,6 +1,6 @@
 import { useState, type PropsWithChildren } from 'react'
 import { act, renderHook } from '@testing-library/react'
-import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { beforeEach, expect, it, vi } from 'vitest'
 import { previewApp } from '@/features/applications/detail/app-resource-preview-data'
 import { ApplicationViewerContext } from '@/features/applications/detail/application-viewer-context'
 import { viewerSettingsFromDefaults } from '@/features/applications/viewer/settings/viewer-settings'
@@ -72,7 +72,6 @@ beforeEach(() => {
   vi.clearAllMocks()
   window.localStorage.clear()
 })
-afterEach(() => vi.restoreAllMocks())
 
 it('starts with the chosen profile, and keeps the start when the browser cannot remember the profile', async () => {
   const write = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {

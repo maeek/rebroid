@@ -1,3 +1,4 @@
+import { it, expect } from 'vitest';
 import { androidGeneric } from './android-generic';
 import { mindTheGapps } from './mind-the-gapps';
 import { gappsBuilderFor, registerBuilders } from './registry';

@@ -1,3 +1,11 @@
+import {
+  describe,
+  it,
+  expect,
+  beforeEach,
+  vi,
+  type MockInstance,
+} from 'vitest';
 import { Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { VolumeUploadAuthorizationService } from './volume-upload-authorization.service';
@@ -18,14 +26,13 @@ const report = {
 } as const;
 
 describe(VolumeUploadAuthorizationService.name, () => {
-  const warn = jest.spyOn(Logger.prototype, 'warn');
-  const send = jest.spyOn(globalThis, 'fetch');
+  let warn: MockInstance;
+  let send: MockInstance<typeof fetch>;
 
   beforeEach(() => {
-    warn.mockReset();
-    send.mockReset();
+    warn = vi.spyOn(Logger.prototype, 'warn').mockReturnValue();
+    send = vi.spyOn(globalThis, 'fetch');
   });
-  afterAll(() => jest.restoreAllMocks());
 
   it('lets in only an account that web names', async () => {
     send.mockResolvedValueOnce(Response.json(identity));

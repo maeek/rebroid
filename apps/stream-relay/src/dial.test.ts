@@ -1,7 +1,7 @@
+import { test, vi, type TestContext } from "vitest";
 import assert from "node:assert/strict";
 import { once } from "node:events";
 import { type AddressInfo, createServer } from "node:net";
-import test, { type TestContext } from "node:test";
 import { dial } from "./dial";
 
 const { signal } = new AbortController();
@@ -10,7 +10,7 @@ const listen = async (t: TestContext) => {
   const server = createServer((socket) => socket.destroy());
   server.listen(0, "127.0.0.1");
   await once(server, "listening");
-  t.after(() => server.close());
+  t.onTestFinished(() => void server.close());
   return (server.address() as AddressInfo).port;
 };
 
@@ -35,9 +35,9 @@ test("says that nothing listens at the address", async () => {
 
 test("gives up after five seconds", async (t) => {
   const port = await listen(t);
-  t.mock.timers.enable({ apis: ["setTimeout"] });
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
   const dialled = dial("127.0.0.1", port, signal);
-  t.mock.timers.tick(5_000);
+  vi.advanceTimersByTime(5_000);
   await assert.rejects(dialled, { code: "timeout" });
 });
 

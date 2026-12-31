@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { recordAuditEvent } from '@/server/audit/events'
 import { getCurrentUser } from '@/server/auth/authorization'
 import { userService } from '@/server/auth/user'
@@ -83,7 +83,6 @@ beforeEach(() => {
   vi.mocked(userService.listGroups).mockResolvedValue([{ id: 'readers' }] as never)
   signIn(true)
 })
-afterEach(() => vi.unstubAllGlobals())
 
 describe('workspace template actions', () => {
   it.each([

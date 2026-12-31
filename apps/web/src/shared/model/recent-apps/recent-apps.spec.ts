@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { beforeEach, expect, it, vi } from 'vitest'
 import { notifyRecentAppsUpdated, onRecentAppsUpdated } from './recent-apps'
 
 /** Channels as in a browser: a message reaches every open channel of the name but the one that sent it. */
@@ -19,9 +19,6 @@ class FakeChannel {
 beforeEach(() => {
   FakeChannel.open.clear()
   vi.stubGlobal('BroadcastChannel', FakeChannel)
-})
-afterEach(() => {
-  vi.unstubAllGlobals()
 })
 
 it('tells the listeners of this tab once, and the other tabs', async () => {

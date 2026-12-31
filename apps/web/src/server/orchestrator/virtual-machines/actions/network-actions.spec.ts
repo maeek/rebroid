@@ -1,8 +1,7 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { recordAuditEvent } from '@/server/audit/events'
 import { requireAdmin } from '@/server/auth/authorization'
 import { PublicActionError } from '@/server/errors/public-action-error'
-import { fullPermissions } from '@/shared/permissions/permissions'
 import { accountContext, onlyResult, virtualMachineHostStatus } from '@/test/orchestrator-fixtures'
 import { getCurrentUserContext } from '../../current-user'
 import { requireFeature } from '../../features'
@@ -15,7 +14,6 @@ import {
   stopVirtualMachineNetworksAction,
   updateVirtualMachineNetworkConfigAction
 } from './network-actions'
-import type { ActionResult } from '@/shared/actions/action-result'
 import type { VirtualMachineNetworkSettings } from '@/shared/contracts/virtual-machines'
 
 vi.mock('@/server/observability/request-id', () => ({ getRequestId: () => Promise.resolve('request-id') }))
@@ -59,7 +57,6 @@ beforeEach(() => {
   vi.mocked(requireAdmin).mockResolvedValue({ id: 'user-1', username: 'admin' } as never)
   signIn(true)
 })
-afterEach(() => vi.unstubAllGlobals())
 
 describe('network actions', () => {
   it.each([

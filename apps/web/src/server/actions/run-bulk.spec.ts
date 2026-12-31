@@ -1,5 +1,5 @@
 import { redirect } from 'next/navigation'
-import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { beforeEach, expect, it, vi } from 'vitest'
 import { PublicActionError } from '@/server/errors/public-action-error'
 import { actionError, actionOk } from '@/shared/actions/action-result'
 import { bulkRequestLimit } from '@/shared/actions/bulk-action-results'
@@ -14,10 +14,6 @@ const after = (ms: number) => new Promise(resolve => setTimeout(resolve, ms))
 beforeEach(() => {
   vi.useFakeTimers()
   vi.spyOn(console, 'error').mockImplementation(() => undefined)
-})
-afterEach(() => {
-  vi.useRealTimers()
-  vi.restoreAllMocks()
 })
 
 it('returns the results in request order, whichever item finishes first', async () => {

@@ -1,3 +1,4 @@
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { ErrorNumber, type NonnullStoragePool } from '@rebroid/libvirt-rpc';
 import { mapLibvirtError } from '../connection/error-mapping';
 import type {
@@ -18,32 +19,32 @@ const pool: NonnullStoragePool = {
 describe('LibvirtStoragePoolLifecycleService', () => {
   let poolState: number;
   const client = {
-    storagePoolLookupByUuid: jest.fn(async ({ uuid }: { uuid: Uint8Array }) => {
+    storagePoolLookupByUuid: vi.fn(async ({ uuid }: { uuid: Uint8Array }) => {
       if (Buffer.compare(uuid, pool.uuid) !== 0) {
         throw libvirtError(ErrorNumber.ERR_NO_STORAGE_POOL);
       }
       return { pool };
     }),
-    storagePoolGetInfo: jest.fn(async () => ({ state: poolState })),
-    storagePoolDefineXml: jest.fn(
+    storagePoolGetInfo: vi.fn(async () => ({ state: poolState })),
+    storagePoolDefineXml: vi.fn(
       async (args: { xml: string; flags: number }) => {
         void args;
         return { pool };
       },
     ),
-    storagePoolBuild: jest.fn(),
-    storagePoolCreate: jest.fn(),
-    storagePoolDestroy: jest.fn(),
-    storagePoolUndefine: jest.fn(),
-    storagePoolSetAutostart: jest.fn(),
-    storageVolLookupByName: jest.fn(async ({ name }: { name: string }) => ({
+    storagePoolBuild: vi.fn(),
+    storagePoolCreate: vi.fn(),
+    storagePoolDestroy: vi.fn(),
+    storagePoolUndefine: vi.fn(),
+    storagePoolSetAutostart: vi.fn(),
+    storageVolLookupByName: vi.fn(async ({ name }: { name: string }) => ({
       vol: { pool: 'p', name, key: `/k/${name}` },
     })),
-    storageVolDelete: jest.fn(),
+    storageVolDelete: vi.fn(),
   };
   const options: HostCallOptions[] = [];
   const calls = {
-    call: jest.fn(
+    call: vi.fn(
       async (callOptions: HostCallOptions, fn: HostCallFunction<unknown>) => {
         options.push(callOptions);
         try {

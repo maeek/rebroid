@@ -1,3 +1,4 @@
+import { type TestContext } from "vitest";
 import { once } from "node:events";
 import { mkdtemp, rm } from "node:fs/promises";
 import { type IncomingMessage, request as httpRequest } from "node:http";
@@ -5,7 +6,6 @@ import { connect } from "node:net";
 import { type NetworkInterfaceInfo, tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Readable } from "node:stream";
-import type { TestContext } from "node:test";
 import { streamRelaySecretHeader } from "@rebroid/core/access/headers";
 import { WebSocket } from "ws";
 import type { Dial } from "../dial";
@@ -90,7 +90,7 @@ export const startRelay = async (
   });
   server.listen(socketPath);
   await once(server, "listening");
-  t.after(async () => {
+  t.onTestFinished(async () => {
     server.close();
     server.closeAllConnections();
     await rm(directory, { recursive: true, force: true });
@@ -136,7 +136,7 @@ export const startRelay = async (
     });
     if (!answer.socket) return { refusal: await replyOf(answer.response) };
     const { socket } = answer;
-    t.after(() => socket.destroy());
+    t.onTestFinished(() => void socket.destroy());
     return { socket };
   };
 
@@ -185,7 +185,7 @@ export const startRelay = async (
       );
       // Keeps an unexpected end from failing the test; what a test awaits still rejects.
       socket.on("error", () => undefined);
-      t.after(() => socket.terminate());
+      t.onTestFinished(() => socket.terminate());
       return socket;
     },
   };

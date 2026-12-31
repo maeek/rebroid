@@ -1,3 +1,12 @@
+import {
+  describe,
+  it,
+  expect,
+  beforeEach,
+  beforeAll,
+  vi,
+  type Mock,
+} from 'vitest';
 import { EventEmitter } from 'node:events';
 import { Logger, ServiceUnavailableException } from '@nestjs/common';
 import { serverPushFrameLimit } from '../common/websocket-frame-limit';
@@ -26,8 +35,8 @@ const admin: BrowserGrant = { userId: 'admin', scope: 'all', feeds: [] };
 type Socket = EventEmitter & {
   readyState: number;
   bufferedAmount: number;
-  send: jest.Mock;
-  close: jest.Mock;
+  send: Mock;
+  close: Mock;
 };
 type Handler = (socket: Socket, request: { url: string }) => void;
 
@@ -35,8 +44,8 @@ const createSocket = (): Socket =>
   Object.assign(new EventEmitter(), {
     readyState: 1,
     bufferedAmount: 0,
-    send: jest.fn(),
-    close: jest.fn(),
+    send: vi.fn(),
+    close: vi.fn(),
   });
 
 const framesOf = (socket: Socket) =>
@@ -44,7 +53,7 @@ const framesOf = (socket: Socket) =>
     ([frame]) => JSON.parse(frame as string) as { type: string },
   );
 
-const wait = (ms: number) => jest.advanceTimersByTimeAsync(ms);
+const wait = (ms: number) => vi.advanceTimersByTimeAsync(ms);
 
 /** A feed that sends a snapshot and then whatever `emit` is given. */
 const createFeed = (feature: FeatureFlagKey) => {
@@ -137,12 +146,8 @@ describe('BrowserEventStreamService', () => {
   });
 
   beforeEach(() => {
-    jest.useFakeTimers();
-    jest.setSystemTime(new Date('2026-12-16T10:00:00.000Z'));
-  });
-
-  afterEach(() => {
-    jest.useRealTimers();
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-12-16T10:00:00.000Z'));
   });
 
   describe('opening', () => {
@@ -373,7 +378,7 @@ describe('BrowserEventStreamService', () => {
       await wait(120_000);
 
       expect(socket.close).not.toHaveBeenCalled();
-      expect(jest.getTimerCount()).toBe(0);
+      expect(vi.getTimerCount()).toBe(0);
     });
 
     it('ignores frames that are not a renewal', () => {
@@ -541,7 +546,7 @@ describe('BrowserEventStreamService', () => {
       renew(socket, token);
 
       expect(socket.close).toHaveBeenCalledTimes(1);
-      expect(jest.getTimerCount()).toBe(0);
+      expect(vi.getTimerCount()).toBe(0);
     });
   });
 
@@ -600,7 +605,7 @@ describe('BrowserEventStreamService', () => {
       socket.emit('message', Buffer.alloc(serverPushFrameLimit + 1), false);
 
       expect(socket.close).toHaveBeenCalledWith(1009, expect.any(String));
-      expect(jest.getTimerCount()).toBe(0);
+      expect(vi.getTimerCount()).toBe(0);
     });
   });
 
@@ -613,7 +618,7 @@ describe('BrowserEventStreamService', () => {
       socket.emit(event);
 
       expect(machineFeed.openFor()).toEqual([]);
-      expect(jest.getTimerCount()).toBe(0);
+      expect(vi.getTimerCount()).toBe(0);
     },
   );
 
@@ -635,6 +640,6 @@ describe('BrowserEventStreamService', () => {
       ServiceUnavailableException,
     );
     expect(machineFeed.openFor()).toEqual([]);
-    expect(jest.getTimerCount()).toBe(0);
+    expect(vi.getTimerCount()).toBe(0);
   });
 });

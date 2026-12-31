@@ -1,3 +1,4 @@
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import type { NestFastifyApplication } from '@nestjs/platform-fastify';
 import { serveControllers } from '../../../feature-flags/testing/serve-controllers';
 import { BACKUP_SETUP_ELIGIBILITY } from '../../contracts/backup-setup-eligibility.port';
@@ -16,11 +17,11 @@ const restore = {
 
 describe('RestoreController', () => {
   let server: NestFastifyApplication;
-  const start = jest.fn();
-  const request = jest.fn();
+  const start = vi.fn();
+  const request = vi.fn();
 
   beforeEach(async () => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
     start.mockResolvedValue({ id: preflightId, status: 'running', fileName });
     request.mockResolvedValue({ state: 'quiescing' });
     server = await serveControllers({

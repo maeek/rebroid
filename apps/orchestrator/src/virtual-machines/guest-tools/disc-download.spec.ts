@@ -1,3 +1,12 @@
+import {
+  describe,
+  it,
+  expect,
+  beforeEach,
+  afterEach,
+  vi,
+  type MockInstance,
+} from 'vitest';
 import { createHash } from 'node:crypto';
 import { buffer } from 'node:stream/consumers';
 import { DiscDownloadError, openDiscDownload } from './disc-download';
@@ -15,10 +24,10 @@ const redirect = (location: string) =>
 
 describe('openDiscDownload', () => {
   const link = 'https://example.org/stable/virtio-win.iso';
-  let fetched: jest.SpiedFunction<typeof fetch>;
+  let fetched: MockInstance<typeof fetch>;
 
   beforeEach(() => {
-    fetched = jest.spyOn(globalThis, 'fetch');
+    fetched = vi.spyOn(globalThis, 'fetch');
   });
   afterEach(() => fetched.mockRestore());
 

@@ -1,8 +1,8 @@
+import { test, type TestContext } from "vitest";
 import assert from "node:assert/strict";
 import { EventEmitter } from "node:events";
 import { createServer, type Socket } from "node:net";
 import { PassThrough } from "node:stream";
-import test, { type TestContext } from "node:test";
 import type { SidecarConfigService } from "../shared/sidecar-config.service";
 import type { AdbService } from "./adb.service";
 import { DeviceClipboard } from "./device-clipboard";
@@ -58,7 +58,7 @@ async function clipboardOf(t: TestContext, device: Device) {
   await new Promise<void>((resolve) =>
     server.listen(0, "127.0.0.1", () => resolve()),
   );
-  t.after(() => server.close());
+  t.onTestFinished(() => void server.close());
   const address = server.address();
   assert.ok(address && typeof address === "object");
   const record =

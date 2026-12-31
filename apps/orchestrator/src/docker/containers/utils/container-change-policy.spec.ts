@@ -1,3 +1,4 @@
+import { describe, it, expect, vi } from 'vitest';
 import {
   containerChangeRefusal,
   type ContainerChange,
@@ -23,10 +24,10 @@ const ask = (
   owner: { kind: string | null; ownService: boolean | null; machine?: boolean },
   refusal: string | null = null,
 ) => {
-  const access = jest.fn(async () =>
+  const access = vi.fn(async () =>
     owner.ownService === null ? null : { ownService: owner.ownService },
   );
-  const hasMachine = jest.fn(async () => owner.machine ?? false);
+  const hasMachine = vi.fn(async () => owner.machine ?? false);
   return {
     access,
     hasMachine,

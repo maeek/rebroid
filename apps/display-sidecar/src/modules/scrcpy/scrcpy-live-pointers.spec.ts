@@ -1,5 +1,5 @@
+import { test } from "vitest";
 import assert from "node:assert/strict";
-import test from "node:test";
 import type { TouchControlPayload } from "../shared/display-control.types";
 import { ScrcpyControlCodec } from "./scrcpy-control-codec";
 import { ScrcpyLivePointers } from "./scrcpy-live-pointers";

@@ -1,3 +1,12 @@
+import {
+  describe,
+  it,
+  expect,
+  beforeEach,
+  afterEach,
+  beforeAll,
+  vi,
+} from 'vitest';
 import { createHash } from 'node:crypto';
 import { Logger } from '@nestjs/common';
 import type { NestFastifyApplication } from '@nestjs/platform-fastify';
@@ -69,15 +78,15 @@ describe('guest tools routes', () => {
   let server: NestFastifyApplication;
   let world: Awaited<ReturnType<typeof openLifecycleWorld>>;
   let media: ReturnType<typeof fakeDrives>;
-  const ended = jest.fn();
+  const ended = vi.fn();
   const job = {
     id: 'job',
-    line: jest.fn(),
-    progress: jest.fn(),
-    facts: jest.fn(),
+    line: vi.fn(),
+    progress: vi.fn(),
+    facts: vi.fn(),
     succeed: () => ended('succeeded'),
     fail: (error: string) => ended(error),
-    cancel: jest.fn(),
+    cancel: vi.fn(),
   };
 
   beforeAll(() => {
@@ -126,7 +135,7 @@ describe('guest tools routes', () => {
   });
 
   afterEach(async () => {
-    jest.restoreAllMocks();
+    vi.restoreAllMocks();
     await server.close();
     await world.close();
   });
@@ -140,7 +149,7 @@ describe('guest tools routes', () => {
 
   /** Serves `body` for every download. */
   const serve = (body: Buffer) =>
-    jest.spyOn(globalThis, 'fetch').mockImplementation(
+    vi.spyOn(globalThis, 'fetch').mockImplementation(
       async () =>
         new Response(new Uint8Array(body), {
           headers: { 'content-length': String(body.length) },

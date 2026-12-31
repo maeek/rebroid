@@ -1,3 +1,4 @@
+import { describe, it, expect, vi } from 'vitest';
 import { ProfileVolumeAccess } from '../../common/services/profile-volume-access.service';
 import { ConflictException, NotFoundException } from '@nestjs/common';
 import { ApplicationProfileMode } from '../../contracts/application-profile-mode';
@@ -7,11 +8,11 @@ import { redroidDefaultContainerArgs } from '@rebroid/core/android/redroid-runti
 
 const makeService = () => {
   const resources = {
-    inspectVolume: jest.fn().mockResolvedValue(null),
-    removeVolume: jest.fn().mockResolvedValue(undefined),
+    inspectVolume: vi.fn().mockResolvedValue(null),
+    removeVolume: vi.fn().mockResolvedValue(undefined),
   };
   const state = {
-    saveFields: jest
+    saveFields: vi
       .fn()
       .mockImplementation(async (app: AndroidApplication) => app),
   };
@@ -25,7 +26,7 @@ const makeService = () => {
     {} as never,
     state as never,
     volumeAccess,
-    { observe: jest.fn() } as never,
+    { observe: vi.fn() } as never,
   );
 
   return { resources, service, state, volumeAccess };

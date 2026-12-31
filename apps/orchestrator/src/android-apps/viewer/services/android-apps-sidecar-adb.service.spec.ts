@@ -1,3 +1,4 @@
+import { describe, it, expect, vi } from 'vitest';
 import { setTimeout as delay } from 'node:timers/promises';
 import { AndroidApplicationStatus } from '../../contracts/android-application-status';
 import { AndroidAppsRuntimeOperationGate } from '../../common/services/android-apps-runtime-operation-gate.service';
@@ -33,19 +34,17 @@ describe('AndroidAppsSidecarAdbService UI text deadline', () => {
           signal?.throwIfAborted();
           return { udid: '10.0.0.2:5555' };
         },
-        invalidateViewerTarget: jest.fn(),
+        invalidateViewerTarget: vi.fn(),
       } as never,
     );
-
-  afterEach(() => jest.restoreAllMocks());
 
   it.each(['wait', 'tap'] as const)(
     'drains target preparation before reporting a %s timeout',
     async (operation) => {
       const prepare = deferred<void>();
       const service = createService(() => prepare.promise);
-      const fetch = jest.spyOn(globalThis, 'fetch');
-      const settled = jest.fn();
+      const fetch = vi.spyOn(globalThis, 'fetch');
+      const settled = vi.fn();
       const command = service.uiText(app as never, { ...input, operation });
       void command.then(settled, settled);
       try {
@@ -86,7 +85,7 @@ describe('AndroidAppsSidecarAdbService UI text deadline', () => {
       } as never,
     );
     const controller = new AbortController();
-    const fetch = jest.spyOn(globalThis, 'fetch');
+    const fetch = vi.spyOn(globalThis, 'fetch');
     const command = gate.run(target as never, controller.signal, () =>
       service.uiText(
         target as never,
@@ -99,7 +98,7 @@ describe('AndroidAppsSidecarAdbService UI text deadline', () => {
     });
     await started.promise;
     controller.abort();
-    const stop = jest.fn();
+    const stop = vi.fn();
     const stopping = gate.interrupt(target.id, stop);
     try {
       await new Promise<void>((resolve) => setImmediate(resolve));
@@ -117,7 +116,7 @@ describe('AndroidAppsSidecarAdbService UI text deadline', () => {
     const service = createService(async () => {});
     const controller = new AbortController();
     const dispatched = deferred<RequestInit>();
-    const fetch = jest
+    const fetch = vi
       .spyOn(globalThis, 'fetch')
       .mockImplementation((_url, init) => {
         dispatched.resolve(init!);
@@ -156,7 +155,7 @@ describe('AndroidAppsSidecarAdbService UI text deadline', () => {
     const dispatched = deferred<RequestInit>();
     const cancel = deferred<string>();
     const response = deferred<Response>();
-    const fetch = jest
+    const fetch = vi
       .spyOn(globalThis, 'fetch')
       .mockImplementation((url, init) => {
         if (init?.method === 'DELETE') {
@@ -171,7 +170,7 @@ describe('AndroidAppsSidecarAdbService UI text deadline', () => {
       { ...input, timeoutMs: 2000 },
       controller.signal,
     );
-    const settled = jest.fn();
+    const settled = vi.fn();
     const canceled = expect(tap)
       .rejects.toMatchObject({ name: 'AbortError' })
       .then(settled);
@@ -197,7 +196,7 @@ describe('AndroidAppsSidecarAdbService UI text deadline', () => {
     const service = createService(async () => {});
     const response = deferred<Response>();
     const deadlineReached = deferred<void>();
-    const fetch = jest
+    const fetch = vi
       .spyOn(globalThis, 'fetch')
       .mockImplementation((_url, init) => {
         if (init?.method === 'DELETE') {
@@ -224,11 +223,11 @@ describe('AndroidAppsSidecarAdbService UI text deadline', () => {
   });
 
   it('caps the sidecar shell budget after target preparation consumes part of an AI deadline', async () => {
-    const now = jest.spyOn(Date, 'now').mockReturnValue(1000);
+    const now = vi.spyOn(Date, 'now').mockReturnValue(1000);
     const service = createService(async () => {
       now.mockReturnValue(1900);
     });
-    const fetch = jest
+    const fetch = vi
       .spyOn(globalThis, 'fetch')
       .mockResolvedValue(
         Response.json({ stdout: '', stderr: '', exitCode: 0 }),
@@ -266,8 +265,7 @@ describe('AndroidAppsSidecarAdbService UI text deadline', () => {
       attempts: [attempt],
     };
     const service = createService(async () => {});
-    jest
-      .spyOn(globalThis, 'fetch')
+    vi.spyOn(globalThis, 'fetch')
       .mockResolvedValueOnce(Response.json(dump))
       .mockResolvedValueOnce(
         Response.json({
@@ -285,7 +283,7 @@ describe('AndroidAppsSidecarAdbService UI text deadline', () => {
     'rejects unconfirmed ADB input with response %j',
     async (payload) => {
       const service = createService(async () => {});
-      const fetch = jest
+      const fetch = vi
         .spyOn(globalThis, 'fetch')
         .mockResolvedValue(Response.json(payload));
       await expect(service.tap(app as never, 1, 2)).rejects.toThrow(
@@ -300,13 +298,13 @@ describe('AndroidAppsSidecarAdbService UI text deadline', () => {
     const controller = new AbortController();
     const response = deferred<Response>();
     const dispatched = deferred<AbortSignal>();
-    const fetch = jest
+    const fetch = vi
       .spyOn(globalThis, 'fetch')
       .mockImplementation((_url, init) => {
         dispatched.resolve(init!.signal!);
         return response.promise;
       });
-    const settled = jest.fn();
+    const settled = vi.fn();
     const command = service
       .tap(app as never, 1, 2, controller.signal)
       .then(settled);
@@ -356,7 +354,7 @@ describe('AndroidAppsSidecarAdbService UI text deadline', () => {
     'says whether a tap may have run when %s',
     async (_label, answer, mayHaveRun, timedOut = false) => {
       const service = createService(() => Promise.resolve());
-      const fetch = jest.spyOn(globalThis, 'fetch').mockImplementation(answer);
+      const fetch = vi.spyOn(globalThis, 'fetch').mockImplementation(answer);
 
       await expect(service.tap(app as never, 1, 2)).rejects.toMatchObject({
         status: 409,
@@ -368,7 +366,7 @@ describe('AndroidAppsSidecarAdbService UI text deadline', () => {
 
   it('holds the configured size of a device and gives it back', async () => {
     const service = createService(() => Promise.resolve());
-    const fetch = jest
+    const fetch = vi
       .spyOn(globalThis, 'fetch')
       .mockResolvedValueOnce(Response.json({ held: true }))
       .mockResolvedValueOnce(Response.json({ held: false }));
@@ -385,7 +383,7 @@ describe('AndroidAppsSidecarAdbService UI text deadline', () => {
   it('does not dispatch a file write canceled during target preparation', async () => {
     const prepare = deferred<void>();
     const service = createService(() => prepare.promise);
-    const fetch = jest.spyOn(globalThis, 'fetch');
+    const fetch = vi.spyOn(globalThis, 'fetch');
     const controller = new AbortController();
     const command = service.pushFile(
       app as never,

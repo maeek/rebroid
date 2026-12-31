@@ -1,12 +1,11 @@
+import { it, expect, vi } from 'vitest';
 import { readLatestRelease } from './read-latest-release';
 
 const answer = (body: unknown, status = 200) =>
-  jest
+  vi
     .spyOn(globalThis, 'fetch')
     .mockResolvedValue(new Response(JSON.stringify(body), { status }));
 const read = () => readLatestRelease(new AbortController().signal);
-
-afterEach(() => jest.restoreAllMocks());
 
 it('reads the version and links to its notes on GitHub', async () => {
   const request = answer({

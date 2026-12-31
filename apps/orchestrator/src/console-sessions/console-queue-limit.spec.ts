@@ -1,3 +1,4 @@
+import { describe, it, expect } from 'vitest';
 import { ConsoleQueueLimit, consoleQueueLimits } from './console-queue-limit';
 
 const { minBytes, maxBytes } = consoleQueueLimits;

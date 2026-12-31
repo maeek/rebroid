@@ -1,3 +1,4 @@
+import { describe, it, expect } from 'vitest';
 import type { ImportRequest } from '../contracts/libvirt-machine-import';
 import {
   readFixture,

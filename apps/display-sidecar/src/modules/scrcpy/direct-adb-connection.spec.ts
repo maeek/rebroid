@@ -1,8 +1,8 @@
+import { test } from "vitest";
 import assert from "node:assert/strict";
 import { once } from "node:events";
 import { createServer } from "node:net";
 import type { AddressInfo } from "node:net";
-import test from "node:test";
 import { DirectAdbConnection } from "./direct-adb-connection";
 import type { ScrcpySocket } from "./scrcpy.types";
 
@@ -53,7 +53,7 @@ test(
     const okay = 0x59414b4f;
     const server = createServer();
     const connection = new DirectAdbConnection();
-    t.after(() => {
+    t.onTestFinished(() => {
       connection.destroy();
       server.close();
     });
@@ -63,7 +63,7 @@ test(
     const accepted = once(server, "connection");
     const connected = connection.connect("127.0.0.1", port);
     const [peer] = await accepted;
-    t.after(() => peer.destroy());
+    t.onTestFinished(() => void peer.destroy());
     let localId = 0;
     let pending = Buffer.alloc(0);
     const writes: number[] = [];

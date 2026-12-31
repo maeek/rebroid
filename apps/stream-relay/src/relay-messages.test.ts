@@ -1,6 +1,6 @@
+import { test, vi } from "vitest";
 import assert from "node:assert/strict";
 import { EventEmitter } from "node:events";
-import test from "node:test";
 import type { WebSocket } from "ws";
 import { CLOSE_GRACE_MS } from "./relay-bytes";
 import { relayMessages } from "./relay-messages";
@@ -69,14 +69,14 @@ for (const [code, passedOn] of [
   [1006, 1011],
 ]) {
   test(`closes the other end with ${passedOn} after ${code}`, (t) => {
-    t.mock.timers.enable({ apis: ["setTimeout"] });
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
     const { caller, workspace, closed } = relayed();
 
     workspace.emit("close", code);
     assert.deepEqual(caller.closedWith, [passedOn]);
     assert.equal(closed(), 0);
 
-    t.mock.timers.tick(CLOSE_GRACE_MS);
+    vi.advanceTimersByTime(CLOSE_GRACE_MS);
     assert.equal(caller.terminated, true);
     caller.emit("close", 1006);
     assert.equal(closed(), 1);

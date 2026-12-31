@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { getBff, sendBff } from '@/lib/http/bff'
 import { QueryClientWrapper } from '@/shared/testing/query-client-wrapper'
 import { RemoteFiles } from './remote-files'
@@ -68,7 +68,6 @@ beforeEach(() => {
   })
   vi.stubGlobal('WebSocket', FakeSocket)
 })
-afterEach(() => vi.unstubAllGlobals())
 
 describe('RemoteFiles', () => {
   it('shows the files once the computer took the saved sign-in', async () => {

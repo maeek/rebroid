@@ -1,5 +1,5 @@
+import { test } from "vitest";
 import assert from "node:assert/strict";
-import test from "node:test";
 import { SidecarFeatureService } from "./sidecar-feature.service";
 import type { SidecarConfigService } from "./sidecar-config.service";
 

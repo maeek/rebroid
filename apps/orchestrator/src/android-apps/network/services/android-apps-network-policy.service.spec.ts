@@ -1,3 +1,4 @@
+import { describe, it, expect, vi, type Mock } from 'vitest';
 import type { AndroidApplication } from '../../android-application.entity';
 import { AndroidAppsPolicyGate } from '../../common/services/android-apps-policy-gate.service';
 import { AndroidApplicationStatus } from '../../contracts/android-application-status';
@@ -15,7 +16,7 @@ it('applies workflow CIDR deltas to the latest administrative replacement', asyn
     networkPolicyEnabled: true,
     networkPolicyAllowCidrs: '["192.0.2.1/32"]',
   };
-  const saveNetworkPolicyConfiguration = jest.fn(
+  const saveNetworkPolicyConfiguration = vi.fn(
     async (_app: AndroidApplication, update: Partial<AndroidApplication>) => {
       stored = { ...stored, ...update };
       return true;
@@ -38,12 +39,12 @@ it('applies workflow CIDR deltas to the latest administrative replacement', asyn
     },
   );
   const service = new AndroidAppsNetworkPolicyService(
-    { reconcilePolicy: jest.fn() } as never,
+    { reconcilePolicy: vi.fn() } as never,
     { decorate: (app: AndroidApplication) => app } as never,
     { reconcileById: async () => ({ ...stored }) } as never,
     { saveNetworkPolicyConfiguration } as never,
     {} as never,
-    { assertEnabled: jest.fn() } as never,
+    { assertEnabled: vi.fn() } as never,
     new AndroidAppsPolicyGate(),
   );
 
@@ -92,7 +93,7 @@ it('applies workflow CIDR deltas to the latest administrative replacement', asyn
 });
 
 describe('reconcileNetworkPolicies', () => {
-  const create = (reconcile: jest.Mock, listStoredEntities: jest.Mock) =>
+  const create = (reconcile: Mock, listStoredEntities: Mock) =>
     new AndroidAppsNetworkPolicyService(
       {} as never,
       { listStoredEntities } as never,
@@ -104,11 +105,11 @@ describe('reconcileNetworkPolicies', () => {
     );
 
   it('reads the inventory again and retries once when a newer snapshot won', async () => {
-    const listStored = jest
+    const listStored = vi
       .fn()
       .mockResolvedValueOnce([{ id: 'old' }])
       .mockResolvedValueOnce([{ id: 'old' }, { id: 'new' }]);
-    const reconcile = jest
+    const reconcile = vi
       .fn()
       .mockRejectedValueOnce(new FirewallReconciliationSupersededError())
       .mockResolvedValueOnce(undefined);
@@ -134,7 +135,7 @@ describe('reconcileNetworkPolicies', () => {
     const sourceOf = (id: string): NetworkPolicyTargetsPort => ({
       findRestrictedRuntimePolicyTargets: async () => [target(id)],
     });
-    const agentReconcile = jest.fn().mockResolvedValue({ status: 'applied' });
+    const agentReconcile = vi.fn().mockResolvedValue({ status: 'applied' });
     const policies = new NetworkPolicyService(
       { get: () => [] } as never,
       {
@@ -151,14 +152,14 @@ describe('reconcileNetworkPolicies', () => {
       {} as never,
       [sourceOf('device'), sourceOf('workspace')],
     );
-    const reconcile = jest.fn((startedAt: number) =>
+    const reconcile = vi.fn((startedAt: number) =>
       policies.reconcile(startedAt),
     );
 
     await expect(
       create(
         reconcile,
-        jest.fn().mockResolvedValue([target('device')]),
+        vi.fn().mockResolvedValue([target('device')]),
       ).reconcileNetworkPolicies(),
     ).resolves.toEqual({ reconciled: 1 });
 
@@ -172,8 +173,8 @@ describe('reconcileNetworkPolicies', () => {
   });
 
   it('surfaces a second superseded snapshot and other failures', async () => {
-    const listStored = jest.fn().mockResolvedValue([]);
-    const superseded = jest
+    const listStored = vi.fn().mockResolvedValue([]);
+    const superseded = vi
       .fn()
       .mockRejectedValue(new FirewallReconciliationSupersededError());
     await expect(
@@ -181,7 +182,7 @@ describe('reconcileNetworkPolicies', () => {
     ).rejects.toMatchObject({ status: 503 });
     expect(superseded).toHaveBeenCalledTimes(2);
 
-    const failing = jest.fn().mockRejectedValue(new Error('incomplete'));
+    const failing = vi.fn().mockRejectedValue(new Error('incomplete'));
     await expect(
       create(failing, listStored).reconcileNetworkPolicies(),
     ).rejects.toThrow('incomplete');
@@ -198,19 +199,19 @@ describe('internet-only access', () => {
       networkPolicyAllowCidrs: '[]',
       networkPolicyAllowInternet,
     };
-    const saveNetworkPolicyConfiguration = jest.fn(
+    const saveNetworkPolicyConfiguration = vi.fn(
       async (_app: AndroidApplication, update: Partial<AndroidApplication>) => {
         stored = { ...stored, ...update };
         return true;
       },
     );
     const service = new AndroidAppsNetworkPolicyService(
-      { reconcilePolicy: jest.fn() } as never,
+      { reconcilePolicy: vi.fn() } as never,
       { decorate: (app: AndroidApplication) => app } as never,
       { reconcileById: async () => ({ ...stored }) } as never,
       { saveNetworkPolicyConfiguration } as never,
       {} as never,
-      { assertEnabled: jest.fn() } as never,
+      { assertEnabled: vi.fn() } as never,
       new AndroidAppsPolicyGate(),
     );
     return { service, saveNetworkPolicyConfiguration, current: () => stored };

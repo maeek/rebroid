@@ -45,5 +45,5 @@ Follow the [local setup](../../CONTRIBUTING.md#local-development), then run `./a
 
 ```bash
 pnpm --filter rebroid-stream-relay typecheck
-pnpm turbo run test --filter=rebroid-stream-relay
+pnpm vitest run apps/stream-relay
 ```

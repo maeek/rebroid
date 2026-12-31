@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createRdpAudio } from './rdp-audio'
 
 class FakeSource extends EventTarget {
@@ -49,7 +49,6 @@ beforeEach(() => {
   FakeContext.opened = 0
   vi.stubGlobal('AudioContext', FakeContext)
 })
-afterEach(() => vi.unstubAllGlobals())
 
 describe('createRdpAudio', () => {
   it('reads interleaved 16-bit little-endian samples', () => {

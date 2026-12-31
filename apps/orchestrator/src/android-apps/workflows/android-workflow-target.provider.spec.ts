@@ -1,3 +1,4 @@
+import { describe, it, expect, vi } from 'vitest';
 import { needsOf } from '../../automations/testing/command-registry';
 import type { AutomationDefinition } from '@rebroid/core/automation/definition';
 import { AndroidApplicationStatus } from '../contracts/android-application-status';
@@ -29,7 +30,7 @@ const external = {
 
 const createWorld = (apps: object) => {
   const phases: TargetPreparationPhase[] = [];
-  const authorize = jest.fn().mockResolvedValue({ canUseInternet: true });
+  const authorize = vi.fn().mockResolvedValue({ canUseInternet: true });
   const inRuns = new AndroidDevicesInRuns({
     noteUse: async () => undefined,
   } as never);
@@ -82,7 +83,7 @@ describe('AndroidWorkflowTargetProvider', () => {
 
   it('holds a device from its preparation until the run gives it back', async () => {
     const { prepare, inRuns } = createWorld({
-      get: jest.fn().mockResolvedValue(managed),
+      get: vi.fn().mockResolvedValue(managed),
     });
     const target = await prepare({ id: 'device-1' });
     expect(inRuns.has('device-1')).toBe(true);
@@ -91,10 +92,10 @@ describe('AndroidWorkflowTargetProvider', () => {
   });
 
   it('keeps a managed device at its own size until the run gives it back', async () => {
-    const holdDisplaySize = jest.fn().mockResolvedValue(undefined);
-    const releaseDisplaySize = jest.fn().mockResolvedValue(undefined);
+    const holdDisplaySize = vi.fn().mockResolvedValue(undefined);
+    const releaseDisplaySize = vi.fn().mockResolvedValue(undefined);
     const { prepare } = createWorld({
-      get: jest.fn().mockResolvedValue(managed),
+      get: vi.fn().mockResolvedValue(managed),
       holdDisplaySize,
       releaseDisplaySize,
     });
@@ -107,7 +108,7 @@ describe('AndroidWorkflowTargetProvider', () => {
 
   it('lets go of a device that could not be prepared', async () => {
     const { prepare, inRuns } = createWorld({
-      get: jest.fn().mockRejectedValue(new Error('gone')),
+      get: vi.fn().mockRejectedValue(new Error('gone')),
     });
     await expect(prepare({ id: 'device-1' })).rejects.toThrow('gone');
     expect(inRuns.has('device-1')).toBe(false);
@@ -116,12 +117,12 @@ describe('AndroidWorkflowTargetProvider', () => {
   it('describes each phase of starting a managed device', async () => {
     const stopped = { ...managed, status: AndroidApplicationStatus.Stopped };
     const { prepare, phases } = createWorld({
-      get: jest
+      get: vi
         .fn()
         .mockResolvedValueOnce(stopped)
         .mockResolvedValueOnce(stopped)
         .mockResolvedValue(managed),
-      start: jest.fn(),
+      start: vi.fn(),
     });
 
     const target = await prepare({ id: 'device-1', startIfNeeded: true });
@@ -175,7 +176,7 @@ describe('AndroidWorkflowTargetProvider', () => {
   });
 
   it('takes broad access to the internet from a running workflow whose owner lost it', async () => {
-    const automationAdapters = jest.fn(() => ({}));
+    const automationAdapters = vi.fn(() => ({}));
     const { prepare, authorize } = createWorld({
       get: () => Promise.resolve(managed),
       automationAdapters,
@@ -191,7 +192,7 @@ describe('AndroidWorkflowTargetProvider', () => {
   });
 
   it('gives conditions and commands the device as the last command found it', async () => {
-    const tap = jest.fn();
+    const tap = vi.fn();
     const { prepare } = createWorld({
       get: () => Promise.resolve(managed),
       automationAdapters: () => ({ adb: { tap } }),
@@ -219,7 +220,7 @@ describe('AndroidWorkflowTargetProvider', () => {
   });
 
   it('confirms an external device by authorizing the run and checking its attachment again', async () => {
-    const withAutomationTarget = jest.fn().mockResolvedValue(undefined);
+    const withAutomationTarget = vi.fn().mockResolvedValue(undefined);
     const { prepare, authorize } = createWorld({
       getAutomationDevice: () => Promise.resolve(external),
       withAutomationTarget,

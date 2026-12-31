@@ -1,3 +1,4 @@
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { jobLimits } from '@rebroid/core/contracts/job-values';
 import { AddJobs1800000043000 } from '../database/migrations/1800000043000-add-jobs';
 import { SerializedSqliteDataSource } from '../database/serialized-sqlite-data-source';
@@ -9,7 +10,7 @@ const day = 86_400_000;
 
 describe('The job log', () => {
   let db: SerializedSqliteDataSource;
-  const publish = jest.fn();
+  const publish = vi.fn();
   const open = () =>
     new JobLogService(
       { publish },

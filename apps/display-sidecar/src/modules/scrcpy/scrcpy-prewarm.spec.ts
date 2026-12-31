@@ -1,5 +1,5 @@
+import { test, vi } from "vitest";
 import assert from "node:assert/strict";
-import test from "node:test";
 import { ScrcpyBootstrapSink } from "./scrcpy-bootstrap-sink";
 import { ScrcpyService } from "./scrcpy.service";
 import type { ScrcpyAttemptResult, ScrcpyStreamOptions } from "./scrcpy.types";
@@ -28,7 +28,7 @@ const settle = () => new Promise((resolve) => setImmediate(resolve));
 
 test("a pre-warmed source captures before its viewer and serves the viewer's first frame", async (t) => {
   const service = createService();
-  t.after(() => service.onModuleDestroy());
+  t.onTestFinished(() => service.onModuleDestroy());
   let attempts = 0;
   service["streamRawVideoAttempt"] = (
     options: ScrcpyStreamOptions,
@@ -77,7 +77,7 @@ test("a pre-warmed source captures before its viewer and serves the viewer's fir
 test("a viewer that asks for another profile replaces an unattached pre-warm", (t) => {
   const service = createService();
   service["runSource"] = () => new Promise<void>(() => undefined);
-  t.after(() => service.onModuleDestroy());
+  t.onTestFinished(() => service.onModuleDestroy());
 
   service.prewarmStream(profile);
   const warmed = service["sources"].get("display")!.stream.sourceAttemptId;
@@ -89,14 +89,14 @@ test("a viewer that asks for another profile replaces an unattached pre-warm", (
 });
 
 test("an unclaimed pre-warm closes after the idle grace", (t) => {
-  t.mock.timers.enable({ apis: ["setTimeout"] });
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
   const service = createService();
   service["runSource"] = () => new Promise<void>(() => undefined);
-  t.after(() => service.onModuleDestroy());
+  t.onTestFinished(() => service.onModuleDestroy());
 
   service.prewarmStream(profile);
-  t.mock.timers.tick(29_999);
+  vi.advanceTimersByTime(29_999);
   assert.ok(service["sources"].has("display"));
-  t.mock.timers.tick(1);
+  vi.advanceTimersByTime(1);
   assert.equal(service["sources"].has("display"), false);
 });

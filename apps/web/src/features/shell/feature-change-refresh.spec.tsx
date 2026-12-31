@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render } from '@testing-library/react'
-import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { beforeEach, expect, it, vi } from 'vitest'
 import { useTopicChange } from '@/shared/model/live/live-events-provider'
 import { FeatureChangeRefresh } from './feature-change-refresh'
 
@@ -23,10 +23,6 @@ const change = () => {
 beforeEach(() => {
   vi.useFakeTimers()
   refresh.mockClear()
-})
-
-afterEach(() => {
-  vi.useRealTimers()
 })
 
 it('renders the page again once, without what pages showed before, two seconds after the last change', () => {

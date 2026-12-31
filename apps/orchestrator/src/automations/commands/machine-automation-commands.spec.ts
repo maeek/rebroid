@@ -1,3 +1,4 @@
+import { describe, it, expect } from 'vitest';
 import { commandRegistry } from '../testing/command-registry';
 import { createMachineAutomationCommands } from './machine-automation-commands';
 

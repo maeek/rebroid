@@ -1,3 +1,4 @@
+import { describe, it, expect, vi } from 'vitest';
 import {
   missingDeviceRuntime,
   type DeviceRuntimeRef,
@@ -60,7 +61,7 @@ const setup = (kindLabel: Record<string, string>) => {
     address: '172.20.0.2',
   });
 
-  const agent = { apply: jest.fn().mockResolvedValue({ status: 'applied' }) };
+  const agent = { apply: vi.fn().mockResolvedValue({ status: 'applied' }) };
   const service = new NetworkPolicyService(
     { get: () => undefined } as never,
     new NetworkPolicyRuntimeService({ observe }),

@@ -1,3 +1,4 @@
+import { describe, it, expect, vi, type Mock } from 'vitest';
 import { ContainerCommandFailedException } from '../../docker.types';
 import { DockerErrorClassifier } from '@rebroid/engine-adapter';
 import { DockerEgressAdapterService } from './docker-egress-adapter.service';
@@ -19,27 +20,27 @@ const notFound = Object.assign(new Error('No such container'), {
 
 const setup = () => {
   const errors = new DockerErrorClassifier();
-  const containers = new Map<string, Record<string, jest.Mock>>();
+  const containers = new Map<string, Record<string, Mock>>();
   const docker = {
-    createContainer: jest.fn(),
-    getContainer: jest.fn(
+    createContainer: vi.fn(),
+    getContainer: vi.fn(
       (id: string) =>
         containers.get(id) ?? {
-          inspect: jest.fn().mockRejectedValue(notFound),
-          remove: jest.fn().mockRejectedValue(notFound),
+          inspect: vi.fn().mockRejectedValue(notFound),
+          remove: vi.fn().mockRejectedValue(notFound),
         },
     ),
   };
   const engine = {
     docker,
     resourcePrefix: 'rebroid',
-    read: jest.fn((operation: () => Promise<unknown>) => operation()),
-    mutate: jest.fn((operation: () => Promise<unknown>) => operation()),
+    read: vi.fn((operation: () => Promise<unknown>) => operation()),
+    mutate: vi.fn((operation: () => Promise<unknown>) => operation()),
     isDockerNotFound: (error: unknown) => errors.isDockerNotFound(error),
     errorMessage: (error: unknown) => errors.errorMessage(error),
   };
   const config = {
-    getOrThrow: jest.fn(
+    getOrThrow: vi.fn(
       (key: string) =>
         ({
           'app.egressAdapter.image': image,
@@ -47,13 +48,13 @@ const setup = () => {
     ),
   };
   const images = {
-    imageExists: jest.fn().mockResolvedValue(true),
-    inspectImage: jest.fn().mockResolvedValue({
+    imageExists: vi.fn().mockResolvedValue(true),
+    inspectImage: vi.fn().mockResolvedValue({
       Config: { Labels: { 'com.rebroid.egress-adapter.version': '2' } },
     }),
-    pullImage: jest.fn().mockResolvedValue(undefined),
+    pullImage: vi.fn().mockResolvedValue(undefined),
   };
-  const exec = { runWithOutput: jest.fn() };
+  const exec = { runWithOutput: vi.fn() };
   const service = new DockerEgressAdapterService(
     engine as never,
     config as never,
@@ -79,7 +80,7 @@ describe('DockerEgressAdapterService', () => {
 
   it("runs the adapter in the VPN container's network namespace with only network capabilities", async () => {
     const { service, docker, images } = setup();
-    const start = jest.fn();
+    const start = vi.fn();
     docker.createContainer.mockResolvedValue({ id: 'adapter-id', start });
 
     await expect(service.runAdapter(request)).resolves.toEqual({
@@ -125,15 +126,15 @@ describe('DockerEgressAdapterService', () => {
 
   it("replaces the gateway's previous adapter", async () => {
     const { service, docker, containers } = setup();
-    const remove = jest.fn();
+    const remove = vi.fn();
     containers.set(adapterName, {
-      inspect: jest.fn().mockResolvedValue({
+      inspect: vi.fn().mockResolvedValue({
         Id: 'old-adapter',
         Config: { Labels: adapterLabels() },
       }),
       remove,
     });
-    const start = jest.fn();
+    const start = vi.fn();
     docker.createContainer.mockResolvedValue({ id: 'adapter-id', start });
 
     await service.runAdapter(request);
@@ -145,10 +146,10 @@ describe('DockerEgressAdapterService', () => {
 
   it('removes an adapter that fails to start', async () => {
     const { service, docker } = setup();
-    const remove = jest.fn();
+    const remove = vi.fn();
     docker.createContainer.mockResolvedValue({
       id: 'adapter-id',
-      start: jest.fn().mockRejectedValue(new Error('cannot join namespace')),
+      start: vi.fn().mockRejectedValue(new Error('cannot join namespace')),
       remove,
     });
     await expect(service.runAdapter(request)).rejects.toThrow(
@@ -159,9 +160,9 @@ describe('DockerEgressAdapterService', () => {
 
   it('never removes a container of the same name it does not own', async () => {
     const { service, containers } = setup();
-    const remove = jest.fn();
+    const remove = vi.fn();
     containers.set(adapterName, {
-      inspect: jest.fn().mockResolvedValue({
+      inspect: vi.fn().mockResolvedValue({
         Id: 'foreign',
         Config: { Labels: adapterLabels('another-gateway') },
       }),
@@ -309,7 +310,7 @@ describe('DockerEgressAdapterService', () => {
     it('combines the HEALTHCHECK verdict with the status file', async () => {
       const { service, containers, exec } = setup();
       containers.set(adapterName, {
-        inspect: jest.fn().mockResolvedValue(running('healthy')),
+        inspect: vi.fn().mockResolvedValue(running('healthy')),
       });
       const status = {
         rules: true,
@@ -345,7 +346,7 @@ describe('DockerEgressAdapterService', () => {
     ])('ignores a %s status file', async (_case, output) => {
       const { service, containers, exec } = setup();
       containers.set(adapterName, {
-        inspect: jest.fn().mockResolvedValue(running('starting')),
+        inspect: vi.fn().mockResolvedValue(running('starting')),
       });
       exec.runWithOutput.mockResolvedValue(output);
       await expect(service.readHealth(gatewayId)).resolves.toMatchObject({
@@ -367,7 +368,7 @@ describe('DockerEgressAdapterService', () => {
       const latest = status(new Date(Date.now() - 3_000).toISOString());
       const inspect = running('healthy');
       containers.set(adapterName, {
-        inspect: jest.fn().mockResolvedValue({
+        inspect: vi.fn().mockResolvedValue({
           ...inspect,
           State: {
             ...inspect.State,
@@ -401,7 +402,7 @@ describe('DockerEgressAdapterService', () => {
       const { service, containers, exec } = setup();
       const inspect = running('healthy');
       containers.set(adapterName, {
-        inspect: jest.fn().mockResolvedValue({
+        inspect: vi.fn().mockResolvedValue({
           ...inspect,
           State: {
             ...inspect.State,
@@ -439,7 +440,7 @@ describe('DockerEgressAdapterService', () => {
         header.writeUInt32BE(Buffer.byteLength(text), 4);
         return Buffer.concat([header, Buffer.from(text)]);
       };
-      const logs = jest
+      const logs = vi
         .fn()
         .mockResolvedValue(
           Buffer.concat([
@@ -451,7 +452,7 @@ describe('DockerEgressAdapterService', () => {
           ]),
         );
       containers.set(adapterName, {
-        inspect: jest.fn().mockResolvedValue({
+        inspect: vi.fn().mockResolvedValue({
           ...running(),
           State: { Running: false, Status: 'exited', ExitCode: 2 },
         }),
@@ -477,7 +478,7 @@ describe('DockerEgressAdapterService', () => {
     it("lists the gateway ids of this stack's adapters", async () => {
       const { service, docker } = setup();
       Object.assign(docker, {
-        listContainers: jest
+        listContainers: vi
           .fn()
           .mockResolvedValue([
             { Labels: adapterLabels('a') },
@@ -495,7 +496,7 @@ describe('DockerEgressAdapterService', () => {
     const withRunningAdapter = () => {
       const context = setup();
       context.containers.set(adapterName, {
-        inspect: jest.fn().mockResolvedValue({
+        inspect: vi.fn().mockResolvedValue({
           Id: 'adapter-id',
           Config: { Labels: adapterLabels() },
           State: { Running: true, Status: 'running' },
@@ -588,12 +589,12 @@ describe('DockerEgressAdapterService', () => {
 
     const helper = (statusCode: number, stdout: string, stderr = '') => ({
       id: 'helper-id',
-      start: jest.fn().mockResolvedValue(undefined),
-      wait: jest.fn().mockResolvedValue({ StatusCode: statusCode }),
-      logs: jest.fn(({ stdout: out }: { stdout: boolean }) =>
+      start: vi.fn().mockResolvedValue(undefined),
+      wait: vi.fn().mockResolvedValue({ StatusCode: statusCode }),
+      logs: vi.fn(({ stdout: out }: { stdout: boolean }) =>
         Promise.resolve(out ? frame(stdout) : frame(stderr, 2)),
       ),
-      remove: jest.fn().mockResolvedValue(undefined),
+      remove: vi.fn().mockResolvedValue(undefined),
     });
 
     it("runs once in the VPN container's namespace with NET_ADMIN only and returns its output", async () => {
@@ -702,15 +703,15 @@ describe('DockerEgressAdapterService', () => {
         'com.rebroid.egress-gateway-id': id,
         'com.rebroid.resource-prefix': prefix,
       });
-      const listContainers = jest.fn().mockResolvedValue([
+      const listContainers = vi.fn().mockResolvedValue([
         { Id: 'left', Labels: helperLabels('crashed') },
         { Id: 'other-stack', Labels: helperLabels('x', 'test') },
         { Id: 'adapter', Labels: adapterLabels('y') },
       ]);
       Object.assign(docker, { listContainers });
       docker.getContainer.mockImplementation((id: string) => ({
-        inspect: jest.fn().mockRejectedValue(notFound),
-        remove: jest.fn(async () => {
+        inspect: vi.fn().mockRejectedValue(notFound),
+        remove: vi.fn(async () => {
           removals.push(id);
         }),
       }));

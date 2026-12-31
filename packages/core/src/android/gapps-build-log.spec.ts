@@ -1,5 +1,5 @@
+import { test } from "vitest";
 import assert from "node:assert/strict";
-import test from "node:test";
 import { appendGappsBuildLog, splitGappsBuildLog } from "./gapps-build-log";
 
 test("the bounded tail retains the owner of partial output across phase changes", () => {

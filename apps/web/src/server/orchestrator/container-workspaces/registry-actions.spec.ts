@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { beforeEach, expect, it, vi } from 'vitest'
 import { recordAuditEvent } from '@/server/audit/events'
 import { getCurrentUser } from '@/server/auth/authorization'
 import {
@@ -41,10 +41,6 @@ beforeEach(() => {
   vi.stubEnv('ORCHESTRATOR_URL', 'http://orchestrator.test')
   vi.stubEnv('ORCHESTRATOR_SHARED_SECRET', 'test-secret-that-is-long-enough-for-it')
   signIn(true)
-})
-afterEach(() => {
-  vi.unstubAllGlobals()
-  vi.unstubAllEnvs()
 })
 
 it('audits a new registry without the query of its link', async () => {

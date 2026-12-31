@@ -1,3 +1,4 @@
+import { describe, it, expect } from 'vitest';
 import { parseJsonStringArray } from './json-array';
 
 describe('parseJsonStringArray', () => {

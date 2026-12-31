@@ -1,5 +1,5 @@
 import { act, render, screen } from '@testing-library/react'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { SegmentedControl } from './segmented-control'
 
 const options = ['privileged', 'restricted', 'hardened'].map(value => ({ value, label: value }))
@@ -50,11 +50,6 @@ beforeEach(() => {
     if (element.role === 'radiogroup') Object.defineProperty(style, 'width', { value: `${3 * optionWidth}px` })
     return style
   })
-})
-
-afterEach(() => {
-  vi.restoreAllMocks()
-  vi.unstubAllGlobals()
 })
 
 describe('SegmentedControl', () => {

@@ -1,3 +1,4 @@
+import { it, expect, vi, type Mock } from 'vitest';
 import { serveControllers } from '../../feature-flags/testing/serve-controllers';
 import type { FeatureFlagKey } from '../../feature-flags/feature-flag.registry';
 import { FeatureDisabledException } from '../../feature-flags/feature-flags.service';
@@ -17,8 +18,8 @@ import { automationControllers } from './automation-controllers';
 const fixture = async () => {
   const disabled = new Set<FeatureFlagKey>();
   const services = {
-    registry: { listCommands: jest.fn().mockReturnValue([]) },
-    definitions: { validateYaml: jest.fn().mockReturnValue({ valid: true }) },
+    registry: { listCommands: vi.fn().mockReturnValue([]) },
+    definitions: { validateYaml: vi.fn().mockReturnValue({ valid: true }) },
     yamlDrafts: {
       async *draftEvents() {
         yield {
@@ -28,14 +29,14 @@ const fixture = async () => {
         };
       },
     },
-    adHocAi: { listAdHocAiRunHistory: jest.fn().mockResolvedValue([]) },
-    stepRuns: { run: jest.fn().mockResolvedValue({ id: 'run' }) },
+    adHocAi: { listAdHocAiRunHistory: vi.fn().mockResolvedValue([]) },
+    stepRuns: { run: vi.fn().mockResolvedValue({ id: 'run' }) },
     queries: {
-      listGrid: jest.fn().mockResolvedValue({ items: [] }),
-      get: jest.fn().mockResolvedValue({ id: 'workflow' }),
+      listGrid: vi.fn().mockResolvedValue({ items: [] }),
+      get: vi.fn().mockResolvedValue({ id: 'workflow' }),
     },
-    details: { getRun: jest.fn().mockResolvedValue({ id: 'run' }) },
-    triggers: { list: jest.fn().mockResolvedValue([]) },
+    details: { getRun: vi.fn().mockResolvedValue({ id: 'run' }) },
+    triggers: { list: vi.fn().mockResolvedValue([]) },
   };
   const app = await serveControllers({
     controllers: automationControllers,
@@ -120,7 +121,7 @@ it.each([
         keyof typeof services,
         string,
       ];
-      const handler = (services[service] as Record<string, jest.Mock>)[name];
+      const handler = (services[service] as Record<string, Mock>)[name];
       disabled.add(feature);
       const blocked = await app.inject({
         ...request,

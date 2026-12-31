@@ -1,3 +1,4 @@
+import { describe, it, expect } from 'vitest';
 import sharp from 'sharp';
 import { screenPreviewOf } from './screen-preview';
 

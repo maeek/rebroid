@@ -1,3 +1,4 @@
+import { describe, it, expect } from 'vitest';
 import type Dockerode from 'dockerode';
 import { inventoryVolumesFromSummary } from './platform-volume';
 

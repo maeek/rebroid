@@ -1,3 +1,4 @@
+import { describe, it, expect, vi } from 'vitest';
 import type {
   ContainerUpdate,
   DockerListedContainer,
@@ -59,7 +60,7 @@ const setup = (
   registry: Record<string, string> = {},
   others: NamedImage[] = [],
 ) => {
-  const digestFor = jest.fn((reference: string) =>
+  const digestFor = vi.fn((reference: string) =>
     registry[reference]
       ? Promise.resolve(registry[reference])
       : Promise.reject(new Error('The registry said no.')),
@@ -78,35 +79,35 @@ const setup = (
     phase: 'updated',
     message: null,
   };
-  const inspectImage = jest.fn(() =>
+  const inspectImage = vi.fn(() =>
     Promise.resolve({
       inspect: { Id: 'image of new', RepoDigests: ['web@sha256:old'] },
     }),
   );
-  const inspect = jest.fn(() =>
+  const inspect = vi.fn(() =>
     Promise.resolve({ inspect: { Config: { Image: 'web' } } }),
   );
   const containers = {
-    listPlatformContainers: jest.fn(() => Promise.resolve(rows)),
+    listPlatformContainers: vi.fn(() => Promise.resolve(rows)),
     getPlatformContainerDetails: inspect,
-    startPlatformContainerUpdate: jest.fn(() => Promise.resolve({ id: 'job' })),
-    startPlatformContainerEdit: jest.fn(() => Promise.resolve({ id: 'job' })),
-    getPlatformContainerUpdate: jest.fn(() => Promise.resolve(update)),
+    startPlatformContainerUpdate: vi.fn(() => Promise.resolve({ id: 'job' })),
+    startPlatformContainerEdit: vi.fn(() => Promise.resolve({ id: 'job' })),
+    getPlatformContainerUpdate: vi.fn(() => Promise.resolve(update)),
   };
   const ports = {
     containers: {
-      startUpdate: jest.fn(() => Promise.resolve({ id: 'far' })),
-      updateProgress: jest.fn(() => Promise.resolve(update)),
+      startUpdate: vi.fn(() => Promise.resolve({ id: 'far' })),
+      updateProgress: vi.fn(() => Promise.resolve(update)),
       inspect,
     },
     images: {
       inspect: inspectImage,
-      registryDigest: jest.fn((_host: string, reference: string) =>
+      registryDigest: vi.fn((_host: string, reference: string) =>
         digestFor(reference),
       ),
     },
   };
-  const listImages = jest.fn(() => Promise.resolve(images));
+  const listImages = vi.fn(() => Promise.resolve(images));
   const imagesPort = {
     listPlatformImages: listImages,
     readRegistryDigest: digestFor,

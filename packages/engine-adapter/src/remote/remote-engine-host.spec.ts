@@ -1,3 +1,4 @@
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { PassThrough } from 'node:stream';
 import {
   type AgentAccess,
@@ -60,18 +61,9 @@ const scriptedSession = (services = ['libvirt', 'engine']) => {
     address: '127.0.0.1',
     operations: null,
     services,
-    call: jest.fn<
-      ReturnType<AgentSession['call']>,
-      Parameters<AgentSession['call']>
-    >(),
-    openDuplex: jest.fn<
-      ReturnType<AgentSession['openDuplex']>,
-      Parameters<AgentSession['openDuplex']>
-    >(),
-    upload: jest.fn<
-      ReturnType<AgentSession['upload']>,
-      Parameters<AgentSession['upload']>
-    >(),
+    call: vi.fn<AgentSession['call']>(),
+    openDuplex: vi.fn<AgentSession['openDuplex']>(),
+    upload: vi.fn<AgentSession['upload']>(),
     watch: (
       name: string,
       handlers: Parameters<AgentSession['watch']>[1],
@@ -97,7 +89,7 @@ describe(RemoteEngineHost.name, () => {
   let { session, feeds, send } = scriptedSession();
 
   beforeEach(() => {
-    jest.useFakeTimers();
+    vi.useFakeTimers();
     ({ session, feeds, send } = scriptedSession());
     agents = new FakeAgents();
     host = new RemoteEngineHost('h1', agents);
@@ -107,7 +99,6 @@ describe(RemoteEngineHost.name, () => {
 
   afterEach(() => {
     host.stop();
-    jest.useRealTimers();
   });
 
   const connect = () => {
@@ -188,7 +179,7 @@ describe(RemoteEngineHost.name, () => {
       send(connected);
       const { since } = host.state() as { since: Date };
       expect(host.state()).toEqual({ state: 'connected', since, info });
-      jest.advanceTimersByTime(1_000);
+      vi.advanceTimersByTime(1_000);
       send(connected, {
         ...connected,
         info: { ...info, serverVersion: '30.0.0' },
@@ -211,7 +202,7 @@ describe(RemoteEngineHost.name, () => {
       expect(feeds[0].ended).toBe(true);
       const { since } = host.state() as { since: Date };
       const next = scriptedSession();
-      jest.advanceTimersByTime(1_000);
+      vi.advanceTimersByTime(1_000);
       agents.connect(next.session);
       expect(host.state()).toMatchObject({ state: 'unreachable', since });
       next.send(connected);
@@ -238,7 +229,7 @@ describe(RemoteEngineHost.name, () => {
       });
       agents.connect(scriptedSession().session);
       expect(host.state()).toEqual({ state: 'disabled' });
-      jest.advanceTimersByTime(60_000);
+      vi.advanceTimersByTime(60_000);
       expect(feeds).toHaveLength(1);
     });
 
@@ -281,16 +272,16 @@ describe(RemoteEngineHost.name, () => {
         const opened = feeds.length;
         feeds.at(-1)?.closed();
         expect(reason()).toBe('connection-lost');
-        jest.advanceTimersByTime(seconds * 1_000 - 1);
+        vi.advanceTimersByTime(seconds * 1_000 - 1);
         expect(feeds).toHaveLength(opened);
-        jest.advanceTimersByTime(1);
+        vi.advanceTimersByTime(1);
         expect(feeds).toHaveLength(opened + 1);
       }
       send(connected);
-      jest.advanceTimersByTime(30_000);
+      vi.advanceTimersByTime(30_000);
       const opened = feeds.length;
       feeds.at(-1)?.closed();
-      jest.advanceTimersByTime(1_000);
+      vi.advanceTimersByTime(1_000);
       expect(feeds).toHaveLength(opened + 1);
     });
 
@@ -298,13 +289,13 @@ describe(RemoteEngineHost.name, () => {
       connect();
       feeds[0].closed();
       agents.tell({ status: 'disconnected' });
-      jest.advanceTimersByTime(60_000);
+      vi.advanceTimersByTime(60_000);
       expect(feeds).toHaveLength(1);
 
       agents.connect(session);
       feeds[1].closed();
       host.stop();
-      jest.advanceTimersByTime(60_000);
+      vi.advanceTimersByTime(60_000);
       expect(feeds).toHaveLength(2);
     });
   });
@@ -437,7 +428,7 @@ describe(RemoteEngineHost.name, () => {
 
     it('answers from memory until the feed says that the list changed', async () => {
       await host.inventory.listNetworks();
-      jest.advanceTimersByTime(20_000);
+      vi.advanceTimersByTime(20_000);
       send({ type: 'changed', topics: ['container'] });
       await host.inventory.listNetworks();
       expect(lists()).toBe(1);
@@ -461,7 +452,7 @@ describe(RemoteEngineHost.name, () => {
     it('trusts nothing it read during an earlier feed', async () => {
       await host.inventory.listNetworks();
       feeds[0].closed();
-      jest.advanceTimersByTime(1_000);
+      vi.advanceTimersByTime(1_000);
       send(connected);
       await host.inventory.listNetworks();
       expect(lists()).toBe(2);

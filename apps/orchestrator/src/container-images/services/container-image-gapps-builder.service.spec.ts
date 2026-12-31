@@ -1,3 +1,4 @@
+import { describe, it, expect, vi } from 'vitest';
 import { gappsBuilderFor } from '../gapps/registry';
 import {
   diskLowRefusal,
@@ -201,7 +202,7 @@ describe('ContainerImageGappsBuilderService', () => {
         revision + suffix,
       );
       const changes = build.jobs.updateBuildDetails.mock.calls.map(
-        ([, change]: [string, Partial<ContainerImageBuildJob>]) => change,
+        ([, change]) => change as Partial<ContainerImageBuildJob>,
       );
       expect(
         changes.filter((change) => change.phase).map((change) => change.phase),
@@ -398,7 +399,7 @@ describe('ContainerImageGappsBuilderService', () => {
   });
 
   it('holds the next GApps job until Docker confirms an interrupted worker has stopped', async () => {
-    jest.useFakeTimers({ doNotFake: ['queueMicrotask', 'setImmediate'] });
+    vi.useFakeTimers();
     const build = createQueuedBuild('15');
     const nextJob = build.addJob('next-job');
     const workerStarted = deferred<AbortSignal>();
@@ -435,18 +436,18 @@ describe('ContainerImageGappsBuilderService', () => {
       build.workerInventory.hasUnstoppedWorkers.mockRejectedValueOnce(
         new Error('Docker unavailable'),
       );
-      await jest.advanceTimersByTimeAsync(5_000);
+      await vi.advanceTimersByTimeAsync(5_000);
       expect(nextJob.status).toBe('queued');
       expect(build.jobs.markRunning).toHaveBeenCalledTimes(1);
 
       build.workerInventory.hasUnstoppedWorkers.mockResolvedValue(false);
-      await jest.advanceTimersByTimeAsync(5_000);
+      await vi.advanceTimersByTimeAsync(5_000);
       await nextTurn();
       expect(nextJob.status).toBe('succeeded');
       expect(build.lifecycle.activeBuildIds()).toEqual([]);
     } finally {
       build.service.onModuleDestroy();
-      jest.useRealTimers();
+      vi.useRealTimers();
     }
   });
 });
@@ -488,35 +489,35 @@ const createQueuedBuild = (
   const job = addJob('job-id');
   const rowFor = (id: string) => rows.get(id)!;
   const jobs = {
-    failInterruptedJobs: jest.fn(),
-    createQueuedJob: jest.fn(async () => addJob('new-job')),
-    findNextQueuedGappsJob: jest.fn(async () => {
+    failInterruptedJobs: vi.fn(),
+    createQueuedJob: vi.fn(async () => addJob('new-job')),
+    findNextQueuedGappsJob: vi.fn(async () => {
       const next = [...rows.values()].find(({ status }) => status === 'queued');
       return next ? { ...next } : null;
     }),
-    getJob: jest.fn(async (id: string) => ({ ...rowFor(id) })),
+    getJob: vi.fn(async (id: string) => ({ ...rowFor(id) })),
     isTerminal: (status: string) => status !== 'queued' && status !== 'running',
-    markRunning: jest.fn(async ({ id }: ContainerImageBuildJob) => {
+    markRunning: vi.fn(async ({ id }: ContainerImageBuildJob) => {
       const row = rowFor(id);
       if (row.status !== 'queued') return false;
       row.status = 'running';
       return true;
     }),
-    markCancelled: jest.fn(async ({ id }: ContainerImageBuildJob) => {
+    markCancelled: vi.fn(async ({ id }: ContainerImageBuildJob) => {
       const row = rowFor(id);
       if (row.status === 'queued' || row.status === 'running')
         row.status = 'cancelled';
       return { ...row };
     }),
-    updateBuildDetails: jest.fn(),
-    appendLog: jest.fn(),
-    recordProgress: jest.fn(),
-    markSucceeded: jest.fn(async ({ id }: ContainerImageBuildJob) => {
+    updateBuildDetails: vi.fn(),
+    appendLog: vi.fn(),
+    recordProgress: vi.fn(),
+    markSucceeded: vi.fn(async ({ id }: ContainerImageBuildJob) => {
       const row = rowFor(id);
       if (row.status === 'running') row.status = 'succeeded';
       return { ...row };
     }),
-    markFailed: jest.fn(async ({ id }: ContainerImageBuildJob) => {
+    markFailed: vi.fn(async ({ id }: ContainerImageBuildJob) => {
       const row = rowFor(id);
       if (row.status === 'queued' || row.status === 'running')
         row.status = 'failed';
@@ -526,11 +527,13 @@ const createQueuedBuild = (
   const command = ['androidboot.use_memfd=true'];
   const context = Readable.from([]);
   const archive = {
-    createDirectoryTar: jest.fn<Readable, [string, string]>(() => context),
+    createDirectoryTar: vi.fn<(...args: [string, string]) => Readable>(
+      () => context,
+    ),
   };
   const images = {
-    pullImage: jest.fn(),
-    inspectImage: jest.fn().mockImplementation(async (image: string) =>
+    pullImage: vi.fn(),
+    inspectImage: vi.fn().mockImplementation(async (image: string) =>
       image === baseImage
         ? {
             RepoDigests: [baseDigest],
@@ -555,14 +558,14 @@ const createQueuedBuild = (
             },
           },
     ),
-    buildImage: jest.fn(async (request: DockerImageBuildRequest) => {
+    buildImage: vi.fn(async (request: DockerImageBuildRequest) => {
       request.onProgress?.('Installing payload', 'output');
     }),
   };
-  const metadata = { upsert: jest.fn() };
+  const metadata = { upsert: vi.fn() };
   const workerInventory = {
-    hasUnstoppedWorkers: jest.fn().mockResolvedValue(false),
-    run: jest.fn(),
+    hasUnstoppedWorkers: vi.fn().mockResolvedValue(false),
+    run: vi.fn(),
   };
   const jobService = jobs as unknown as ContainerImageBuildJobService;
   const admission = new InstanceAdmissionService();
@@ -573,24 +576,24 @@ const createQueuedBuild = (
     jobLogRecorder().log,
   );
   const cache = {
-    clear: jest.fn(),
-    removeTemporary: jest.fn(),
-    promote: jest.fn(),
-    calculateSha256: jest.fn(),
-    findVerified: jest.fn().mockResolvedValue({
+    clear: vi.fn(),
+    removeTemporary: vi.fn(),
+    promote: vi.fn(),
+    calculateSha256: vi.fn(),
+    findVerified: vi.fn().mockResolvedValue({
       sha256:
         androidVersion === '16'
           ? 'deed618744e094e6180263f6d33f920fa012750c775d52c272a683c719d3c5b9'
           : 'checksum',
       packagePath: '/tmp/payload',
     }),
-    retainOnly: jest.fn().mockResolvedValue(undefined),
+    retainOnly: vi.fn().mockResolvedValue(undefined),
   };
-  const packageWorker = { buildPackage: jest.fn() };
+  const packageWorker = { buildPackage: vi.fn() };
   const packages = {
     extract: () => '/tmp/work',
     validate: () => ({}),
-    cleanup: jest.fn().mockResolvedValue(undefined),
+    cleanup: vi.fn().mockResolvedValue(undefined),
   };
   const disk = new FakeHostDisk();
   const service = new ContainerImageGappsBuilderService(
@@ -607,7 +610,7 @@ const createQueuedBuild = (
     archive as never,
     images as never,
     metadata as never,
-    { assertEnabled: jest.fn() } as never,
+    { assertEnabled: vi.fn() } as never,
     lifecycle,
     admission,
     disk,

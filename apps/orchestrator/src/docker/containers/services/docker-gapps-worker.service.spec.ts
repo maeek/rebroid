@@ -1,3 +1,4 @@
+import { describe, it, expect, vi } from 'vitest';
 import type { ConfigService } from '@nestjs/config';
 import type Dockerode from 'dockerode';
 import { PassThrough } from 'node:stream';
@@ -19,13 +20,13 @@ const setup = (timeoutMs = 60_000) => {
   const archive = new PassThrough();
   const container = {
     id: 'worker',
-    start: jest.fn().mockResolvedValue(undefined),
-    logs: jest.fn().mockResolvedValue(logs),
-    wait: jest.fn().mockResolvedValue({ StatusCode: 0 }),
-    getArchive: jest.fn().mockResolvedValue(archive),
-    kill: jest.fn().mockResolvedValue(undefined),
-    remove: jest.fn().mockResolvedValue(undefined),
-    inspect: jest.fn().mockResolvedValue({
+    start: vi.fn().mockResolvedValue(undefined),
+    logs: vi.fn().mockResolvedValue(logs),
+    wait: vi.fn().mockResolvedValue({ StatusCode: 0 }),
+    getArchive: vi.fn().mockResolvedValue(archive),
+    kill: vi.fn().mockResolvedValue(undefined),
+    remove: vi.fn().mockResolvedValue(undefined),
+    inspect: vi.fn().mockResolvedValue({
       Config: {
         Labels: {
           'com.rebroid.managed': 'true',
@@ -35,20 +36,20 @@ const setup = (timeoutMs = 60_000) => {
       },
     }),
   };
-  const createContainer = jest.fn().mockResolvedValue(container);
-  const listContainers = jest.fn();
-  const getContainer = jest.fn().mockReturnValue(container);
+  const createContainer = vi.fn().mockResolvedValue(container);
+  const listContainers = vi.fn();
+  const getContainer = vi.fn().mockReturnValue(container);
   const docker = {
     createContainer,
     listContainers,
     getContainer,
   } as unknown as Dockerode;
-  const read = jest.fn();
+  const read = vi.fn();
   const executor = new DockerOperationExecutor(
     {} as never,
     {
-      configure: jest.fn(),
-      queueDockerOperation: jest.fn(),
+      configure: vi.fn(),
+      queueDockerOperation: vi.fn(),
       observe: (...args: unknown[]) =>
         (args.at(-1) as () => Promise<unknown>)(),
     } as never,
@@ -107,8 +108,8 @@ const setup = (timeoutMs = 60_000) => {
     sourceRepository: 'repo',
     sourceRevision: 'revision',
     signal: cancellation.signal,
-    onLog: jest.fn(),
-    consumeArchive: jest.fn(),
+    onLog: vi.fn(),
+    consumeArchive: vi.fn(),
   };
   return {
     worker,
@@ -127,10 +128,6 @@ const setup = (timeoutMs = 60_000) => {
 };
 
 describe('DockerGappsWorkerService cancellation and cleanup', () => {
-  afterEach(() => {
-    jest.useRealTimers();
-  });
-
   it('passes only the selected recipe and source to an unprivileged worker', async () => {
     const { worker, request, createContainer } = setup();
     await worker.run(request);
@@ -158,7 +155,7 @@ describe('DockerGappsWorkerService cancellation and cleanup', () => {
   });
 
   it('holds its operation slot until a late create is removed after timeout', async () => {
-    jest.useFakeTimers();
+    vi.useFakeTimers();
     const { worker, request, container, createContainer, executor, docker } =
       setup(10);
     const entered = deferred();
@@ -172,8 +169,8 @@ describe('DockerGappsWorkerService cancellation and cleanup', () => {
       'timed out after 10ms',
     );
     await entered.promise;
-    await jest.advanceTimersByTimeAsync(10);
-    const nextOperation = jest.fn().mockResolvedValue(undefined);
+    await vi.advanceTimersByTimeAsync(10);
+    const nextOperation = vi.fn().mockResolvedValue(undefined);
     const next = executor.longOperation(
       'next',
       'Next operation',

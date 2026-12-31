@@ -1,5 +1,5 @@
+import { test, vi, type TestContext } from "vitest";
 import assert from "node:assert/strict";
-import test, { type TestContext } from "node:test";
 import { copyFileSync, readFileSync, writeFileSync } from "node:fs";
 import { FakeHost, startAgent } from "./testing/fake-host";
 
@@ -366,7 +366,7 @@ onEveryAdapter(
 onEveryAdapter(
   "a failed commit blocks the host again as the committed policies do",
   async (context, adapter) => {
-    context.mock.method(process.stderr, "write", () => true);
+    vi.spyOn(process.stderr, "write").mockImplementation(() => true);
     const host = new FakeHost();
     const { send } = startAgent(context, host, adapter);
     await put(send, "workspace-1", workspace());

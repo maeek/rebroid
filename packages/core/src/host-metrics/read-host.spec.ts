@@ -1,12 +1,12 @@
+import { test, afterAll } from "vitest";
 import assert from "node:assert/strict";
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { after, test } from "node:test";
 import { readHost, temperatureOfPart } from "./read-host";
 
 const made: string[] = [];
-after(() => Promise.all(made.map((path) => rm(path, { recursive: true }))));
+afterAll(() => Promise.all(made.map((path) => rm(path, { recursive: true }))));
 
 const basics = {
   "proc/stat":

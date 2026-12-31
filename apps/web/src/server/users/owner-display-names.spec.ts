@@ -11,7 +11,6 @@ beforeEach(() => {
 })
 afterEach(() => {
   resetDatabaseForTests()
-  vi.unstubAllEnvs()
 })
 
 it('projects the same ordered owner labels and device-page fallbacks as the full public directory', async () => {

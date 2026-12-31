@@ -1,3 +1,4 @@
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import type { CreateAutomationTrigger } from '@rebroid/core/contracts/automation-triggers';
 import { storedDefinitionJson } from '../testing/stored-definition-json';
 import { BadRequestException, ConflictException, Logger } from '@nestjs/common';
@@ -36,13 +37,13 @@ describe('trigger configuration', () => {
   let database: SerializedSqliteDataSource;
   let service: AutomationTriggersService;
   let repository: AutomationTriggersRepository;
-  const assertOwnerAccess = jest.fn();
-  const getEntity = jest.fn();
-  const enqueue = jest.fn();
-  const assertRunsOn = jest.fn();
-  const unregister = jest.fn();
-  const register = jest.fn();
-  const findByOwnerAndId = jest.fn();
+  const assertOwnerAccess = vi.fn();
+  const getEntity = vi.fn();
+  const enqueue = vi.fn();
+  const assertRunsOn = vi.fn();
+  const unregister = vi.fn();
+  const register = vi.fn();
+  const findByOwnerAndId = vi.fn();
   const input: CreateAutomationTrigger = {
     ownerUserId: 'owner',
     name: 'Morning check',
@@ -55,7 +56,7 @@ describe('trigger configuration', () => {
   };
 
   beforeEach(async () => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
     getEntity.mockResolvedValue({
       id: input.automationId,
       definitionJson: storedDefinitionJson({ spec: { steps: [] } }),
@@ -80,7 +81,7 @@ describe('trigger configuration', () => {
         {
           provide: AutomationsRepository,
           useValue: {
-            listNamesByOwner: jest.fn().mockResolvedValue([]),
+            listNamesByOwner: vi.fn().mockResolvedValue([]),
             findByOwnerAndId,
           },
         },
@@ -92,7 +93,7 @@ describe('trigger configuration', () => {
           provide: AutomationRunAdmissionService,
           useValue: {
             assertRunsOn,
-            validateBoundFields: jest.fn(),
+            validateBoundFields: vi.fn(),
             refusalOf: (device: FoundTarget, request: object) =>
               device.refusalOf?.({ ...request, needsOf } as never),
           },
@@ -100,15 +101,15 @@ describe('trigger configuration', () => {
         {
           provide: AutomationRunsRepository,
           useValue: {
-            latestForTriggers: jest.fn().mockResolvedValue(new Map()),
+            latestForTriggers: vi.fn().mockResolvedValue(new Map()),
           },
         },
         { provide: AutomationDefinitionService, useValue: {} },
         {
           provide: AutomationTriggerSchedulerService,
           useValue: {
-            normalizeConfig: jest.fn((_type, config) => config),
-            nextRunForTrigger: jest.fn(() => new Date('2026-11-09T09:00:00Z')),
+            normalizeConfig: vi.fn((_type, config) => config),
+            nextRunForTrigger: vi.fn(() => new Date('2026-11-09T09:00:00Z')),
             parseScheduleConfig: (trigger: AutomationTrigger) =>
               JSON.parse(trigger.triggerConfigJson) as unknown,
             register,
@@ -246,9 +247,9 @@ describe('trigger configuration', () => {
       startedAt: null,
       completedAt: null,
     });
-    jest
-      .spyOn(repository, 'updateSchedule')
-      .mockRejectedValueOnce(new Error('write failed'));
+    vi.spyOn(repository, 'updateSchedule').mockRejectedValueOnce(
+      new Error('write failed'),
+    );
 
     await expect(service.run('owner', trigger.id)).resolves.toMatchObject({
       id: 'accepted-run',
@@ -445,9 +446,9 @@ describe('trigger configuration', () => {
 
   it('keeps the timer registered when deletion fails', async () => {
     const trigger = await service.create(input);
-    jest
-      .spyOn(repository, 'remove')
-      .mockRejectedValueOnce(new Error('delete failed'));
+    vi.spyOn(repository, 'remove').mockRejectedValueOnce(
+      new Error('delete failed'),
+    );
     await expect(service.remove('owner', trigger.id)).rejects.toThrow(
       'delete failed',
     );
@@ -476,16 +477,16 @@ describe('trigger configuration', () => {
         definitionJson: storedDefinitionJson({ spec: { steps: [] } }),
       });
       enqueue.mockRejectedValueOnce(failure);
-      const warned = jest
+      const warned = vi
         .spyOn(Logger.prototype, 'warn')
         .mockImplementation(() => undefined);
       const recorded = new Promise<string | undefined>((resolve) => {
-        jest
-          .spyOn(repository, 'updateSchedule')
-          .mockImplementationOnce(async (_trigger, _next, value) => {
+        vi.spyOn(repository, 'updateSchedule').mockImplementationOnce(
+          async (_trigger, _next, value) => {
             resolve(value?.message);
             return undefined as never;
-          });
+          },
+        );
       });
       try {
         const trigger = await service.create(input);
@@ -521,12 +522,12 @@ describe('trigger configuration', () => {
       });
       enqueue.mockRejectedValueOnce(new FeatureDisabledException(feature));
       const recorded = new Promise<string | undefined>((resolve) => {
-        jest
-          .spyOn(repository, 'updateSchedule')
-          .mockImplementationOnce(async (_trigger, _next, value) => {
+        vi.spyOn(repository, 'updateSchedule').mockImplementationOnce(
+          async (_trigger, _next, value) => {
             resolve(value?.message);
             return undefined as never;
-          });
+          },
+        );
       });
       await service.create(input);
       const tick = register.mock.calls[0][1] as (value: {

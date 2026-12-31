@@ -3,7 +3,6 @@ import { logger, setLogLevel } from './logger'
 
 afterEach(() => {
   setLogLevel('info')
-  vi.restoreAllMocks()
 })
 
 it('writes only messages at or above the current level', () => {

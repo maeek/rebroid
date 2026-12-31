@@ -1,3 +1,5 @@
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { shortenTimers } from '../../../../test/shorten-timers';
 import { Logger } from '@nestjs/common';
 import { type EventEmitter, once } from 'node:events';
 import { mkdtemp, rm } from 'node:fs/promises';
@@ -170,13 +172,13 @@ beforeEach(async () => {
 
   logged = [];
   for (const level of ['debug', 'log', 'warn', 'error'] as const)
-    jest
-      .spyOn(Logger.prototype, level)
-      .mockImplementation((...line: unknown[]) => void logged.push(line));
+    vi.spyOn(Logger.prototype, level).mockImplementation(
+      (...line: unknown[]) => void logged.push(line),
+    );
 });
 
 afterEach(async () => {
-  jest.restoreAllMocks();
+  vi.restoreAllMocks();
   const closed = once(server, 'close');
   server.close();
   for (const socket of sockets) socket.destroy();
@@ -198,6 +200,7 @@ describe('health', () => {
   });
 
   it('gives up on a relay that does not answer', async () => {
+    shortenTimers(2_000, 50);
     answer = () => undefined;
     await expect(serviceAt(socketPath).health()).resolves.toBe('unavailable');
   });
@@ -478,7 +481,7 @@ describe('the stream of a workspace', () => {
       WORKSPACE,
       SESSION_TOKEN,
     );
-    const received = jest.fn();
+    const received = vi.fn();
     stream.on('message', received);
     stream.resume();
     await closeOf(stream);

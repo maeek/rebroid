@@ -1,3 +1,4 @@
+import { describe, it, expect, vi } from 'vitest';
 import { PassThrough } from 'node:stream';
 import {
   EgressRouteConflictError,
@@ -30,25 +31,25 @@ const pinnedIpam = {
 const createEngine = () => {
   const errors = new DockerErrorClassifier();
   const docker = {
-    getContainer: jest.fn(),
-    listContainers: jest.fn(),
-    listNetworks: jest.fn(),
-    getNetwork: jest.fn(),
-    createNetwork: jest.fn(),
-    version: jest.fn().mockResolvedValue({ Components: [{ Name: 'Engine' }] }),
+    getContainer: vi.fn(),
+    listContainers: vi.fn(),
+    listNetworks: vi.fn(),
+    getNetwork: vi.fn(),
+    createNetwork: vi.fn(),
+    version: vi.fn().mockResolvedValue({ Components: [{ Name: 'Engine' }] }),
   };
-  const streamDocker = { getEvents: jest.fn() };
+  const streamDocker = { getEvents: vi.fn() };
   return {
     docker,
     streamDocker,
     resourcePrefix: 'rebroid',
     orchestratorHostname: 'a1b2c3d4e5f6',
     transport: 'local-socket',
-    coalesceRead: jest.fn((_key: string, operation: () => Promise<unknown>) =>
+    coalesceRead: vi.fn((_key: string, operation: () => Promise<unknown>) =>
       operation(),
     ),
-    read: jest.fn((operation: () => Promise<unknown>) => operation()),
-    mutate: jest.fn((operation: () => Promise<unknown>) => operation()),
+    read: vi.fn((operation: () => Promise<unknown>) => operation()),
+    mutate: vi.fn((operation: () => Promise<unknown>) => operation()),
     isResourceAlreadyExists: (error: unknown) =>
       errors.isResourceAlreadyExists(error),
     isDockerConflict: (error: unknown) => errors.isDockerConflict(error),
@@ -92,13 +93,13 @@ describe('DockerEgressNetworksService', () => {
   it('creates an IPv4-only egress network with a pinned subnet and a named bridge', async () => {
     const { engine, service } = createService();
     const probe = {
-      inspect: jest.fn().mockResolvedValue({
+      inspect: vi.fn().mockResolvedValue({
         IPAM: { Config: [{ Subnet: '172.30.0.0/16', Gateway: '172.30.0.1' }] },
       }),
-      remove: jest.fn(),
+      remove: vi.fn(),
     };
     const created = {
-      inspect: jest.fn().mockResolvedValue({
+      inspect: vi.fn().mockResolvedValue({
         Id: 'egress-network-id',
         Name: 'rebroid-egress-7d0c1e2f3a4b',
         Driver: 'bridge',
@@ -109,7 +110,7 @@ describe('DockerEgressNetworksService', () => {
       }),
     };
     engine.docker.getNetwork.mockReturnValue({
-      inspect: jest.fn().mockRejectedValue(notFound),
+      inspect: vi.fn().mockRejectedValue(notFound),
     });
     engine.docker.createNetwork
       .mockResolvedValueOnce(probe)
@@ -143,7 +144,7 @@ describe('DockerEgressNetworksService', () => {
 
   it("reuses the gateway's existing network and refuses one it does not own", async () => {
     const { engine, service } = createService();
-    const inspect = jest.fn().mockResolvedValue({
+    const inspect = vi.fn().mockResolvedValue({
       Id: 'egress-network-id',
       Name: 'rebroid-egress-7d0c1e2f3a4b',
       Driver: 'bridge',
@@ -176,9 +177,9 @@ describe('DockerEgressNetworksService', () => {
 
   it('removes only its own egress network, after detaching its containers', async () => {
     const { engine, service } = createService();
-    const remove = jest.fn();
-    const disconnect = jest.fn();
-    const inspect = jest.fn().mockResolvedValue({
+    const remove = vi.fn();
+    const disconnect = vi.fn();
+    const inspect = vi.fn().mockResolvedValue({
       Id: 'egress-network-id',
       Labels: egressLabels('another-gateway'),
       Containers: { 'vpn-id': {} },
@@ -226,9 +227,9 @@ describe('DockerEgressNetworksService', () => {
 
     it('attaches the container with its fixed address', async () => {
       const { engine, service } = createService();
-      const connect = jest.fn();
+      const connect = vi.fn();
       engine.docker.getContainer.mockReturnValue({
-        inspect: jest.fn().mockResolvedValue(attachedAs(null)),
+        inspect: vi.fn().mockResolvedValue(attachedAs(null)),
       });
       engine.docker.getNetwork.mockReturnValue({ connect });
 
@@ -245,7 +246,7 @@ describe('DockerEgressNetworksService', () => {
 
     it('leaves a container already on its fixed address alone and lists its interfaces from one inspect', async () => {
       const { engine, service } = createService();
-      const inspect = jest.fn().mockResolvedValue(attachedAs('172.30.0.2'));
+      const inspect = vi.fn().mockResolvedValue(attachedAs('172.30.0.2'));
       engine.docker.getContainer.mockReturnValue({ inspect });
       await expect(
         service.attachContainer(
@@ -272,11 +273,11 @@ describe('DockerEgressNetworksService', () => {
         { NetworkID: 'egress-network-id' },
       );
       engine.docker.getContainer.mockReturnValue({
-        inspect: jest.fn().mockResolvedValue(attached),
+        inspect: vi.fn().mockResolvedValue(attached),
       });
-      const connect = jest.fn();
+      const connect = vi.fn();
       engine.docker.getNetwork.mockReturnValue({
-        inspect: jest.fn().mockResolvedValue({ Id: 'egress-network-id' }),
+        inspect: vi.fn().mockResolvedValue({ Id: 'egress-network-id' }),
         connect,
       });
 
@@ -305,15 +306,15 @@ describe('DockerEgressNetworksService', () => {
         { NetworkID: 'removed-network-id' },
       );
       engine.docker.getContainer.mockReturnValue({
-        inspect: jest
+        inspect: vi
           .fn()
           .mockResolvedValueOnce(stale)
           .mockResolvedValue(attachedAs('172.30.0.2')),
       });
-      const connect = jest.fn();
-      const disconnect = jest.fn();
+      const connect = vi.fn();
+      const disconnect = vi.fn();
       engine.docker.getNetwork.mockReturnValue({
-        inspect: jest.fn().mockResolvedValue({ Id: 'egress-network-id' }),
+        inspect: vi.fn().mockResolvedValue({ Id: 'egress-network-id' }),
         connect,
         disconnect,
       });
@@ -342,10 +343,10 @@ describe('DockerEgressNetworksService', () => {
         { statusCode: 500 },
       );
       engine.docker.getContainer.mockReturnValue({
-        inspect: jest.fn().mockResolvedValue(attachedAs(null)),
+        inspect: vi.fn().mockResolvedValue(attachedAs(null)),
       });
       engine.docker.getNetwork.mockReturnValue({
-        connect: jest.fn().mockRejectedValue(refusal),
+        connect: vi.fn().mockRejectedValue(refusal),
       });
 
       const error = await service
@@ -397,9 +398,9 @@ describe('DockerEgressNetworksService', () => {
 
   it('refuses to remove an egress network of another resource prefix', async () => {
     const { engine, service } = createService();
-    const remove = jest.fn();
+    const remove = vi.fn();
     engine.docker.getNetwork.mockReturnValue({
-      inspect: jest.fn().mockResolvedValue({
+      inspect: vi.fn().mockResolvedValue({
         Id: 'egress-network-id',
         Labels: { ...egressLabels(), 'com.rebroid.resource-prefix': 'other' },
         Containers: {},
@@ -420,7 +421,7 @@ describe('DockerEgressNetworksService', () => {
       networkName: 'rebroid-egress-7d0c1e2f3a4b',
       bridgeName: 'rbeg3',
     };
-    const inspect = jest.fn();
+    const inspect = vi.fn();
     engine.docker.getNetwork.mockReturnValue({ inspect });
     const network = {
       Id: 'egress-network-id',
@@ -503,15 +504,15 @@ describe('DockerEgressNetworksService', () => {
       statusCode: 304,
     });
     const handle = {
-      stop: jest
+      stop: vi
         .fn()
         .mockRejectedValueOnce(notModified)
         .mockResolvedValue(undefined),
-      start: jest
+      start: vi
         .fn()
         .mockRejectedValueOnce(notModified)
         .mockResolvedValue(undefined),
-      restart: jest.fn().mockResolvedValue(undefined),
+      restart: vi.fn().mockResolvedValue(undefined),
     };
     engine.docker.getContainer.mockReturnValue(handle);
 
@@ -530,7 +531,7 @@ describe('DockerEgressNetworksService', () => {
   it("returns the attached container's Docker-managed interfaces", async () => {
     const { engine, service } = createService();
     engine.docker.getContainer.mockReturnValue({
-      inspect: jest.fn().mockResolvedValue({
+      inspect: vi.fn().mockResolvedValue({
         NetworkSettings: {
           Networks: {
             bridge: {
@@ -565,7 +566,7 @@ describe('DockerEgressNetworksService', () => {
 
   it('resolves bridge interfaces by engine and returns null for a missing network', async () => {
     const { engine, service } = createService();
-    const inspect = jest
+    const inspect = vi
       .fn()
       .mockResolvedValueOnce({
         Id: 'abcdef123456'.padEnd(64, '0'),
@@ -774,7 +775,7 @@ describe('DockerEgressNetworksService', () => {
     });
 
     it('resubscribes after the stream ends and reports a resync', async () => {
-      jest.useFakeTimers();
+      vi.useFakeTimers();
       try {
         const { engine, service } = createService();
         const first = new PassThrough();
@@ -787,17 +788,17 @@ describe('DockerEgressNetworksService', () => {
         const unsubscribe = service.watchContainerEvents('gluetun', (item) =>
           events.push(item),
         );
-        await jest.advanceTimersByTimeAsync(0);
+        await vi.advanceTimersByTimeAsync(0);
         first.end();
-        await jest.advanceTimersByTimeAsync(1_000);
+        await vi.advanceTimersByTimeAsync(1_000);
 
         expect(engine.streamDocker.getEvents).toHaveBeenCalledTimes(2);
         expect(events.map(({ type }) => type)).toEqual(['resync', 'resync']);
         unsubscribe();
-        await jest.advanceTimersByTimeAsync(60_000);
+        await vi.advanceTimersByTimeAsync(60_000);
         expect(engine.streamDocker.getEvents).toHaveBeenCalledTimes(2);
       } finally {
-        jest.useRealTimers();
+        vi.useRealTimers();
       }
     });
   });

@@ -1,3 +1,4 @@
+import { describe, it, expect } from 'vitest';
 import type Dockerode from 'dockerode';
 import { fakeContainer, fakeId } from '../testing';
 import { replacementOf } from './container-replacement';

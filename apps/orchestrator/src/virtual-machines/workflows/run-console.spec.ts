@@ -1,3 +1,12 @@
+import {
+  describe,
+  it,
+  expect,
+  beforeEach,
+  afterEach,
+  beforeAll,
+  vi,
+} from 'vitest';
 import { Logger } from '@nestjs/common';
 import {
   namedKeyCodes,
@@ -87,7 +96,7 @@ describe('the console of a run', () => {
   };
 
   it('is taken by the first step that needs it, and kept until the run ends', async () => {
-    const opens = jest.spyOn(world.consolePort, 'openVnc');
+    const opens = vi.spyOn(world.consolePort, 'openVnc');
     expect(viewersAre()).toBe('allow');
 
     await run.screen.capture();

@@ -1,3 +1,4 @@
+import { describe, it, expect, vi, type Mock } from 'vitest';
 import type { DockerNetworkRuntimePort } from '../../../docker/contracts/docker-network-runtime.port';
 import type { DockerResourceRuntimePort } from '../../../docker/contracts/docker-resource-runtime.port';
 import { NetworkPolicyService } from '../../../network-policy/services/network-policy.service';
@@ -9,21 +10,25 @@ import { AndroidAppsViewerNetworkService } from '../../viewer/services/android-a
 import { AndroidAppsRuntimeNetworkService } from './android-apps-runtime-network.service';
 
 const createService = (
-  apply: jest.Mock,
-  stopContainer = jest.fn().mockResolvedValue(undefined),
+  apply: Mock,
+  stopContainer = vi.fn().mockResolvedValue(undefined),
 ) => {
-  const guardStartup = jest
+  const guardStartup = vi
     .fn()
     .mockResolvedValue({ token: 'guard-token', warning: null });
-  const releaseStartupGuard = jest.fn().mockResolvedValue(undefined);
-  const start = jest.fn().mockResolvedValue(undefined);
-  const append = jest.fn().mockResolvedValue(undefined);
+  const releaseStartupGuard = vi.fn().mockResolvedValue(undefined);
+  const start = vi.fn().mockResolvedValue(undefined);
+  const append = vi.fn().mockResolvedValue(undefined);
   const service = new AndroidAppsRuntimeNetworkService(
-    { apply, guardStartup, releaseStartupGuard } as unknown as NetworkPolicyService,
+    {
+      apply,
+      guardStartup,
+      releaseStartupGuard,
+    } as unknown as NetworkPolicyService,
     { append } as unknown as AndroidAppsLogService,
     {
-      save: jest.fn().mockResolvedValue(undefined),
-      setNetworkPolicyState: jest.fn().mockResolvedValue(undefined),
+      save: vi.fn().mockResolvedValue(undefined),
+      setNetworkPolicyState: vi.fn().mockResolvedValue(undefined),
     } as unknown as AndroidAppsStateWriter,
     {} as AndroidAppsViewerNetworkService,
     { stopContainer } as unknown as DeviceRuntimeLifecyclePort,
@@ -56,18 +61,23 @@ const routedApp = {
 
 describe('AndroidAppsRuntimeNetworkService', () => {
   it('stops an already running restricted app when reapplying its policy fails', async () => {
-    const { service, stopContainer } = createService(jest.fn().mockRejectedValue(new Error('Firewall unavailable')));
-    await expect(service.reapplyRunningPolicy({ ...app }, 100)).rejects.toThrow('Firewall unavailable');
+    const { service, stopContainer } = createService(
+      vi.fn().mockRejectedValue(new Error('Firewall unavailable')),
+    );
+    await expect(service.reapplyRunningPolicy({ ...app }, 100)).rejects.toThrow(
+      'Firewall unavailable',
+    );
     expect(stopContainer).toHaveBeenCalledWith('container-1', 10);
   });
 
   it('does not stop an unrestricted runtime when firewall enforcement is disabled', async () => {
-    const { service, stopContainer, start, guardStartup, releaseStartupGuard } = createService(
-      jest.fn().mockResolvedValue({
-        status: 'skipped',
-        message: 'Firewall enforcement is disabled.',
-      }),
-    );
+    const { service, stopContainer, start, guardStartup, releaseStartupGuard } =
+      createService(
+        vi.fn().mockResolvedValue({
+          status: 'skipped',
+          message: 'Firewall enforcement is disabled.',
+        }),
+      );
     await expect(
       service.startWithPolicy({ ...app, networkPolicyEnabled: false }, start),
     ).resolves.toMatchObject({ status: 'skipped' });
@@ -77,36 +87,44 @@ describe('AndroidAppsRuntimeNetworkService', () => {
   });
 
   it('keeps a runtime running after post-start policy enforcement succeeds', async () => {
-    const { service, stopContainer, start, guardStartup, releaseStartupGuard } = createService(
-      jest.fn().mockResolvedValue({
-        status: 'applied',
-        message: 'Policy applied.',
-      }),
-    );
+    const { service, stopContainer, start, guardStartup, releaseStartupGuard } =
+      createService(
+        vi.fn().mockResolvedValue({
+          status: 'applied',
+          message: 'Policy applied.',
+        }),
+      );
 
     await expect(
       service.startWithPolicy({ ...app }, start, { retryAttempts: 1 }),
     ).resolves.toMatchObject({ status: 'applied' });
 
-    expect(guardStartup.mock.invocationCallOrder[0]).toBeLessThan(start.mock.invocationCallOrder[0]);
-    expect(start.mock.invocationCallOrder[0]).toBeLessThan(releaseStartupGuard.mock.invocationCallOrder[0]);
+    expect(guardStartup.mock.invocationCallOrder[0]).toBeLessThan(
+      start.mock.invocationCallOrder[0],
+    );
+    expect(start.mock.invocationCallOrder[0]).toBeLessThan(
+      releaseStartupGuard.mock.invocationCallOrder[0],
+    );
     expect(stopContainer).not.toHaveBeenCalled();
   });
 
   it('refuses to start if the startup guard could not be applied', async () => {
-    const { service, guardStartup, start } = createService(jest.fn());
+    const { service, guardStartup, start } = createService(vi.fn());
     guardStartup.mockRejectedValue(new Error('Firewall unavailable'));
-    await expect(service.startWithPolicy({ ...app }, start)).rejects.toThrow('Firewall unavailable');
+    await expect(service.startWithPolicy({ ...app }, start)).rejects.toThrow(
+      'Firewall unavailable',
+    );
     expect(start).not.toHaveBeenCalled();
   });
 
   it('uses a graceful stop after persistent post-start policy failure', async () => {
-    const { service, stopContainer, start, guardStartup, releaseStartupGuard } = createService(
-      jest.fn().mockResolvedValue({
-        status: 'skipped',
-        message: 'Container network address is not available yet.',
-      }),
-    );
+    const { service, stopContainer, start, guardStartup, releaseStartupGuard } =
+      createService(
+        vi.fn().mockResolvedValue({
+          status: 'skipped',
+          message: 'Container network address is not available yet.',
+        }),
+      );
 
     await expect(
       service.startWithPolicy({ ...app }, start, { retryAttempts: 1 }),
@@ -116,11 +134,13 @@ describe('AndroidAppsRuntimeNetworkService', () => {
 
     expect(guardStartup).toHaveBeenCalled();
     expect(stopContainer).toHaveBeenCalledWith('container-1', 10);
-    expect(stopContainer.mock.invocationCallOrder[0]).toBeLessThan(releaseStartupGuard.mock.invocationCallOrder[0]);
+    expect(stopContainer.mock.invocationCallOrder[0]).toBeLessThan(
+      releaseStartupGuard.mock.invocationCallOrder[0],
+    );
   });
 
   it('does not repeat a stale policy write and stays fail-closed', async () => {
-    const apply = jest.fn().mockResolvedValue({
+    const apply = vi.fn().mockResolvedValue({
       status: 'error',
       message: 'A newer network policy is already enforced for this app.',
       stale: true,
@@ -137,7 +157,7 @@ describe('AndroidAppsRuntimeNetworkService', () => {
   it('installs a routed device policy before its container starts', async () => {
     const { service, stopContainer, start, guardStartup, releaseStartupGuard } =
       createService(
-        jest.fn().mockResolvedValue({ status: 'applied', message: 'Routed.' }),
+        vi.fn().mockResolvedValue({ status: 'applied', message: 'Routed.' }),
       );
     guardStartup.mockResolvedValue({ token: null, warning: null });
 
@@ -157,7 +177,7 @@ describe('AndroidAppsRuntimeNetworkService', () => {
 
   it('stops an unrestricted routed device whose policy cannot be installed', async () => {
     const { service, stopContainer, start } = createService(
-      jest.fn().mockResolvedValue({ status: 'error', message: 'Agent down.' }),
+      vi.fn().mockResolvedValue({ status: 'error', message: 'Agent down.' }),
     );
 
     await expect(
@@ -169,7 +189,7 @@ describe('AndroidAppsRuntimeNetworkService', () => {
   it('starts a device whose gateway is down and records a warning', async () => {
     const warning = 'Egress gateway Netherlands is down.';
     const { service, stopContainer, start, append } = createService(
-      jest
+      vi
         .fn()
         .mockResolvedValue({ status: 'applied', message: 'Routed.', warning }),
     );

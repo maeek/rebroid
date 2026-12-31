@@ -1,5 +1,5 @@
+import { test } from "vitest";
 import assert from "node:assert/strict";
-import test from "node:test";
 import { createRelayMetricsSampler } from "./display-relay-metrics";
 
 test("relay metrics sample deltas per consumer and preserve sink diagnostics", () => {

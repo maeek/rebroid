@@ -1,3 +1,4 @@
+import { describe, it, expect, vi } from 'vitest';
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 import type { WorkflowTarget } from '../../workflow-targets/contracts/workflow-targets.port';
 import { AutomationRunHistoryService } from './automation-run-history.service';
@@ -6,16 +7,16 @@ const uuid = 'a0000000-0000-4000-8000-000000000001';
 
 const setup = () => {
   const runs = {
-    listApplicationWorkflows: jest
+    listApplicationWorkflows: vi
       .fn()
       .mockResolvedValue({ items: [], total: 0 }),
-    findApplicationWorkflow: jest.fn().mockResolvedValue(null),
+    findApplicationWorkflow: vi.fn().mockResolvedValue(null),
   };
-  const find = jest.fn(async (target: WorkflowTarget, ownerUserId: string) => {
+  const find = vi.fn(async (target: WorkflowTarget, ownerUserId: string) => {
     if (ownerUserId !== 'owner') throw new NotFoundException('Not found.');
     return target;
   });
-  const providerOf = jest.fn((kind: string) => ({ kind, find }));
+  const providerOf = vi.fn((kind: string) => ({ kind, find }));
   const service = new AutomationRunHistoryService(
     runs as never,
     {} as never,
@@ -108,7 +109,7 @@ describe('the machines in a run', () => {
     ...over,
   });
   const listing = (rows: object[], showNames = true) => {
-    const listActive = jest.fn().mockResolvedValue(rows);
+    const listActive = vi.fn().mockResolvedValue(rows);
     const service = new AutomationRunHistoryService(
       { listActive } as never,
       {} as never,

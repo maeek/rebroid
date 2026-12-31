@@ -1,3 +1,4 @@
+import { describe, it, expect, afterEach, vi } from 'vitest';
 import { PassThrough, Readable } from 'node:stream';
 import { buffer } from 'node:stream/consumers';
 import { machineFileLimits } from '@rebroid/core/contracts/machine-file-values';
@@ -49,7 +50,7 @@ describe('the files behind an SSH terminal', () => {
       pinIfNone: () => Promise.resolve(true),
       trust: () => Promise.resolve(),
     };
-    const onInput = jest.fn();
+    const onInput = vi.fn();
     let files: SshFiles | undefined;
     const ended = serveSsh({
       socket: socket.webSocket,

@@ -1,3 +1,4 @@
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import type { NestFastifyApplication } from '@nestjs/platform-fastify';
 import { serveControllers } from '../feature-flags/testing/serve-controllers';
 import { FeatureFlagsService } from '../feature-flags/feature-flags.service';
@@ -22,20 +23,20 @@ const request = {
 describe('ScheduledTasksController', () => {
   let server: NestFastifyApplication;
   const tasks = {
-    findAll: jest.fn(async () => []),
-    create: jest.fn((values: Partial<ScheduledTask>) => values),
-    save: jest.fn(async (task: Partial<ScheduledTask>) => ({
+    findAll: vi.fn(async () => []),
+    create: vi.fn((values: Partial<ScheduledTask>) => values),
+    save: vi.fn(async (task: Partial<ScheduledTask>) => ({
       ...task,
       id: 'task-1',
       createdAt: new Date('2026-12-13T10:00:00.000Z'),
       updatedAt: new Date('2026-12-13T10:00:00.000Z'),
     })),
-    updateConfiguration: jest.fn(),
-    updatePayload: jest.fn(),
+    updateConfiguration: vi.fn(),
+    updatePayload: vi.fn(),
   };
 
   beforeEach(async () => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
     server = await serveControllers({
       controllers: [ScheduledTasksController],
       providers: [
@@ -49,11 +50,11 @@ describe('ScheduledTasksController', () => {
         { provide: ScheduledTasksRepository, useValue: tasks },
         {
           provide: ScheduledTaskCronRegistryService,
-          useValue: { registerTask: jest.fn() },
+          useValue: { registerTask: vi.fn() },
         },
         {
           provide: ScheduledTaskPredefinedSeederService,
-          useValue: { ensurePredefinedTasks: jest.fn() },
+          useValue: { ensurePredefinedTasks: vi.fn() },
         },
         { provide: ScheduledTaskRunnerService, useValue: {} },
       ],
@@ -63,7 +64,7 @@ describe('ScheduledTasksController', () => {
           label: 'Clean runtime logs',
           description: 'Remove old logs.',
           capability: 'feature.android',
-          ...withRetention(30, jest.fn()),
+          ...withRetention(30, vi.fn()),
         });
       },
     });

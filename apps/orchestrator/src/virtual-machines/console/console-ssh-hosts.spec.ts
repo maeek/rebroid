@@ -1,3 +1,12 @@
+import {
+  describe,
+  it,
+  expect,
+  beforeEach,
+  afterEach,
+  beforeAll,
+  vi,
+} from 'vitest';
 import { Logger } from '@nestjs/common';
 import { InMemoryLibvirt, seedHosts } from '@rebroid/libvirt-adapter/testing';
 import {
@@ -16,7 +25,7 @@ describe('consoles on SSH hosts (Seam 1)', () => {
 
   const advance = async (ms: number) => {
     for (let left = ms; left > 0; left -= 500) {
-      await jest.advanceTimersByTimeAsync(Math.min(left, 500));
+      await vi.advanceTimersByTimeAsync(Math.min(left, 500));
       await w.flush(2);
     }
   };
@@ -38,9 +47,7 @@ describe('consoles on SSH hosts (Seam 1)', () => {
   });
 
   beforeEach(async () => {
-    jest.useFakeTimers({
-      doNotFake: ['nextTick', 'setImmediate', 'queueMicrotask'],
-    });
+    vi.useFakeTimers();
     w = await openConsoleWorld(
       new InMemoryLibvirt([
         { id: 'a', kind: 'ssh', seed: seedA },
@@ -51,8 +58,6 @@ describe('consoles on SSH hosts (Seam 1)', () => {
 
   afterEach(async () => {
     await w.close();
-    jest.useRealTimers();
-    jest.restoreAllMocks();
   });
 
   const consoleStatus = (hostId: string) => w.fake.consoleStatus(hostId);

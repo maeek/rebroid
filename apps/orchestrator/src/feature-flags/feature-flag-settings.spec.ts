@@ -1,3 +1,4 @@
+import { describe, it, expect } from 'vitest';
 import { featureFlagSettingsCodec } from './feature-flag-settings';
 
 describe('featureFlagSettingsCodec', () => {

@@ -1,3 +1,12 @@
+import {
+  describe,
+  it,
+  expect,
+  beforeEach,
+  beforeAll,
+  afterAll,
+  vi,
+} from 'vitest';
 import type { NestFastifyApplication } from '@nestjs/platform-fastify';
 import { externalAdminSessionSchema } from '@rebroid/core/contracts/external-devices';
 import { serveControllers } from '../../../feature-flags/testing/serve-controllers';
@@ -26,8 +35,8 @@ describe('ExternalViewerAdministrationController', () => {
   let app: NestFastifyApplication;
   const broker = {
     enabled: true,
-    listViewers: jest.fn(),
-    revokeViewers: jest.fn(),
+    listViewers: vi.fn(),
+    revokeViewers: vi.fn(),
   };
 
   beforeAll(async () => {

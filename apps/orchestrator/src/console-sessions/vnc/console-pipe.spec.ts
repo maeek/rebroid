@@ -1,3 +1,4 @@
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 import type { WebSocket } from '@fastify/websocket';
 import {
   encodeClientCutText,
@@ -528,12 +529,7 @@ describe('console pipe', () => {
   });
 
   describe('the machine going away', () => {
-    beforeEach(() =>
-      jest.useFakeTimers({
-        doNotFake: ['nextTick', 'setImmediate', 'queueMicrotask'],
-      }),
-    );
-    afterEach(() => jest.useRealTimers());
+    beforeEach(() => vi.useFakeTimers());
 
     it('closes as upstream_failed shortly after the machine’s connection ends', async () => {
       const pipe = await established();
@@ -541,7 +537,7 @@ describe('console pipe', () => {
       pipe.server.close();
       await settle();
       expect(pipe.ended).toBeUndefined();
-      await jest.advanceTimersByTimeAsync(consolePipeLimits.upstreamEndGraceMs);
+      await vi.advanceTimersByTimeAsync(consolePipeLimits.upstreamEndGraceMs);
 
       expect(await pipe.result).toBe('upstream_failed');
     });
@@ -572,12 +568,7 @@ describe('console pipe', () => {
   });
 
   describe('flow control', () => {
-    beforeEach(() =>
-      jest.useFakeTimers({
-        doNotFake: ['nextTick', 'setImmediate', 'queueMicrotask'],
-      }),
-    );
-    afterEach(() => jest.useRealTimers());
+    beforeEach(() => vi.useFakeTimers());
 
     const { minBytes, maxBytes } = consoleQueueLimits;
     const part = 32 * 1024;
@@ -639,7 +630,7 @@ describe('console pipe', () => {
       await picture(pipe, 1);
       // 32 KiB in every tenth of a millisecond, for a second.
       for (let ms = 0; ms < 1_000; ms += 1) {
-        await jest.advanceTimersByTimeAsync(1);
+        await vi.advanceTimersByTimeAsync(1);
         for (let taken = 0; taken < 10; taken += 1) {
           sendPart(pipe);
           await new Promise((resolve) => setImmediate(resolve));
@@ -658,9 +649,9 @@ describe('console pipe', () => {
 
       pipe.socket.hold = true;
       await picture(pipe, 3);
-      await jest.advanceTimersByTimeAsync(consolePipeLimits.slowClientMs - 1);
+      await vi.advanceTimersByTimeAsync(consolePipeLimits.slowClientMs - 1);
       expect(pipe.ended).toBeUndefined();
-      await jest.advanceTimersByTimeAsync(1);
+      await vi.advanceTimersByTimeAsync(1);
 
       expect(await pipe.result).toBe('slow_client');
     });
@@ -671,7 +662,7 @@ describe('console pipe', () => {
       pipe.socket.hold = true;
       await picture(pipe, 6);
       for (let minute = 0; minute < 10; minute += 1) {
-        await jest.advanceTimersByTimeAsync(29_000);
+        await vi.advanceTimersByTimeAsync(29_000);
         pipe.socket.flushNext();
         await picture(pipe, 1);
         expect(pipe.upstream.isPaused()).toBe(true);

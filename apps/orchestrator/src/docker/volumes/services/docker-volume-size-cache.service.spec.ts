@@ -1,3 +1,4 @@
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { RequestRejectedError } from '../../../common/errors/request-rejected.error';
 import { DataSource } from 'typeorm';
 import { DockerVolumeSize } from '../entities/docker-volume-size.entity';
@@ -36,14 +37,12 @@ async function open(volumes: string[]) {
   }).initialize();
   const repository = db.getRepository(DockerVolumeSize);
   const inventory = {
-    listVolumes: jest.fn(() =>
+    listVolumes: vi.fn(() =>
       Promise.resolve(volumes.map((name) => ({ name, createdAt: null }))),
     ),
   };
-  const measure = jest.fn<ReturnType<Measure>, Parameters<Measure>>((names) =>
-    measured(names),
-  );
-  const helperAvailable = jest.fn(() => Promise.resolve(true));
+  const measure = vi.fn<Measure>((names) => measured(names));
+  const helperAvailable = vi.fn(() => Promise.resolve(true));
   const services: DockerVolumeSizeCacheService[] = [];
   const create = () => {
     const service = new DockerVolumeSizeCacheService(
@@ -72,14 +71,13 @@ describe('DockerVolumeSizeCacheService', () => {
   let close: (() => Promise<void>) | undefined;
 
   beforeEach(() => {
-    jest.useFakeTimers({
+    vi.useFakeTimers({
       now,
-      doNotFake: ['nextTick', 'setImmediate', 'queueMicrotask'],
     });
   });
 
   afterEach(async () => {
-    jest.useRealTimers();
+    vi.useRealTimers();
     await close?.();
     close = undefined;
   });
@@ -117,7 +115,7 @@ describe('DockerVolumeSizeCacheService', () => {
         },
       ],
     );
-    await jest.advanceTimersByTimeAsync(30 * 24 * hour);
+    await vi.advanceTimersByTimeAsync(30 * 24 * hour);
     await settle();
     expect(measure).not.toHaveBeenCalled();
   });
@@ -414,12 +412,12 @@ describe('DockerVolumeSizeCacheService', () => {
       });
       let releaseSave!: () => void;
       const save = repository.save.bind(repository);
-      jest
-        .spyOn(repository, 'save')
-        .mockImplementationOnce(((...args: Parameters<typeof save>) =>
-          new Promise<void>((resolve) => (releaseSave = resolve)).then(() =>
-            save(...args),
-          )) as typeof repository.save);
+      vi.spyOn(repository, 'save').mockImplementationOnce(((
+        ...args: Parameters<typeof save>
+      ) =>
+        new Promise<void>((resolve) => (releaseSave = resolve)).then(() =>
+          save(...args),
+        )) as typeof repository.save);
       const service = create();
 
       await service.requestVolumeSizeMeasurement();

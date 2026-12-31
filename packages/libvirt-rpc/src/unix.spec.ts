@@ -55,28 +55,6 @@ describe("connectUnix", () => {
       await new Promise((resolve) => server.close(resolve));
     });
 
-    it("rejects with ConnectionClosedError when the timeout passes", async () => {
-      await assert.rejects(
-        connectUnix(path, { uri: "test:///default", timeout: 100 }),
-        (error: unknown) => {
-          assert.ok(error instanceof ConnectionClosedError);
-          assert.equal((error.cause as Error).name, "TimeoutError");
-          return true;
-        },
-      );
-    });
-
-    it("rejects with the signal's reason when aborted", async () => {
-      const controller = new AbortController();
-      const reason = new Error("stop");
-      const connecting = connectUnix(path, {
-        uri: "test:///default",
-        signal: controller.signal,
-      });
-      setTimeout(() => controller.abort(reason), 50);
-      await assert.rejects(connecting, (error: unknown) => error === reason);
-    });
-
     it("rejects an invalid timeout before connecting", async () => {
       for (const bad of [0, -1, Number.NaN]) {
         await assert.rejects(

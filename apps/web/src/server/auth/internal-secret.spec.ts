@@ -1,7 +1,6 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { hasInternalSecret } from './internal-secret'
 describe('internal request authentication', () => {
-  afterEach(() => vi.unstubAllEnvs())
   it('fails closed for missing configuration or wrong secrets', () => {
     vi.stubEnv('ORCHESTRATOR_SHARED_SECRET', '')
     expect(hasInternalSecret(new Headers())).toBe(false)

@@ -1,6 +1,6 @@
 import { useContext, useRef, useState } from 'react'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { afterEach, expect, it, vi } from 'vitest'
+import { expect, it, vi } from 'vitest'
 import { EditorFormContext } from './editor-form-context'
 import {
   ResponsiveDialog,
@@ -21,8 +21,6 @@ const setDesktop = (matches: boolean) =>
       removeEventListener: vi.fn()
     }))
   )
-
-afterEach(() => vi.unstubAllGlobals())
 
 const renderDialog = () =>
   render(

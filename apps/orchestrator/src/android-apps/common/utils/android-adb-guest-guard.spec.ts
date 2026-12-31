@@ -1,3 +1,4 @@
+import { describe, it, expect } from 'vitest';
 import { spawnSync } from 'node:child_process';
 import { androidBootProbeCommand } from '../../provisioning/utils/android-apps-android-provisioning.utils';
 import { adbGuestGuardScript } from './android-adb-guest-guard';

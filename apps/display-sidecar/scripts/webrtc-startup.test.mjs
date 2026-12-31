@@ -1,9 +1,9 @@
+import { test, vi } from "vitest";
 import assert from "node:assert/strict";
-import test from "node:test";
-import { createWebrtcStream } from "../dist/modules/display/viewer/assets/webrtc-stream.js";
-import { readViewerConfig } from "../dist/modules/display/viewer/assets/config.js";
-import { rememberWebrtcUnreachable } from "../dist/modules/display/viewer/assets/transport-fallback.js";
-import { viewerStartupBudgetMs } from "../dist/modules/display/viewer/assets/startup-budget.js";
+import { createWebrtcStream } from "../src/modules/display/viewer/src/webrtc-stream.ts";
+import { readViewerConfig } from "../src/modules/display/viewer/src/config.ts";
+import { rememberWebrtcUnreachable } from "../src/modules/display/viewer/src/transport-fallback.ts";
+import { viewerStartupBudgetMs } from "../src/modules/display/viewer/src/startup-budget.ts";
 
 /**
  * A WebRTC viewer whose offers answer with `respond()`. Timers that the
@@ -134,7 +134,7 @@ function createViewer(t, { udpBlocked = false, noVideo = false } = {}) {
       writable: true,
     });
   }
-  t.after(() => {
+  t.onTestFinished(() => {
     demand = false;
     for (const listener of closeListeners) listener();
     for (const [key, descriptor] of Object.entries(original)) {
@@ -343,7 +343,7 @@ test("a viewer that has shown video reports reconnecting when it drops", async (
 });
 
 test("a viewer whose peers cannot connect continues over WebSocket", async (t) => {
-  t.mock.timers.enable({ apis: ["Date"], now: 1_000_000 });
+  vi.useFakeTimers({ toFake: ["Date"], now: 1_000_000 });
   const viewer = createViewer(t, { udpBlocked: true });
   assert.deepEqual(viewer.loadConfig("transport=webrtc"), {
     transport: "webrtc",
@@ -370,13 +370,13 @@ test("a viewer whose peers cannot connect continues over WebSocket", async (t) =
   // The next viewers on this host skip WebRTC for half an hour.
   const fallback = { transport: "websocket", fallback: "connection" };
   assert.deepEqual(viewer.loadConfig("transport=webrtc"), fallback);
-  t.mock.timers.tick(29 * 60_000);
+  vi.advanceTimersByTime(29 * 60_000);
   assert.deepEqual(viewer.loadConfig("transport=webrtc"), fallback);
   assert.deepEqual(
     viewer.loadConfig("transport=websocket&fallback=connection"),
     fallback,
   );
-  t.mock.timers.tick(60_000);
+  vi.advanceTimersByTime(60_000);
   assert.equal(viewer.loadConfig("transport=webrtc").transport, "webrtc");
 });
 

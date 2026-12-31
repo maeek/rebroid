@@ -1,3 +1,4 @@
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { ErrorNumber } from '@rebroid/libvirt-rpc';
 import { mapLibvirtError } from '../connection/error-mapping';
 import type { HostCallFunction } from '../connection/host-call';
@@ -18,7 +19,7 @@ const blueprint = (disk: MachineBlueprint['disks'][number]) =>
   }) as MachineBlueprint;
 
 describe('the volume names of a new machine', () => {
-  const call = jest.fn(() => Promise.resolve('<domain/>'));
+  const call = vi.fn(() => Promise.resolve('<domain/>'));
   const service = new LibvirtMachineProvisioningService(
     { call } as unknown as ConstructorParameters<
       typeof LibvirtMachineProvisioningService
@@ -91,11 +92,11 @@ describe('the disks a new machine reuses', () => {
         domainLookupByName: async () => {
           throw libvirtError(ErrorNumber.ERR_NO_DOMAIN);
         },
-        domainDefineXmlFlags: jest.fn(async (_args: { xml: string }) => ({
+        domainDefineXmlFlags: vi.fn(async (_args: { xml: string }) => ({
           dom: { uuid: Buffer.alloc(16, 0x22) },
         })),
-        storageVolCreateXml: jest.fn(async () => ({ vol: {} })),
-        storageVolCreateXmlFrom: jest.fn(async () => ({ vol: {} })),
+        storageVolCreateXml: vi.fn(async () => ({ vol: {} })),
+        storageVolCreateXmlFrom: vi.fn(async () => ({ vol: {} })),
       },
     );
     const call = async (_options: unknown, fn: HostCallFunction<unknown>) => {

@@ -1,9 +1,10 @@
+import { describe, it, expect, vi } from 'vitest';
 import { InactivityService } from '../services/inactivity.service';
 import { AndroidDevicesInRuns } from './android-devices-in-runs';
 
-const createWorld = (noteUse = jest.fn().mockResolvedValue(undefined)) => {
+const createWorld = (noteUse = vi.fn().mockResolvedValue(undefined)) => {
   const inRuns = new AndroidDevicesInRuns({ noteUse } as never);
-  const stopIfInactive = jest.fn().mockResolvedValue(undefined);
+  const stopIfInactive = vi.fn().mockResolvedValue(undefined);
   const sweep = new InactivityService(
     {
       findInactiveRunningApplications: async () => [
@@ -52,7 +53,7 @@ describe('AndroidDevicesInRuns', () => {
 
   it('still holds and lets go when the use cannot be stored', async () => {
     const { inRuns } = createWorld(
-      jest.fn().mockRejectedValue(new Error('database is locked')),
+      vi.fn().mockRejectedValue(new Error('database is locked')),
     );
     const letGo = await inRuns.hold('in-run', 'owner');
     expect(inRuns.has('in-run')).toBe(true);

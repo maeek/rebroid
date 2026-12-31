@@ -1,3 +1,4 @@
+import { describe, it, expect, vi } from 'vitest';
 import type {
   LibvirtInventoryPort,
   MachineStats,
@@ -31,10 +32,10 @@ const setup = () => {
   let clock = 1_000_000;
   let cpu = 0;
   const open: { hostId: string; uuid: string }[] = [];
-  const getMachineStats = jest.fn(
+  const getMachineStats = vi.fn(
     async (_ref: { hostId: string; uuid: string }) => statsAt(clock, cpu),
   );
-  const readHostResources = jest.fn(async () => ({
+  const readHostResources = vi.fn(async () => ({
     collectedAtMs: clock,
     cpuCount: 4,
     cpu: { userNs: cpu * 1e9, kernelNs: 0, idleNs: cpu * 1e9, iowaitNs: 0 },
@@ -53,7 +54,7 @@ const setup = () => {
     readHostResources,
   } as unknown as LibvirtInventoryPort;
   const service = new PulseHistoryService(model, consoles, inventory);
-  jest.spyOn(Date, 'now').mockImplementation(() => clock);
+  vi.spyOn(Date, 'now').mockImplementation(() => clock);
   const step = async (seconds = 5, cpuSeconds = 5) => {
     clock += seconds * 1000;
     cpu += cpuSeconds;
@@ -68,8 +69,6 @@ const setup = () => {
     now: () => clock,
   };
 };
-
-afterEach(() => jest.restoreAllMocks());
 
 describe('PulseHistoryService', () => {
   it('samples a host on its first read and answers later reads from memory', async () => {

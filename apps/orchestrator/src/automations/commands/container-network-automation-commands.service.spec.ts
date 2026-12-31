@@ -1,10 +1,11 @@
+import { describe, it, expect, vi } from 'vitest';
 import { managedPorts } from '../../android-apps/testing/android-ports';
 import { AutomationEgressRoutesService } from '../egress/automation-egress-routes.service';
 import { ContainerNetworkAutomationCommandsService } from './container-network-automation-commands.service';
 import type { AutomationCommandContext } from './automation-command.types';
 
 const setup = () => {
-  const setRunRoute = jest.fn().mockResolvedValue({
+  const setRunRoute = vi.fn().mockResolvedValue({
     gatewayId: 'gw-nl',
     gatewayName: 'Netherlands',
     state: 'connected',
@@ -105,7 +106,7 @@ it('shows the changed policy to the conditions of later steps', async () => {
     networkPolicyAllowCidrs: '[]',
     networkPolicyAllowInternet: false,
   };
-  const updateNetworkPolicy = jest.fn().mockResolvedValue(stored);
+  const updateNetworkPolicy = vi.fn().mockResolvedValue(stored);
   const reset = new ContainerNetworkAutomationCommandsService()
     .list()
     .find(({ uses }) => uses === 'android.network.resetPolicy')!;

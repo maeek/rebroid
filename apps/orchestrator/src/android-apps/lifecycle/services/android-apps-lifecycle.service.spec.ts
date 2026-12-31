@@ -1,3 +1,4 @@
+import { describe, it, expect, vi } from 'vitest';
 import {
   diskLowRefusal,
   FakeHostDisk,
@@ -12,21 +13,21 @@ const restoreConflict = expect.objectContaining({
 
 const setup = () => {
   const creation = {
-    create: jest.fn(() => Promise.resolve({ id: 'created' })),
-    clone: jest.fn(() => Promise.resolve({ id: 'cloned' })),
+    create: vi.fn(() => Promise.resolve({ id: 'created' })),
+    clone: vi.fn(() => Promise.resolve({ id: 'cloned' })),
   };
   const configuration = {
-    update: jest.fn(() => Promise.resolve({ id: 'app-1' })),
-    deleteSavedProfile: jest.fn(() => Promise.resolve({ id: 'app-1' })),
-    updateApk: jest.fn(() => Promise.resolve({ id: 'app-1' })),
+    update: vi.fn(() => Promise.resolve({ id: 'app-1' })),
+    deleteSavedProfile: vi.fn(() => Promise.resolve({ id: 'app-1' })),
+    updateApk: vi.fn(() => Promise.resolve({ id: 'app-1' })),
   };
   const power = {
-    start: jest.fn(() => Promise.resolve({ id: 'app-1' })),
-    recreate: jest.fn(() => Promise.resolve({ id: 'app-1' })),
-    stop: jest.fn(() => Promise.resolve({ id: 'app-1' })),
-    stopIfInactive: jest.fn(() => Promise.resolve()),
+    start: vi.fn(() => Promise.resolve({ id: 'app-1' })),
+    recreate: vi.fn(() => Promise.resolve({ id: 'app-1' })),
+    stop: vi.fn(() => Promise.resolve({ id: 'app-1' })),
+    stopIfInactive: vi.fn(() => Promise.resolve()),
   };
-  const removal = { request: jest.fn(() => Promise.resolve({ id: 'app-1' })) };
+  const removal = { request: vi.fn(() => Promise.resolve({ id: 'app-1' })) };
   const runtimeOperations = {
     interrupt: (_id: string, operation: () => Promise<unknown>) => operation(),
     runIfIdle: (_id: string, operation: () => Promise<unknown>) => operation(),

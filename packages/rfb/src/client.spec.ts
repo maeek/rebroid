@@ -1,7 +1,7 @@
+import { describe, it, afterEach } from "vitest";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { afterEach, describe, it } from "node:test";
 import { deflateSync } from "node:zlib";
 import { RfbClient, type RfbClientOptions } from "./client";
 import type { ClientMessage } from "./client-parser";

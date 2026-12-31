@@ -1,7 +1,8 @@
+import { describe, it, beforeAll, afterAll } from "vitest";
+import { shortenTimers } from "../../../test/shorten-timers";
 import { strict as assert } from "node:assert";
 import { X509Certificate } from "node:crypto";
 import { once } from "node:events";
-import { after, before, describe, it } from "node:test";
 import tls from "node:tls";
 import { createAgentKey, enrolAgent, EnrolmentError } from "./enrol";
 import { createEnrolmentToken, readEnrolmentToken } from "./enrolment-token";
@@ -24,10 +25,10 @@ const failsWith = (kind: EnrolmentError["kind"]) => (error: unknown) =>
 
 describe("enrolment", () => {
   let world: LinkWorld;
-  before(async () => {
+  beforeAll(async () => {
     world = await startLinkWorld();
   });
-  after(() => world.close());
+  afterAll(() => world.close());
 
   const pong = { "test.ping": read(() => "pong") };
 
@@ -247,6 +248,7 @@ describe("enrolment", () => {
   });
 
   it("closes an enrolment connection that sends no line, or no request", async () => {
+    shortenTimers(5_000, 100);
     const connect = async () => {
       const socket = tls.connect({
         socket: await openTunnel(world.port),
@@ -267,10 +269,7 @@ describe("enrolment", () => {
     long.write("x".repeat(5_000));
     await once(long, "close");
     const silent = await connect();
-    const startedAt = performance.now();
     await once(silent, "close");
-    const waitedMs = performance.now() - startedAt;
-    assert.ok(waitedMs > 4_500 && waitedMs < 6_000, `${waitedMs}`);
   });
 
   it("keeps the certificates' validity to the authority's", async () => {

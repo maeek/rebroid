@@ -1,3 +1,4 @@
+import { describe, it, expect } from 'vitest';
 import { AndroidApplicationStatus } from '../../contracts/android-application-status';
 import { shouldReconcileContainerState } from './android-apps-state.utils';
 

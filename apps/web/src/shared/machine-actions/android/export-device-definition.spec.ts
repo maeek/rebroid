@@ -1,5 +1,5 @@
 import { renderHook, screen } from '@testing-library/react'
-import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { beforeEach, expect, it, vi } from 'vitest'
 import { toast } from '@/hooks/use-toast'
 import { useExportDeviceDefinition } from './export-device-definition'
 
@@ -17,11 +17,6 @@ beforeEach(() => {
   vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
     clicked.push({ download: this.download, href: this.href, connected: this.isConnected })
   })
-})
-
-afterEach(() => {
-  vi.useRealTimers()
-  vi.restoreAllMocks()
 })
 
 it('downloads the file under its server name and says so', async () => {

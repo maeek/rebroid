@@ -1,3 +1,4 @@
+import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { DataSource } from 'typeorm';
 import { LibvirtHost } from './libvirt-host.entity';
 import { LibvirtHostsRepository } from './libvirt-hosts.repository';

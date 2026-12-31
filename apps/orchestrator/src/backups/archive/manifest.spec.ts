@@ -1,3 +1,4 @@
+import { describe, it, expect } from 'vitest';
 import { DEFAULT_BACKUP_OPTIONS } from './backup-options';
 import { BackupArchiveError } from './backup-archive-error';
 import { checkBackupCompatibility } from './manifest';

@@ -1,5 +1,5 @@
 import { act, renderHook } from '@testing-library/react'
-import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { beforeEach, expect, it, vi } from 'vitest'
 import { toast } from '@/hooks/use-toast'
 import { getBff } from '@/lib/http/bff'
 import { startPlatformContainerUpdatesAction } from '@/server/orchestrator/platform/container-actions'
@@ -28,8 +28,6 @@ beforeEach(() => {
     actionOk(targets.map(({ id }) => actionOk({ id: `job of ${id}` })))
   )
 })
-
-afterEach(() => vi.useRealTimers())
 
 const poll = () => act(() => vi.advanceTimersByTimeAsync(1_500))
 

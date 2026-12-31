@@ -464,7 +464,7 @@ module.exports = {
       },
     },
     {
-      // The fakes load jest and no build contains them.
+      // The fakes load Vitest and no build contains them.
       name: "engine-adapter-testing-only-from-specs",
       severity: "error",
       from: {

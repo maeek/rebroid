@@ -1,8 +1,6 @@
-import { afterEach, expect, it, vi } from 'vitest'
+import { expect, it, vi } from 'vitest'
 import { toActionError } from '@/server/actions/safe-action'
 import { orchestratorAppRuntimeClient } from './runtime-client'
-
-afterEach(() => vi.unstubAllGlobals())
 
 it.each([
   [409, 'runtime_file_exists', 'runtime_file_exists'],

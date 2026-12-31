@@ -1,3 +1,4 @@
+import { it, expect, vi } from 'vitest';
 import type { OperationDeadline } from '../common/operation-deadline';
 import { OrchestratorDiagnosticsService } from './orchestrator-diagnostics.service';
 
@@ -24,15 +25,15 @@ const setup = () => {
     },
   };
   const docker = {
-    displaySidecarSummaryHealth: jest.fn().mockResolvedValue(healthy),
-    dockerHealth: jest.fn().mockResolvedValue(healthy),
-    runtimeSuitabilityHealth: jest.fn().mockResolvedValue(healthy),
-    displaySidecarHealth: jest.fn().mockResolvedValue(healthy),
+    displaySidecarSummaryHealth: vi.fn().mockResolvedValue(healthy),
+    dockerHealth: vi.fn().mockResolvedValue(healthy),
+    runtimeSuitabilityHealth: vi.fn().mockResolvedValue(healthy),
+    displaySidecarHealth: vi.fn().mockResolvedValue(healthy),
   };
-  const firewall = { health: jest.fn().mockResolvedValue(healthy) };
-  const ocr = { health: jest.fn().mockResolvedValue(healthy) };
+  const firewall = { health: vi.fn().mockResolvedValue(healthy) };
+  const ocr = { health: vi.fn().mockResolvedValue(healthy) };
   let settingsChanged!: () => void;
-  const unsubscribe = jest.fn();
+  const unsubscribe = vi.fn();
   const settings = {
     subscribeDiagnosticInputs: (changed: () => void) => {
       settingsChanged = changed;
@@ -58,13 +59,11 @@ const setup = () => {
   };
 };
 
-afterEach(() => jest.useRealTimers());
-
 it('coalesces concurrent summaries and reuses recent probes while full diagnostics probe afresh', async () => {
-  jest.useFakeTimers();
+  vi.useFakeTimers();
   const { diagnostics, docker, firewall, ocr } = setup();
   await Promise.all([diagnostics.read(true), diagnostics.read(true)]);
-  jest.advanceTimersByTime(4_999);
+  vi.advanceTimersByTime(4_999);
   await diagnostics.read(true);
   expect(docker.dockerHealth).toHaveBeenCalledTimes(1);
   expect(docker.runtimeSuitabilityHealth).toHaveBeenCalledTimes(1);
@@ -79,7 +78,7 @@ it('coalesces concurrent summaries and reuses recent probes while full diagnosti
   expect(firewall.health).toHaveBeenCalledTimes(2);
   expect(ocr.health).toHaveBeenCalledTimes(2);
 
-  jest.advanceTimersByTime(1);
+  vi.advanceTimersByTime(1);
   await diagnostics.read(true);
   expect(docker.dockerHealth).toHaveBeenCalledTimes(3);
   expect(docker.runtimeSuitabilityHealth).toHaveBeenCalledTimes(2);
@@ -89,21 +88,21 @@ it('coalesces concurrent summaries and reuses recent probes while full diagnosti
 });
 
 it('uses a 60-second runtime summary only while Docker is reachable', async () => {
-  jest.useFakeTimers();
+  vi.useFakeTimers();
   const { diagnostics, docker } = setup();
   await diagnostics.read(true);
 
-  jest.advanceTimersByTime(5_000);
+  vi.advanceTimersByTime(5_000);
   docker.dockerHealth.mockResolvedValueOnce({ ...healthy, ok: false });
   expect((await diagnostics.read(true)).services.runtime.status).toBe(
     'offline',
   );
 
-  jest.advanceTimersByTime(54_999);
+  vi.advanceTimersByTime(54_999);
   expect((await diagnostics.read(true)).runtime).toBe(true);
   expect(docker.runtimeSuitabilityHealth).toHaveBeenCalledTimes(1);
 
-  jest.advanceTimersByTime(1);
+  vi.advanceTimersByTime(1);
   await diagnostics.read(true);
   expect(docker.runtimeSuitabilityHealth).toHaveBeenCalledTimes(2);
 });
@@ -163,7 +162,7 @@ it('retries a rejected probe on the next summary request', async () => {
 });
 
 it('bounds summary Docker probes and retries a failed runtime probe before its healthy lifetime', async () => {
-  jest.useFakeTimers();
+  vi.useFakeTimers();
   const { diagnostics, docker } = setup();
   const unhealthy = { ok: false, status: 'unhealthy', message: 'Slow' };
   docker.runtimeSuitabilityHealth.mockResolvedValue(unhealthy);
@@ -180,13 +179,13 @@ it('bounds summary Docker probes and retries a failed runtime probe before its h
 
   await diagnostics.read(false);
 
-  jest.advanceTimersByTime(5_001);
+  vi.advanceTimersByTime(5_001);
   await diagnostics.read(true);
   expect(docker.runtimeSuitabilityHealth).toHaveBeenCalledTimes(3);
 });
 
 it('answers full diagnostics and readiness while the engine is silent', async () => {
-  jest.useFakeTimers();
+  vi.useFakeTimers();
   const { diagnostics, docker } = setup();
   const busy = { ok: false, status: 'unhealthy', message: 'No answer.' };
   docker.dockerHealth.mockImplementation(
@@ -196,7 +195,7 @@ it('answers full diagnostics and readiness while the engine is silent', async ()
       ),
   );
   const readings = Promise.all([diagnostics.read(false), diagnostics.ready()]);
-  await jest.advanceTimersByTimeAsync(5_000);
+  await vi.advanceTimersByTimeAsync(5_000);
   expect(await readings).toMatchObject([
     { ok: false, services: { docker: busy } },
     { ok: false, services: { docker: busy } },

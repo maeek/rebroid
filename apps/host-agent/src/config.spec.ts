@@ -1,5 +1,5 @@
+import { describe, it } from "vitest";
 import { strict as assert } from "node:assert";
-import { describe, it } from "node:test";
 import { hostAgentConfig } from "./config";
 
 describe("hostAgentConfig", () => {

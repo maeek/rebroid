@@ -1,3 +1,4 @@
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { type HttpException, Logger } from '@nestjs/common';
 import { setWorkflowKeyring } from '../../database/workflow-keyring';
 import type { Caller } from '../scope/caller';
@@ -14,8 +15,8 @@ import {
   type WorkspaceWorld,
 } from '../testing/workspace-world';
 
-jest.mock('node:timers/promises', () => ({
-  setTimeout: jest.fn().mockResolvedValue(undefined),
+vi.mock('node:timers/promises', () => ({
+  setTimeout: vi.fn().mockResolvedValue(undefined),
 }));
 
 let world: WorkspaceWorld;

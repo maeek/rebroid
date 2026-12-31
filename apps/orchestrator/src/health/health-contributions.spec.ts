@@ -1,3 +1,4 @@
+import { describe, it, expect, vi } from 'vitest';
 import type { HealthContribution } from './contracts/health-contribution';
 import { HealthContributionRegistry } from './health-contribution.registry';
 import { OrchestratorDiagnosticsService } from './orchestrator-diagnostics.service';
@@ -18,15 +19,15 @@ const setup = () => {
   };
   const registry = new HealthContributionRegistry(features as never);
   const docker = {
-    displaySidecarSummaryHealth: jest.fn().mockResolvedValue(healthy),
-    dockerHealth: jest.fn().mockResolvedValue(healthy),
-    runtimeSuitabilityHealth: jest.fn().mockResolvedValue(healthy),
-    displaySidecarHealth: jest.fn().mockResolvedValue(healthy),
+    displaySidecarSummaryHealth: vi.fn().mockResolvedValue(healthy),
+    dockerHealth: vi.fn().mockResolvedValue(healthy),
+    runtimeSuitabilityHealth: vi.fn().mockResolvedValue(healthy),
+    displaySidecarHealth: vi.fn().mockResolvedValue(healthy),
   };
   const diagnostics = new OrchestratorDiagnosticsService(
     docker as never,
-    { health: jest.fn().mockResolvedValue(healthy) } as never,
-    { health: jest.fn().mockResolvedValue(healthy) } as never,
+    { health: vi.fn().mockResolvedValue(healthy) } as never,
+    { health: vi.fn().mockResolvedValue(healthy) } as never,
     { subscribeDiagnosticInputs: () => () => undefined } as never,
     features as never,
     registry,
@@ -53,8 +54,6 @@ const contribution = (
 const contributed = (reading: { services: object }) =>
   (reading.services as Record<string, unknown>)['test-backend'];
 
-afterEach(() => jest.useRealTimers());
-
 it('reports every entry under its key in full and summary readings without changing ok', async () => {
   const { diagnostics, registry } = setup();
   registry.register(
@@ -80,7 +79,7 @@ it('reports every entry under its key in full and summary readings without chang
 
 it('hides the contribution and skips its probe while all its flags are off', async () => {
   const { diagnostics, registry, toggle } = setup();
-  const probe = jest.fn().mockResolvedValue({ one: healthy });
+  const probe = vi.fn().mockResolvedValue({ one: healthy });
   registry.register(
     contribution(probe, {
       features: ['feature.firewall', 'feature.virtual-machines'],
@@ -135,7 +134,7 @@ it('shows a throwing probe as offline with the safe message', async () => {
 });
 
 it('shows a probe that outlives its deadline as offline', async () => {
-  jest.useFakeTimers();
+  vi.useFakeTimers();
   const { diagnostics, registry } = setup();
   registry.register(
     contribution(() => new Promise(() => undefined), {
@@ -143,24 +142,24 @@ it('shows a probe that outlives its deadline as offline', async () => {
     }),
   );
   const reading = diagnostics.read(true);
-  await jest.advanceTimersByTimeAsync(500);
+  await vi.advanceTimersByTimeAsync(500);
   expect(contributed(await reading)).toMatchObject({
     'test-backend': { status: 'offline' },
   });
 });
 
 it('reuses summary samples and probes afresh for full readings', async () => {
-  jest.useFakeTimers();
+  vi.useFakeTimers();
   const { diagnostics, registry } = setup();
-  const probe = jest.fn().mockResolvedValue({ one: healthy });
+  const probe = vi.fn().mockResolvedValue({ one: healthy });
   registry.register(contribution(probe));
   await Promise.all([diagnostics.read(true), diagnostics.read(true)]);
-  jest.advanceTimersByTime(4_999);
+  vi.advanceTimersByTime(4_999);
   await diagnostics.read(true);
   expect(probe).toHaveBeenCalledTimes(1);
   await diagnostics.read(false);
   expect(probe).toHaveBeenCalledTimes(2);
-  jest.advanceTimersByTime(1);
+  vi.advanceTimersByTime(1);
   await diagnostics.read(true);
   expect(probe).toHaveBeenCalledTimes(3);
 });
@@ -191,7 +190,7 @@ describe('latency', () => {
       await gate;
       return healthy;
     });
-    const probe = jest.fn().mockResolvedValue({ one: healthy });
+    const probe = vi.fn().mockResolvedValue({ one: healthy });
     registry.register(contribution(probe));
     const reading = diagnostics.read(true);
     await Promise.resolve();
@@ -202,7 +201,7 @@ describe('latency', () => {
   });
 
   it('does not delay the built-in result past the contribution deadline', async () => {
-    jest.useFakeTimers();
+    vi.useFakeTimers();
     const { diagnostics, registry, docker } = setup();
     docker.dockerHealth.mockImplementation(
       () => new Promise((resolve) => setTimeout(() => resolve(healthy), 200)),
@@ -217,9 +216,9 @@ describe('latency', () => {
       settled = true;
       return result;
     });
-    await jest.advanceTimersByTimeAsync(2_999);
+    await vi.advanceTimersByTimeAsync(2_999);
     expect(settled).toBe(false);
-    await jest.advanceTimersByTimeAsync(1);
+    await vi.advanceTimersByTimeAsync(1);
     const result = await reading;
     expect(result).toMatchObject({ docker: true, ok: true });
     expect(contributed(result)).toMatchObject({
@@ -228,23 +227,23 @@ describe('latency', () => {
   });
 
   it('answers when the built-ins do, if the contribution is quick', async () => {
-    jest.useFakeTimers();
+    vi.useFakeTimers();
     const { diagnostics, registry, docker } = setup();
     docker.dockerHealth.mockImplementation(
       () => new Promise((resolve) => setTimeout(() => resolve(healthy), 200)),
     );
     registry.register(contribution(async () => ({ one: healthy })));
     const reading = diagnostics.read(true);
-    await jest.advanceTimersByTimeAsync(200);
+    await vi.advanceTimersByTimeAsync(200);
     expect(contributed(await reading)).toEqual({ one: healthy });
   });
 
   it('drops the cached sample when the contribution unregisters', async () => {
     const { diagnostics, registry } = setup();
-    const probe = jest.fn().mockResolvedValue({ one: healthy });
+    const probe = vi.fn().mockResolvedValue({ one: healthy });
     registry.register(contribution(probe))();
     await diagnostics.read(true);
-    const again = jest.fn().mockResolvedValue({ two: healthy });
+    const again = vi.fn().mockResolvedValue({ two: healthy });
     registry.register(contribution(again));
     expect(contributed(await diagnostics.read(true))).toEqual({ two: healthy });
   });

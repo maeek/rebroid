@@ -1,3 +1,12 @@
+import {
+  describe,
+  it,
+  expect,
+  beforeEach,
+  afterEach,
+  beforeAll,
+  vi,
+} from 'vitest';
 import { Logger } from '@nestjs/common';
 import { remoteDesktopLimits } from '@rebroid/core/contracts/remote-desktop-values';
 import type {
@@ -103,16 +112,12 @@ describe('MachineConnectionsController', () => {
   });
 
   beforeEach(async () => {
-    jest.useFakeTimers({
-      doNotFake: ['nextTick', 'setImmediate', 'queueMicrotask'],
-    });
+    vi.useFakeTimers();
     await start('local');
   });
 
   afterEach(async () => {
     await w.close();
-    jest.useRealTimers();
-    jest.restoreAllMocks();
   });
 
   describe('what is saved', () => {
@@ -125,7 +130,7 @@ describe('MachineConnectionsController', () => {
     });
 
     it('creates, lists and deletes them without connecting anywhere', async () => {
-      const typed = jest.spyOn(w.relay, 'openRemote');
+      const typed = vi.spyOn(w.relay, 'openRemote');
       const one = await create();
       const two = await create(found);
 
@@ -349,7 +354,7 @@ describe('MachineConnectionsController', () => {
       expect(
         (await send('PUT', `/${two.id}/identity`, payload)).statusCode,
       ).toBe(409);
-      await jest.advanceTimersByTimeAsync(10 * 60_000);
+      await vi.advanceTimersByTimeAsync(10 * 60_000);
       expect(
         (await send('PUT', `/${one.id}/identity`, payload)).statusCode,
       ).toBe(409);
@@ -402,7 +407,7 @@ describe('MachineConnectionsController', () => {
       });
 
       it('takes found ones, and asks the agent once without reaching the guest', async () => {
-        const reached = jest.fn();
+        const reached = vi.fn();
         w.fake.useGuestEndpoints(() => {
           reached();
           throw new Error('Nothing connects here.');
@@ -426,7 +431,7 @@ describe('MachineConnectionsController', () => {
         ]);
         await create();
 
-        await jest.advanceTimersByTimeAsync(60_000);
+        await vi.advanceTimersByTimeAsync(60_000);
         expect((await list()).foundAddresses).toBe('available');
       });
 
@@ -446,7 +451,7 @@ describe('MachineConnectionsController', () => {
 
         w.fake.failNext('openGuest', outdated());
         expect((await list()).foundAddresses).toBe('available');
-        await jest.advanceTimersByTimeAsync(60_000);
+        await vi.advanceTimersByTimeAsync(60_000);
         expect((await list()).foundAddresses).toBe('agent-update-needed');
       });
     });

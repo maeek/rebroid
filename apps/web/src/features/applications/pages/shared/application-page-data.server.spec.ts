@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { PublicActionError } from '@/server/errors/public-action-error'
 import { getSanitizedAccessibleApplication } from '@/server/orchestrator/applications/actions/common/action-helpers'
 import { getCurrentUserContext } from '@/server/orchestrator/current-user'
@@ -33,7 +33,6 @@ describe('Application page data failure states', () => {
       isPlatformAdmin: false
     } as unknown as Awaited<ReturnType<typeof getCurrentUserContext>>)
   })
-  afterEach(() => vi.clearAllMocks())
 
   it('rejects a malformed app link before querying the orchestrator', async () => {
     await expect(getApplicationPageData('undefined')).resolves.toEqual({ failure: { kind: 'invalid-link' } })

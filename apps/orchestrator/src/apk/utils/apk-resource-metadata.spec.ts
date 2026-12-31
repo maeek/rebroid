@@ -1,3 +1,4 @@
+import { it, expect } from 'vitest';
 import { inflateRawSync } from 'node:zlib';
 import { readApkResourceMetadata } from './apk-resource-metadata';
 import { readBinaryResourceChunks } from './apk-resource-table.utils';

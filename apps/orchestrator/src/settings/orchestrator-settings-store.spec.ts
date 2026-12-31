@@ -1,3 +1,4 @@
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import {
   chmod,
   mkdtemp,
@@ -271,7 +272,7 @@ describe('OrchestratorSettingsStore', () => {
     const flags = new FeatureFlagsService(store);
     await flags.onModuleInit();
     flags.subscribe(fail);
-    const observed = jest.fn(() => flags.isEnabled('feature.workflows'));
+    const observed = vi.fn(() => flags.isEnabled('feature.workflows'));
     flags.subscribe(observed);
     const changed = await flags.update({
       revision: 0,

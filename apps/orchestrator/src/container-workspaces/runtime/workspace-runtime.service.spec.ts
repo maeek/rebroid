@@ -1,3 +1,4 @@
+import { describe, it, expect, afterEach, beforeAll, vi } from 'vitest';
 import { Logger } from '@nestjs/common';
 import { findWorkspaceImage, startImageOf } from '../catalog/workspace-images';
 import type { ContainerWorkspace } from '../persistence/container-workspace.entity';
@@ -7,8 +8,8 @@ import {
   type WorkspaceWorld,
 } from '../testing/workspace-world';
 
-jest.mock('node:timers/promises', () => ({
-  setTimeout: jest.fn().mockResolvedValue(undefined),
+vi.mock('node:timers/promises', () => ({
+  setTimeout: vi.fn().mockResolvedValue(undefined),
 }));
 
 const workspace = {
@@ -123,9 +124,9 @@ describe('starting a container behind its firewall policy', () => {
     world.containers.before = (call) => {
       if (!call.startsWith('start')) throw new Error('The engine is broken.');
     };
-    jest
-      .spyOn(world.firewall, 'apply')
-      .mockRejectedValue(new Error('No address.'));
+    vi.spyOn(world.firewall, 'apply').mockRejectedValue(
+      new Error('No address.'),
+    );
     await expect(world.runtime.start(workspace)).rejects.toThrow(
       'The engine is broken.',
     );

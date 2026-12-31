@@ -1,3 +1,4 @@
+import { describe, it, expect, vi } from 'vitest';
 import { DEVICE_DECISION_TOOL_NAME } from './core/device-decision';
 import { AutomationAiActionExecutor } from './automation-ai-action-executor.service';
 import { AutomationAiDecisionService } from './automation-ai-decision.service';
@@ -142,7 +143,7 @@ const createHarness = ({
   selectedModel?: AutomationAiProviderModel;
 }) => {
   const events: AutomationRunEventInput[] = [];
-  const chat = jest.fn().mockResolvedValue(
+  const chat = vi.fn().mockResolvedValue(
     decisionResponse({
       kind: 'finish',
       status: 'blocked',
@@ -152,13 +153,13 @@ const createHarness = ({
     }),
   );
   for (const response of chatResponses) chat.mockResolvedValueOnce(response);
-  const perception = jest.fn();
+  const perception = vi.fn();
   for (const value of observations) {
     if (value instanceof Error) perception.mockRejectedValueOnce(value);
     else perception.mockResolvedValueOnce(value);
   }
   const eventBus = {
-    emitWhileRunning: jest.fn(async (event: AutomationRunEventInput) => {
+    emitWhileRunning: vi.fn(async (event: AutomationRunEventInput) => {
       events.push(event);
       return {
         ...event,
@@ -177,13 +178,13 @@ const createHarness = ({
   );
   const service = new AutomationAiHarnessService(
     {
-      getProvider: jest.fn().mockResolvedValue({
+      getProvider: vi.fn().mockResolvedValue({
         provider: selectedProvider,
         model: selectedModel,
       }),
     } as never,
     {
-      listCommands: jest.fn().mockReturnValue(
+      listCommands: vi.fn().mockReturnValue(
         commandUses.map((uses) => ({
           uses,
           label: uses,
@@ -201,14 +202,14 @@ const createHarness = ({
   return { service, events, chat, perception };
 };
 
-const context = (executeCommand = jest.fn()): AutomationAiHarnessContext => ({
+const context = (executeCommand = vi.fn()): AutomationAiHarnessContext => ({
   runId: 'run-1',
   ownerUserId: 'owner-1',
   stepId: 'ai-run',
   screen: { identity: () => 'app-1|container-1' } as never,
   canExecute: () => true,
   executeCommand,
-  withTarget: jest.fn(),
+  withTarget: vi.fn(),
 });
 
 const input = {
@@ -271,7 +272,7 @@ describe('AutomationAiHarnessService', () => {
               },
             ],
           };
-      const fetch = jest
+      const fetch = vi
         .spyOn(global, 'fetch')
         .mockResolvedValueOnce(
           new Response(
@@ -334,7 +335,7 @@ describe('AutomationAiHarnessService', () => {
         ocr: { status: 'available' as const, detections: [] },
       },
     };
-    const capture = jest.fn();
+    const capture = vi.fn();
     const vision = new AutomationVisionService(
       { capture } as never,
       {} as never,
@@ -387,7 +388,7 @@ describe('AutomationAiHarnessService', () => {
         }),
       ],
     });
-    const executeCommand = jest
+    const executeCommand = vi
       .fn()
       .mockImplementationOnce(({ input, signal, visionSnapshot }) =>
         locate.execute(locate.schema.parse(input), {
@@ -494,7 +495,7 @@ describe('AutomationAiHarnessService', () => {
         }),
       ],
     });
-    const executeCommand = jest.fn().mockResolvedValue({
+    const executeCommand = vi.fn().mockResolvedValue({
       summary: 'Tapped Settings.',
       data: { x: 216, y: 585 },
     });
@@ -552,7 +553,7 @@ describe('AutomationAiHarnessService', () => {
         }),
       ],
     });
-    const executeCommand = jest.fn();
+    const executeCommand = vi.fn();
 
     const result = await service.run(input, context(executeCommand));
 
@@ -584,7 +585,7 @@ describe('AutomationAiHarnessService', () => {
         }),
       ],
     });
-    const executeCommand = jest.fn();
+    const executeCommand = vi.fn();
 
     await service.run(
       { ...input, capabilities: [uses], maxActions: 1 },
@@ -627,7 +628,7 @@ describe('AutomationAiHarnessService', () => {
         }),
       ],
     });
-    const executeCommand = jest
+    const executeCommand = vi
       .fn()
       .mockRejectedValue(new Error('Lost response'));
 
@@ -662,7 +663,7 @@ describe('AutomationAiHarnessService', () => {
 
   it('does not dispatch a decision received after its deadline', async () => {
     const { service, chat } = createHarness({ chatResponses: [] });
-    const now = jest.spyOn(Date, 'now').mockReturnValue(1000);
+    const now = vi.spyOn(Date, 'now').mockReturnValue(1000);
     chat.mockImplementationOnce(async () => {
       now.mockReturnValue(3000);
       return decisionResponse({
@@ -673,7 +674,7 @@ describe('AutomationAiHarnessService', () => {
         action: { type: 'wait', durationMs: 1000 },
       });
     });
-    const executeCommand = jest.fn();
+    const executeCommand = vi.fn();
     try {
       const result = await service.run(
         { ...input, timeoutMs: 1000 },
@@ -701,7 +702,7 @@ describe('AutomationAiHarnessService', () => {
       observations: [observation('screen-1'), new Error('Capture failed')],
       chatResponses: [tap, tap],
     });
-    const executeCommand = jest
+    const executeCommand = vi
       .fn()
       .mockResolvedValue({ summary: 'Tapped Settings.' });
 
@@ -741,7 +742,7 @@ describe('AutomationAiHarnessService', () => {
         }),
       ],
     });
-    const executeCommand = jest.fn();
+    const executeCommand = vi.fn();
 
     await service.run(input, context(executeCommand));
 
@@ -779,7 +780,7 @@ describe('AutomationAiHarnessService', () => {
         }),
       ],
     });
-    const executeCommand = jest.fn().mockResolvedValue({
+    const executeCommand = vi.fn().mockResolvedValue({
       summary: 'Tapped Settings.',
       data: { x: 216, y: 585 },
     });
@@ -811,7 +812,7 @@ describe('AutomationAiHarnessService', () => {
         }),
       ],
     });
-    const executeCommand = jest.fn().mockResolvedValue({
+    const executeCommand = vi.fn().mockResolvedValue({
       summary: 'Package query failed.',
       outcome: 'failed',
     });
@@ -857,7 +858,7 @@ describe('AutomationAiHarnessService', () => {
         }),
       ],
     });
-    const executeCommand = jest
+    const executeCommand = vi
       .fn()
       .mockResolvedValueOnce({
         summary: 'Android Settings could not be opened.',
@@ -913,7 +914,7 @@ describe('AutomationAiHarnessService', () => {
       chatResponses: [1, 2, 3, 4].map(queryPackages),
     });
     const schema = z.object({ query: z.string() });
-    const executeCommand = jest.fn(async ({ input: commandInput }) => {
+    const executeCommand = vi.fn(async ({ input: commandInput }) => {
       schema.parse(commandInput);
       return { summary: 'Listed packages.' };
     });
@@ -956,7 +957,7 @@ describe('AutomationAiHarnessService', () => {
         }),
       ],
     });
-    const executeCommand = jest.fn().mockResolvedValue({
+    const executeCommand = vi.fn().mockResolvedValue({
       summary: 'Android 14',
       data: { output: '14' },
     });

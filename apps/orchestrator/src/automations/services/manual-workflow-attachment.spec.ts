@@ -1,3 +1,4 @@
+import { it, expect, vi } from 'vitest';
 import { storedDefinitionJson } from '../testing/stored-definition-json';
 import { Test } from '@nestjs/testing';
 import { AutomationDefinitionService } from '../definition/automation-definition.service';
@@ -9,7 +10,7 @@ import { AutomationsQueryService } from './automations-query.service';
 import { AutomationRunRequestsService } from './automation-run-requests.service';
 
 it('binds a manual external run to the verified attachment at queue admission', async () => {
-  const enqueue = jest.fn().mockResolvedValue({});
+  const enqueue = vi.fn().mockResolvedValue({});
   const module = await Test.createTestingModule({
     providers: [
       AutomationRunRequestsService,
@@ -66,7 +67,7 @@ it('checks the input revision for new viewer and API runs and preserves accepted
     inputRevision: 3,
     definitionJson: storedDefinitionJson(),
   };
-  const enqueue = jest.fn().mockResolvedValue({});
+  const enqueue = vi.fn().mockResolvedValue({});
   const module = await Test.createTestingModule({
     providers: [
       AutomationRunRequestsService,
@@ -144,7 +145,7 @@ it('checks the input revision for new viewer and API runs and preserves accepted
 });
 
 it('refuses the machine of the workflow as an input of any run', async () => {
-  const enqueue = jest.fn();
+  const enqueue = vi.fn();
   const module = await Test.createTestingModule({
     providers: [
       AutomationRunRequestsService,

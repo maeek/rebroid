@@ -1,3 +1,13 @@
+import {
+  describe,
+  it,
+  expect,
+  beforeEach,
+  afterEach,
+  beforeAll,
+  vi,
+  type Mock,
+} from 'vitest';
 import { Logger } from '@nestjs/common';
 import {
   alice,
@@ -6,20 +16,20 @@ import {
 } from '../testing/workspace-world';
 import { ContainerWorkspacesRestoreMachines } from './container-workspaces-restore-machines';
 
-jest.mock('node:timers/promises', () => ({
-  setTimeout: jest.fn().mockResolvedValue(undefined),
+vi.mock('node:timers/promises', () => ({
+  setTimeout: vi.fn().mockResolvedValue(undefined),
 }));
 
 let world: WorkspaceWorld;
 let machines: ContainerWorkspacesRestoreMachines;
-let openDeviceLimit: jest.Mock;
+let openDeviceLimit: Mock;
 
 beforeAll(() => {
   Logger.overrideLogger(false);
 });
 beforeEach(async () => {
   world = await openWorkspaceWorld();
-  openDeviceLimit = jest.fn(async () => undefined);
+  openDeviceLimit = vi.fn(async () => undefined);
   machines = new ContainerWorkspacesRestoreMachines(
     world.rows,
     world.workspaces,

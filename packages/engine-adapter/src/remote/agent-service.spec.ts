@@ -1,3 +1,4 @@
+import { describe, it, expect } from 'vitest';
 import type { WireError } from '@rebroid/agent-protocol';
 import { silentLog } from '@rebroid/agent-protocol/testing';
 import { EngineError } from '../contracts/engine-error';

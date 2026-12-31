@@ -1,5 +1,5 @@
+import { test } from "vitest";
 import assert from "node:assert/strict";
-import test from "node:test";
 import { SidecarConfigService } from "../shared/sidecar-config.service";
 import { AdbCommandRunner } from "./adb-command-runner";
 import { AdbService } from "./adb.service";

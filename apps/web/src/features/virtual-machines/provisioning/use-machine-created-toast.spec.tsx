@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { renderHook } from '@testing-library/react'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { toast } from '@/hooks/use-toast'
 import { useMachineCreatedToast } from './use-machine-created-toast'
 import type { VirtualMachineCreateResponse } from '@/shared/contracts/virtual-machines'
@@ -15,8 +15,6 @@ const report = (response: VirtualMachineCreateResponse, starting: boolean) => {
   const { result } = renderHook(() => useMachineCreatedToast())
   result.current(response, starting)
 }
-
-afterEach(() => vi.clearAllMocks())
 
 describe('created machine toast', () => {
   it.each([

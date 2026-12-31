@@ -1,3 +1,4 @@
+import { describe, it, expect, vi } from 'vitest';
 import {
   AgentLinkError,
   type AgentSession,
@@ -47,15 +48,9 @@ const openSession = (services = ['libvirt', 'engine']) => {
     address: '192.0.2.1',
     operations: null,
     services,
-    call: jest.fn<
-      ReturnType<AgentSession['call']>,
-      Parameters<AgentSession['call']>
-    >(),
-    openDuplex: jest.fn<
-      ReturnType<AgentSession['openDuplex']>,
-      Parameters<AgentSession['openDuplex']>
-    >(),
-    upload: jest.fn(),
+    call: vi.fn<AgentSession['call']>(),
+    openDuplex: vi.fn<AgentSession['openDuplex']>(),
+    upload: vi.fn(),
     watch: (_name: string, { frame }: Parameters<AgentSession['watch']>[1]) => {
       send = frame;
       return () => undefined;
@@ -69,7 +64,7 @@ class FakeAgents {
   records: AgentHostRecord[] = [];
   readonly followed = new Map<string, (status: AgentStatus) => void>();
   readonly #listeners = new Set<() => void>();
-  readonly close = jest.fn().mockResolvedValue(undefined);
+  readonly close = vi.fn().mockResolvedValue(undefined);
 
   hosts = () => this.records;
 
@@ -136,8 +131,6 @@ const setup = (isOn = true) => {
 };
 
 const ref = { hostId: 'attic', id: 'db' };
-
-afterEach(() => jest.restoreAllMocks());
 
 describe(DockerHostsService.name, () => {
   it('follows the enabled hosts only while the Docker feature is on', () => {
@@ -446,7 +439,7 @@ describe(DockerHostsService.name, () => {
     it('does not wait for a log that stands still', async () => {
       const { service, session } = connected();
       const controller = new AbortController();
-      jest.spyOn(AbortSignal, 'timeout').mockReturnValue(controller.signal);
+      vi.spyOn(AbortSignal, 'timeout').mockReturnValue(controller.signal);
       session.openDuplex.mockResolvedValue(new PassThrough());
       const reading = service.readRemoteLogs(ref, request, 1_000);
       await new Promise((resolve) => setImmediate(resolve));

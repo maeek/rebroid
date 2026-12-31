@@ -1,3 +1,4 @@
+import { describe, it, expect } from 'vitest';
 import { ConflictException } from '@nestjs/common';
 import { publicFailureMessage } from '../../common/errors/public-failure-message';
 import {

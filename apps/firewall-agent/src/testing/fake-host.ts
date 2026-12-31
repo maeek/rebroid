@@ -1,5 +1,5 @@
+import { type TestContext } from "vitest";
 import assert from "node:assert/strict";
-import type { TestContext } from "node:test";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -375,7 +375,9 @@ export function startAgent(
   seed?: (statePath: string) => void,
 ) {
   const directory = mkdtempSync(join(tmpdir(), "rebroid-firewall-egress-"));
-  context.after(() => rmSync(directory, { recursive: true, force: true }));
+  context.onTestFinished(() =>
+    rmSync(directory, { recursive: true, force: true }),
+  );
   const statePath = join(directory, "policies.json");
   seed?.(statePath);
   const recovery = FirewallPolicyCommands.restore(

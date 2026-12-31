@@ -1,3 +1,4 @@
+import { describe, it, expect, beforeEach, vi, type Mocked } from 'vitest';
 import {
   ConnectionClosedError,
   SshChannelRefusedError,
@@ -80,9 +81,9 @@ const setup = () => {
     onSession: undefined as ((session: FakeSession) => void) | undefined,
     gate: null as Promise<void> | null,
   };
-  const metrics: jest.Mocked<SshConsoleMetrics> = {
-    consoleSshSession: jest.fn(),
-    consoleSshChannel: jest.fn(),
+  const metrics: Mocked<SshConsoleMetrics> = {
+    consoleSshSession: vi.fn(),
+    consoleSshChannel: vi.fn(),
   };
   const sockets = new SshConsoleSockets(
     'h',
@@ -105,11 +106,7 @@ const GUEST = ['192.168.122.17', 3389] as const;
 const PATH = '/var/lib/libvirt/qemu/domain-1-vm/vnc.sock';
 
 beforeEach(() => {
-  jest.useFakeTimers({ now: new Date('2026-03-04T05:06:07.000Z') });
-});
-
-afterEach(() => {
-  jest.useRealTimers();
+  vi.useFakeTimers({ now: new Date('2026-03-04T05:06:07.000Z') });
 });
 
 describe('SshConsoleSockets', () => {
@@ -134,15 +131,15 @@ describe('SshConsoleSockets', () => {
     const two = await sockets.open(PATH);
 
     one.destroy();
-    await jest.advanceTimersByTimeAsync(CONSOLE_SSH_IDLE_MS * 2);
+    await vi.advanceTimersByTimeAsync(CONSOLE_SSH_IDLE_MS * 2);
     expect(sessions[0].closeCalls).toBe(0);
 
     two.destroy();
-    await jest.advanceTimersByTimeAsync(0);
+    await vi.advanceTimersByTimeAsync(0);
     expect(sockets.status().sshSession).toBe('idle');
-    await jest.advanceTimersByTimeAsync(CONSOLE_SSH_IDLE_MS - 1);
+    await vi.advanceTimersByTimeAsync(CONSOLE_SSH_IDLE_MS - 1);
     expect(sessions[0].closeCalls).toBe(0);
-    await jest.advanceTimersByTimeAsync(1);
+    await vi.advanceTimersByTimeAsync(1);
     expect(sessions[0].closeCalls).toBe(1);
     expect(metrics.consoleSshSession).toHaveBeenLastCalledWith('h', false);
   });
@@ -150,14 +147,14 @@ describe('SshConsoleSockets', () => {
   it('keeps the session when a channel opens inside the idle window, and opens a new one after it closed', async () => {
     const { sockets, sessions } = setup();
     (await sockets.open(PATH)).destroy();
-    await jest.advanceTimersByTimeAsync(CONSOLE_SSH_IDLE_MS - 1_000);
+    await vi.advanceTimersByTimeAsync(CONSOLE_SSH_IDLE_MS - 1_000);
     const again = await sockets.open(PATH);
-    await jest.advanceTimersByTimeAsync(CONSOLE_SSH_IDLE_MS * 2);
+    await vi.advanceTimersByTimeAsync(CONSOLE_SSH_IDLE_MS * 2);
     expect(sessions).toHaveLength(1);
     expect(sessions[0].closeCalls).toBe(0);
 
     again.destroy();
-    await jest.advanceTimersByTimeAsync(CONSOLE_SSH_IDLE_MS);
+    await vi.advanceTimersByTimeAsync(CONSOLE_SSH_IDLE_MS);
     expect(sessions[0].closeCalls).toBe(1);
     const later = await sockets.open(PATH);
     expect(sessions).toHaveLength(2);
@@ -167,9 +164,9 @@ describe('SshConsoleSockets', () => {
   it('does not idle out while a channel is still opening', async () => {
     const { sockets, sessions } = setup();
     (await sockets.open(PATH)).destroy();
-    await jest.advanceTimersByTimeAsync(CONSOLE_SSH_IDLE_MS - 1);
+    await vi.advanceTimersByTimeAsync(CONSOLE_SSH_IDLE_MS - 1);
     const slow = sockets.open(PATH);
-    await jest.advanceTimersByTimeAsync(5);
+    await vi.advanceTimersByTimeAsync(5);
     await slow;
     expect(sessions[0].closeCalls).toBe(0);
   });
@@ -317,7 +314,7 @@ describe('SshConsoleSockets', () => {
     const { sockets, sessions } = setup();
     const channel = await sockets.open(PATH);
     sessions[0].drop();
-    await jest.advanceTimersByTimeAsync(0);
+    await vi.advanceTimersByTimeAsync(0);
     channel.destroy();
 
     (await sockets.open(PATH)).destroy();
@@ -372,12 +369,12 @@ describe('SshConsoleSockets', () => {
     await expect(aborted).rejects.toThrow('left');
 
     release();
-    await jest.advanceTimersByTimeAsync(0);
+    await vi.advanceTimersByTimeAsync(0);
     expect(sessions).toHaveLength(1);
     expect(sockets.status().sshSession).toBe('idle');
-    await jest.advanceTimersByTimeAsync(CONSOLE_SSH_IDLE_MS - 1);
+    await vi.advanceTimersByTimeAsync(CONSOLE_SSH_IDLE_MS - 1);
     expect(sessions[0].closeCalls).toBe(0);
-    await jest.advanceTimersByTimeAsync(1);
+    await vi.advanceTimersByTimeAsync(1);
     expect(sessions[0].closeCalls).toBe(1);
   });
 
@@ -385,7 +382,7 @@ describe('SshConsoleSockets', () => {
     const { sockets, sessions } = setup();
     const channel = await sockets.open(PATH);
     void sockets.close();
-    await jest.advanceTimersByTimeAsync(0);
+    await vi.advanceTimersByTimeAsync(0);
 
     expect(sessions[0].closeCalls).toBe(1);
     expect(channel.destroyed).toBe(true);
@@ -403,7 +400,7 @@ describe('SshConsoleSockets', () => {
     const second = sockets.open(PATH);
     const results = Promise.allSettled([first, second]);
     void sockets.close();
-    await jest.advanceTimersByTimeAsync(0);
+    await vi.advanceTimersByTimeAsync(0);
 
     release();
     const settled = await results;
@@ -430,12 +427,12 @@ describe('SshConsoleSockets', () => {
       expect(metrics.consoleSshChannel).toHaveBeenLastCalledWith('h', 'opened');
 
       vnc.destroy();
-      await jest.advanceTimersByTimeAsync(CONSOLE_SSH_IDLE_MS * 2);
+      await vi.advanceTimersByTimeAsync(CONSOLE_SSH_IDLE_MS * 2);
       expect(sessions[0].closeCalls).toBe(0);
       expect(sockets.status().sshSession).toBe('open');
 
       rdp.destroy();
-      await jest.advanceTimersByTimeAsync(CONSOLE_SSH_IDLE_MS);
+      await vi.advanceTimersByTimeAsync(CONSOLE_SSH_IDLE_MS);
       expect(sessions[0].closeCalls).toBe(1);
     });
 
@@ -491,7 +488,7 @@ describe('SshConsoleSockets', () => {
       const outcome = expect(sockets.openGuest(...GUEST)).rejects.toMatchObject(
         { kind: 'ConnectionLost', reason: 'guest_unreachable' },
       );
-      await jest.advanceTimersByTimeAsync(GUEST_CONNECT_DEADLINE_MS);
+      await vi.advanceTimersByTimeAsync(GUEST_CONNECT_DEADLINE_MS);
       await outcome;
       expect(sockets.status().lastFailure).toBeNull();
     });
@@ -505,7 +502,7 @@ describe('SshConsoleSockets', () => {
       const outcome = expect(
         sockets.openGuest(...GUEST, controller.signal),
       ).rejects.toBe(reason);
-      await jest.advanceTimersByTimeAsync(0);
+      await vi.advanceTimersByTimeAsync(0);
       controller.abort(reason);
       await outcome;
     });

@@ -1,3 +1,4 @@
+import { describe, it, expect, vi } from 'vitest';
 import { BadRequestException } from '@nestjs/common';
 import {
   ScheduledTask,
@@ -42,33 +43,33 @@ const createService = ({
   seeder?: Partial<ScheduledTaskPredefinedSeederService>;
 } = {}) => {
   const tasks = {
-    create: jest.fn((value: Partial<ScheduledTask>) => task(value)),
-    save: jest.fn(async (value: ScheduledTask) => value),
-    findAll: jest.fn(async () => []),
-    listForDisplay: jest.fn(async () => []),
-    findById: jest.fn(async () => task()),
-    findByPredefinedKeys: jest.fn(async () => []),
-    remove: jest.fn(async (value: ScheduledTask) => value),
+    create: vi.fn((value: Partial<ScheduledTask>) => task(value)),
+    save: vi.fn(async (value: ScheduledTask) => value),
+    findAll: vi.fn(async () => []),
+    listForDisplay: vi.fn(async () => []),
+    findById: vi.fn(async () => task()),
+    findByPredefinedKeys: vi.fn(async () => []),
+    remove: vi.fn(async (value: ScheduledTask) => value),
     ...repository,
   } as unknown as ScheduledTasksRepository;
   const taskActions = {
-    listActions: jest.fn(() => []),
-    normalizePayload: jest.fn((_type, payload) => payload ?? null),
-    run: jest.fn(async () => ({})),
-    onSetupDone: jest.fn(() => () => true),
+    listActions: vi.fn(() => []),
+    normalizePayload: vi.fn((_type, payload) => payload ?? null),
+    run: vi.fn(async () => ({})),
+    onSetupDone: vi.fn(() => () => true),
     ...actions,
   } as unknown as ScheduledTaskActionsService;
   const cronRegistry = {
-    registerTask: jest.fn(),
-    unregisterTask: jest.fn(),
+    registerTask: vi.fn(),
+    unregisterTask: vi.fn(),
     ...cron,
   } as unknown as ScheduledTaskCronRegistryService;
   const predefinedSeeder = {
-    ensurePredefinedTasks: jest.fn(async () => undefined),
+    ensurePredefinedTasks: vi.fn(async () => undefined),
     ...seeder,
   } as unknown as ScheduledTaskPredefinedSeederService;
   const taskRunner = {
-    runTask: jest.fn(async () => undefined),
+    runTask: vi.fn(async () => undefined),
   } as unknown as ScheduledTaskRunnerService;
   return {
     service: new ScheduledTasksService(
@@ -90,12 +91,12 @@ describe('ScheduledTasksService', () => {
     const later = new Date(Date.now() + 60 * 60_000);
     const { service } = createService({
       repository: {
-        listForDisplay: jest.fn(async () => [
+        listForDisplay: vi.fn(async () => [
           task({ nextRunAt: new Date('2026-01-01T03:00:00.000Z') }),
           task({ nextRunAt: later }),
         ]),
       },
-      actions: { isListed: jest.fn(() => true) },
+      actions: { isListed: vi.fn(() => true) },
     });
 
     const [missed, planned] = await service.list();
@@ -158,7 +159,7 @@ describe('ScheduledTasksService', () => {
     });
     const { service } = createService({
       repository: {
-        findById: jest.fn(async () => existing),
+        findById: vi.fn(async () => existing),
       },
     });
 
@@ -171,8 +172,8 @@ describe('ScheduledTasksService', () => {
     const existing = task({ kind: ScheduledTaskKind.Custom });
     const { service, cronRegistry } = createService({
       repository: {
-        findById: jest.fn().mockResolvedValue(existing),
-        remove: jest.fn().mockRejectedValue(new Error('database offline')),
+        findById: vi.fn().mockResolvedValue(existing),
+        remove: vi.fn().mockRejectedValue(new Error('database offline')),
       },
     });
 
@@ -195,12 +196,12 @@ describe('ScheduledTasksService', () => {
     });
     const { service, tasks, cronRegistry } = createService({
       repository: {
-        findById: jest
+        findById: vi
           .fn()
           .mockResolvedValueOnce(existing)
           .mockResolvedValueOnce(rescheduled),
-        updatePayload: jest.fn().mockResolvedValue({ affected: 1 }),
-        updateConfiguration: jest.fn(),
+        updatePayload: vi.fn().mockResolvedValue({ affected: 1 }),
+        updateConfiguration: vi.fn(),
       },
     });
 
@@ -221,11 +222,11 @@ describe('ScheduledTasksService', () => {
   });
 
   it('runs the tasks that fill the memory a minute after a start', async () => {
-    jest.useFakeTimers();
+    vi.useFakeTimers();
     try {
       const { service, taskRunner } = createService({
         repository: {
-          findAll: jest.fn(async () => [
+          findAll: vi.fn(async () => [
             task(),
             task({ id: 'task-2', actionType: 'check_image_updates' }),
           ]),
@@ -233,24 +234,24 @@ describe('ScheduledTasksService', () => {
         actions: { runsAfterStart: (type) => type === 'check_image_updates' },
       });
       service.onApplicationBootstrap();
-      await jest.advanceTimersByTimeAsync(59_000);
+      await vi.advanceTimersByTimeAsync(59_000);
       expect(taskRunner.runTask).not.toHaveBeenCalled();
-      await jest.advanceTimersByTimeAsync(1_000);
-      expect(jest.mocked(taskRunner.runTask).mock.calls).toEqual([
+      await vi.advanceTimersByTimeAsync(1_000);
+      expect(vi.mocked(taskRunner.runTask).mock.calls).toEqual([
         ['task-2', expect.objectContaining({ cronExpression: '0 3 * * *' })],
       ]);
       service.onModuleDestroy();
     } finally {
-      jest.useRealTimers();
+      vi.useRealTimers();
     }
   });
 
   it('runs them again when the setup is finished after that minute, and not before it', async () => {
-    jest.useFakeTimers();
+    vi.useFakeTimers();
     try {
       let finishSetup = () => {};
       const { service, taskRunner } = createService({
-        repository: { findAll: jest.fn(async () => [task()]) },
+        repository: { findAll: vi.fn(async () => [task()]) },
         actions: {
           runsAfterStart: () => true,
           onSetupDone: (listener) => {
@@ -261,16 +262,16 @@ describe('ScheduledTasksService', () => {
       });
       service.onApplicationBootstrap();
       finishSetup();
-      await jest.advanceTimersByTimeAsync(0);
+      await vi.advanceTimersByTimeAsync(0);
       expect(taskRunner.runTask).not.toHaveBeenCalled();
-      await jest.advanceTimersByTimeAsync(60_000);
+      await vi.advanceTimersByTimeAsync(60_000);
       expect(taskRunner.runTask).toHaveBeenCalledTimes(1);
       finishSetup();
-      await jest.advanceTimersByTimeAsync(0);
+      await vi.advanceTimersByTimeAsync(0);
       expect(taskRunner.runTask).toHaveBeenCalledTimes(2);
       service.onModuleDestroy();
     } finally {
-      jest.useRealTimers();
+      vi.useRealTimers();
     }
   });
 });

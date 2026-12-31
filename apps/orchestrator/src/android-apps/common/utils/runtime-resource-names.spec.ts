@@ -1,3 +1,4 @@
+import { describe, it, expect } from 'vitest';
 import { runtimeResourceNames, runtimeShortId } from './runtime-resource-names';
 
 const id = '98a530d6-1b2c-4d5e-8f90-a1b2c3d4e5f6';

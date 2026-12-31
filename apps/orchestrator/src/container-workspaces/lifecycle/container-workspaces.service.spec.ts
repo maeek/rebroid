@@ -1,3 +1,12 @@
+import {
+  describe,
+  it,
+  expect,
+  beforeEach,
+  afterEach,
+  beforeAll,
+  vi,
+} from 'vitest';
 import { Logger } from '@nestjs/common';
 import type { CreateContainerWorkspace } from '@rebroid/core/contracts/container-workspaces';
 import {
@@ -11,8 +20,8 @@ import {
 import { diskLowRefusal } from '../../host-disk/testing/fake-host-disk';
 import type { WorkspaceChange } from './workspace-changes';
 
-jest.mock('node:timers/promises', () => ({
-  setTimeout: jest.fn().mockResolvedValue(undefined),
+vi.mock('node:timers/promises', () => ({
+  setTimeout: vi.fn().mockResolvedValue(undefined),
 }));
 
 const cleared = [

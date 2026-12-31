@@ -1,3 +1,4 @@
+import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest';
 import { once } from 'node:events';
 import {
   createServer,
@@ -66,7 +67,7 @@ describe('DirectGuestSockets', () => {
     [LOOPBACK, own(LOOPBACK, 'IPv4')],
     ['fd00:0:0::1', own('fd00::1', 'IPv6')],
   ])('refuses %s when it is one of the host’s own', async (address, all) => {
-    const connections = jest.fn();
+    const connections = vi.fn();
     guest.on('connection', connections);
     const guarded = new DirectGuestSockets(() => all);
 

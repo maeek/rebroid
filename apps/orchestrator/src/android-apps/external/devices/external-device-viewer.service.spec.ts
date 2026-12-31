@@ -1,3 +1,4 @@
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { NotFoundException } from '@nestjs/common';
 import sharp from 'sharp';
 import { FeatureFlagsService } from '../../../feature-flags/feature-flags.service';
@@ -14,17 +15,17 @@ describe('external attachment viewer admission', () => {
     ownerUserId: owner,
     connection: { state: 'ready', attachmentId },
   });
-  const get = jest.fn();
-  const screenshot = jest.fn();
-  const createViewer = jest.fn();
-  const desktopMode = jest.fn();
-  const recordAttachmentActivity = jest.fn();
+  const get = vi.fn();
+  const screenshot = vi.fn();
+  const createViewer = vi.fn();
+  const desktopMode = vi.fn();
+  const recordAttachmentActivity = vi.fn();
   const broker = {
     enabled: true,
     screenshot,
     createViewer,
     desktopMode,
-    synchronizeViewerFeatures: jest.fn(),
+    synchronizeViewerFeatures: vi.fn(),
   };
   const service = new ExternalDeviceViewerService(
     {
@@ -33,13 +34,13 @@ describe('external attachment viewer admission', () => {
     } as unknown as ExternalAndroidDevicesService,
     broker as unknown as ExternalAdbBrokerClient,
     {
-      assertEnabled: jest.fn(),
+      assertEnabled: vi.fn(),
       getManifest: () => ({ revision: 1, features: [] }),
     } as unknown as FeatureFlagsService,
   );
 
   beforeEach(() => {
-    jest.resetAllMocks();
+    vi.resetAllMocks();
     get.mockResolvedValue(makeDevice());
     broker.synchronizeViewerFeatures.mockResolvedValue({ revision: 1 });
   });

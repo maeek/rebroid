@@ -1,3 +1,12 @@
+import {
+  describe,
+  it,
+  expect,
+  beforeEach,
+  afterEach,
+  beforeAll,
+  vi,
+} from 'vitest';
 import { Logger } from '@nestjs/common';
 import type { TemplateChanges } from '../testing/template-request';
 import {
@@ -18,13 +27,12 @@ beforeAll(() => {
   Logger.overrideLogger(false);
 });
 beforeEach(() => {
-  jest.useFakeTimers({
+  vi.useFakeTimers({
     now: startedAt,
-    doNotFake: ['nextTick', 'queueMicrotask', 'setImmediate'],
   });
 });
 afterEach(async () => {
-  jest.useRealTimers();
+  vi.useRealTimers();
   await world.close();
 });
 
@@ -161,7 +169,7 @@ describe('after a restart of Rebroid', () => {
       };
       world.containers.before = (call) => (call === step ? hang() : undefined);
       if (step === 'apply policy')
-        jest.spyOn(world.firewall, 'apply').mockImplementation(hang);
+        vi.spyOn(world.firewall, 'apply').mockImplementation(hang);
       const { id } = await world.create();
       await cutOff;
 
@@ -179,7 +187,7 @@ describe('after a restart of Rebroid', () => {
   it('finishes a stop that was cut off', async () => {
     await open();
     const id = await running();
-    const stop = jest
+    const stop = vi
       .spyOn(world.containers, 'stop')
       .mockReturnValueOnce(new Promise(() => undefined));
     await world.workspaces.stop(alice, id);
@@ -253,14 +261,14 @@ describe('a workspace that nobody watches', () => {
     await open({ idleMinutes: 60 });
     const soon = await running({ settings: { idleMinutes: 10 } });
     const never = await running({ settings: { idleMinutes: 0 } });
-    jest.setSystemTime(startedAt + 5 * minute);
+    vi.setSystemTime(startedAt + 5 * minute);
     await world.watch.check();
     expect((await viewOf(soon)).stopsAt).toBe('2026-12-01T12:10:00.000Z');
-    jest.setSystemTime(startedAt + 10 * minute);
+    vi.setSystemTime(startedAt + 10 * minute);
     await world.watch.check();
     expect((await viewOf(soon)).state).toBe('stopped');
 
-    jest.setSystemTime(startedAt + 100_000 * minute);
+    vi.setSystemTime(startedAt + 100_000 * minute);
     await world.watch.check();
     expect(await viewOf(never)).toMatchObject({
       state: 'running',
@@ -279,14 +287,14 @@ describe('a workspace that nobody watches', () => {
     const setTo = (minutes: number | null) =>
       world.workspaces.setIdleLimit(alice, id, { minutes });
 
-    jest.setSystemTime(startedAt + 5 * minute);
+    vi.setSystemTime(startedAt + 5 * minute);
     await world.watch.check();
     expect((await viewOf(id)).stopsAt).not.toBeNull();
     expect(await setTo(0)).toMatchObject({
       idleLimit: { minutes: null, inheritedMinutes: 10, own: true },
       stopsAt: null,
     });
-    jest.setSystemTime(startedAt + 100_000 * minute);
+    vi.setSystemTime(startedAt + 100_000 * minute);
     await world.watch.check();
     expect((await viewOf(id)).state).toBe('running');
 
@@ -310,7 +318,7 @@ describe('a workspace that nobody watches', () => {
     await open({ idleMinutes: 0 });
     const id = await running({ settings: { idleMinutes: 10 } });
     for (const minutes of [5, 10]) {
-      jest.setSystemTime(startedAt + minutes * minute);
+      vi.setSystemTime(startedAt + minutes * minute);
       await world.watch.check();
     }
     expect((await viewOf(id)).state).toBe('stopped');
@@ -324,16 +332,16 @@ describe('a workspace that nobody watches', () => {
       if (change.kind === 'changed') told.push(change.workspace.stopsAt);
     });
 
-    jest.setSystemTime(startedAt + 54 * minute);
+    vi.setSystemTime(startedAt + 54 * minute);
     await world.watch.check();
     expect((await viewOf(id)).stopsAt).toBeNull();
 
-    jest.setSystemTime(startedAt + 55 * minute);
+    vi.setSystemTime(startedAt + 55 * minute);
     await world.watch.check();
     expect(told.at(-1)).toBe('2026-12-01T13:00:00.000Z');
     expect((await viewOf(id)).state).toBe('running');
 
-    jest.setSystemTime(startedAt + 60 * minute);
+    vi.setSystemTime(startedAt + 60 * minute);
     await world.watch.check();
     expect(await viewOf(id)).toMatchObject({ state: 'stopped', stopsAt: null });
     expect(world.containers.calls).toEqual(['stop container within 10 s']);
@@ -342,11 +350,11 @@ describe('a workspace that nobody watches', () => {
   it('keeps running once somebody watches it again', async () => {
     await open({ idleMinutes: 60 });
     const id = await running();
-    jest.setSystemTime(startedAt + 56 * minute);
+    vi.setSystemTime(startedAt + 56 * minute);
     await world.watch.check();
     await world.workspaces.markViewed(id);
     expect((await viewOf(id)).stopsAt).toBeNull();
-    jest.setSystemTime(startedAt + 61 * minute);
+    vi.setSystemTime(startedAt + 61 * minute);
     await world.watch.check();
     expect((await viewOf(id)).state).toBe('running');
   });
@@ -354,11 +362,11 @@ describe('a workspace that nobody watches', () => {
   it('is not announced while somebody watches, also where the time is short', async () => {
     await open({ idleMinutes: 4 });
     const id = await running();
-    jest.setSystemTime(startedAt + minute);
+    vi.setSystemTime(startedAt + minute);
     await world.watch.check();
     expect((await viewOf(id)).stopsAt).toBeNull();
 
-    jest.setSystemTime(startedAt + 2 * minute);
+    vi.setSystemTime(startedAt + 2 * minute);
     await world.watch.check();
     expect((await viewOf(id)).stopsAt).toBe('2026-12-01T12:04:00.000Z');
   });
@@ -366,7 +374,7 @@ describe('a workspace that nobody watches', () => {
   it('is still announced first when Rebroid was away at the time', async () => {
     await open({ idleMinutes: 60 });
     const id = await running();
-    jest.setSystemTime(startedAt + 600 * minute);
+    vi.setSystemTime(startedAt + 600 * minute);
     const next = world.startProcess();
     await next.watch.check();
     const { state, stopsAt } = await next.workspaces.get(alice, id);
@@ -377,7 +385,7 @@ describe('a workspace that nobody watches', () => {
   it('runs on where the deployment sets no time', async () => {
     await open({ idleMinutes: 0 });
     const id = await running();
-    jest.setSystemTime(startedAt + 100_000 * minute);
+    vi.setSystemTime(startedAt + 100_000 * minute);
     await world.watch.check();
     expect(await viewOf(id)).toMatchObject({ state: 'running', stopsAt: null });
   });
@@ -386,18 +394,18 @@ describe('a workspace that nobody watches', () => {
 it('looks only while the feature is on, the first time at once', async () => {
   await open();
   world.setFeature('feature.container-workspaces', false);
-  const check = jest.spyOn(world.watch, 'check').mockResolvedValue();
+  const check = vi.spyOn(world.watch, 'check').mockResolvedValue();
   world.watch.onApplicationBootstrap();
-  jest.advanceTimersByTime(5 * minute);
+  vi.advanceTimersByTime(5 * minute);
   expect(check).not.toHaveBeenCalled();
 
   world.setFeature('feature.container-workspaces', true);
   expect(check).toHaveBeenCalledTimes(1);
-  jest.advanceTimersByTime(minute);
+  vi.advanceTimersByTime(minute);
   expect(check).toHaveBeenCalledTimes(3);
 
   world.setFeature('feature.container-workspaces', false);
-  jest.advanceTimersByTime(5 * minute);
+  vi.advanceTimersByTime(5 * minute);
   world.watch.onModuleDestroy();
   world.setFeature('feature.container-workspaces', true);
   expect(check).toHaveBeenCalledTimes(3);
@@ -407,16 +415,16 @@ it('looks only while the feature is on, the first time at once', async () => {
 it('asks the engine for changes only by the owner of a workspace', async () => {
   await open();
   const spies = [
-    jest.spyOn(world.containers, 'start'),
-    jest.spyOn(world.containers, 'stop'),
-    jest.spyOn(world.containers, 'remove'),
-    jest.spyOn(world.containers, 'createNetwork'),
-    jest.spyOn(world.containers, 'removeNetwork'),
-    jest.spyOn(world.containers, 'createVolume'),
-    jest.spyOn(world.containers, 'removeVolume'),
+    vi.spyOn(world.containers, 'start'),
+    vi.spyOn(world.containers, 'stop'),
+    vi.spyOn(world.containers, 'remove'),
+    vi.spyOn(world.containers, 'createNetwork'),
+    vi.spyOn(world.containers, 'removeNetwork'),
+    vi.spyOn(world.containers, 'createVolume'),
+    vi.spyOn(world.containers, 'removeVolume'),
   ];
-  const create = jest.spyOn(world.containers, 'create');
-  const list = jest.spyOn(world.containers, 'list');
+  const create = vi.spyOn(world.containers, 'create');
+  const list = vi.spyOn(world.containers, 'list');
   const id = await running();
   await world.workspaces.stop(alice, id);
   await world.settled(id);

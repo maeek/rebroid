@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, renderHook } from '@testing-library/react'
 import { redirect } from 'next/navigation'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { actionError, actionOk } from '@/shared/actions/action-result'
 import { virtualMachineListQueryKey } from '@/shared/model/virtual-machines/query-keys'
 import { applyStreamEvent } from '@/shared/model/virtual-machines/virtual-machine-cache'
@@ -69,7 +69,6 @@ beforeEach(() => {
     machines: [summary('shutoff'), summary('running', other)]
   })
 })
-afterEach(() => vi.useRealTimers())
 
 const runShutdown = async (
   result: ReturnType<typeof renderHook<ReturnType<typeof useVirtualMachineActionRunner>, unknown>>['result']

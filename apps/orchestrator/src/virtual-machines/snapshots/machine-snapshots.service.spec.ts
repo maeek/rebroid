@@ -1,3 +1,4 @@
+import { describe, it, expect, vi } from 'vitest';
 import type {
   LibvirtMachineSnapshotsPort,
   DefinitionDifference,
@@ -25,16 +26,16 @@ const snapshot = {
 
 const world = (state = 'running', ownerUserId = owner.userId) => {
   const port = {
-    list: jest.fn(async () => [snapshot]),
-    create: jest.fn(async () => ({ ...snapshot, name: 'next' })),
-    definitionChanges: jest.fn(async (): Promise<DefinitionDifference[]> => []),
-    revert: jest.fn(async () => undefined),
-    delete: jest.fn(async () => undefined),
+    list: vi.fn(async () => [snapshot]),
+    create: vi.fn(async () => ({ ...snapshot, name: 'next' })),
+    definitionChanges: vi.fn(async (): Promise<DefinitionDifference[]> => []),
+    revert: vi.fn(async () => undefined),
+    delete: vi.fn(async () => undefined),
   } satisfies LibvirtMachineSnapshotsPort;
   const actions: string[] = [];
   const fresh = { host: { state: 'connected' }, machine: { ...ref, state } };
   const lifecycle = {
-    runExclusive: jest.fn(
+    runExclusive: vi.fn(
       async (
         _context: unknown,
         machine: typeof ref,
@@ -45,7 +46,7 @@ const world = (state = 'running', ownerUserId = owner.userId) => {
         return work(machine);
       },
     ),
-    openingMachine: jest.fn(
+    openingMachine: vi.fn(
       async (_context: unknown, _ref: unknown, call: () => Promise<void>) => {
         actions.push('claim');
         await call();
@@ -54,9 +55,9 @@ const world = (state = 'running', ownerUserId = owner.userId) => {
     readAfterChange: async () => fresh,
   } as unknown as VirtualMachineLifecycleService;
   const model = scopeModel(ownerUserId);
-  jest.spyOn(model, 'readFresh').mockResolvedValue(fresh as never);
+  vi.spyOn(model, 'readFresh').mockResolvedValue(fresh as never);
   const claims = {
-    observe: jest.fn(async () => undefined),
+    observe: vi.fn(async () => undefined),
   } as unknown as MachineClaims;
   return {
     port,

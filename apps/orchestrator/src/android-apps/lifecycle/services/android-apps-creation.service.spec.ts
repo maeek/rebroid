@@ -1,3 +1,4 @@
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { AndroidAppsConfigurationService } from './android-apps-configuration.service';
 import { AndroidAppsCreationService } from './android-apps-creation.service';
 import { AndroidAppsRegistrationService } from './android-apps-registration.service';
@@ -7,8 +8,8 @@ describe('resolved application image authorization', () => {
   const service = Object.create(
     AndroidAppsCreationService.prototype,
   ) as AndroidAppsCreationService;
-  const resolveKind = jest.fn();
-  const cloneForOwner = jest.fn();
+  const resolveKind = vi.fn();
+  const cloneForOwner = vi.fn();
   const registration = Object.assign(
     Object.create(
       AndroidAppsRegistrationService.prototype,
@@ -17,21 +18,21 @@ describe('resolved application image authorization', () => {
   );
 
   beforeEach(() => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
     Object.assign(service, {
-      features: { assertEnabled: jest.fn() },
+      features: { assertEnabled: vi.fn() },
       names: new OwnerAppNamesService({
-        findOwnerAppNames: jest.fn().mockResolvedValue([]),
+        findOwnerAppNames: vi.fn().mockResolvedValue([]),
       } as never),
       settings: {
-        getSettings: jest.fn().mockResolvedValue({
+        getSettings: vi.fn().mockResolvedValue({
           defaultContainerImage: 'redroid/redroid:latest',
           dockerImageRegistry: 'registry.example.com',
         }),
       },
       redroidConfig: { privileged: true },
       reconciler: {
-        reconcileById: jest.fn().mockResolvedValue({
+        reconcileById: vi.fn().mockResolvedValue({
           containerImage: 'redroid/redroid:latest',
           uploadedApkId: 'source-apk',
         }),
@@ -106,7 +107,7 @@ describe('owner-scoped application names', () => {
     const apps: Array<{ id: string; name: string; ownerUserId: string }> = [
       { id: 'original', name: 'Other app', ownerUserId: 'owner' },
     ];
-    const reconcileOne = jest.fn();
+    const reconcileOne = vi.fn();
     const names = new OwnerAppNamesService({
       findOwnerAppNames: async (owner: string) =>
         apps.filter((app) => app.ownerUserId === owner),
@@ -180,7 +181,7 @@ describe('creating a device with an internet route', () => {
     const service = Object.create(
       AndroidAppsCreationService.prototype,
     ) as AndroidAppsCreationService;
-    const register = jest.fn(async (input: object) => input);
+    const register = vi.fn(async (input: object) => input);
     Object.assign(service, {
       names: new OwnerAppNamesService({
         findOwnerAppNames: async () => [],
@@ -261,7 +262,7 @@ describe('creating a device with an internet route', () => {
       const { service } = setup();
       const enabled = new Set(['feature.firewall', 'feature.egress-gateways']);
       const events: string[] = [];
-      const createProvisionJob = jest.fn(async () => {
+      const createProvisionJob = vi.fn(async () => {
         events.push('saved');
         return null;
       });
@@ -287,19 +288,19 @@ describe('creating a device with an internet route', () => {
       Object.assign(registration, shared, {
         applications: { create: (fields: object) => ({ ...fields }) },
         runtimeImages: {
-          resolveKind: jest.fn(async () => 'redroid'),
+          resolveKind: vi.fn(async () => 'redroid'),
         },
         applicationFactory: {
           initialFields: (dto: { egressGatewayId?: string }) => ({
             egressGatewayId: dto.egressGatewayId ?? null,
           }),
-          assignGeneratedNames: jest.fn(),
+          assignGeneratedNames: vi.fn(),
         },
         transitions: { createProvisionJob },
         backgroundJobs: {
           submit: (reservation: Promise<unknown>) => reservation,
         },
-        logs: { append: jest.fn() },
+        logs: { append: vi.fn() },
         queries: { decorate: (app: unknown) => app },
       });
       return { service, registration, enabled, events, createProvisionJob };

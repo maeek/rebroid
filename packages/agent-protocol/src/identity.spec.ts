@@ -1,6 +1,6 @@
+import { describe, it } from "vitest";
 import { strict as assert } from "node:assert";
 import { X509Certificate } from "node:crypto";
-import { describe, it } from "node:test";
 import { checkAgentCertificate } from "./identity";
 
 /**

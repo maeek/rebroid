@@ -1,6 +1,6 @@
 # The console harness's test runner (seam 2): the adapter's workspace with its
 # dependencies, built like deploy/app/Dockerfile's orchestrator stages, plus the
-# sources, so jest runs inside a container that shares the daemon
+# sources, so Vitest runs inside a container that shares the daemon
 # container's network and its /var/run/libvirt and /var/lib/libvirt/qemu
 # volumes (Unix sockets cannot cross the podman VM boundary through a bind mount).
 # Build from the repository root:

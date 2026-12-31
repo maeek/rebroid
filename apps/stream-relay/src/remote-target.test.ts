@@ -1,6 +1,6 @@
+import { test, vi } from "vitest";
 import assert from "node:assert/strict";
 import type { Socket } from "node:net";
-import test from "node:test";
 import { RelayError, type RelayErrorCode } from "./relay-error";
 import { dialRemote } from "./remote-target";
 import { RelayTargets } from "./targets";
@@ -79,13 +79,13 @@ test("refuses when every address turns out to be the host's own", async () => {
 
 test("gives up on a name after three seconds", async (t) => {
   const { dial } = dialling();
-  t.mock.timers.enable({ apis: ["setTimeout"] });
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
   const dialled = dialRemote("pc", 22, signal, {
     targets,
     lookUp: () => new Promise(() => undefined),
     dial,
   });
-  t.mock.timers.tick(3_000);
+  vi.advanceTimersByTime(3_000);
   await assert.rejects(dialled, { code: "target_refused" });
 });
 

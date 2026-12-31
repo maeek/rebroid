@@ -1,3 +1,4 @@
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { ConfigService } from '@nestjs/config';
 import { createHash } from 'node:crypto';
 import { mkdtemp, readdir, readFile, rm } from 'node:fs/promises';
@@ -14,8 +15,8 @@ describe('ApkStorageService', () => {
     directory = await mkdtemp(join(tmpdir(), 'rebroid-apk-storage-'));
     storage = new ApkStorageService(
       {
-        countBy: jest.fn().mockResolvedValue(0),
-        find: jest.fn().mockResolvedValue([]),
+        countBy: vi.fn().mockResolvedValue(0),
+        find: vi.fn().mockResolvedValue([]),
       } as never,
       {
         getOrThrow: () => directory,
@@ -42,7 +43,9 @@ describe('ApkStorageService', () => {
   });
 
   it('removes temporary files when a stream exceeds its limit', async () => {
-    const publish = jest.fn<Promise<void>, []>().mockResolvedValue(undefined);
+    const publish = vi
+      .fn<(...args: []) => Promise<void>>()
+      .mockResolvedValue(undefined);
     await expect(
       storage.withPersistedApk(Readable.from([Buffer.alloc(16)]), 8, publish),
     ).rejects.toThrow('configured size limit');
@@ -52,7 +55,7 @@ describe('ApkStorageService', () => {
   });
 
   it('lists each stored APK blob once for backups', async () => {
-    const listStoredBlobs = jest.fn().mockResolvedValue([
+    const listStoredBlobs = vi.fn().mockResolvedValue([
       { sha256: 'a'.repeat(64), sizeBytes: 10 },
       { sha256: 'a'.repeat(64), sizeBytes: 10 },
       { sha256: 'b'.repeat(64), sizeBytes: 20 },

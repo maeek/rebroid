@@ -1,3 +1,4 @@
+import { describe, it, expect } from 'vitest';
 import { LibvirtAdapterError, mayHaveRun } from './libvirt-error';
 
 describe('mayHaveRun', () => {

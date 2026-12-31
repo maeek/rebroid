@@ -1,3 +1,4 @@
+import { describe, it, expect, vi } from 'vitest';
 import { DockerBridgeNetworkingService } from './docker-bridge-networking.service';
 
 const setup = (
@@ -6,15 +7,15 @@ const setup = (
   bridge: string | null = 'docker0',
 ) => {
   const engine = {
-    info: jest.fn(() =>
+    info: vi.fn(() =>
       info instanceof Error ? Promise.reject(info) : Promise.resolve(info),
     ),
-    docker: { listNetworks: jest.fn().mockResolvedValue(networks) },
-    read: jest.fn((operation: () => Promise<unknown>) => operation()),
+    docker: { listNetworks: vi.fn().mockResolvedValue(networks) },
+    read: vi.fn((operation: () => Promise<unknown>) => operation()),
     errorMessage: (error: unknown) => (error as Error).message,
   };
   const egressNetworks = {
-    getBridgeInterface: jest.fn().mockResolvedValue(bridge),
+    getBridgeInterface: vi.fn().mockResolvedValue(bridge),
   };
   return {
     engine,

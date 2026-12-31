@@ -1,3 +1,4 @@
+import { it, expect, vi } from 'vitest';
 import { Test } from '@nestjs/testing';
 import { DOCKER_OPERATION_LIMIT_SETTINGS } from '../../../settings/contracts/settings-ports';
 import { DockerEngineService } from './docker-engine.service';
@@ -16,20 +17,20 @@ it('loads persisted limits, applies saves and resets, and unsubscribes at shutdo
   let current = { ...defaults };
   let listener: (value: DockerOperationLimits | undefined) => void = () =>
     undefined;
-  const unsubscribe = jest.fn();
+  const unsubscribe = vi.fn();
   const settings = {
-    subscribeDockerOperationLimits: jest.fn(async (callback) => {
+    subscribeDockerOperationLimits: vi.fn(async (callback) => {
       listener = callback;
       listener(stored);
       return unsubscribe;
     }),
-    updateDockerOperationLimits: jest.fn(async (value) => {
+    updateDockerOperationLimits: vi.fn(async (value) => {
       listener(value);
     }),
   };
   const engine = {
     getOperationLimits: () => ({ ...current }),
-    setOperationLimits: jest.fn((value) => {
+    setOperationLimits: vi.fn((value) => {
       current = value;
     }),
   };

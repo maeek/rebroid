@@ -1,3 +1,4 @@
+import { it, expect } from 'vitest';
 import { readCaller } from './caller-headers';
 
 const names = { user: 'x-user', scope: 'x-scope' };

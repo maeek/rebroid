@@ -1,3 +1,4 @@
+import { it, expect, vi } from 'vitest';
 import { ConfigService } from '@nestjs/config';
 import { RemoteDesktopAccessClient } from './remote-desktop-access.client';
 
@@ -22,7 +23,7 @@ const check = (
   answer: () => Promise<Response>,
   changes: Partial<typeof session> = {},
 ) => {
-  const fetched = jest.spyOn(globalThis, 'fetch').mockImplementation(answer);
+  const fetched = vi.spyOn(globalThis, 'fetch').mockImplementation(answer);
   return {
     fetched,
     result: client.check(
@@ -32,8 +33,6 @@ const check = (
   };
 };
 const answering = (body: object) => () => Promise.resolve(Response.json(body));
-
-afterEach(() => jest.restoreAllMocks());
 
 it('asks with the browser’s cookie, and names the account, its sign-in and the desktop', async () => {
   const { fetched, result } = check(answering(access));

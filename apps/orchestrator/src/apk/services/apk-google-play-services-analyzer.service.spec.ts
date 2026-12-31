@@ -1,14 +1,15 @@
+import { describe, it, expect, vi } from 'vitest';
 import { ApkArchiveService } from './apk-archive.service';
 import { ApkGooglePlayServicesAnalyzerService } from './apk-google-play-services-analyzer.service';
 import { ApkManifestReaderService } from './apk-manifest-reader.service';
 
 const createService = (strings: string[], dexMatches: string[] = []) => {
   const archive = {
-    readEntry: jest.fn().mockResolvedValue(Buffer.from('manifest')),
-    scanAsciiPatterns: jest.fn().mockResolvedValue(new Set(dexMatches)),
+    readEntry: vi.fn().mockResolvedValue(Buffer.from('manifest')),
+    scanAsciiPatterns: vi.fn().mockResolvedValue(new Set(dexMatches)),
   } as unknown as ApkArchiveService;
   const manifest = {
-    readStrings: jest.fn().mockReturnValue(strings),
+    readStrings: vi.fn().mockReturnValue(strings),
   } as unknown as ApkManifestReaderService;
   return {
     archive,
@@ -66,9 +67,9 @@ describe('ApkGooglePlayServicesAnalyzerService', () => {
 
   it('returns unknown without rejecting when the DEX limit is exceeded', async () => {
     const { service, archive } = createService(['manifest']);
-    jest
-      .spyOn(archive, 'scanAsciiPatterns')
-      .mockRejectedValue(new Error('APK DEX scan limit exceeded.'));
+    vi.spyOn(archive, 'scanAsciiPatterns').mockRejectedValue(
+      new Error('APK DEX scan limit exceeded.'),
+    );
 
     await expect(service.analyze('/tmp/app.apk')).resolves.toMatchObject({
       verdict: 'unknown',

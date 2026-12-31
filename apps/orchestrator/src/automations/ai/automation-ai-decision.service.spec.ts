@@ -1,3 +1,4 @@
+import { describe, it, expect, vi } from 'vitest';
 import { BadRequestException } from '@nestjs/common';
 import type {
   AutomationAiProvider,
@@ -76,11 +77,11 @@ const setup = (
   responses: unknown[],
   { markedImage = false }: { markedImage?: boolean } = {},
 ) => {
-  const chat = jest.fn();
+  const chat = vi.fn();
   for (const response of responses) chat.mockResolvedValueOnce(response);
   const emitted: EmittedEvent[] = [];
   const events = {
-    emitWhileRunning: jest.fn(async (event: EmittedEvent) => {
+    emitWhileRunning: vi.fn(async (event: EmittedEvent) => {
       emitted.push(event);
     }),
   };
@@ -106,8 +107,8 @@ const setup = (
     ownerUserId: 'user-1',
     stepId: 'step-1',
     screen: shown,
-    executeCommand: jest.fn(),
-    withTarget: jest.fn(),
+    executeCommand: vi.fn(),
+    withTarget: vi.fn(),
   } as unknown as AutomationAiHarnessContext;
   return { service, chat, emitted, state, context };
 };

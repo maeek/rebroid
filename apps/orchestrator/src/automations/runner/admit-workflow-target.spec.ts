@@ -1,3 +1,4 @@
+import { describe, it, expect, vi } from 'vitest';
 import { ConflictException, ServiceUnavailableException } from '@nestjs/common';
 import type { WorkflowTargetProvider } from '../../workflow-targets/contracts/workflow-targets.port';
 import { needsOf } from '../testing/command-registry';
@@ -20,12 +21,12 @@ const admission = (
   const order: string[] = [];
   const provider = {
     authorizeBeforeAdmission,
-    admit: jest.fn(async () => {
+    admit: vi.fn(async () => {
       order.push('admit');
       return { targetHostId: machine.hostId };
     }),
   };
-  const assertAllowed = jest.fn(async () => {
+  const assertAllowed = vi.fn(async () => {
     order.push('authorize');
     return authorize();
   });
@@ -85,7 +86,10 @@ describe('admitting a target', () => {
           throw failure;
         },
       );
-      await expect(admit()).rejects.toEqual(expected);
+      await expect(admit()).rejects.toMatchObject({
+        constructor: expected.constructor,
+        message: expected.message,
+      });
       expect(provider.admit).not.toHaveBeenCalled();
     },
   );

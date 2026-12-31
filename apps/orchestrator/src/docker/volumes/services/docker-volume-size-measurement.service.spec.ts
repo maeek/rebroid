@@ -1,3 +1,4 @@
+import { describe, it, expect, vi } from 'vitest';
 import { ConfigService } from '@nestjs/config';
 import type Dockerode from 'dockerode';
 import { DockerEngineService } from '../../engine/services/docker-engine.service';
@@ -29,43 +30,44 @@ function fixture({ selfImage }: { selfImage: string | null }) {
     },
   });
   const engine = new DockerEngineService(config);
-  const dial = jest.spyOn(engine.streamDocker.modem, 'dial');
-  jest.spyOn(engine.docker.modem, 'dial');
+  const dial = vi.spyOn(engine.streamDocker.modem, 'dial');
+  vi.spyOn(engine.docker.modem, 'dial');
 
   const self = {
-    inspect: jest.fn(() =>
+    inspect: vi.fn(() =>
       selfImage
         ? Promise.resolve({ Image: selfImage })
         : Promise.reject(notFound),
     ),
   };
-  const leftover = { remove: jest.fn(() => Promise.resolve()) };
-  const listContainers = jest
+  const leftover = { remove: vi.fn(() => Promise.resolve()) };
+  const listContainers = vi
     .spyOn(engine.docker, 'listContainers')
     .mockResolvedValue([]);
-  jest
-    .spyOn(engine.docker, 'getContainer')
-    .mockImplementation(
-      (id) => (id === engine.orchestratorHostname ? self : leftover) as never,
-    );
+  vi.spyOn(engine.docker, 'getContainer').mockImplementation(
+    (id) => (id === engine.orchestratorHostname ? self : leftover) as never,
+  );
   const existingVolume = {
-    inspect: jest.fn(() => Promise.resolve({ Name: 'volume' })),
+    inspect: vi.fn(() => Promise.resolve({ Name: 'volume' })),
   };
-  jest
-    .spyOn(engine.docker, 'getVolume')
-    .mockReturnValue(existingVolume as never);
+  vi.spyOn(engine.docker, 'getVolume').mockReturnValue(existingVolume as never);
 
   const helper = {
-    start: jest.fn<Promise<void>, [unknown?]>(() => Promise.resolve()),
-    wait: jest.fn<
-      Promise<{ StatusCode: number }>,
-      [{ abortSignal?: AbortSignal }?]
+    start: vi.fn<(...args: [unknown?]) => Promise<void>>(() =>
+      Promise.resolve(),
+    ),
+    wait: vi.fn<
+      (
+        ...args: [{ abortSignal?: AbortSignal }?]
+      ) => Promise<{ StatusCode: number }>
     >(() => Promise.resolve({ StatusCode: 1 })),
-    kill: jest.fn<Promise<void>, [unknown?]>(() => Promise.resolve()),
-    logs: jest.fn(),
-    remove: jest.fn(() => Promise.resolve()),
+    kill: vi.fn<(...args: [unknown?]) => Promise<void>>(() =>
+      Promise.resolve(),
+    ),
+    logs: vi.fn(),
+    remove: vi.fn(() => Promise.resolve()),
   };
-  const createContainer = jest
+  const createContainer = vi
     .spyOn(engine.streamDocker, 'createContainer')
     .mockResolvedValue(helper as never);
   const service = new DockerVolumeSizeMeasurementService(
@@ -84,8 +86,6 @@ function fixture({ selfImage }: { selfImage: string | null }) {
 }
 
 describe('DockerVolumeSizeMeasurementService', () => {
-  afterEach(() => jest.restoreAllMocks());
-
   it("measures a bounded batch with a read-only helper without network, secrets or the Docker socket, never Docker's disk usage report", async () => {
     const { service, createContainer, helper, dial } = fixture({
       selfImage: 'sha256:app',
@@ -247,7 +247,7 @@ describe('DockerVolumeSizeMeasurementService', () => {
   });
 
   it('keeps the sizes du finished when a run takes too long, and fails only the volume it was reading', async () => {
-    jest.useFakeTimers({ doNotFake: ['nextTick', 'setImmediate'] });
+    vi.useFakeTimers();
     try {
       const { service, helper } = fixture({ selfImage: 'sha256:app' });
       helper.wait.mockImplementation(
@@ -261,7 +261,7 @@ describe('DockerVolumeSizeMeasurementService', () => {
       helper.logs.mockResolvedValue(Buffer.from('8\t/v/0\r\n'));
 
       const measuring = service.measure(['small', 'huge', 'later']);
-      await jest.advanceTimersByTimeAsync(helperRunTimeoutMs);
+      await vi.advanceTimersByTimeAsync(helperRunTimeoutMs);
 
       await expect(measuring).resolves.toEqual({
         helperAvailable: true,
@@ -281,7 +281,7 @@ describe('DockerVolumeSizeMeasurementService', () => {
       expect(helper.kill).toHaveBeenCalled();
       expect(helper.remove).toHaveBeenCalled();
     } finally {
-      jest.useRealTimers();
+      vi.useRealTimers();
     }
   });
 
@@ -329,9 +329,9 @@ describe('DockerVolumeSizeMeasurementService', () => {
     );
     const createdHelper = {
       // The daemon had not finished creating it, or never did.
-      remove: jest.fn(() => Promise.reject(notFound)),
+      remove: vi.fn(() => Promise.reject(notFound)),
     };
-    const getContainer = jest
+    const getContainer = vi
       .spyOn(engine.streamDocker, 'getContainer')
       .mockReturnValue(createdHelper as never);
     const controller = new AbortController();
@@ -358,7 +358,7 @@ describe('DockerVolumeSizeMeasurementService', () => {
   });
 
   it('gives up when Docker does not start the helper in time, without holding the volumes', async () => {
-    jest.useFakeTimers({ doNotFake: ['nextTick', 'setImmediate'] });
+    vi.useFakeTimers();
     try {
       const { service, engine } = fixture({ selfImage: 'sha256:app' });
       // A host-wide change that never finishes holds the whole Docker queue.
@@ -366,13 +366,13 @@ describe('DockerVolumeSizeMeasurementService', () => {
 
       const measuring = service.measure(['data']);
       const outcome = measuring.catch((error: unknown) => error);
-      await jest.advanceTimersByTimeAsync(helperStartTimeoutMs);
+      await vi.advanceTimersByTimeAsync(helperStartTimeoutMs);
 
       await expect(outcome).resolves.toBeInstanceOf(
         VolumeSizeHelperUnresponsiveError,
       );
     } finally {
-      jest.useRealTimers();
+      vi.useRealTimers();
     }
   });
 
@@ -380,8 +380,8 @@ describe('DockerVolumeSizeMeasurementService', () => {
     const { service, engine, createContainer } = fixture({
       selfImage: 'sha256:app',
     });
-    jest.spyOn(engine.docker, 'getVolume').mockReturnValue({
-      inspect: jest.fn(() => Promise.reject(notFound)),
+    vi.spyOn(engine.docker, 'getVolume').mockReturnValue({
+      inspect: vi.fn(() => Promise.reject(notFound)),
     } as never);
 
     await expect(service.measure(['gone'])).resolves.toEqual({

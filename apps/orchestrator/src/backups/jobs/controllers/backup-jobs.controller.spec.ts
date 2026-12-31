@@ -1,3 +1,4 @@
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import type { NestFastifyApplication } from '@nestjs/platform-fastify';
 import { serveControllers } from '../../../feature-flags/testing/serve-controllers';
 import type { BackupJobsRepository } from '../persistence/backup-jobs.repository';
@@ -9,8 +10,8 @@ const requestedBy = { userId: 'admin', label: 'Ada' };
 describe('BackupJobsController', () => {
   let server: NestFastifyApplication;
   let service: BackupJobService;
-  const estimate = jest.fn();
-  const createIfIdle = jest.fn(
+  const estimate = vi.fn();
+  const createIfIdle = vi.fn(
     async (
       values: Parameters<BackupJobsRepository['createIfIdle']>[0],
     ): ReturnType<BackupJobsRepository['createIfIdle']> => ({
@@ -31,7 +32,7 @@ describe('BackupJobsController', () => {
   );
 
   beforeEach(async () => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
     estimate.mockResolvedValue({
       estimatedBytes: 100,
       freeBytes: null,

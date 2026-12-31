@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { getBff, sendBff } from '@/lib/http/bff'
 import { ActionResultError } from '@/shared/actions/action-result'
 import { virtualMachineAbilities } from '@/shared/permissions/virtual-machines'
@@ -146,8 +146,6 @@ beforeEach(() => {
     return undefined
   })
 })
-
-afterEach(() => vi.unstubAllGlobals())
 
 describe('the choice between the console and linked connections', () => {
   it('opens the console by default, and a connection when it is chosen', async () => {

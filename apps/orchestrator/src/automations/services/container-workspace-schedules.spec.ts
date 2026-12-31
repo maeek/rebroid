@@ -1,3 +1,4 @@
+import { it, expect, beforeEach, afterEach } from 'vitest';
 import { Logger } from '@nestjs/common';
 import { runFailureOf } from '@rebroid/core/automation/run-failures';
 import { AutomationAuthorizationError } from '../runner/automation-run-authorization.service';

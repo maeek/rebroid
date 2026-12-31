@@ -1,6 +1,6 @@
+import { test } from "vitest";
 import assert from "node:assert/strict";
 import { SidecarFeatureService } from "../shared/sidecar-feature.service";
-import test from "node:test";
 import type { FastifyReply } from "fastify";
 import { DisplayViewerAssetsController } from "./display-viewer-assets.controller";
 

@@ -1,3 +1,4 @@
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { Logger } from '@nestjs/common';
 import { GuestCommandFailedException } from '../../../device-runtime/contracts/device-guest-shell.port';
 import { AndroidAppsLibraryApkService } from './android-apps-library-apk.service';
@@ -13,10 +14,14 @@ const app = { containerId: 'device', ownerUserId: 'alice' } as never;
 const limits = { timeoutMs: 60_000 };
 
 const open = (fields: Partial<typeof apk> = {}) => {
-  const release = jest.fn();
-  const copy = jest.fn<Promise<void>, unknown[]>(async () => undefined);
-  const remove = jest.fn<Promise<void>, unknown[]>(async () => undefined);
-  const install = jest.fn(
+  const release = vi.fn();
+  const copy = vi.fn<(...args: unknown[]) => Promise<void>>(
+    async () => undefined,
+  );
+  const remove = vi.fn<(...args: unknown[]) => Promise<void>>(
+    async () => undefined,
+  );
+  const install = vi.fn(
     async (
       _id: string,
       _command: string[],
@@ -47,8 +52,7 @@ const open = (fields: Partial<typeof apk> = {}) => {
 };
 
 describe('AndroidAppsLibraryApkService', () => {
-  beforeEach(() => jest.spyOn(Logger.prototype, 'warn').mockReturnValue());
-  afterEach(() => jest.restoreAllMocks());
+  beforeEach(() => vi.spyOn(Logger.prototype, 'warn').mockReturnValue());
 
   it('copies, installs and removes the copy, and holds the file until then', async () => {
     const world = open();

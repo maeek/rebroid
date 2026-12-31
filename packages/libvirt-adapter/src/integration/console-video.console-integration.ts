@@ -1,6 +1,7 @@
 // The screen encoder of the images against QEMU's VNC server: video for a viewer
 // that takes it, exact pixels once the screen rests, and the whole screen again
 // when the viewer asks. Run with `pnpm test:console-integration`.
+import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import {
   ServerMessageParser,
   clientPixelFormat,

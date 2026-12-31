@@ -1,3 +1,4 @@
+import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import type { AutomationDefinition } from '@rebroid/core/automation/definition';
 import {
   patchWorkflowSecrets,

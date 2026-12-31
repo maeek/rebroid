@@ -1,3 +1,4 @@
+import { describe, it, expect } from 'vitest';
 import type { NetworkSettings } from '../contracts/libvirt-network-config';
 import {
   applyNetworkSettings,

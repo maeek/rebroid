@@ -1,3 +1,12 @@
+import {
+  describe,
+  it,
+  expect,
+  beforeEach,
+  afterEach,
+  beforeAll,
+  vi,
+} from 'vitest';
 import { Logger } from '@nestjs/common';
 import type { WorkspaceHomeMode } from '@rebroid/core/contracts/container-workspace-values';
 import {
@@ -8,8 +17,8 @@ import {
   type WorkspaceWorld,
 } from '../testing/workspace-world';
 
-jest.mock('node:timers/promises', () => ({
-  setTimeout: jest.fn().mockResolvedValue(undefined),
+vi.mock('node:timers/promises', () => ({
+  setTimeout: vi.fn().mockResolvedValue(undefined),
 }));
 
 const signal = new AbortController().signal;

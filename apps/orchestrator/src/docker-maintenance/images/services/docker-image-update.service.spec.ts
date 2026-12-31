@@ -1,3 +1,4 @@
+import { describe, it, expect, vi } from 'vitest';
 import { LOCAL_ENGINE_HOST } from '@rebroid/engine-adapter/contracts';
 import type { DockerHostsPort } from '../../../docker/contracts/docker-hosts.port';
 import { hostEnginesOver } from '../../hosts/testing/host-engines';
@@ -21,7 +22,7 @@ const setup = (
   hostList: unknown[] = [],
 ) => {
   const containers = usedIds.map((imageId) => ({ imageId }));
-  const readDigest = jest.fn((reference: string) =>
+  const readDigest = vi.fn((reference: string) =>
     reference.startsWith('private')
       ? Promise.reject(new Error('The registry said no.'))
       : Promise.resolve('sha256:new'),
@@ -122,7 +123,7 @@ describe(DockerImageUpdateService.name, () => {
       ],
     );
     const nothing = { checked: 0, failed: 0, notReached: 0 };
-    const ask = jest
+    const ask = vi
       .spyOn(ImageRegistryService.prototype, 'ask')
       .mockRejectedValueOnce(new Error('gone'))
       .mockResolvedValueOnce({ ...nothing, notReached: 5 })

@@ -1,5 +1,5 @@
 import { act, renderHook } from '@testing-library/react'
-import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { beforeEach, expect, it, vi } from 'vitest'
 import { getBff } from '@/lib/http/bff'
 import { WithQueries } from '@/test/with-queries'
 import { addContainerJobs } from '../../hooks/container-jobs'
@@ -39,7 +39,6 @@ beforeEach(() => {
     message: null
   } satisfies PlatformContainerUpdate)
 })
-afterEach(() => vi.useRealTimers())
 
 const finishJobOf = async (id: string) => {
   const container = { id: 'web', shortId: 'web', names: ['web'], state: 'running' } as unknown as PlatformContainer

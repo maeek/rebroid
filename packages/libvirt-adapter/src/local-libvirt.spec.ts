@@ -1,11 +1,11 @@
+import { it, expect, beforeEach, vi } from 'vitest';
 import { createLocalLibvirt } from './local-libvirt';
 import { openEventClients } from './testing/fake-event-client';
 import { FakeTransport } from './testing/fake-libvirt';
 
-const settle = (ms = 0) => jest.advanceTimersByTimeAsync(ms);
+const settle = (ms = 0) => vi.advanceTimersByTimeAsync(ms);
 
-beforeEach(() => jest.useFakeTimers());
-afterEach(() => jest.useRealTimers());
+beforeEach(() => vi.useFakeTimers());
 
 it('tells what happens on the host in the order of the contract', async () => {
   const transport = new FakeTransport();

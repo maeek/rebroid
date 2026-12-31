@@ -1,3 +1,4 @@
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import type { NestFastifyApplication } from '@nestjs/platform-fastify';
 import { serveControllers } from './testing/serve-controllers';
 import { featureFlagKeys } from './feature-flag.registry';
@@ -9,10 +10,10 @@ const change = { key: 'feature.ocr', enabled: false };
 describe('feature routes', () => {
   let server: NestFastifyApplication;
   const features = {
-    update: jest.fn(),
-    reset: jest.fn(),
-    previewDisableImpact: jest.fn(),
-    applyUsageSetup: jest.fn(),
+    update: vi.fn(),
+    reset: vi.fn(),
+    previewDisableImpact: vi.fn(),
+    applyUsageSetup: vi.fn(),
   };
 
   beforeEach(async () => {

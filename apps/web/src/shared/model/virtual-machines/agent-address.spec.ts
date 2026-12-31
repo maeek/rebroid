@@ -1,9 +1,7 @@
 // @vitest-environment jsdom
 
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { defaultAgentAddress } from './agent-address'
-
-afterEach(() => vi.unstubAllGlobals())
 
 const at = (origin: string) => {
   vi.stubGlobal('location', new URL(origin))

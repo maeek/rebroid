@@ -1,3 +1,4 @@
+import { describe, it, expect } from 'vitest';
 import type { ContainerChanges } from '@rebroid/core/contracts/docker';
 import type Dockerode from 'dockerode';
 import { fakeId } from '../testing';

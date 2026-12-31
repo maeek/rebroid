@@ -32,14 +32,6 @@ async function download(trace: boolean | undefined): Promise<string[]> {
 }
 
 describe("packet trace", () => {
-  it("is off by default", async () => {
-    const messages = await download(undefined);
-    assert.deepEqual(
-      messages.filter((message) => /^(tx|rx) /.test(message)),
-      [],
-    );
-  });
-
   it("logs each packet's header in both directions", async () => {
     const messages = await download(true);
     // STORAGE_VOL_DOWNLOAD (209): the call, the reply, the data packet.

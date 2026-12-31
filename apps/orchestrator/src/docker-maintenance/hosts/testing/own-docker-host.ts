@@ -1,3 +1,4 @@
+import { vi } from 'vitest';
 import type { AndroidAppsFacadeService } from '../../../android-apps/services/android-apps-facade.service';
 import type { DockerContainerAccessPort } from '../../../docker/contracts/docker-container-access.port';
 import type { DockerPlatformContainersPort } from '../../../docker/contracts/docker-platform-containers.port';
@@ -13,12 +14,12 @@ import { OwnDockerHostService } from '../own-docker-host.service';
 /** Rebroid's own host for changes of containers, with an admission and a disk that allow everything. */
 export const openOwnHost = (containers: object) => {
   const admission = {
-    admit: jest.fn((_work: string, operation: () => Promise<unknown>) =>
+    admit: vi.fn((_work: string, operation: () => Promise<unknown>) =>
       operation(),
     ),
-    track: jest.fn(),
+    track: vi.fn(),
   };
-  const disk = { assertRoom: jest.fn(async () => {}) };
+  const disk = { assertRoom: vi.fn(async () => {}) };
   const host = new OwnDockerHostService(
     containers as DockerPlatformContainersPort,
     {} as DockerPlatformImagesPort,

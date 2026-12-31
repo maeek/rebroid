@@ -1,3 +1,4 @@
+import { describe, it, expect, vi } from 'vitest';
 import Dockerode from 'dockerode';
 import { PassThrough, Readable } from 'node:stream';
 import type { DockerImageBuildRequest } from '../../contracts/docker-image-runtime.port';
@@ -8,12 +9,12 @@ function buildFixture() {
   const progress = new PassThrough();
   const engineAbort = new AbortController();
   const docker = {
-    buildImage: jest.fn().mockResolvedValue(progress),
-    pull: jest.fn().mockResolvedValue(progress),
+    buildImage: vi.fn().mockResolvedValue(progress),
+    pull: vi.fn().mockResolvedValue(progress),
     modem: new Dockerode().modem,
   };
   const engine = {
-    longOperation: jest.fn(
+    longOperation: vi.fn(
       async (
         _operation: string,
         _description: string,
@@ -33,7 +34,7 @@ function buildFixture() {
     operationName: 'container_image_build',
     description: 'Build test image',
     timeoutMs: 60_000,
-    onProgress: jest.fn(),
+    onProgress: vi.fn(),
   };
   return { progress, engineAbort, docker, engine, images, request };
 }
@@ -41,8 +42,8 @@ function buildFixture() {
 describe('DockerImageRuntimeService.pullImage', () => {
   it('rejects a registry error before marking the image as managed', async () => {
     const { images, progress } = buildFixture();
-    const onProgress = jest.fn();
-    const onPhase = jest.fn();
+    const onProgress = vi.fn();
+    const onPhase = vi.fn();
     const pull = images.pullImage(
       'docker.io/library/alpine:3',
       onProgress,
@@ -62,7 +63,7 @@ describe('DockerImageRuntimeService.pullImage', () => {
 
 describe('DockerImageRuntimeService.imageHistory', () => {
   it('answers the build steps, also of a layer that names none', async () => {
-    const getImage = jest.fn(() => ({
+    const getImage = vi.fn(() => ({
       history: async () => [{ CreatedBy: 'RUN true' }, {}],
     }));
     const images = new DockerImageRuntimeService({

@@ -1,3 +1,4 @@
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 import type { ConfigService } from '@nestjs/config';
 import type { StorageSettings } from '@rebroid/core/contracts/storage';
 import { stat, statfs } from 'node:fs/promises';
@@ -6,7 +7,7 @@ import type { HealthContribution } from '../health/contracts/health-contribution
 import { HostDiskHealthContribution } from './host-disk-health.contribution';
 import { HostDiskService } from './host-disk.service';
 
-jest.mock('node:fs/promises', () => ({ stat: jest.fn(), statfs: jest.fn() }));
+vi.mock('node:fs/promises', () => ({ stat: vi.fn(), statfs: vi.fn() }));
 
 const gib = 1024 ** 3;
 const data = '/app/data';
@@ -21,11 +22,11 @@ const missing = (path: unknown) =>
   Promise.reject(new Error(`ENOENT: ${String(path)}`));
 
 beforeEach(() => {
-  jest.useFakeTimers();
+  vi.useFakeTimers();
   disks = { [data]: { free: 100, total: 500 } };
   devices = {};
-  jest.mocked(statfs).mockReset();
-  jest.mocked(statfs).mockImplementation(((path: string) => {
+  vi.mocked(statfs).mockReset();
+  vi.mocked(statfs).mockImplementation(((path: string) => {
     const disk = disks[path];
     if (!disk) return missing(path);
     return Promise.resolve({
@@ -34,14 +35,11 @@ beforeEach(() => {
       blocks: (disk.total * gib) / 4096,
     });
   }) as never);
-  jest
-    .mocked(stat)
-    .mockImplementation(((path: string) =>
-      path in devices
-        ? Promise.resolve({ dev: devices[path] })
-        : missing(path)) as never);
+  vi.mocked(stat).mockImplementation(((path: string) =>
+    path in devices
+      ? Promise.resolve({ dev: devices[path] })
+      : missing(path)) as never);
 });
-afterEach(() => jest.useRealTimers());
 
 /** Saves as the settings file does: whoever follows it is told. */
 const settingsFile = () => {
@@ -118,7 +116,7 @@ describe('HostDiskService', () => {
     await expect(open(200).assertRoom()).rejects.toMatchObject({
       response: { minimumGb: 200 },
     });
-    jest.mocked(statfs).mockClear();
+    vi.mocked(statfs).mockClear();
     disks[data] = { free: 0, total: 500 };
     await expect(open(0).assertRoom()).resolves.toBeUndefined();
     expect(statfs).not.toHaveBeenCalled();
@@ -155,12 +153,12 @@ describe('HostDiskService', () => {
   it('measures again after a few seconds, not for every request', async () => {
     const disk = open();
     await Promise.all([disk.assertRoom(), disk.assertRoom()]);
-    const once = jest.mocked(statfs).mock.calls.length;
+    const once = vi.mocked(statfs).mock.calls.length;
     disks[data] = { free: 1, total: 500 };
     await disk.assertRoom();
     expect(statfs).toHaveBeenCalledTimes(once);
 
-    jest.advanceTimersByTime(5_000);
+    vi.advanceTimersByTime(5_000);
     await expect(disk.assertRoom()).rejects.toMatchObject({ status: 507 });
   });
 });

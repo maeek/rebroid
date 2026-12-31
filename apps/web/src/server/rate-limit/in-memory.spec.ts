@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { beforeEach, expect, it, vi } from 'vitest'
 
 const runtime = globalThis as typeof globalThis & { rebroidRateLimits?: unknown }
 const loadFreshModule = async () => {
@@ -9,7 +9,6 @@ const loadFreshModule = async () => {
 beforeEach(() => {
   delete runtime.rebroidRateLimits
 })
-afterEach(() => vi.useRealTimers())
 
 it('continues existing windows at capacity and reuses space when a shorter window expires', async () => {
   const { consumeRateLimit } = await loadFreshModule()

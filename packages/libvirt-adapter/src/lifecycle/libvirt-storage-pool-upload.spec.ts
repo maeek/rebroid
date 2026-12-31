@@ -1,3 +1,4 @@
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { Readable, Writable } from 'node:stream';
 import {
   ErrorNumber,
@@ -44,14 +45,14 @@ describe('LibvirtStoragePoolLifecycleService.uploadVolume', () => {
   let poolState: number;
   let received: Buffer[];
   const client = {
-    storagePoolLookupByUuid: jest.fn(async () => ({ pool })),
-    storagePoolGetInfo: jest.fn(async () => ({ state: poolState })),
-    storageVolLookupByName: jest.fn(),
-    storageVolCreateXml: jest.fn(),
-    storageVolUpload: jest.fn(),
-    storageVolDelete: jest.fn(),
-    storagePoolRefresh: jest.fn(),
-    close: jest.fn(),
+    storagePoolLookupByUuid: vi.fn(async () => ({ pool })),
+    storagePoolGetInfo: vi.fn(async () => ({ state: poolState })),
+    storageVolLookupByName: vi.fn(),
+    storageVolCreateXml: vi.fn(),
+    storageVolUpload: vi.fn(),
+    storageVolDelete: vi.fn(),
+    storagePoolRefresh: vi.fn(),
+    close: vi.fn(),
   };
   const calls = {
     openDedicatedClient: async () => client as unknown as LibvirtClient,

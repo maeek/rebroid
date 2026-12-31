@@ -1,5 +1,5 @@
+import { test } from "vitest";
 import assert from "node:assert/strict";
-import test from "node:test";
 import { UnauthorizedException } from "@nestjs/common";
 import { SidecarAuthGuard } from "./sidecar-auth.guard";
 

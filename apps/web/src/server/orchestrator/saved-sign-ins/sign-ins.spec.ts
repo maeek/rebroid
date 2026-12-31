@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { beforeEach, expect, it, vi } from 'vitest'
 import { recordAuditEvent } from '@/server/audit/events'
 import { getCurrentUser } from '@/server/auth/authorization'
 import { createSavedSignIn, deleteSavedSignIn, readSavedSignIns } from './sign-ins'
@@ -40,7 +40,6 @@ beforeEach(() => {
   vi.stubGlobal('fetch', fetchMock)
   signIn('remote-desktops:view')
 })
-afterEach(() => vi.unstubAllGlobals())
 
 it('reads the sign-ins of the account that asks', async () => {
   fetchMock.mockResolvedValue(Response.json({ signIns: [saved] }))

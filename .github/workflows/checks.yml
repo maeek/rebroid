@@ -68,38 +68,11 @@ jobs:
         with:
           turbo-scope: static-checks
 
-  # The web tests are the longest task, so they get a runner of their own.
-  web-tests:
+  tests:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     concurrency:
-      group: checks-web-tests-${{ github.ref }}
-      cancel-in-progress: ${{ github.ref != 'refs/heads/main' && !startsWith(github.ref, 'refs/tags/') }}
-    steps:
-      - name: Check out the commit
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: Set up the workspace
-        uses: ./.github/actions/setup-workspace
-        with:
-          turbo-scope: web-tests
-
-      - name: Run the web tests with coverage
-        run: pnpm turbo run test:coverage --filter=rebroid-web
-
-      - name: Save Turbo task results
-        if: ${{ github.ref == 'refs/heads/main' }}
-        uses: ./.github/actions/save-turbo-cache
-        with:
-          turbo-scope: web-tests
-
-  workspace-tests:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 20
-    concurrency:
-      group: checks-workspace-tests-${{ github.ref }}
+      group: checks-tests-${{ github.ref }}
       cancel-in-progress: ${{ github.ref != 'refs/heads/main' && !startsWith(github.ref, 'refs/tags/') }}
     steps:
       - name: Check out the commit
@@ -117,15 +90,10 @@ jobs:
       - name: Set up the workspace
         uses: ./.github/actions/setup-workspace
         with:
-          turbo-scope: workspace-tests
+          turbo-scope: tests
 
-      - name: Run the other workspace tests
-        run: pnpm turbo run test --filter='!rebroid-web' --filter='!@rebroid/agent-protocol'
-
-      # They limit how long a hostile agent may hold up the orchestrator, so
-      # nothing else may use the runner's processors meanwhile.
-      - name: Run the agent protocol tests on their own
-        run: pnpm turbo run test --filter=@rebroid/agent-protocol
+      - name: Run the tests with coverage
+        run: pnpm test:coverage
 
       # Needs gpg, which this runner has; the package's `test` script skips it.
       - name: Run the libvirt-rpc signature tests
@@ -135,7 +103,7 @@ jobs:
         if: ${{ github.ref == 'refs/heads/main' }}
         uses: ./.github/actions/save-turbo-cache
         with:
-          turbo-scope: workspace-tests
+          turbo-scope: tests
 
   # @rebroid/libvirt-rpc declares Node 20 or newer, unlike the apps, so its
   # compiled tests also run on the older Node releases it supports.
@@ -199,10 +167,10 @@ jobs:
         with:
           turbo-scope: build
 
-  # Together the four jobs above run everything in `pnpm check`. This job keeps
+  # Together static-checks, tests and build run everything in `pnpm check`. This job keeps
   # one `check` status to require, and fails unless all of them passed.
   check:
-    needs: [static-checks, web-tests, workspace-tests, build]
+    needs: [static-checks, tests, build]
     if: ${{ !cancelled() }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5

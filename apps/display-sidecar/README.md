@@ -17,8 +17,8 @@ Settings are parsed in [sidecar-config.service.ts](src/modules/shared/sidecar-co
 
 ```bash
 pnpm --filter @rebroid/display-sidecar typecheck
-pnpm turbo run test --filter=@rebroid/display-sidecar
-cd apps/display-sidecar/webrtc-bridge && go test ./...
+pnpm vitest run apps/display-sidecar
+pnpm --filter @rebroid/display-sidecar test   # the WebRTC bridge; needs Go
 ```
 
 ### Audio

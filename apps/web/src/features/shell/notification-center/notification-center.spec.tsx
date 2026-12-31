@@ -66,7 +66,6 @@ beforeEach(() => {
 })
 afterEach(() => {
   closeCenterPanel()
-  vi.unstubAllGlobals()
 })
 
 const Bell = ({ withJobs = true }: { withJobs?: boolean }) => (

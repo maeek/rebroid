@@ -1,9 +1,9 @@
+import { it, expect, beforeEach, vi } from 'vitest';
 import { WorkspaceStreamTurns } from './workspace-stream-turns';
 
 const never = new AbortController().signal;
 
-beforeEach(() => jest.useFakeTimers());
-afterEach(() => jest.useRealTimers());
+beforeEach(() => vi.useFakeTimers());
 
 it('lets the streams of one workspace open one after the other, in their order', async () => {
   const turns = new WorkspaceStreamTurns();
@@ -14,14 +14,14 @@ it('lets the streams of one workspace open one after the other, in their order',
   void open('a', 'second');
   void open('a', 'third');
   void open('b', 'other');
-  await jest.advanceTimersByTimeAsync(0);
+  await vi.advanceTimersByTimeAsync(0);
   expect(opened).toEqual(['first', 'other']);
-  await jest.advanceTimersByTimeAsync(700);
+  await vi.advanceTimersByTimeAsync(700);
   expect(opened).toEqual(['first', 'other', 'second']);
-  await jest.advanceTimersByTimeAsync(700);
+  await vi.advanceTimersByTimeAsync(700);
   expect(opened).toEqual(['first', 'other', 'second', 'third']);
 
-  await jest.advanceTimersByTimeAsync(700);
+  await vi.advanceTimersByTimeAsync(700);
   await open('a', 'later');
   expect(opened.at(-1)).toBe('later');
 });
@@ -33,5 +33,5 @@ it('stops waiting when the stream is given up', async () => {
   const waiting = expect(turns.take('a', given.signal)).rejects.toBe('closed');
   given.abort('closed');
   await waiting;
-  expect(jest.getTimerCount()).toBe(0);
+  expect(vi.getTimerCount()).toBe(0);
 });

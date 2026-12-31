@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { getCurrentUserContext } from '@/server/orchestrator/current-user'
 import { accountContext } from '@/test/orchestrator-fixtures'
 import { DELETE, GET, POST } from './route'
@@ -34,7 +34,6 @@ beforeEach(() => {
     accountContext({ permissions: { 'virtual-machines:view': true } as PermissionMap })
   )
 })
-afterEach(() => vi.unstubAllGlobals())
 
 describe('the guest tools of a machine', () => {
   it('need no more than to see the machine', async () => {

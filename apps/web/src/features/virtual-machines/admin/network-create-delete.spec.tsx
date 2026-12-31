@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { QueryClientWrapper } from '@/shared/testing/query-client-wrapper'
 import { previewNetworkPage, previewNetworkReads, previewStoppedNetworkPage } from './inventory-preview'
 import { DeleteNetworksDialog } from './network-delete-dialog'
@@ -57,9 +57,6 @@ beforeEach(() => {
     data: items.map(() => done)
   }))
   attach({})
-})
-afterEach(() => {
-  vi.clearAllMocks()
 })
 
 describe('Add network', () => {

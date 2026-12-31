@@ -1,3 +1,4 @@
+import { describe, it, expect } from 'vitest';
 import type { LibvirtMachineInsightsPort } from '@rebroid/libvirt-adapter/contracts';
 import { scopeModel } from '../testing/scope-model';
 import { MachineInsightsService } from './machine-insights.service';

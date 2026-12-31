@@ -1,3 +1,11 @@
+import {
+  describe,
+  it,
+  expect,
+  beforeEach,
+  vi,
+  type MockInstance,
+} from 'vitest';
 import { Logger } from '@nestjs/common';
 import {
   LibvirtAdapterError,
@@ -13,20 +21,15 @@ const folder = 'virtual-machines/Lab_one-a';
 describe('the definitions of virtual machines for a backup', () => {
   let fake: InMemoryLibvirt;
   let enabled: boolean;
-  let warn: jest.SpyInstance;
+  let warn: MockInstance;
 
   beforeEach(() => {
-    warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation();
+    warn = vi.spyOn(Logger.prototype, 'warn').mockReturnValue();
     enabled = true;
     fake = new InMemoryLibvirt([
       { id: 'a', name: 'Lab one', seed: seedA },
       { id: 'b', name: 'Lab two', seed: seedB },
     ]);
-  });
-
-  afterEach(() => {
-    jest.restoreAllMocks();
-    jest.useRealTimers();
   });
 
   const read = (signal = new AbortController().signal) =>
@@ -68,7 +71,7 @@ describe('the definitions of virtual machines for a backup', () => {
   });
 
   it('takes the stored definition of a running machine, not that of its run', async () => {
-    jest.spyOn(fake, 'insightsPort', 'get').mockReturnValue({
+    vi.spyOn(fake, 'insightsPort', 'get').mockReturnValue({
       ...fake.insightsPort,
       pendingChanges: async ({ uuid }: { uuid: string }) => ({
         running: uuid === web,
@@ -124,9 +127,9 @@ describe('the definitions of virtual machines for a backup', () => {
 
   it('gives a host that does not answer a limited time', async () => {
     const limit = new AbortController();
-    jest.spyOn(AbortSignal, 'timeout').mockReturnValue(limit.signal);
+    vi.spyOn(AbortSignal, 'timeout').mockReturnValue(limit.signal);
     // Like the adapter, which ends a call when its signal does.
-    const pools = jest
+    const pools = vi
       .spyOn(fake, 'getStoragePoolXml')
       .mockImplementation(
         (_ref, signal) =>

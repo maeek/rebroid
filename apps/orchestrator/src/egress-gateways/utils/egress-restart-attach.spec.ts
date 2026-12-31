@@ -1,3 +1,4 @@
+import { describe, it, expect, vi } from 'vitest';
 import { EgressRouteConflictError } from '../../docker/contracts/docker-egress-networks.port';
 import {
   EgressRestartAttachError,
@@ -17,34 +18,36 @@ const fakeDocker = () => {
   const calls: string[] = [];
   let running = true;
   const docker = {
-    listNamespaceDependents: jest.fn<
-      ReturnType<RestartAttachDocker['listNamespaceDependents']>,
-      Parameters<RestartAttachDocker['listNamespaceDependents']>
+    listNamespaceDependents: vi.fn<
+      RestartAttachDocker['listNamespaceDependents']
     >(async () => [
       { id: 'tx-id', name: 'transmission', running: true },
       { id: 'sonarr-id', name: 'sonarr', running: true },
       { id: 'idle-id', name: 'idle', running: false },
       { id: 'radarr-id', name: 'radarr', running: true },
     ]),
-    stopContainer: jest.fn<Promise<void>, [string, number]>(async (id) => {
-      calls.push(`stop ${id}`);
-      if (id === 'vpn-id') running = false;
-    }),
-    attachContainer: jest.fn<
-      ReturnType<RestartAttachDocker['attachContainer']>,
-      Parameters<RestartAttachDocker['attachContainer']>
-    >(async (id, network, ip) => {
-      calls.push(`attach ${id} ${network} ${ip}`);
-      if (running) throw new EgressRouteConflictError(network, ip, null);
-      return [];
-    }),
-    startContainer: jest.fn<Promise<void>, [string]>(async (id) => {
+    stopContainer: vi.fn<(...args: [string, number]) => Promise<void>>(
+      async (id) => {
+        calls.push(`stop ${id}`);
+        if (id === 'vpn-id') running = false;
+      },
+    ),
+    attachContainer: vi.fn<RestartAttachDocker['attachContainer']>(
+      async (id, network, ip) => {
+        calls.push(`attach ${id} ${network} ${ip}`);
+        if (running) throw new EgressRouteConflictError(network, ip, null);
+        return [];
+      },
+    ),
+    startContainer: vi.fn<(...args: [string]) => Promise<void>>(async (id) => {
       calls.push(`start ${id}`);
       if (id === 'vpn-id') running = true;
     }),
-    restartContainer: jest.fn<Promise<void>, [string]>(async (id) => {
-      calls.push(`restart ${id}`);
-    }),
+    restartContainer: vi.fn<(...args: [string]) => Promise<void>>(
+      async (id) => {
+        calls.push(`restart ${id}`);
+      },
+    ),
   };
   return { docker, calls };
 };

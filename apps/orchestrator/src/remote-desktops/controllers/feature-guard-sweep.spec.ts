@@ -1,3 +1,4 @@
+import { it, expect } from 'vitest';
 import { MODULE_METADATA } from '@nestjs/common/constants';
 import {
   describeFeatureGuardSweep,

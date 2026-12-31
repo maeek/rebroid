@@ -1,3 +1,4 @@
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 import {
   ConnectListAllDomainsFlags,
   DomainState,
@@ -46,7 +47,7 @@ describe('LibvirtInventoryService', () => {
   /** What the next start uses; the same as now while it is null. */
   let storedXml: (() => string) | null = null;
   const client = {
-    connectListAllDomains: jest.fn(async ({ flags }: { flags: number }) => {
+    connectListAllDomains: vi.fn(async ({ flags }: { flags: number }) => {
       if (flags === ConnectListAllDomainsFlags.PERSISTENT) {
         return { domains: domains.slice(0, 2), ret: 2 };
       }
@@ -55,13 +56,13 @@ describe('LibvirtInventoryService', () => {
       }
       return { domains, ret: domains.length };
     }),
-    domainGetState: jest.fn(async ({ dom }: { dom: NonnullDomain }) => {
+    domainGetState: vi.fn(async ({ dom }: { dom: NonnullDomain }) => {
       if (nameOf(dom) === 'gone') throw libvirtError(ErrorNumber.ERR_NO_DOMAIN);
       return nameOf(dom) === 'broken'
         ? { state: DomainState.PAUSED, reason: 5 }
         : { state: DomainState.RUNNING, reason: 1 };
     }),
-    domainGetXmlDesc: jest.fn(
+    domainGetXmlDesc: vi.fn(
       async ({ dom, flags }: { dom: NonnullDomain; flags: number }) => {
         xmlFlags.push(flags);
         if (flags === DomainXMLFlags.INACTIVE && storedXml)
@@ -75,14 +76,14 @@ describe('LibvirtInventoryService', () => {
         };
       },
     ),
-    domainLookupByUuid: jest.fn(async ({ uuid }: { uuid: Uint8Array }) => {
+    domainLookupByUuid: vi.fn(async ({ uuid }: { uuid: Uint8Array }) => {
       const found = domains.find((dom) => Buffer.compare(dom.uuid, uuid) === 0);
       if (!found) throw libvirtError(ErrorNumber.ERR_NO_DOMAIN);
       return { dom: found };
     }),
-    domainIsPersistent: jest.fn(async () => ({ persistent: 1 })),
-    domainGetAutostart: jest.fn(async () => ({ autostart: 0 })),
-    storagePoolListAllVolumes: jest.fn(
+    domainIsPersistent: vi.fn(async () => ({ persistent: 1 })),
+    domainGetAutostart: vi.fn(async () => ({ autostart: 0 })),
+    storagePoolListAllVolumes: vi.fn(
       async ({ pool }: { pool: { uuid: Uint8Array } }) => {
         if (Buffer.compare(pool.uuid, parseUuid(POOL) as Uint8Array) !== 0) {
           throw libvirtError(ErrorNumber.ERR_NO_STORAGE_POOL);
@@ -90,38 +91,36 @@ describe('LibvirtInventoryService', () => {
         return volumes;
       },
     ),
-    storageVolGetXmlDesc: jest.fn(
-      async ({ vol }: { vol: { name: string } }) => ({
-        xml:
-          vol.name === 'broken.img'
-            ? '<volume><name>broken'
-            : readFixture('volumes/qcow2.xml'),
-      }),
-    ),
-    connectListAllNetworks: jest.fn(async () => ({
+    storageVolGetXmlDesc: vi.fn(async ({ vol }: { vol: { name: string } }) => ({
+      xml:
+        vol.name === 'broken.img'
+          ? '<volume><name>broken'
+          : readFixture('volumes/qcow2.xml'),
+    })),
+    connectListAllNetworks: vi.fn(async () => ({
       nets: [
         { name: 'default', uuid: parseUuid(GONE) as Uint8Array },
         { name: 'odd', uuid: parseUuid(BROKEN) as Uint8Array },
       ],
       ret: 2,
     })),
-    networkIsActive: jest.fn(async () => ({ active: 1 })),
-    networkGetAutostart: jest.fn(async () => ({ autostart: 1 })),
-    networkGetXmlDesc: jest.fn(async ({ net }: { net: { name: string } }) => ({
+    networkIsActive: vi.fn(async () => ({ active: 1 })),
+    networkGetAutostart: vi.fn(async () => ({ autostart: 1 })),
+    networkGetXmlDesc: vi.fn(async ({ net }: { net: { name: string } }) => ({
       xml: net.name === 'odd' ? 'nope' : readFixture('networks/nat.xml'),
     })),
-    connectListAllStoragePools: jest.fn(async () => ({
+    connectListAllStoragePools: vi.fn(async () => ({
       pools: [{ name: 'images', uuid: parseUuid(POOL) as Uint8Array }],
       ret: 1,
     })),
-    storagePoolGetInfo: jest.fn(async () => ({
+    storagePoolGetInfo: vi.fn(async () => ({
       state: 2,
       capacity: 100n,
       allocation: 40n,
       available: 60n,
     })),
-    nodeGetInfo: jest.fn(async () => ({ cpus: 8 })),
-    nodeGetCpuStats: jest.fn(async ({ nparams }: { nparams: number }) => ({
+    nodeGetInfo: vi.fn(async () => ({ cpus: 8 })),
+    nodeGetCpuStats: vi.fn(async ({ nparams }: { nparams: number }) => ({
       params:
         nparams === 0
           ? []
@@ -133,7 +132,7 @@ describe('LibvirtInventoryService', () => {
             ],
       nparams: 4,
     })),
-    nodeGetMemoryStats: jest.fn(async ({ nparams }: { nparams: number }) => ({
+    nodeGetMemoryStats: vi.fn(async ({ nparams }: { nparams: number }) => ({
       params:
         nparams === 0
           ? []
@@ -144,12 +143,12 @@ describe('LibvirtInventoryService', () => {
             ],
       nparams: 3,
     })),
-    storagePoolGetAutostart: jest.fn(async () => ({ autostart: 0 })),
-    storagePoolGetXmlDesc: jest.fn(async () => ({ xml: '<pool type="x">' })),
+    storagePoolGetAutostart: vi.fn(async () => ({ autostart: 0 })),
+    storagePoolGetXmlDesc: vi.fn(async () => ({ xml: '<pool type="x">' })),
   };
   const calls = {
     // The real host maps errors; so does this stand-in.
-    call: jest.fn(async (_options: unknown, fn: HostCallFunction<unknown>) => {
+    call: vi.fn(async (_options: unknown, fn: HostCallFunction<unknown>) => {
       try {
         return await callOn(client, fn);
       } catch (error) {

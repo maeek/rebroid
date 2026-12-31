@@ -2,7 +2,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
-const protectedRoot = resolve(process.cwd(), 'src/app/(protected)')
+const protectedRoot = resolve(import.meta.dirname, '../../app/(protected)')
 
 /** Pages that only send on to another page show nothing of their own. */
 const indexRoutes = [

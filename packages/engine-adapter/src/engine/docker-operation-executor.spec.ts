@@ -1,3 +1,4 @@
+import { describe, it, expect, vi } from 'vitest';
 import type Dockerode from 'dockerode';
 import {
   OperationDeadline,
@@ -13,10 +14,10 @@ const docker = {} as Dockerode;
 
 function setup(limits: { reads?: number; longOperations?: number } = {}) {
   const metrics = {
-    configure: jest.fn(),
-    queueDockerOperation: jest.fn(),
-    recordDockerRetry: jest.fn(),
-    observe: jest.fn(
+    configure: vi.fn(),
+    queueDockerOperation: vi.fn<(kind: string, delta: number) => void>(),
+    recordDockerRetry: vi.fn(),
+    observe: vi.fn(
       (
         _className: string,
         _operationName: string,
@@ -43,7 +44,7 @@ function setup(limits: { reads?: number; longOperations?: number } = {}) {
   });
   const queued = () =>
     metrics.queueDockerOperation.mock.calls.reduce(
-      (total, [, delta]: [string, number]) => total + delta,
+      (total, [, delta]) => total + delta,
       0,
     );
   return { executor, metrics, queued };
@@ -67,23 +68,18 @@ const flush = async () => {
 };
 
 describe(DockerOperationExecutor.name, () => {
-  afterEach(() => {
-    jest.useRealTimers();
-    jest.restoreAllMocks();
-  });
-
   describe('read', () => {
     it('retries transient transport errors and records each retry', async () => {
-      jest.useFakeTimers();
+      vi.useFakeTimers();
       const { executor, metrics, queued } = setup();
-      const operation = jest
+      const operation = vi
         .fn()
         .mockRejectedValueOnce(transient())
         .mockRejectedValueOnce(transient())
         .mockResolvedValue('inspected');
 
       const result = executor.read(operation, 'Inspect container abc');
-      await jest.advanceTimersByTimeAsync(1_000);
+      await vi.advanceTimersByTimeAsync(1_000);
 
       await expect(result).resolves.toBe('inspected');
       expect(operation).toHaveBeenCalledTimes(3);
@@ -95,17 +91,17 @@ describe(DockerOperationExecutor.name, () => {
     });
 
     it('gives up after three attempts and does not retry other errors', async () => {
-      jest.useFakeTimers();
+      vi.useFakeTimers();
       const { executor } = setup();
-      const flaky = jest.fn().mockRejectedValue(transient());
+      const flaky = vi.fn().mockRejectedValue(transient());
       const failed = expect(executor.read(flaky)).rejects.toThrow(
         'socket hang up',
       );
-      await jest.advanceTimersByTimeAsync(1_000);
+      await vi.advanceTimersByTimeAsync(1_000);
       await failed;
       expect(flaky).toHaveBeenCalledTimes(3);
 
-      const missing = jest
+      const missing = vi
         .fn()
         .mockRejectedValue(
           Object.assign(new Error('gone'), { statusCode: 404 }),
@@ -115,10 +111,10 @@ describe(DockerOperationExecutor.name, () => {
     });
 
     it('stops retrying once the caller cancels', async () => {
-      jest.useFakeTimers();
+      vi.useFakeTimers();
       const { executor } = setup();
       const controller = new AbortController();
-      const operation = jest.fn().mockImplementation(async () => {
+      const operation = vi.fn().mockImplementation(async () => {
         controller.abort(new Error('cancelled'));
         throw transient();
       });
@@ -132,7 +128,7 @@ describe(DockerOperationExecutor.name, () => {
     it('limits concurrent reads and reports dispatch after admission', async () => {
       const { executor } = setup({ reads: 1 });
       const first = deferred<string>();
-      const dispatched = jest.fn();
+      const dispatched = vi.fn();
       const firstRead = executor.read(() => first.promise);
       const secondRead = executor.read(async () => 'second', 'Docker read', {
         onDispatched: dispatched,
@@ -150,7 +146,7 @@ describe(DockerOperationExecutor.name, () => {
       const { executor, queued } = setup({ reads: 1 });
       const first = deferred();
       const firstRead = executor.read(() => first.promise);
-      const operation = jest.fn();
+      const operation = vi.fn();
 
       await expect(
         executor.read(operation, 'Docker read', {
@@ -163,7 +159,7 @@ describe(DockerOperationExecutor.name, () => {
       expect(queued()).toBe(0);
     });
     it('times out a dispatched read that Docker never answers and frees its slot', async () => {
-      jest.useFakeTimers();
+      vi.useFakeTimers();
       const { executor, queued } = setup({ reads: 1 });
       let forwarded: AbortSignal | undefined;
       const hung = executor.read((signal) => {
@@ -175,7 +171,7 @@ describe(DockerOperationExecutor.name, () => {
         OperationDeadlineExceededError,
       );
 
-      await jest.advanceTimersByTimeAsync(30_000);
+      await vi.advanceTimersByTimeAsync(30_000);
       await expectation;
       expect(forwarded?.aborted).toBe(true);
       await expect(next).resolves.toBe('next');
@@ -221,7 +217,7 @@ describe(DockerOperationExecutor.name, () => {
     });
 
     it('marks a reset only on a read, because a reset change may have been made', async () => {
-      jest.useFakeTimers();
+      vi.useFakeTimers();
       const { executor } = setup();
       const changed = transient();
       expect(
@@ -230,12 +226,12 @@ describe(DockerOperationExecutor.name, () => {
       expect(isEngineUnavailable(changed)).toBe(false);
 
       const read = rejected(executor.read(() => Promise.reject(transient())));
-      await jest.advanceTimersByTimeAsync(1_000);
+      await vi.advanceTimersByTimeAsync(1_000);
       expect(isEngineUnavailable(await read)).toBe(true);
     });
 
     it('marks its own read timeout, not a deadline or cancellation of the caller', async () => {
-      jest.useFakeTimers();
+      vi.useFakeTimers();
       const { executor } = setup();
       const silent = () => new Promise<never>(() => undefined);
       const controller = new AbortController();
@@ -250,7 +246,7 @@ describe(DockerOperationExecutor.name, () => {
       );
       controller.abort(new Error('cancelled'));
 
-      await jest.advanceTimersByTimeAsync(30_000);
+      await vi.advanceTimersByTimeAsync(30_000);
       expect(isEngineUnavailable(await own)).toBe(true);
       expect(isEngineUnavailable(await deadline)).toBe(false);
       expect(isEngineUnavailable(await cancelled)).toBe(false);
@@ -270,7 +266,7 @@ describe(DockerOperationExecutor.name, () => {
     it('shares one in-flight read per key and starts a new one after it settles', async () => {
       const { executor } = setup();
       const pending = deferred<string>();
-      const operation = jest
+      const operation = vi
         .fn()
         .mockReturnValueOnce(pending.promise)
         .mockResolvedValue('fresh');
@@ -355,7 +351,7 @@ describe(DockerOperationExecutor.name, () => {
 
   describe('longOperation', () => {
     it('reports its own timeout and waits for cleanup when asked', async () => {
-      jest.useFakeTimers();
+      vi.useFakeTimers();
       const { executor } = setup();
       let observedSignal!: AbortSignal;
       let cleaned = false;
@@ -379,10 +375,10 @@ describe(DockerOperationExecutor.name, () => {
       );
       const outcome = result.catch((error: Error) => error);
 
-      await jest.advanceTimersByTimeAsync(200);
+      await vi.advanceTimersByTimeAsync(200);
       expect(observedSignal.aborted).toBe(true);
       expect(executor.hasPendingDockerWork).toBe(true);
-      await jest.advanceTimersByTimeAsync(50);
+      await vi.advanceTimersByTimeAsync(50);
 
       const error = await outcome;
       expect(error).toMatchObject({
@@ -394,7 +390,7 @@ describe(DockerOperationExecutor.name, () => {
     });
 
     it('rejects with the deadline error when the caller supplied a deadline', async () => {
-      jest.useFakeTimers();
+      vi.useFakeTimers();
       const { executor } = setup();
       const result = executor
         .longOperation(
@@ -410,7 +406,7 @@ describe(DockerOperationExecutor.name, () => {
         )
         .catch((error: unknown) => error);
 
-      await jest.advanceTimersByTimeAsync(100);
+      await vi.advanceTimersByTimeAsync(100);
       await expect(result).resolves.toBeInstanceOf(
         OperationDeadlineExceededError,
       );
@@ -420,7 +416,7 @@ describe(DockerOperationExecutor.name, () => {
       const { executor } = setup({ longOperations: 1 });
       const controller = new AbortController();
       const settle = deferred();
-      const started = jest.fn();
+      const started = vi.fn();
       const first = executor
         .longOperation(
           'container_image_gapps_worker',
@@ -434,7 +430,7 @@ describe(DockerOperationExecutor.name, () => {
           { signal: controller.signal, waitForCleanup: true },
         )
         .catch((error: unknown) => error);
-      const second = jest.fn().mockResolvedValue('second');
+      const second = vi.fn().mockResolvedValue('second');
       const queuedSecond = executor.longOperation(
         'container_exec',
         'Execute command',

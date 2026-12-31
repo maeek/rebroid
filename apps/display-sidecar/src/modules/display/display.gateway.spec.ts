@@ -1,7 +1,7 @@
+import { test, vi } from "vitest";
 import assert from "node:assert/strict";
 import { NotFoundException } from "@nestjs/common";
 import type { IncomingMessage } from "node:http";
-import test from "node:test";
 import { WebSocket } from "ws";
 import type { ScrcpyStreamOptions } from "../scrcpy/scrcpy.types";
 import { DisplayGateway } from "./display.gateway";
@@ -206,7 +206,7 @@ for (const [bufferedAmount, burstSize, backpressured] of [
 }
 
 test("a viewer that falls behind skips to a key frame after it caught up", async (t) => {
-  t.mock.timers.enable({ apis: ["Date"], now: 0 });
+  vi.useFakeTimers({ toFake: ["Date"], now: 0 });
   const received: number[] = [];
   let report!: (data: Buffer, isBinary: boolean) => void;
   const turn = () => new Promise<void>((resolve) => setImmediate(resolve));
@@ -236,7 +236,7 @@ test("a viewer that falls behind skips to a key frame after it caught up", async
             });
             // Reports stop for frames 60 to 199, as on a link that is too slow.
             if (frame < 60 || frame >= 200) acknowledge();
-            t.mock.timers.tick(17);
+            vi.advanceTimersByTime(17);
             await turn();
           }
           sink.close();

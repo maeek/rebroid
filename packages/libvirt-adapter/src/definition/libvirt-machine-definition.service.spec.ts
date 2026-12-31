@@ -1,3 +1,4 @@
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 import {
   DomainXMLFlags,
   ErrorNumber,
@@ -34,10 +35,10 @@ describe('LibvirtMachineDefinitionService', () => {
       },
       '/images/own.qcow2': { format: 'qcow2', content: qcow2Header() },
     }),
-    connectListAllNodeDevices: jest.fn(async () => ({
+    connectListAllNodeDevices: vi.fn(async () => ({
       devices: [{ name: 'pci_0' }, { name: 'usb_0' }, { name: 'mdev_0' }],
     })),
-    nodeDeviceGetXmlDesc: jest.fn(async ({ name }: { name: string }) => {
+    nodeDeviceGetXmlDesc: vi.fn(async ({ name }: { name: string }) => {
       const caps: Record<string, string> = {
         pci_0:
           '<capability type="pci"><domain>0</domain><bus>16</bus><slot>1</slot><function>0</function></capability>',
@@ -48,16 +49,16 @@ describe('LibvirtMachineDefinitionService', () => {
       };
       return { xml: '<device><path>private</path>' + caps[name] + '</device>' };
     }),
-    domainLookupByUuid: jest.fn(async () => ({ dom })),
-    domainIsPersistent: jest.fn(async () => ({ persistent })),
-    domainGetXmlDesc: jest.fn(async () => ({ xml: stored })),
-    domainDefineXmlFlags: jest.fn(async ({ xml: next }: { xml: string }) => {
+    domainLookupByUuid: vi.fn(async () => ({ dom })),
+    domainIsPersistent: vi.fn(async () => ({ persistent })),
+    domainGetXmlDesc: vi.fn(async () => ({ xml: stored })),
+    domainDefineXmlFlags: vi.fn(async ({ xml: next }: { xml: string }) => {
       stored = next;
       return { dom };
     }),
   };
   const calls = {
-    call: jest.fn(async (_options: unknown, fn: HostCallFunction<unknown>) => {
+    call: vi.fn(async (_options: unknown, fn: HostCallFunction<unknown>) => {
       try {
         return await callOn(client, fn);
       } catch (error) {
@@ -80,7 +81,7 @@ describe('LibvirtMachineDefinitionService', () => {
     dom = { name: 'vm', uuid: parseUuid(UUID) as Uint8Array, id: -1 };
     persistent = 1;
     stored = xml;
-    jest.clearAllMocks();
+    vi.clearAllMocks();
   });
 
   it('reads the stored definition with secrets for the hash only', async () => {

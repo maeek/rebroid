@@ -1,3 +1,4 @@
+import { describe, it, expect } from 'vitest';
 import { networkDefinitionXml } from './network-definition-xml';
 
 describe('networkDefinitionXml', () => {

@@ -1,3 +1,4 @@
+import { describe, it, expect, vi } from 'vitest';
 import { ConfigService } from '@nestjs/config';
 import { FeatureFlagsService } from '../../feature-flags/feature-flags.service';
 import type {
@@ -27,8 +28,8 @@ const sourceOf = (
 });
 
 describe('disabled firewall policy enforcement', () => {
-  const agent = { apply: jest.fn(), remove: jest.fn() };
-  const getContainerIp = jest.fn();
+  const agent = { apply: vi.fn(), remove: vi.fn() };
+  const getContainerIp = vi.fn();
   const service = new NetworkPolicyService(
     {} as ConfigService,
     { getContainerIp } as unknown as NetworkPolicyRuntimeService,
@@ -70,10 +71,10 @@ describe('manual firewall reconciliation completeness', () => {
   });
 
   const setup = (...sources: NetworkPolicyTargetsPort[]) => {
-    const observeStartupRuntime = jest.fn();
+    const observeStartupRuntime = vi.fn();
     const agent = {
-      reconcile: jest.fn().mockResolvedValue({ status: 'applied' }),
-      apply: jest.fn().mockResolvedValue({ status: 'applied' }),
+      reconcile: vi.fn().mockResolvedValue({ status: 'applied' }),
+      apply: vi.fn().mockResolvedValue({ status: 'applied' }),
     };
     const service = new NetworkPolicyService(
       { get: () => [] } as unknown as ConfigService,
@@ -155,7 +156,7 @@ describe('manual firewall reconciliation completeness', () => {
 
   it('sends nothing while one kind of machine cannot be read', async () => {
     const { service, agent } = setup(sourceOf(app('device')), {
-      findRestrictedRuntimePolicyTargets: jest
+      findRestrictedRuntimePolicyTargets: vi
         .fn()
         .mockRejectedValue(new Error('database is locked')),
     });
@@ -181,16 +182,16 @@ describe('stale firewall agent responses', () => {
 
   const setup = () => {
     const agent = {
-      reconcile: jest.fn(),
-      apply: jest.fn(),
-      refresh: jest.fn(),
-      remove: jest.fn(),
+      reconcile: vi.fn(),
+      apply: vi.fn(),
+      refresh: vi.fn(),
+      remove: vi.fn(),
     };
     const runtimes = {
-      observeStartupRuntime: jest
+      observeStartupRuntime: vi
         .fn()
         .mockResolvedValue({ state: 'live', address: '10.1.0.2' }),
-      getContainerIp: jest.fn().mockResolvedValue('10.1.0.2'),
+      getContainerIp: vi.fn().mockResolvedValue('10.1.0.2'),
     };
     const service = new NetworkPolicyService(
       { get: () => [] } as unknown as ConfigService,
@@ -348,24 +349,24 @@ describe('egress gateway routing', () => {
     } = {},
   ) => {
     const agent = {
-      reconcile: jest.fn().mockResolvedValue({ status: 'applied' }),
-      apply: jest.fn().mockResolvedValue({ status: 'applied' }),
-      refresh: jest.fn().mockResolvedValue({ status: 'applied' }),
-      remove: jest.fn().mockResolvedValue({ status: 'applied' }),
+      reconcile: vi.fn().mockResolvedValue({ status: 'applied' }),
+      apply: vi.fn().mockResolvedValue({ status: 'applied' }),
+      refresh: vi.fn().mockResolvedValue({ status: 'applied' }),
+      remove: vi.fn().mockResolvedValue({ status: 'applied' }),
     };
     const runtimes = {
-      observeStartupRuntime: jest
+      observeStartupRuntime: vi
         .fn()
         .mockResolvedValue({ state: 'live', address: '10.1.0.2' }),
-      getContainerIp: jest.fn().mockResolvedValue('10.1.0.2'),
+      getContainerIp: vi.fn().mockResolvedValue('10.1.0.2'),
     };
     const gateways = {
-      resolveEgressSection: jest
+      resolveEgressSection: vi
         .fn()
         .mockResolvedValue(
           options.section === undefined ? section : options.section,
         ),
-      describeGateways: jest.fn().mockResolvedValue(
+      describeGateways: vi.fn().mockResolvedValue(
         new Map([
           [
             'gateway-nl',
@@ -379,7 +380,7 @@ describe('egress gateway routing', () => {
       ),
     };
     const egressNetworks = {
-      getBridgeInterface: jest
+      getBridgeInterface: vi
         .fn()
         .mockResolvedValue(
           options.sourceBridge === undefined
@@ -587,10 +588,10 @@ describe('runtimes that may not reach Rebroid', () => {
   });
 
   const setup = (defaultAllowDestinations?: string[]) => {
-    const agent = { apply: jest.fn().mockResolvedValue({ status: 'applied' }) };
+    const agent = { apply: vi.fn().mockResolvedValue({ status: 'applied' }) };
     const networks = {
-      getManagedIpv4Subnet: jest.fn().mockResolvedValue('10.1.0.0/28'),
-      getDeviceFixedIp: jest.fn().mockResolvedValue('10.1.0.2'),
+      getManagedIpv4Subnet: vi.fn().mockResolvedValue('10.1.0.0/28'),
+      getDeviceFixedIp: vi.fn().mockResolvedValue('10.1.0.2'),
     };
     const service = new NetworkPolicyService(
       {

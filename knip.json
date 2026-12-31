@@ -5,13 +5,16 @@
   "workspaces": {
     ".": {
       "entry": [
-        "deploy/image-builds.mjs"
+        "deploy/image-builds.mjs",
+        "test/*.ts"
       ]
     },
     "apps/web": {
       "entry": [
         "src/app/**/*.{ts,tsx}",
-        "src/server/persistence/restore/cli.ts"
+        "src/server/persistence/restore/cli.ts",
+        "src/**/*.spec.{ts,tsx}",
+        "src/test/*.ts"
       ],
       "ignoreBinaries": [
         "vm_stat"
@@ -23,7 +26,9 @@
     "apps/orchestrator": {
       "entry": [
         "src/main.ts",
-        "src/backups/restore/restore-main.ts"
+        "src/backups/restore/restore-main.ts",
+        "src/**/*.spec.ts",
+        "benchmarks/**/*.spec.ts"
       ],
       "project": [
         "src/**/*.ts"
@@ -32,7 +37,8 @@
     "apps/display-sidecar": {
       "entry": [
         "src/modules/display/viewer/src/app.ts",
-        "src/**/*.spec.ts"
+        "src/**/*.spec.ts",
+        "scripts/*.test.mjs"
       ],
       "ignoreBinaries": [
         "go"
@@ -44,15 +50,22 @@
     "apps/firewall-agent": {
       "project": [
         "src/**/*.ts"
+      ],
+      "entry": [
+        "src/**/*.test.ts"
       ]
     },
     "apps/stream-relay": {
       "project": [
         "src/**/*.ts"
+      ],
+      "entry": [
+        "src/**/*.{spec,test}.ts"
       ]
     },
     "apps/host-agent": {
       "entry": [
+        "src/index.ts",
         "src/**/*.spec.ts"
       ],
       "project": [
@@ -79,20 +92,18 @@
       "project": [
         "src/**/*.ts"
       ],
-      "ignoreDependencies": [
-        "ts-node"
+      "entry": [
+        "src/**/*.spec.ts"
       ]
     },
     "packages/libvirt-adapter": {
       "entry": [
         "src/**/*.integration.ts",
-        "src/**/*.console-integration.ts"
+        "src/**/*.console-integration.ts",
+        "src/**/*.spec.ts"
       ],
       "project": [
         "src/**/*.ts"
-      ],
-      "ignoreDependencies": [
-        "ts-node"
       ]
     },
     "packages/libvirt-rpc": {

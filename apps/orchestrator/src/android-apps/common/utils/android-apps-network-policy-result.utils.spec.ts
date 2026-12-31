@@ -1,3 +1,4 @@
+import { describe, it, expect } from 'vitest';
 import { AndroidApplication } from '../../android-application.entity';
 import { deriveNetworkPolicyResult } from './android-apps-network-policy-result.utils';
 

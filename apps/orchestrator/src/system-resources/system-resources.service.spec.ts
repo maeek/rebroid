@@ -1,3 +1,4 @@
+import { describe, it, expect, vi } from 'vitest';
 import type { DockerResourceRuntimePort } from '../docker/contracts/docker-resource-runtime.port';
 import { markEngineUnavailable } from '../common/errors/engine-unavailable';
 import { SystemResourcesService } from './system-resources.service';
@@ -14,13 +15,13 @@ const createService = (
   );
 
 const baseDocker = {
-  hostCapacity: jest.fn().mockResolvedValue({
+  hostCapacity: vi.fn().mockResolvedValue({
     memoryBytes: 1024,
     cpuCores: 2,
     dockerRootDir: null,
   }),
-  listManagedContainers: jest.fn().mockResolvedValue([]),
-  getManagedContainerResourceUsage: jest.fn().mockResolvedValue({
+  listManagedContainers: vi.fn().mockResolvedValue([]),
+  getManagedContainerResourceUsage: vi.fn().mockResolvedValue({
     cpuUsagePercent: 0,
     memoryUsageBytes: 0,
     collectedAt: null,
@@ -29,15 +30,10 @@ const baseDocker = {
 };
 
 describe('SystemResourcesService', () => {
-  afterEach(() => {
-    jest.restoreAllMocks();
-    jest.useRealTimers();
-  });
-
   it('returns managed container counts and resource usage without Docker df', async () => {
     const service = createService({
       ...baseDocker,
-      listManagedContainers: jest.fn().mockResolvedValue([
+      listManagedContainers: vi.fn().mockResolvedValue([
         {
           id: 'running-container-id',
           name: 'rebroid-running',
@@ -51,7 +47,7 @@ describe('SystemResourcesService', () => {
           status: 'Exited',
         },
       ]),
-      getManagedContainerResourceUsage: jest.fn().mockResolvedValue({
+      getManagedContainerResourceUsage: vi.fn().mockResolvedValue({
         cpuUsagePercent: 12.5,
         memoryUsageBytes: 256,
         collectedAt: '2026-10-01T00:00:00.000Z',
@@ -102,8 +98,8 @@ describe('SystemResourcesService', () => {
   const noCapacity = { hostMemoryBytes: null, hostCpuCores: null };
 
   it('says there is no engine without asking for one', async () => {
-    const hostCapacity = jest.fn();
-    const listManagedContainers = jest.fn();
+    const hostCapacity = vi.fn();
+    const listManagedContainers = vi.fn();
     const service = createService(
       { ...baseDocker, hostCapacity, listManagedContainers },
       false,
@@ -128,7 +124,7 @@ describe('SystemResourcesService', () => {
     markEngineUnavailable(refused);
     const unreachable = createService({
       ...baseDocker,
-      hostCapacity: jest.fn().mockRejectedValue(refused),
+      hostCapacity: vi.fn().mockRejectedValue(refused),
     });
     await expect(unreachable.getUsage()).resolves.toEqual({
       ...noUsage,
@@ -139,14 +135,14 @@ describe('SystemResourcesService', () => {
       unavailable,
     });
 
-    jest.useFakeTimers();
+    vi.useFakeTimers();
     const silent = createService({
       ...baseDocker,
       hostCapacity: () => new Promise<never>(() => undefined),
     });
     const usage = silent.getUsage();
     const capacity = silent.getCapacity();
-    await jest.advanceTimersByTimeAsync(5_000);
+    await vi.advanceTimersByTimeAsync(5_000);
     await expect(usage).resolves.toEqual({ ...noUsage, unavailable });
     await expect(capacity).resolves.toEqual({ ...noCapacity, unavailable });
   });
@@ -156,7 +152,7 @@ describe('SystemResourcesService', () => {
     markEngineUnavailable(silent);
     const service = createService({
       ...baseDocker,
-      listManagedContainers: jest.fn().mockRejectedValue(silent),
+      listManagedContainers: vi.fn().mockRejectedValue(silent),
     });
     await expect(service.getUsage()).resolves.toEqual({
       ...noUsage,
@@ -169,7 +165,7 @@ describe('SystemResourcesService', () => {
   it('still fails when the engine answers with an error', async () => {
     const service = createService({
       ...baseDocker,
-      hostCapacity: jest.fn().mockRejectedValue(new Error('engine failed')),
+      hostCapacity: vi.fn().mockRejectedValue(new Error('engine failed')),
     });
     await expect(service.getUsage()).rejects.toThrow('engine failed');
     await expect(service.getCapacity()).rejects.toThrow('engine failed');
@@ -182,7 +178,7 @@ describe('SystemResourcesService', () => {
     });
     const docker = {
       ...baseDocker,
-      listManagedContainers: jest.fn().mockReturnValue(containersGate),
+      listManagedContainers: vi.fn().mockReturnValue(containersGate),
     };
     const service = createService(docker);
 
@@ -202,7 +198,7 @@ describe('SystemResourcesService', () => {
       resolveContainers = resolve;
     });
     let revision = 0;
-    const listManagedContainers = jest
+    const listManagedContainers = vi
       .fn()
       .mockReturnValueOnce(held)
       .mockResolvedValue([{ id: 'new', state: 'running' }]);
@@ -226,7 +222,7 @@ describe('SystemResourcesService', () => {
   it('falls back to zeroed live stats when Docker stats collection fails', async () => {
     const service = createService({
       ...baseDocker,
-      getManagedContainerResourceUsage: jest
+      getManagedContainerResourceUsage: vi
         .fn()
         .mockRejectedValue(new Error('stats failed')),
     });

@@ -1,3 +1,5 @@
+import { describe, it, expect, vi } from 'vitest';
+import { shortenDelays } from '../../../../../test/shorten-timers';
 import { storedDefinitionJson } from '../testing/stored-definition-json';
 import { ConflictException, Logger } from '@nestjs/common';
 import { MetricsService } from '../../metrics/metrics.service';
@@ -53,31 +55,31 @@ const createService = (
   } = {},
 ) => {
   const egressRoutes = {
-    restoreRun: jest.fn().mockResolvedValue(true),
-    restorePending: jest.fn().mockResolvedValue(true),
+    restoreRun: vi.fn().mockResolvedValue(true),
+    restorePending: vi.fn().mockResolvedValue(true),
     ...overrides.egressRoutes,
   };
   const runs = {
-    listAllActive: jest.fn().mockResolvedValue([]),
+    listAllActive: vi.fn().mockResolvedValue([]),
     ...overrides.runs,
   } as unknown as AutomationRunsRepository;
   const events = {
-    enqueueRun: jest
+    enqueueRun: vi
       .fn()
       .mockResolvedValue({ ...run, status: AutomationRunStatus.Queued }),
-    transitionRun: jest.fn(),
+    transitionRun: vi.fn(),
     ...overrides.events,
   } as unknown as AutomationRunEventBus;
   const ephemeral = {
-    delete: jest.fn(),
+    delete: vi.fn(),
     ...overrides.ephemeral,
   } as unknown as EphemeralAutomationRegistryService;
   const execution = {
-    execute: jest.fn().mockResolvedValue(undefined),
+    execute: vi.fn().mockResolvedValue(undefined),
     ...overrides.execution,
   } as unknown as AutomationRunExecutionService;
   const features = (overrides.features ?? {
-    assertEnabled: jest.fn(),
+    assertEnabled: vi.fn(),
   }) as never;
   const targets = androidWorkflowTargets(
     overrides.devices,
@@ -127,7 +129,7 @@ describe('AutomationRunnerService', () => {
       definitionJson: storedDefinitionJson(saved),
     } as never;
     const { service, events, execution } = createService({
-      commands: { normalizeInput: jest.fn((_, input: unknown) => input) },
+      commands: { normalizeInput: vi.fn((_, input: unknown) => input) },
     });
     await service.enqueue(automation, AutomationRunTrigger.Manual, {
       targetDeviceId: 'target',
@@ -145,11 +147,11 @@ describe('AutomationRunnerService', () => {
       }),
     );
 
-    jest.mocked(events.enqueueRun).mockClear();
+    vi.mocked(events.enqueueRun).mockClear();
     await service.enqueue(automation, AutomationRunTrigger.Manual, {
       targetDeviceId: 'target',
     });
-    expect(jest.mocked(events.enqueueRun).mock.calls[0][0]).not.toHaveProperty(
+    expect(vi.mocked(events.enqueueRun).mock.calls[0][0]).not.toHaveProperty(
       'draft',
     );
   });
@@ -173,7 +175,7 @@ describe('AutomationRunnerService', () => {
       definitionJson,
     } as never;
     const value = 'private test marker';
-    const normalizeInput = jest.fn().mockImplementationOnce(() => {
+    const normalizeInput = vi.fn().mockImplementationOnce(() => {
       throw new Error(value);
     });
     const { service, events, execution } = createService({
@@ -191,7 +193,7 @@ describe('AutomationRunnerService', () => {
       [],
     );
     expect(
-      JSON.stringify(jest.mocked(events.enqueueRun).mock.calls),
+      JSON.stringify(vi.mocked(events.enqueueRun).mock.calls),
     ).not.toContain(value);
     expect(execution.execute).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -212,7 +214,7 @@ describe('AutomationRunnerService', () => {
   ])(
     'refuses a workflow with %s while AI is off, before reserving a device',
     async (_kind, step) => {
-      const assertEnabled = jest.fn((feature: string) => {
+      const assertEnabled = vi.fn((feature: string) => {
         if (feature === 'feature.ai') throw new Error('AI is turned off.');
       });
       const { service, events } = createService({
@@ -262,9 +264,9 @@ describe('AutomationRunnerService', () => {
     } as never;
     const accepted = { ...run, ...shortcutInvocation };
     const { service, execution, events } = createService({
-      runs: { findShortcutInvocation: jest.fn().mockResolvedValue(accepted) },
+      runs: { findShortcutInvocation: vi.fn().mockResolvedValue(accepted) },
       events: {
-        enqueueRun: jest
+        enqueueRun: vi
           .fn()
           .mockResolvedValueOnce(accepted)
           .mockRejectedValue(activeTargetConflict),
@@ -284,7 +286,7 @@ describe('AutomationRunnerService', () => {
     await expect(launch(4)).rejects.toThrow('different shortcut');
     expect(execution.execute).toHaveBeenCalledTimes(1);
     expect(
-      JSON.stringify(jest.mocked(events.enqueueRun).mock.calls),
+      JSON.stringify(vi.mocked(events.enqueueRun).mock.calls),
     ).not.toContain('only for this launch');
   });
   it.each(['android.adbShell', 'android.pullFile'])(
@@ -311,9 +313,9 @@ describe('AutomationRunnerService', () => {
         entity: { id: 'ephemeral-1', ownerUserId: 'owner-1' },
       };
       const { service, events } = createService({
-        ephemeral: { create: jest.fn().mockReturnValue(runnable) },
+        ephemeral: { create: vi.fn().mockReturnValue(runnable) },
         devices: {
-          getAutomationDevice: jest
+          getAutomationDevice: vi
             .fn()
             .mockResolvedValue({ kind: 'external', ownerUserId: 'owner-1' }),
         },
@@ -339,14 +341,14 @@ describe('AutomationRunnerService', () => {
     'refuses a run while %s is off, before reserving its %s device',
     async (off, kind) => {
       const features = {
-        assertEnabled: jest.fn((feature: string) => {
+        assertEnabled: vi.fn((feature: string) => {
           if (feature === off) throw new Error(`${feature} is off.`);
         }),
       };
       const { service, events } = createService({
         features,
         devices: {
-          getAutomationDevice: jest
+          getAutomationDevice: vi
             .fn()
             .mockResolvedValue({ kind, ownerUserId: 'owner-1' }),
         },
@@ -372,7 +374,7 @@ describe('AutomationRunnerService', () => {
       spec: { inputs: [machine], steps: [] },
     };
     const admission = new InstanceAdmissionService();
-    const create = jest.fn();
+    const create = vi.fn();
     const { service, events } = createService({
       admission,
       ephemeral: { create },
@@ -421,7 +423,7 @@ describe('AutomationRunnerService', () => {
     const execution = deferred();
     const { service } = createService({
       admission,
-      execution: { execute: jest.fn(() => execution.promise) },
+      execution: { execute: vi.fn(() => execution.promise) },
     });
     await service.enqueue(
       {
@@ -456,7 +458,7 @@ describe('AutomationRunnerService', () => {
       entity: { id: 'ephemeral-1', ownerUserId: 'owner-1' },
     };
     const { service } = createService({
-      ephemeral: { create: jest.fn().mockReturnValue(runnable) },
+      ephemeral: { create: vi.fn().mockReturnValue(runnable) },
     });
 
     await expect(
@@ -480,11 +482,11 @@ describe('AutomationRunnerService', () => {
     };
     const { service, ephemeral } = createService({
       events: {
-        enqueueRun: jest.fn().mockRejectedValue(activeTargetConflict),
+        enqueueRun: vi.fn().mockRejectedValue(activeTargetConflict),
       },
       ephemeral: {
-        create: jest.fn().mockReturnValue(runnable),
-        delete: jest.fn(),
+        create: vi.fn().mockReturnValue(runnable),
+        delete: vi.fn(),
       },
     });
 
@@ -507,7 +509,7 @@ describe('AutomationRunnerService', () => {
       { code: 'SQLITE_CONSTRAINT_UNIQUE' },
     );
     const { service, execution } = createService({
-      events: { enqueueRun: jest.fn().mockRejectedValue(error) },
+      events: { enqueueRun: vi.fn().mockRejectedValue(error) },
     });
     const automation = {
       ...run,
@@ -539,10 +541,10 @@ describe('AutomationRunnerService', () => {
       startedAt: null,
     };
     const { service, events, execution } = createService({
-      events: { enqueueRun: jest.fn().mockResolvedValue(queued) },
+      events: { enqueueRun: vi.fn().mockResolvedValue(queued) },
       ephemeral: {
-        create: jest.fn().mockReturnValue(runnable),
-        delete: jest.fn(),
+        create: vi.fn().mockReturnValue(runnable),
+        delete: vi.fn(),
       },
     });
 
@@ -562,8 +564,8 @@ describe('AutomationRunnerService', () => {
       { prompt: 'Open settings', clientMessageId: 'turn-1' },
     );
     expect(
-      jest.mocked(events.enqueueRun).mock.invocationCallOrder[0],
-    ).toBeLessThan(jest.mocked(execution.execute).mock.invocationCallOrder[0]);
+      vi.mocked(events.enqueueRun).mock.invocationCallOrder[0],
+    ).toBeLessThan(vi.mocked(execution.execute).mock.invocationCallOrder[0]);
     expect(execution.execute).toHaveBeenCalledWith(
       expect.objectContaining({
         runId: queued.id,
@@ -614,7 +616,7 @@ describe('AutomationRunnerService', () => {
         AutomationRunTrigger.Manual,
         { targetDeviceId: 'app-1' },
       );
-      const [[{ capturedWorkflow, targetOptions }]] = jest.mocked(
+      const [[{ capturedWorkflow, targetOptions }]] = vi.mocked(
         execution.execute,
       ).mock.calls;
       expect(Boolean(capturedWorkflow)).toBe(captured);
@@ -632,7 +634,7 @@ describe('AutomationRunnerService', () => {
     };
     const queued = { ...run, status: AutomationRunStatus.Queued };
     const success = createService({
-      events: { enqueueRun: jest.fn().mockResolvedValue(queued) },
+      events: { enqueueRun: vi.fn().mockResolvedValue(queued) },
     });
     await expect(
       success.service.enqueue(
@@ -646,7 +648,7 @@ describe('AutomationRunnerService', () => {
 
     const failure = createService({
       events: {
-        enqueueRun: jest.fn().mockRejectedValue(new Error('database offline')),
+        enqueueRun: vi.fn().mockRejectedValue(new Error('database offline')),
       },
     });
     await expect(
@@ -671,10 +673,10 @@ describe('AutomationRunnerService', () => {
       entity: { id: 'ephemeral-1', ownerUserId: 'owner-1' },
     };
     const { service, ephemeral, execution, events } = createService({
-      events: { enqueueRun: jest.fn().mockRejectedValue('event failed') },
+      events: { enqueueRun: vi.fn().mockRejectedValue('event failed') },
       ephemeral: {
-        create: jest.fn().mockReturnValue(runnable),
-        delete: jest.fn(),
+        create: vi.fn().mockReturnValue(runnable),
+        delete: vi.fn(),
       },
     });
 
@@ -697,8 +699,8 @@ describe('AutomationRunnerService', () => {
       status: AutomationRunStatus.Canceled,
       completedAt: new Date(),
     };
-    const transition = jest.fn().mockResolvedValue(canceled);
-    const findMetadataByOwnerAndId = jest
+    const transition = vi.fn().mockResolvedValue(canceled);
+    const findMetadataByOwnerAndId = vi
       .fn()
       .mockResolvedValueOnce(run)
       .mockResolvedValueOnce(canceled);
@@ -727,14 +729,14 @@ describe('AutomationRunnerService', () => {
     const startEntered = deferred();
     const startResponse = deferred();
     const abortReceived = deferred();
-    const transition = jest
+    const transition = vi
       .fn()
       .mockRejectedValueOnce(new Error('SQLite write failed'))
       .mockImplementation(() => {
         reserved = undefined;
         return { ...queued, status: AutomationRunStatus.Canceled };
       });
-    const execute = jest.fn(
+    const execute = vi.fn(
       async (
         input: Parameters<AutomationRunExecutionService['execute']>[0],
       ) => {
@@ -750,10 +752,10 @@ describe('AutomationRunnerService', () => {
       },
     );
     const { service } = createService({
-      runs: { findMetadataByOwnerAndId: jest.fn(() => reserved) },
+      runs: { findMetadataByOwnerAndId: vi.fn(() => reserved) },
       events: {
         transitionRun: transition,
-        enqueueRun: jest.fn(() => {
+        enqueueRun: vi.fn(() => {
           if (reserved) throw activeTargetConflict;
           reserved = queued;
           return queued;
@@ -781,10 +783,11 @@ describe('AutomationRunnerService', () => {
   });
 
   it('recovers cancellation after the request fails without another Cancel request', async () => {
+    shortenDelays();
     const error = new Error('SQLite write failed');
     const recovered = deferred();
     const canceled = { ...run, status: AutomationRunStatus.Canceled };
-    const transitionRun = jest
+    const transitionRun = vi
       .fn()
       .mockRejectedValueOnce(error)
       .mockRejectedValueOnce(error)
@@ -794,10 +797,10 @@ describe('AutomationRunnerService', () => {
         return canceled;
       });
     const { service } = createService({
-      runs: { findMetadataByOwnerAndId: jest.fn().mockResolvedValue(run) },
+      runs: { findMetadataByOwnerAndId: vi.fn().mockResolvedValue(run) },
       events: { transitionRun },
     });
-    const warned = jest
+    const warned = vi
       .spyOn(Logger.prototype, 'warn')
       .mockImplementation(() => undefined);
 
@@ -834,15 +837,15 @@ describe('AutomationRunnerService', () => {
     const cancelFinished = deferred();
     const { service, execution } = createService({
       runs: {
-        findMetadataByOwnerAndId: jest.fn().mockResolvedValue(queued),
+        findMetadataByOwnerAndId: vi.fn().mockResolvedValue(queued),
       },
       events: {
-        transitionRun: jest.fn(async () => {
+        transitionRun: vi.fn(async () => {
           cancelEntered.resolve();
           await cancelFinished.promise;
           return { ...queued, status: AutomationRunStatus.Canceled };
         }),
-        enqueueRun: jest.fn(async () => {
+        enqueueRun: vi.fn(async () => {
           queuedEventEntered.resolve();
           await queuedEventFinished.promise;
           return queued;
@@ -870,19 +873,19 @@ describe('AutomationRunnerService', () => {
 
   it('handles missing runs and cancellation transition races', async () => {
     const missing = createService({
-      runs: { findMetadataByOwnerAndId: jest.fn().mockResolvedValue(null) },
+      runs: { findMetadataByOwnerAndId: vi.fn().mockResolvedValue(null) },
     });
     await expect(missing.service.cancel('owner-1', 'missing')).rejects.toThrow(
       'was not found',
     );
 
-    const findMetadataByOwnerAndId = jest
+    const findMetadataByOwnerAndId = vi
       .fn()
       .mockResolvedValueOnce(run)
       .mockResolvedValueOnce(null);
     const raced = createService({
       runs: { findMetadataByOwnerAndId },
-      events: { transitionRun: jest.fn().mockResolvedValue(null) },
+      events: { transitionRun: vi.fn().mockResolvedValue(null) },
     });
     await expect(raced.service.cancel('owner-1', run.id)).resolves.toBe(run);
   });
@@ -903,9 +906,9 @@ describe('AutomationRunnerService', () => {
       startedAt: null,
     };
     const { service, execution } = createService({
-      events: { enqueueRun: jest.fn().mockResolvedValue(queued) },
-      ephemeral: { create: jest.fn().mockReturnValue(runnable) },
-      execution: { execute: jest.fn().mockRejectedValue('dispatch failed') },
+      events: { enqueueRun: vi.fn().mockResolvedValue(queued) },
+      ephemeral: { create: vi.fn().mockReturnValue(runnable) },
+      execution: { execute: vi.fn().mockRejectedValue('dispatch failed') },
     });
 
     await service.enqueueEphemeral(
@@ -927,7 +930,7 @@ describe('AutomationRunnerService', () => {
     const order: string[] = [];
     const switchEntered = deferred();
     const switchResponse = deferred();
-    const execute = jest.fn(
+    const execute = vi.fn(
       async (
         input: Parameters<AutomationRunExecutionService['execute']>[0],
       ) => {
@@ -939,17 +942,17 @@ describe('AutomationRunnerService', () => {
       },
     );
     const { service } = createService({
-      runs: { findMetadataByOwnerAndId: jest.fn(() => queued) },
+      runs: { findMetadataByOwnerAndId: vi.fn(() => queued) },
       events: {
-        enqueueRun: jest.fn(() => queued),
-        transitionRun: jest.fn(async () => {
+        enqueueRun: vi.fn(() => queued),
+        transitionRun: vi.fn(async () => {
           order.push('canceled');
           return { ...queued, status: AutomationRunStatus.Canceled };
         }),
       },
       execution: { execute },
       egressRoutes: {
-        restoreRun: jest.fn(async () => {
+        restoreRun: vi.fn(async () => {
           order.push('restore');
           return true;
         }),
@@ -970,19 +973,19 @@ describe('AutomationRunnerService', () => {
   it('restores egress routes of interrupted runs before terminalizing them, then pending ones', async () => {
     const order: string[] = [];
     const { service } = createService({
-      runs: { listAllActive: jest.fn().mockResolvedValue([run]) },
+      runs: { listAllActive: vi.fn().mockResolvedValue([run]) },
       events: {
-        transitionRun: jest.fn(async () => {
+        transitionRun: vi.fn(async () => {
           order.push('failed');
           return { ...run, status: AutomationRunStatus.Failed };
         }),
       },
       egressRoutes: {
-        restoreRun: jest.fn(async (id: string) => {
+        restoreRun: vi.fn(async (id: string) => {
           order.push(`restore ${id}`);
           return true;
         }),
-        restorePending: jest.fn(async () => {
+        restorePending: vi.fn(async () => {
           order.push('restore pending');
           return true;
         }),
@@ -1000,10 +1003,10 @@ describe('AutomationRunnerService', () => {
       status: AutomationRunStatus.Failed,
       error: 'Automation stopped because the orchestrator restarted.',
     };
-    const transition = jest.fn().mockResolvedValue(failed);
+    const transition = vi.fn().mockResolvedValue(failed);
     const { service, events } = createService({
       runs: {
-        listAllActive: jest.fn().mockResolvedValue([run]),
+        listAllActive: vi.fn().mockResolvedValue([run]),
       },
       events: { transitionRun: transition },
     });

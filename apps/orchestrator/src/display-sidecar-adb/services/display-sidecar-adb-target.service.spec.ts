@@ -1,3 +1,4 @@
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { Logger } from '@nestjs/common';
 import {
   OperationDeadline,
@@ -38,14 +39,13 @@ const missing = new GuestCommandFailedException({
 });
 
 describe(DisplaySidecarAdbTargetService.name, () => {
-  const exec = jest.fn<
-    Promise<GuestCommandResult>,
-    [string, string[], DockerSidecarShellOptions | undefined]
-  >();
-  const open = jest.fn<
-    ReturnType<DockerSidecarShellPort['open']>,
-    Parameters<DockerSidecarShellPort['open']>
-  >();
+  const exec =
+    vi.fn<
+      (
+        ...args: [string, string[], DockerSidecarShellOptions | undefined]
+      ) => Promise<GuestCommandResult>
+    >();
+  const open = vi.fn<DockerSidecarShellPort['open']>();
   const service = new DisplaySidecarAdbTargetService({ open });
   const prepare = () => service.connectAdb('172.20.0.3', 5555);
   const commands = () =>
@@ -58,7 +58,6 @@ describe(DisplaySidecarAdbTargetService.name, () => {
       runWithOutput: (command, options) => exec('sidecar', command, options),
     });
   });
-  afterEach(() => jest.restoreAllMocks());
 
   it('reports an unavailable sidecar without running ADB commands', async () => {
     open.mockResolvedValueOnce(null);
@@ -72,9 +71,7 @@ describe(DisplaySidecarAdbTargetService.name, () => {
   });
 
   it('does not wake the screen or change settings for transport-only preparation', async () => {
-    const log = jest
-      .spyOn(Logger.prototype, 'log')
-      .mockImplementation(() => {});
+    const log = vi.spyOn(Logger.prototype, 'log').mockImplementation(() => {});
     exec.mockResolvedValueOnce(success(device));
     await expect(
       service.connectAdb('172.20.0.3', 5555, undefined, undefined, 'transport'),
@@ -93,9 +90,7 @@ describe(DisplaySidecarAdbTargetService.name, () => {
   });
 
   it('reuses a healthy transport and records timings without a deadline', async () => {
-    const log = jest
-      .spyOn(Logger.prototype, 'log')
-      .mockImplementation(() => {});
+    const log = vi.spyOn(Logger.prototype, 'log').mockImplementation(() => {});
     exec
       .mockResolvedValueOnce(success(device))
       .mockResolvedValueOnce(success());
@@ -116,9 +111,7 @@ describe(DisplaySidecarAdbTargetService.name, () => {
   });
 
   it('connects and verifies a missing transport without disconnecting first', async () => {
-    const log = jest
-      .spyOn(Logger.prototype, 'log')
-      .mockImplementation(() => {});
+    const log = vi.spyOn(Logger.prototype, 'log').mockImplementation(() => {});
     exec
       .mockRejectedValueOnce(missing)
       .mockResolvedValueOnce(success())
@@ -229,7 +222,7 @@ describe(DisplaySidecarAdbTargetService.name, () => {
   });
 
   it('drains the admitted connect step and skips later ADB work after the deadline', async () => {
-    jest.useFakeTimers();
+    vi.useFakeTimers();
     try {
       exec
         .mockRejectedValueOnce(missing)
@@ -244,7 +237,7 @@ describe(DisplaySidecarAdbTargetService.name, () => {
       const result = expect(
         service.connectAdb('172.20.0.3', 5555, deadline),
       ).rejects.toBeInstanceOf(OperationDeadlineExceededError);
-      await jest.advanceTimersByTimeAsync(10_001);
+      await vi.advanceTimersByTimeAsync(10_001);
       await result;
       expect(commands()[2]).toContain(`adb connect '${target}'`);
       expect(exec.mock.calls[2]?.[2]).toMatchObject({
@@ -253,7 +246,7 @@ describe(DisplaySidecarAdbTargetService.name, () => {
       });
       expect(exec).toHaveBeenCalledTimes(3);
     } finally {
-      jest.useRealTimers();
+      vi.useRealTimers();
     }
   });
 

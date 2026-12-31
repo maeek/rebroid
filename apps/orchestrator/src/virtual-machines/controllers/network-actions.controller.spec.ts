@@ -1,3 +1,4 @@
+import { describe, it, expect, beforeEach, afterEach, beforeAll } from 'vitest';
 import { Logger } from '@nestjs/common';
 import type { NestFastifyApplication } from '@nestjs/platform-fastify';
 import { serveControllers } from '../../feature-flags/testing/serve-controllers';

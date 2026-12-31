@@ -1,3 +1,4 @@
+import { describe, it, expect, afterAll, vi } from 'vitest';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { createServer, type Server } from 'node:net';
 import { tmpdir } from 'node:os';
@@ -55,14 +56,14 @@ describe('connectUnixSocket', () => {
   });
 
   it('is a Timeout when the deadline passes first', async () => {
-    jest.useFakeTimers({ doNotFake: ['nextTick', 'setImmediate'] });
+    vi.useFakeTimers();
     try {
       // A zero deadline fires before the connection can complete.
       const attempt = connectUnixSocket(await listen('c'), 0);
-      jest.advanceTimersByTime(1);
+      vi.advanceTimersByTime(1);
       await expect(attempt).rejects.toMatchObject({ kind: 'Timeout' });
     } finally {
-      jest.useRealTimers();
+      vi.useRealTimers();
     }
   });
 });

@@ -1,3 +1,4 @@
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { BadRequestException } from '@nestjs/common';
 import type { StoredOrchestratorSettings } from './orchestrator-settings-store';
 import { AiProviderSettingsService } from './ai-provider-settings.service';
@@ -89,8 +90,8 @@ const createSettings = (): StoredOrchestratorSettings => ({
 
 const createService = (settings = createSettings()) => {
   const store = {
-    getStoredSettings: jest.fn(async () => settings),
-    updateSettings: jest.fn(
+    getStoredSettings: vi.fn(async () => settings),
+    updateSettings: vi.fn(
       async (
         update: (
           current: StoredOrchestratorSettings,
@@ -133,7 +134,7 @@ describe('AiProviderSettingsService', () => {
     };
     settings.aiProviders.push(compatibleProvider);
     const { service } = createService(settings);
-    const fetch = jest.spyOn(global, 'fetch');
+    const fetch = vi.spyOn(global, 'fetch');
     const modelResponse = (target = provider) =>
       withProviderChatResponse(
         {

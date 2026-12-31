@@ -1,3 +1,12 @@
+import {
+  describe,
+  it,
+  expect,
+  beforeEach,
+  afterEach,
+  vi,
+  type Mock,
+} from 'vitest';
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import type { AlertTarget } from '@rebroid/core/contracts/alerts';
@@ -21,7 +30,7 @@ import {
 import { AlertDestinationsRepository } from './persistence/alert-destinations.repository';
 import { AlertsRepository } from './persistence/alerts.repository';
 
-jest.mock('../database/workflow-keyring', () => ({
+vi.mock('../database/workflow-keyring', () => ({
   workflowEncryptionKeys: () => ['a'.repeat(64)],
 }));
 
@@ -56,12 +65,12 @@ describe('Alerts', () => {
   let url: string;
   let status: number;
   let received: Received[];
-  let check: jest.Mock<Promise<AlertCheck>, []>;
+  let check: Mock<() => Promise<AlertCheck>>;
   let alerts: AlertsService;
   let rules: AlertRulesService;
   let destinations: AlertDestinationsService;
   let delivery: AlertDeliveryService;
-  const publish = jest.fn();
+  const publish = vi.fn();
 
   const build = () => {
     const source: AlertSource = {
@@ -96,7 +105,7 @@ describe('Alerts', () => {
 
   beforeEach(async () => {
     publish.mockReset();
-    check = jest.fn();
+    check = vi.fn();
     received = [];
     status = 200;
     server = createServer((request, response) => {

@@ -1,3 +1,12 @@
+import {
+  describe,
+  it,
+  expect,
+  beforeEach,
+  afterEach,
+  vi,
+  type MockInstance,
+} from 'vitest';
 import { LibvirtAdapterError } from '@rebroid/libvirt-adapter/contracts';
 import { InMemoryLibvirt, seedHosts } from '@rebroid/libvirt-adapter/testing';
 import type { Caller } from '../scope/caller';
@@ -30,7 +39,7 @@ describe('volume deletes', () => {
   let fake: InMemoryLibvirt;
   let world: Awaited<ReturnType<typeof openLifecycleWorld>>;
   let pools: StoragePoolLifecycleService;
-  let reads: jest.SpyInstance;
+  let reads: MockInstance;
 
   beforeEach(async () => {
     fake = new InMemoryLibvirt([
@@ -43,7 +52,7 @@ describe('volume deletes', () => {
       fake.storagePoolLifecyclePort,
       world.model,
     );
-    reads = jest.spyOn(world.model, 'readFreshVolumes');
+    reads = vi.spyOn(world.model, 'readFreshVolumes');
   });
   afterEach(() => world.close());
 

@@ -1,3 +1,4 @@
+import { describe, it, expect, vi } from 'vitest';
 import { ConflictException, Logger } from '@nestjs/common';
 import type { StoredOrchestratorSettings } from '../settings/orchestrator-settings-store';
 import type {
@@ -27,7 +28,7 @@ class SettingsStoreStub {
 
   constructor(private settings: StoredOrchestratorSettings) {}
 
-  getStoredSettings = jest.fn(async () => this.settings);
+  getStoredSettings = vi.fn(async () => this.settings);
   attachFeatureFlags = <T>(
     codec: SettingsSectionCodec<T>,
   ): PersistedSettingsSection<FeatureSettingsSection<T>> => {
@@ -53,7 +54,7 @@ class SettingsStoreStub {
         ),
     };
   };
-  subscribeWithCurrent = jest.fn(
+  subscribeWithCurrent = vi.fn(
     async (
       listener: (
         settings: StoredOrchestratorSettings,
@@ -67,7 +68,7 @@ class SettingsStoreStub {
       return () => this.listeners.delete(onChange);
     },
   );
-  updateSettings = jest.fn(
+  updateSettings = vi.fn(
     async (
       update: (
         settings: StoredOrchestratorSettings,
@@ -154,7 +155,7 @@ describe('FeatureFlagsService', () => {
   it('publishes typed defaults and evaluates hot paths without store I/O', async () => {
     const store = new SettingsStoreStub(settings());
     const service = await createService(store);
-    jest.clearAllMocks();
+    vi.clearAllMocks();
 
     expect(service.isEnabled('feature.ocr')).toBe(true);
     expect(service.isEnabled('feature.ai')).toBe(false);
@@ -238,7 +239,7 @@ describe('FeatureFlagsService', () => {
 
   it('announces a synchronization once, whether or not the feature works', async () => {
     const service = await createService(new SettingsStoreStub(settings()));
-    const heard = jest.fn(() => service.isEnabled('feature.display-webrtc'));
+    const heard = vi.fn(() => service.isEnabled('feature.display-webrtc'));
     service.subscribe(heard);
     const report = (status: 'applied' | 'failed') =>
       service.markSynchronization(['feature.display-webrtc'], 0, status);
@@ -266,7 +267,7 @@ describe('FeatureFlagsService', () => {
       'applied',
     );
 
-    const changed = jest.fn();
+    const changed = vi.fn();
     service.subscribe(changed);
     status = 'available';
     await service.refreshSupport();
@@ -508,7 +509,7 @@ describe('FeatureFlagsService', () => {
     it('asks blockers only when one of their features is turned off', async () => {
       const store = new SettingsStoreStub(settings());
       const service = await createService(store);
-      const assertCanDisable = jest.fn(() => Promise.resolve());
+      const assertCanDisable = vi.fn(() => Promise.resolve());
       service.registerDisableBlocker({
         features: ['feature.egress-gateways', 'feature.firewall'],
         assertCanDisable,
@@ -659,7 +660,7 @@ describe('FeatureFlagsService support detection', () => {
   });
 
   it('reports a probe that misses the startup deadline as unreachable and logs every probed feature', async () => {
-    jest.useFakeTimers();
+    vi.useFakeTimers();
     try {
       const store = new SettingsStoreStub(settings());
       const service = new FeatureFlagsService(store as never);
@@ -667,11 +668,11 @@ describe('FeatureFlagsService support detection', () => {
       service.registerSupportProbe(
         dockerProbe(() => new Promise(() => undefined)),
       );
-      const log = jest
+      const log = vi
         .spyOn(Logger.prototype, 'log')
         .mockImplementation(() => undefined);
       const startup = service.onApplicationBootstrap();
-      await jest.advanceTimersByTimeAsync(STARTUP_PROBE_DEADLINE_MS);
+      await vi.advanceTimersByTimeAsync(STARTUP_PROBE_DEADLINE_MS);
       await startup;
 
       expect(stateOf(service, 'feature.docker')).toMatchObject({
@@ -687,7 +688,7 @@ describe('FeatureFlagsService support detection', () => {
       service.onModuleDestroy();
       log.mockRestore();
     } finally {
-      jest.useRealTimers();
+      vi.useRealTimers();
     }
   });
 
@@ -702,7 +703,7 @@ describe('FeatureFlagsService support detection', () => {
         ),
       ),
     ]);
-    const notified = jest.fn();
+    const notified = vi.fn();
     service.subscribe(notified);
     expect(service.isEnabled('feature.docker')).toBe(false);
 
@@ -765,13 +766,13 @@ describe('FeatureFlagsService teardown', () => {
     const handler: FeatureShutdownHandler & { runs: typeof runs } = {
       feature: 'feature.android',
       runs,
-      impact: jest.fn(() =>
+      impact: vi.fn(() =>
         Promise.resolve([
           { kind: 'managed-device' as const, count: 2 },
           { kind: 'external-device' as const, count: 1 },
         ]),
       ),
-      teardown: jest.fn(
+      teardown: vi.fn(
         (revision: number, signal: AbortSignal) =>
           new Promise<void>((finish, fail) => {
             runs.push({ revision, signal, finish, fail });
@@ -1032,7 +1033,7 @@ describe('FeatureFlagsService usage setup', () => {
   it('marks the setup done when the selection keeps every flag as it is', async () => {
     const store = pending();
     const service = await createService(store);
-    const done = jest.fn();
+    const done = vi.fn();
     service.onUsageSetupDone(done);
     expect(service.isUsageSetupPending()).toBe(true);
     const manifest = await service.applyUsageSetup({

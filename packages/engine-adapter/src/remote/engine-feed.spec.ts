@@ -1,3 +1,4 @@
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { PassThrough } from 'node:stream';
 import { silentLog } from '@rebroid/agent-protocol/testing';
 import { EngineError } from '../contracts/engine-error';
@@ -11,8 +12,8 @@ const allTopics = ['container', 'image', 'network', 'volume'];
 /** An engine whose events and answers a test decides. */
 const setup = () => {
   const streams: PassThrough[] = [];
-  const ping = jest.fn(async () => 'OK');
-  const getEvents = jest.fn(async () => {
+  const ping = vi.fn(async () => 'OK');
+  const getEvents = vi.fn(async () => {
     const stream = new PassThrough();
     streams.push(stream);
     return stream;
@@ -38,7 +39,7 @@ const setup = () => {
         ports: fake.ports,
         log: silentLog,
       })((frame) => frames.push(frame), reader.signal);
-      await jest.advanceTimersByTimeAsync(0);
+      await vi.advanceTimersByTimeAsync(0);
     },
     /** What was told since the last call. */
     told: () => frames.splice(0),
@@ -50,19 +51,18 @@ describe('the feed of an engine', () => {
   let world: ReturnType<typeof setup>;
 
   beforeEach(() => {
-    jest.useFakeTimers();
+    vi.useFakeTimers();
     world = setup();
   });
 
   afterEach(() => {
     world.reader.abort();
-    jest.useRealTimers();
   });
 
   /** Until nothing is left to tell about the start. */
   const settled = async () => {
     await world.open();
-    await jest.advanceTimersByTimeAsync(3_000);
+    await vi.advanceTimersByTimeAsync(3_000);
     world.told();
   };
 
@@ -75,9 +75,9 @@ describe('the feed of an engine', () => {
         info: expect.objectContaining({ name: 'engine-host' }),
       },
     ]);
-    await jest.advanceTimersByTimeAsync(1_000);
+    await vi.advanceTimersByTimeAsync(1_000);
     expect(world.told()).toEqual([{ type: 'changed', topics: allTopics }]);
-    await jest.advanceTimersByTimeAsync(60_000);
+    await vi.advanceTimersByTimeAsync(60_000);
     expect(world.told()).toEqual([]);
   });
 
@@ -87,7 +87,7 @@ describe('the feed of an engine', () => {
       world.say({ Type: 'container', Action: 'start', id: `c${count}` });
       world.say({ Type: 'network', Action: 'connect' });
     }
-    await jest.advanceTimersByTimeAsync(5_000);
+    await vi.advanceTimersByTimeAsync(5_000);
     expect(world.told()).toEqual([
       { type: 'changed', topics: ['container', 'network'] },
     ]);
@@ -97,7 +97,7 @@ describe('the feed of an engine', () => {
     await settled();
     for (let tenth = 0; tenth < 100; tenth += 1) {
       world.say({ Type: 'image', Action: 'pull' });
-      await jest.advanceTimersByTimeAsync(100);
+      await vi.advanceTimersByTimeAsync(100);
     }
     const count = world.told().length;
     expect(count).toBeGreaterThanOrEqual(9);
@@ -107,7 +107,7 @@ describe('the feed of an engine', () => {
   it('says that everything may have changed when the events are back', async () => {
     await settled();
     world.streams[0].destroy();
-    await jest.advanceTimersByTimeAsync(4_000);
+    await vi.advanceTimersByTimeAsync(4_000);
     expect(world.getEvents).toHaveBeenCalledTimes(2);
     expect(world.told()).toContainEqual({ type: 'changed', topics: allTopics });
   });
@@ -117,7 +117,7 @@ describe('the feed of an engine', () => {
     world.ping.mockRejectedValue(new Error('connect ENOENT /secret/path'));
     world.getEvents.mockRejectedValue(new Error('connect ENOENT'));
     world.streams[0].destroy();
-    await jest.advanceTimersByTimeAsync(1_000);
+    await vi.advanceTimersByTimeAsync(1_000);
     expect(world.told()).toEqual([
       {
         type: 'engine',
@@ -126,13 +126,13 @@ describe('the feed of an engine', () => {
       },
     ]);
     world.ping.mockClear();
-    await jest.advanceTimersByTimeAsync(20_000);
+    await vi.advanceTimersByTimeAsync(20_000);
     expect(world.ping.mock.calls.length).toBeGreaterThanOrEqual(3);
     expect(world.ping.mock.calls.length).toBeLessThanOrEqual(4);
     expect(world.told()).toEqual([]);
 
     world.ping.mockResolvedValue('OK');
-    await jest.advanceTimersByTimeAsync(6_000);
+    await vi.advanceTimersByTimeAsync(6_000);
     expect(world.told()[0]).toMatchObject({ state: 'connected' });
   });
 
@@ -150,7 +150,7 @@ describe('the feed of an engine', () => {
       },
     ]);
     const asked = world.ping.mock.calls.length;
-    await jest.advanceTimersByTimeAsync(12_000);
+    await vi.advanceTimersByTimeAsync(12_000);
     expect(world.ping.mock.calls.length).toBeGreaterThan(asked + 1);
   });
 
@@ -159,7 +159,7 @@ describe('the feed of an engine', () => {
     world.reader.abort();
     world.ping.mockClear();
     world.streams[0].destroy();
-    await jest.advanceTimersByTimeAsync(60_000);
+    await vi.advanceTimersByTimeAsync(60_000);
     expect(world.ping).not.toHaveBeenCalled();
     expect(world.getEvents).toHaveBeenCalledTimes(1);
     expect(world.told()).toEqual([]);

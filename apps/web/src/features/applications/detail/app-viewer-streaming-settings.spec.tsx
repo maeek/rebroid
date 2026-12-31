@@ -1,6 +1,6 @@
 import { useState, type Dispatch, type SetStateAction } from 'react'
 import { act, fireEvent, render, screen, within } from '@testing-library/react'
-import { afterEach, expect, it, vi } from 'vitest'
+import { expect, it, vi } from 'vitest'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { useStreamingDiagnosticSurfaces } from '@/features/applications/viewer/display/display-viewer-shell/display-viewer-context'
 import { defaultViewerSettings, type ViewerSettings } from '@/features/applications/viewer/settings/viewer-settings'
@@ -62,8 +62,6 @@ const advance = (ms: number) => {
     vi.advanceTimersByTime(ms)
   })
 }
-
-afterEach(() => vi.useRealTimers())
 
 it.each(['stopped', 'error', 'running'])('shows the settings label only while the app is inactive (%s)', status => {
   renderSettings(undefined, status)

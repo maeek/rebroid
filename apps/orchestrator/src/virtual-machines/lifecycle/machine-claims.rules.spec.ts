@@ -1,3 +1,4 @@
+import { describe, it, expect } from 'vitest';
 import { claimChanges, claimDecisionFor } from './machine-claims.rules';
 
 describe('machine claim rules', () => {

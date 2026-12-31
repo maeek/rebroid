@@ -1,3 +1,4 @@
+import { describe, it, expect } from 'vitest';
 import { digestOf, selkiesVersionOf } from './own-image';
 
 const digest = (letter: string) => `sha256:${letter.repeat(64)}`;

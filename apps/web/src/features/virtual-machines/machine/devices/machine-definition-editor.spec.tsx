@@ -2,7 +2,7 @@
 
 import type { ComponentProps } from 'react'
 import { fireEvent, render, screen, within } from '@testing-library/react'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { updateVirtualMachineDefinitionAction } from '@/server/orchestrator/virtual-machines/actions/machine-actions'
 import { actionError, actionOk } from '@/shared/actions/action-result'
 import { QueryClientWrapper } from '@/shared/testing/query-client-wrapper'
@@ -88,7 +88,6 @@ beforeEach(() => {
     })
   )
 })
-afterEach(() => vi.unstubAllGlobals())
 
 const open = async (props: Partial<ComponentProps<typeof MachineDefinitionEditor>> = {}) => {
   render(

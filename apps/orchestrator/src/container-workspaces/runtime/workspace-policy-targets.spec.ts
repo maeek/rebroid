@@ -1,3 +1,4 @@
+import { it, expect } from 'vitest';
 import { requiresFirewallPolicy } from '../../network-policy/contracts/firewall-policy-requirement';
 import { alice, openWorkspaceWorld } from '../testing/workspace-world';
 import { WorkspacePolicyTargets } from './workspace-policy-targets';

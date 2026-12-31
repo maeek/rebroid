@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { fireEvent, render, screen, within } from '@testing-library/react'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { ContextMenuItem } from '@/components/ui/context-menu'
 import { coarsePointerQuery } from '@/hooks/use-coarse-pointer'
 import { DataGrid } from './data-grid'
@@ -56,8 +56,6 @@ const useTouch = (coarse: boolean) => {
     removeEventListener: () => undefined
   }))
 }
-
-afterEach(() => vi.unstubAllGlobals())
 
 describe('a row that offers nothing', () => {
   const show = () =>

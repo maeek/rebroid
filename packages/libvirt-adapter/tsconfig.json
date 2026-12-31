@@ -4,8 +4,8 @@
     "declaration": true,
     "outDir": "./dist",
     "rootDir": ".",
-    "types": ["node", "jest"],
+    "types": ["node"],
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["src/**/*.ts", "jest*.config.ts"]
+  "include": ["src/**/*.ts"]
 }

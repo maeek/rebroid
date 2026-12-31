@@ -1,3 +1,4 @@
+import { describe, it, expect, vi } from 'vitest';
 import Dockerode from 'dockerode';
 import { PassThrough, Readable } from 'node:stream';
 import { decodeDockerLogEntries } from './docker-log-stream';
@@ -27,7 +28,7 @@ const inChunks = (bytes: Buffer, size = 3) => {
 function fakeEngine(answer: Error | PassThrough | Buffer) {
   const engine = { docker: new Dockerode(), streamDocker: new Dockerode() };
   const dialOn = (docker: Dockerode) =>
-    jest
+    vi
       .spyOn(docker.modem, 'dial')
       .mockImplementation((_options, callback) =>
         answer instanceof Error

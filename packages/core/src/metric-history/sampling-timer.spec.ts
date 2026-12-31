@@ -1,5 +1,5 @@
+import { test, vi } from "vitest";
 import assert from "node:assert/strict";
-import { test } from "node:test";
 import { startSampling } from "./sampling-timer";
 
 const settle = async () => {
@@ -7,13 +7,13 @@ const settle = async () => {
 };
 
 test("runs on the multiples of the interval, and not while a run lasts", async (t) => {
-  t.mock.timers.enable({
-    apis: ["setTimeout", "Date"],
+  vi.useFakeTimers({
+    toFake: ["setTimeout", "clearTimeout", "Date"],
     now: 1_000_000_007_000,
   });
   const pass = async (seconds: number) => {
     for (let second = 0; second < seconds; second += 1) {
-      t.mock.timers.tick(1_000);
+      vi.advanceTimersByTime(1_000);
       await settle();
     }
   };

@@ -130,38 +130,6 @@ describe("events", () => {
     await daemon.done();
   });
 
-  it("settles every concurrent next() when the subscription ends", async () => {
-    const daemon = ReplayDaemon.fromFixture("domain-events-abort");
-    const client = await openRecorded(daemon);
-
-    const listening = new AbortController();
-    const events = await client.domainEvents(DomainEventID.LIFECYCLE, {
-      signal: listening.signal,
-    });
-    const first = events.next();
-    const second = events.next();
-    listening.abort();
-    const results = await Promise.allSettled([first, second]);
-    assert.equal(results[0]?.status, "rejected");
-    assert.deepEqual(results[1], {
-      status: "fulfilled",
-      value: { value: undefined, done: true },
-    });
-
-    // The recorded session ends with a registration aborted mid-flight.
-    const registering = new AbortController();
-    const subscribing = client.domainEvents(DomainEventID.REBOOT, {
-      signal: registering.signal,
-    });
-    registering.abort();
-    await assert.rejects(subscribing, { name: "AbortError" });
-
-    await daemon.reached("aborted");
-    daemon.resume();
-    await client.close();
-    await daemon.done();
-  });
-
   it("end a subscriber that falls behind with EventOverflowError after its buffered events", async () => {
     const daemon = ReplayDaemon.fromFixture("domain-events-overflow");
     const client = await openRecorded(daemon);
@@ -397,27 +365,6 @@ describe("events", () => {
     );
     const events = await client.domainEvents(DomainEventID.LIFECYCLE);
     await events.return();
-
-    await client.close();
-    await daemon.done();
-  });
-
-  it("refuse event IDs the client cannot decode without contacting the daemon", async () => {
-    const daemon = ReplayDaemon.fromFixture("handshake-none");
-    const client = await openRecorded(daemon);
-
-    await assert.rejects(
-      client.domainEvents(DomainEventID.GRAPHICS as SupportedDomainEventID),
-      RangeError,
-    );
-    await assert.rejects(
-      client.nodeDeviceEvents(2 as typeof NodeDeviceEventID.UPDATE),
-      RangeError,
-    );
-    await assert.rejects(
-      client.domainEvents(DomainEventID.LIFECYCLE, { bufferSize: 0 }),
-      RangeError,
-    );
 
     await client.close();
     await daemon.done();

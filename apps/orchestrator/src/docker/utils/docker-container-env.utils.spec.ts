@@ -1,3 +1,4 @@
+import { describe, it, expect, afterEach, vi } from 'vitest';
 import {
   resolveHostTimezone,
   withHostTimezoneEnv,
@@ -17,7 +18,6 @@ describe('docker container env utilities', () => {
     } else {
       process.env.TZ = originalTimezone;
     }
-    jest.restoreAllMocks();
   });
 
   it('uses the configured process timezone when present', () => {
@@ -28,18 +28,18 @@ describe('docker container env utilities', () => {
 
   it('falls back to the runtime resolved timezone', () => {
     delete process.env.TZ;
-    jest
-      .spyOn(Intl, 'DateTimeFormat')
-      .mockReturnValue(dateTimeFormatWithTimezone('America/New_York'));
+    vi.spyOn(Intl, 'DateTimeFormat').mockReturnValue(
+      dateTimeFormatWithTimezone('America/New_York'),
+    );
 
     expect(resolveHostTimezone()).toBe('America/New_York');
   });
 
   it('falls back to UTC when no host timezone can be resolved', () => {
     delete process.env.TZ;
-    jest
-      .spyOn(Intl, 'DateTimeFormat')
-      .mockReturnValue(dateTimeFormatWithTimezone(undefined));
+    vi.spyOn(Intl, 'DateTimeFormat').mockReturnValue(
+      dateTimeFormatWithTimezone(undefined),
+    );
 
     expect(resolveHostTimezone()).toBe('UTC');
   });

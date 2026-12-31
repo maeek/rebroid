@@ -1,9 +1,7 @@
 import { useState } from 'react'
 import { act, fireEvent, render, screen } from '@testing-library/react'
-import { afterEach, expect, it, vi } from 'vitest'
+import { expect, it, vi } from 'vitest'
 import { PlatformPageRefreshButton } from './platform-page-refresh-button'
-
-afterEach(() => vi.useRealTimers())
 
 const Harness = () => {
   const [pending, setPending] = useState(false)

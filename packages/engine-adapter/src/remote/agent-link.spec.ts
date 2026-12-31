@@ -1,3 +1,4 @@
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import type { AgentLog, AgentService } from '@rebroid/agent-protocol';
 import { silentLog } from '@rebroid/agent-protocol/testing';
 import { readNewestLogs } from '../logs/engine-logs';
@@ -16,7 +17,7 @@ import { RemoteEngineHost } from './remote-engine-host';
 const hostId = 'h1';
 const db = { hostId, id: 'db' };
 
-jest.setTimeout(30_000);
+vi.setConfig({ testTimeout: 30_000, hookTimeout: 30_000 });
 
 /** Stands in for the other service of an agent, whose feed says nothing more after its start. */
 const libvirtService: AgentService = {
@@ -99,7 +100,7 @@ describe('an engine behind an agent', () => {
 
   it('opens its feed again, while the other service keeps its own', async () => {
     const session = await world.loopback.session();
-    const libvirt = { frame: jest.fn(), closed: jest.fn() };
+    const libvirt = { frame: vi.fn(), closed: vi.fn() };
     const end = session.watch('libvirt.inventory.watch', libvirt);
     await until('its first line', () => libvirt.frame.mock.calls.length > 0);
     const states: string[] = [];

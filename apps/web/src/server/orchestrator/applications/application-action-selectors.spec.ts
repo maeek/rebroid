@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { GET as getApplicationLogsRoute } from '@/app/api/bff/devices/[id]/runtime/logs/route'
 import { hasPendingViewerRevocation } from '@/server/persistence/web-maintenance-repository'
 import { applicationPreview } from '@/shared/testing/application-preview'
@@ -64,11 +64,6 @@ describe('application action URL selectors', () => {
     })
     vi.stubGlobal('fetch', fetchUpstream)
     vi.stubEnv('ORCHESTRATOR_API_URL', 'http://orchestrator.test')
-  })
-
-  afterEach(() => {
-    vi.unstubAllGlobals()
-    vi.unstubAllEnvs()
   })
 
   it('checks operation permissions before looking up the device, its runtime or files', async () => {

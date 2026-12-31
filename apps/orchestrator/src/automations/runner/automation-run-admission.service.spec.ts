@@ -1,3 +1,4 @@
+import { describe, it, expect, vi } from 'vitest';
 import type { AutomationDefinition } from '@rebroid/core/automation/definition';
 import { androidWorkflowTargets } from '../../android-apps/testing/android-workflow-targets';
 import { FeatureDisabledException } from '../../feature-flags/feature-flags.service';
@@ -45,7 +46,7 @@ const world = ({
     },
     features,
   );
-  const admit = jest.fn(async (_request: AdmitTarget) => ({}));
+  const admit = vi.fn(async (_request: AdmitTarget) => ({}));
   for (const kind of ['container-workspace', 'container'] as const)
     targets.register({
       kind,
@@ -54,7 +55,7 @@ const world = ({
       admit,
       prepare: () => Promise.reject(new Error('Not in these tests.')),
     });
-  const assertAllowed = jest.fn(async (..._request: unknown[]) => ({}));
+  const assertAllowed = vi.fn(async (..._request: unknown[]) => ({}));
   const service = new AutomationRunAdmissionService(
     features as never,
     commandRegistry(),

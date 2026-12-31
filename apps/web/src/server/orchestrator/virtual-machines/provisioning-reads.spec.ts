@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { beforeEach, expect, it, vi } from 'vitest'
 import { fullPermissions } from '@/shared/permissions/permissions'
 import { accountContext } from '@/test/orchestrator-fixtures'
 import { getCurrentUserContext } from '../current-user'
@@ -33,7 +33,6 @@ beforeEach(() => {
   )
   vi.mocked(requireFeature).mockResolvedValue(undefined)
 })
-afterEach(() => vi.unstubAllGlobals())
 
 it.each([
   ['shows', true, '/srv/images/web.qcow2'],

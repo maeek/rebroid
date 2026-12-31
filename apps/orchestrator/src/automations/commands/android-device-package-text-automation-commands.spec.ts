@@ -1,9 +1,10 @@
+import { describe, it, expect, vi } from 'vitest';
 import { managedPorts } from '../../android-apps/testing/android-ports';
 import { createAndroidDevicePackageTextAutomationCommands } from './android-device-package-text-automation-commands';
 
 describe('android package automation commands', () => {
   it('reports a launch that Android refused as failed', async () => {
-    const shell = jest
+    const shell = vi
       .fn()
       .mockResolvedValueOnce({
         exitCode: 0,
@@ -40,7 +41,7 @@ describe('android package automation commands', () => {
   });
 
   it('launches a package when pm path fails but package listing confirms it exists', async () => {
-    const shell = jest
+    const shell = vi
       .fn()
       .mockResolvedValueOnce({
         exitCode: 1,
@@ -93,7 +94,7 @@ describe('android package automation commands', () => {
   });
 
   it('falls back to the Android settings action when monkey cannot launch Settings', async () => {
-    const shell = jest
+    const shell = vi
       .fn()
       .mockResolvedValueOnce({
         exitCode: 0,
@@ -138,7 +139,7 @@ describe('android package automation commands', () => {
   });
 
   it('opens system Settings through typed intent routes', async () => {
-    const shell = jest.fn().mockResolvedValueOnce({
+    const shell = vi.fn().mockResolvedValueOnce({
       exitCode: 0,
       stdout: 'Events injected: 1',
       stderr: '',
@@ -170,7 +171,7 @@ describe('android package automation commands', () => {
   });
 
   it('falls back to Settings intent when package launcher route fails', async () => {
-    const shell = jest
+    const shell = vi
       .fn()
       .mockResolvedValueOnce({
         exitCode: 1,
@@ -226,7 +227,7 @@ describe('android text automation commands', () => {
           input,
           managedPorts(
             {},
-            { adb: { uiText: jest.fn().mockResolvedValue({ status }) } },
+            { adb: { uiText: vi.fn().mockResolvedValue({ status }) } },
           ),
         ),
       ).rejects.toMatchObject({ outcome });
@@ -242,7 +243,7 @@ describe('android text automation commands', () => {
       const command = createAndroidDevicePackageTextAutomationCommands().find(
         (command) => command.uses === uses,
       )!;
-      const uiText = jest
+      const uiText = vi
         .fn()
         .mockResolvedValue({ status: 'found', x: 12, y: 34 });
       const app = { id: 'app_1' };

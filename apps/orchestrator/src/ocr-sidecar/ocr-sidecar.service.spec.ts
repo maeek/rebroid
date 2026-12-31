@@ -1,3 +1,4 @@
+import { describe, it, expect, vi } from 'vitest';
 import { OcrSidecarService } from './ocr-sidecar.service';
 import type { OcrServiceSettings } from '../settings/contracts/settings-ports';
 
@@ -29,11 +30,9 @@ const waitForAbort = (_url: unknown, init?: RequestInit) =>
     );
   });
 
-afterEach(() => jest.restoreAllMocks());
-
 describe('OcrSidecarService.readiness', () => {
   it('reports disabled and unconfigured states without contacting the sidecar', async () => {
-    const fetch = jest.spyOn(globalThis, 'fetch');
+    const fetch = vi.spyOn(globalThis, 'fetch');
 
     await expect(
       createService({ enabled: false }).readiness(),
@@ -58,7 +57,7 @@ describe('OcrSidecarService.readiness', () => {
   });
 
   it('reports a ready sidecar serving the configured language as healthy', async () => {
-    const fetch = jest.spyOn(globalThis, 'fetch').mockResolvedValue(
+    const fetch = vi.spyOn(globalThis, 'fetch').mockResolvedValue(
       Response.json({
         ready: true,
         language: 'en',
@@ -81,11 +80,9 @@ describe('OcrSidecarService.readiness', () => {
   });
 
   it('prefers the language mismatch over the sidecar message', async () => {
-    jest
-      .spyOn(globalThis, 'fetch')
-      .mockResolvedValue(
-        Response.json({ ready: false, language: 'pl', message: 'warming' }),
-      );
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      Response.json({ ready: false, language: 'pl', message: 'warming' }),
+    );
 
     await expect(createService().readiness()).resolves.toMatchObject({
       status: 'unhealthy',
@@ -94,8 +91,7 @@ describe('OcrSidecarService.readiness', () => {
   });
 
   it('uses the sidecar message, then a default, when it is not ready', async () => {
-    jest
-      .spyOn(globalThis, 'fetch')
+    vi.spyOn(globalThis, 'fetch')
       .mockResolvedValueOnce(
         Response.json({ ready: false, language: 'en', message: 'warming' }),
       )
@@ -115,8 +111,7 @@ describe('OcrSidecarService.readiness', () => {
   });
 
   it('classifies transport, oversized and malformed readiness responses', async () => {
-    jest
-      .spyOn(globalThis, 'fetch')
+    vi.spyOn(globalThis, 'fetch')
       .mockRejectedValueOnce(new TypeError('fetch failed'))
       .mockResolvedValueOnce(new Response('x'.repeat(16 * 1024 + 1)))
       .mockResolvedValueOnce(new Response('not json'));
@@ -137,7 +132,7 @@ describe('OcrSidecarService.readiness', () => {
   });
 
   it('reports a timed out readiness probe as offline', async () => {
-    jest.spyOn(globalThis, 'fetch').mockImplementation(waitForAbort);
+    vi.spyOn(globalThis, 'fetch').mockImplementation(waitForAbort);
 
     await expect(
       createService({
@@ -152,7 +147,7 @@ describe('OcrSidecarService.readiness', () => {
 
 describe('OcrSidecarService.recognize', () => {
   it('returns disabled or a failure without sending the screenshot when OCR is not configured', async () => {
-    const fetch = jest.spyOn(globalThis, 'fetch');
+    const fetch = vi.spyOn(globalThis, 'fetch');
 
     await expect(
       createService({ enabled: false }).recognize(dataUrl),
@@ -169,8 +164,8 @@ describe('OcrSidecarService.recognize', () => {
   });
 
   it('fails fast when the caller deadline has already passed', async () => {
-    jest.spyOn(Date, 'now').mockReturnValue(5_000);
-    const fetch = jest.spyOn(globalThis, 'fetch');
+    vi.spyOn(Date, 'now').mockReturnValue(5_000);
+    const fetch = vi.spyOn(globalThis, 'fetch');
 
     await expect(
       createService().recognize(dataUrl, undefined, 5_000),
@@ -179,7 +174,7 @@ describe('OcrSidecarService.recognize', () => {
   });
 
   it('throws when the caller has already aborted', async () => {
-    const fetch = jest.spyOn(globalThis, 'fetch');
+    const fetch = vi.spyOn(globalThis, 'fetch');
     const controller = new AbortController();
     controller.abort(new Error('run canceled'));
 
@@ -201,7 +196,7 @@ describe('OcrSidecarService.recognize', () => {
       ],
       image: { width: 720, height: 1280 },
     };
-    jest.spyOn(globalThis, 'fetch').mockResolvedValue(Response.json(payload));
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(Response.json(payload));
 
     const result = await createService().recognize(dataUrl);
 
@@ -219,7 +214,7 @@ describe('OcrSidecarService.recognize', () => {
   });
 
   it('ignores an invalid image size without failing recognition', async () => {
-    jest.spyOn(globalThis, 'fetch').mockResolvedValue(
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(
       Response.json({
         status: 'available',
         language: 'en',
@@ -239,11 +234,9 @@ describe('OcrSidecarService.recognize', () => {
     { status: 'available', language: 'en', detections: [{ text: 'x' }] },
     'not json',
   ])('rejects an invalid recognition response %j', async (body) => {
-    jest
-      .spyOn(globalThis, 'fetch')
-      .mockResolvedValue(
-        typeof body === 'string' ? new Response(body) : Response.json(body),
-      );
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      typeof body === 'string' ? new Response(body) : Response.json(body),
+    );
 
     await expect(createService().recognize(dataUrl)).resolves.toMatchObject({
       status: 'failed',
@@ -253,7 +246,7 @@ describe('OcrSidecarService.recognize', () => {
   });
 
   it('maps sidecar error codes and redacts attempt errors', async () => {
-    jest.spyOn(globalThis, 'fetch').mockResolvedValue(
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(
       Response.json(
         {
           detail: {
@@ -280,9 +273,9 @@ describe('OcrSidecarService.recognize', () => {
   });
 
   it('falls back to the HTTP status for an unrecognised error body', async () => {
-    jest
-      .spyOn(globalThis, 'fetch')
-      .mockResolvedValue(new Response('upstream exploded', { status: 500 }));
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      new Response('upstream exploded', { status: 500 }),
+    );
 
     await expect(createService().recognize(dataUrl)).resolves.toMatchObject({
       status: 'failed',
@@ -293,9 +286,9 @@ describe('OcrSidecarService.recognize', () => {
   });
 
   it('rejects a recognition response over the size limit', async () => {
-    jest
-      .spyOn(globalThis, 'fetch')
-      .mockResolvedValue(new Response('x'.repeat(2 * 1024 * 1024 + 1)));
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      new Response('x'.repeat(2 * 1024 * 1024 + 1)),
+    );
 
     await expect(createService().recognize(dataUrl)).resolves.toMatchObject({
       status: 'failed',
@@ -305,7 +298,7 @@ describe('OcrSidecarService.recognize', () => {
   });
 
   it('distinguishes a request timeout from a caller cancellation', async () => {
-    jest.spyOn(globalThis, 'fetch').mockImplementation(waitForAbort);
+    vi.spyOn(globalThis, 'fetch').mockImplementation(waitForAbort);
 
     await expect(
       createService({

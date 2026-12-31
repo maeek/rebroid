@@ -1,3 +1,4 @@
+import { it, expect, vi } from 'vitest';
 import type {
   ScheduledTaskActionContribution,
   ScheduledTaskActionRegistryPort,
@@ -5,7 +6,7 @@ import type {
 import { AndroidAppsScheduledTaskActions } from './android-apps-scheduled-task-actions';
 import { jobLogRecorder } from '../../../job-log/testing/job-log-recorder';
 
-const cleanup = jest.fn();
+const cleanup = vi.fn();
 const registered: ScheduledTaskActionContribution[] = [];
 const registry: ScheduledTaskActionRegistryPort = {
   register: (action) => registered.push(action),

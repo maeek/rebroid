@@ -1,10 +1,9 @@
 import { render, screen } from '@testing-library/react'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { DataGridTime } from './data-grid-cells'
 
 describe('DataGridTime', () => {
   beforeEach(() => vi.useFakeTimers({ now: new Date('2026-12-09T12:00:50Z'), toFake: ['Date'] }))
-  afterEach(() => vi.useRealTimers())
 
   it.each([
     ['a time that the clock, which moves once a minute, has not reached yet', '2026-12-09T12:00:48Z', 'now'],

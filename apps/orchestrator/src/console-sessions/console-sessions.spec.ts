@@ -1,3 +1,4 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest';
 import type { WebSocket } from '@fastify/websocket';
 import { HttpException } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
@@ -26,7 +27,7 @@ interface FakeSession extends ConsoleSessionData {
 
 class FakeSocket extends EventEmitter {
   readyState = 1;
-  readonly close = jest.fn((_code: number, _reason: string) => {
+  readonly close = vi.fn((_code: number, _reason: string) => {
     this.readyState = 3;
   });
 
@@ -56,9 +57,9 @@ const openKind = () => {
     lifetimeMs: null,
   };
   const kind = { enabled: true };
-  const onMint = jest.fn();
-  const onAdmission = jest.fn();
-  const onRelease = jest.fn();
+  const onMint = vi.fn();
+  const onAdmission = vi.fn();
+  const onRelease = vi.fn();
   const sessions = new ConsoleSessions<FakeSession>({
     limits: () => limits,
     isEnabled: () => kind.enabled,
@@ -97,8 +98,8 @@ const openKind = () => {
     options: Partial<ServeOptions>,
   ) => {
     const socket = new FakeSocket();
-    const onEnd = jest.fn();
-    const failureOf = jest.fn((_error: unknown) => 'upstream_failed' as const);
+    const onEnd = vi.fn();
+    const failureOf = vi.fn((_error: unknown) => 'upstream_failed' as const);
     const ended = sessions.serve(admitted, socket as unknown as WebSocket, {
       prepare: async () => 'machine_stopped',
       failureOf,
@@ -192,13 +193,9 @@ describe('ConsoleSessions', () => {
   let k: ReturnType<typeof openKind>;
 
   beforeEach(() => {
-    jest.useFakeTimers({
-      doNotFake: ['nextTick', 'setImmediate', 'queueMicrotask'],
-    });
+    vi.useFakeTimers();
     k = openKind();
   });
-
-  afterEach(() => jest.useRealTimers());
 
   describe('claiming', () => {
     it('hands a session out once, with the data of its kind', async () => {
@@ -215,7 +212,7 @@ describe('ConsoleSessions', () => {
 
     it('answers unknown, expired, used and refused sessions alike', async () => {
       const expired = await k.mint('alice', 't1');
-      jest.advanceTimersByTime(admitWindowMs);
+      vi.advanceTimersByTime(admitWindowMs);
       const { session: released } = await k.admit('alice', 't2');
       k.sessions.release(released);
 
@@ -228,7 +225,7 @@ describe('ConsoleSessions', () => {
   describe('admitting a browser', () => {
     it('hands out the session with the account, and asks about it again', async () => {
       const { id } = await k.mint();
-      const check = jest.fn(async () => granted('alice'));
+      const check = vi.fn(async () => granted('alice'));
 
       const admitted = await k.sessions.admit(id, check);
 
@@ -265,7 +262,7 @@ describe('ConsoleSessions', () => {
     );
 
     it('does not ask about a session that does not exist, or while its kind is off', async () => {
-      const check = jest.fn(async () => granted('alice'));
+      const check = vi.fn(async () => granted('alice'));
       const { id } = await k.mint('alice');
       k.kind.enabled = false;
 
@@ -397,9 +394,9 @@ describe('ConsoleSessions', () => {
       k.limits.maxPerTarget = 1;
       await k.mint('alice', 't1');
 
-      jest.advanceTimersByTime(admitWindowMs - 1);
+      vi.advanceTimersByTime(admitWindowMs - 1);
       expect((await refusalOf(k.mint('bob', 't1'))).status).toBe(429);
-      jest.advanceTimersByTime(1);
+      vi.advanceTimersByTime(1);
 
       await expect(k.mint('bob', 't1')).resolves.toBeDefined();
     });
@@ -409,7 +406,7 @@ describe('ConsoleSessions', () => {
       const { console, ended, finish } = await k.open('alice', 't1');
       console.onEstablished();
 
-      await jest.advanceTimersByTimeAsync(admitWindowMs);
+      await vi.advanceTimersByTimeAsync(admitWindowMs);
       expect((await refusalOf(k.mint('bob', 't1'))).status).toBe(429);
       finish('closed');
       await ended;
@@ -422,7 +419,7 @@ describe('ConsoleSessions', () => {
       async (name) => {
         await k.open('alice', 't1');
         const admitted = await k.admit('alice', 't1');
-        const run = jest.fn();
+        const run = vi.fn();
 
         k.limits[name] = 1;
         const { socket, ended, onEnd } = k.serve(admitted, {
@@ -443,7 +440,7 @@ describe('ConsoleSessions', () => {
 
   describe('an open console', () => {
     it('tells how it went, once, when its session is gone and its socket closed', async () => {
-      const exchange = { serve: jest.fn(), end: jest.fn() };
+      const exchange = { serve: vi.fn(), end: vi.fn() };
       const { session, socket, console, ended, finish, onEnd } = await k.open(
         'alice',
         't1',
@@ -453,7 +450,7 @@ describe('ConsoleSessions', () => {
       console.onBytes('to_browser', 5);
       console.onBytes('to_browser', 2);
       console.onBytes('to_guest', 3);
-      await jest.advanceTimersByTimeAsync(4_000);
+      await vi.advanceTimersByTimeAsync(4_000);
       finish('machine_stopped');
 
       expect(await ended).toBe('machine_stopped');
@@ -495,7 +492,7 @@ describe('ConsoleSessions', () => {
     });
 
     it('does not open when it was ended meanwhile, whatever its kind says', async () => {
-      const run = jest.fn();
+      const run = vi.fn();
       const { ended, failureOf } = k.serve(await k.admit('alice'), {
         prepare: async () => {
           k.sessions.revokeForUsers(['alice']);
@@ -531,9 +528,9 @@ describe('ConsoleSessions', () => {
     it('ends when it is not set up within 10 seconds', async () => {
       const { socket, ended, failureOf } = await k.open();
 
-      await jest.advanceTimersByTimeAsync(9_999);
+      await vi.advanceTimersByTimeAsync(9_999);
       expect(socket.close).not.toHaveBeenCalled();
-      await jest.advanceTimersByTimeAsync(1);
+      await vi.advanceTimersByTimeAsync(1);
 
       expect(await ended).toBe('upstream_failed');
       expect(failureOf).not.toHaveBeenCalled();
@@ -542,10 +539,10 @@ describe('ConsoleSessions', () => {
 
     it('waits longer for a person who signs in', async () => {
       const { socket } = await k.open('alice', 't1', {
-        exchange: { serve: jest.fn(), end: jest.fn() },
+        exchange: { serve: vi.fn(), end: vi.fn() },
       });
 
-      await jest.advanceTimersByTimeAsync(60_000);
+      await vi.advanceTimersByTimeAsync(60_000);
 
       expect(socket.close).not.toHaveBeenCalled();
     });
@@ -557,7 +554,7 @@ describe('ConsoleSessions', () => {
       k.limits[name] = 5_000;
       const { ended } = await k.open();
 
-      await jest.advanceTimersByTimeAsync(5_000);
+      await vi.advanceTimersByTimeAsync(5_000);
 
       expect(await ended).toBe(reason);
     });
@@ -655,9 +652,9 @@ describe('ConsoleSessions', () => {
       await k.open('alice', 't1', { isStuck: true });
 
       const shutdown = k.sessions.shutdown();
-      jest.advanceTimersByTime(9_999);
+      vi.advanceTimersByTime(9_999);
       expect(await settled(shutdown)).toBe(false);
-      jest.advanceTimersByTime(1);
+      vi.advanceTimersByTime(1);
 
       await shutdown;
     });

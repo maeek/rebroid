@@ -1,3 +1,4 @@
+import { describe, it, expect } from 'vitest';
 import { parseXml, textOf, firstChild } from '../xml/xml-document';
 import { snapshotOf, snapshotRequestXml } from './snapshot-xml';
 

@@ -1,3 +1,4 @@
+import { describe, it, expect, vi } from 'vitest';
 import {
   scrcpySessionQuerySchema,
   virtualDisplayQuerySchema,
@@ -11,7 +12,7 @@ const controllerWith = (viewer: Partial<AndroidAppsViewerService>) =>
 
 describe('virtual display authorization contract', () => {
   it('forwards explicit capability grants', async () => {
-    const createVirtualDisplay = jest.fn();
+    const createVirtualDisplay = vi.fn();
     await controllerWith({ createVirtualDisplay }).createVirtualDisplay(
       'app',
       await validateRequest(
@@ -28,7 +29,7 @@ describe('virtual display authorization contract', () => {
   });
 
   it('forwards the viewer stream hint when either setting is given', async () => {
-    const scrcpySession = jest.fn();
+    const scrcpySession = vi.fn();
     const controller = controllerWith({ scrcpySession });
     const access = { control: true, clipboard: false, screenshot: false };
     for (const stream of [

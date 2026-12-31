@@ -1,3 +1,12 @@
+import {
+  describe,
+  it,
+  expect,
+  beforeEach,
+  afterEach,
+  vi,
+  type Mock,
+} from 'vitest';
 import { ConfigService } from '@nestjs/config';
 import {
   mkdir,
@@ -46,8 +55,8 @@ describe('APK catalog shared blob coordination', () => {
   let records: UploadedApk[];
   let storage: ApkStorageService;
   let service: ApkCatalogService;
-  let analyze: jest.Mock;
-  let analyzeDependencies: jest.Mock;
+  let analyze: Mock;
+  let analyzeDependencies: Mock;
   let maxUploadBytes: number;
   let admission: InstanceAdmissionService;
   let disk: FakeHostDisk;
@@ -87,8 +96,8 @@ describe('APK catalog shared blob coordination', () => {
         getOrThrow: () => directory,
       } as unknown as ConfigService,
     );
-    analyze = jest.fn().mockResolvedValue({ packageName: 'com.example.app' });
-    analyzeDependencies = jest.fn().mockResolvedValue({
+    analyze = vi.fn().mockResolvedValue({ packageName: 'com.example.app' });
+    analyzeDependencies = vi.fn().mockResolvedValue({
       verdict: 'not_detected',
       evidence: [],
       analysisVersion: 1,
@@ -181,12 +190,12 @@ describe('APK catalog shared blob coordination', () => {
     await entered.promise;
     const queued = deferred();
     const withHash = storage.withHash.bind(storage);
-    jest
-      .spyOn(storage, 'withHash')
-      .mockImplementationOnce((sha256, operation) => {
+    vi.spyOn(storage, 'withHash').mockImplementationOnce(
+      (sha256, operation) => {
         queued.resolve();
         return withHash(sha256, operation);
-      });
+      },
+    );
     const second = service.upload(uploadRequest(), 'owner');
     await queued.promise;
     expect(analyze).toHaveBeenCalledTimes(1);
@@ -316,12 +325,12 @@ describe('APK catalog shared blob coordination', () => {
     await entered.promise;
     const queued = deferred();
     const withHash = storage.withHash.bind(storage);
-    jest
-      .spyOn(storage, 'withHash')
-      .mockImplementationOnce((sha256, operation) => {
+    vi.spyOn(storage, 'withHash').mockImplementationOnce(
+      (sha256, operation) => {
         queued.resolve();
         return withHash(sha256, operation);
-      });
+      },
+    );
     const cleanup = storage.cleanupOrphanedFiles();
     await queued.promise;
     release.resolve();

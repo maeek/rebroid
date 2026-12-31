@@ -1,3 +1,4 @@
+import { it, expect, vi } from 'vitest';
 import { MetricsService } from '../../metrics/metrics.service';
 import type {
   AutomationAiProvider,
@@ -38,7 +39,7 @@ const image = {
 } as const;
 
 it('reads public Vision content from a native Ollama response', async () => {
-  const fetch = jest.spyOn(globalThis, 'fetch').mockResolvedValue(
+  const fetch = vi.spyOn(globalThis, 'fetch').mockResolvedValue(
     Response.json({
       message: {
         role: 'assistant',
@@ -82,7 +83,7 @@ it('filters invalid and out-of-region model matches before the result cap', asyn
       bounds: { left: 0.2, top: 0.2, width: 0.1, height: 0.1 },
     },
   ];
-  const fetch = jest.spyOn(globalThis, 'fetch').mockResolvedValue(
+  const fetch = vi.spyOn(globalThis, 'fetch').mockResolvedValue(
     Response.json({
       message: {
         role: 'assistant',

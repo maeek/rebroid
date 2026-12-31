@@ -1,3 +1,4 @@
+import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { setTimeout as delay } from 'node:timers/promises';
 import { LOCAL_ENGINE_HOST } from '../contracts/engine-ports';
 import {

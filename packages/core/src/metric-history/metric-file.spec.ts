@@ -1,14 +1,14 @@
+import { test } from "vitest";
 import assert from "node:assert/strict";
 import { mkdtemp, rm } from "node:fs/promises";
 import { DatabaseSync } from "node:sqlite";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { test } from "node:test";
 import { openMetricFile } from "./metric-file";
 
 test("keeps the samples of an earlier version, and adds the columns it lacked", async (t) => {
   const directory = await mkdtemp(join(tmpdir(), "metric-file-"));
-  t.after(() => rm(directory, { recursive: true }));
+  t.onTestFinished(() => rm(directory, { recursive: true }));
   const path = join(directory, "metrics.sqlite");
   const earlier = new DatabaseSync(path);
   earlier.exec(`CREATE TABLE host_metric_samples (

@@ -1,8 +1,9 @@
+import { describe, it, expect, vi, type Mock } from 'vitest';
 import { DockerContainerProvisioningService } from './docker-container-provisioning.service';
 
 it('retains a required GPU mapping when Docker rejects optional ashmem', async () => {
   const submittedDevices: unknown[] = [];
-  const createContainer = jest.fn(
+  const createContainer = vi.fn(
     async (input: { HostConfig: { Devices: unknown } }) => {
       submittedDevices.push(input.HostConfig.Devices);
       if (submittedDevices.length === 1)
@@ -18,8 +19,8 @@ it('retains a required GPU mapping when Docker rejects optional ashmem', async (
       errorMessage: (error: Error) => error.message,
       isResourceAlreadyExists: () => false,
     } as never,
-    { ensureImage: jest.fn() } as never,
-    { findContainerByName: jest.fn() } as never,
+    { ensureImage: vi.fn() } as never,
+    { findContainerByName: vi.fn() } as never,
   );
 
   await expect(
@@ -62,32 +63,32 @@ describe('fixed device addresses', () => {
     persistentData: false,
   };
   const provisioner = (
-    createContainer: jest.Mock,
+    createContainer: Mock,
     existing?: { Id: string },
     inspect?: unknown,
-    labels: jest.Mock = jest.fn(() => ({})),
+    labels: Mock = vi.fn(() => ({})),
   ) =>
     new DockerContainerProvisioningService(
       {
         docker: {
           createContainer,
-          getContainer: jest.fn((id: string) => ({ id })),
+          getContainer: vi.fn((id: string) => ({ id })),
         },
         mutate: (operation: () => Promise<unknown>) => operation(),
         labels,
         errorMessage: (error: Error) => error.message,
         isResourceAlreadyExists: () => false,
       } as never,
-      { ensureImage: jest.fn() } as never,
+      { ensureImage: vi.fn() } as never,
       {
-        findContainerByName: jest.fn().mockResolvedValue(existing),
-        inspectContainer: jest.fn().mockResolvedValue(inspect),
+        findContainerByName: vi.fn().mockResolvedValue(existing),
+        inspectContainer: vi.fn().mockResolvedValue(inspect),
       } as never,
     );
 
   it('labels the container as the runtime of an Android device', async () => {
-    const createContainer = jest.fn().mockResolvedValue({ id: 'created' });
-    const labels = jest.fn(() => ({ 'com.rebroid.kind': 'android' }));
+    const createContainer = vi.fn().mockResolvedValue({ id: 'created' });
+    const labels = vi.fn(() => ({ 'com.rebroid.kind': 'android' }));
     await provisioner(
       createContainer,
       undefined,
@@ -109,7 +110,7 @@ describe('fixed device addresses', () => {
   });
 
   it('creates the device on its fixed IPv4 address with IPv6 off', async () => {
-    const createContainer = jest.fn().mockResolvedValue({ id: 'created' });
+    const createContainer = vi.fn().mockResolvedValue({ id: 'created' });
     await provisioner(createContainer).createApplicationContainer({
       ...spec,
       networkIpv4: '172.18.0.2',
@@ -133,7 +134,7 @@ describe('fixed device addresses', () => {
   });
 
   it('keeps a dynamic address and IPv6 settings when none are requested', async () => {
-    const createContainer = jest.fn().mockResolvedValue({ id: 'created' });
+    const createContainer = vi.fn().mockResolvedValue({ id: 'created' });
     await provisioner(createContainer).createApplicationContainer(spec);
     const [options] = createContainer.mock.calls[0] as [
       { HostConfig: { Sysctls?: unknown }; NetworkingConfig: unknown },
@@ -145,7 +146,7 @@ describe('fixed device addresses', () => {
   });
 
   it('refuses to reuse a runtime whose fixed address differs', async () => {
-    const createContainer = jest.fn();
+    const createContainer = vi.fn();
     const inspect = (address: string) => ({
       Config: { Cmd: [] },
       HostConfig: { Privileged: true },
@@ -196,7 +197,7 @@ describe('container profiles', () => {
   };
   type Submitted = { HostConfig: import('dockerode').HostConfig };
   const provisioner = (
-    createContainer: jest.Mock,
+    createContainer: Mock,
     existing?: { Id: string },
     inspect?: unknown,
     hostLoopDevices: string[] | null = null,
@@ -205,20 +206,20 @@ describe('container profiles', () => {
       {
         docker: {
           createContainer,
-          getContainer: jest.fn((id: string) => ({ id })),
+          getContainer: vi.fn((id: string) => ({ id })),
         },
         mutate: (operation: () => Promise<unknown>) => operation(),
         labels: () => ({}),
         errorMessage: (error: Error) => error.message,
         isResourceAlreadyExists: () => false,
       } as never,
-      { ensureImage: jest.fn() } as never,
+      { ensureImage: vi.fn() } as never,
       {
-        findContainerByName: jest.fn().mockResolvedValue(existing),
-        inspectContainer: jest.fn().mockResolvedValue(inspect),
+        findContainerByName: vi.fn().mockResolvedValue(existing),
+        inspectContainer: vi.fn().mockResolvedValue(inspect),
       } as never,
     );
-    jest.spyOn(service, 'hostLoopDevices').mockResolvedValue(hostLoopDevices);
+    vi.spyOn(service, 'hostLoopDevices').mockResolvedValue(hostLoopDevices);
     return service;
   };
   const mapping = (path: string) => ({
@@ -226,11 +227,11 @@ describe('container profiles', () => {
     PathInContainer: path,
     CgroupPermissions: 'rwm',
   });
-  const submitted = (createContainer: jest.Mock, call = 0) =>
+  const submitted = (createContainer: Mock, call = 0) =>
     (createContainer.mock.calls[call] as [Submitted])[0].HostConfig;
 
   it('runs a privileged device with --privileged and nothing else added', async () => {
-    const createContainer = jest.fn().mockResolvedValue({ id: 'created' });
+    const createContainer = vi.fn().mockResolvedValue({ id: 'created' });
     await provisioner(createContainer).createApplicationContainer({
       ...spec,
       securityProfile: 'privileged',
@@ -246,7 +247,7 @@ describe('container profiles', () => {
   });
 
   it('runs a restricted device with only the capabilities and devices ReDroid needs', async () => {
-    const createContainer = jest.fn().mockResolvedValue({ id: 'created' });
+    const createContainer = vi.fn().mockResolvedValue({ id: 'created' });
     await provisioner(createContainer).createApplicationContainer({
       ...spec,
       securityProfile: 'restricted',
@@ -300,7 +301,7 @@ describe('container profiles', () => {
   });
 
   it('keeps the profile when a device was already mapped as required', async () => {
-    const createContainer = jest.fn().mockResolvedValue({ id: 'created' });
+    const createContainer = vi.fn().mockResolvedValue({ id: 'created' });
     await provisioner(createContainer).createApplicationContainer({
       ...spec,
       devices: ['/dev/fuse:/dev/fuse:rw'],
@@ -316,7 +317,7 @@ describe('container profiles', () => {
   });
 
   it('leaves out only the optional devices the host lacks', async () => {
-    const createContainer = jest
+    const createContainer = vi
       .fn()
       .mockRejectedValueOnce(
         new Error(
@@ -341,7 +342,7 @@ describe('container profiles', () => {
   });
 
   it('maps the loop devices the host has, and leaves out only the one that went away', async () => {
-    const createContainer = jest
+    const createContainer = vi
       .fn()
       .mockRejectedValueOnce(new Error('stat /dev/loop10: no such file'))
       .mockResolvedValue({ id: 'created' });
@@ -356,7 +357,7 @@ describe('container profiles', () => {
   });
 
   it('runs a device without added privileges for the legacy unprivileged setting', async () => {
-    const createContainer = jest.fn().mockResolvedValue({ id: 'created' });
+    const createContainer = vi.fn().mockResolvedValue({ id: 'created' });
     await provisioner(createContainer).createApplicationContainer({
       ...spec,
       securityOptions: [],
@@ -400,7 +401,7 @@ describe('container profiles', () => {
   ] as const)(
     'refuses to reuse a %s runtime under another profile until it is recreated',
     async (existingProfile, inspect, otherProfile) => {
-      const createContainer = jest.fn();
+      const createContainer = vi.fn();
       const request = (securityProfile: typeof existingProfile) =>
         provisioner(
           createContainer,
@@ -424,18 +425,18 @@ describe('container profiles', () => {
 });
 
 it('refuses a hardened device when the engine runs on another kernel', async () => {
-  const createContainer = jest.fn();
+  const createContainer = vi.fn();
   const provisioner = new DockerContainerProvisioningService(
     {
       docker: { createContainer },
-      info: jest.fn().mockResolvedValue({ KernelVersion: 'another-kernel' }),
+      info: vi.fn().mockResolvedValue({ KernelVersion: 'another-kernel' }),
       mutate: (operation: () => Promise<unknown>) => operation(),
       labels: () => ({}),
       errorMessage: (error: Error) => error.message,
       isResourceAlreadyExists: () => false,
     } as never,
-    { ensureImage: jest.fn() } as never,
-    { findContainerByName: jest.fn() } as never,
+    { ensureImage: vi.fn() } as never,
+    { findContainerByName: vi.fn() } as never,
   );
 
   await expect(

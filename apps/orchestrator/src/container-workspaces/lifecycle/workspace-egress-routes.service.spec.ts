@@ -1,3 +1,12 @@
+import {
+  describe,
+  it,
+  expect,
+  beforeEach,
+  afterEach,
+  beforeAll,
+  vi,
+} from 'vitest';
 import { Logger } from '@nestjs/common';
 import {
   admin,
@@ -6,8 +15,8 @@ import {
   type WorkspaceWorld,
 } from '../testing/workspace-world';
 
-jest.mock('node:timers/promises', () => ({
-  setTimeout: jest.fn().mockResolvedValue(undefined),
+vi.mock('node:timers/promises', () => ({
+  setTimeout: vi.fn().mockResolvedValue(undefined),
 }));
 
 let world: WorkspaceWorld;
@@ -124,8 +133,7 @@ describe('a gateway with a new address', () => {
   it('is taken over by a complete snapshot when the firewall refuses one', async () => {
     await running();
     const [reapply] = world.gateways.reappliers;
-    jest
-      .spyOn(world.firewall, 'apply')
+    vi.spyOn(world.firewall, 'apply')
       .mockResolvedValueOnce({ status: 'error', message: 'Another section.' })
       .mockRejectedValueOnce(new Error('No address.'));
     await reapply('vpn');

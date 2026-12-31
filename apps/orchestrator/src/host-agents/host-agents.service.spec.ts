@@ -1,3 +1,4 @@
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { Logger, ServiceUnavailableException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import {
@@ -56,7 +57,7 @@ const idle: AgentService = {
 };
 
 describe('HostAgentsService', () => {
-  jest.setTimeout(20_000);
+  vi.setConfig({ testTimeout: 20_000, hookTimeout: 20_000 });
 
   const saved = { ...process.env };
   let db: DataSource;
@@ -303,7 +304,7 @@ describe('HostAgentsService', () => {
       services: null,
     };
     expect(service.hosts()).toEqual([far]);
-    const changed = jest.fn();
+    const changed = vi.fn();
     const unsubscribe = service.subscribeHosts(changed);
 
     await service.hostsChanged();
@@ -351,11 +352,11 @@ describe('HostAgentsService', () => {
   });
 
   it('knows what an agent serves when that could not be stored', async () => {
-    const store = jest
+    const store = vi
       .spyOn(HostAgentsRepository.prototype, 'storeServices')
       .mockRejectedValue(new Error('disk full'));
     try {
-      const changed = jest.fn();
+      const changed = vi.fn();
       service.subscribeHosts(changed);
       accept('far');
       const { token } = await service.issueToken('far', rebroid.address);
@@ -388,9 +389,7 @@ describe('HostAgentsService', () => {
   });
 
   it('takes the address of an agent from the edge', async () => {
-    const receive = jest.fn((webSocket: { close(): void }) =>
-      webSocket.close(),
-    );
+    const receive = vi.fn((webSocket: { close(): void }) => webSocket.close());
     const edge = await serveHostAgents({ takesAgents: true, receive } as never);
     const open = async (headers: Record<string, string>) => {
       const socket = connect(edge.port, '127.0.0.1');

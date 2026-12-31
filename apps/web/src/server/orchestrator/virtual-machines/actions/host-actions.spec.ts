@@ -1,7 +1,6 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { recordAuditEvent } from '@/server/audit/events'
 import { requireAdmin } from '@/server/auth/authorization'
-import { fullPermissions, type PermissionMap } from '@/shared/permissions/permissions'
 import { previewFeature } from '@/shared/testing/preview-features'
 import { accountContext } from '@/test/orchestrator-fixtures'
 import { getCurrentUserContext } from '../../current-user'
@@ -84,7 +83,6 @@ beforeEach(() => {
   vi.mocked(requireAdmin).mockResolvedValue({ id: 'user-1', username: 'admin' } as never)
   signIn(true)
 })
-afterEach(() => vi.unstubAllGlobals())
 
 const newHost = {
   kind: 'agent' as const,

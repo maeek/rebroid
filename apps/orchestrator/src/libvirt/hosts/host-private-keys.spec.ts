@@ -1,3 +1,4 @@
+import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { utils } from 'ssh2';
 import { HostPrivateKeys } from './host-private-keys';
 import { setWorkflowKeyring } from '../../database/workflow-keyring';

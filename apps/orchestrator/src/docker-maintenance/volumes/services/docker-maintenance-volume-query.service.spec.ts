@@ -1,3 +1,4 @@
+import { describe, it, expect, vi } from 'vitest';
 import type { DockerContainerAccessPort } from '../../../docker/contracts/docker-container-access.port';
 import type { DockerPlatformVolumesPort } from '../../../docker/contracts/docker-platform-volumes.port';
 import type { PlatformVolume } from '../../../docker/docker.types';
@@ -33,7 +34,7 @@ const belongsToOtherInstallation = (
 
 const ownerOf = (kind: string, ...existing: string[]) => ({
   kind,
-  findExistingIds: jest.fn().mockResolvedValue(new Set(existing)),
+  findExistingIds: vi.fn().mockResolvedValue(new Set(existing)),
 });
 
 /** Takes the containers with these ids for Rebroid's own services. */
@@ -47,7 +48,7 @@ describe('DockerMaintenanceVolumeQueryService', () => {
   it('marks Rebroid volumes whose device no longer exists as orphaned', async () => {
     const volumes = {
       belongsToOtherInstallation,
-      listPlatformVolumes: jest.fn().mockResolvedValue([
+      listPlatformVolumes: vi.fn().mockResolvedValue([
         volume(),
         volume({ name: 'rebroid-data-2', applicationId: 'app-2' }),
         volume({
@@ -76,7 +77,7 @@ describe('DockerMaintenanceVolumeQueryService', () => {
   it("never marks another installation's volumes orphaned", async () => {
     const volumes = {
       belongsToOtherInstallation,
-      listPlatformVolumes: jest.fn().mockResolvedValue([
+      listPlatformVolumes: vi.fn().mockResolvedValue([
         volume({
           name: 'test-data-1',
           labels: { 'com.rebroid.resource-prefix': 'rebroid-test' },
@@ -102,7 +103,7 @@ describe('DockerMaintenanceVolumeQueryService', () => {
   it('asks the owner of each kind and never marks a kind without one', async () => {
     const volumes = {
       belongsToOtherInstallation,
-      listPlatformVolumes: jest.fn().mockResolvedValue([
+      listPlatformVolumes: vi.fn().mockResolvedValue([
         volume({ name: 'device' }),
         volume({ name: 'gone-device', applicationId: 'app-2' }),
         volume({ name: 'workspace', kind: 'container-workspace' }),
@@ -136,7 +137,7 @@ describe('DockerMaintenanceVolumeQueryService', () => {
   it('skips the device lookup when no volume names a device', async () => {
     const volumes = {
       belongsToOtherInstallation,
-      listPlatformVolumes: jest
+      listPlatformVolumes: vi
         .fn()
         .mockResolvedValue([
           volume({ managed: false, kind: null, applicationId: null }),
@@ -155,7 +156,7 @@ describe('DockerMaintenanceVolumeQueryService', () => {
   it("marks a volume's details orphaned when its device no longer exists", async () => {
     const volumes = {
       belongsToOtherInstallation,
-      getPlatformVolumeDetails: jest.fn().mockResolvedValue({
+      getPlatformVolumeDetails: vi.fn().mockResolvedValue({
         volume: volume(),
         inspect: { Name: 'rebroid-data-1' },
         relatedContainers: [],
@@ -183,12 +184,12 @@ describe('DockerMaintenanceVolumeQueryService', () => {
     ) => {
       const volumes = {
         belongsToOtherInstallation,
-        getPlatformVolumeDetails: jest.fn().mockResolvedValue({
+        getPlatformVolumeDetails: vi.fn().mockResolvedValue({
           volume: volume(patch),
           inspect: {},
           relatedContainers: [],
         }),
-        removePlatformVolume: jest
+        removePlatformVolume: vi
           .fn()
           .mockResolvedValue({ id: 'rebroid-data-1', removed: true }),
       };

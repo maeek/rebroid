@@ -2,6 +2,7 @@
 // suggested authorized_keys line and sshd_config block, each variant the spec
 // discusses, and a console end to end over a Unix-socket channel. Run with
 // `pnpm test:console-integration`; it is not part of `pnpm test`.
+import { describe, it, expect, afterEach, beforeAll, afterAll } from 'vitest';
 import { RfbClient, upstreamInitHandshake } from '@rebroid/rfb';
 import { Client, utils } from 'ssh2';
 import type { LibvirtErrorReason } from '../contracts/libvirt-error';

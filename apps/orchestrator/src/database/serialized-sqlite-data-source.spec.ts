@@ -1,3 +1,4 @@
+import { it, expect } from 'vitest';
 import { SerializedSqliteDataSource } from './serialized-sqlite-data-source';
 
 it('keeps the connection usable when SQLite automatically rolls back a full transaction', async () => {

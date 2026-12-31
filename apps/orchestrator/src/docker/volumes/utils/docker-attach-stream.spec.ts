@@ -1,3 +1,4 @@
+import { describe, it, expect } from 'vitest';
 import { Readable } from 'node:stream';
 import { DockerStreamDemuxer } from './docker-attach-stream';
 

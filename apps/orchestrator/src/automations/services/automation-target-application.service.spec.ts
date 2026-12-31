@@ -1,3 +1,4 @@
+import { it, expect, vi } from 'vitest';
 import { readStoredAutomationDefinition } from '../definition/stored-automation-definition';
 import { needsOf } from '../testing/command-registry';
 import { storedDefinitionJson } from '../testing/stored-definition-json';
@@ -25,10 +26,10 @@ it('rejects a restarted Docker container for the same app, container ID and prof
     networkPolicyAllowCidrs: '[]',
     networkPolicyAllowInternet: false,
   };
-  const captureAutomationTarget = jest.fn().mockResolvedValue(target);
+  const captureAutomationTarget = vi.fn().mockResolvedValue(target);
   const service = new AutomationTargetApplicationService(
     androidWorkflowTargets({
-      get: jest.fn().mockResolvedValue(target),
+      get: vi.fn().mockResolvedValue(target),
       captureAutomationTarget,
     }),
   );

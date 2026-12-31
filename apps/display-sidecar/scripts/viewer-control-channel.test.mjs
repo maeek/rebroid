@@ -1,5 +1,5 @@
+import { test, vi } from "vitest";
 import assert from "node:assert/strict";
-import test from "node:test";
 
 class FakeWebSocket extends EventTarget {
   static CONNECTING = 0;
@@ -36,9 +36,9 @@ class FakeWebSocket extends EventTarget {
 
 test("only the parent can change presentation and compact mode releases an active touch", async (t) => {
   const { createViewerPresentation } =
-    await import("../dist/modules/display/viewer/assets/viewer-presentation.js");
+    await import("../src/modules/display/viewer/src/viewer-presentation.ts");
   const { setupTouchInput } =
-    await import("../dist/modules/display/viewer/assets/touch-input.js");
+    await import("../src/modules/display/viewer/src/touch-input.ts");
   const origin = "https://rebroid.test";
   const replies = [];
   const parent = { postMessage: (message) => replies.push(message) };
@@ -56,7 +56,7 @@ test("only the parent can change presentation and compact mode releases an activ
     onClose: (listener) => closeCallbacks.add(listener),
   };
   Object.assign(globalThis, { window, HTMLElement: EventTarget });
-  t.after(() => {
+  t.onTestFinished(() => {
     for (const close of closeCallbacks) close();
     Object.assign(globalThis, {
       window: originalWindow,
@@ -168,16 +168,16 @@ test("a hidden viewer closes controls and opens them once on return", async (t) 
     location: { protocol: "https:", host: "rebroid.test" },
   });
   const { createControlChannel } =
-    await import("../dist/modules/display/viewer/assets/control-channel.js");
+    await import("../src/modules/display/viewer/src/control-channel.ts");
   const { createPageLifecycle } =
-    await import("../dist/modules/display/viewer/assets/page-lifecycle.js");
+    await import("../src/modules/display/viewer/src/page-lifecycle.ts");
   const lifecycle = createPageLifecycle({
     suspendWhenHidden: true,
     hiddenGraceMs: 0,
   });
   const channel = createControlChannel({ sessionId: "session", lifecycle });
   const initialSocketCount = FakeWebSocket.instances.length;
-  t.after(() => {
+  t.onTestFinished(() => {
     window.dispatchEvent(new Event("pagehide"));
     Object.assign(globalThis, original);
   });
@@ -216,7 +216,7 @@ test("a hidden viewer closes controls and opens them once on return", async (t) 
 });
 
 test("a hidden viewer keeps demand through the grace period", async (t) => {
-  t.mock.timers.enable({ apis: ["setTimeout"] });
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
   const original = { window: globalThis.window, document: globalThis.document };
   const window = new EventTarget();
   const document = Object.assign(new EventTarget(), {
@@ -224,14 +224,14 @@ test("a hidden viewer keeps demand through the grace period", async (t) => {
   });
   Object.assign(globalThis, { window, document });
   const { createPageLifecycle } =
-    await import("../dist/modules/display/viewer/assets/page-lifecycle.js");
+    await import("../src/modules/display/viewer/src/page-lifecycle.ts");
   const lifecycle = createPageLifecycle({
     suspendWhenHidden: true,
     hiddenGraceMs: 30_000,
   });
   const changes = [];
   lifecycle.onDemandChange((active) => changes.push(active));
-  t.after(() => {
+  t.onTestFinished(() => {
     window.dispatchEvent(new Event("pagehide"));
     Object.assign(globalThis, original);
   });
@@ -241,14 +241,14 @@ test("a hidden viewer keeps demand through the grace period", async (t) => {
   };
 
   setVisibility("hidden");
-  t.mock.timers.tick(29_999);
+  vi.advanceTimersByTime(29_999);
   assert.equal(lifecycle.hasDemand(), true);
   setVisibility("visible");
   setVisibility("hidden");
-  t.mock.timers.tick(29_999);
+  vi.advanceTimersByTime(29_999);
   assert.deepEqual(changes, [], "returning restarts the grace period");
 
-  t.mock.timers.tick(1);
+  vi.advanceTimersByTime(1);
   assert.equal(lifecycle.hasDemand(), false);
   setVisibility("visible");
   assert.deepEqual(changes, [false, true]);
@@ -262,9 +262,9 @@ test("a viewer opened in the background waits until it is shown", async (t) => {
   });
   Object.assign(globalThis, { window, document });
   const { createPageLifecycle } =
-    await import("../dist/modules/display/viewer/assets/page-lifecycle.js");
+    await import("../src/modules/display/viewer/src/page-lifecycle.ts");
   const lifecycle = createPageLifecycle({ suspendWhenHidden: true });
-  t.after(() => {
+  t.onTestFinished(() => {
     window.dispatchEvent(new Event("pagehide"));
     Object.assign(globalThis, original);
   });
@@ -361,7 +361,7 @@ test("touch and mouse gestures send distinct contacts and release them on cancel
 
 async function inputFixture(t) {
   const { setupTouchInput } =
-    await import("../dist/modules/display/viewer/assets/touch-input.js");
+    await import("../src/modules/display/viewer/src/touch-input.ts");
   const previousWindow = globalThis.window;
   const frames = new Map();
   let nextFrame = 0;
@@ -372,7 +372,7 @@ async function inputFixture(t) {
     },
     cancelAnimationFrame: (id) => frames.delete(id),
   });
-  t.after(() => {
+  t.onTestFinished(() => {
     globalThis.window = previousWindow;
   });
   const captures = new Set();
@@ -424,10 +424,10 @@ test("both transports carry scroll and two contacts stay on their original live 
     Object.keys(globals).map((key) => [key, globalThis[key]]),
   );
   Object.assign(globalThis, globals);
-  t.after(() => Object.assign(globalThis, original));
+  t.onTestFinished(() => Object.assign(globalThis, original));
 
   const { createControlChannel } =
-    await import("../dist/modules/display/viewer/assets/control-channel.js");
+    await import("../src/modules/display/viewer/src/control-channel.ts");
   const channel = createControlChannel({
     sessionId: "session",
     lifecycle: {
@@ -503,7 +503,7 @@ test("a discrete command waits for its own reply and never retries a sent comman
     },
   });
   const closeListeners = [];
-  t.after(() => {
+  t.onTestFinished(() => {
     try {
       closeListeners.forEach((listener) => listener());
     } finally {
@@ -512,7 +512,7 @@ test("a discrete command waits for its own reply and never retries a sent comman
   });
   const { createControlChannel } = await import(
     new URL(
-      "../dist/modules/display/viewer/assets/control-channel.js",
+      "../src/modules/display/viewer/src/control-channel.ts",
       import.meta.url,
     )
   );
@@ -623,12 +623,12 @@ test("retired transports cannot publish diagnostics but can acknowledge dispatch
     WebSocket: FakeWebSocket,
   });
   const closeListeners = [];
-  t.after(() => {
+  t.onTestFinished(() => {
     closeListeners.forEach((listener) => listener());
     Object.assign(globalThis, original);
   });
   const { createControlChannel } =
-    await import("../dist/modules/display/viewer/assets/control-channel.js");
+    await import("../src/modules/display/viewer/src/control-channel.ts");
   const statuses = [];
   const resetWindows = [];
   const channel = createControlChannel({
@@ -782,15 +782,15 @@ test("live resize and control fallback preserve video while a failed peer reconn
   );
   Object.assign(globalThis, globals);
   let closing = false;
-  t.after(() => {
+  t.onTestFinished(() => {
     closing = true;
     callbacks.forEach((callback) => callback());
     Object.assign(globalThis, original);
   });
   const { createControlChannel } =
-    await import("../dist/modules/display/viewer/assets/control-channel.js");
+    await import("../src/modules/display/viewer/src/control-channel.ts");
   const { createWebrtcStream } =
-    await import("../dist/modules/display/viewer/assets/webrtc-stream.js");
+    await import("../src/modules/display/viewer/src/webrtc-stream.ts");
   const lifecycle = {
     onClose: (callback) => callbacks.push(callback),
     isClosing: () => closing,
@@ -895,7 +895,7 @@ test("live resize and control fallback preserve video while a failed peer reconn
 
 test("desktop mouse input hovers, right-clicks and releases one press at a time", async (t) => {
   const { setupMouseInput } =
-    await import("../dist/modules/display/viewer/assets/mouse-input.js");
+    await import("../src/modules/display/viewer/src/mouse-input.ts");
   const frames = [];
   const window = Object.assign(new EventTarget(), {
     requestAnimationFrame: (callback) => frames.push(callback),
@@ -904,7 +904,7 @@ test("desktop mouse input hovers, right-clicks and releases one press at a time"
   const originalWindow = globalThis.window;
   const closeCallbacks = new Set();
   Object.assign(globalThis, { window });
-  t.after(() => {
+  t.onTestFinished(() => {
     for (const close of closeCallbacks) close();
     Object.assign(globalThis, { window: originalWindow });
   });
@@ -1007,7 +1007,7 @@ test("the viewer asks for a display of its own size on every channel that can co
     location: globalThis.location,
     WebSocket: globalThis.WebSocket,
   };
-  t.mock.timers.enable({ apis: ["setTimeout"] });
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
   const parent = {};
   const origin = "https://rebroid.test";
   const window = Object.assign(new EventTarget(), {
@@ -1024,7 +1024,7 @@ test("the viewer asks for a display of its own size on every channel that can co
     location: { protocol: "https:", host: "rebroid.test" },
     WebSocket: FakeWebSocket,
   });
-  t.after(() => Object.assign(globalThis, original));
+  t.onTestFinished(() => Object.assign(globalThis, original));
   const tell = (enabled, source = parent) =>
     window.dispatchEvent(
       Object.assign(new Event("message"), {
@@ -1035,9 +1035,9 @@ test("the viewer asks for a display of its own size on every channel that can co
     );
 
   const { createControlChannel } =
-    await import("../dist/modules/display/viewer/assets/control-channel.js");
+    await import("../src/modules/display/viewer/src/control-channel.ts");
   const { setupDisplayFit } =
-    await import("../dist/modules/display/viewer/assets/display-fit.js");
+    await import("../src/modules/display/viewer/src/display-fit.ts");
   const lifecycle = {
     hasDemand: () => true,
     onDemandChange() {},
@@ -1059,11 +1059,11 @@ test("the viewer asks for a display of its own size on every channel that can co
   socket.reply({ type: "control-ready", canControl: true });
   // Nothing is asked for until the page says what it wants.
   tell(true, {});
-  t.mock.timers.tick(200);
+  vi.advanceTimersByTime(200);
   assert.deepEqual(areas(socket), []);
 
   tell(true);
-  t.mock.timers.tick(200);
+  vi.advanceTimersByTime(200);
   assert.deepEqual(areas(socket), [area]);
 
   const rtc = new FakeWebSocket();
@@ -1076,13 +1076,13 @@ test("the viewer asks for a display of its own size on every channel that can co
   for (const width of [810, 820, 830]) {
     window.innerWidth = width;
     window.dispatchEvent(new Event("resize"));
-    t.mock.timers.tick(50);
+    vi.advanceTimersByTime(50);
   }
-  t.mock.timers.tick(200);
+  vi.advanceTimersByTime(200);
   assert.deepEqual(areas(rtc), [area, { ...area, width: 830 }]);
 
   tell(false);
-  t.mock.timers.tick(200);
+  vi.advanceTimersByTime(200);
   assert.equal(areas(rtc).at(-1), null);
   assert.equal(areas(socket).at(-1), null);
 
@@ -1090,6 +1090,6 @@ test("the viewer asks for a display of its own size on every channel that can co
   viewOnly.readyState = "open";
   controlChannel.useDataChannels(viewOnly, undefined, undefined, false);
   tell(true);
-  t.mock.timers.tick(200);
+  vi.advanceTimersByTime(200);
   assert.deepEqual(areas(viewOnly), []);
 });

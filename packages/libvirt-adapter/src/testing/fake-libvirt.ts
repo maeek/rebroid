@@ -1,3 +1,4 @@
+import { vi } from 'vitest';
 import {
   ConnectionClosedError,
   LibvirtError,
@@ -36,7 +37,7 @@ export const supportedHostFacts = (): FakeHostFacts => ({
 export class FakeLibvirtClient {
   readonly libVersion: number;
   readonly closed: Promise<ConnectionClosedError>;
-  readonly closeSpy = jest.fn();
+  readonly closeSpy = vi.fn();
   #end!: (error: ConnectionClosedError) => void;
   isClosed = false;
 
@@ -47,11 +48,11 @@ export class FakeLibvirtClient {
     });
   }
 
-  connectGetHostname = jest.fn(async () => ({ hostname: this.facts.hostname }));
-  connectGetVersion = jest.fn(async () => ({
+  connectGetHostname = vi.fn(async () => ({ hostname: this.facts.hostname }));
+  connectGetVersion = vi.fn(async () => ({
     hvVer: BigInt(this.facts.hypervisorVersion),
   }));
-  connectGetCapabilities = jest.fn(async () => ({
+  connectGetCapabilities = vi.fn(async () => ({
     capabilities: this.facts.capabilities,
   }));
 

@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { GET as getMachines } from '@/app/api/bff/virtual-machines/machines/route'
 import { accountContext, virtualMachineHostStatus } from '@/test/orchestrator-fixtures'
 import { getCurrentUserContext } from '../../current-user'
@@ -107,7 +107,6 @@ beforeEach(() => {
   ]
   signIn('root', true)
 })
-afterEach(() => vi.unstubAllGlobals())
 
 describe('adopting a machine', () => {
   it('sets the owner, name and icon, and the machine then shows in the new owner Machines', async () => {

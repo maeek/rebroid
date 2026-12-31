@@ -1,7 +1,7 @@
+import { test } from "vitest";
 import assert from "node:assert/strict";
 import { once } from "node:events";
 import { Writable } from "node:stream";
-import test from "node:test";
 import {
   dataChannelReplaceKey,
   WebrtcCommandQueueFullError,
@@ -32,7 +32,7 @@ function pausedSocket() {
 
 test("IPC backpressure preserves reliable commands and coalesces telemetry", async (t) => {
   const { socket, received, drain } = pausedSocket();
-  t.after(() => {
+  t.onTestFinished(() => {
     socket.destroy();
   });
   const relay = new WebrtcCommandRelay(socket);
@@ -58,18 +58,16 @@ test("IPC backpressure preserves reliable commands and coalesces telemetry", asy
   assert.deepEqual(received, [first, reply, status, telemetry]);
 });
 
-test("a blocked reliable backlog closes its socket at the count or byte limit", async (t) => {
-  for (const payload of ["reply", "x".repeat(600_000)]) {
-    await t.test(`${payload.length}-byte replies`, async () => {
-      const { socket, received } = pausedSocket();
-      const relay = new WebrtcCommandRelay(socket);
-      const failed = once(socket, "error");
-      relay.send({ type: "offer" });
-      for (let i = 0; i <= 64; i++) relay.send({ id: i, payload });
-      const [error] = await failed;
-      assert.ok(error instanceof WebrtcCommandQueueFullError);
-      assert.deepEqual(received, [{ type: "offer" }]);
-      assert.equal(socket.destroyed, true);
-    });
-  }
-});
+for (const payload of ["reply", "x".repeat(600_000)]) {
+  test(`${payload.length}-byte replies`, async () => {
+    const { socket, received } = pausedSocket();
+    const relay = new WebrtcCommandRelay(socket);
+    const failed = once(socket, "error");
+    relay.send({ type: "offer" });
+    for (let i = 0; i <= 64; i++) relay.send({ id: i, payload });
+    const [error] = await failed;
+    assert.ok(error instanceof WebrtcCommandQueueFullError);
+    assert.deepEqual(received, [{ type: "offer" }]);
+    assert.equal(socket.destroyed, true);
+  });
+}

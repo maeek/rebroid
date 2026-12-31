@@ -1,4 +1,14 @@
 import {
+  describe,
+  it,
+  expect,
+  beforeEach,
+  afterEach,
+  beforeAll,
+  afterAll,
+  vi,
+} from 'vitest';
+import {
   DomainInterfaceAddressesSource,
   DomainXMLFlags,
   ErrorNumber,
@@ -69,13 +79,13 @@ describe('LibvirtConsoleService', () => {
   });
 
   const client = {
-    domainLookupByUuid: jest.fn(async ({ uuid }: { uuid: Uint8Array }) => {
+    domainLookupByUuid: vi.fn(async ({ uuid }: { uuid: Uint8Array }) => {
       if (Buffer.compare(uuid, parseUuid(UUID) as Uint8Array) !== 0) {
         throw libvirtError(ErrorNumber.ERR_NO_DOMAIN);
       }
       return { dom: dom() };
     }),
-    domainGetXmlDesc: jest.fn(async ({ flags }: { flags: number }) => {
+    domainGetXmlDesc: vi.fn(async ({ flags }: { flags: number }) => {
       xmlFlags.push(flags);
       if ((flags & DomainXMLFlags.INACTIVE) !== 0) {
         if (inactiveFixture === 'unsupported') {
@@ -94,7 +104,7 @@ describe('LibvirtConsoleService', () => {
 
   let domState = 1;
   Object.assign(client, {
-    domainGetState: jest.fn(async () => ({ state: domState, reason: 1 })),
+    domainGetState: vi.fn(async () => ({ state: domState, reason: 1 })),
   });
 
   const connected = {
@@ -105,8 +115,8 @@ describe('LibvirtConsoleService', () => {
   const defined: { xml: string; flags: number }[] = [];
   let persistent = 1;
   Object.assign(client, {
-    domainIsPersistent: jest.fn(async () => ({ persistent })),
-    domainDefineXmlFlags: jest.fn(
+    domainIsPersistent: vi.fn(async () => ({ persistent })),
+    domainDefineXmlFlags: vi.fn(
       async (args: { xml: string; flags: number }) => {
         defined.push(args);
         return { dom: dom() };
@@ -117,13 +127,13 @@ describe('LibvirtConsoleService', () => {
     Buffer.from('P6\n2 1\n255\n'),
     Buffer.from([1, 2, 3, 4, 5, 6]),
   ];
-  const domainScreenshot = jest.fn(async (_args: object, _options: object) => ({
+  const domainScreenshot = vi.fn(async (_args: object, _options: object) => ({
     ret: { mime: 'image/x-portable-pixmap' },
     stream: Readable.from(picture),
   }));
   Object.assign(client, { domainScreenshot });
   const calls = {
-    call: jest.fn(async (_options: unknown, fn: HostCallFunction<unknown>) => {
+    call: vi.fn(async (_options: unknown, fn: HostCallFunction<unknown>) => {
       try {
         return await callOn(client, fn);
       } catch (error) {
@@ -158,7 +168,7 @@ describe('LibvirtConsoleService', () => {
     defined.length = 0;
     persistent = 1;
     connected.info = { libvirtVersion: '12.10.0', qemuVersion: '9.2.0' };
-    jest.clearAllMocks();
+    vi.clearAllMocks();
   });
 
   describe('screenshot', () => {
@@ -591,7 +601,7 @@ describe('LibvirtConsoleService', () => {
       guests,
     );
     let known: Partial<Record<number, { mac: string; address: string }[]>>;
-    const domainInterfaceAddresses = jest.fn(
+    const domainInterfaceAddresses = vi.fn(
       async ({ source }: { source: number }) => {
         const found = known[source];
         if (!found) throw libvirtError(ErrorNumber.ERR_AGENT_UNRESPONSIVE);
@@ -740,7 +750,7 @@ describe('LibvirtConsoleService', () => {
     });
 
     it('ends the search with an error that is not about the guest', async () => {
-      const open = jest.fn(() =>
+      const open = vi.fn(() =>
         Promise.reject(
           new LibvirtAdapterError(
             'Denied',
@@ -763,7 +773,7 @@ describe('LibvirtConsoleService', () => {
     });
 
     it('gives up after twelve seconds in all', async () => {
-      jest.useFakeTimers({ doNotFake: ['nextTick', 'setImmediate'] });
+      vi.useFakeTimers();
       try {
         const slow = new LibvirtConsoleService(
           calls as unknown as HostCalls,
@@ -785,17 +795,17 @@ describe('LibvirtConsoleService', () => {
           },
         );
         const outcome = failureOf(slow.openRdp(REF, 3, null));
-        const settled = jest.fn();
+        const settled = vi.fn();
         void outcome.then(settled);
-        await jest.advanceTimersByTimeAsync(11_999);
+        await vi.advanceTimersByTimeAsync(11_999);
         expect(settled).not.toHaveBeenCalled();
-        await jest.advanceTimersByTimeAsync(1);
+        await vi.advanceTimersByTimeAsync(1);
         expect(await outcome).toEqual([
           'ConnectionLost',
           'guest_rdp_unreachable',
         ]);
       } finally {
-        jest.useRealTimers();
+        vi.useRealTimers();
       }
     });
 

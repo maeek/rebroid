@@ -1,8 +1,8 @@
+import { describe, it } from "vitest";
 import { strict as assert } from "node:assert";
 import { chmod, mkdtemp, readdir, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { describe, it } from "node:test";
 import { readIdentity, writeIdentity } from "./identity-file";
 
 const identity = (address: string) => ({

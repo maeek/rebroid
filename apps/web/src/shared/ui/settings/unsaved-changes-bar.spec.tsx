@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen } from '@testing-library/react'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { renderWithLocale } from '@/test/i18n'
 import { SLOW_SAVE_MS, UnsavedChangesBar } from './unsaved-changes-bar'
 
@@ -7,7 +7,6 @@ const region = () => screen.queryByRole('region', { name: 'Unsaved changes' })
 
 describe('UnsavedChangesBar', () => {
   beforeEach(() => vi.useFakeTimers())
-  afterEach(() => vi.useRealTimers())
 
   it('keeps Discard available while another operation blocks saving', () => {
     const onDiscard = vi.fn()

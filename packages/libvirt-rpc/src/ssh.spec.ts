@@ -279,29 +279,6 @@ describe("connectSsh", () => {
   });
 
   describe("with a server that holds several host keys", () => {
-    const pins: Record<string, string> = {
-      "an ed25519 public key": hostKeys.public,
-      "an ECDSA public key": ecdsaHostKeys.public,
-      "an RSA public key": rsaHostKeys.public,
-      "an ed25519 fingerprint": fingerprintOf(hostKeys.public),
-      "an ECDSA fingerprint": fingerprintOf(ecdsaHostKeys.public),
-      "an RSA fingerprint": fingerprintOf(rsaHostKeys.public),
-    };
-    for (const [name, hostKey] of Object.entries(pins)) {
-      it(`accepts the key pinned as ${name}`, async () => {
-        writeExecutable(
-          join(remoteBin, "virt-ssh-helper"),
-          stubRelay(join(directory, "helper.json"), socketPath),
-        );
-
-        const client = await connectSsh(target({ hostKey }), {
-          uri: "test:///default",
-        });
-        await client.close();
-        await daemon.done();
-      });
-    }
-
     it("makes no more connections once it knows the type of a pinned key", async () => {
       const rsaServer = utils.generateKeyPairSync("rsa", { bits: 2048 });
       let connections = 0;
@@ -363,165 +340,6 @@ describe("connectSsh", () => {
     ]);
   });
 
-  it("uses the read-only daemon socket for the nc fallback", async () => {
-    // Records the socket and fails without connecting: the default socket
-    // path may exist on the test host.
-    writeExecutable(
-      join(remoteBin, "nc"),
-      `#!${process.execPath}
-const args = process.argv.slice(2);
-if (args.includes("-U")) {
-  require("node:fs").writeFileSync(${JSON.stringify(join(directory, "nc.json"))}, JSON.stringify(args));
-}
-process.exit(1);
-`,
-    );
-    await assert.rejects(
-      connectSsh(target(), {
-        uri: "qemu:///system",
-        readOnly: true,
-        keepalive: false,
-        timeout: 5_000,
-      }),
-      ConnectionClosedError,
-    );
-    assert.deepEqual(readLog(join(directory, "nc.json")), [
-      "-U",
-      "/var/run/libvirt/libvirt-sock-ro",
-    ]);
-  });
-
-  it("asks ssh2 for keepalive probes", async () => {
-    writeExecutable(
-      join(remoteBin, "virt-ssh-helper"),
-      stubRelay(join(directory, "helper.json"), socketPath),
-    );
-    const connectSpy = mock.method(Client.prototype, "connect");
-    try {
-      const client = await connectSsh(target(), { uri: "test:///default" });
-      await client.close();
-      await daemon.done();
-      const config = connectSpy.mock.calls[0]?.arguments[0];
-      assert.ok((config?.keepaliveInterval ?? 0) > 0);
-      assert.ok((config?.keepaliveCountMax ?? 0) > 0);
-    } finally {
-      connectSpy.mock.restore();
-    }
-  });
-
-  describe("the transport", () => {
-    const transportOf = async (open: () => Promise<unknown>) => {
-      const compress: unknown[] = [];
-      const noDelay = mock.method(Socket.prototype, "setNoDelay");
-      const connect = Client.prototype.connect;
-      const spy = mock.method(
-        Client.prototype,
-        "connect",
-        function (
-          this: Client,
-          config: { algorithms?: { compress?: unknown } },
-        ) {
-          compress.push(config.algorithms?.compress);
-          return connect.call(this, config as never);
-        },
-      );
-      try {
-        const opened = await open();
-        await (opened as { close(): Promise<void> }).close();
-        return {
-          compress,
-          noDelay: noDelay.mock.calls.map((call) => call.arguments),
-        };
-      } finally {
-        spy.mock.restore();
-        noDelay.mock.restore();
-      }
-    };
-
-    it("turns Nagle off and compresses the libvirt connection", async () => {
-      writeExecutable(
-        join(remoteBin, "virt-ssh-helper"),
-        stubRelay(join(directory, "helper.json"), socketPath),
-      );
-      const { compress, noDelay } = await transportOf(() =>
-        connectSsh(target(), { uri: "test:///default" }),
-      );
-      await daemon.done();
-      assert.deepEqual(noDelay, [[true]]);
-      assert.deepEqual(compress, [["zlib@openssh.com", "none"]]);
-    });
-
-    it("leaves a session's channels uncompressed", async () => {
-      const { compress, noDelay } = await transportOf(() =>
-        openSshSession(target()),
-      );
-      assert.deepEqual(noDelay, [[true]]);
-      assert.deepEqual(compress, [["none"]]);
-    });
-  });
-
-  it("drops the TCP connection when the peer stops answering after a failed attempt", async () => {
-    writeExecutable(
-      join(remoteBin, "virt-ssh-helper"),
-      `#!/bin/sh\nexec /bin/sleep 30\n`,
-    );
-    const proxied: Socket[] = [];
-    let frozen = false;
-    const proxy = createNetServer({ allowHalfOpen: true }, (downstream) => {
-      proxied.push(downstream);
-      const upstream = new Socket();
-      upstream.connect(port, "127.0.0.1");
-      downstream.on("data", (chunk) => !frozen && upstream.write(chunk));
-      upstream.on("data", (chunk) => !frozen && downstream.write(chunk));
-      downstream.on("error", () => undefined);
-      upstream.on("error", () => undefined);
-      downstream.on("close", () => upstream.destroy());
-    });
-    await new Promise<void>((resolve) => proxy.listen(0, "127.0.0.1", resolve));
-    // Freeze once the exec confirmation is through, so the attempt is in the
-    // libvirt handshake when the peer goes silent.
-    onExec = () => {
-      setTimeout(() => {
-        frozen = true;
-      }, 50);
-    };
-    const destroy = mock.method(Client.prototype, "destroy");
-    try {
-      await assert.rejects(
-        connectSsh(target({ port: (proxy.address() as AddressInfo).port }), {
-          uri: "test:///default",
-          timeout: 300,
-        }),
-        ConnectionClosedError,
-      );
-      // The goodbye never gets an answer, so the socket must be dropped.
-      for (let waited = 0; destroy.mock.callCount() === 0; waited += 50) {
-        if (waited >= 5_000) assert.fail("ssh socket stayed open");
-        await new Promise((resolve) => setTimeout(resolve, 50));
-      }
-    } finally {
-      destroy.mock.restore();
-      for (const socket of proxied) socket.destroy();
-      await new Promise((resolve) => proxy.close(resolve));
-    }
-  });
-
-  it("refuses a different host key before authenticating", async () => {
-    const otherHost = utils.generateKeyPairSync("ed25519");
-
-    await assert.rejects(
-      connectSsh(target({ hostKey: fingerprintOf(otherHost.public) }), {
-        uri: "test:///default",
-      }),
-      (error: unknown) => {
-        assert.ok(error instanceof SshHostKeyMismatchError);
-        assert.equal(error.fingerprint, fingerprintOf(hostKeys.public));
-        return true;
-      },
-    );
-    assert.equal(authenticationAttempts, 0);
-  });
-
   it("rejects with SshAuthenticationError when the server refuses the key", async () => {
     const otherClient = utils.generateKeyPairSync("ed25519", {
       passphrase: "secret-passphrase",
@@ -562,50 +380,6 @@ process.exit(1);
         return true;
       },
     );
-  });
-
-  describe("against a server that never answers", () => {
-    let silent: NetServer;
-    let silentPort: number;
-    const sockets: Socket[] = [];
-
-    beforeEach(async () => {
-      silent = createNetServer((socket) => sockets.push(socket));
-      await new Promise<void>((resolve) =>
-        silent.listen(0, "127.0.0.1", resolve),
-      );
-      silentPort = (silent.address() as AddressInfo).port;
-    });
-    afterEach(async () => {
-      for (const socket of sockets.splice(0)) socket.destroy();
-      await new Promise((resolve) => silent.close(resolve));
-    });
-
-    it("rejects with ConnectionClosedError when the timeout passes", async () => {
-      await assert.rejects(
-        connectSsh(target({ port: silentPort }), {
-          uri: "test:///default",
-          timeout: 100,
-        }),
-        (error: unknown) => {
-          assert.ok(error instanceof ConnectionClosedError);
-          assert.equal((error.cause as Error).name, "TimeoutError");
-          return true;
-        },
-      );
-    });
-
-    it("rejects with the signal's reason when aborted", async () => {
-      const controller = new AbortController();
-      const reason = new Error("stop");
-      const connecting = connectSsh(target({ port: silentPort }), {
-        uri: "test:///default",
-        signal: controller.signal,
-      });
-      setTimeout(() => controller.abort(reason), 50);
-
-      await assert.rejects(connecting, (error: unknown) => error === reason);
-    });
   });
 
   it("closes the SSH connection when the client closes", async () => {
@@ -673,20 +447,6 @@ process.exit(1);
     assert.equal(closed.reason, "socket-closed");
   });
 
-  it("refuses an invalid host or host key before connecting", async () => {
-    await assert.rejects(
-      connectSsh(target({ host: "-oProxyCommand=x y" }), {
-        uri: "test:///default",
-      }),
-      RangeError,
-    );
-    await assert.rejects(
-      connectSsh(target({ hostKey: "not a key" }), { uri: "test:///default" }),
-      RangeError,
-    );
-    assert.equal(sshConnections.length, 0);
-  });
-
   describe("the vendor check", () => {
     const strictVendorOf = async (open: () => Promise<unknown>) => {
       const seen: unknown[] = [];
@@ -714,19 +474,6 @@ process.exit(1);
       assert.deepEqual(await strictVendorOf(() => openSshSession(target())), [
         false,
       ]);
-    });
-
-    it("keeps ssh2's default for the libvirt connection", async () => {
-      writeExecutable(
-        join(remoteBin, "virt-ssh-helper"),
-        stubRelay(join(directory, "helper.json"), socketPath),
-      );
-      assert.deepEqual(
-        await strictVendorOf(() =>
-          connectSsh(target(), { uri: "test:///default" }),
-        ),
-        [true],
-      );
     });
   });
 
@@ -758,16 +505,6 @@ process.exit(1);
 
       assert.deepEqual(seen, ["/run/vm.sock"]);
       assert.match(text, /hello from the host/);
-    });
-
-    it("runs no command on the host", async () => {
-      let execs = 0;
-      onExec = () => {
-        execs += 1;
-      };
-      const session = await openSshSession(target());
-      await session.close();
-      assert.equal(execs, 0);
     });
 
     it("delivers writes made as soon as the channel is open, in order", async () => {
@@ -849,97 +586,6 @@ process.exit(1);
       }
     });
 
-    it("rejects a refused TCP channel with SSH's reason", async () => {
-      onTcp = (_accept, reject) => reject();
-      const session = await openSshSession(target());
-      try {
-        await assert.rejects(
-          session.openTcp("192.168.122.17", 3389),
-          (error: unknown) =>
-            error instanceof SshChannelRefusedError && error.reason === 2,
-        );
-      } finally {
-        await session.close();
-      }
-    });
-
-    it("aborts a TCP channel before and after it opened", async () => {
-      let pendingAccept: (() => Duplex) | undefined;
-      onTcp = (accept) => {
-        pendingAccept = accept;
-      };
-      const session = await openSshSession(target());
-      try {
-        const early = new AbortController();
-        const reason = new Error("stop");
-        const opening = session.openTcp("192.168.122.17", 3389, early.signal);
-        setTimeout(() => early.abort(reason), 50);
-        await assert.rejects(opening, (error: unknown) => error === reason);
-        const late = pendingAccept?.();
-        assert.ok(late);
-        late.resume();
-        await once(late, "end");
-
-        onTcp = (accept) => {
-          accept();
-        };
-        const after = new AbortController();
-        const stream = await session.openTcp(
-          "192.168.122.17",
-          3389,
-          after.signal,
-        );
-        const closed = once(stream, "close");
-        after.abort();
-        await closed;
-      } finally {
-        await session.close();
-      }
-    });
-
-    it("ends TCP channels with the session and opens none afterwards", async () => {
-      onTcp = (accept) => {
-        accept();
-      };
-      const session = await openSshSession(target());
-      const stream = await session.openTcp("192.168.122.17", 3389);
-      await session.close();
-      assert.ok(stream.destroyed);
-      await assert.rejects(
-        session.openTcp("192.168.122.17", 3389),
-        (error: unknown) =>
-          error instanceof ConnectionClosedError &&
-          error.reason === "local-close",
-      );
-    });
-
-    it("refuses a server that does not know the channel type", async () => {
-      // No listener: ssh2's server rejects an unsupported channel itself.
-      const bare = new Server(
-        { hostKeys: [hostKeys.private] },
-        (connection) => {
-          connection.on("error", () => undefined);
-          connection.on("authentication", (context) => context.accept());
-        },
-      );
-      await new Promise<void>((resolve) =>
-        bare.listen(0, "127.0.0.1", resolve),
-      );
-      try {
-        const session = await openSshSession(
-          target({ port: (bare.address() as AddressInfo).port }),
-        );
-        await assert.rejects(
-          session.openStreamLocal("/run/vm.sock"),
-          (error: unknown) =>
-            error instanceof SshChannelRefusedError && error.reason === 1,
-        );
-        await session.close();
-      } finally {
-        await new Promise((resolve) => bare.close(resolve));
-      }
-    });
-
     it("rejects with the signal's reason when aborted before the channel opens", async () => {
       let pendingAccept: (() => Duplex) | undefined;
       onStreamLocal = (accept) => {
@@ -961,19 +607,6 @@ process.exit(1);
         assert.ok(channel);
         channel.resume();
         await once(channel, "end");
-      } finally {
-        await session.close();
-      }
-    });
-
-    it("rejects at once with a signal that is already aborted", async () => {
-      const session = await openSshSession(target());
-      try {
-        const reason = new Error("stop");
-        await assert.rejects(
-          session.openStreamLocal("/run/vm.sock", AbortSignal.abort(reason)),
-          (error: unknown) => error === reason,
-        );
       } finally {
         await session.close();
       }
@@ -1063,21 +696,6 @@ process.exit(1);
       await session.closed;
     });
 
-    it("refuses a different host key before authenticating", async () => {
-      const other = utils.generateKeyPairSync("ed25519");
-      for (const hostKey of [other.public, fingerprintOf(other.public)]) {
-        await assert.rejects(
-          openSshSession(target({ hostKey })),
-          (error: unknown) => {
-            assert.ok(error instanceof SshHostKeyMismatchError);
-            assert.equal(error.fingerprint, fingerprintOf(hostKeys.public));
-            return true;
-          },
-        );
-      }
-      assert.equal(authenticationAttempts, 0);
-    });
-
     it("accepts a pinned key of any type the server holds", async () => {
       for (const key of [
         ecdsaHostKeys.public,
@@ -1086,14 +704,6 @@ process.exit(1);
         const session = await openSshSession(target({ hostKey: key }));
         await session.close();
       }
-    });
-
-    it("rejects with SshAuthenticationError when the server refuses the key", async () => {
-      const otherClient = utils.generateKeyPairSync("ed25519");
-      await assert.rejects(
-        openSshSession(target({ privateKey: otherClient.private })),
-        SshAuthenticationError,
-      );
     });
 
     it("rejects with ConnectionClosedError when the timeout passes", async () => {

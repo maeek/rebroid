@@ -1,3 +1,4 @@
+import { describe, it, expect } from 'vitest';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { isOrchestratorErrorCode, statusErrorCode } from './error-codes';

@@ -1,3 +1,4 @@
+import { vi } from 'vitest';
 import websocket from '@fastify/websocket';
 import { ConfigService } from '@nestjs/config';
 import { Reflector } from '@nestjs/core';
@@ -231,7 +232,7 @@ export const openConsoleWorld = async (fake: InMemoryLibvirt) => {
     calls: [],
   };
   const accountSessions = new Map<string, string>();
-  const fetchSpy = jest
+  const fetchSpy = vi
     .spyOn(globalThis, 'fetch')
     .mockImplementation((input, init) => {
       const url = new URL(String(input));

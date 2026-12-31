@@ -1,5 +1,5 @@
+import { test, vi } from "vitest";
 import assert from "node:assert/strict";
-import { test } from "node:test";
 import { Logger } from "@nestjs/common";
 import { ScrcpyBootstrapSink } from "../scrcpy/scrcpy-bootstrap-sink";
 import { ScrcpySourceStream } from "../scrcpy/scrcpy-source-stream";
@@ -23,8 +23,10 @@ const testNalHex = {
   delta: "00000001418884",
 } as const;
 
-test("incompatible codec closes the peer and fences retired controls", async (t) => {
-  const debug = t.mock.method(Logger.prototype, "debug", () => undefined);
+test("incompatible codec closes the peer and fences retired controls", async () => {
+  const debug = vi
+    .spyOn(Logger.prototype, "debug")
+    .mockImplementation(() => undefined);
   let onMessage: (message: WebrtcBridgeMessage) => void = () => {
     throw new Error("Bridge is not listening");
   };
@@ -194,7 +196,7 @@ test("incompatible codec closes the peer and fences retired controls", async (t)
     assert.equal(detachedMedia, 1);
     assert.equal(closed, 1);
     assert.equal(finished, 1);
-    const terminalLogs = debug.mock.calls.flatMap(({ arguments: args }) =>
+    const terminalLogs = debug.mock.calls.flatMap((args) =>
       args.filter(
         (message) =>
           typeof message === "string" && message.includes("attempt ended"),
@@ -216,10 +218,13 @@ test("incompatible codec closes the peer and fences retired controls", async (t)
   }
 });
 
-test("a connected peer accepts the reset IDR after 2.85 seconds", async (t) => {
-  t.mock.timers.enable({ apis: ["setTimeout", "Date"], now: 10_000 });
+test("a connected peer accepts the reset IDR after 2.85 seconds", async () => {
+  vi.useFakeTimers({
+    toFake: ["setTimeout", "clearTimeout", "Date"],
+    now: 10_000,
+  });
   const watchdog = new ScrcpyVideoResetWatchdog();
-  const expired = t.mock.fn();
+  const expired = vi.fn();
   const source = new ScrcpySourceStream(
     () => undefined,
     () => undefined,
@@ -253,7 +258,7 @@ test("a connected peer accepts the reset IDR after 2.85 seconds", async (t) => {
   let open = true;
   const closeListeners: Array<() => void> = [];
   const sentMedia: Buffer[] = [];
-  const sendDataChannel = t.mock.fn<(message: unknown) => void>();
+  const sendDataChannel = vi.fn<(message: unknown) => void>();
   const bridge: WebrtcBridge = {
     isOpen: () => open,
     onClose: (listener) => closeListeners.push(listener),
@@ -297,7 +302,7 @@ test("a connected peer accepts the reset IDR after 2.85 seconds", async (t) => {
     await attempt.run();
     receive({ type: "state", state: "connected" });
     const resetNotice = sendDataChannel.mock.calls
-      .flatMap((call) => call.arguments)
+      .flatMap((call) => call)
       .find(
         (message) =>
           message &&
@@ -310,26 +315,26 @@ test("a connected peer accepts the reset IDR after 2.85 seconds", async (t) => {
       deadlineMs: 13_000,
     });
 
-    t.mock.timers.tick(50);
+    vi.advanceTimersByTime(50);
     writeVideo(250_000n, "delta");
-    t.mock.timers.tick(2_750);
+    vi.advanceTimersByTime(2_750);
     writeVideo(3_000_000n, "delta");
     assert.equal(open, true, "the recovery watchdog still has time");
     assert.equal(sentMedia.length, 0, "deltas wait for the IDR");
 
-    t.mock.timers.tick(50);
+    vi.advanceTimersByTime(50);
     writeVideo(3_050_000n, "config");
     writeVideo(3_050_000n, "idr");
     await new Promise<void>((resolve) => setImmediate(resolve));
-    t.mock.timers.tick(50);
+    vi.advanceTimersByTime(50);
     writeVideo(3_100_000n, "delta");
     assert.equal(open, true);
     assert.deepEqual(
       sentMedia.map((frame) => frame.readUInt16BE(6)),
       [5, 6, 0],
     );
-    t.mock.timers.tick(100);
-    assert.equal(expired.mock.callCount(), 0);
+    vi.advanceTimersByTime(100);
+    assert.equal(expired.mock.calls.length, 0);
   } finally {
     attempt.stop();
     source.close();
@@ -337,157 +342,148 @@ test("a connected peer accepts the reset IDR after 2.85 seconds", async (t) => {
   }
 });
 
-test("a connected peer handles bursts without RTCP feedback", async (t) => {
-  for (const scenario of [
-    "brief burst drains in order",
-    "same-batch IDR skips reset",
-    "missing IDR requests one reset",
-  ]) {
-    const sameBatchIdr = scenario === "same-batch IDR skips reset";
-    await t.test(scenario, async (t) => {
-      const requestReset = t.mock.fn(() => {
-        source.setVideoReset({
-          generation: 1,
-          deadlineMs: Date.now() + 3_000,
-        });
-        return true;
+for (const scenario of [
+  "brief burst drains in order",
+  "same-batch IDR skips reset",
+  "missing IDR requests one reset",
+]) {
+  const sameBatchIdr = scenario === "same-batch IDR skips reset";
+  test(scenario, async () => {
+    const requestReset = vi.fn(() => {
+      source.setVideoReset({
+        generation: 1,
+        deadlineMs: Date.now() + 3_000,
       });
-      const source = new ScrcpySourceStream(
-        () => undefined,
-        () => undefined,
-        requestReset,
-      );
-      const writeVideo = (
-        timestampUs: bigint,
-        kind: "config" | "idr" | "delta",
-      ) => {
-        source.writeVideo({
-          timestampUs,
-          config: kind === "config",
-          keyFrame: kind === "idr",
-          data: Buffer.from(testNalHex[kind], "hex"),
-        });
-      };
-      writeVideo(0n, "config");
-      writeVideo(1_000n, "idr");
-      const siblingSink = new ScrcpyBootstrapSink();
-      const siblingVideo = t.mock.method(siblingSink, "writeVideo");
-      source.attach(siblingSink);
-
-      let receive!: (message: WebrtcBridgeMessage) => void;
-      let open = true;
-      const closeListeners: Array<() => void> = [];
-      const sentFlags: number[] = [];
-      const videoResets: Array<ScrcpyVideoReset | undefined> = [];
-      let blocked: Promise<void> | undefined;
-      let releaseWrite: (() => void) | undefined;
-      const bridge: WebrtcBridge = {
-        isOpen: () => open,
-        onClose: (listener) => closeListeners.push(listener),
-        listen: ({ onMessage }) => {
-          receive = onMessage;
-        },
-        sendOffer: () => receive({ type: "answer", sdp: "answer" }),
-        sendDataChannel: () => undefined,
-        writeVideo: async (payload, reset) => {
-          sentFlags.push(payload.readUInt16BE(6));
-          videoResets.push(reset);
-          await blocked;
-        },
-        writeAudio: async () => undefined,
-        stopAudio: () => undefined,
-        close: () => {
-          if (!open) return;
-          open = false;
-          closeListeners.forEach((listener) => listener());
-        },
-      };
-      const attempt = new DisplayWebrtcAttempt({
-        sessionId: "display",
-        sdp: [
-          "m=video 9 UDP/TLS/RTP/SAVPF 96",
-          "a=rtpmap:96 H264/90000",
-          "a=fmtp:96 level-asymmetry-allowed=1;packetization-mode=1;profile-level-id=42e01f",
-        ].join("\r\n"),
-        iceAddresses: ["127.0.0.1"],
-        maxFps: 60,
-        audio: false,
-        allowClipboard: false,
-        iceServers: [],
-        attachSource: (sink) => source.attach(sink, { mode: "bootstrap" }),
-        launchBridge: () => bridge,
-        executeControl: () => {
-          throw new Error("Unexpected control command");
-        },
-        onFinish: () => undefined,
+      return true;
+    });
+    const source = new ScrcpySourceStream(
+      () => undefined,
+      () => undefined,
+      requestReset,
+    );
+    const writeVideo = (
+      timestampUs: bigint,
+      kind: "config" | "idr" | "delta",
+    ) => {
+      source.writeVideo({
+        timestampUs,
+        config: kind === "config",
+        keyFrame: kind === "idr",
+        data: Buffer.from(testNalHex[kind], "hex"),
       });
+    };
+    writeVideo(0n, "config");
+    writeVideo(1_000n, "idr");
+    const siblingSink = new ScrcpyBootstrapSink();
+    const siblingVideo = vi.spyOn(siblingSink, "writeVideo");
+    source.attach(siblingSink);
 
-      try {
-        await attempt.run();
-        receive({ type: "state", state: "connected" });
-        await new Promise<void>((resolve) => setImmediate(resolve));
-        assert.deepEqual(sentFlags, [5, 6]);
-        blocked = new Promise<void>((resolve) => {
-          releaseWrite = resolve;
-        });
-        if (scenario === "brief burst drains in order") {
-          for (let step = 1n; step <= 6n; step++) {
-            writeVideo(1_000n + step * 16_667n, "delta");
-          }
-          await Promise.resolve();
-          assert.equal(requestReset.mock.callCount(), 0);
-          releaseWrite?.();
-          await new Promise<void>((resolve) => setImmediate(resolve));
-          assert.deepEqual(sentFlags, [5, 6, 0, 0, 0, 0, 0, 0]);
-          return;
-        }
-        t.mock.timers.enable({ apis: ["setTimeout"] });
-        for (let step = 1n; step <= 12n; step++) {
+    let receive!: (message: WebrtcBridgeMessage) => void;
+    let open = true;
+    const closeListeners: Array<() => void> = [];
+    const sentFlags: number[] = [];
+    const videoResets: Array<ScrcpyVideoReset | undefined> = [];
+    let blocked: Promise<void> | undefined;
+    let releaseWrite: (() => void) | undefined;
+    const bridge: WebrtcBridge = {
+      isOpen: () => open,
+      onClose: (listener) => closeListeners.push(listener),
+      listen: ({ onMessage }) => {
+        receive = onMessage;
+      },
+      sendOffer: () => receive({ type: "answer", sdp: "answer" }),
+      sendDataChannel: () => undefined,
+      writeVideo: async (payload, reset) => {
+        sentFlags.push(payload.readUInt16BE(6));
+        videoResets.push(reset);
+        await blocked;
+      },
+      writeAudio: async () => undefined,
+      stopAudio: () => undefined,
+      close: () => {
+        if (!open) return;
+        open = false;
+        closeListeners.forEach((listener) => listener());
+      },
+    };
+    const attempt = new DisplayWebrtcAttempt({
+      sessionId: "display",
+      sdp: [
+        "m=video 9 UDP/TLS/RTP/SAVPF 96",
+        "a=rtpmap:96 H264/90000",
+        "a=fmtp:96 level-asymmetry-allowed=1;packetization-mode=1;profile-level-id=42e01f",
+      ].join("\r\n"),
+      iceAddresses: ["127.0.0.1"],
+      maxFps: 60,
+      audio: false,
+      allowClipboard: false,
+      iceServers: [],
+      attachSource: (sink) => source.attach(sink, { mode: "bootstrap" }),
+      launchBridge: () => bridge,
+      executeControl: () => {
+        throw new Error("Unexpected control command");
+      },
+      onFinish: () => undefined,
+    });
+
+    try {
+      await attempt.run();
+      receive({ type: "state", state: "connected" });
+      await new Promise<void>((resolve) => setImmediate(resolve));
+      assert.deepEqual(sentFlags, [5, 6]);
+      blocked = new Promise<void>((resolve) => {
+        releaseWrite = resolve;
+      });
+      if (scenario === "brief burst drains in order") {
+        for (let step = 1n; step <= 6n; step++) {
           writeVideo(1_000n + step * 16_667n, "delta");
         }
-        if (sameBatchIdr) writeVideo(220_000n, "idr");
         await Promise.resolve();
-        assert.equal(requestReset.mock.callCount(), 0);
-        t.mock.timers.tick(1000);
-        assert.equal(requestReset.mock.callCount(), sameBatchIdr ? 0 : 1);
-        if (!sameBatchIdr) {
-          writeVideo(2_000_000n, "delta");
-          assert.equal(
-            open,
-            true,
-            "the reset deadline keeps the peer attached",
-          );
-          writeVideo(2_010_000n, "config");
-          writeVideo(2_010_000n, "idr");
-          source.setVideoReset();
-        }
-        const nextDelta = sameBatchIdr ? 237_000n : 2_027_000n;
-        writeVideo(nextDelta, "delta");
+        assert.equal(requestReset.mock.calls.length, 0);
         releaseWrite?.();
-        blocked = undefined;
         await new Promise<void>((resolve) => setImmediate(resolve));
-
-        assert.deepEqual(sentFlags, [5, 6, 0, 5, 6, 0]);
-        assert.deepEqual(
-          videoResets.map((reset) => reset?.generation),
-          sameBatchIdr
-            ? [undefined, undefined, undefined, undefined, undefined, undefined]
-            : [undefined, undefined, undefined, 1, 1, undefined],
-        );
-        assert.equal(open, true);
-        assert.equal(source.consumerCount(), 2);
-        assert.equal(
-          siblingVideo.mock.calls.at(-1)?.arguments[0].timestampUs,
-          nextDelta,
-        );
-      } finally {
-        releaseWrite?.();
-        attempt.stop();
-        source.close();
+        assert.deepEqual(sentFlags, [5, 6, 0, 0, 0, 0, 0, 0]);
+        return;
       }
-    });
-  }
-});
+      vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+      for (let step = 1n; step <= 12n; step++) {
+        writeVideo(1_000n + step * 16_667n, "delta");
+      }
+      if (sameBatchIdr) writeVideo(220_000n, "idr");
+      await Promise.resolve();
+      assert.equal(requestReset.mock.calls.length, 0);
+      vi.advanceTimersByTime(1000);
+      assert.equal(requestReset.mock.calls.length, sameBatchIdr ? 0 : 1);
+      if (!sameBatchIdr) {
+        writeVideo(2_000_000n, "delta");
+        assert.equal(open, true, "the reset deadline keeps the peer attached");
+        writeVideo(2_010_000n, "config");
+        writeVideo(2_010_000n, "idr");
+        source.setVideoReset();
+      }
+      const nextDelta = sameBatchIdr ? 237_000n : 2_027_000n;
+      writeVideo(nextDelta, "delta");
+      releaseWrite?.();
+      blocked = undefined;
+      await new Promise<void>((resolve) => setImmediate(resolve));
+
+      assert.deepEqual(sentFlags, [5, 6, 0, 5, 6, 0]);
+      assert.deepEqual(
+        videoResets.map((reset) => reset?.generation),
+        sameBatchIdr
+          ? [undefined, undefined, undefined, undefined, undefined, undefined]
+          : [undefined, undefined, undefined, 1, 1, undefined],
+      );
+      assert.equal(open, true);
+      assert.equal(source.consumerCount(), 2);
+      assert.equal(siblingVideo.mock.calls.at(-1)?.[0].timestampUs, nextDelta);
+    } finally {
+      releaseWrite?.();
+      attempt.stop();
+      source.close();
+    }
+  });
+}
 
 test("stopping an attempt survives failing finish and detach handlers", async (t) => {
   const source = new ScrcpySourceStream(
@@ -552,7 +548,7 @@ test("stopping an attempt survives failing finish and detach handlers", async (t
       throw new Error("admission already released");
     },
   });
-  t.after(() => source.close());
+  t.onTestFinished(() => source.close());
 
   await attempt.run();
   assert.doesNotThrow(() => attempt.stop(undefined, "display_session_closed"));

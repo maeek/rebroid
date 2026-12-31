@@ -1,3 +1,4 @@
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 import type { AndroidApplication } from '../../android-application.entity';
 import { AndroidApplicationStatus } from '../../contracts/android-application-status';
 import type { AndroidAppRuntimeSnapshotsRepository } from '../../persistence/android-app-runtime-snapshots.repository';
@@ -7,18 +8,18 @@ import { AndroidAppsStateWriter } from './android-apps-state-writer.service';
 
 describe('AndroidAppsStateWriter', () => {
   const applications = {
-    updateReconciledRuntime: jest.fn(),
-    findOwnedViewerActivityRuntime: jest.fn(),
-    updateViewerActivity: jest.fn(),
-    updateRuntimePreparation: jest.fn(),
-    updateApkPackageName: jest.fn(),
-    updateNetworkPolicyState: jest.fn(),
-    updateViewerNetworkPolicyState: jest.fn(),
-    updateEgressRoute: jest.fn(),
-    updateNetworkPolicyConfiguration: jest.fn(),
+    updateReconciledRuntime: vi.fn(),
+    findOwnedViewerActivityRuntime: vi.fn(),
+    updateViewerActivity: vi.fn(),
+    updateRuntimePreparation: vi.fn(),
+    updateApkPackageName: vi.fn(),
+    updateNetworkPolicyState: vi.fn(),
+    updateViewerNetworkPolicyState: vi.fn(),
+    updateEgressRoute: vi.fn(),
+    updateNetworkPolicyConfiguration: vi.fn(),
   };
-  const publish = jest.fn();
-  const snapshots = { deleteIfStale: jest.fn() };
+  const publish = vi.fn();
+  const snapshots = { deleteIfStale: vi.fn() };
   const writer = new AndroidAppsStateWriter(
     applications as unknown as AndroidApplicationsRepository,
     snapshots as unknown as AndroidAppRuntimeSnapshotsRepository,
@@ -33,7 +34,7 @@ describe('AndroidAppsStateWriter', () => {
     lastScrcpyActivityAt: null,
   } as AndroidApplication;
 
-  beforeEach(() => jest.resetAllMocks());
+  beforeEach(() => vi.resetAllMocks());
 
   describe('saveReconciledRuntime', () => {
     it('reports a lost race and leaves snapshots alone', async () => {

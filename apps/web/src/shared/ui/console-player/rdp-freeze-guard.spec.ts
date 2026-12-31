@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createFreezeGuard, freezeAfterMs } from './rdp-freeze-guard'
 
 const setup = () => {
@@ -9,9 +9,6 @@ const setup = () => {
 
 beforeEach(() => {
   vi.useFakeTimers()
-})
-afterEach(() => {
-  vi.useRealTimers()
 })
 
 describe('createFreezeGuard', () => {

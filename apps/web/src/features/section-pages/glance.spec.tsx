@@ -1,15 +1,11 @@
 import { render, screen } from '@testing-library/react'
-import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { beforeEach, expect, it, vi } from 'vitest'
 import { BackupsGlance, HealthGlance, MaintenanceGlance, SecurityAuditGlance, SpaceGlance } from './glance'
 
 const now = Date.parse('2026-12-30T12:00:00.000Z')
 
 beforeEach(() => {
   vi.useFakeTimers({ now })
-})
-
-afterEach(() => {
-  vi.useRealTimers()
 })
 
 it('says when the next maintenance task runs and which one it is', () => {

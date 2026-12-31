@@ -1,4 +1,14 @@
+import {
+  describe,
+  it,
+  expect,
+  beforeEach,
+  afterEach,
+  vi,
+  type MockInstance,
+} from 'vitest';
 import { ConfigService } from '@nestjs/config';
+import { syncBuiltinESMExports } from 'node:module';
 import fs from 'node:fs/promises';
 import { mkdir, mkdtemp, readdir, rm, stat, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -39,8 +49,8 @@ describe('runtime snapshots', () => {
   let running: boolean;
   let repository: AndroidAppRuntimeSnapshotsRepository;
   let service: AndroidAppsRuntimeSnapshotService;
-  const captureSnapshotPng = jest.fn();
-  const observe = jest.fn<Promise<DeviceRuntimeObservation>, []>();
+  const captureSnapshotPng = vi.fn();
+  const observe = vi.fn<(...args: []) => Promise<DeviceRuntimeObservation>>();
 
   beforeEach(async () => {
     directory = await mkdtemp(join(tmpdir(), 'rebroid-snapshot-'));
@@ -53,7 +63,7 @@ describe('runtime snapshots', () => {
       { findById: async () => stored } as never,
     );
     const queries = {
-      getStored: jest.fn(async () => stored),
+      getStored: vi.fn(async () => stored),
       listOwnedRunningSnapshotTargets: async () => [stored],
     };
     observe.mockReset().mockImplementation(async () => ({
@@ -89,8 +99,8 @@ describe('runtime snapshots', () => {
   });
 
   it('prioritizes authorized preview demand and stops admitting capture work at the sweep deadline', async () => {
-    jest.useFakeTimers();
-    const timeout = jest
+    vi.useFakeTimers();
+    const timeout = vi
       .spyOn(AbortSignal, 'timeout')
       .mockImplementation((ms) => {
         const controller = new AbortController();
@@ -111,7 +121,7 @@ describe('runtime snapshots', () => {
           listOwnedRunningSnapshotTargets: async () => candidates,
         } as never,
         {
-          withCurrentRuntime: jest.fn(
+          withCurrentRuntime: vi.fn(
             async (_runtime: unknown, signal: AbortSignal) => {
               if (signal.aborted) signal.throwIfAborted();
               await new Promise((resolve) => setTimeout(resolve, 46_000));
@@ -119,8 +129,8 @@ describe('runtime snapshots', () => {
           ),
         } as never,
         {
-          read: jest.fn().mockResolvedValue(null),
-          readMetadata: jest.fn((id: string) => {
+          read: vi.fn().mockResolvedValue(null),
+          readMetadata: vi.fn((id: string) => {
             requested.push(id);
             return Promise.resolve(null);
           }),
@@ -138,17 +148,17 @@ describe('runtime snapshots', () => {
       });
       const first = captures.captureRunningApplications();
       expect(captures.captureRunningApplications()).toBe(first);
-      await jest.advanceTimersByTimeAsync(46_000);
+      await vi.advanceTimersByTimeAsync(46_000);
       await first;
       expect(requested).toEqual(['6', '0', '1', '2']);
 
       const second = captures.captureRunningApplications();
-      await jest.advanceTimersByTimeAsync(46_000);
+      await vi.advanceTimersByTimeAsync(46_000);
       await second;
       expect(requested.slice(4)).toEqual(['6', '3', '4', '5']);
     } finally {
       timeout.mockRestore();
-      jest.useRealTimers();
+      vi.useRealTimers();
     }
   });
 
@@ -297,14 +307,15 @@ describe('runtime snapshots', () => {
     containerStartedAt = '2026-11-13T10:02:00.000000001Z';
     captureSnapshotPng.mockRejectedValue(new Error('ADB unavailable'));
     const open = fs.open;
-    const reads: Array<jest.SpyInstance> = [];
-    const observeOpen = jest
+    const reads: Array<MockInstance> = [];
+    const observeOpen = vi
       .spyOn(fs, 'open')
       .mockImplementation(async (...args) => {
         const file = await open(...args);
-        reads.push(jest.spyOn(file, 'read'));
+        reads.push(vi.spyOn(file, 'read'));
         return file;
       });
+    syncBuiltinESMExports();
     try {
       await service.captureRunningApplications();
       expect(
@@ -315,6 +326,7 @@ describe('runtime snapshots', () => {
       await expect(readdir(snapshotDir)).resolves.toEqual([]);
     } finally {
       observeOpen.mockRestore();
+      syncBuiltinESMExports();
     }
   });
 
@@ -323,7 +335,7 @@ describe('runtime snapshots', () => {
     const firstCapture = await captureSnapshotPng.mock.results[0].value;
     const writer = new AndroidAppsStateWriter(
       {
-        updateReconciledRuntime: jest.fn(
+        updateReconciledRuntime: vi.fn(
           async (_previous, next: AndroidApplication) => {
             stored = next;
             return { affected: 1 };
@@ -331,7 +343,7 @@ describe('runtime snapshots', () => {
         ),
       } as never,
       repository,
-      { publish: jest.fn() },
+      { publish: vi.fn() },
     );
     captureSnapshotPng.mockImplementation(async () => {
       await writer.saveReconciledRuntime(stored, {

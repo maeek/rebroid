@@ -1,3 +1,4 @@
+import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { setTimeout as delay } from 'node:timers/promises';
 import { EngineError, type EngineErrorKind } from '../contracts/engine-error';
 import type { EnginePorts, EngineRef } from '../contracts/engine-ports';

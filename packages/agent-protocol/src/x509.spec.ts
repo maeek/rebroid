@@ -1,3 +1,4 @@
+import { describe, it } from "vitest";
 import { strict as assert } from "node:assert";
 import {
   createPrivateKey,
@@ -6,7 +7,6 @@ import {
   X509Certificate,
 } from "node:crypto";
 import { once } from "node:events";
-import { describe, it } from "node:test";
 import tls from "node:tls";
 import { hostIdOf, ORCHESTRATOR_NAME } from "./identity";
 import {
@@ -115,7 +115,7 @@ describe("certificates", () => {
       rejectUnauthorized: true,
       minVersion: "TLSv1.3",
     });
-    t.after(() => listener.close());
+    t.onTestFinished(() => void listener.close());
     listener.listen(0, "127.0.0.1");
     await once(listener, "listening");
     const accepted = once(listener, "secureConnection");

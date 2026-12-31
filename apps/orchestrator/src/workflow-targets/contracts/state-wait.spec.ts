@@ -1,7 +1,8 @@
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { type StateWait, waitUntilReached } from './state-wait';
 
 const wait = (options: Partial<StateWait> = {}) => {
-  const look = jest.fn(async () => false);
+  const look = vi.fn(async () => false);
   const result = waitUntilReached({
     label: 'the machine to run',
     timeoutMs: 10_000,
@@ -12,11 +13,10 @@ const wait = (options: Partial<StateWait> = {}) => {
   result.catch(() => undefined);
   return { look, result };
 };
-const pass = (ms: number) => jest.advanceTimersByTimeAsync(ms);
+const pass = (ms: number) => vi.advanceTimersByTimeAsync(ms);
 
 describe('waiting for a state', () => {
-  beforeEach(() => jest.useFakeTimers());
-  afterEach(() => jest.useRealTimers());
+  beforeEach(() => vi.useFakeTimers());
 
   it('looks at each interval until the state is reached', async () => {
     const { look, result } = wait();
@@ -27,14 +27,14 @@ describe('waiting for a state', () => {
     await pass(1);
     await result;
     expect(look).toHaveBeenCalledTimes(3);
-    expect(jest.getTimerCount()).toBe(0);
+    expect(vi.getTimerCount()).toBe(0);
   });
 
   it('looks sooner after a change, also one that came while it looked', async () => {
     let change = () => {};
-    const stop = jest.fn();
-    const look = jest
-      .fn<Promise<boolean>, []>()
+    const stop = vi.fn();
+    const look = vi
+      .fn<() => Promise<boolean>>()
       .mockImplementationOnce(async () => {
         change();
         return false;
@@ -76,6 +76,6 @@ describe('waiting for a state', () => {
       look: async () => Promise.reject(new Error('gone')),
     });
     await expect(failed.result).rejects.toThrow('gone');
-    expect(jest.getTimerCount()).toBe(0);
+    expect(vi.getTimerCount()).toBe(0);
   });
 });

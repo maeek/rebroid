@@ -1,3 +1,4 @@
+import { it, expect } from 'vitest';
 import { WorkspaceSizeRequests } from './workspace-size-requests';
 
 const held = { width: 1920, height: 1080 };

@@ -1,3 +1,5 @@
+import { describe, it, expect, beforeEach, vi, type Mock } from 'vitest';
+import { shortenTimers } from '../../../../test/shorten-timers';
 import type { ConfigService } from '@nestjs/config';
 import type { StorageSettings } from '@rebroid/core/contracts/storage';
 import { stat, statfs } from 'node:fs/promises';
@@ -9,8 +11,8 @@ import type { FeatureFlagsService } from '../feature-flags/feature-flags.service
 import { folderSize } from './folder-size';
 import { StorageService } from './storage.service';
 
-jest.mock('node:fs/promises', () => ({ stat: jest.fn(), statfs: jest.fn() }));
-jest.mock('./folder-size', () => ({ folderSize: jest.fn() }));
+vi.mock('node:fs/promises', () => ({ stat: vi.fn(), statfs: vi.fn() }));
+vi.mock('./folder-size', () => ({ folderSize: vi.fn() }));
 
 const gib = 1024 ** 3;
 const paths: Record<string, string> = {
@@ -39,7 +41,7 @@ const engineStorage: DockerStorage = {
 
 describe('StorageService', () => {
   let settings: StorageSettings;
-  let docker: { inContainer: boolean; read: jest.Mock };
+  let docker: { inContainer: boolean; read: Mock };
   let installed: boolean;
   const open = (changed: Partial<typeof paths> = {}) =>
     new StorageService(
@@ -65,18 +67,17 @@ describe('StorageService', () => {
     installed = true;
     docker = {
       inContainer: true,
-      read: jest.fn().mockResolvedValue(engineStorage),
+      read: vi.fn().mockResolvedValue(engineStorage),
     };
-    jest.mocked(folderSize).mockReset().mockResolvedValue(4_096);
-    jest
-      .mocked(stat)
-      .mockImplementation(((path: string) =>
-        Promise.resolve({ dev: path === '/app/backups' ? 2 : 1 })) as never);
-    jest
-      .mocked(statfs)
-      .mockResolvedValue({ bavail: 10, blocks: 40, bsize: gib } as never);
+    vi.mocked(folderSize).mockReset().mockResolvedValue(4_096);
+    vi.mocked(stat).mockImplementation(((path: string) =>
+      Promise.resolve({ dev: path === '/app/backups' ? 2 : 1 })) as never);
+    vi.mocked(statfs).mockResolvedValue({
+      bavail: 10,
+      blocks: 40,
+      bsize: gib,
+    } as never);
   });
-  afterEach(() => jest.useRealTimers());
 
   it('says where each place is on the host, by the closest mount', async () => {
     const { places, disks, engine } = await open().read();
@@ -149,8 +150,9 @@ describe('StorageService', () => {
   });
 
   it('does not wait for a size that takes long, and has it later', async () => {
+    shortenTimers(1_500, 20);
     let finish = (_bytes: number) => undefined as void;
-    jest.mocked(folderSize).mockImplementation((path) =>
+    vi.mocked(folderSize).mockImplementation((path) =>
       path === '/app/uploads'
         ? new Promise((resolve) => {
             finish = resolve;
@@ -167,14 +169,14 @@ describe('StorageService', () => {
     });
     // Neither read started it again.
     expect(
-      jest
+      vi
         .mocked(folderSize)
         .mock.calls.filter(([path]) => path === '/app/uploads'),
     ).toHaveLength(1);
   });
 
   it('says which size could not be read', async () => {
-    jest.mocked(folderSize).mockRejectedValue(new Error('EACCES'));
+    vi.mocked(folderSize).mockRejectedValue(new Error('EACCES'));
     await expect(placeOf(open(), 'keys')).resolves.toMatchObject({
       size: { state: 'failed' },
     });

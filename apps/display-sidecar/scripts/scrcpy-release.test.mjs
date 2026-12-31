@@ -1,9 +1,9 @@
+import { test } from "vitest";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { cpSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import test from "node:test";
 import { fileURLToPath } from "node:url";
 import {
   applyRelease,
@@ -161,7 +161,7 @@ test("the repository files match the layout the rewrite expects", () => {
 
 test("apply rewrites every file through the CLI", (t) => {
   const copy = mkdtempSync(join(tmpdir(), "rebroid-scrcpy-release-"));
-  t.after(() => rmSync(copy, { recursive: true, force: true }));
+  t.onTestFinished(() => rmSync(copy, { recursive: true, force: true }));
   for (const path of Object.values(SCRCPY_FILES)) {
     cpSync(join(root, path), join(copy, path), { recursive: true });
   }

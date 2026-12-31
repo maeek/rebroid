@@ -1,5 +1,5 @@
 import { createHash, webcrypto } from 'node:crypto'
-import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { beforeEach, expect, it, vi } from 'vitest'
 import { uploadFormDataWithProgress } from '@/lib/http/upload-form-data-with-progress'
 import { uploadApkWithProgress } from './upload'
 
@@ -14,11 +14,6 @@ const fetchLookup = vi.fn<typeof fetch>()
 beforeEach(() => {
   vi.stubGlobal('crypto', webcrypto)
   vi.stubGlobal('fetch', fetchLookup)
-})
-
-afterEach(() => {
-  vi.restoreAllMocks()
-  vi.unstubAllGlobals()
 })
 
 it('reuses an exact match without sending the APK body', async () => {

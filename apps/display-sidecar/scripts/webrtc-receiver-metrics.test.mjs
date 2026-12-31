@@ -1,10 +1,10 @@
+import { test } from "vitest";
 import assert from "node:assert/strict";
-import test from "node:test";
 import {
   calculateWebrtcIntervalMetrics,
   readWebrtcReceiverStats,
   WebrtcFrameGapSamples,
-} from "../dist/modules/display/viewer/assets/webrtc-receiver-metrics.js";
+} from "../src/modules/display/viewer/src/webrtc-receiver-metrics.ts";
 
 const previousSample = {
   receiver: {

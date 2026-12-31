@@ -1,3 +1,4 @@
+import { describe, it, expect, beforeEach, afterEach, beforeAll } from 'vitest';
 import { Logger, RequestMethod } from '@nestjs/common';
 import { METHOD_METADATA, PATH_METADATA } from '@nestjs/common/constants';
 import type { NestFastifyApplication } from '@nestjs/platform-fastify';

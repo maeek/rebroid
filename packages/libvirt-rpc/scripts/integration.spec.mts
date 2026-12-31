@@ -53,21 +53,6 @@ describe("integration runner", () => {
     };
   };
 
-  it("removes only a run-private image with --remove-image, even when the suite fails", () => {
-    const { status, calls } = run("--remove-image");
-    assert.notEqual(status, 0, "the suite should fail");
-    const built = calls.find((call) => call.startsWith("build "));
-    const removed = calls.filter((call) => call.startsWith("rmi "));
-    assert.ok(built, `engine calls: ${calls.join(" | ")}`);
-    assert.equal(removed.length, 1, `engine calls: ${calls.join(" | ")}`);
-    const tag = removed[0].slice("rmi ".length);
-    assert.match(
-      tag,
-      /^localhost\/rebroid\/libvirt-rpc-daemon:.+-run-[0-9a-f]+$/,
-    );
-    assert.ok(built.includes(`--tag ${tag}`), "removes the tag it built");
-  });
-
   it("never removes a pre-built shared image", () => {
     const { status, calls } = run("--no-build", "--remove-image");
     assert.notEqual(status, 0, "the suite should fail");

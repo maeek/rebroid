@@ -1,3 +1,4 @@
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { Duplex } from 'node:stream';
 import { ConsoleFailure } from '../console-failure';
 import { rdCleanPathErrors } from './rdcleanpath';
@@ -63,7 +64,6 @@ describe('performRdpHandshake', () => {
 
   afterEach(() => {
     for (const { guest } of open.splice(0)) guest.destroy();
-    jest.useRealTimers();
   });
 
   it('hands the browser’s first message to the guest and answers with its certificate', async () => {
@@ -207,7 +207,7 @@ describe('performRdpHandshake', () => {
 
   it('asks about the certificate before anything reaches the browser', async () => {
     const guest = new FakeRdpGuest();
-    const checkCertificate = jest.fn(() =>
+    const checkCertificate = vi.fn(() =>
       Promise.reject(
         new RdpHandshakeError(
           rdCleanPathErrors.certificateChanged,
@@ -241,7 +241,7 @@ describe('performRdpHandshake', () => {
       ],
       ['has an empty connection request', clientRequest(Buffer.alloc(0))],
     ])('never reaches the guest when it %s', async (_label, bytes) => {
-      const openGuest = jest.fn();
+      const openGuest = vi.fn();
 
       expect(
         await failure({}, { request: Promise.resolve(bytes), openGuest }),
@@ -271,9 +271,7 @@ describe('performRdpHandshake', () => {
       });
 
     beforeEach(() => {
-      jest.useFakeTimers({
-        doNotFake: ['nextTick', 'setImmediate', 'queueMicrotask'],
-      });
+      vi.useFakeTimers();
     });
 
     it.each<
@@ -286,7 +284,7 @@ describe('performRdpHandshake', () => {
       const failed = failure(options, changes);
       await settle();
 
-      await jest.advanceTimersByTimeAsync(rdpHandshakeMs);
+      await vi.advanceTimersByTimeAsync(rdpHandshakeMs);
 
       expect(await failed).toMatchObject({ code, reason: 'upstream_failed' });
     });
@@ -294,7 +292,7 @@ describe('performRdpHandshake', () => {
     it('leaves no timer behind', async () => {
       await handshake(new FakeRdpGuest());
 
-      expect(jest.getTimerCount()).toBe(0);
+      expect(vi.getTimerCount()).toBe(0);
     });
   });
 

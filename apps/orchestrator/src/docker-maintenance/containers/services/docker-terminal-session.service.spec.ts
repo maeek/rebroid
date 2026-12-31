@@ -1,3 +1,4 @@
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 import type { WebSocket } from '@fastify/websocket';
 import { ConflictException } from '@nestjs/common';
 import { EventEmitter } from 'node:events';
@@ -18,20 +19,18 @@ function setup() {
   });
   const socket = Object.assign(new EventEmitter(), {
     readyState: 1,
-    close: jest.fn(() => {
+    close: vi.fn(() => {
       socket.readyState = 2;
     }),
-    ping: jest.fn(),
-    send: jest.fn((frame: string) => {
+    ping: vi.fn(),
+    send: vi.fn((frame: string) => {
       if (frame === JSON.stringify({ type: 'ready' })) markReady();
     }),
   });
   const stream = new PassThrough();
-  const close = jest.fn().mockResolvedValue(0);
-  const open = jest
-    .fn()
-    .mockResolvedValue({ stream, close, resize: jest.fn() });
-  const inspectContainer = jest.fn().mockResolvedValue({
+  const close = vi.fn().mockResolvedValue(0);
+  const open = vi.fn().mockResolvedValue({ stream, close, resize: vi.fn() });
+  const inspectContainer = vi.fn().mockResolvedValue({
     Id: target.containerId,
     Name: '/pixel',
     State: { StartedAt: target.startedAt, Running: true },
@@ -43,7 +42,7 @@ function setup() {
       },
     },
   });
-  const withPlatformContainerTerminal = jest.fn(
+  const withPlatformContainerTerminal = vi.fn(
     async (
       _app: string,
       _id: string,
@@ -52,14 +51,14 @@ function setup() {
       operation: () => Promise<void>,
     ) => operation(),
   );
-  const readAccess = jest
+  const readAccess = vi
     .fn()
     .mockResolvedValue({ ownService: false, hostAccess: null });
-  const isEnabled = jest.fn().mockReturnValue(true);
+  const isEnabled = vi.fn().mockReturnValue(true);
   const activity = {
-    opened: jest.fn().mockResolvedValue(undefined),
-    refused: jest.fn().mockResolvedValue(undefined),
-    closed: jest.fn().mockResolvedValue(undefined),
+    opened: vi.fn().mockResolvedValue(undefined),
+    refused: vi.fn().mockResolvedValue(undefined),
+    closed: vi.fn().mockResolvedValue(undefined),
   };
   const service = new DockerTerminalSessionService(
     { open },
@@ -67,11 +66,9 @@ function setup() {
     { withPlatformContainerTerminal } as unknown as AndroidAppsFacadeService,
     { isEnabled } as unknown as FeatureFlagsService,
     activity as unknown as DockerTerminalActivityService,
-    { read: readAccess, markOwnServices: jest.fn() },
+    { read: readAccess, markOwnServices: vi.fn() },
   );
-  const reauthorize = jest
-    .fn()
-    .mockResolvedValue({ state: 'granted', identity });
+  const reauthorize = vi.fn().mockResolvedValue({ state: 'granted', identity });
   return {
     socket,
     stream,
@@ -95,10 +92,7 @@ function setup() {
 }
 
 describe('DockerTerminalSessionService', () => {
-  beforeEach(() =>
-    jest.useFakeTimers({ doNotFake: ['nextTick', 'setImmediate'] }),
-  );
-  afterEach(() => jest.useRealTimers());
+  beforeEach(() => vi.useFakeTimers());
 
   it('records who opened which container before the shell opens, and how it closed', async () => {
     const session = setup();
@@ -109,7 +103,7 @@ describe('DockerTerminalSessionService', () => {
       }),
     );
     const connected = session.connect('shell');
-    await jest.advanceTimersByTimeAsync(0);
+    await vi.advanceTimersByTimeAsync(0);
     const terminal = {
       terminalId: expect.any(String),
       userId: 'user-1',
@@ -122,7 +116,7 @@ describe('DockerTerminalSessionService', () => {
 
     store();
     await session.ready;
-    await jest.advanceTimersByTimeAsync(2_000);
+    await vi.advanceTimersByTimeAsync(2_000);
     session.stream.end();
     await connected;
     expect(session.activity.closed).toHaveBeenCalledWith(
@@ -187,7 +181,7 @@ describe('DockerTerminalSessionService', () => {
       state: 'granted',
       identity: { ...identity, accountSessionId: 'session-2' },
     });
-    await jest.advanceTimersByTimeAsync(5_000);
+    await vi.advanceTimersByTimeAsync(5_000);
     await connected;
     expect(session.socket.close).toHaveBeenCalledWith(
       1008,
@@ -195,7 +189,7 @@ describe('DockerTerminalSessionService', () => {
     );
     expect(session.close).toHaveBeenCalledTimes(1);
     expect(session.socket.eventNames()).toEqual([]);
-    expect(jest.getTimerCount()).toBe(0);
+    expect(vi.getTimerCount()).toBe(0);
   });
 
   it('opens no shell when nobody can say whether the account still may', async () => {
@@ -222,7 +216,7 @@ describe('DockerTerminalSessionService', () => {
       'Docker administration is turned off.',
     );
     expect(session.inspectContainer).not.toHaveBeenCalled();
-    expect(jest.getTimerCount()).toBe(0);
+    expect(vi.getTimerCount()).toBe(0);
   });
 
   it('closes an open terminal when the Docker feature is turned off', async () => {
@@ -230,7 +224,7 @@ describe('DockerTerminalSessionService', () => {
     const connected = session.connect();
     await session.ready;
     session.isEnabled.mockReturnValue(false);
-    await jest.advanceTimersByTimeAsync(5_000);
+    await vi.advanceTimersByTimeAsync(5_000);
     await connected;
     expect(session.socket.close).toHaveBeenCalledWith(
       1008,
@@ -337,7 +331,7 @@ describe('DockerTerminalSessionService', () => {
         ),
     );
     const connected = session.connect();
-    await jest.advanceTimersByTimeAsync(8_000);
+    await vi.advanceTimersByTimeAsync(8_000);
     await connected;
     expect(session.socket.close).toHaveBeenCalledWith(
       1011,
@@ -345,7 +339,7 @@ describe('DockerTerminalSessionService', () => {
     );
     expect(session.open).not.toHaveBeenCalled();
     expect(session.socket.eventNames()).toEqual([]);
-    expect(jest.getTimerCount()).toBe(0);
+    expect(vi.getTimerCount()).toBe(0);
   });
 
   it('explains that a device which is still starting cannot open a shell', async () => {
@@ -390,6 +384,6 @@ describe('DockerTerminalSessionService', () => {
       [JSON.stringify({ type: 'ready' })],
     ]);
     expect(session.socket.eventNames()).toEqual([]);
-    expect(jest.getTimerCount()).toBe(0);
+    expect(vi.getTimerCount()).toBe(0);
   });
 });

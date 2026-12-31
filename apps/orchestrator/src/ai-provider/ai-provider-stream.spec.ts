@@ -1,3 +1,4 @@
+import { describe, it, expect, vi } from 'vitest';
 import { strict as assert } from 'node:assert';
 import {
   consumeChatCompletionStream,
@@ -5,7 +6,7 @@ import {
   readProviderStreamFrames,
 } from './ai-provider-stream';
 
-const stream = (chunks: string[], cancel = jest.fn()) =>
+const stream = (chunks: string[], cancel = vi.fn()) =>
   new ReadableStream<Uint8Array>({
     start(controller) {
       for (const chunk of chunks)
@@ -56,7 +57,7 @@ describe('provider stream limits', () => {
   it.each(['openai-sse', 'ollama-ndjson'] as const)(
     'cancels an unterminated oversized %s frame',
     async (format) => {
-      const cancel = jest.fn();
+      const cancel = vi.fn();
       const body = stream(
         ['x'.repeat(providerStreamLimits.frameCharacters), 'x'],
         cancel,
@@ -175,7 +176,7 @@ describe('chat completion streams', () => {
   });
 
   it('cancels the provider body when the SSE completion marker arrives before EOF', async () => {
-    const cancel = jest.fn();
+    const cancel = vi.fn();
     const body = new ReadableStream<Uint8Array>({
       start(controller) {
         controller.enqueue(new TextEncoder().encode('data: [DONE]\n\n'));
@@ -211,7 +212,7 @@ describe('chat completion streams', () => {
   });
 
   it('separates llama.cpp reasoning deltas from the public tool decision', async () => {
-    const onContentDelta = jest.fn();
+    const onContentDelta = vi.fn();
     const result = await consumeChatCompletionStream({
       onContentDelta,
       body: closedStream([
@@ -232,7 +233,7 @@ describe('chat completion streams', () => {
   });
 
   it('normalizes Ollama native NDJSON thinking and tool calls', async () => {
-    const onContentDelta = jest.fn();
+    const onContentDelta = vi.fn();
     const result = await consumeChatCompletionStream({
       onContentDelta,
       format: 'ollama-ndjson',

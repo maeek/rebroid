@@ -1,3 +1,4 @@
+import { describe, it, expect } from 'vitest';
 import { belongsTo, isRuntimeOf, managedOwnerOf } from './resource-labels';
 
 const oldDevice = {

@@ -1,3 +1,4 @@
+import { describe, it, expect, vi } from 'vitest';
 import type { HealthContribution } from '../../health/contracts/health-contribution';
 import type { SecurityAuditContribution } from '../../security-audit/contracts/security-audit-contribution.port';
 import {
@@ -33,7 +34,7 @@ describe('the health of container workspaces', () => {
     templates = templatesWith([]),
   ) => {
     const registered: HealthContribution[] = [];
-    const unregister = jest.fn();
+    const unregister = vi.fn();
     const contribution = new ContainerWorkspacesHealthContribution(
       {
         register: (entry) => {

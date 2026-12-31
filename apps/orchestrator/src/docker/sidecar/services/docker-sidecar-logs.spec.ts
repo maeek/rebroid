@@ -1,3 +1,4 @@
+import { describe, it, expect, vi } from 'vitest';
 import { ConfigService } from '@nestjs/config';
 import { Readable } from 'node:stream';
 import { DockerSidecarService } from './docker-sidecar.service';
@@ -42,7 +43,7 @@ const setup = () => {
     docker: { getContainer: () => container },
     read: <T>(operation: () => Promise<T>) => operation(),
   } as unknown as DockerEngineService;
-  const getBoundedContainerLogs = jest.fn();
+  const getBoundedContainerLogs = vi.fn();
   const lifecycle = {
     findContainerByName: async () => ({ Id: id }),
     inspectContainer: container.inspect,

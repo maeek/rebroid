@@ -1,3 +1,4 @@
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 import {
   ConnectDomainEventAgentLifecycleState,
   DomainEventID,
@@ -20,7 +21,7 @@ import {
 import { FakeTransport, libvirtError } from '../testing/fake-libvirt';
 import { LibvirtInventoryEvents } from './libvirt-inventory-events.service';
 
-const settle = (ms = 0) => jest.advanceTimersByTimeAsync(ms);
+const settle = (ms = 0) => vi.advanceTimersByTimeAsync(ms);
 
 interface Host {
   connection: LibvirtHostConnection;
@@ -65,11 +66,7 @@ const setup = (bufferSize?: number) => {
 };
 
 beforeEach(() => {
-  jest.useFakeTimers();
-});
-
-afterEach(() => {
-  jest.useRealTimers();
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setImmediate'] });
 });
 
 describe('LibvirtInventoryEvents', () => {

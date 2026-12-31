@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import test from "node:test";
+import { test } from "vitest";
 import { inputTextCommand, keyboardCommand } from "./adb-input";
 
 test("keyboard command construction handles special, text, and ignored events", () => {

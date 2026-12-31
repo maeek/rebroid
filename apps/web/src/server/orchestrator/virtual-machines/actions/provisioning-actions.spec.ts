@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { canOwnVirtualMachines } from '@/server/users/virtual-machine-owners'
 import { fullPermissions } from '@/shared/permissions/permissions'
 import { accountContext, machineSummary, virtualMachineHostStatus } from '@/test/orchestrator-fixtures'
@@ -60,7 +60,6 @@ beforeEach(() => {
   vi.mocked(requireFeature).mockResolvedValue(undefined)
   signIn(false)
 })
-afterEach(() => vi.unstubAllGlobals())
 
 describe('create a machine from a template', () => {
   it('returns the machine with the steps that failed after creating it', async () => {

@@ -1,3 +1,4 @@
+import { describe, it, expect, vi } from 'vitest';
 import { managedPorts } from '../../android-apps/testing/android-ports';
 import { createAndroidDeviceControlAutomationCommands } from './android-device-control-automation-commands';
 
@@ -6,7 +7,7 @@ describe('android device control automation commands', () => {
     ['android.expandQuickSettings', 'expand-settings'],
     ['android.collapsePanels', 'collapse-panels'],
   ])('wraps %s as a viewer control command', async (uses, viewerCommand) => {
-    const viewerControl = jest.fn(async () => undefined);
+    const viewerControl = vi.fn(async () => undefined);
     const command = createAndroidDeviceControlAutomationCommands().find(
       (item) => item.uses === uses,
     );

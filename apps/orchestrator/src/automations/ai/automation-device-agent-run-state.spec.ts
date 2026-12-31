@@ -1,3 +1,4 @@
+import { describe, it, expect } from 'vitest';
 import { DeviceAgentRunState } from './automation-device-agent-run-state';
 
 const screen = (snapshotId: string) =>

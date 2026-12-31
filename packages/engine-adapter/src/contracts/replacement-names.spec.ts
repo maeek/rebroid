@@ -1,3 +1,4 @@
+import { describe, it, expect } from 'vitest';
 import { replacementNames, unfinishedReplacements } from './replacement-names';
 
 const mark = '0a1b2c3d';

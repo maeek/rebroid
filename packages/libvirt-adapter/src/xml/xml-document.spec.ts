@@ -1,3 +1,4 @@
+import { describe, it, expect } from 'vitest';
 import { parseXml, XmlParseError } from './xml-document';
 import { readFixture } from '../testing/read-fixture';
 

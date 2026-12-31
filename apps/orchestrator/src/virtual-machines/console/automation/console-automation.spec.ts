@@ -1,3 +1,12 @@
+import {
+  describe,
+  it,
+  expect,
+  beforeEach,
+  afterEach,
+  beforeAll,
+  vi,
+} from 'vitest';
 import { Logger } from '@nestjs/common';
 import {
   clipboardFlag,
@@ -178,12 +187,11 @@ describe('automation console (Seam 1)', () => {
   afterEach(async () => {
     for (const stop of stops) stop();
     await w.close();
-    jest.restoreAllMocks();
   });
 
   describe('one connection per machine', () => {
     it('opens the machine once for leases that share it, and closes it with the last release', async () => {
-      const opens = jest.spyOn(w.consolePort, 'openVnc');
+      const opens = vi.spyOn(w.consolePort, 'openVnc');
       const fake = server();
 
       const first = await acquire();
@@ -208,7 +216,7 @@ describe('automation console (Seam 1)', () => {
     });
 
     it('lets two acquires that arrive together share the connection', async () => {
-      const opens = jest.spyOn(w.consolePort, 'openVnc');
+      const opens = vi.spyOn(w.consolePort, 'openVnc');
       server();
 
       const [a, b] = await Promise.all([acquire(), acquire()]);
@@ -1182,7 +1190,7 @@ describe('automation console (Seam 1)', () => {
 
   describe('the review fixes', () => {
     it('treats an upper-case UUID as the machine: one connection, the lock, and the end events', async () => {
-      const opens = jest.spyOn(w.consolePort, 'openVnc');
+      const opens = vi.spyOn(w.consolePort, 'openVnc');
       server();
       const upper = { ...ref, uuid: ref.uuid.toUpperCase() };
 
@@ -1210,7 +1218,7 @@ describe('automation console (Seam 1)', () => {
     });
 
     it('refuses bad options before it opens the console', async () => {
-      const opens = jest.spyOn(w.consolePort, 'openVnc');
+      const opens = vi.spyOn(w.consolePort, 'openVnc');
       server();
 
       for (const keyPacingMs of [-1, 1_001, Number.NaN]) {
@@ -1225,17 +1233,17 @@ describe('automation console (Seam 1)', () => {
     });
 
     it('does not open the console when virtual machines were turned off while it read the console info', async () => {
-      const opens = jest.spyOn(w.consolePort, 'openVnc');
+      const opens = vi.spyOn(w.consolePort, 'openVnc');
       server();
       const read = w.consolePort.getConsoleInfo.bind(w.consolePort);
-      jest
-        .spyOn(w.consolePort, 'getConsoleInfo')
-        .mockImplementationOnce(async (target, signal) => {
+      vi.spyOn(w.consolePort, 'getConsoleInfo').mockImplementationOnce(
+        async (target, signal) => {
           const info = await read(target, signal);
           // The flag changes without the feature's own notification having been seen yet.
           w.features.enabled = false;
           return info;
-        });
+        },
+      );
 
       expect(await codeOf(acquire())).toBe('feature_disabled');
 
@@ -1244,16 +1252,16 @@ describe('automation console (Seam 1)', () => {
     });
 
     it('ends an open that a stop event interrupts before the run is known', async () => {
-      const opens = jest.spyOn(w.consolePort, 'openVnc');
+      const opens = vi.spyOn(w.consolePort, 'openVnc');
       server();
       const read = w.consolePort.getConsoleInfo.bind(w.consolePort);
-      jest
-        .spyOn(w.consolePort, 'getConsoleInfo')
-        .mockImplementationOnce(async (target, signal) => {
+      vi.spyOn(w.consolePort, 'getConsoleInfo').mockImplementationOnce(
+        async (target, signal) => {
           const info = await read(target, signal);
           w.service.closeForMachine(ref, 'machine_stopped');
           return info;
-        });
+        },
+      );
 
       expect(await codeOf(acquire())).toBe('console_unavailable');
 
@@ -1272,7 +1280,7 @@ describe('automation console (Seam 1)', () => {
       ]);
       await lease.release();
 
-      const open = jest.spyOn(w.consolePort, 'openVnc');
+      const open = vi.spyOn(w.consolePort, 'openVnc');
       const remote = server({}, machines.ci);
       open.mockImplementationOnce(async (...args) => ({
         ...(await w.consolePort.openVnc(...args)),

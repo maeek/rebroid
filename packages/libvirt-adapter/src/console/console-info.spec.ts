@@ -1,3 +1,4 @@
+import { describe, it, expect } from 'vitest';
 import { readConsoleFixture } from '../testing/read-fixture';
 import { deriveConsoleInfo, type ConsoleHostFacts } from './console-info';
 import { isUnderDirs } from './console-sockets';

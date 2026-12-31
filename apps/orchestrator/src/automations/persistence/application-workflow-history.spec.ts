@@ -1,3 +1,4 @@
+import { it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { storedDefinitionJson } from '../testing/stored-definition-json';
 import { SerializedSqliteDataSource } from '../../database/serialized-sqlite-data-source';
 import { SerialQueue } from '../../common/serial-queue';
@@ -30,7 +31,7 @@ afterEach(async () => {
 });
 
 it('seeks to the requested history without sorting unrelated runs', async () => {
-  const log = jest.spyOn(db.logger, 'logQuery');
+  const log = vi.spyOn(db.logger, 'logQuery');
   await runs.pruneWorkflowHistory(new Date());
   await runs.listAdHocAiForTarget('owner', 'phone');
   await runs.listAdHocAiForTarget('owner', 'phone', 20, 'current');

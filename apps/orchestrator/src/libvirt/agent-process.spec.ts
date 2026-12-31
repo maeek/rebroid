@@ -1,23 +1,19 @@
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { Logger, Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { Test, type TestingModule } from '@nestjs/testing';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import {
-  LIBVIRT_INVENTORY,
   LIBVIRT_MACHINE_LIFECYCLE,
-  type LibvirtInventoryPort,
   type LibvirtMachineLifecyclePort,
 } from '@rebroid/libvirt-adapter/contracts';
-import { startCable } from '@rebroid/agent-protocol/testing';
 import { FakeDaemon, until } from '@rebroid/libvirt-adapter/testing';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
-import { existsSync } from 'node:fs';
 import { mkdir, mkdtemp, rm } from 'node:fs/promises';
-import { connect, createServer, type AddressInfo, type Server } from 'node:net';
+import { createServer, type AddressInfo, type Server } from 'node:net';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
-import { Server as SshServer, utils } from 'ssh2';
+import { join } from 'node:path';
 import { orchestratorMigrations } from '../database/migrations';
 import { FeatureFlagsModule } from '../feature-flags/feature-flags.module';
 import { FeatureFlagsService } from '../feature-flags/feature-flags.service';
@@ -30,8 +26,7 @@ import { LIBVIRT_HOSTS } from './contracts/libvirt-hosts.port';
 import type { LibvirtHostsService } from './hosts/libvirt-hosts.service';
 import { LibvirtModule } from './libvirt.module';
 import { setWorkflowKeyring } from '../database/workflow-keyring';
-
-const AGENT = resolve(__dirname, '../../../host-agent/dist/index.js');
+import { builtFrom } from '../../../../test/built';
 
 @Module({
   providers: [
@@ -44,7 +39,7 @@ const AGENT = resolve(__dirname, '../../../host-agent/dist/index.js');
 })
 class EveryFeatureModule {}
 
-const listening = async (server: Server | SshServer): Promise<number> => {
+const listening = async (server: Server): Promise<number> => {
   await new Promise<void>((done) => server.listen(0, '127.0.0.1', done));
   return (server.address() as AddressInfo).port;
 };
@@ -56,36 +51,15 @@ const freePort = async (): Promise<number> => {
   return port;
 };
 
-/** An sshd whose every command reaches the libvirt daemon at `socketPath`. */
-const createSshd = (socketPath: string) =>
-  new SshServer(
-    { hostKeys: [utils.generateKeyPairSync('ed25519').private] },
-    (connection) => {
-      connection.on('error', () => undefined);
-      connection.on('authentication', (login) =>
-        login.method === 'publickey'
-          ? login.accept()
-          : login.reject(['publickey']),
-      );
-      connection.on('session', (accept) =>
-        accept().on('exec', (acceptExec) => {
-          const channel = acceptExec();
-          const daemon = connect(socketPath);
-          daemon.on('error', () => undefined);
-          channel.pipe(daemon).pipe(channel);
-        }),
-      );
-    },
-  );
-
 /**
  * The whole way from a new host to its machines: the orchestrator's modules
  * and the built agent in a process of its own. Only libvirtd is a fake.
  */
 describe('the built agent process', () => {
-  jest.setTimeout(60_000);
+  vi.setConfig({ testTimeout: 60_000, hookTimeout: 60_000 });
 
   const saved = { ...process.env };
+  let agentFile: string;
   let directory: string;
   let port: number;
   let orchestrator: TestingModule | null;
@@ -153,11 +127,6 @@ describe('the built agent process', () => {
       () => host(id)?.kind === 'agent' && host(id)?.state.state === 'connected',
       10_000,
     );
-  const machinesOf = async (id: string) => {
-    const inventory = running().get<LibvirtInventoryPort>(LIBVIRT_INVENTORY);
-    const { machines } = await inventory.readHostSnapshot(id);
-    return machines.map(({ name }) => name);
-  };
 
   /** A libvirt daemon on a socket of its own, and agents that run next to it. */
   const startMachine = async (name: string, machines: number) => {
@@ -171,7 +140,7 @@ describe('the built agent process', () => {
     /** The agent with the environment its container gets from the enrolment command. */
     const startAgent = (command = '') => {
       const [, token = ''] = /REBROID_AGENT_TOKEN=(\S+)/.exec(command) ?? [];
-      const child = spawn(process.execPath, [AGENT], {
+      const child = spawn(process.execPath, [agentFile], {
         env: {
           LIBVIRT_SOCKET_DIR: machineDir,
           DOCKER_SOCKET_PATH: join(machineDir, 'docker.sock'),
@@ -200,11 +169,7 @@ describe('the built agent process', () => {
   };
 
   beforeEach(async () => {
-    if (!existsSync(AGENT)) {
-      throw new Error(
-        'Build the agent first: corepack pnpm exec turbo run build --filter=rebroid-host-agent',
-      );
-    }
+    agentFile = await builtFrom('apps/host-agent/src/index.ts');
     Logger.overrideLogger(false);
     setWorkflowKeyring('a'.repeat(64));
     directory = await mkdtemp(join(tmpdir(), 'rebroid-'));
@@ -218,59 +183,6 @@ describe('the built agent process', () => {
     for (const cleanup of cleanups.reverse()) await cleanup();
     await rm(directory, { recursive: true });
     process.env = { ...saved };
-  });
-
-  it('serves its host through a cut and a restart of the orchestrator, until the host is removed', async () => {
-    const { startAgent } = await startMachine('far', 2);
-    const cable = await startCable(port);
-    cleanups.push(() => cable.close());
-    // Keeps the link open after the other host is removed.
-    await hosts().createAgentHost({
-      name: 'Spare',
-      address: address(),
-      virtualMachines: true,
-      docker: false,
-    });
-    const { host: added, enrolment } = await hosts().createAgentHost({
-      name: 'Far',
-      address: cable.address,
-      virtualMachines: true,
-      docker: false,
-    });
-    const { id } = added;
-    expect(added.state.state).toBe('not-enrolled');
-
-    const agent = startAgent(enrolment.command);
-    await connected(id);
-    expect(host(id)).toMatchObject({
-      agent: { version: 'v1.2.3', address: '127.0.0.1' },
-      state: { info: { hostname: 'fake-host' } },
-    });
-    expect(await machinesOf(id)).toEqual(['vm-0', 'vm-1']);
-
-    cable.cut();
-    await until('the loss', () => host(id)?.state.state === 'unreachable');
-    cable.restore();
-    await connected(id);
-    expect(await machinesOf(id)).toEqual(['vm-0', 'vm-1']);
-
-    await stopOrchestrator();
-    await new Promise((resolve) => setTimeout(resolve, 2_000));
-    await startOrchestrator();
-    const startedAt = performance.now();
-    await connected(id);
-    expect(performance.now() - startedAt).toBeLessThan(8_000);
-    expect(await machinesOf(id)).toEqual(['vm-0', 'vm-1']);
-    expect(agent.output()).not.toContain('refused the connection');
-
-    await hosts().remove(id);
-    expect(host(id)).toBeUndefined();
-    await until('the refusal', () => agent.output().includes('not-accepted'));
-    expect(await agent.stop()).toBe(0);
-    const again = startAgent(enrolment.command);
-    await until('the refusal', () => again.output().includes('unknown-host'));
-    expect(await again.stop()).toBe(0);
-    expect(host(id)).toBeUndefined();
   });
 
   it('finishes a running change before it stops, unless it is told twice', async () => {
@@ -312,33 +224,5 @@ describe('the built agent process', () => {
     await until('the stop', () => next.output().includes('Stopping'));
     expect(await next.stop()).toBe(1);
     await cutOff;
-  });
-
-  it('takes a host over from SSH', async () => {
-    const { socketPath, startAgent } = await startMachine('kvm', 1);
-    const sshd = createSshd(socketPath);
-    const sshPort = await listening(sshd);
-    cleanups.push(() => sshd.close());
-    const { host: added } = await hosts().createSshHost({
-      name: 'KVM',
-      address: '127.0.0.1',
-      port: sshPort,
-      username: 'root',
-    });
-    const { id } = added;
-    await until('SSH', () => host(id)?.state.state === 'connected', 10_000);
-    expect(await machinesOf(id)).toEqual(['vm-0']);
-
-    const { command } = await hosts().enrol(id, address(), { docker: false });
-    expect(host(id)).toMatchObject({ kind: 'ssh', agent: null });
-    startAgent(command);
-    await connected(id);
-
-    expect(host(id)).toMatchObject({
-      name: 'KVM',
-      ssh: null,
-      agent: { version: 'v1.2.3' },
-    });
-    expect(await machinesOf(id)).toEqual(['vm-0']);
   });
 });

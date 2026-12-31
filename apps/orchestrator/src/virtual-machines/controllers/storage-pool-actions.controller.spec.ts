@@ -1,3 +1,12 @@
+import {
+  describe,
+  it,
+  expect,
+  beforeEach,
+  afterEach,
+  beforeAll,
+  vi,
+} from 'vitest';
 import { Logger } from '@nestjs/common';
 import type { NestFastifyApplication } from '@nestjs/platform-fastify';
 import { InMemoryLibvirt, seedHosts } from '@rebroid/libvirt-adapter/testing';
@@ -152,7 +161,7 @@ describe('storage pool action routes', () => {
   });
 
   it('counts a pool named in upper case as the same pool', async () => {
-    const reads = jest.spyOn(world.model, 'readFreshVolumes');
+    const reads = vi.spyOn(world.model, 'readFreshVolumes');
     const url = `${base(active.toUpperCase())}/volumes/blank.img`;
 
     expect((await call('DELETE', url)).statusCode).toBe(204);
@@ -164,9 +173,8 @@ describe('storage pool action routes', () => {
     const payload = { name: 'new.qcow2', sizeGiB: 1 };
     expect((await call('POST', url, alice, payload)).statusCode).toBe(403);
     const readFresh = world.model.readFreshStoragePools.bind(world.model);
-    jest
-      .spyOn(world.model, 'readFreshStoragePools')
-      .mockImplementation(async (...args) => {
+    vi.spyOn(world.model, 'readFreshStoragePools').mockImplementation(
+      async (...args) => {
         const result = await readFresh(...args);
         return {
           ...result,
@@ -175,7 +183,8 @@ describe('storage pool action routes', () => {
             availableBytes: 2 * 1024 ** 3,
           })),
         };
-      });
+      },
+    );
     expect((await call('POST', url, admin, payload)).statusCode).toBe(204);
     const { volumes } = await world.model.listVolumes(
       { userId: 'admin', scope: 'all' },

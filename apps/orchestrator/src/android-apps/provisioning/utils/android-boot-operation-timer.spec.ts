@@ -1,11 +1,10 @@
+import { describe, it, expect, vi } from 'vitest';
 import { AndroidBootOperationTimer } from './android-boot-operation-timer';
 
 describe('Android boot operation timing', () => {
-  afterEach(() => jest.restoreAllMocks());
-
   it('records rejected queue admission without claiming any Docker execution', async () => {
     let now = 100;
-    jest.spyOn(performance, 'now').mockImplementation(() => now);
+    vi.spyOn(performance, 'now').mockImplementation(() => now);
     const timer = new AndroidBootOperationTimer(0);
     const failure = new Error('expired in queue');
     await expect(
@@ -28,7 +27,7 @@ describe('Android boot operation timing', () => {
 
   it('retains the first admission and includes failed work through cleanup', async () => {
     let now = 100;
-    jest.spyOn(performance, 'now').mockImplementation(() => now);
+    vi.spyOn(performance, 'now').mockImplementation(() => now);
     const timer = new AndroidBootOperationTimer(0);
     const failure = new Error('Docker transport failed');
     await expect(

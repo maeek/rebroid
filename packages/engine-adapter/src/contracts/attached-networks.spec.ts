@@ -1,3 +1,4 @@
+import { describe, it, expect } from 'vitest';
 import { namesNetwork } from './attached-networks';
 
 const network = { id: 'a1b2c3', name: 'media' };

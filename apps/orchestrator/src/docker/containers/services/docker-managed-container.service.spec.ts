@@ -1,3 +1,4 @@
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import type Dockerode from 'dockerode';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { isEngineUnavailable } from '../../../common/errors/engine-unavailable';
@@ -55,7 +56,7 @@ describe('managed containers', () => {
   let containers: DockerManagedContainerService;
   let networks: Partial<Dockerode.NetworkInspectInfo>[];
   let volumes: { Name: string; Labels: Record<string, string> }[];
-  const ensureImage = jest.fn();
+  const ensureImage = vi.fn();
 
   const answer = (response: ServerResponse, status: number, value: unknown) => {
     response.writeHead(status, { 'Content-Type': 'application/json' });
@@ -297,7 +298,7 @@ describe('managed containers', () => {
 
     it('refuses an existing container that the kind does not accept', async () => {
       put(labelsOf('runtime'));
-      const host = jest.fn(() => ({}));
+      const host = vi.fn(() => ({}));
       await expect(
         containers.createContainer({
           ...spec,

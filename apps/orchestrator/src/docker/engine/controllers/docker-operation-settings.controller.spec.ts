@@ -1,11 +1,12 @@
+import { it, expect, vi } from 'vitest';
 import { serveControllers } from '../../../feature-flags/testing/serve-controllers';
 import { DockerOperationSettingsController } from './docker-operation-settings.controller';
 import { DockerOperationSettingsService } from '../services/docker-operation-settings.service';
 
 it('rejects invalid limits before applying them', async () => {
   const settings = {
-    getLimits: jest.fn(),
-    updateLimits: jest.fn((value) => value),
+    getLimits: vi.fn(),
+    updateLimits: vi.fn((value) => value),
   };
   const app = await serveControllers({
     controllers: [DockerOperationSettingsController],

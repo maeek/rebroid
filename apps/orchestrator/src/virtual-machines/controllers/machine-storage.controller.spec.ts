@@ -1,3 +1,4 @@
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import type { NestFastifyApplication } from '@nestjs/platform-fastify';
 import {
   diskTargetPattern,
@@ -28,10 +29,10 @@ const destination = { path: '/images/copy.raw', format: 'raw' };
 describe('machine storage routes', () => {
   let server: NestFastifyApplication;
   const storage = {
-    startBlockJob: jest.fn(),
-    createCheckpoint: jest.fn(),
-    beginBackup: jest.fn(),
-    freezeFilesystems: jest.fn(),
+    startBlockJob: vi.fn(),
+    createCheckpoint: vi.fn(),
+    beginBackup: vi.fn(),
+    freezeFilesystems: vi.fn(),
   };
 
   beforeEach(async () => {

@@ -1,3 +1,4 @@
+import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import type { AutomationDefinitionStep } from '@rebroid/core/automation/definition';
 import type { AutomationRunTrigger } from '../../automations/entities/automation-run.entity';
 import { AutomationAuthorizationError } from '../../automations/runner/automation-run-authorization.service';
@@ -88,7 +89,6 @@ describe('a workflow run on a container', () => {
     world.runner.onModuleDestroy();
     await world.db.destroy();
     engine.close();
-    jest.restoreAllMocks();
   });
 
   it('runs its steps on the container it was bound to', async () => {

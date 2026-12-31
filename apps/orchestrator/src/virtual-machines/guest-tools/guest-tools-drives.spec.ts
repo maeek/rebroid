@@ -1,3 +1,4 @@
+import { describe, it, expect } from 'vitest';
 import type { DiskSource } from '@rebroid/libvirt-adapter/contracts';
 import {
   type CdDrives,

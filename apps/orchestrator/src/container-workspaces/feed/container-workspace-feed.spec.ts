@@ -1,3 +1,4 @@
+import { it, expect, beforeEach, afterEach, beforeAll, vi } from 'vitest';
 import { Logger } from '@nestjs/common';
 import type { ContainerWorkspaceEvent } from '@rebroid/core/contracts/container-workspaces';
 import {
@@ -86,7 +87,7 @@ it('says why it cannot tell which run while the engine is silent', async () => {
 it('begins with a list that has a change made while it was read', async () => {
   await create();
   const list = world.views.list.bind(world.views);
-  jest.spyOn(world.views, 'list').mockImplementationOnce(async (caller) => {
+  vi.spyOn(world.views, 'list').mockImplementationOnce(async (caller) => {
     const stale = await list(caller);
     await world.changes.publish(await create());
     return stale;

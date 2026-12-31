@@ -1,3 +1,4 @@
+import { it, expect, vi } from 'vitest';
 import { PassThrough } from 'node:stream';
 import { setImmediate } from 'node:timers/promises';
 import { DockerContainerArchiveService } from './docker-container-archive.service';
@@ -7,7 +8,7 @@ it('aborts and joins the Docker upload when the file stream fails', async () => 
   const fileError = new Error('File read failed');
   let rejectUpload!: (error: Error) => void;
   let requestSignal: AbortSignal | undefined;
-  const putArchive = jest.fn(
+  const putArchive = vi.fn(
     (archive: PassThrough, options: { abortSignal: AbortSignal }) => {
       archive.resume();
       requestSignal = options.abortSignal;
@@ -38,7 +39,7 @@ it('aborts and joins the Docker upload when the file stream fails', async () => 
     'file',
     10,
   );
-  const result = jest.fn();
+  const result = vi.fn();
   void transfer.then(result, result);
   try {
     await setImmediate();

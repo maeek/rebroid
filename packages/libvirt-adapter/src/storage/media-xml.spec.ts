@@ -1,3 +1,4 @@
+import { describe, it, expect } from 'vitest';
 import { newDriveXml, withMedia } from './media-xml';
 
 const media = { pool: 'default', volume: 'virtio-win.iso' };

@@ -59,8 +59,6 @@ beforeEach(() => {
 
 afterEach(() => {
   stop?.()
-  vi.restoreAllMocks()
-  vi.useRealTimers()
 })
 
 describe('to the guest', () => {

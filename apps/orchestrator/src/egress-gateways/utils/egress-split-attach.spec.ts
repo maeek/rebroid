@@ -1,3 +1,4 @@
+import { describe, it, expect, vi } from 'vitest';
 import {
   cidrContains,
   EGRESS_SPLIT_ROUTE_PROTO,
@@ -33,8 +34,8 @@ const fakeNamespace = (
   const failures = { apply: [] as number[], connect: false };
   let applies = 0;
   const steps = {
-    readRoutes: jest.fn(async () => [...routes]),
-    applyRoutes: jest.fn(async (change: RouteChange) => {
+    readRoutes: vi.fn(async () => [...routes]),
+    applyRoutes: vi.fn(async (change: RouteChange) => {
       applies += 1;
       log.push(
         `apply +${change.add.map(({ dst }) => dst).join(',')} -${change.remove.map(({ dst }) => dst).join(',')}`,
@@ -56,7 +57,7 @@ const fakeNamespace = (
           ),
       );
     }),
-    connect: jest.fn(async () => {
+    connect: vi.fn(async () => {
       log.push('connect');
       if (failures.connect)
         throw new Error('(HTTP code 500) server error - no such network');

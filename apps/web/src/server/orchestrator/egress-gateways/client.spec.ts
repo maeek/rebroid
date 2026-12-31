@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { beforeEach, expect, it, vi } from 'vitest'
 import { orchestratorEgressGatewaysClient as client } from './client'
 import type { EgressGateway } from '@/shared/contracts/egress-gateways'
 
@@ -33,7 +33,6 @@ beforeEach(() => {
   fetchMock.mockReset()
   vi.stubGlobal('fetch', fetchMock)
 })
-afterEach(() => vi.unstubAllGlobals())
 
 it('reads the gateways with whether this host can route them', async () => {
   const list = { availability: { available: true, reason: null }, gateways: [gateway] }

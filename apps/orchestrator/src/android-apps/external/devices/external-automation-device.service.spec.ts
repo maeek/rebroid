@@ -1,3 +1,4 @@
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import {
   ForbiddenException,
   ServiceUnavailableException,
@@ -17,12 +18,12 @@ describe('ExternalAutomationDeviceService.assertCurrent', () => {
   let db: DataSource;
   let devices: Repository<ExternalAndroidDevice>;
   let service: ExternalAutomationDeviceService;
-  const broker = { inspect: jest.fn(), automate: jest.fn() };
+  const broker = { inspect: vi.fn(), automate: vi.fn() };
   const registrations = {
-    assertEnabled: jest.fn(),
-    recordAttachmentActivity: jest.fn(),
+    assertEnabled: vi.fn(),
+    recordAttachmentActivity: vi.fn(),
   };
-  const metrics = { externalStaleAttachment: jest.fn() };
+  const metrics = { externalStaleAttachment: vi.fn() };
   const id = randomUUID();
   const attemptId = randomUUID();
   const attachmentId = randomUUID();
@@ -54,11 +55,11 @@ describe('ExternalAutomationDeviceService.assertCurrent', () => {
     });
 
   beforeEach(async () => {
-    jest.resetAllMocks();
+    vi.resetAllMocks();
     db = await openTestDatabase([ExternalAndroidDevice]);
     devices = db.getRepository(ExternalAndroidDevice);
     service = new ExternalAutomationDeviceService(
-      new ExternalDevicesRepository(devices, { publish: jest.fn() }),
+      new ExternalDevicesRepository(devices, { publish: vi.fn() }),
       broker as unknown as ExternalAdbBrokerClient,
       registrations as unknown as ExternalAndroidDevicesService,
       {} as ExternalDeviceUnattendedConnect,

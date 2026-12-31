@@ -1,3 +1,4 @@
+import { describe, it, expect, vi } from 'vitest';
 import { storedDefinitionJson } from '../testing/stored-definition-json';
 import { ConflictException } from '@nestjs/common';
 import { genericFailureMessage } from '../../common/errors/public-failure-message';
@@ -60,8 +61,8 @@ const deferred = <T>() => {
 };
 
 const egressRoutesFake = () => ({
-  assertRunRoutesAvailable: jest.fn().mockResolvedValue(undefined),
-  restoreRun: jest.fn().mockResolvedValue(true),
+  assertRunRoutesAvailable: vi.fn().mockResolvedValue(undefined),
+  restoreRun: vi.fn().mockResolvedValue(true),
 });
 
 const runInput = () => ({
@@ -73,22 +74,22 @@ const runInput = () => ({
 });
 
 const createExecution = ({
-  getTarget = jest.fn().mockResolvedValue(target),
-  start = jest.fn().mockResolvedValue(stoppedTarget),
-  executeSteps = jest.fn().mockResolvedValue({ failed: false }),
-  assertAllowed = jest.fn().mockResolvedValue({ canUseInternet: false }),
-  resolve = jest.fn().mockResolvedValue(runnable),
-  assertEnabled = jest.fn(),
+  getTarget = vi.fn().mockResolvedValue(target),
+  start = vi.fn().mockResolvedValue(stoppedTarget),
+  executeSteps = vi.fn().mockResolvedValue({ failed: false }),
+  assertAllowed = vi.fn().mockResolvedValue({ canUseInternet: false }),
+  resolve = vi.fn().mockResolvedValue(runnable),
+  assertEnabled = vi.fn(),
   egressRoutes = egressRoutesFake(),
 } = {}) => {
   const runs = {
-    findById: jest.fn().mockResolvedValue(queuedRun),
+    findById: vi.fn().mockResolvedValue(queuedRun),
   };
   const events = {
-    transitionRun: jest.fn(),
-    emitWhileQueued: jest.fn(),
+    transitionRun: vi.fn(),
+    emitWhileQueued: vi.fn(),
   };
-  const ephemeral = { delete: jest.fn() };
+  const ephemeral = { delete: vi.fn() };
   const metrics = new MetricsService();
   const service = new AutomationRunExecutionService(
     runs as never,
@@ -126,12 +127,12 @@ const createExecution = ({
 describe('AutomationRunExecutionService', () => {
   it('fails an AI workflow before starting Android once AI has been turned off', async () => {
     const { service, events, executeSteps, start } = createExecution({
-      resolve: jest.fn().mockResolvedValue({
+      resolve: vi.fn().mockResolvedValue({
         ...runnable,
         definition: { spec: { steps: [{ uses: 'ai.run', with: {} }] } },
       }),
-      getTarget: jest.fn().mockResolvedValue(stoppedTarget),
-      assertEnabled: jest.fn(() => {
+      getTarget: vi.fn().mockResolvedValue(stoppedTarget),
+      assertEnabled: vi.fn(() => {
         throw new Error('AI is turned off.');
       }),
     });
@@ -154,17 +155,17 @@ describe('AutomationRunExecutionService', () => {
     const startRequest = deferred<typeof stoppedTarget>();
     const startEntered = deferred<void>();
     const { service, events, executeSteps } = createExecution({
-      resolve: jest.fn().mockResolvedValue({ ...runnable, ephemeral: false }),
-      assertAllowed: jest
+      resolve: vi.fn().mockResolvedValue({ ...runnable, ephemeral: false }),
+      assertAllowed: vi
         .fn()
         .mockResolvedValueOnce({ canUseInternet: true })
         .mockResolvedValue({ canUseInternet: false }),
-      getTarget: jest
+      getTarget: vi
         .fn()
         .mockResolvedValueOnce(stoppedTarget)
         .mockResolvedValueOnce(stoppedTarget)
         .mockResolvedValue(target),
-      start: jest.fn(() => {
+      start: vi.fn(() => {
         startEntered.resolve();
         return startRequest.promise;
       }),
@@ -207,7 +208,7 @@ describe('AutomationRunExecutionService', () => {
     const running = { ...target, profileName: 'test-profile' };
     const { service, events, assertAllowed, executeSteps, start } =
       createExecution({
-        getTarget: jest.fn().mockResolvedValue(running),
+        getTarget: vi.fn().mockResolvedValue(running),
       });
     events.transitionRun.mockResolvedValue({
       ...queuedRun,
@@ -234,7 +235,7 @@ describe('AutomationRunExecutionService', () => {
   });
 
   it('never starts a target that stopped after authorization to attach', async () => {
-    const getTarget = jest
+    const getTarget = vi
       .fn()
       .mockResolvedValueOnce(target)
       .mockResolvedValueOnce(stoppedTarget);
@@ -270,7 +271,7 @@ describe('AutomationRunExecutionService', () => {
     const stopped = { ...stoppedTarget, ...profile };
     const { service, events, start, assertAllowed, executeSteps } =
       createExecution({
-        getTarget: jest
+        getTarget: vi
           .fn()
           .mockResolvedValueOnce(stopped)
           .mockResolvedValueOnce(stopped)
@@ -305,12 +306,12 @@ describe('AutomationRunExecutionService', () => {
       maxOpenApps: number;
     }>();
     const authorizationStarted = deferred<void>();
-    const assertAllowed = jest.fn(() => {
+    const assertAllowed = vi.fn(() => {
       authorizationStarted.resolve();
       return authorization.promise;
     });
     const { service, events, start } = createExecution({
-      getTarget: jest.fn().mockResolvedValue(stoppedTarget),
+      getTarget: vi.fn().mockResolvedValue(stoppedTarget),
       assertAllowed,
     });
     const request = runInput();
@@ -330,7 +331,7 @@ describe('AutomationRunExecutionService', () => {
   });
 
   it('starts an omitted default profile without a switch and rejects a different ready profile', async () => {
-    const getTarget = jest
+    const getTarget = vi
       .fn()
       .mockResolvedValueOnce(stoppedTarget)
       .mockResolvedValueOnce(stoppedTarget)
@@ -338,7 +339,7 @@ describe('AutomationRunExecutionService', () => {
     const { service, events, start, executeSteps, assertAllowed } =
       createExecution({
         getTarget,
-        assertAllowed: jest
+        assertAllowed: vi
           .fn()
           .mockResolvedValue({ canUseInternet: true, maxOpenApps: 2 }),
       });
@@ -365,11 +366,11 @@ describe('AutomationRunExecutionService', () => {
   });
 
   it('asks for profile authorization when the default would change the stored profile', async () => {
-    const assertAllowed = jest
+    const assertAllowed = vi
       .fn()
       .mockRejectedValue(new Error('Switch permission required'));
     const { service, start } = createExecution({
-      getTarget: jest
+      getTarget: vi
         .fn()
         .mockResolvedValue({ ...stoppedTarget, profileName: 'other' }),
       assertAllowed,
@@ -392,7 +393,7 @@ describe('AutomationRunExecutionService', () => {
   });
 
   it('fails closed before runtime preparation when current authorization is denied', async () => {
-    const assertAllowed = jest
+    const assertAllowed = vi
       .fn()
       .mockRejectedValue(
         new AutomationAuthorizationError(
@@ -404,7 +405,7 @@ describe('AutomationRunExecutionService', () => {
       );
     const { service, start, executeSteps, events } = createExecution({
       assertAllowed,
-      getTarget: jest.fn().mockResolvedValue(stoppedTarget),
+      getTarget: vi.fn().mockResolvedValue(stoppedTarget),
     });
     events.transitionRun.mockResolvedValue({
       ...queuedRun,
@@ -426,7 +427,7 @@ describe('AutomationRunExecutionService', () => {
   });
 
   it('checks the API token again inside the startup reservation before acting', async () => {
-    const assertAllowed = jest
+    const assertAllowed = vi
       .fn()
       .mockResolvedValueOnce({ maxOpenApps: 2 })
       .mockRejectedValueOnce(
@@ -439,7 +440,7 @@ describe('AutomationRunExecutionService', () => {
       );
     const { service, start, executeSteps, events } = createExecution({
       assertAllowed,
-      getTarget: jest.fn().mockResolvedValue(stoppedTarget),
+      getTarget: vi.fn().mockResolvedValue(stoppedTarget),
     });
     await service.execute({
       ...runInput(),
@@ -473,13 +474,13 @@ describe('AutomationRunExecutionService', () => {
     async (source) => {
       const waiting = deferred<void>();
       const boot = deferred<typeof target>();
-      const assertAllowed = jest
+      const assertAllowed = vi
         .fn()
         .mockResolvedValue({ canUseInternet: false });
-      const assertWebhookGrant = jest.fn().mockResolvedValue(undefined);
+      const assertWebhookGrant = vi.fn().mockResolvedValue(undefined);
       const { service, events, executeSteps } = createExecution({
         assertAllowed,
-        getTarget: jest
+        getTarget: vi
           .fn()
           .mockResolvedValueOnce(stoppedTarget)
           .mockResolvedValueOnce(stoppedTarget)
@@ -529,7 +530,7 @@ describe('AutomationRunExecutionService', () => {
   );
 
   it('terminalizes preparation failures and cleans ephemeral definitions', async () => {
-    const getTarget = jest
+    const getTarget = vi
       .fn()
       .mockRejectedValue(new Error('target preparation failed'));
     const { service, events, ephemeral } = createExecution({
@@ -555,7 +556,7 @@ describe('AutomationRunExecutionService', () => {
   });
 
   it('stores a generic run error for an upstream failure body', async () => {
-    const getTarget = jest.fn().mockRejectedValue({
+    const getTarget = vi.fn().mockRejectedValue({
       error: { message: 'Incorrect API key provided: sk-upstream' },
     });
     const { service, events } = createExecution({ getTarget });
@@ -596,9 +597,9 @@ describe('AutomationRunExecutionService', () => {
       ephemeral as never,
       service,
       metrics,
-      { assertEnabled: jest.fn() } as never,
+      { assertEnabled: vi.fn() } as never,
       new AutomationRunAdmissionService(
-        { assertEnabled: jest.fn() } as never,
+        { assertEnabled: vi.fn() } as never,
         { needsOf } as never,
         {} as never,
         androidWorkflowTargets(),
@@ -731,7 +732,7 @@ describe('AutomationRunExecutionService', () => {
     );
     const { service, events, start, assertAllowed } = createExecution({
       egressRoutes,
-      getTarget: jest.fn().mockResolvedValue(stoppedTarget),
+      getTarget: vi.fn().mockResolvedValue(stoppedTarget),
     });
 
     await service.execute({
@@ -756,7 +757,7 @@ describe('AutomationRunExecutionService', () => {
   });
 
   it('fails a queued run whose definition disappeared', async () => {
-    const resolve = jest.fn().mockResolvedValue(null);
+    const resolve = vi.fn().mockResolvedValue(null);
     const { service, events, ephemeral, metrics } = createExecution({
       resolve,
     });
@@ -803,11 +804,11 @@ describe('AutomationRunExecutionService', () => {
         stepResultsJson: '[]',
       };
       const completed = { ...running, status: scenario.status };
-      const resolve = jest.fn().mockResolvedValue({
+      const resolve = vi.fn().mockResolvedValue({
         ...runnable,
         ephemeral: false,
       });
-      const executeSteps = jest.fn(
+      const executeSteps = vi.fn(
         async (
           _steps: unknown,
           _state: unknown,
@@ -862,31 +863,31 @@ describe('AutomationRunExecutionService with an offline remembered device', () =
       attachmentId: null,
       unattendedConnect: true,
     };
-    const getAutomationDevice = jest
+    const getAutomationDevice = vi
       .fn()
       .mockResolvedValueOnce(offline)
       .mockResolvedValue({ ...offline, attachmentId: 'connected' });
-    const connectExternalUnattended = jest
+    const connectExternalUnattended = vi
       .fn()
       .mockResolvedValue({ attachmentId: 'connected', connected: true });
-    const releaseExternalUnattended = jest.fn().mockResolvedValue(undefined);
-    const assertAllowed = jest.fn().mockResolvedValue({
+    const releaseExternalUnattended = vi.fn().mockResolvedValue(undefined);
+    const assertAllowed = vi.fn().mockResolvedValue({
       canUseInternet: false,
       maxOpenApps: 2,
       maxSessionSeconds: 600,
     });
-    const executeSteps = jest.fn().mockResolvedValue({ failed: false });
+    const executeSteps = vi.fn().mockResolvedValue({ failed: false });
     const events = {
-      transitionRun: jest.fn().mockResolvedValue({
+      transitionRun: vi.fn().mockResolvedValue({
         ...externalRun,
         status: AutomationRunStatus.Running,
       }),
-      emitWhileQueued: jest.fn(),
+      emitWhileQueued: vi.fn(),
     };
     const service = new AutomationRunExecutionService(
-      { findById: jest.fn().mockResolvedValue(externalRun) } as never,
+      { findById: vi.fn().mockResolvedValue(externalRun) } as never,
       events as never,
-      { resolve: jest.fn().mockResolvedValue(runnable) } as never,
+      { resolve: vi.fn().mockResolvedValue(runnable) } as never,
       { executeSteps } as never,
       androidWorkflowTargets({
         getAutomationDevice,
@@ -899,9 +900,9 @@ describe('AutomationRunExecutionService with an offline remembered device', () =
           operation: (device: typeof offline) => Promise<unknown>,
         ) => operation(app),
       }),
-      { delete: jest.fn() } as never,
+      { delete: vi.fn() } as never,
       new MetricsService(),
-      { assertEnabled: jest.fn() } as never,
+      { assertEnabled: vi.fn() } as never,
       egressRoutesFake() as never,
       { assertAllowed } as never,
       { needsOf } as never,
@@ -945,11 +946,11 @@ describe('AutomationRunExecutionService with an offline remembered device', () =
   });
 
   it('fails without connecting a device the owner has not let workflows connect', async () => {
-    const connectExternalUnattended = jest.fn();
-    const events = { transitionRun: jest.fn(), emitWhileQueued: jest.fn() };
+    const connectExternalUnattended = vi.fn();
+    const events = { transitionRun: vi.fn(), emitWhileQueued: vi.fn() };
     const service = new AutomationRunExecutionService(
       {
-        findById: jest.fn().mockResolvedValue({
+        findById: vi.fn().mockResolvedValue({
           ...queuedRun,
           targetDeviceId: 'phone',
           targetKind: 'external',
@@ -957,10 +958,10 @@ describe('AutomationRunExecutionService with an offline remembered device', () =
         }),
       } as never,
       events as never,
-      { resolve: jest.fn().mockResolvedValue(runnable) } as never,
-      { executeSteps: jest.fn() } as never,
+      { resolve: vi.fn().mockResolvedValue(runnable) } as never,
+      { executeSteps: vi.fn() } as never,
       androidWorkflowTargets({
-        getAutomationDevice: jest.fn().mockResolvedValue({
+        getAutomationDevice: vi.fn().mockResolvedValue({
           id: 'phone',
           kind: 'external',
           ownerUserId: queuedRun.ownerUserId,
@@ -969,11 +970,11 @@ describe('AutomationRunExecutionService with an offline remembered device', () =
         }),
         connectExternalUnattended,
       }),
-      { delete: jest.fn() } as never,
+      { delete: vi.fn() } as never,
       new MetricsService(),
-      { assertEnabled: jest.fn() } as never,
+      { assertEnabled: vi.fn() } as never,
       egressRoutesFake() as never,
-      { assertAllowed: jest.fn() } as never,
+      { assertAllowed: vi.fn() } as never,
       { needsOf } as never,
     );
 

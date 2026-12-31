@@ -1,3 +1,4 @@
+import { describe, it, expect, vi } from 'vitest';
 import { ConfigService } from '@nestjs/config';
 import { DockerEngineService } from '../../engine/services/docker-engine.service';
 import { DockerHelperImageService } from './docker-helper-image.service';
@@ -28,8 +29,8 @@ function fixture({
     },
   });
   const engine = new DockerEngineService(config);
-  const inspect = jest.fn(self);
-  const getContainer = jest
+  const inspect = vi.fn(self);
+  const getContainer = vi
     .spyOn(engine.docker, 'getContainer')
     .mockReturnValue({ inspect } as never);
   return {
@@ -41,8 +42,6 @@ function fixture({
 }
 
 describe('DockerHelperImageService', () => {
-  afterEach(() => jest.restoreAllMocks());
-
   it('uses BACKUP_HELPER_IMAGE without inspecting the orchestrator', async () => {
     const { images, inspect } = fixture({
       configured: 'rebroid/app:1.2.3',

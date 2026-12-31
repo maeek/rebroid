@@ -9,7 +9,6 @@ beforeEach(() => {
 
 afterEach(() => {
   resetDatabaseForTests()
-  vi.unstubAllEnvs()
 })
 
 it('bootstraps an empty directory on a miss, but never recreates a deleted administrator in a populated store', async () => {

@@ -1,3 +1,4 @@
+import { describe, it, expect } from 'vitest';
 import { PULSE_SLOTS, PulseRing, type PulseSample } from './pulse-ring';
 
 const sample = (at: number, busy: number, capacity = at): PulseSample => ({

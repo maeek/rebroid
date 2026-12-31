@@ -1,5 +1,5 @@
+import { test } from "vitest";
 import assert from "node:assert/strict";
-import { test } from "node:test";
 import type { NetworkInterfaceInfoIPv4 } from "node:os";
 import { isProtectedBrokerAddress } from "./broker-network";
 import { pairWirelessDevice } from "./wireless-pairing";

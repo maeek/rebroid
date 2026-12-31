@@ -1,5 +1,5 @@
+import { describe, it } from "vitest";
 import { strict as assert } from "node:assert";
-import { describe, it } from "node:test";
 import { workflowTargetSchema } from "./targets";
 
 const uuid = "A0000000-0000-0000-0000-00000000000F";

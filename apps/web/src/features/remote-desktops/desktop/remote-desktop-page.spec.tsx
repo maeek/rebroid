@@ -1,6 +1,6 @@
 import type { ComponentProps } from 'react'
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { getBff, sendBff } from '@/lib/http/bff'
 import { deleteRemoteDesktopAction, updateRemoteDesktopAction } from '@/server/orchestrator/remote-desktops/actions'
@@ -80,7 +80,6 @@ beforeEach(() => {
   stubScrolling()
   vi.mocked(getBff).mockReturnValue(new Promise(() => {}))
 })
-afterEach(() => vi.unstubAllGlobals())
 
 describe('the screen', () => {
   it('waits for a click and reaches the server only for this entry', async () => {

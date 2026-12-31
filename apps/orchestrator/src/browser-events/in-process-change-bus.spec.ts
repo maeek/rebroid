@@ -1,11 +1,12 @@
+import { describe, it, expect, vi } from 'vitest';
 import { Logger } from '@nestjs/common';
 import { InProcessChangeBus } from './in-process-change-bus';
 
 describe('InProcessChangeBus', () => {
   it('reaches the other listeners and the publisher returns when one throws', () => {
-    const warn = jest.spyOn(Logger, 'warn').mockImplementation();
+    const warn = vi.spyOn(Logger, 'warn').mockReturnValue();
     const bus = new InProcessChangeBus();
-    const heard = jest.fn();
+    const heard = vi.fn();
     bus.subscribe(() => {
       throw new Error('broken');
     });
@@ -24,7 +25,7 @@ describe('InProcessChangeBus', () => {
 
   it('forgets a listener that unsubscribed', () => {
     const bus = new InProcessChangeBus();
-    const heard = jest.fn();
+    const heard = vi.fn();
     const stop = bus.subscribe(heard);
     stop();
 

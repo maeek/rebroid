@@ -1,3 +1,4 @@
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { AndroidAppsProvisioningTrackerService } from '../../common/services/android-apps-provisioning-tracker.service';
 import { AndroidApplicationStatus } from '../../contracts/android-application-status';
 import {
@@ -19,14 +20,14 @@ describe('AndroidAppsRemovalService', () => {
   let runner: LifecycleBackgroundJobRunner;
   let app: Record<string, unknown>;
   const transitions = {
-    assertNoRecreation: jest.fn(),
-    beginJob: jest.fn(),
-    claimJob: jest.fn(),
-    completeRemoval: jest.fn(),
-    failJob: jest.fn(),
+    assertNoRecreation: vi.fn(),
+    beginJob: vi.fn(),
+    claimJob: vi.fn(),
+    completeRemoval: vi.fn(),
+    failJob: vi.fn(),
   };
-  const cleanup = { cleanup: jest.fn() };
-  const logs = { append: jest.fn(), remove: jest.fn() };
+  const cleanup = { cleanup: vi.fn() };
+  const logs = { append: vi.fn(), remove: vi.fn() };
   let service: AndroidAppsRemovalService;
 
   const reservation = (
@@ -40,7 +41,7 @@ describe('AndroidAppsRemovalService', () => {
   };
 
   beforeEach(() => {
-    jest.resetAllMocks();
+    vi.resetAllMocks();
     events.length = 0;
     app = {
       id: applicationId,

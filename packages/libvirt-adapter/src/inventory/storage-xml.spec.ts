@@ -1,3 +1,4 @@
+import { describe, it, expect } from 'vitest';
 import { readFixture } from '../testing/read-fixture';
 import { readPoolXml, readVolumeXml } from './storage-xml';
 

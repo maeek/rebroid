@@ -1,3 +1,4 @@
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { AgentLinkError, type AgentStatus } from '@rebroid/agent-protocol';
 import type { FeatureFlagsService } from '../feature-flags/feature-flags.service';
 import type { HostAgentsPort } from '../host-agents/contracts/host-agents.port';
@@ -23,14 +24,14 @@ const container = {
 
 describe('AgentMetricsService', () => {
   let service: AgentMetricsService;
-  const call = jest.fn();
-  const stop = jest.fn();
-  const isEnabled = jest.fn();
+  const call = vi.fn();
+  const stop = vi.fn();
+  const isEnabled = vi.fn();
   let say: (status: AgentStatus) => void;
   let changed: () => void;
 
   beforeEach(() => {
-    jest.resetAllMocks();
+    vi.resetAllMocks();
     isEnabled.mockReturnValue(true);
     service = new AgentMetricsService(
       { isEnabled, subscribe: () => stop } as unknown as FeatureFlagsService,

@@ -1,8 +1,9 @@
+import { it, expect, vi } from 'vitest';
 import { AutomationTargetRelease } from './automation-target-release';
 
 it('releases the held device before finishing the run and only once', async () => {
   const order: string[] = [];
-  const release = jest.fn(async () => {
+  const release = vi.fn(async () => {
     order.push('release');
   });
   const targetRelease = new AutomationTargetRelease(() => {
@@ -20,7 +21,7 @@ it('releases the held device before finishing the run and only once', async () =
 it('still finishes the run when the release fails, and reports the failure', async () => {
   const failure = new Error('Device did not disconnect.');
   const reported: unknown[] = [];
-  const finish = jest.fn().mockResolvedValue(undefined);
+  const finish = vi.fn().mockResolvedValue(undefined);
   const targetRelease = new AutomationTargetRelease((error) =>
     reported.push(error),
   );
@@ -31,8 +32,8 @@ it('still finishes the run when the release fails, and reports the failure', asy
 });
 
 it('finishes a run that holds no device', async () => {
-  const finish = jest.fn().mockResolvedValue(undefined);
-  const targetRelease = new AutomationTargetRelease(jest.fn());
+  const finish = vi.fn().mockResolvedValue(undefined);
+  const targetRelease = new AutomationTargetRelease(vi.fn());
   targetRelease.hold(undefined);
   await targetRelease.releaseThenFinish(finish);
   expect(finish).toHaveBeenCalledTimes(1);

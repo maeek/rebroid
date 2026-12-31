@@ -1,5 +1,5 @@
+import { test } from "vitest";
 import assert from "node:assert/strict";
-import { test } from "node:test";
 import { workspaceInputSchema } from "./workspace-input";
 
 const isValid = (input: unknown) =>

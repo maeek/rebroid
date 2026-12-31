@@ -1,5 +1,5 @@
+import { test } from "vitest";
 import assert from "node:assert/strict";
-import test from "node:test";
 import { ScrcpyVideoPacketStats } from "./scrcpy-video-packet-stats";
 
 test("scrcpy counts config, media and media keyframes independently", () => {

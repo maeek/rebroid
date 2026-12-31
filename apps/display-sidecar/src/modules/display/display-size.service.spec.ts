@@ -1,5 +1,5 @@
+import { test, vi, type TestContext } from "vitest";
 import assert from "node:assert/strict";
-import test, { type TestContext } from "node:test";
 import type { AdbService } from "../adb/adb.service";
 import type { ScrcpyService } from "../scrcpy/scrcpy.service";
 import type { SidecarConfigService } from "../shared/sidecar-config.service";
@@ -56,7 +56,7 @@ const settled = async () => {
 };
 
 const withTimers = (t: TestContext) =>
-  t.mock.timers.enable({ apis: ["setTimeout"] });
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
 
 test("the last viewer to change decides, and one that leaves hands over to the other", async () => {
   const { service, scripts } = createWorld();
@@ -87,10 +87,10 @@ test("the device returns to its size when a viewer stops, and a while after one 
 
   await service.fit(main, wide, viewer.signal);
   viewer.abort();
-  t.mock.timers.tick(29_000);
+  vi.advanceTimersByTime(29_000);
   await settled();
   assert.equal(scripts.length, 3);
-  t.mock.timers.tick(1_000);
+  vi.advanceTimersByTime(1_000);
   await settled();
   assert.equal(scripts.at(-1), restoreDisplayScript);
   assert.equal(scripts.length, 4);
@@ -103,7 +103,7 @@ test("a viewer that returns in time keeps the size", async (t) => {
   await service.fit(main, wide, viewer.signal);
   viewer.abort();
   await service.fit(main, wide, new AbortController().signal);
-  t.mock.timers.tick(60_000);
+  vi.advanceTimersByTime(60_000);
   await settled();
   // It is applied again, in case the device was replaced in the meantime.
   assert.deepEqual(scripts, [fitted(wide), fitted(wide)]);
@@ -128,7 +128,7 @@ test("a hold that is not renewed ends by itself", async (t) => {
   const { service, scripts } = createWorld();
   await service.fit(main, wide, new AbortController().signal);
   await service.hold(udid, "run-1");
-  t.mock.timers.tick(180_000);
+  vi.advanceTimersByTime(180_000);
   await settled();
   assert.deepEqual(scripts, [fitted(wide), restoreDisplayScript, fitted(wide)]);
 });

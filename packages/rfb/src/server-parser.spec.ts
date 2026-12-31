@@ -1,7 +1,7 @@
+import { describe, it } from "vitest";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { describe, it } from "node:test";
 import { clientPixelFormat } from "./client";
 import { encoding } from "./constants";
 import { RfbProtocolError } from "./errors";

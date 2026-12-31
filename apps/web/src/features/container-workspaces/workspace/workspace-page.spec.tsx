@@ -98,7 +98,6 @@ beforeEach(() => {
   stubScrolling()
   vi.mocked(getBff).mockReturnValue(new Promise(() => {}))
 })
-afterEach(() => vi.unstubAllGlobals())
 
 describe('the place of the screen', () => {
   it('is the screen while the container runs, with control only where the account has it', () => {

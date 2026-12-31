@@ -1,3 +1,4 @@
+import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import type { HostId, MachineRef } from '../contracts/libvirt-host';
 import type { LibvirtInventoryPort } from '../contracts/libvirt-inventory.port';
 import type { MachineDetail } from '../contracts/libvirt-machine';

@@ -1,5 +1,5 @@
+import { test } from "vitest";
 import assert from "node:assert/strict";
-import test from "node:test";
 import { coldBootstrapTimeoutMs } from "../scrcpy/scrcpy-source-stream";
 import {
   displayBootWaitMs,

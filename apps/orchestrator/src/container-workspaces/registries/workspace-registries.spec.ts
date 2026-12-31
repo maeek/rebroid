@@ -1,3 +1,11 @@
+import {
+  it,
+  expect,
+  beforeEach,
+  afterEach,
+  vi,
+  type MockInstance,
+} from 'vitest';
 import { workspaceImages } from '../catalog/workspace-images';
 import { templateRequest } from '../testing/template-request';
 import {
@@ -27,7 +35,7 @@ const file = {
 };
 
 let world: WorkspaceWorld;
-const fetched = jest.spyOn(globalThis, 'fetch');
+let fetched: MockInstance<typeof fetch>;
 const serve = (body: unknown, init?: ResponseInit) =>
   fetched.mockImplementation(() =>
     Promise.resolve(
@@ -40,10 +48,10 @@ const serve = (body: unknown, init?: ResponseInit) =>
 
 beforeEach(async () => {
   world = await openWorkspaceWorld();
+  fetched = vi.spyOn(globalThis, 'fetch');
   serve(file);
 });
 afterEach(() => world.close());
-afterAll(() => fetched.mockRestore());
 
 const add = () => world.registries.add(admin, { url });
 const editorTemplate = (registryId: string) =>

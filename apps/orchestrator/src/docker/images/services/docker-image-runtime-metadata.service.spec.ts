@@ -1,3 +1,4 @@
+import { describe, it, expect, vi } from 'vitest';
 import { DataSource } from 'typeorm';
 import { ContainerImageRuntimeMetadata } from '../entities/container-image-runtime-metadata.entity';
 import { DockerImageRuntimeMetadataService } from './docker-image-runtime-metadata.service';
@@ -50,7 +51,7 @@ describe('DockerImageRuntimeMetadataService', () => {
         imageRef: 'example/alias:latest',
         imageId: inventory.at(-1)?.id,
       });
-      const query = jest.spyOn(repository, 'createQueryBuilder');
+      const query = vi.spyOn(repository, 'createQueryBuilder');
 
       const enriched = await service.enrichPlatformImages(inventory);
 
@@ -80,7 +81,7 @@ describe('DockerImageRuntimeMetadataService', () => {
         gmsMode: 'none',
         signatureSpoofing: 'external_required',
       }));
-      const getMany = jest
+      const getMany = vi
         .fn()
         .mockResolvedValue(reverse ? records.slice().reverse() : records);
       const createQueryBuilder = () => ({

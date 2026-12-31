@@ -1,3 +1,4 @@
+import { it, expect } from 'vitest';
 import { getErrorMessage } from './error-message';
 
 it.each([

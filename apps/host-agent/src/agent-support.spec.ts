@@ -1,7 +1,7 @@
+import { test } from "vitest";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { test } from "node:test";
 import { hostServiceOperations } from "@rebroid/core/host-metrics/agent-operations";
 import { ENGINE_FEED, engineOperations } from "@rebroid/engine-adapter";
 import { INVENTORY_FEED, libvirtOperations } from "@rebroid/libvirt-adapter";

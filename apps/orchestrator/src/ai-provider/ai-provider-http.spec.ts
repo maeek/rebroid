@@ -1,3 +1,4 @@
+import { it, expect, vi } from 'vitest';
 import assert from 'node:assert/strict';
 import {
   maximumProviderJsonBytes,
@@ -18,7 +19,7 @@ it('builds authenticated JSON provider headers', () => {
 });
 
 it('skips requests canceled or expired before dispatch', async () => {
-  const fetch = jest.spyOn(globalThis, 'fetch');
+  const fetch = vi.spyOn(globalThis, 'fetch');
   try {
     const abortSignal = AbortSignal.abort();
     await expect(
@@ -44,8 +45,8 @@ it('skips requests canceled or expired before dispatch', async () => {
 });
 
 it('enforces the timeout while reading a response body', async () => {
-  jest.useFakeTimers();
-  const fetch = jest
+  vi.useFakeTimers();
+  const fetch = vi
     .spyOn(globalThis, 'fetch')
     .mockImplementation(async (_url, init) => {
       const body = new ReadableStream<Uint8Array>({
@@ -67,19 +68,19 @@ it('enforces the timeout while reading a response body', async () => {
       readProviderJson,
     );
     const expected = expect(pending).rejects.toMatchObject({ kind: 'timeout' });
-    await jest.advanceTimersByTimeAsync(25);
+    await vi.advanceTimersByTimeAsync(25);
     await expected;
   } finally {
     fetch.mockRestore();
-    jest.useRealTimers();
+    vi.useRealTimers();
   }
 });
 
 it.each(['timeout', 'canceled'] as const)(
   'retains the first abort cause when body cleanup is delayed (%s)',
   async (first) => {
-    jest.useFakeTimers();
-    const fetch = jest
+    vi.useFakeTimers();
+    const fetch = vi
       .spyOn(globalThis, 'fetch')
       .mockResolvedValue(new Response());
     const parent = new AbortController();
@@ -95,13 +96,13 @@ it.each(['timeout', 'canceled'] as const)(
         () => body,
       );
       if (first === 'canceled') parent.abort();
-      await jest.advanceTimersByTimeAsync(25);
+      await vi.advanceTimersByTimeAsync(25);
       parent.abort();
       finish();
       await expect(pending).rejects.toMatchObject({ kind: first });
     } finally {
       fetch.mockRestore();
-      jest.useRealTimers();
+      vi.useRealTimers();
     }
   },
 );
@@ -119,7 +120,7 @@ it('decodes only the requested prefix of a large error chunk, including a split 
       },
     }),
   );
-  const decode = jest.spyOn(TextDecoder.prototype, 'decode');
+  const decode = vi.spyOn(TextDecoder.prototype, 'decode');
   try {
     expect(await readBoundedProviderText(response, 3)).toBe('界🤖');
     const sizes = decode.mock.calls.map(([input]) => input?.byteLength ?? 0);
@@ -130,7 +131,7 @@ it('decodes only the requested prefix of a large error chunk, including a split 
 });
 
 it('rejects and cancels oversized JSON responses before parsing them', async () => {
-  const cancel = jest.fn();
+  const cancel = vi.fn();
   const response = new Response(
     new ReadableStream<Uint8Array>({
       start(controller) {

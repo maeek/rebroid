@@ -1,7 +1,7 @@
+import { test } from "vitest";
 import assert from "node:assert/strict";
-import test from "node:test";
-import { WebrtcIdlePresentation } from "../dist/modules/display/viewer/assets/webrtc-idle-presentation.js";
-import { DisplaySizePresentationTracker } from "../dist/modules/display/viewer/assets/display-size-presentation.js";
+import { WebrtcIdlePresentation } from "../src/modules/display/viewer/src/webrtc-idle-presentation.ts";
+import { DisplaySizePresentationTracker } from "../src/modules/display/viewer/src/display-size-presentation.ts";
 
 test("rotation presentation ignores pre-recovery and old-size frames", () => {
   const tracker = new DisplaySizePresentationTracker();
@@ -95,7 +95,7 @@ test("idle acknowledgement falls back safely without metadata or a writable chan
 import {
   AdaptiveJitterBufferController,
   WebrtcPresentationProgress,
-} from "../dist/modules/display/viewer/assets/webrtc-metrics-monitor.js";
+} from "../src/modules/display/viewer/src/webrtc-metrics-monitor.ts";
 
 test("WebRTC defers presentation reconnect while the encoder reset is pending", () => {
   const progress = new WebrtcPresentationProgress();
@@ -228,7 +228,7 @@ test("adaptive jitter buffering ignores unsupported receivers", () => {
 
 test("reset diagnostics correlate completion and discard stale source/generation evidence", async () => {
   const { applyVideoRecoveryStatus } =
-    await import("../dist/modules/display/viewer/assets/video-recovery-metrics.js");
+    await import("../src/modules/display/viewer/src/video-recovery-metrics.ts");
   const ready = applyVideoRecoveryStatus(null, {
     type: "ready",
     sourceAttemptId: "source-a",
@@ -303,9 +303,9 @@ test("reset diagnostics correlate completion and discard stale source/generation
 
 test("control relay updates require summary fields and preserve the active source metadata", async () => {
   const { applyControlRelayMetrics } =
-    await import("../dist/modules/display/viewer/assets/relay-metrics.js");
+    await import("../src/modules/display/viewer/src/relay-metrics.ts");
   const { applyVideoRecoveryStatus } =
-    await import("../dist/modules/display/viewer/assets/video-recovery-metrics.js");
+    await import("../src/modules/display/viewer/src/video-recovery-metrics.ts");
   const pending = {
     sourceAttemptId: "source-a",
     sourceFps: 60,

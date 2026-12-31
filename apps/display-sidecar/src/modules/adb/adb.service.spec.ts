@@ -1,14 +1,14 @@
+import { test, vi } from "vitest";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import test from "node:test";
 import { Logger } from "@nestjs/common";
 import type { SidecarConfigService } from "../shared/sidecar-config.service";
 import { AdbCommandRunner } from "./adb-command-runner";
 import { AdbService } from "./adb.service";
 
-test("package discovery preserves every argument through adb's remote shell", async (t) => {
+test("package discovery preserves every argument through adb's remote shell", async () => {
   const runner = new AdbCommandRunner({} as SidecarConfigService);
-  t.mock.method(runner, "text", async (args: string[]) => {
+  vi.spyOn(runner, "text").mockImplementation(async (args: string[]) => {
     assert.deepEqual(args.slice(0, 3), ["-s", "device", "shell"]);
     return {
       stdout: execFileSync("/bin/sh", ["-c", args.slice(3).join(" ")], {
@@ -37,12 +37,12 @@ const unmappedTextError = new Error(
     "at com.android.server.input.InputShellCommand.sendText(InputShellCommand.java:393)",
 );
 
-test("recovers unmappable text once and requires the focused-field acknowledgement", async (t) => {
+test("recovers unmappable text once and requires the focused-field acknowledgement", async () => {
   const text = "Biedronka Połczyńska Warsaw";
   for (const accepted of [true, false]) {
     const runner = new AdbCommandRunner({} as SidecarConfigService);
     const calls: string[][] = [];
-    t.mock.method(runner, "text", async (args: string[]) => {
+    vi.spyOn(runner, "text").mockImplementation(async (args: string[]) => {
       calls.push(args);
       if (args[3] === "input") throw unmappedTextError;
       return {
@@ -76,37 +76,39 @@ test("recovers unmappable text once and requires the focused-field acknowledgeme
   }
 });
 
-test("an accepted or ambiguous input dispatch is never replayed", async (t) => {
+test("an accepted or ambiguous input dispatch is never replayed", async () => {
   const runner = new AdbCommandRunner({} as SidecarConfigService);
-  const call = t.mock.method(runner, "text", async () => ({
+  const call = vi.spyOn(runner, "text").mockImplementation(async () => ({
     stdout: "",
     stderr: "",
     exitCode: 0,
   }));
   const adb = new AdbService(runner);
   await adb.inputText("device", "Warsaw");
-  call.mock.mockImplementationOnce(async () => {
+  call.mockImplementationOnce(async () => {
     throw new Error("ADB timed out");
   });
   await assert.rejects(adb.inputText("device", "Połczyńska"), /timed out/);
-  assert.equal(call.mock.callCount(), 2);
+  assert.equal(call.mock.calls.length, 2);
 });
 
-test("viewer reuses a healthy ADB transport and records only the state check", async (t) => {
+test("viewer reuses a healthy ADB transport and records only the state check", async () => {
   const runner = new AdbCommandRunner({} as SidecarConfigService);
   const state = { stdout: "device\n", stderr: "", exitCode: 0 };
-  const text = t.mock.method(runner, "text", async () => state);
-  const log = t.mock.method(Logger.prototype, "log", () => undefined);
+  const text = vi.spyOn(runner, "text").mockImplementation(async () => state);
+  const log = vi
+    .spyOn(Logger.prototype, "log")
+    .mockImplementation(() => undefined);
 
   assert.equal(
     await new AdbService(runner).ensureViewerConnected("target:5555"),
     state,
   );
   assert.deepEqual(
-    text.mock.calls.map(({ arguments: [args] }) => args),
+    text.mock.calls.map(([args]) => args),
     [["-s", "target:5555", "get-state"]],
   );
-  const [event] = log.mock.calls[0].arguments;
+  const [event] = log.mock.calls[0];
   assert.equal(event.event, "viewer_adb_connection");
   assert.equal(event.outcome, "reused");
   assert.ok(event.initialGetStateMs >= 0);
@@ -115,28 +117,30 @@ test("viewer reuses a healthy ADB transport and records only the state check", a
   assert.ok(event.elapsedMs >= event.initialGetStateMs);
 });
 
-test("viewer reconnects and verifies ADB when the initial state check fails", async (t) => {
+test("viewer reconnects and verifies ADB when the initial state check fails", async () => {
   const runner = new AdbCommandRunner({} as SidecarConfigService);
   const state = { stdout: "device", stderr: "", exitCode: 0 };
-  const text = t.mock.method(runner, "text", async () => state);
-  text.mock.mockImplementationOnce(async () => {
+  const text = vi.spyOn(runner, "text").mockImplementation(async () => state);
+  text.mockImplementationOnce(async () => {
     throw new Error("device not found");
   });
-  const log = t.mock.method(Logger.prototype, "log", () => undefined);
+  const log = vi
+    .spyOn(Logger.prototype, "log")
+    .mockImplementation(() => undefined);
 
   assert.equal(
     await new AdbService(runner).ensureViewerConnected("target:5555"),
     state,
   );
   assert.deepEqual(
-    text.mock.calls.map(({ arguments: [args] }) => args),
+    text.mock.calls.map(([args]) => args),
     [
       ["-s", "target:5555", "get-state"],
       ["connect", "target:5555"],
       ["-s", "target:5555", "get-state"],
     ],
   );
-  const [event] = log.mock.calls[0].arguments;
+  const [event] = log.mock.calls[0];
   assert.equal(event.event, "viewer_adb_connection");
   assert.equal(event.outcome, "reconnected");
   assert.ok(event.initialGetStateMs >= 0);
@@ -144,27 +148,29 @@ test("viewer reconnects and verifies ADB when the initial state check fails", as
   assert.ok(event.verificationGetStateMs >= 0);
 });
 
-test("viewer rejects an ADB transport that remains offline after reconnect", async (t) => {
+test("viewer rejects an ADB transport that remains offline after reconnect", async () => {
   const runner = new AdbCommandRunner({} as SidecarConfigService);
-  const text = t.mock.method(runner, "text", async () => ({
+  const text = vi.spyOn(runner, "text").mockImplementation(async () => ({
     stdout: "offline",
     stderr: "",
     exitCode: 0,
   }));
-  const log = t.mock.method(Logger.prototype, "log", () => undefined);
+  const log = vi
+    .spyOn(Logger.prototype, "log")
+    .mockImplementation(() => undefined);
 
   await assert.rejects(
     new AdbService(runner).ensureViewerConnected("target:5555"),
     /ADB transport target:5555 is offline/,
   );
-  assert.deepEqual(text.mock.calls[1].arguments[0], ["connect", "target:5555"]);
-  assert.equal(log.mock.calls[0].arguments[0].outcome, "failed");
+  assert.deepEqual(text.mock.calls[1][0], ["connect", "target:5555"]);
+  assert.equal(log.mock.calls[0][0].outcome, "failed");
 });
 
-test("key commands reject shell syntax before starting ADB", async (t) => {
+test("key commands reject shell syntax before starting ADB", async () => {
   const calls: string[][] = [];
   const runner = new AdbCommandRunner({} as SidecarConfigService);
-  t.mock.method(runner, "text", async (args: string[]) => {
+  vi.spyOn(runner, "text").mockImplementation(async (args: string[]) => {
     calls.push(args);
     return { stdout: "", stderr: "", exitCode: 0 };
   });
@@ -179,10 +185,10 @@ test("key commands reject shell syntax before starting ADB", async (t) => {
   ]);
 });
 
-test("file paths are literal operands in Android's remote shell", async (t) => {
+test("file paths are literal operands in Android's remote shell", async () => {
   const calls: string[][] = [];
   const runner = new AdbCommandRunner({} as SidecarConfigService);
-  t.mock.method(runner, "text", async (args: string[]) => {
+  vi.spyOn(runner, "text").mockImplementation(async (args: string[]) => {
     calls.push(args.slice(3));
     return { stdout: "yes\n", stderr: "", exitCode: 0 };
   });
@@ -199,17 +205,19 @@ test("file paths are literal operands in Android's remote shell", async (t) => {
   ]);
 });
 
-test("pulls binary file contents through a checked, quoted remote command", async (t) => {
+test("pulls binary file contents through a checked, quoted remote command", async () => {
   const runner = new AdbCommandRunner({} as SidecarConfigService);
   const path = "/sdcard/It's a file; $HOME";
-  const buffer = t.mock.method(runner, "buffer", async () => Buffer.alloc(0));
+  const buffer = vi
+    .spyOn(runner, "buffer")
+    .mockImplementation(async () => Buffer.alloc(0));
   const adb = new AdbService(runner);
   assert.deepEqual(await adb.pullFileContent("device", path), {
     path,
     contentBase64: "",
     sizeBytes: 0,
   });
-  assert.deepEqual(buffer.mock.calls[0].arguments, [
+  assert.deepEqual(buffer.mock.calls[0], [
     [
       "-s",
       "device",
@@ -223,13 +231,13 @@ test("pulls binary file contents through a checked, quoted remote command", asyn
   ]);
 });
 
-test("tries the compressed dump after a truncated Android hierarchy", async (t) => {
+test("tries the compressed dump after a truncated Android hierarchy", async () => {
   const runner = new AdbCommandRunner({} as SidecarConfigService);
   const dumps = [
     '<hierarchy><node text="Żappka" bounds="[0,0][20,20]"></hierarchy>',
     '<?xml version="1.0"?><hierarchy><node text="Żappka" bounds="[0,0][20,20]"/></hierarchy>',
   ];
-  t.mock.method(runner, "text", async (args: string[]) => ({
+  vi.spyOn(runner, "text").mockImplementation(async (args: string[]) => ({
     stdout: args[3] === "cat" ? (dumps.shift() ?? "") : "",
     stderr: "",
     exitCode: 0,
@@ -241,11 +249,11 @@ test("tries the compressed dump after a truncated Android hierarchy", async (t) 
   assert.match(result.attempts[0].stderr, /incomplete UI hierarchy/);
 });
 
-test("forwards to a port the adb server allocates and holds", async (t) => {
+test("forwards to a port the adb server allocates and holds", async () => {
   const runner = new AdbCommandRunner({} as SidecarConfigService);
   const calls: string[][] = [];
   const outputs = ["38211\n", "not a port\n"];
-  t.mock.method(runner, "text", async (args: string[]) => {
+  vi.spyOn(runner, "text").mockImplementation(async (args: string[]) => {
     calls.push(args);
     return { stdout: outputs.shift() ?? "", stderr: "", exitCode: 0 };
   });
@@ -268,17 +276,17 @@ test("forwards to a port the adb server allocates and holds", async (t) => {
   );
 });
 
-test("capture reuses a connected transport without running adb connect", async (t) => {
+test("capture reuses a connected transport without running adb connect", async () => {
   const runner = new AdbCommandRunner({} as SidecarConfigService);
   const state = { stdout: "device\n", stderr: "", exitCode: 0 };
-  const text = t.mock.method(runner, "text", async () => state);
+  const text = vi.spyOn(runner, "text").mockImplementation(async () => state);
 
   assert.equal(
     await new AdbService(runner).ensureConnected("target:5555"),
     state,
   );
   assert.deepEqual(
-    text.mock.calls.map(({ arguments: [args] }) => args),
+    text.mock.calls.map(([args]) => args),
     [["-s", "target:5555", "get-state"]],
   );
 });

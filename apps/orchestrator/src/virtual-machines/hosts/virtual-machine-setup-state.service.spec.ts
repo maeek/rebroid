@@ -1,3 +1,4 @@
+import { it, expect } from 'vitest';
 import { VirtualMachineSetupStateService } from './virtual-machine-setup-state.service';
 
 it('counts remote hosts, machine records and templates, not the local host', async () => {

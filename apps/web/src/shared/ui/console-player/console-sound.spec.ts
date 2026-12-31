@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { encodeQemuAudioFromServer, encoding } from './console-socket.test-support'
 import { attachConsoleSound } from './console-sound'
 
@@ -85,10 +85,6 @@ beforeEach(() => {
       }
     }
   )
-})
-afterEach(() => {
-  vi.unstubAllGlobals()
-  vi.restoreAllMocks()
 })
 
 describe('attachConsoleSound', () => {

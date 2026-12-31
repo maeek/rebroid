@@ -1,3 +1,4 @@
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { NotFoundException } from '@nestjs/common';
 import sharp from 'sharp';
 import { AutomationRunDetailsService } from './automation-run-details.service';
@@ -16,11 +17,7 @@ const open = (cancel: () => Promise<unknown>) => {
 
 describe('canceling a run', () => {
   beforeEach(() => {
-    jest.useFakeTimers();
-  });
-
-  afterEach(() => {
-    jest.useRealTimers();
+    vi.useFakeTimers();
   });
 
   it('answers with the ended run', async () => {
@@ -31,7 +28,7 @@ describe('canceling a run', () => {
     await expect(details.cancelRun('owner', 'run')).resolves.toMatchObject({
       status: 'canceled',
     });
-    expect(jest.getTimerCount()).toBe(0);
+    expect(vi.getTimerCount()).toBe(0);
   });
 
   it('answers before web gives up while the run waits for its machine', async () => {
@@ -40,11 +37,11 @@ describe('canceling a run', () => {
       () => new Promise((_, reject) => (fail = reject as never)),
     );
     const answer = details.cancelRun('owner', 'run');
-    await jest.advanceTimersByTimeAsync(20_000);
+    await vi.advanceTimersByTimeAsync(20_000);
     await expect(answer).resolves.toMatchObject({ status: 'running' });
     // Nobody waits for it any more, so it must not end the process.
     fail(new Error('database is locked'));
-    await jest.advanceTimersByTimeAsync(0);
+    await vi.advanceTimersByTimeAsync(0);
   });
 
   it('refuses a run that is not there', async () => {

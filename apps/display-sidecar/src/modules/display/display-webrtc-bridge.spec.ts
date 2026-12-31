@@ -1,9 +1,9 @@
+import { test } from "vitest";
 import assert from "node:assert/strict";
 import { EventEmitter, once } from "node:events";
 import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { createServer } from "node:net";
 import { join } from "node:path";
-import test from "node:test";
 import {
   encodeRebroidMediaFrame,
   videoMediaFrame,
@@ -45,7 +45,7 @@ test(
     ]);
     let bridge: WebrtcBridge | undefined;
     const server = createServer();
-    t.after(async () => {
+    t.onTestFinished(async () => {
       bridge?.close();
       await new Promise<void>((resolve) => server.close(() => resolve()));
       await rm(directory, { recursive: true, force: true });
@@ -81,7 +81,7 @@ test(
     const path = join(directory, "bridge.sock");
     const server = createServer();
     let bridge: WebrtcBridge | undefined;
-    t.after(async () => {
+    t.onTestFinished(async () => {
       bridge?.close();
       await new Promise<void>((resolve) => server.close(() => resolve()));
       await rm(directory, { recursive: true, force: true });
@@ -123,7 +123,7 @@ test(
       writeAudio: (payload) => peer.writeAudio(payload),
       close: () => peer.close(),
     });
-    t.after(() => {
+    t.onTestFinished(() => {
       sink.dispose();
     });
     for (let i = 0; i < frameCount; i++) {

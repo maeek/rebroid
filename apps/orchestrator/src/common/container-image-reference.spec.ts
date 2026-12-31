@@ -1,3 +1,4 @@
+import { describe, it, expect } from 'vitest';
 import { resolveContainerImage } from './container-image-reference';
 
 describe('resolveContainerImage', () => {

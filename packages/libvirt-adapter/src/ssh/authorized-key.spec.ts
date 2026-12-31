@@ -1,3 +1,4 @@
+import { describe, it, expect } from 'vitest';
 import { authorizedKeyLine, suggestedSshdConfig } from './authorized-key';
 
 describe('authorizedKeyLine', () => {

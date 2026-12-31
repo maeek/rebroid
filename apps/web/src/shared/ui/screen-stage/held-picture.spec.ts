@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { findsPicture, holdFramePicture, holdPicture, showsPicture } from './held-picture'
 
 const side = 16
@@ -29,11 +29,6 @@ beforeEach(() => {
       data: Uint8ClampedArray.from({ length: side * side * 4 }, (_, at) => brightness(Math.floor(at / 4 / side)))
     })
   } as never)
-})
-
-afterEach(() => {
-  vi.unstubAllGlobals()
-  vi.restoreAllMocks()
 })
 
 describe('showsPicture', () => {

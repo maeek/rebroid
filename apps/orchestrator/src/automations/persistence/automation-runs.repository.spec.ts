@@ -1,3 +1,4 @@
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { storedDefinitionJson } from '../testing/stored-definition-json';
 import { SerializedSqliteDataSource } from '../../database/serialized-sqlite-data-source';
 import { SerialQueue } from '../../common/serial-queue';
@@ -258,7 +259,7 @@ describe('AutomationRunsRepository', () => {
         databaseConnection: { prepare: (sql: string) => unknown };
       }
     ).databaseConnection;
-    const prepare = jest.spyOn(connection, 'prepare');
+    const prepare = vi.spyOn(connection, 'prepare');
     await read();
     const sorted = prepare.mock.calls
       .map(([sql]) => sql)

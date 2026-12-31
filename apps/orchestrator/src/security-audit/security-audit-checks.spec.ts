@@ -1,3 +1,4 @@
+import { describe, it, expect } from 'vitest';
 import type { SecurityAuditCheckId } from './contracts/security-audit-check';
 import {
   engineAndHostChecks,

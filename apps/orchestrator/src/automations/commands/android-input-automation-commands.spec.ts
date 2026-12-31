@@ -1,3 +1,4 @@
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { managedPorts } from '../../android-apps/testing/android-ports';
 import type { TargetAdapters } from '../../workflow-targets/contracts/workflow-targets.port';
 import sharp from 'sharp';
@@ -12,14 +13,14 @@ describe('normalized Android input commands', () => {
   };
   const commands = createAndroidInputAutomationCommands();
   const app = { id: 'app-1' };
-  const screenshot = jest.fn();
-  const tap = jest.fn();
-  const swipe = jest.fn();
+  const screenshot = vi.fn();
+  const tap = vi.fn();
+  const swipe = vi.fn();
   const context: AutomationCommandContext & TargetAdapters = managedPorts(app, {
     adb: { screenshot, tap, swipe },
   });
 
-  beforeEach(() => jest.resetAllMocks());
+  beforeEach(() => vi.resetAllMocks());
 
   it.each([
     ['screen.tap', { x: 0.5, y: 0.5 }],

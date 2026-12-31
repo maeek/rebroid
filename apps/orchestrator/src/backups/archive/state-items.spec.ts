@@ -1,3 +1,4 @@
+import { describe, it, expect } from 'vitest';
 import { stagedEntryPath, stagedPath, stateItems } from './state-items';
 
 describe('backup state items', () => {

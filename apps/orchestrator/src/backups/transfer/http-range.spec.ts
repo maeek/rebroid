@@ -1,3 +1,4 @@
+import { describe, it, expect } from 'vitest';
 import { parseByteRange } from './http-range';
 
 describe('parseByteRange', () => {

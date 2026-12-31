@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { EventEmitter, once } from "node:events";
 import { createServer, Socket, type AddressInfo } from "node:net";
-import test from "node:test";
+import { test } from "vitest";
 import { buildScrcpyServerOptions } from "./scrcpy-server-options";
 import { ScrcpySourceStream } from "./scrcpy-source-stream";
 import { ScrcpyVideoResetWatchdog } from "./scrcpy-video-reset-watchdog";
@@ -88,7 +88,7 @@ test(
   async (t) => {
     const server = createServer();
     server.listen(0, "127.0.0.1");
-    t.after(() => server.close());
+    t.onTestFinished(() => void server.close());
     await once(server, "listening");
     const accepted = once(server, "connection");
     const handshake = scrcpy["sockets"].connectToForwardedSocket(
@@ -96,10 +96,10 @@ test(
       { handshake: true },
     );
     const [device] = await accepted;
-    t.after(() => device.destroy());
+    t.onTestFinished(() => void device.destroy());
     device.write(Buffer.from([0, 0x68]));
     const { socket, initialPayload } = await handshake;
-    t.after(() => socket.destroy());
+    t.onTestFinished(() => void socket.destroy());
     assert.ok(socket instanceof Socket);
     assert.equal(socket.readableFlowing, false);
     // Observe bytes buffered at the receiver before handing it to the parser.
@@ -170,7 +170,7 @@ test(
       resetStartedAt: 0,
     });
     let stop: (() => Promise<void>) | undefined;
-    t.after(() => stop?.());
+    t.onTestFinished(() => void stop?.());
     const startedAt = Date.now();
     await assert.rejects(
       service["streamRawVideoAttemptWithTunnel"](

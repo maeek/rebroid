@@ -1,3 +1,4 @@
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { ConflictException, NotFoundException } from '@nestjs/common';
 import type { WorkflowMachineType } from '@rebroid/core/automation/machine-types';
 import { containerEngineHostId } from '@rebroid/core/automation/target-capabilities';
@@ -528,7 +529,7 @@ describe('a workflow run on a virtual machine', () => {
     });
 
     it('takes a device by target as by targetDeviceId', async () => {
-      const enqueue = jest
+      const enqueue = vi
         .spyOn(world.runner, 'enqueue')
         .mockResolvedValue({} as never);
       await run({ target: { kind: 'device', id: 'phone' } });
@@ -548,7 +549,7 @@ describe('a workflow run on a virtual machine', () => {
     });
 
     it('hands the invocation of a shortcut to the runner, for a container too', async () => {
-      const enqueue = jest
+      const enqueue = vi
         .spyOn(world.runner, 'enqueue')
         .mockResolvedValue({} as never);
       const shortcutInvocation = {
@@ -593,7 +594,7 @@ describe('a workflow run on a virtual machine', () => {
       };
 
       it('runs on the machine, with the token as part of what is authorized', async () => {
-        const prepare = jest.spyOn(
+        const prepare = vi.spyOn(
           world.targets.providerOf('virtual-machine'),
           'prepare',
         );

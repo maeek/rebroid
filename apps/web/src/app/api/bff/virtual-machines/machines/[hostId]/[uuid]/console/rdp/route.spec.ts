@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { recordAuditEvent } from '@/server/audit/events'
 import { getCurrentUser, requireAdmin } from '@/server/auth/authorization'
 import { PublicActionError } from '@/server/errors/public-action-error'
@@ -72,7 +72,6 @@ beforeEach(() => {
   vi.mocked(requireFeature).mockResolvedValue(undefined)
   vi.stubGlobal('fetch', orchestrator)
 })
-afterEach(() => vi.unstubAllGlobals())
 
 describe('Remote Desktop of a guest', () => {
   it('reads what the guest needs', async () => {

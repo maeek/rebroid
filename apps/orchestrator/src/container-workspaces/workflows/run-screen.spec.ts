@@ -1,3 +1,4 @@
+import { it, expect } from 'vitest';
 import { parseKeyCombination } from '@rebroid/core/automation/key-combination';
 import type { WorkspaceInput } from '@rebroid/core/contracts/workspace-input';
 import {

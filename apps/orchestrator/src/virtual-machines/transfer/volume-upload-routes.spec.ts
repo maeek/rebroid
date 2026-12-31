@@ -1,3 +1,12 @@
+import {
+  describe,
+  it,
+  expect,
+  beforeEach,
+  afterEach,
+  vi,
+  type Mock,
+} from 'vitest';
 import Fastify, { type FastifyInstance } from 'fastify';
 import { Readable } from 'node:stream';
 import { LibvirtAdapterError } from '@rebroid/libvirt-adapter/contracts';
@@ -19,15 +28,15 @@ const url = (name = 'disk.qcow2') =>
 
 let fastify: FastifyInstance;
 let allowed: boolean;
-let assertEnabled: jest.Mock;
-let upload: jest.Mock;
+let assertEnabled: Mock;
+let upload: Mock;
 let recorded: Array<Record<string, unknown>>;
 
 beforeEach(async () => {
   allowed = true;
-  assertEnabled = jest.fn();
+  assertEnabled = vi.fn();
   recorded = [];
-  upload = jest.fn(async (_caller, _ref, _spec, body: Readable) => {
+  upload = vi.fn(async (_caller, _ref, _spec, body: Readable) => {
     for await (const chunk of body) void chunk;
   });
   fastify = Fastify();

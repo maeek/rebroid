@@ -1,3 +1,4 @@
+import { describe, it, expect, vi } from 'vitest';
 import type { MachineRef } from '@rebroid/libvirt-adapter/contracts';
 import type { FeatureFlagsService } from '../../feature-flags/feature-flags.service';
 import type { SavedSignInsPort } from '../../saved-sign-ins/contracts/saved-sign-ins.port';
@@ -12,8 +13,8 @@ describe('VirtualMachinesScheduledTaskActions', () => {
     connectionIds: string[] = [],
     deleted: MachineRef[] = [],
   ) => {
-    const sweep = jest.fn().mockResolvedValue({ deleted, connectionIds });
-    const forget = jest.fn().mockResolvedValue(undefined);
+    const sweep = vi.fn().mockResolvedValue({ deleted, connectionIds });
+    const forget = vi.fn().mockResolvedValue(undefined);
     const flags = {
       isEnabled: () => enabled,
       assertEnabled: () => {

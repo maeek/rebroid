@@ -1,3 +1,12 @@
+import {
+  describe,
+  it,
+  expect,
+  beforeEach,
+  afterEach,
+  beforeAll,
+  vi,
+} from 'vitest';
 import websocket from '@fastify/websocket';
 import { Logger } from '@nestjs/common';
 import Fastify, { type FastifyInstance } from 'fastify';
@@ -25,9 +34,9 @@ const until = async (isDone: () => boolean) => {
 let fastify: FastifyInstance;
 let port: number;
 const streams = {
-  serve: jest.fn(),
-  onEnd: jest.fn(),
-  upload: jest.fn(),
+  serve: vi.fn(),
+  onEnd: vi.fn(),
+  upload: vi.fn(),
 };
 
 beforeAll(() => Logger.overrideLogger(false));
@@ -103,7 +112,7 @@ describe('the session', () => {
   const headers = { authorization: `Bearer ${ticket}` };
 
   it('answers at once and says why the stream ended in its last line', async () => {
-    const stop = jest.fn();
+    const stop = vi.fn();
     streams.onEnd.mockReturnValue(stop);
     const response = await fetch(`http://127.0.0.1:${port}${base}/session`, {
       headers,

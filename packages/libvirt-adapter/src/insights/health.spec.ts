@@ -1,3 +1,4 @@
+import { describe, it, expect } from 'vitest';
 import { DomainMemoryStatTags } from '@rebroid/libvirt-rpc';
 import { diskErrorOf, memoryHealthOf, messagesOf } from './health';
 

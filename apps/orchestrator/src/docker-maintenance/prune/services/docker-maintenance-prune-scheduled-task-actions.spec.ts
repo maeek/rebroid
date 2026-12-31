@@ -1,3 +1,4 @@
+import { it, expect, vi } from 'vitest';
 import type {
   ScheduledTaskActionContribution,
   ScheduledTaskActionRegistryPort,
@@ -6,7 +7,7 @@ import { DockerMaintenanceVolumesScheduledTaskActions } from '../../volumes/serv
 import { DockerMaintenancePruneScheduledTaskActions } from './docker-maintenance-prune-scheduled-task-actions';
 import { jobLogRecorder } from '../../../job-log/testing/job-log-recorder';
 
-const pruneImages = jest.fn();
+const pruneImages = vi.fn();
 const registered: ScheduledTaskActionContribution[] = [];
 const registry: ScheduledTaskActionRegistryPort = {
   register: (action) => registered.push(action),

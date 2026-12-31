@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { Toaster } from '@/components/ui/toaster'
 import { toast } from '@/hooks/use-toast'
 import { keepCurrentLocaleAction, updateCurrentLocaleAction } from '@/server/users/actions/locale-actions'
@@ -39,11 +39,6 @@ const settle = () => act(() => new Promise(resolve => setTimeout(resolve, 10)))
 beforeEach(() => {
   window.localStorage.clear()
   navigation.pathname = '/machines'
-})
-
-afterEach(() => {
-  vi.clearAllMocks()
-  vi.restoreAllMocks()
 })
 
 describe('LocaleSuggestion', () => {

@@ -1,5 +1,5 @@
 import { headers } from 'next/headers'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { recordAuditEvent } from '@/server/audit/events'
 import { getCurrentSessionIdentity, getCurrentUser } from '@/server/auth/authorization'
 import { userService } from '@/server/auth/user'
@@ -115,7 +115,6 @@ beforeEach(() => {
   vi.mocked(revokeViewerSessionsForUsers).mockResolvedValue(undefined)
   signIn()
 })
-afterEach(() => vi.unstubAllGlobals())
 
 describe('POST remote desktop sessions', () => {
   it('answers with the socket on the console origin, not cached, and names the sign-in of the account', async () => {

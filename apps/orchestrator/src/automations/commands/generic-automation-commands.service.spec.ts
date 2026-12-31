@@ -1,3 +1,4 @@
+import { it, expect, vi } from 'vitest';
 import { managedPorts } from '../../android-apps/testing/android-ports';
 import { GenericAutomationCommandsService } from './generic-automation-commands.service';
 
@@ -7,7 +8,7 @@ it('requires a usable UI hierarchy to assert that text is missing', async () => 
     .find(({ uses }) => uses === 'android.assertTextMissing')!;
   const app = { id: 'app-1' };
   const { signal } = new AbortController();
-  const dumpUi = jest
+  const dumpUi = vi
     .fn()
     .mockResolvedValueOnce({ status: 'failed' })
     .mockResolvedValueOnce({ status: 'available', xml: '<hierarchy/>' });
@@ -34,7 +35,7 @@ it('checks visible Unicode labels and keeps raw hierarchy matching explicit', as
     </node>
     <node enabled="false" content-desc="Z&#x307;appka code" bounds="[0,0][20,20]" />
   </hierarchy>`;
-  const dumpUi = jest.fn().mockResolvedValue({ status: 'available', xml });
+  const dumpUi = vi.fn().mockResolvedValue({ status: 'available', xml });
   const context = managedPorts({}, { adb: { dumpUi } });
 
   await expect(

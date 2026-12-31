@@ -1,6 +1,7 @@
 // The console contract and the generated VNC socket against libvirtd with the
 // QEMU driver (TCG) in a container. Run with `pnpm test:console-integration`;
 // it is not part of `pnpm test`.
+import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { upstreamInitHandshake } from '@rebroid/rfb';
 import { stat } from 'node:fs/promises';
 import { dirname } from 'node:path';

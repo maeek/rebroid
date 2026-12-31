@@ -1,5 +1,5 @@
+import { test } from "vitest";
 import assert from "node:assert/strict";
-import { test } from "node:test";
 import { isMachineIconKey, machineIconKeys } from "./icons";
 
 test("accepts every listed key and nothing else", () => {

@@ -1,3 +1,4 @@
+import { vi } from 'vitest';
 import {
   androidKind,
   resourceLabels,
@@ -49,9 +50,14 @@ export const openRemoteHost = () => {
     listNetworks: () => ports.networks.list(farHostId),
     listVolumes: () => ports.volumes.list(farHostId),
   };
-  const readRemoteLogs = jest.fn<
-    ReturnType<DockerHostsPort['readRemoteLogs']>,
-    [EngineRef, { tail: number; sinceSeconds: number | null }, number]
+  const readRemoteLogs = vi.fn<
+    (
+      ...args: [
+        EngineRef,
+        { tail: number; sinceSeconds: number | null },
+        number,
+      ]
+    ) => ReturnType<DockerHostsPort['readRemoteLogs']>
   >(async () => [{ stream: 'stdout', timestamp: null, text: 'Ready.' }]);
   const hosts: DockerHostsPort = {
     list: async () => [],

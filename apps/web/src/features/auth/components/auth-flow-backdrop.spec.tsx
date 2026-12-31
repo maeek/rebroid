@@ -1,5 +1,5 @@
 import { act, render, screen } from '@testing-library/react'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { AuthFlowBackdrop } from './auth-flow-backdrop'
 
 const resizeDisconnect = vi.fn()
@@ -97,11 +97,6 @@ describe('AuthFlowBackdrop', () => {
       y: 0,
       toJSON: () => ({})
     })
-  })
-
-  afterEach(() => {
-    vi.restoreAllMocks()
-    vi.unstubAllGlobals()
   })
 
   it('uses the semantic fallback when WebGL2 is unavailable', () => {

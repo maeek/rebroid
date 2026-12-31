@@ -1,3 +1,4 @@
+import { describe, it, expect, vi } from 'vitest';
 import { PassThrough } from 'node:stream';
 import { EngineEvents } from './engine-events';
 
@@ -7,13 +8,13 @@ const flush = async () => {
 
 function setup() {
   const streams: PassThrough[] = [];
-  const open = jest.fn((signal: AbortSignal) => {
+  const open = vi.fn((signal: AbortSignal) => {
     const stream = new PassThrough();
     signal.addEventListener('abort', () => stream.destroy(), { once: true });
     streams.push(stream);
     return Promise.resolve(stream);
   });
-  const logger = { log: jest.fn(), warn: jest.fn() };
+  const logger = { log: vi.fn(), warn: vi.fn() };
   const events = new EngineEvents(open, logger);
   const send = (event: object) =>
     streams.at(-1)?.write(`${JSON.stringify(event)}\n`);
@@ -21,8 +22,6 @@ function setup() {
 }
 
 describe(EngineEvents.name, () => {
-  afterEach(() => jest.useRealTimers());
-
   it('reports no version until subscribed and changes it only for relevant events', async () => {
     const { events, send } = setup();
     expect(events.version(['container'])).toBeNull();
@@ -69,23 +68,23 @@ describe(EngineEvents.name, () => {
   });
 
   it('starts a new epoch on reconnect and backs off while Docker refuses the stream', async () => {
-    jest.useFakeTimers();
+    vi.useFakeTimers();
     const { events, open, streams, logger } = setup();
     events.start();
     await flush();
     const first = events.version(['container']);
 
     streams[0].end();
-    await jest.advanceTimersByTimeAsync(0);
+    await vi.advanceTimersByTimeAsync(0);
     expect(events.version(['container'])).toBeNull();
     expect(logger.warn).toHaveBeenCalledTimes(1);
 
     open.mockRejectedValueOnce(new Error('connect ENOENT'));
-    await jest.advanceTimersByTimeAsync(1_000);
+    await vi.advanceTimersByTimeAsync(1_000);
     expect(open).toHaveBeenCalledTimes(2);
-    await jest.advanceTimersByTimeAsync(1_999);
+    await vi.advanceTimersByTimeAsync(1_999);
     expect(open).toHaveBeenCalledTimes(2);
-    await jest.advanceTimersByTimeAsync(1);
+    await vi.advanceTimersByTimeAsync(1);
     expect(open).toHaveBeenCalledTimes(3);
 
     const resumed = events.version(['container']);
@@ -95,13 +94,13 @@ describe(EngineEvents.name, () => {
     expect(logger.log).toHaveBeenCalledTimes(1);
 
     events.stop();
-    await jest.advanceTimersByTimeAsync(60_000);
+    await vi.advanceTimersByTimeAsync(60_000);
     expect(open).toHaveBeenCalledTimes(3);
     expect(events.version(['container'])).toBeNull();
   });
 
   it('keeps the new stream when the stopped one ends late', async () => {
-    jest.useFakeTimers();
+    vi.useFakeTimers();
     const { events, open } = setup();
     const late = new PassThrough();
     open.mockResolvedValueOnce(late);
@@ -118,7 +117,7 @@ describe(EngineEvents.name, () => {
 
     late.end();
     late.resume();
-    await jest.advanceTimersByTimeAsync(60_000);
+    await vi.advanceTimersByTimeAsync(60_000);
     expect(late.destroyed).toBe(true);
     expect(events.version(['container'])).toBe(after);
     expect(open).toHaveBeenCalledTimes(2);

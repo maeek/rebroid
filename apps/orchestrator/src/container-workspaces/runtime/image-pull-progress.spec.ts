@@ -1,3 +1,4 @@
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 import type { WorkspacePull } from '@rebroid/core/contracts/container-workspaces';
 import { pullProgress } from './image-pull-progress';
 
@@ -5,11 +6,8 @@ describe('the progress of a pull', () => {
   let told: WorkspacePull[];
 
   beforeEach(() => {
-    jest.useFakeTimers();
+    vi.useFakeTimers();
     told = [];
-  });
-  afterEach(() => {
-    jest.useRealTimers();
   });
 
   it('counts each layer once, and tells at most once a second', () => {
@@ -26,10 +24,10 @@ describe('the progress of a pull', () => {
       { phase: 'contacting-registry', layersDone: 0, layersTotal: 0 },
     ]);
 
-    jest.advanceTimersByTime(1_000);
+    vi.advanceTimersByTime(1_000);
     progress.message('Pull complete aaaaaaaaaaaa');
     progress.message('Pull complete aaaaaaaaaaaa');
-    jest.advanceTimersByTime(5_000);
+    vi.advanceTimersByTime(5_000);
     expect(told.slice(1)).toEqual([
       { phase: 'transferring-layers', layersDone: 1, layersTotal: 2 },
       { phase: 'transferring-layers', layersDone: 2, layersTotal: 2 },
@@ -43,7 +41,7 @@ describe('the progress of a pull', () => {
     progress.message('Pulling fs layer aaaaaaaaaaaa');
     progress.end();
     progress.message('Pull complete aaaaaaaaaaaa');
-    jest.advanceTimersByTime(5_000);
+    vi.advanceTimersByTime(5_000);
     expect(told).toHaveLength(1);
   });
 });

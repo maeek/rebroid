@@ -1,5 +1,5 @@
+import { test } from "vitest";
 import assert from "node:assert/strict";
-import { test } from "node:test";
 import { cutText } from "./cut-text";
 
 test("cuts at the length and leaves a shorter text alone", () => {

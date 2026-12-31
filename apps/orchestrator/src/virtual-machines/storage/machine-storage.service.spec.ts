@@ -1,3 +1,4 @@
+import { describe, it, expect, vi } from 'vitest';
 import {
   LibvirtAdapterError,
   type LibvirtMachineStoragePort,
@@ -30,31 +31,31 @@ const idle: MachineJobStats = {
 
 const world = () => {
   const port = {
-    setMedia: jest.fn(),
-    listDisks: jest.fn(async (): Promise<MachineStorageDisk[]> => []),
-    resizeDisk: jest.fn(async () => undefined),
-    startBlockJob: jest.fn(async () => null),
-    abortBlockJob: jest.fn(async () => undefined),
-    setBlockJobSpeed: jest.fn(async () => undefined),
-    jobStats: jest.fn(async () => idle),
-    abortJob: jest.fn(async () => undefined),
-    listCheckpoints: jest.fn(async () => []),
-    createCheckpoint: jest.fn(async () => ({
+    setMedia: vi.fn(),
+    listDisks: vi.fn(async (): Promise<MachineStorageDisk[]> => []),
+    resizeDisk: vi.fn(async () => undefined),
+    startBlockJob: vi.fn(async () => null),
+    abortBlockJob: vi.fn(async () => undefined),
+    setBlockJobSpeed: vi.fn(async () => undefined),
+    jobStats: vi.fn(async () => idle),
+    abortJob: vi.fn(async () => undefined),
+    listCheckpoints: vi.fn(async () => []),
+    createCheckpoint: vi.fn(async () => ({
       name: 'c1',
       description: null,
       createdAtMs: 1,
       parent: null,
       disks: [],
     })),
-    deleteCheckpoint: jest.fn(async () => undefined),
-    beginBackup: jest.fn(async () => undefined),
-    backup: jest.fn(async () => null),
-    freezeFilesystems: jest.fn(async () => 2),
-    thawFilesystems: jest.fn(async () => 2),
+    deleteCheckpoint: vi.fn(async () => undefined),
+    beginBackup: vi.fn(async () => undefined),
+    backup: vi.fn(async () => null),
+    freezeFilesystems: vi.fn(async () => 2),
+    thawFilesystems: vi.fn(async () => 2),
   } satisfies LibvirtMachineStoragePort;
   const actions: string[] = [];
   const lifecycle = {
-    runExclusive: jest.fn(
+    runExclusive: vi.fn(
       async (
         _context: unknown,
         machine: typeof ref,

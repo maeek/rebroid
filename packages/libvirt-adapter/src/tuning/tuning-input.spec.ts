@@ -1,3 +1,4 @@
+import { describe, it, expect } from 'vitest';
 import { MachineTuningInputError } from '../contracts/libvirt-machine-tuning';
 import {
   checkBandwidthChange,

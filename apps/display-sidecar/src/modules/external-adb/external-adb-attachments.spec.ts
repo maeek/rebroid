@@ -1,3 +1,4 @@
+import { test, vi } from "vitest";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { once } from "node:events";
@@ -5,7 +6,6 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { createConnection, createServer, Socket } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import test from "node:test";
 import type { SidecarConfigService } from "../shared/sidecar-config.service";
 import { SidecarFeatureService } from "../shared/sidecar-feature.service";
 import { parsePrimaryDisplaySize } from "./display-size";
@@ -250,8 +250,8 @@ test("a stale TCP reconnect cannot create a second upstream connection", async (
   }
 });
 
-test("the TCP relay sends small packets to both sides at once", async (t) => {
-  const noDelay = t.mock.method(Socket.prototype, "setNoDelay");
+test("the TCP relay sends small packets to both sides at once", async () => {
+  const noDelay = vi.spyOn(Socket.prototype, "setNoDelay");
   const peer = createServer((socket) => socket.pipe(socket)).listen(
     0,
     "127.0.0.1",
@@ -271,18 +271,15 @@ test("the TCP relay sends small packets to both sides at once", async (t) => {
     client.write("ping");
     const [echo] = await once(client, "data");
     assert.equal(String(echo), "ping");
-    assert.deepEqual(
-      noDelay.mock.calls.map((call) => call.arguments),
-      [[true], [true]],
-    );
+    assert.deepEqual(noDelay.mock.calls, [[true], [true]]);
   } finally {
     relay.close();
     await new Promise<void>((resolve) => peer.close(() => resolve()));
   }
 });
 
-test("TCP phones require the notification code from the current transport before viewer admission", async (t) => {
-  t.mock.timers.enable({ apis: ["Date"], now: new Date() });
+test("TCP phones require the notification code from the current transport before viewer admission", async () => {
+  vi.useFakeTimers({ toFake: ["Date"], now: new Date() });
   const directory = await mkdtemp(join(tmpdir(), "rebroid-phone-test-"));
   const path = join(directory, "adb");
   let serial = "";
@@ -349,7 +346,7 @@ test("TCP phones require the notification code from the current transport before
     await attachments.connect(id, attempt, "tcp", endpoint);
     const snapshot = features.state();
     const advanceObserved = async (ms: number, currentAttempt = attempt) => {
-      t.mock.timers.tick(ms);
+      vi.advanceTimersByTime(ms);
       features.apply(snapshot);
       return attachments.inspect(id, currentAttempt);
     };

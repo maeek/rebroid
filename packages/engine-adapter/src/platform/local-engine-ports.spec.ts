@@ -1,3 +1,4 @@
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { EngineError } from '../contracts/engine-error';
 import { LOCAL_ENGINE_HOST } from '../contracts/engine-ports';
 import {
@@ -47,7 +48,7 @@ describe(localEnginePorts.name, () => {
         ),
     );
     const digest = `sha256:${'d'.repeat(64)}`;
-    const request = jest
+    const request = vi
       .spyOn(globalThis, 'fetch')
       .mockResolvedValue(
         new Response(null, { headers: { 'docker-content-digest': digest } }),
@@ -289,10 +290,10 @@ describe(localEnginePorts.name, () => {
 
     it('come from the inventory when there is one', async () => {
       const inventory = {
-        listContainers: jest.fn(async () => []),
-        listImages: jest.fn(async () => []),
-        listNetworks: jest.fn(async () => []),
-        listVolumes: jest.fn(async () => []),
+        listContainers: vi.fn(async () => []),
+        listImages: vi.fn(async () => []),
+        listNetworks: vi.fn(async () => []),
+        listVolumes: vi.fn(async () => []),
       };
       const ports = portsOf(fake, { inventory });
       for (const list of [
@@ -310,7 +311,7 @@ describe(localEnginePorts.name, () => {
 
   describe('what a container uses', () => {
     it('is measured by the engine once, then against the last sample', async () => {
-      const clock = jest.spyOn(performance, 'now').mockReturnValue(1_000);
+      const clock = vi.spyOn(performance, 'now').mockReturnValue(1_000);
       const oneShot: boolean[] = [];
       const total = [100, 300, 400];
       const system = [500, 1_000, 2_000];

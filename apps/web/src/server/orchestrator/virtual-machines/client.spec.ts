@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { beforeEach, expect, it, vi } from 'vitest'
 import { virtualMachineHostStatus } from '@/test/orchestrator-fixtures'
 import { orchestratorVirtualMachinesClient as client } from './client'
 
@@ -12,7 +12,6 @@ beforeEach(() => {
   fetchMock.mockImplementation(() => Promise.resolve(Response.json({ hosts: [hostStatus], machines: [] })))
   vi.stubGlobal('fetch', fetchMock)
 })
-afterEach(() => vi.unstubAllGlobals())
 
 const lastCall = () => {
   const [url, init] = fetchMock.mock.calls.at(-1) as [string, RequestInit]

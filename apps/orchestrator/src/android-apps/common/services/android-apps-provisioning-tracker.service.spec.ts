@@ -1,3 +1,4 @@
+import { describe, it, expect, vi } from 'vitest';
 import { AndroidAppsProvisioningTrackerService } from './android-apps-provisioning-tracker.service';
 
 describe('Provisioning cancellation scopes', () => {
@@ -82,7 +83,7 @@ describe('Provisioning cancellation scopes', () => {
     );
     tracker.cancel('app');
     expect(finished.aborted).toBe(false);
-    const operation = jest.fn();
+    const operation = vi.fn();
     await expect(tracker.withCancellation('app', operation)).rejects.toThrow(
       'cancelled',
     );

@@ -1,6 +1,6 @@
+import { test } from "vitest";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
-import test from "node:test";
 import { startScrcpyAudioEncoder } from "./scrcpy-audio-encoder";
 
 // Stand-in encoders are short Node programs, so the wrapper is tested against

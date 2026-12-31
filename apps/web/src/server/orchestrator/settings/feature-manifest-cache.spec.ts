@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { beforeEach, expect, it, vi } from 'vitest'
 import { loadFeatureFlags, requireFeature } from '../features'
 import { emptyRequest, jsonRequest } from '../request'
 import { orchestratorSettingsClient } from './client'
@@ -14,7 +14,6 @@ beforeEach(() => {
   vi.resetAllMocks()
   clearFeatureManifest()
 })
-afterEach(() => vi.useRealTimers())
 
 it('asks the orchestrator once for requests at the same time and shortly after', async () => {
   vi.mocked(emptyRequest).mockResolvedValue(manifest(1))

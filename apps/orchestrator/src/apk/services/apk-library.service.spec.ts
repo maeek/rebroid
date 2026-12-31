@@ -1,3 +1,4 @@
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { FakeHostDisk } from '../../host-disk/testing/fake-host-disk';
 import { InstanceAdmissionService } from '../../instance-admission/instance-admission.service';
 import { ConfigService } from '@nestjs/config';
@@ -86,7 +87,7 @@ describe('APK library', () => {
     unknown.upload.packageName = null;
     await uploads.save(unknown.upload);
     await save('retained', owner, 'com.allowed.app');
-    const extract = jest.fn(async (path: string): Promise<string | null> =>
+    const extract = vi.fn(async (path: string): Promise<string | null> =>
       path === legacy.upload.filePath ? 'com.allowed.app' : null,
     );
     const catalog = new ApkCatalogService(
@@ -127,7 +128,7 @@ describe('APK library', () => {
       );
       return choices.map((choice) => choice.id);
     }
-    const query = jest.spyOn(dataSource.logger, 'logQuery');
+    const query = vi.spyOn(dataSource.logger, 'logQuery');
     expect(await catalog.listChoices(owner)).toHaveLength(5);
     expect(query).toHaveBeenCalledTimes(1);
     expect(await compare()).toContain(unknown.upload.id);
@@ -332,9 +333,9 @@ describe('APK library', () => {
 
   it('retains the records and shared bytes when the catalog delete fails', async () => {
     const { id, upload } = await save('build-kept', 'owner');
-    jest
-      .spyOn(uploads, 'removeBySha256')
-      .mockRejectedValueOnce(new Error('database offline'));
+    vi.spyOn(uploads, 'removeBySha256').mockRejectedValueOnce(
+      new Error('database offline'),
+    );
 
     await expect(
       library.mutate({ action: 'delete', ids: [id] }),
@@ -349,9 +350,9 @@ describe('APK library', () => {
 
   it('leaves committed removals eligible for a later orphan cleanup', async () => {
     const { id, upload } = await save('build-orphaned', 'owner');
-    jest
-      .spyOn(storage, 'removeSharedFileIfUnreferenced')
-      .mockResolvedValueOnce(false);
+    vi.spyOn(storage, 'removeSharedFileIfUnreferenced').mockResolvedValueOnce(
+      false,
+    );
 
     await expect(
       library.mutate({ action: 'delete', ids: [id] }),

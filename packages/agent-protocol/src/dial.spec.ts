@@ -1,3 +1,5 @@
+import { describe, it, beforeAll, afterAll } from "vitest";
+import { shortenTimers } from "../../../test/shorten-timers";
 import { strict as assert } from "node:assert";
 import { randomBytes } from "node:crypto";
 import { once } from "node:events";
@@ -5,7 +7,6 @@ import { createServer } from "node:http";
 import { createServer as createTcpServer, type AddressInfo } from "node:net";
 import { buffer } from "node:stream/consumers";
 import { Readable } from "node:stream";
-import { after, before, describe, it } from "node:test";
 import { enrolAgent } from "./enrol";
 import {
   type LinkWorld,
@@ -22,10 +23,10 @@ const deadlineMs = 5_000;
 
 describe("the way to Rebroid", () => {
   let world: LinkWorld;
-  before(async () => {
+  beforeAll(async () => {
     world = await startLinkWorld();
   });
-  after(() => world.close());
+  afterAll(() => world.close());
 
   /** Two proxies in a row, each with a certificate nobody trusts. */
   const throughProxies = async () => {
@@ -78,6 +79,7 @@ describe("the way to Rebroid", () => {
   });
 
   it("gives up on an address that never answers, and when it is told to", async () => {
+    shortenTimers(10_000, 100);
     const silent = createTcpServer();
     silent.listen(0, "127.0.0.1");
     await once(silent, "listening");

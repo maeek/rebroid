@@ -1,3 +1,4 @@
+import { describe, it, expect } from 'vitest';
 import { AndroidApplicationLifecycleStage } from '../../contracts/android-application-status';
 import { parseImagePullProgress } from './android-apps-status.utils';
 

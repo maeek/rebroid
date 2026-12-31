@@ -1,3 +1,12 @@
+import {
+  describe,
+  it,
+  expect,
+  beforeEach,
+  afterEach,
+  vi,
+  type MockInstance,
+} from 'vitest';
 import { Logger } from '@nestjs/common';
 import { pullImageSchema } from '@rebroid/core/contracts/container-images';
 import {
@@ -19,7 +28,7 @@ import { ContainerImagePullService } from './container-image-pull.service';
 import { jobLogRecorder } from '../../job-log/testing/job-log-recorder';
 
 // Jest fakes only the global timers.
-jest.mock('node:timers/promises', () => ({
+vi.mock('node:timers/promises', () => ({
   setTimeout: (
     ms: number,
     value: unknown,
@@ -45,17 +54,11 @@ const remotePull = { image, hostId: farHostId };
 type RemoteImages = Pick<EnginePorts['images'], 'startPull' | 'pullProgress'>;
 
 const setup = () => {
-  const pullImage = jest.fn<
-    ReturnType<DockerImageRuntimePort['pullImage']>,
-    Parameters<DockerImageRuntimePort['pullImage']>
-  >();
-  const remote = jest.fn<
-    ReturnType<DockerHostsPort['remote']>,
-    Parameters<DockerHostsPort['remote']>
-  >();
+  const pullImage = vi.fn<DockerImageRuntimePort['pullImage']>();
+  const remote = vi.fn<DockerHostsPort['remote']>();
   const admission = new InstanceAdmissionService();
   const disk = new FakeHostDisk();
-  const notePull = jest.fn(() => Promise.resolve());
+  const notePull = vi.fn(() => Promise.resolve());
   const { log, jobs } = jobLogRecorder();
   const service = new ContainerImagePullService(
     { pullImage } as unknown as DockerImageRuntimePort,
@@ -143,7 +146,7 @@ describe('a pull on the host Rebroid runs on', () => {
   });
 
   it('fails with the reason in the log', async () => {
-    const warn = jest.spyOn(Logger.prototype, 'warn').mockReturnValue();
+    const warn = vi.spyOn(Logger.prototype, 'warn').mockReturnValue();
     const { service, admission, pullImage } = setup();
     pullImage.mockRejectedValue(new Error('No such image.'));
 
@@ -194,16 +197,10 @@ describe('a pull on the host Rebroid runs on', () => {
 describe('a pull on another host', () => {
   const setupRemote = () => {
     const world = setup();
-    const startPull = jest
-      .fn<
-        ReturnType<RemoteImages['startPull']>,
-        Parameters<RemoteImages['startPull']>
-      >()
+    const startPull = vi
+      .fn<RemoteImages['startPull']>()
       .mockResolvedValue({ id: 'pull-1' });
-    const pullProgress = jest.fn<
-      ReturnType<RemoteImages['pullProgress']>,
-      Parameters<RemoteImages['pullProgress']>
-    >();
+    const pullProgress = vi.fn<RemoteImages['pullProgress']>();
     const answer = (
       phase: EngineImagePull['phase'],
       message: string | null = null,
@@ -215,15 +212,14 @@ describe('a pull on another host', () => {
     } as unknown as ReturnType<DockerHostsPort['remote']>);
     return { ...world, startPull, pullProgress, answer };
   };
-  let warn: jest.SpyInstance;
+  let warn: MockInstance;
 
   beforeEach(() => {
-    jest.useFakeTimers();
-    warn = jest.spyOn(Logger.prototype, 'warn').mockReturnValue();
+    vi.useFakeTimers();
+    warn = vi.spyOn(Logger.prototype, 'warn').mockReturnValue();
   });
   afterEach(() => {
     warn.mockRestore();
-    jest.useRealTimers();
   });
 
   it('copies the phase every two seconds until the image is pulled', async () => {
@@ -243,22 +239,22 @@ describe('a pull on another host', () => {
     expect(remote).toHaveBeenCalledWith(farHostId);
     expect(startPull).toHaveBeenCalledWith(farHostId, image);
 
-    await jest.advanceTimersByTimeAsync(1_999);
+    await vi.advanceTimersByTimeAsync(1_999);
     expect(pullProgress).not.toHaveBeenCalled();
-    await jest.advanceTimersByTimeAsync(1);
+    await vi.advanceTimersByTimeAsync(1);
     expect(pullProgress).toHaveBeenCalledWith(
       { hostId: farHostId, id: 'pull-1' },
       expect.any(AbortSignal),
     );
     expect(service.get(job.id).phase).toBe('contacting-registry');
     answer('transferring-layers');
-    await jest.advanceTimersByTimeAsync(2_000);
+    await vi.advanceTimersByTimeAsync(2_000);
     expect(service.get(job.id).phase).toBe('transferring-layers');
     answer('pulled');
-    await jest.advanceTimersByTimeAsync(2_000);
+    await vi.advanceTimersByTimeAsync(2_000);
     expect(service.get(job.id)).toEqual({ ...job, phase: 'pulled' });
 
-    await jest.advanceTimersByTimeAsync(60_000);
+    await vi.advanceTimersByTimeAsync(60_000);
     expect(pullProgress).toHaveBeenCalledTimes(3);
     expect(pullImage).not.toHaveBeenCalled();
     expect(warn).not.toHaveBeenCalled();
@@ -321,13 +317,13 @@ describe('a pull on another host', () => {
     const job = await service.start(remotePull);
 
     answer('failed', 'The registry does not\nhave this image.');
-    await jest.advanceTimersByTimeAsync(2_000);
+    await vi.advanceTimersByTimeAsync(2_000);
     expect(service.get(job.id).phase).toBe('failed');
     expect(warn).toHaveBeenCalledWith(
       `Image pull ${job.id} failed: The registry does not have this image.`,
     );
 
-    await jest.advanceTimersByTimeAsync(60_000);
+    await vi.advanceTimersByTimeAsync(60_000);
     expect(pullProgress).toHaveBeenCalledTimes(1);
   });
 
@@ -336,7 +332,7 @@ describe('a pull on another host', () => {
     const job = await service.start(remotePull);
 
     pullProgress.mockRejectedValue(new EngineError('not-found'));
-    await jest.advanceTimersByTimeAsync(2_000);
+    await vi.advanceTimersByTimeAsync(2_000);
     expect(service.get(job.id).phase).toBe('failed');
     expect(pullProgress).toHaveBeenCalledTimes(1);
   });
@@ -348,9 +344,9 @@ describe('a pull on another host', () => {
       const job = await service.start(remotePull);
 
       pullProgress.mockRejectedValue(new EngineError(kind));
-      await jest.advanceTimersByTimeAsync(59_999);
+      await vi.advanceTimersByTimeAsync(59_999);
       expect(service.get(job.id).phase).toBe('queued');
-      await jest.advanceTimersByTimeAsync(1);
+      await vi.advanceTimersByTimeAsync(1);
       expect(service.get(job.id).phase).toBe('failed');
       expect(startPull).toHaveBeenCalledTimes(1);
     },
@@ -362,13 +358,13 @@ describe('a pull on another host', () => {
 
     for (let outage = 0; outage < 2; outage += 1) {
       pullProgress.mockRejectedValue(new EngineError('unavailable'));
-      await jest.advanceTimersByTimeAsync(50_000);
+      await vi.advanceTimersByTimeAsync(50_000);
       answer('transferring-layers');
-      await jest.advanceTimersByTimeAsync(2_000);
+      await vi.advanceTimersByTimeAsync(2_000);
       expect(service.get(job.id).phase).toBe('transferring-layers');
     }
     answer('pulled');
-    await jest.advanceTimersByTimeAsync(2_000);
+    await vi.advanceTimersByTimeAsync(2_000);
     expect(service.get(job.id).phase).toBe('pulled');
   });
 
@@ -379,7 +375,7 @@ describe('a pull on another host', () => {
       startPull.mockRejectedValue(new EngineError(kind));
 
       const job = await service.start(remotePull);
-      await jest.advanceTimersByTimeAsync(60_000);
+      await vi.advanceTimersByTimeAsync(60_000);
 
       expect(service.get(job.id).phase).toBe('failed');
       expect(startPull).toHaveBeenCalledTimes(1);
@@ -390,11 +386,11 @@ describe('a pull on another host', () => {
   it('is no longer asked for once Rebroid stops', async () => {
     const { service, pullProgress } = setupRemote();
     await service.start(remotePull);
-    await jest.advanceTimersByTimeAsync(2_000);
+    await vi.advanceTimersByTimeAsync(2_000);
 
     service.onModuleDestroy();
-    await jest.advanceTimersByTimeAsync(60_000);
+    await vi.advanceTimersByTimeAsync(60_000);
     expect(pullProgress).toHaveBeenCalledTimes(1);
-    expect(jest.getTimerCount()).toBe(0);
+    expect(vi.getTimerCount()).toBe(0);
   });
 });

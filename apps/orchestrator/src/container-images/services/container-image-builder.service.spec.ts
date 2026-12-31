@@ -1,3 +1,4 @@
+import { it, expect, vi } from 'vitest';
 import {
   diskLowRefusal,
   FakeHostDisk,
@@ -15,13 +16,13 @@ it('fails and releases a Dockerfile build if the initial phase write fails', asy
     status: 'queued',
   } as ContainerImageBuildJob;
   const jobs = {
-    createQueuedJob: jest.fn().mockResolvedValue(job),
-    getJob: jest.fn().mockResolvedValue(job),
-    markRunning: jest.fn().mockResolvedValue(true),
-    updateBuildDetails: jest
+    createQueuedJob: vi.fn().mockResolvedValue(job),
+    getJob: vi.fn().mockResolvedValue(job),
+    markRunning: vi.fn().mockResolvedValue(true),
+    updateBuildDetails: vi
       .fn()
       .mockRejectedValue(new Error('phase write failed')),
-    markFailed: jest.fn(async () => {
+    markFailed: vi.fn(async () => {
       job.status = 'failed';
       return job;
     }),
@@ -39,7 +40,7 @@ it('fails and releases a Dockerfile build if the initial phase write fails', asy
     {} as never,
     {} as never,
     {} as never,
-    { assertEnabled: jest.fn() } as never,
+    { assertEnabled: vi.fn() } as never,
     lifecycle,
     new InstanceAdmissionService(),
     new FakeHostDisk(),
@@ -59,14 +60,14 @@ it('fails and releases a Dockerfile build if the initial phase write fails', asy
 });
 
 it('rejects a digest as a Dockerfile build target before queueing the job', async () => {
-  const jobs = { createQueuedJob: jest.fn() };
+  const jobs = { createQueuedJob: vi.fn() };
   const builder = new ContainerImageBuilderService(
     jobs as never,
     {} as never,
     {} as never,
     {} as never,
     {} as never,
-    { assertEnabled: jest.fn() } as never,
+    { assertEnabled: vi.fn() } as never,
     {} as never,
     new InstanceAdmissionService(),
     new FakeHostDisk(),
@@ -83,7 +84,7 @@ it('rejects a digest as a Dockerfile build target before queueing the job', asyn
 });
 
 it('refuses a Dockerfile build with the restore conflict once admission closes', async () => {
-  const jobs = { createQueuedJob: jest.fn() };
+  const jobs = { createQueuedJob: vi.fn() };
   const admission = new InstanceAdmissionService();
   const builder = new ContainerImageBuilderService(
     jobs as never,
@@ -91,7 +92,7 @@ it('refuses a Dockerfile build with the restore conflict once admission closes',
     {} as never,
     {} as never,
     {} as never,
-    { assertEnabled: jest.fn() } as never,
+    { assertEnabled: vi.fn() } as never,
     {} as never,
     admission,
     new FakeHostDisk(),
@@ -121,15 +122,15 @@ it('keeps a Dockerfile build admitted until it finishes, so a restore waits for 
   } as ContainerImageBuildJob;
   let finishPhase!: () => void;
   const jobs = {
-    createQueuedJob: jest.fn().mockResolvedValue(job),
-    markRunning: jest.fn().mockResolvedValue(true),
-    updateBuildDetails: jest.fn(
+    createQueuedJob: vi.fn().mockResolvedValue(job),
+    markRunning: vi.fn().mockResolvedValue(true),
+    updateBuildDetails: vi.fn(
       () =>
         new Promise<void>((_resolve, reject) => {
           finishPhase = () => reject(new Error('stopped'));
         }),
     ),
-    markFailed: jest.fn().mockResolvedValue(job),
+    markFailed: vi.fn().mockResolvedValue(job),
   };
   const admission = new InstanceAdmissionService();
   const lifecycle = new ContainerImageBuildLifecycleService(
@@ -144,7 +145,7 @@ it('keeps a Dockerfile build admitted until it finishes, so a restore waits for 
     {} as never,
     {} as never,
     {} as never,
-    { assertEnabled: jest.fn() } as never,
+    { assertEnabled: vi.fn() } as never,
     lifecycle,
     admission,
     new FakeHostDisk(),
@@ -166,7 +167,7 @@ it('keeps a Dockerfile build admitted until it finishes, so a restore waits for 
 });
 
 it('refuses a Dockerfile build on a full disk before queueing the job', async () => {
-  const jobs = { createQueuedJob: jest.fn() };
+  const jobs = { createQueuedJob: vi.fn() };
   const disk = new FakeHostDisk();
   disk.full = true;
   const builder = new ContainerImageBuilderService(
@@ -175,7 +176,7 @@ it('refuses a Dockerfile build on a full disk before queueing the job', async ()
     {} as never,
     {} as never,
     {} as never,
-    { assertEnabled: jest.fn() } as never,
+    { assertEnabled: vi.fn() } as never,
     {} as never,
     new InstanceAdmissionService(),
     disk,

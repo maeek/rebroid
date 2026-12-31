@@ -1,3 +1,4 @@
+import { it, expect, vi } from 'vitest';
 import { missingRenderDeviceOf } from './missing-render-device';
 
 const renderDevice = '/dev/dri/renderD129';
@@ -21,7 +22,7 @@ it.each([
     null,
   ],
 ])('with %s', async (_case, settings, present, expected) => {
-  const deviceExists = jest.fn().mockResolvedValue(present);
+  const deviceExists = vi.fn().mockResolvedValue(present);
   await expect(missingRenderDeviceOf(settings, deviceExists)).resolves.toBe(
     expected,
   );

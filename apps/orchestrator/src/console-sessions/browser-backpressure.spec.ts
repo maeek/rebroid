@@ -1,3 +1,4 @@
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { BrowserBackpressure } from './browser-backpressure';
 import { consoleQueueLimits } from './console-queue-limit';
 
@@ -5,16 +6,15 @@ const { minBytes } = consoleQueueLimits;
 const slowMs = 30_000;
 
 const setup = () => {
-  const source = { pause: jest.fn(), resume: jest.fn() };
-  const onSlow = jest.fn();
-  const onPaused = jest.fn();
+  const source = { pause: vi.fn(), resume: vi.fn() };
+  const onSlow = vi.fn();
+  const onPaused = vi.fn();
   const flow = new BrowserBackpressure({ source, slowMs, onSlow, onPaused });
   return { flow, source, onSlow, onPaused };
 };
 
 describe('BrowserBackpressure', () => {
-  beforeEach(() => jest.useFakeTimers());
-  afterEach(() => jest.useRealTimers());
+  beforeEach(() => vi.useFakeTimers());
 
   it('pauses the source once more waits than may, and only once', () => {
     const { flow, source } = setup();
@@ -28,7 +28,7 @@ describe('BrowserBackpressure', () => {
   it('resumes the source when half is left, and says how long it waited', () => {
     const { flow, source, onPaused } = setup();
     flow.queued(minBytes + 2);
-    jest.advanceTimersByTime(40);
+    vi.advanceTimersByTime(40);
     flow.taken(minBytes / 2 + 1);
     expect(source.resume).not.toHaveBeenCalled();
     flow.taken(1);
@@ -39,11 +39,11 @@ describe('BrowserBackpressure', () => {
   it('is slow only after a whole pause in which the browser took nothing', () => {
     const { flow, onSlow } = setup();
     flow.queued(minBytes * 4);
-    jest.advanceTimersByTime(slowMs - 1);
+    vi.advanceTimersByTime(slowMs - 1);
     flow.taken(1);
-    jest.advanceTimersByTime(slowMs - 1);
+    vi.advanceTimersByTime(slowMs - 1);
     expect(onSlow).not.toHaveBeenCalled();
-    jest.advanceTimersByTime(1);
+    vi.advanceTimersByTime(1);
     expect(onSlow).toHaveBeenCalledTimes(1);
   });
 
@@ -54,7 +54,7 @@ describe('BrowserBackpressure', () => {
     flow.queued(minBytes + 1);
     flow.stop();
     flow.stop();
-    jest.advanceTimersByTime(slowMs);
+    vi.advanceTimersByTime(slowMs);
     expect(onPaused).toHaveBeenCalledTimes(1);
     expect(onSlow).not.toHaveBeenCalled();
     expect(source.resume).not.toHaveBeenCalled();

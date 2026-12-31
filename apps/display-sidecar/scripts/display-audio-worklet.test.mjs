@@ -1,5 +1,5 @@
+import { test } from "vitest";
 import assert from "node:assert/strict";
-import test from "node:test";
 
 let processorClass;
 // The worklet registers its processor once, when the module first loads.
@@ -14,12 +14,7 @@ async function loadProcessor() {
   globalThis.registerProcessor = (_name, candidate) => {
     processorClass = candidate;
   };
-  await import(
-    new URL(
-      "../dist/modules/display/viewer/assets/display-audio-worklet.js",
-      import.meta.url,
-    )
-  );
+  await import("../src/modules/display/viewer/src/display-audio-worklet.ts");
   return processorClass;
 }
 
@@ -49,7 +44,7 @@ test("audio worklet bounds latency, drops oldest audio, and emits silence on und
     },
     [left.buffer, right.buffer],
   );
-  await new Promise((resolve) => setImmediate(resolve));
+  await new Promise((resolve) => setTimeout(resolve, 20));
 
   const output = [[new Float32Array(128), new Float32Array(128)]];
   processor.process([], output);
@@ -61,7 +56,7 @@ test("audio worklet bounds latency, drops oldest audio, and emits silence on und
   );
 
   channel.port2.postMessage({ type: "reset" });
-  await new Promise((resolve) => setImmediate(resolve));
+  await new Promise((resolve) => setTimeout(resolve, 20));
   const silence = [
     [new Float32Array(128).fill(1), new Float32Array(128).fill(1)],
   ];
@@ -103,7 +98,7 @@ test("audio worklet carries its playhead across skipped silence without adding l
       },
       [left.buffer, right.buffer],
     );
-    await new Promise((resolve) => setImmediate(resolve));
+    await new Promise((resolve) => setTimeout(resolve, 20));
   };
   const play = (quanta) => {
     const blocks = [];

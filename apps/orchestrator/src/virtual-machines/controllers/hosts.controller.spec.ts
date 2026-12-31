@@ -1,3 +1,4 @@
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { ServiceUnavailableException } from '@nestjs/common';
 import type { NestFastifyApplication } from '@nestjs/platform-fastify';
 import {
@@ -66,20 +67,20 @@ const key = {
 describe('HostsController', () => {
   let server: NestFastifyApplication;
   const hosts = {
-    list: jest.fn(),
-    agentCommand: jest.fn(),
-    createAgentHost: jest.fn(),
-    createSshHost: jest.fn(),
-    enrol: jest.fn(),
-    update: jest.fn(),
-    remove: jest.fn(),
-    acceptHostKey: jest.fn(),
-    reconnect: jest.fn(),
-    getPublicKey: jest.fn(),
-    rekey: jest.fn(),
+    list: vi.fn(),
+    agentCommand: vi.fn(),
+    createAgentHost: vi.fn(),
+    createSshHost: vi.fn(),
+    enrol: vi.fn(),
+    update: vi.fn(),
+    remove: vi.fn(),
+    acceptHostKey: vi.fn(),
+    reconnect: vi.fn(),
+    getPublicKey: vi.fn(),
+    rekey: vi.fn(),
   };
 
-  const inventory = { readHostResources: jest.fn() };
+  const inventory = { readHostResources: vi.fn() };
 
   let on: Set<string>;
 

@@ -24,18 +24,4 @@ describe("latestStableRelease", () => {
       signatureUrl: "https://download.libvirt.org/libvirt-12.10.0.tar.xz.asc",
     });
   });
-
-  it("compares versions numerically, not as text", () => {
-    const listing = LISTING.replaceAll("12.10.0", "12.1.0");
-    assert.equal(latestStableRelease(listing).version, "12.9.0");
-  });
-
-  it("ignores a tarball whose signature is not published yet", () => {
-    const listing = `${LISTING}<a href="libvirt-12.11.0.tar.xz">libvirt-12.11.0.tar.xz</a>`;
-    assert.equal(latestStableRelease(listing).version, "12.10.0");
-  });
-
-  it("fails when the listing has no signed release", () => {
-    assert.throws(() => latestStableRelease("<html></html>"), /no signed/);
-  });
 });

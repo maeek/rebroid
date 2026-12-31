@@ -1,3 +1,4 @@
+import { describe, it, expect, vi } from 'vitest';
 import {
   buildChatRequestBody,
   deviceControllerResponseMode,
@@ -45,8 +46,6 @@ const openAi = provider({
   baseUrl: 'https://api.openai.com/v1',
   apiKey: 'sk-test',
 });
-
-afterEach(() => jest.restoreAllMocks());
 
 describe('provider endpoints', () => {
   it.each([
@@ -199,7 +198,7 @@ describe('providerAssistantMessage', () => {
 
 describe('withProviderChatResponse', () => {
   it('posts the request body with provider headers', async () => {
-    const fetch = jest
+    const fetch = vi
       .spyOn(globalThis, 'fetch')
       .mockResolvedValue(Response.json({ ok: true }));
     await withProviderChatResponse(
@@ -228,8 +227,7 @@ describe('withProviderChatResponse', () => {
       model: model(),
       messages: [{ role: 'user' as const, content: 'Hi' }],
     };
-    jest
-      .spyOn(globalThis, 'fetch')
+    vi.spyOn(globalThis, 'fetch')
       .mockResolvedValueOnce(
         Response.json(
           { error: { type: 'insufficient_quota' } },

@@ -6,7 +6,7 @@ import { docsHref } from './docs-links'
 
 /** The anchors that GitHub gives the headings of a guide. */
 const anchors = (page: string) =>
-  readFileSync(path.join(process.cwd(), '../../docs', `${page}.md`), 'utf8')
+  readFileSync(path.join(import.meta.dirname, '../../../../../docs', `${page}.md`), 'utf8')
     .split('\n')
     .flatMap(line => /^#+ (.+)$/.exec(line)?.[1] ?? [])
     .map(heading =>

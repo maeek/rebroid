@@ -1,5 +1,5 @@
+import { test } from "vitest";
 import assert from "node:assert/strict";
-import { test } from "node:test";
 import { nestToPinoArguments } from "./nest-pino";
 
 test("a string message keeps structured params and the context wins", () => {

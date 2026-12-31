@@ -1,3 +1,4 @@
+import { describe, it, expect } from 'vitest';
 import { shellQuote } from '../../../common/shell-quote';
 import { spawnSync } from 'node:child_process';
 import {
@@ -25,6 +26,7 @@ describe('android APK provisioning utils', () => {
 
   it('reports the staged install exit code before retrying the streamed install', () => {
     const script = [
+      'sleep() { :; }',
       'pm() {',
       '  if [ "$5" = "-S" ]; then',
       '    echo "streamed install succeeded"',

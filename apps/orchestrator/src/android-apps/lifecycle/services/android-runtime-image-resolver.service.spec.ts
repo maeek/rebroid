@@ -1,3 +1,4 @@
+import { describe, it, expect, vi } from 'vitest';
 import { markEngineUnavailable } from '../../../common/errors/engine-unavailable';
 import type { RuntimeErrorClassifierPort } from '../../../device-runtime/contracts/runtime-error-classifier.port';
 import type { DockerImageRuntimeMetadataPort } from '../../../docker/contracts/docker-image-runtime-metadata.port';
@@ -5,8 +6,8 @@ import type { DockerImageRuntimePort } from '../../../docker/contracts/docker-im
 import { AndroidRuntimeImageResolverService } from './android-runtime-image-resolver.service';
 
 describe('AndroidRuntimeImageResolverService', () => {
-  const inspectImage = jest.fn();
-  const resolveForReference = jest.fn();
+  const inspectImage = vi.fn();
+  const resolveForReference = vi.fn();
   const resolver = new AndroidRuntimeImageResolverService(
     {
       isNotFound: (error: { statusCode?: number }) => error.statusCode === 404,
@@ -24,7 +25,7 @@ describe('AndroidRuntimeImageResolverService', () => {
   const image = 'redroid/redroid:14.0.0-latest';
 
   it('checks Play support for the same registry-qualified image used during creation', async () => {
-    const includesGooglePlay = jest
+    const includesGooglePlay = vi
       .spyOn(resolver, 'includesGooglePlay')
       .mockResolvedValueOnce(true);
     await expect(resolver.defaultImagePlayServices()).resolves.toEqual({

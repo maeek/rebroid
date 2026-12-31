@@ -1,3 +1,4 @@
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 import type { WebSocket } from '@fastify/websocket';
 import { EventEmitter } from 'node:events';
 import {
@@ -11,12 +12,12 @@ const granted = { state: 'granted', identity };
 function setup() {
   const socket = Object.assign(new EventEmitter(), {
     readyState: 1,
-    close: jest.fn(() => {
+    close: vi.fn(() => {
       socket.readyState = 2;
     }),
     // Answers every ping unless a test stops the heartbeat.
     answerPings: true,
-    ping: jest.fn(
+    ping: vi.fn(
       (_data: unknown, _mask: unknown, callback: (error?: Error) => void) => {
         callback();
         if (socket.answerPings) queueMicrotask(() => socket.emit('pong'));
@@ -24,7 +25,7 @@ function setup() {
     ),
   });
   const controller = new AbortController();
-  const reauthorize = jest.fn().mockResolvedValue(granted);
+  const reauthorize = vi.fn().mockResolvedValue(granted);
   const monitor = monitorDockerTerminalSession(
     socket as unknown as WebSocket,
     controller,
@@ -35,14 +36,11 @@ function setup() {
 }
 
 describe(monitorDockerTerminalSession.name, () => {
-  beforeEach(() =>
-    jest.useFakeTimers({ doNotFake: ['nextTick', 'setImmediate'] }),
-  );
-  afterEach(() => jest.useRealTimers());
+  beforeEach(() => vi.useFakeTimers());
 
   it('closes a session that does not start streaming within the setup time', async () => {
     const { socket, controller, monitor } = setup();
-    await jest.advanceTimersByTimeAsync(8_000);
+    await vi.advanceTimersByTimeAsync(8_000);
 
     expect(terminalAbortReason(controller.signal)).toBe('setup_timeout');
     expect(socket.close).toHaveBeenCalledWith(
@@ -64,7 +62,7 @@ describe(monitorDockerTerminalSession.name, () => {
   it('re-authorizes the identity every 5 seconds and revokes on a change', async () => {
     const { socket, controller, reauthorize, monitor } = setup();
     monitor.startStreaming();
-    await jest.advanceTimersByTimeAsync(5_000);
+    await vi.advanceTimersByTimeAsync(5_000);
     expect(reauthorize).toHaveBeenCalledTimes(1);
     expect(reauthorize).toHaveBeenCalledWith(controller.signal);
     expect(controller.signal.aborted).toBe(false);
@@ -73,7 +71,7 @@ describe(monitorDockerTerminalSession.name, () => {
       state: 'granted',
       identity: { ...identity, accountSessionId: 'session-2' },
     });
-    await jest.advanceTimersByTimeAsync(5_000);
+    await vi.advanceTimersByTimeAsync(5_000);
 
     expect(reauthorize).toHaveBeenCalledTimes(2);
     expect(terminalAbortReason(controller.signal)).toBe('revoked');
@@ -88,7 +86,7 @@ describe(monitorDockerTerminalSession.name, () => {
     const { controller, reauthorize, monitor } = setup();
     monitor.startStreaming();
     reauthorize.mockResolvedValueOnce({ state: 'refused' });
-    await jest.advanceTimersByTimeAsync(5_000);
+    await vi.advanceTimersByTimeAsync(5_000);
     expect(terminalAbortReason(controller.signal)).toBe('revoked');
     monitor.dispose();
   });
@@ -97,15 +95,15 @@ describe(monitorDockerTerminalSession.name, () => {
     const { socket, controller, reauthorize, monitor } = setup();
     monitor.startStreaming();
     reauthorize.mockResolvedValue({ state: 'unreachable' });
-    await jest.advanceTimersByTimeAsync(50_000);
+    await vi.advanceTimersByTimeAsync(50_000);
     expect(controller.signal.aborted).toBe(false);
 
     // An answer starts the minute anew.
     reauthorize.mockResolvedValueOnce(granted);
-    await jest.advanceTimersByTimeAsync(55_000);
+    await vi.advanceTimersByTimeAsync(55_000);
     expect(controller.signal.aborted).toBe(false);
 
-    await jest.advanceTimersByTimeAsync(10_000);
+    await vi.advanceTimersByTimeAsync(10_000);
     expect(terminalAbortReason(controller.signal)).toBe('unverified');
     expect(socket.close).toHaveBeenCalledWith(
       1013,
@@ -124,11 +122,11 @@ describe(monitorDockerTerminalSession.name, () => {
           release = resolve;
         }),
     );
-    await jest.advanceTimersByTimeAsync(15_000);
+    await vi.advanceTimersByTimeAsync(15_000);
     expect(reauthorize).toHaveBeenCalledTimes(1);
 
     release(granted);
-    await jest.advanceTimersByTimeAsync(5_000);
+    await vi.advanceTimersByTimeAsync(5_000);
     expect(reauthorize).toHaveBeenCalledTimes(2);
     expect(controller.signal.aborted).toBe(false);
     monitor.dispose();
@@ -138,10 +136,10 @@ describe(monitorDockerTerminalSession.name, () => {
     const { socket, controller, monitor } = setup();
     monitor.startStreaming();
     socket.answerPings = false;
-    await jest.advanceTimersByTimeAsync(10_000);
+    await vi.advanceTimersByTimeAsync(10_000);
     expect(controller.signal.aborted).toBe(false);
 
-    await jest.advanceTimersByTimeAsync(5_000);
+    await vi.advanceTimersByTimeAsync(5_000);
     expect(terminalAbortReason(controller.signal)).toBe('disconnected');
     monitor.dispose();
   });
@@ -150,12 +148,12 @@ describe(monitorDockerTerminalSession.name, () => {
     const { socket, controller, monitor } = setup();
     monitor.startStreaming();
     for (let minute = 0; minute < 29; minute++) {
-      await jest.advanceTimersByTimeAsync(60_000);
+      await vi.advanceTimersByTimeAsync(60_000);
       monitor.onInput();
     }
     expect(controller.signal.aborted).toBe(false);
 
-    await jest.advanceTimersByTimeAsync(60_000);
+    await vi.advanceTimersByTimeAsync(60_000);
     expect(terminalAbortReason(controller.signal)).toBe('session_timeout');
     expect(socket.close).toHaveBeenCalledWith(
       1000,
@@ -167,7 +165,7 @@ describe(monitorDockerTerminalSession.name, () => {
   it('ends an idle session after five minutes without input', async () => {
     const { controller, monitor } = setup();
     monitor.startStreaming();
-    await jest.advanceTimersByTimeAsync(5 * 60_000);
+    await vi.advanceTimersByTimeAsync(5 * 60_000);
 
     expect(terminalAbortReason(controller.signal)).toBe('idle_timeout');
     monitor.dispose();
@@ -178,7 +176,7 @@ describe(monitorDockerTerminalSession.name, () => {
     monitor.dispose();
     socket.emit('message', Buffer.from('late'));
     socket.emit('close');
-    await jest.advanceTimersByTimeAsync(60 * 60_000);
+    await vi.advanceTimersByTimeAsync(60 * 60_000);
 
     expect(controller.signal.aborted).toBe(false);
     expect(reauthorize).not.toHaveBeenCalled();

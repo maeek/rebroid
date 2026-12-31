@@ -1,3 +1,4 @@
+import { describe, it, expect } from 'vitest';
 import { diskLevel, diskSpaceInGb, minimumFreeBytes } from './host-disk-space';
 
 const gib = 1024 ** 3;

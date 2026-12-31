@@ -1,3 +1,4 @@
+import { it, expect } from 'vitest';
 import { hasDockerStatusCode } from './docker-error-classifier';
 
 it('matches docker API style status codes on thrown objects', () => {

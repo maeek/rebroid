@@ -68,9 +68,6 @@ beforeEach(() => {
 
 afterEach(() => {
   client.clear()
-  vi.restoreAllMocks()
-  vi.unstubAllGlobals()
-  vi.useRealTimers()
 })
 
 it('reads the queries of a topic at once, then at most every two seconds', async () => {

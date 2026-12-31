@@ -1,7 +1,7 @@
+import { test, afterEach, vi } from "vitest";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import test from "node:test";
-import { parseViewerMediaFrame } from "../dist/modules/display/viewer/assets/media-frame.js";
+import { parseViewerMediaFrame } from "../src/modules/display/viewer/src/media-frame.ts";
 import { rbd1 } from "./rbd1-test-frame.mjs";
 
 test("decodes the shared RBD1 fixture within browser timestamp precision", () => {
@@ -147,11 +147,11 @@ async function startWebCodecsWorker(t, name, overrides = {}) {
   globalThis.close = () => undefined;
   await import(
     new URL(
-      `../dist/modules/display/viewer/assets/display-media-worker.js?${name}`,
+      `../src/modules/display/viewer/src/display-media-worker.ts?${name}`,
       import.meta.url,
     )
   );
-  t.after(() => globalThis.onmessage({ data: { type: "close" } }));
+  t.onTestFinished(() => globalThis.onmessage({ data: { type: "close" } }));
   globalThis.onmessage({
     data: {
       type: "init",
@@ -176,14 +176,14 @@ function sendFrame(socket, sequence, data, flags = {}) {
 }
 
 test("WebSocket accepts partial relay metrics and gets the source attempt from ready messages", async (t) => {
-  t.mock.timers.enable({ apis: ["setInterval"] });
+  vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
   const { socket, posted } = await startWebCodecsWorker(t, "relay-metrics", {
     effectiveProfile: { transport: "websocket", codec: "h264", maxFps: 60 },
   });
   const sendStatus = (payload) =>
     socket.emit("message", { data: JSON.stringify(payload) });
   const sample = () => {
-    t.mock.timers.tick(1_000);
+    vi.advanceTimersByTime(1_000);
     return posted.findLast(({ type }) => type === "metrics").metrics;
   };
 
@@ -233,9 +233,11 @@ test("WebSocket accepts partial relay metrics and gets the source attempt from r
 });
 
 test("worker samples interval rates across reconnect and resets arrival timing", async (t) => {
-  t.mock.timers.enable({ apis: ["setTimeout", "setInterval"] });
+  vi.useFakeTimers({
+    toFake: ["setTimeout", "clearTimeout", "setInterval", "clearInterval"],
+  });
   let now = 100;
-  t.mock.method(performance, "now", () => now);
+  vi.spyOn(performance, "now").mockImplementation(() => now);
   globalThis.VideoDecoder = FakeVideoDecoder;
   const animationFrames = [];
   const { socket, posted } = await startWebCodecsWorker(t, "interval-metrics", {
@@ -253,7 +255,7 @@ test("worker samples interval rates across reconnect and resets arrival timing",
   };
   const advance = (at, durationMs) => {
     now = at;
-    t.mock.timers.tick(durationMs);
+    vi.advanceTimersByTime(durationMs);
   };
   const metrics = () =>
     posted.findLast(({ type }) => type === "metrics").metrics;
@@ -307,9 +309,9 @@ test("worker samples interval rates across reconnect and resets arrival timing",
 });
 
 test("WebCodecs presents a new size on the same socket and fences a retired decoder", async (t) => {
-  t.mock.timers.enable({ apis: ["setInterval"] });
+  vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
   let now = 100;
-  t.mock.method(performance, "now", () => now);
+  vi.spyOn(performance, "now").mockImplementation(() => now);
   const decoded = [];
   const decoders = [];
   let frameCallback;
@@ -359,7 +361,7 @@ test("WebCodecs presents a new size on the same socket and fences a retired deco
   const stale = frame(1, 1080, 2340);
   decoders[0].callbacks.output(stale);
   assert.equal(stale.closed, true);
-  t.mock.timers.tick(1000);
+  vi.advanceTimersByTime(1000);
   assert.equal(
     posted.findLast(({ type }) => type === "metrics").metrics
       .displaySizePresentation,
@@ -369,7 +371,7 @@ test("WebCodecs presents a new size on the same socket and fences a retired deco
   now = 245;
   decoders[1].callbacks.output(frame(4, 2340, 1080));
   frameCallback();
-  t.mock.timers.tick(1000);
+  vi.advanceTimersByTime(1000);
   assert.deepEqual(
     posted.findLast(({ type }) => type === "metrics").metrics
       .displaySizePresentation,
@@ -384,7 +386,7 @@ test("WebCodecs presents a new size on the same socket and fences a retired deco
 
 for (const limit of ["frames", "bytes", "age"]) {
   test(`video ingress discards the queued GOP at its ${limit} limit`, async (t) => {
-    t.mock.timers.enable({ apis: ["setTimeout"] });
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
     const firstProbe = Promise.withResolvers();
     const decoded = [];
     let probeCount = 0;
@@ -411,7 +413,7 @@ for (const limit of ["frames", "bytes", "age"]) {
       sendFrame(socket, sequence++, largeDelta);
     } else {
       sendFrame(socket, sequence++, deltaFrame);
-      t.mock.timers.tick(151);
+      vi.advanceTimersByTime(151);
     }
     assert.equal(decoded.length, 0);
     const recovery = socket.sent.map(JSON.parse);
@@ -446,7 +448,7 @@ for (const limit of ["frames", "bytes", "age"]) {
 }
 
 test("a stalled audio probe leaves video live and cannot affect a replacement connection", async (t) => {
-  t.mock.timers.enable({ apis: ["setTimeout"] });
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
   const firstProbe = Promise.withResolvers();
   const videoTimestamps = [];
   const audioTimestamps = [];
@@ -489,7 +491,7 @@ test("a stalled audio probe leaves video live and cannot affect a replacement co
   assert.deepEqual(audioTimestamps, []);
 
   socket.emit("close", { code: 1006 });
-  t.mock.timers.tick(300);
+  vi.advanceTimersByTime(300);
   const replacement = FakeWebSocket.instances.at(-1);
   assert.notEqual(replacement, socket);
   replacement.open();
@@ -515,7 +517,7 @@ test("a stalled audio probe leaves video live and cannot affect a replacement co
 
 test("cold WebCodecs playback draws the first frame and the decoder's catch-up burst in order", async (t) => {
   let now = 100;
-  t.mock.method(performance, "now", () => now);
+  vi.spyOn(performance, "now").mockImplementation(() => now);
   globalThis.VideoDecoder = FakeVideoDecoder;
   const repaints = [];
   const draws = [];
@@ -560,7 +562,7 @@ test("cold WebCodecs playback draws the first frame and the decoder's catch-up b
 
 test("media worker presents a short decoded burst in order and recovers locally from decoder backlog", async (t) => {
   let now = 100;
-  t.mock.method(performance, "now", () => now);
+  vi.spyOn(performance, "now").mockImplementation(() => now);
   const posted = [];
   const animationFrames = [];
   const draws = [];
@@ -578,11 +580,11 @@ test("media worker presents a short decoded burst in order and recovers locally 
 
   await import(
     new URL(
-      "../dist/modules/display/viewer/assets/display-media-worker.js",
+      "../src/modules/display/viewer/src/display-media-worker.ts",
       import.meta.url,
     )
   );
-  t.after(() => {
+  t.onTestFinished(() => {
     globalThis.onmessage({ data: { type: "close" } });
   });
 
@@ -692,11 +694,11 @@ test("a discontinuous IDR without configuration requests a resync", async (t) =>
   globalThis.close = () => undefined;
   await import(
     new URL(
-      "../dist/modules/display/viewer/assets/display-media-worker.js?missing-config",
+      "../src/modules/display/viewer/src/display-media-worker.ts?missing-config",
       import.meta.url,
     )
   );
-  t.after(() => globalThis.onmessage({ data: { type: "close" } }));
+  t.onTestFinished(() => globalThis.onmessage({ data: { type: "close" } }));
   globalThis.onmessage({
     data: {
       type: "init",
@@ -730,11 +732,11 @@ test("an expired WebSocket session stops retrying the stale grant", async (t) =>
   globalThis.close = () => undefined;
   await import(
     new URL(
-      "../dist/modules/display/viewer/assets/display-media-worker.js?expired",
+      "../src/modules/display/viewer/src/display-media-worker.ts?expired",
       import.meta.url,
     )
   );
-  t.after(() => {
+  t.onTestFinished(() => {
     globalThis.onmessage({ data: { type: "close" } });
   });
 
@@ -815,11 +817,11 @@ for (const failure of [
     globalThis.close = () => undefined;
     await import(
       new URL(
-        `../dist/modules/display/viewer/assets/display-media-worker.js?audio-${failure}`,
+        `../src/modules/display/viewer/src/display-media-worker.ts?audio-${failure}`,
         import.meta.url,
       )
     );
-    t.after(() => globalThis.onmessage({ data: { type: "close" } }));
+    t.onTestFinished(() => globalThis.onmessage({ data: { type: "close" } }));
     globalThis.onmessage({
       data: {
         type: "init",
@@ -879,9 +881,11 @@ for (const failure of [
 // Replay the observed failure: an initial GOP renders, then only heartbeat and
 // relay metrics arrive while the source continues producing video.
 async function startProgressReplay(t, name) {
-  t.mock.timers.enable({ apis: ["setTimeout", "setInterval"] });
+  vi.useFakeTimers({
+    toFake: ["setTimeout", "clearTimeout", "setInterval", "clearInterval"],
+  });
   let now = 100;
-  t.mock.method(performance, "now", () => now);
+  vi.spyOn(performance, "now").mockImplementation(() => now);
   globalThis.VideoDecoder = FakeVideoDecoder;
   const { socket, posted } = await startWebCodecsWorker(t, name, {
     effectiveProfile: { transport: "websocket", codec: "h264", maxFps: 60 },
@@ -915,7 +919,7 @@ async function startProgressReplay(t, name) {
       await flush();
       if (render) draw();
     }
-    t.mock.timers.tick(500);
+    vi.advanceTimersByTime(500);
     await flush();
   };
   return { socket, posted, advance, draw };
@@ -949,7 +953,7 @@ test("replay: live heartbeats cannot hide stopped video delivery after the first
   sendFrame(replacement, 102, deltaFrame);
   await flush();
   draw();
-  t.mock.timers.tick(1_000);
+  vi.advanceTimersByTime(1_000);
   assert.equal(
     posted.filter(({ type }) => type === "metrics").at(-1).metrics
       .presentationSequenceLag,
@@ -1037,7 +1041,7 @@ test("main display suspension quiesces media and resumes only the current demand
   const pausedOutput = posted.length;
   socket.emit("close", { code: 1006 });
   sendFrame(socket, 9, deltaFrame);
-  t.mock.timers.tick(60_000);
+  vi.advanceTimersByTime(60_000);
   await flush();
   assert.equal(posted.length, pausedOutput);
   assert.equal(FakeWebSocket.instances.length, sockets);
@@ -1064,7 +1068,7 @@ test("main display suspension quiesces media and resumes only the current demand
     2,
   );
   demand(false, 3);
-  t.mock.timers.tick(60_000);
+  vi.advanceTimersByTime(60_000);
   assert.equal(FakeWebSocket.instances.length, sockets + 1);
   demand(true, 4);
   assert.equal(FakeWebSocket.instances.length, sockets + 2);
@@ -1101,7 +1105,7 @@ test("a hidden worker never opens its first socket and cannot reuse an expired g
 
 test("the WebSocket viewer defers worker startup and ignores retired worker messages", async (t) => {
   const { createDisplayStream } =
-    await import("../dist/modules/display/viewer/assets/display-stream.js");
+    await import("../src/modules/display/viewer/src/display-stream.ts");
   const window = new EventTarget();
   const document = new EventTarget();
   const restore = [];
@@ -1113,7 +1117,7 @@ test("the WebSocket viewer defers worker startup and ignores retired worker mess
       else delete globalThis[name];
     });
   };
-  t.after(() => restore.reverse().forEach((revert) => revert()));
+  t.onTestFinished(() => restore.reverse().forEach((revert) => revert()));
 
   const browserEvents = [];
   const workerMessages = [];
@@ -1213,7 +1217,7 @@ test("the WebSocket viewer defers worker startup and ignores retired worker mess
 
 test("the WebSocket viewer keeps its media worker and audio graph on compact transitions", async (t) => {
   const { createDisplayStream } =
-    await import("../dist/modules/display/viewer/assets/display-stream.js");
+    await import("../src/modules/display/viewer/src/display-stream.ts");
   const window = new EventTarget();
   const document = new EventTarget();
   const workerMessages = [];
@@ -1289,7 +1293,7 @@ test("the WebSocket viewer keeps its media worker and audio graph on compact tra
   for (const [name, value] of Object.entries(globals)) {
     Object.defineProperty(globalThis, name, { configurable: true, value });
   }
-  t.after(() => {
+  t.onTestFinished(() => {
     close?.();
     for (const name of Object.keys(globals)) {
       if (descriptors[name])
@@ -1385,9 +1389,9 @@ test("progress replay fences old socket status after a reconnect and honors expi
 });
 
 test("the viewer reports the video it received a few times per second", async (t) => {
-  t.mock.timers.enable({ apis: ["setTimeout"] });
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
   let now = 1_000;
-  t.mock.method(performance, "now", () => now);
+  vi.spyOn(performance, "now").mockImplementation(() => now);
   const { socket } = await startWebCodecsWorker(t, "received-reports");
   sendFrame(socket, 0, configuration, { config: true });
   sendFrame(socket, 1, keyFrame, { key: true });
@@ -1396,9 +1400,9 @@ test("the viewer reports the video it received a few times per second", async (t
 
   // The last frame before a quiet screen is still reported.
   now += 200;
-  t.mock.timers.tick(200);
+  vi.advanceTimersByTime(200);
   assert.deepEqual(socket.received, [0, 2]);
-  t.mock.timers.tick(1_000);
+  vi.advanceTimersByTime(1_000);
   assert.deepEqual(socket.received, [0, 2]);
 });
 
@@ -1413,10 +1417,12 @@ for (const [name, supports, expected] of [
   test(`WebCodecs without a hardware decoder continues (${name})`, async (t) => {
     const probed = [];
     globalThis.VideoDecoder = FakeVideoDecoder;
-    t.mock.method(FakeVideoDecoder, "isConfigSupported", async (config) => {
-      probed.push(config.hardwareAcceleration);
-      return { supported: supports.includes(config.hardwareAcceleration) };
-    });
+    vi.spyOn(FakeVideoDecoder, "isConfigSupported").mockImplementation(
+      async (config) => {
+        probed.push(config.hardwareAcceleration);
+        return { supported: supports.includes(config.hardwareAcceleration) };
+      },
+    );
     const { socket, posted } = await startWebCodecsWorker(t, name, {
       mseFallback: true,
     });
@@ -1452,7 +1458,7 @@ for (const [name, mseFallback, shown, expected] of [
 ]) {
   test(`a decoder that fails while decoding is replaced (${name})`, async (t) => {
     let now = 1_000;
-    t.mock.method(performance, "now", () => now);
+    vi.spyOn(performance, "now").mockImplementation(() => now);
     const configured = [];
     let failing = !shown;
     globalThis.VideoDecoder = class extends FakeVideoDecoder {

@@ -1,3 +1,4 @@
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 import {
   ConnectionClosedError,
   SshAuthenticationError,
@@ -15,16 +16,10 @@ import type { SshOpeners } from './ssh-host-transport';
 const PINNED = `SHA256:${'B'.repeat(43)}`;
 const OTHER = `SHA256:${'C'.repeat(43)}`;
 
-const settle = (ms = 0) => jest.advanceTimersByTimeAsync(ms);
+const settle = (ms = 0) => vi.advanceTimersByTimeAsync(ms);
 
 beforeEach(() => {
-  jest.useFakeTimers({
-    doNotFake: ['nextTick', 'setImmediate', 'queueMicrotask'],
-  });
-});
-
-afterEach(() => {
-  jest.useRealTimers();
+  vi.useFakeTimers();
 });
 
 describe('createSshLibvirt', () => {
@@ -53,7 +48,7 @@ describe('createSshLibvirt', () => {
           clients.push(client);
           return asClient(client);
         },
-        session: jest.fn(),
+        session: vi.fn(),
       } as unknown as SshOpeners,
     });
     return { host, sshd, clients, presented };
@@ -149,16 +144,16 @@ describe('openConsoleSession', () => {
     },
   };
   const session = (): SshSession => ({
-    openStreamLocal: jest.fn(),
-    openTcp: jest.fn(),
-    close: jest.fn(async () => undefined),
+    openStreamLocal: vi.fn(),
+    openTcp: vi.fn(),
+    close: vi.fn(async () => undefined),
     closed: new Promise<void>(() => undefined),
   });
   const open = (
     openSession: () => Promise<SshSession>,
     state: HostState = connected,
   ) => {
-    const drop = jest.fn();
+    const drop = vi.fn();
     return {
       drop,
       opened: openConsoleSession('far', { state, drop }, { openSession }),
@@ -166,7 +161,7 @@ describe('openConsoleSession', () => {
   };
 
   it('opens none while the host is not connected', async () => {
-    const openSession = jest.fn();
+    const openSession = vi.fn();
     const { opened } = open(openSession, { state: 'disabled' });
     await expect(opened).rejects.toMatchObject({ kind: 'HostUnavailable' });
     expect(openSession).not.toHaveBeenCalled();

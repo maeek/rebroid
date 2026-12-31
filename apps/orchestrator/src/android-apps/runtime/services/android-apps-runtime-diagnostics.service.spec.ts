@@ -1,3 +1,4 @@
+import { describe, it, expect, vi } from 'vitest';
 import { RequestRejectedError } from '../../../common/errors/request-rejected.error';
 import type { DeviceRuntimeLifecyclePort } from '../../../device-runtime/contracts/device-runtime-lifecycle.port';
 import type { RuntimeErrorClassifierPort } from '../../../device-runtime/contracts/runtime-error-classifier.port';
@@ -15,13 +16,11 @@ describe('application log reads', () => {
       status: AndroidApplicationStatus.Running,
       containerId: 'container',
     };
-    const getBoundedContainerLogs = jest.fn<
-      Promise<string>,
-      [string, number, number]
-    >();
-    const read = jest.fn().mockResolvedValue('event');
-    const reconcileById = jest.fn();
-    const getViewerRuntime = jest.fn().mockResolvedValue(runtime);
+    const getBoundedContainerLogs =
+      vi.fn<(...args: [string, number, number]) => Promise<string>>();
+    const read = vi.fn().mockResolvedValue('event');
+    const reconcileById = vi.fn();
+    const getViewerRuntime = vi.fn().mockResolvedValue(runtime);
     const missing = new Error('Docker container missing');
     const isNotFound = (error: unknown) => error === missing;
     const service = new AndroidAppsRuntimeDiagnosticsService(
